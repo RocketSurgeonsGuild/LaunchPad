@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate
 
 - Package: `Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate`
-- Version: `2.0.1-beta.476`
+- Version: `2.0.1-beta.477`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.e367fc79db920bdd81881b724853cccdf16a1c45/src/ZeroAlloc.HotChocolate)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.051d0a5eb0d5e73d319edd486276b4328d758ea5/src/ZeroAlloc.HotChocolate)
 - NuGet: [Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate)
 
 ## Namespaces
