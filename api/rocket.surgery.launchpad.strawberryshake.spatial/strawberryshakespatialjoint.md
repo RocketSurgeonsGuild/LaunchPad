@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial](/LaunchPad/api/rocket.surgery.launchpad.strawberryshake.spatial.md)
-- Version: `2.0.1-beta.478`
+- Version: `2.0.1-beta.480`
 - Namespace: `Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e652439117cb2dd3f86ea102095d7313906ac8cb/src/StrawberryShake.Spatial/Joints/StrawberryShakeSpatialJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07553d24108a439dffd0ad3831fac3a97f447990/src/StrawberryShake.Spatial/Joints/StrawberryShakeSpatialJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Adds the spatial serializers to StrawberryShake
