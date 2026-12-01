@@ -3,7 +3,7 @@
 - Package: `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore`
 - Version: `2.0.1-pr.1314`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3366-merge.Sha.89a017652569212ec902a50c3fb93d795a27ca46/src/ZeroAlloc.AspNetCore)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3366-merge.Sha.6f9ed5bb745177739d5d53e46d26ba6f506e8941/src/ZeroAlloc.AspNetCore)
 - NuGet: [Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore)
 
 ## Namespaces
