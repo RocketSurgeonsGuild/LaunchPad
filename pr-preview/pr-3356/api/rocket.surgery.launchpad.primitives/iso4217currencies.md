@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Primitives](/LaunchPad/pr-preview/pr-3356/api/rocket.surgery.launchpad.primitives.md)
-- Version: `2.0.1-pr.1305`
+- Version: `2.0.1-pr.1314`
 - Namespace: `Rocket.Surgery.LaunchPad.Primitives.Registries`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3356-merge.Sha.47bd81b2ce0a943da33bfe02470080c346dd425d/src/Primitives/Registries/Iso4217Currencies.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3356-merge.Sha.8802aee09a56fac49b4f39a7cb0480dbc67e1cda/src/Primitives/Registries/Iso4217Currencies.cs)
 
 The alphabetic codes of ISO 4217 list one (current currency and funds codes), as published by SIX, the ISO 4217 maintenance agency, on 2026-09-17 (https://www.six-group.com/en/products-services/financial-information/data-standards.html). Update it from list-one.xml when the agency publishes an amendment.
 
