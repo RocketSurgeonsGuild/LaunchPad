@@ -13,7 +13,7 @@ One value a value object holds.
 ## ValueObjectMemberDescription(string, Type, bool)
 
 - Name: `Constructor(string, Type, bool)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07553d24108a439dffd0ad3831fac3a97f447990/src/Primitives/Descriptions/DomainPrimitiveDescription.cs#L167)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ca715cd943049014fdabe28c7cbff179cf80117e/src/Primitives/Descriptions/DomainPrimitiveDescription.cs#L167)
 
 One value a value object holds.
 
