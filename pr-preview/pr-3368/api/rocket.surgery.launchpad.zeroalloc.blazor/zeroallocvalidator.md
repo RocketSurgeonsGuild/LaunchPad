@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor](/LaunchPad/pr-preview/pr-3368/api/rocket.surgery.launchpad.zeroalloc.blazor.md)
-- Version: `2.0.1-pr.1314`
+- Version: `2.0.1-pr.1316`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Blazor`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3368-merge.Sha.e421ce6174fe63d113c81d510b9d83016adaafe1/src/ZeroAlloc.Blazor/ZeroAllocValidator.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3368-merge.Sha.e024237b0e838722b9fdfd65ef5d41c3b99b5b8b/src/ZeroAlloc.Blazor/ZeroAllocValidator.cs)
 - Inherits: `ComponentBase`
 - Implements: `IDisposable`
 
