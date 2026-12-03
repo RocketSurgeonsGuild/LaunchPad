@@ -43,13 +43,6 @@ public static partial class BuildLauncher
         public int Budget { get; init; } = 10;
         public int Spent { get; init; }
     }
-
-    [GeneratedRegex("^[A-Z]{2}-[0-9]+$")]
-    private static partial Regex SerialPattern { get; }
-
-    private const int MostTags = 2;
-
-    private static bool IsRound(int value) => value % 10 == 0;
 }
 
 public sealed record Booking(string Serial, string? Pad);
