@@ -12,7 +12,7 @@
         <RsgSdk_MicrosoftCodeAnalysisAnalyzers_Version>5.12.0</RsgSdk_MicrosoftCodeAnalysisAnalyzers_Version>
     </PropertyGroup>
     <ItemGroup>
-        <GlobalPackageReference Include="Rocket.Surgery.AssemblyInfo" Version="2026.11.7" />
+        <GlobalPackageReference Include="Rocket.Surgery.AssemblyInfo" Version="2026.11.8" />
     </ItemGroup>
     <ItemGroup>
 
@@ -53,7 +53,7 @@
         <PackageVersion Include="ZeroAlloc.Validation.Options" Version="3.0.1" />
         <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
         <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
-        <PackageVersion Include="Joinery.Dovetail.Serilog" Version="0.8.0" />
+        <PackageVersion Include="Joinery.Dovetail.Serilog" Version="0.9.0" />
         <PackageVersion Include="HotChocolate" Version="16.8.0" />
 
         <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.0" />
@@ -117,25 +117,25 @@
         <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
 
         <PackageVersion Include="Rocket.Surgery.Build.Information" Version="3.3.11" />
-        <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.8.0" />
-        <PackageVersion Include="Specular" Version="0.4.1" />
-        <PackageVersion Include="Joinery.Dovetail" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.DryIoc" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Hosting" Version="0.8.0" />
+        <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.9.0" />
+        <PackageVersion Include="Specular" Version="0.5.0" />
+        <PackageVersion Include="Joinery.Dovetail" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.DryIoc" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Hosting" Version="0.9.0" />
         <!-- binds and describes the configuration a project declares ([Optionary]); Dovetail 0.7.1 leaves the reference to the project -->
-        <PackageVersion Include="Optionary" Version="0.2.0" />
+        <PackageVersion Include="Optionary" Version="0.2.1" />
         <!--
             No project references these: each LaunchPad SDK (src/Sdks) chains the Dovetail SDK of the same name at this version, which
             src/Sdks/Directory.Build.targets writes into its Sdk/Packages.props. Dovetail ships every package at one version.
         -->
-        <PackageVersion Include="Joinery.Dovetail.Sdk" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Console" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Web" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Worker" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Razor" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.BlazorWebAssembly" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.WebAssembly" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.WindowsDesktop" Version="0.8.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Console" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Web" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Worker" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Razor" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.BlazorWebAssembly" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.WebAssembly" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.WindowsDesktop" Version="0.9.0" />
         <!--
             No project references it as a package either: every LaunchPad SDK chains the Chirograph SDK at this version
             (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Chirograph.targets), which src/Sdks/Directory.Build.targets writes into its
