@@ -118,6 +118,26 @@
                 }
               }
             }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -175,6 +195,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
                     }
                   }
                 }
@@ -250,6 +290,26 @@
                 }
               }
             }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -315,6 +375,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
                     }
                   }
                 }
@@ -388,6 +468,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
                     }
                   }
                 }
@@ -505,6 +605,26 @@
                 }
               }
             }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -562,6 +682,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
                     }
                   }
                 }
@@ -637,6 +777,26 @@
                 }
               }
             }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -707,6 +867,26 @@
                 }
               }
             }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -755,6 +935,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
                     }
                   }
                 }
@@ -1210,6 +1410,38 @@
           falconHeavy,
           atlasV
         ]
+      },
+      UnprocessableEntityProblem: {
+        allOf: [
+          {
+            $ref: #/components/schemas/ProblemDetails
+          },
+          {
+            required: [
+              case
+            ],
+            type: object,
+            properties: {
+              case: {
+                enum: [
+                  UnprocessableEntity
+                ],
+                type: string
+              },
+              errors: {
+                type: object,
+                additionalProperties: {
+                  type: array,
+                  items: {
+                    type: string
+                  }
+                },
+                description: The errors, by property name.
+              }
+            }
+          }
+        ],
+        description: The request is well formed but fails validation: what a validator reports. HTTP 422, gRPC InvalidArgument, GraphQL BAD_USER_INPUT.
       }
     }
   },

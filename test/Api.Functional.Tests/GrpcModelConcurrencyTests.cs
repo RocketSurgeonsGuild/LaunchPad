@@ -13,7 +13,7 @@ public class GrpcModelConcurrencyTests
     private const int Iterations = 50;
     private const int CallsPerHost = 8;
 
-    private static readonly string[] Hosts = ["Api.Functional.ZeroAlloc.Server.RocketsService", "Api.Functional.ZeroAlloc.Server.LaunchesService"];
+    private static readonly string[] Hosts = ["Api.Functional.Keryx.Server.RocketsService", "Api.Functional.Keryx.Server.LaunchesService"];
 
     // The model is configured once per process, so each iteration loads the server and protobuf-net into a fresh load context: a fresh
     // RuntimeTypeModel.Default, configured from scratch by every host at once.
@@ -96,10 +96,10 @@ public class GrpcModelConcurrencyTests
     // protobuf-net and the server (with its contracts) load afresh; everything else is shared with the test.
     private sealed class IsolatedServerContext() : AssemblyLoadContext(nameof(IsolatedServerContext), isCollectible: true)
     {
-        public Assembly LoadServer() => LoadFromAssemblyName(new("Api.Functional.ZeroAlloc.Server"));
+        public Assembly LoadServer() => LoadFromAssemblyName(new("Api.Functional.Keryx.Server"));
 
         protected override Assembly? Load(AssemblyName assemblyName) =>
-            assemblyName.Name is { } name && ( name.StartsWith("protobuf-net", StringComparison.Ordinal) || name.StartsWith("Api.Functional.ZeroAlloc.", StringComparison.Ordinal) )
+            assemblyName.Name is { } name && ( name.StartsWith("protobuf-net", StringComparison.Ordinal) || name.StartsWith("Api.Functional.Keryx.", StringComparison.Ordinal) )
                 ? LoadFromAssemblyPath(Path.Combine(AppContext.BaseDirectory, name + ".dll"))
                 : null;
     }

@@ -40,16 +40,12 @@ internal sealed class CodePrinter
         with(StringComparer.Ordinal),
         "Asp.Versioning",
         "Asp.Versioning.Builder",
-        "ChannelMediator",
-        "Foundatio.Mediator",
         "Grpc.Core",
         "HotChocolate",
         "HotChocolate.Authorization",
         "HotChocolate.Execution.Configuration",
         "HotChocolate.Resolvers",
         "HotChocolate.Types",
-        "Immediate.Handlers.Shared",
-        "Mediator",
         "Microsoft.AspNetCore.Authorization",
         "Microsoft.AspNetCore.Builder",
         "Microsoft.AspNetCore.Http",
@@ -86,7 +82,6 @@ internal sealed class CodePrinter
         "System.Text.Json.Serialization.Metadata",
         "System.Threading",
         "System.Threading.Tasks",
-        "ZeroAlloc.Mediator",
     ];
 
     // Every namespace in Namespaces and every dotted prefix of one: ProtoBuf.Grpc.Reflection makes ProtoBuf and ProtoBuf.Grpc namespaces too.

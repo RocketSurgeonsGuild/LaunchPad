@@ -107,7 +107,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     private static CodeMethod Action(HostModel host, ProfileModel profile, OperationModel operation, string service, bool prefixName)
     {
         var send = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
-        // A stream is returned synchronously unless producing it awaits (Foundatio's InvokeAsync<IAsyncEnumerable<T>>, Immediate.Handlers).
+        // A stream is returned synchronously unless producing it awaits (Keryx's Stream never does).
         var isAsync = operation.Kind != RequestKind.Stream || send.Awaited;
         var result = operation.Kind is RequestKind.Unary or RequestKind.Infer ? Generic($"{Mvc}.ActionResult", Type(operation.ResponseTypeNotNull!)) : Type($"{Mvc}.IActionResult");
         var modifiers = isAsync ? Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PublicKeyword);

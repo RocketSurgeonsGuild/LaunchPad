@@ -1,15 +1,11 @@
 
+using Keryx;
 using Microsoft.EntityFrameworkCore;
-
 using Riok.Mapperly.Abstractions;
-
 using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.Core.Domain;
 using Sample.Core.Models;
-
-using ZeroAlloc.Mediator;
 using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.Rockets;
@@ -68,11 +64,11 @@ public static partial class CreateRocket
     public sealed record ExistingRocket(RocketId Id, RocketType Type, string Sn);
 
     /// <summary>What the operation answers: the new rocket's id, or a conflict with an existing rocket.</summary>
-    public readonly union Result(Response, Conflict);
+    public readonly union Result(Response, Conflict, UnprocessableEntity);
 
-    internal class CreateRocketHandler(RocketDbContext dbContext) : IRequestHandler<Request, Result>
+    public sealed partial class CreateRocketHandler(RocketDbContext dbContext)
     {
-        public async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             var existingRocket = await dbContext
                                       .Rockets.AsQueryable()

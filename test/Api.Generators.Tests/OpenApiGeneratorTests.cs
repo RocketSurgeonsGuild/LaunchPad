@@ -9,7 +9,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
 {
     public static IEnumerable<(HostCase Host, Mediator Mediator)> Cases() =>
         from host in new[] { HostCase.MinimalApi, HostCase.Controller }
-        from mediator in new[] { Mediator.Mediator, Mediator.ChannelMediator, Mediator.ImmediateHandlers, Mediator.Foundatio, Mediator.ZeroAlloc }
+        from mediator in new[] { Mediator.Keryx }
         select (host, mediator);
 
     [Test]
@@ -18,7 +18,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
     {
         var contracts = await CompileContracts(
             mediator,
-            UnionContracts.For(mediator) + ValidatedContracts(mediator),
+            UnionContracts.For(mediator) + ValidatedContracts(),
             typeof(System.Runtime.Serialization.DataContractAttribute).Assembly,
             typeof(ZeroAlloc.Validation.NotEmptyAttribute).Assembly
         );
@@ -44,10 +44,10 @@ public class OpenApiGeneratorTests() : GeneratorTest()
     public async Task Should_Describe_Types_And_Members_From_Xml_Documentation(HostCase host)
     {
         var contracts = await CompileContracts(
-            Mediator.Mediator,
+            Mediator.Keryx,
             $$"""
             #nullable enable
-            using Mediator;
+            using Keryx;
 
             namespace Sample.Contracts
             {
@@ -70,7 +70,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
 
                 public static class EditRocket
                 {
-                    public sealed record Request(System.Guid Id, string Name) : ICommand<EditRocketResult>
+                    public sealed record Request(System.Guid Id, string Name) : IRequest<EditRocketResult>
                     {
                         public string? Notes { get; init; }
                     }
@@ -103,7 +103,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
                 </members>
             </doc>
             """;
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Mediator, contracts) : Server(Mediator.Mediator, contracts);
+        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddAdditionalText("Contracts.xml", documentation)
                                   .AddOption("Contracts.xml", "build_metadata.AdditionalFiles.LaunchPadApiDocumentation", "true")
@@ -118,16 +118,9 @@ public class OpenApiGeneratorTests() : GeneratorTest()
 
     // A body with rules (ScheduleLaunch: route id, body window/crew/contact) and a query string with rules (GetLaunchPlan); a rule with When
     // holds only sometimes and is left out.
-    private static string ValidatedContracts(Mediator mediator)
+    private static string ValidatedContracts()
     {
-        var shape = UnionContracts.ShapeOf(mediator);
-        string Request(string container, string parameters, string response) =>
-            $$"""
-                public static class {{container}}
-                {
-                    {{( shape.Marker is null ? $"[ApiOperation(Response = typeof({response}))] " : "" )}}[DataContract] public {{shape.Kind}} Request({{parameters}}){{( shape.Marker is { } m ? " : " + m(response) : "" )}};
-                }
-            """;
+        static string Request(string container, string parameters, string response) => UnionContracts.Request(container, parameters, response);
 
         return $$"""
 

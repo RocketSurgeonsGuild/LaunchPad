@@ -35,6 +35,9 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 [JsonSerializable(typeof(Dictionary<string, object>))]
 [JsonSerializable(typeof(IDictionary<string, object>))]
 [JsonSerializable(typeof(IReadOnlyDictionary<string, object>))]
+// The errors of the Invalid and UnprocessableEntity problems, by property name.
+[JsonSerializable(typeof(Dictionary<string, string[]>))]
+[JsonSerializable(typeof(IReadOnlyDictionary<string, string[]>))]
 [JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(JsonDocument))]
 [JsonSerializable(typeof(JsonNode))]

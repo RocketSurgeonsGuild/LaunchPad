@@ -1,11 +1,11 @@
 ---
 title: Operations and operation hosts
-description: An operation is a mediator request exposed over a transport. Operation hosts list the operations a server exposes.
+description: An operation is a Keryx request exposed over a transport. Operation hosts list the operations a server exposes.
 ---
 
 An **operation** is a mediator request, together with its response, that is exposed over one or more transports. `GetRocket.Request` is
 the same operation whether it is reached as `GET /api/rockets/{id}`, as a gRPC method or as a GraphQL field. On the server, each one
-reaches its handler through the mediator: `mediator.Send(new GetRocket.Request(id))`.
+reaches its handler through the mediator, [Keryx](https://github.com/RocketSurgeonsGuild/Keryx): `sender.Send(new GetRocket.Request(id))`.
 
 LaunchPad's API generators write the endpoints, services and resolvers that carry operations. Clients are generated from what those servers
 describe: their OpenAPI document, GraphQL schema or `.proto`. The [API generators guide](../../guides/api-generators/) shows how to use
@@ -20,7 +20,7 @@ them; this page explains the vocabulary.
 | **Transport**         | A way of carrying an operation: Minimal API, MVC controllers, gRPC or GraphQL.                                                      |
 | **Operation host**    | A server type that lists, one by one, the operations it exposes over one transport.                                                 |
 | **Group**             | The name a host gives its operations: the middle of their routes, the gRPC package and service.                                     |
-| **Mediator profile**  | How one mediator library shapes requests and dispatches them, so operations work with any mediator.                                 |
+| **Mediator**          | The library that dispatches an operation's request to its handler. LaunchPad's is Keryx.                                            |
 
 ## Operation hosts
 
@@ -51,12 +51,20 @@ format (Kiota or Refitter for OpenAPI, which [Chirograph](https://rocketsurgeons
 for GraphQL, Grpc.Tools for a `.proto`) writes the client. A client then needs neither
 the contracts project nor a mediator, and a route or name the server changes reaches it with the next generated client.
 
-## Mediator profiles
+## The mediator
 
-Mediator libraries disagree on how a request declares its response and how it is sent. A **mediator profile** describes those shapes, and
-the generators write code against the profile rather than against one library. LaunchPad has five built-in profiles, for
-martinothamar/Mediator, ZeroAlloc.Mediator, Immediate.Handlers, Foundatio.Mediator and ChannelMediator, and picks the one the project
-references. A [custom profile](../../guides/api-generators/#a-custom-profile) covers any other library.
+The **mediator** is the library that dispatches a request to its handler. LaunchPad's API generators, packages and samples use one,
+[Keryx](https://github.com/RocketSurgeonsGuild/Keryx), and the generators write code against it directly: a request implements Keryx's
+`IRequest<TResponse>`, `IRequest` or `IStreamRequest<TItem>`, and a generated server sends it through Keryx's `ISender`. LaunchPad no longer
+has mediator profiles, the descriptions that let the generators work with several mediator libraries
+([ADR-0012](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0012-keryx-is-the-mediator.md)). The
+[API generators guide](../../guides/api-generators/#the-mediator) shows how requests and handlers are written.
+
+## Validation
+
+A request marked with ZeroAlloc.Validation's `[Validate]` is checked before its handler runs. A request that fails is answered with the
+`UnprocessableEntity` case of its union response, so every transport reports a validation failure the way it reports any other error
+case. See [validation](../../guides/api-generators/#validation) in the guide.
 
 The terms on this page are defined in the repository's
 [glossary](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/GLOSSARY.md).

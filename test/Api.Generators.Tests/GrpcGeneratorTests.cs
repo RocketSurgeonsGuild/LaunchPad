@@ -3,11 +3,7 @@ namespace Api.Generators.Tests;
 public class GrpcGeneratorTests() : GeneratorTest()
 {
     [Test]
-    [Arguments(Mediator.Mediator)]
-    [Arguments(Mediator.ChannelMediator)]
-    [Arguments(Mediator.ImmediateHandlers)]
-    [Arguments(Mediator.Foundatio)]
-    [Arguments(Mediator.ZeroAlloc)]
+    [Arguments(Mediator.Keryx)]
     public async Task Should_Generate_A_Service(Mediator mediator)
     {
         var contracts = await CompileContracts(mediator, Contracts.For(mediator));
