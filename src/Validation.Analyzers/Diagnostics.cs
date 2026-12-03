@@ -19,6 +19,15 @@ internal static class Diagnostics
         true
     );
 
+    public static readonly DiagnosticDescriptor SynchronousUseOfAsyncValidator = new(
+        "LPAD3002",
+        "The type is validated asynchronously",
+        "'{0}' has an asynchronous rule, so it has no IValidate<{0}>: use IValidateAsync<{0}> and await ValidateAsync",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
     public static readonly DiagnosticDescriptor GenericType = new(
         "LPAD3101",
         "A generic type can't be validated yet",
@@ -73,6 +82,51 @@ internal static class Diagnostics
         true
     );
 
+    public static readonly DiagnosticDescriptor StatementNotAllowed = new(
+        "LPAD3107",
+        "A Validate body may only call the builder",
+        "This is not a call on '{0}': a Validate body is read at build time and never runs, so it can only declare rules",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor CallNotUnderstood = new(
+        "LPAD3108",
+        "The generator can't read this rule",
+        "{0}",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor MustBePartial = new(
+        "LPAD3109",
+        "The type that declares rules must be partial",
+        "'{0}' must be partial, and public or internal, and not generic: the rules its Validate declares are written into it",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor TargetNotSupported = new(
+        "LPAD3110",
+        "Rules can't be declared for this type yet",
+        "Validate declares rules for '{0}', {1}",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor ConstantRequired = new(
+        "LPAD3111",
+        "The argument must be a constant",
+        "{0} takes a constant: the generator writes it into the validator",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
     public static DiagnosticDescriptor? Find(string id) => id switch
     {
         "LPAD3101" => GenericType,
@@ -81,6 +135,11 @@ internal static class Diagnostics
         "LPAD3104" => UnsupportedDataAnnotation,
         "LPAD3105" => InvalidArgument,
         "LPAD3106" => NestedNotValidatable,
+        "LPAD3107" => StatementNotAllowed,
+        "LPAD3108" => CallNotUnderstood,
+        "LPAD3109" => MustBePartial,
+        "LPAD3110" => TargetNotSupported,
+        "LPAD3111" => ConstantRequired,
         _ => null,
     };
 }

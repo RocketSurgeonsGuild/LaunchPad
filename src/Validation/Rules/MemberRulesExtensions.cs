@@ -45,22 +45,17 @@ public static class MemberRulesExtensions
     /// <param name="rules">The rules of the member.</param>
     /// <returns>The rules of the member.</returns>
     [ValidationRule(typeof(Rule), nameof(Rule.EmailAddress))]
-    public static IMemberRules<T, string?> EmailAddress<T>(this IMemberRules<T, string?> rules) => rules;
+    public static IMemberRules<T, TMember> EmailAddress<T, TMember>(this IMemberRules<T, TMember> rules)
+        where TMember : IEquatable<string>? => rules;
 
     /// <summary>The member must be an absolute <c>http</c> or <c>https</c> URL.</summary>
     /// <param name="rules">The rules of the member.</param>
     /// <returns>The rules of the member.</returns>
     [ValidationRule(typeof(Rule), nameof(Rule.Url))]
-    public static IMemberRules<T, string?> Url<T>(this IMemberRules<T, string?> rules) => rules;
+    public static IMemberRules<T, TMember> Url<T, TMember>(this IMemberRules<T, TMember> rules)
+        where TMember : IEquatable<string>? => rules;
 
-    /// <summary>The string must have at least this many characters.</summary>
-    /// <param name="rules">The rules of the member.</param>
-    /// <param name="min">The length.</param>
-    /// <returns>The rules of the member.</returns>
-    [ValidationRule(typeof(Rule), nameof(Rule.MinLength))]
-    public static IMemberRules<T, string?> MinLength<T>(this IMemberRules<T, string?> rules, int min) => rules;
-
-    /// <summary>The collection must have at least this many items.</summary>
+    /// <summary>The string or collection must have at least this many characters or items.</summary>
     /// <param name="rules">The rules of the member.</param>
     /// <param name="min">The length.</param>
     /// <returns>The rules of the member.</returns>
@@ -68,14 +63,7 @@ public static class MemberRulesExtensions
     public static IMemberRules<T, TMember> MinLength<T, TMember>(this IMemberRules<T, TMember> rules, int min)
         where TMember : IEnumerable? => rules;
 
-    /// <summary>The string must have at most this many characters.</summary>
-    /// <param name="rules">The rules of the member.</param>
-    /// <param name="max">The length.</param>
-    /// <returns>The rules of the member.</returns>
-    [ValidationRule(typeof(Rule), nameof(Rule.MaxLength))]
-    public static IMemberRules<T, string?> MaxLength<T>(this IMemberRules<T, string?> rules, int max) => rules;
-
-    /// <summary>The collection must have at most this many items.</summary>
+    /// <summary>The string or collection must have at most this many characters or items.</summary>
     /// <param name="rules">The rules of the member.</param>
     /// <param name="max">The length.</param>
     /// <returns>The rules of the member.</returns>
@@ -83,15 +71,7 @@ public static class MemberRulesExtensions
     public static IMemberRules<T, TMember> MaxLength<T, TMember>(this IMemberRules<T, TMember> rules, int max)
         where TMember : IEnumerable? => rules;
 
-    /// <summary>The string must have a number of characters between two bounds.</summary>
-    /// <param name="rules">The rules of the member.</param>
-    /// <param name="min">The least it may have.</param>
-    /// <param name="max">The most it may have.</param>
-    /// <returns>The rules of the member.</returns>
-    [ValidationRule(typeof(Rule), nameof(Rule.Length))]
-    public static IMemberRules<T, string?> Length<T>(this IMemberRules<T, string?> rules, int min, int max) => rules;
-
-    /// <summary>The collection must have a number of items between two bounds.</summary>
+    /// <summary>The string or collection must have a number of characters or items between two bounds.</summary>
     /// <param name="rules">The rules of the member.</param>
     /// <param name="min">The least it may have.</param>
     /// <param name="max">The most it may have.</param>
@@ -106,14 +86,16 @@ public static class MemberRulesExtensions
     /// <param name="options">The pattern's options, a constant.</param>
     /// <returns>The rules of the member.</returns>
     [ValidationRule(typeof(Rule), nameof(Rule.Matches))]
-    public static IMemberRules<T, string?> Matches<T>(this IMemberRules<T, string?> rules, [StringSyntax(StringSyntaxAttribute.Regex)] string pattern, RegexOptions options = RegexOptions.None) => rules;
+    public static IMemberRules<T, TMember> Matches<T, TMember>(this IMemberRules<T, TMember> rules, [StringSyntax(StringSyntaxAttribute.Regex)] string pattern, RegexOptions options = RegexOptions.None)
+        where TMember : IEquatable<string>? => rules;
 
     /// <summary>The string must match a regular expression.</summary>
     /// <param name="rules">The rules of the member.</param>
     /// <param name="pattern">The regular expression: a property or method the regular expression generator writes.</param>
     /// <returns>The rules of the member.</returns>
     [ValidationRule(typeof(Rule), nameof(Rule.Matches))]
-    public static IMemberRules<T, string?> Matches<T>(this IMemberRules<T, string?> rules, Regex pattern) => rules;
+    public static IMemberRules<T, TMember> Matches<T, TMember>(this IMemberRules<T, TMember> rules, Regex pattern)
+        where TMember : IEquatable<string>? => rules;
 
     /// <summary>The member must equal a value.</summary>
     /// <param name="rules">The rules of the member.</param>

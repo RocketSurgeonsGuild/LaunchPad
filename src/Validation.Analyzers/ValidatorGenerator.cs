@@ -26,29 +26,61 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
                    .Where(static z => z is not null)
                    .Select(static (z, _) => z!);
 
+        // A function validator, or the Validate of a class validator: a method named Validate whose first parameter is the builder.
+        var contributors = context
+                          .SyntaxProvider.CreateSyntaxProvider(
+                               static (node, _) => node is MethodDeclarationSyntax { Identifier.ValueText: "Validate", ParameterList.Parameters.Count: >= 1, },
+                               static (syntax, _) => FunctionReader.Read((MethodDeclarationSyntax)syntax.Node, syntax.SemanticModel)
+                           )
+                          .Where(static z => z is not null)
+                          .Select(static (z, _) => z!);
+
         var environment = context.CompilationProvider.Select(static (compilation, _) => CompilationModel.Read(compilation));
 
         context.RegisterSourceOutput(
-            types.Combine(environment),
-            static (output, pair) =>
+            types,
+            static (output, result) =>
             {
-                var (result, compilation) = pair;
+                foreach (var diagnostic in result.Diagnostics)
+                {
+                    if (diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
+                }
+            }
+        );
+
+        // The rule methods of a function or a class validator, written into the type that contains it.
+        context.RegisterSourceOutput(
+            contributors,
+            static (output, result) =>
+            {
                 foreach (var diagnostic in result.Diagnostics)
                 {
                     if (diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
                 }
 
-                if (result.Model is { } model) output.AddSource(model.HintName, ValidatorEmitter.Validator(model, compilation));
+                if (result.Model is { } model) output.AddSource(model.HintName, ValidatorEmitter.Contributor(model));
             }
         );
 
+        // One validator for each type, from everything that declares rules for it, and the method that registers them all.
         context.RegisterSourceOutput(
-            types.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).Collect().Combine(environment),
+            types
+               .Where(static z => z.Model is not null)
+               .Select(static (z, _) => z.Model!)
+               .Collect()
+               .Combine(contributors.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).Collect())
+               .Combine(environment),
             static (output, pair) =>
             {
-                var (models, compilation) = pair;
-                if (!compilation.HasServiceCollection || ( models.IsEmpty && compilation.Registrations.Length == 0 )) return;
-                output.AddSource("LaunchPadValidators.g.cs", ValidatorEmitter.Registration(models, compilation));
+                var ((attributed, contributed), compilation) = pair;
+                var merged = MergedModel.Merge(attributed, contributed);
+                foreach (var model in merged)
+                {
+                    output.AddSource(model.Target.HintName, ValidatorEmitter.Validator(model, compilation));
+                }
+
+                if (!compilation.HasServiceCollection || ( merged.Count == 0 && compilation.Registrations.Length == 0 )) return;
+                output.AddSource("LaunchPadValidators.g.cs", ValidatorEmitter.Registration(merged, compilation));
             }
         );
     }
@@ -111,47 +143,173 @@ internal sealed record CompilationModel(string AssemblyName, bool HasServiceColl
     }
 }
 
-/// <summary>Writes the validators and their registration.</summary>
+/// <summary>Everything that declares rules for one type: the attributes of its members, and the functions and classes that validate it.</summary>
+internal sealed class MergedModel(TargetModel target)
+{
+    public TargetModel Target { get; } = target;
+    public IReadOnlyList<MemberModel> Members { get; private set; } = [];
+    public List<ContributorModel> Contributors { get; } = [];
+
+    /// <summary>Whether a rule waits, here or in a member validated with its own validator: the type is then validated asynchronously only.</summary>
+    public bool IsAsync { get; private set; }
+
+    /// <summary>
+    ///     Whether the validator takes services, or asks the service provider for the validators of its members: it then can't outlive them, and
+    ///     is registered scoped.
+    /// </summary>
+    public bool HasDependencies => Contributors.Any(static z => z.IsClass || z.Dependencies.Any(static d => !d.IsCancellationToken)) || Nested.Any();
+
+    /// <summary>Whether the validator can be public: the type is, and so is everything its constructor takes.</summary>
+    public bool IsPublic => Target.IsPublic && Contributors.All(static z => z.IsClass ? z.IsPublic : z.Dependencies.All(static d => d.IsPublic));
+
+    public IEnumerable<NestedModel> Nested =>
+        Members.Where(static z => z.Nested is not null).Select(static z => z.Nested!)
+               .Concat(Contributors.SelectMany(static z => z.Members).Where(static z => z.Nested is not null).Select(static z => z.Nested!));
+
+    public static IReadOnlyList<MergedModel> Merge(ImmutableArray<ValidatedTypeModel> attributed, ImmutableArray<ContributorModel> contributed)
+    {
+        var byType = new Dictionary<string, MergedModel>(StringComparer.Ordinal);
+        MergedModel For(TargetModel target)
+        {
+            if (!byType.TryGetValue(target.Type, out var merged)) byType.Add(target.Type, merged = new(target));
+            return merged;
+        }
+
+        foreach (var model in attributed)
+        {
+            For(model.Target).Members = model.Members.Items;
+        }
+
+        foreach (var model in contributed.OrderBy(static z => z.Order, StringComparer.Ordinal))
+        {
+            For(model.Target).Contributors.Add(model);
+        }
+
+        foreach (var merged in byType.Values)
+        {
+            merged.IsAsync = merged.Contributors.Any(static z => z.Members.Any(static m => m.IsAsync)) || merged.Nested.Any(static z => z.IsAsync);
+        }
+
+        // A type that validates a member with the validator of an asynchronous type is asynchronous too.
+        for (var changed = true; changed;)
+        {
+            changed = false;
+            foreach (var merged in byType.Values)
+            {
+                if (merged.IsAsync) continue;
+                if (!merged.Nested.Any(z => z.Validator is null && byType.TryGetValue(z.Target, out var nested) && nested.IsAsync)) continue;
+                merged.IsAsync = true;
+                changed = true;
+            }
+        }
+
+        return [.. byType.Values.OrderBy(static z => z.Target.ValidatorFullName, StringComparer.Ordinal)];
+    }
+}
+
+/// <summary>Writes the validators, the rule methods of functions and classes, and the registration.</summary>
 internal static class ValidatorEmitter
 {
     private const string Runtime = "global::" + ValidationSymbols.RuntimeNamespace;
     private const string Sink = Runtime + ".ValidationSink";
     private const string Never = "[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]";
+    private const string Token = "global::System.Threading.CancellationToken";
 
-    public static string Validator(ValidatedTypeModel model, CompilationModel compilation)
+    // A validator the generated one asks the service provider for: the type it is asked as, and whether it is awaited.
+    private sealed record NestedValidator(string Service, string Property, bool IsAsync);
+
+    public static string Validator(MergedModel model, CompilationModel compilation)
     {
-        var options = compilation.HasOptions && model.IsReferenceType;
-        var nested = model.Members.Where(static z => z.Nested is not null).ToList();
+        var target = model.Target;
+        var isAsync = model.IsAsync;
+        var options = compilation.HasOptions && target.IsReferenceType && !isAsync && !model.HasDependencies;
         var sb = new StringBuilder();
         sb.AppendLine("// <auto-generated/>");
         sb.AppendLine("#nullable enable");
         sb.AppendLine();
         var indent = "";
-        if (model.Namespace.Length > 0)
+        if (target.Namespace.Length > 0)
         {
-            sb.Append("namespace ").AppendLine(model.Namespace);
+            sb.Append("namespace ").AppendLine(target.Namespace);
             sb.AppendLine("{");
             indent = "    ";
         }
 
         void Line(string text = "") => _ = text.Length == 0 ? sb.AppendLine() : sb.Append(indent).AppendLine(text);
 
+        // What the validator is given: the services its functions take, each once, and its class validators.
+        var fields = new List<(string Type, string Field, string Parameter)>();
+        var dependencyFields = new Dictionary<string, string>(StringComparer.Ordinal);
+        var classFields = new Dictionary<string, string>(StringComparer.Ordinal);
+        string Unique(string name)
+        {
+            var candidate = name;
+            for (var i = 1; fields.Any(z => z.Parameter == candidate) || candidate is "messages" or "services" or "value"; i++)
+            {
+                candidate = name + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            return candidate;
+        }
+
+        foreach (var contributor in model.Contributors)
+        {
+            if (contributor.IsClass)
+            {
+                if (classFields.ContainsKey(contributor.Container)) continue;
+                var name = Unique(Camel(contributor.Container[( contributor.Container.LastIndexOf('.') + 1 )..].Replace("global::", "")));
+                classFields.Add(contributor.Container, "_" + name);
+                fields.Add((contributor.Container, "_" + name, name));
+                continue;
+            }
+
+            foreach (var dependency in contributor.Dependencies)
+            {
+                if (dependency.IsCancellationToken || dependencyFields.ContainsKey(dependency.Type)) continue;
+                var name = Unique(dependency.Name);
+                dependencyFields.Add(dependency.Type, "_" + name);
+                fields.Add((dependency.Type, "_" + name, name));
+            }
+        }
+
+        // One validator for each type validated, whichever members are of it: named after the first.
+        var nested = new Dictionary<string, NestedValidator>(StringComparer.Ordinal);
+        NestedValidator NestedFor(string member, NestedModel how)
+        {
+            var awaited = how.Validator is null ? isAsync : how.IsAsync;
+            var service = how.Validator ?? Runtime + ( awaited ? ".IValidateAsync<" : ".IValidate<" ) + how.Target + ">";
+            if (!nested.TryGetValue(service, out var validator)) nested.Add(service, validator = new(service, member + "Validator", awaited));
+            return validator;
+        }
+
+        foreach (var member in model.Members)
+        {
+            if (member.Nested is { } how) NestedFor(member.Name, how);
+        }
+
+        foreach (var member in model.Contributors.SelectMany(static z => z.Members))
+        {
+            if (member.Nested is { } how) NestedFor(member.Member, how);
+        }
+
         Line("/// <summary>");
-        Line($"///     Validates a <see cref=\"{model.DocumentationName}\" />: the rules its members carry as attributes.");
+        Line($"///     Validates a <see cref=\"{target.DocumentationName}\" />: every rule declared for it, by the attributes of its members and by the");
+        Line("///     functions and classes that validate it.");
         Line("/// </summary>");
-        Line($"[{Runtime}.GeneratedValidator(typeof({model.Type}))]");
-        Line($"{( model.IsPublic ? "public" : "internal" )} sealed partial class {model.ValidatorName}");
-        Line($"    : {Runtime}.IValidate<{model.Type}>{( options ? $", global::Microsoft.Extensions.Options.IValidateOptions<{model.Type}>" : "" )}");
+        Line($"[{Runtime}.GeneratedValidator(typeof({target.Type}))]");
+        Line($"{( model.IsPublic ? "public" : "internal" )} sealed class {target.ValidatorName}");
+        Line($"    : {Runtime}.{( isAsync ? "IValidateAsync" : "IValidate" )}<{target.Type}>{( options ? $", global::Microsoft.Extensions.Options.IValidateOptions<{target.Type}>" : "" )}");
         Line("{");
+        foreach (var field in fields)
+        {
+            Line($"    private readonly {field.Type} {field.Field};");
+        }
+
         Line($"    private readonly {Runtime}.IValidationMessageProvider? _messages;");
         if (nested.Count > 0) Line("    private readonly global::System.IServiceProvider? _services;");
-        // One validator for each type validated, whichever members are of it: named after the first.
-        var validators = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var member in nested)
+        foreach (var validator in nested.Values)
         {
-            if (validators.ContainsKey(member.Nested!.Service)) continue;
-            validators.Add(member.Nested.Service, member.Name + "Validator");
-            Line($"    private {member.Nested.Service}? _{Camel(member.Name)}Validator;");
+            Line($"    private {validator.Service}? _{Camel(validator.Property)};");
         }
 
         foreach (var regex in model.Members.SelectMany(static z => z.Regexes))
@@ -165,26 +323,44 @@ internal static class ValidatorEmitter
         Line("    /// <summary>");
         Line("    ///     Creates the validator.");
         Line("    /// </summary>");
-        Line("    /// <param name=\"messages\">What replaces the rules' messages, if anything does.</param>");
-        if (nested.Count > 0)
+        foreach (var field in fields)
         {
-            Line("    /// <param name=\"services\">Where the validators of the members validated with their own are found.</param>");
-            Line($"    public {model.ValidatorName}({Runtime}.IValidationMessageProvider? messages = null, global::System.IServiceProvider? services = null)");
-            Line("    {");
-            Line("        _messages = messages;");
-            Line("        _services = services;");
-            Line("    }");
+            Line($"    /// <param name=\"{field.Parameter}\">What the rules declared for the type take.</param>");
+        }
+
+        Line("    /// <param name=\"messages\">What replaces the rules' messages, if anything does.</param>");
+        if (nested.Count > 0) Line("    /// <param name=\"services\">Where the validators of the members validated with their own are found.</param>");
+        var parameters = string.Concat(fields.Select(static z => z.Type + " " + z.Parameter + ", "))
+          + Runtime
+          + ".IValidationMessageProvider? messages = null"
+          + ( nested.Count > 0 ? ", global::System.IServiceProvider? services = null" : "" );
+        if (fields.Count == 0 && nested.Count == 0)
+        {
+            Line($"    public {target.ValidatorName}({parameters}) => _messages = messages;");
         }
         else
         {
-            Line($"    public {model.ValidatorName}({Runtime}.IValidationMessageProvider? messages = null) => _messages = messages;");
+            Line($"    public {target.ValidatorName}({parameters})");
+            Line("    {");
+            foreach (var field in fields)
+            {
+                Line($"        {field.Field} = {field.Parameter};");
+            }
+
+            Line("        _messages = messages;");
+            if (nested.Count > 0) Line("        _services = services;");
+            Line("    }");
         }
 
         Line();
         Line("    /// <inheritdoc />");
-        Line($"    public {Runtime}.ValidationResult Validate({model.Type} value)");
+        Line(
+            isAsync
+                ? $"    public async global::System.Threading.Tasks.ValueTask<{Runtime}.ValidationResult> ValidateAsync({target.Type} value, {Token} cancellationToken = default)"
+                : $"    public {Runtime}.ValidationResult Validate({target.Type} value)"
+        );
         Line("    {");
-        if (model.IsReferenceType) Line("        global::System.ArgumentNullException.ThrowIfNull(value);");
+        if (target.IsReferenceType) Line("        global::System.ArgumentNullException.ThrowIfNull(value);");
         Line($"        var sink = new {Sink}(_messages);");
         foreach (var member in model.Members)
         {
@@ -194,7 +370,34 @@ internal static class ValidatorEmitter
                 Line($"        Ensure{member.Name}({arguments}, ref sink);");
             }
 
-            if (member.Nested is { } how) WriteNested(member, how, validators[how.Service], Line);
+            if (member.Nested is { } how) WriteNested(member.Name, how, NestedFor(member.Name, how), Line);
+        }
+
+        foreach (var contributor in model.Contributors)
+        {
+            var on = contributor.IsClass ? classFields[contributor.Container] : contributor.Container;
+            foreach (var member in contributor.Members)
+            {
+                if (member.Body.Length > 0)
+                {
+                    var arguments = new List<string>();
+                    if (member.ReadsValue) arguments.Add("value");
+                    if (member.Member.Length > 0) arguments.Add("value." + member.Member);
+                    foreach (var dependency in contributor.Dependencies)
+                    {
+                        arguments.Add(dependency.IsCancellationToken ? isAsync ? "cancellationToken" : "default" : dependencyFields[dependency.Type]);
+                    }
+
+                    var list = string.Join(", ", arguments);
+                    Line(
+                        member.IsAsync
+                            ? $"        sink = await {on}.{member.Method}({list}, sink, cancellationToken).ConfigureAwait(false);"
+                            : $"        {on}.{member.Method}({list}, ref sink);"
+                    );
+                }
+
+                if (member.Nested is { } how) WriteNested(member.Member, how, NestedFor(member.Member, how), Line);
+            }
         }
 
         Line("        return sink.ToResult();");
@@ -204,7 +407,7 @@ internal static class ValidatorEmitter
         {
             Line();
             Line("    /// <inheritdoc />");
-            Line($"    global::Microsoft.Extensions.Options.ValidateOptionsResult global::Microsoft.Extensions.Options.IValidateOptions<{model.Type}>.Validate(string? name, {model.Type} options)");
+            Line($"    global::Microsoft.Extensions.Options.ValidateOptionsResult global::Microsoft.Extensions.Options.IValidateOptions<{target.Type}>.Validate(string? name, {target.Type} options)");
             Line("    {");
             Line("        var result = Validate(options);");
             Line("        if (result.IsValid) return global::Microsoft.Extensions.Options.ValidateOptionsResult.Success;");
@@ -218,33 +421,38 @@ internal static class ValidatorEmitter
             Line("    }");
         }
 
-        foreach (var validator in validators)
+        foreach (var validator in nested.Values)
         {
-            var field = "_" + Camel(validator.Value);
+            var field = "_" + Camel(validator.Property);
             Line();
-            Line($"    private {validator.Key} {validator.Value} =>");
-            Line($"        {field} ??= _services?.GetService(typeof({validator.Key})) as {validator.Key}");
-            Line($"         ?? throw new global::System.InvalidOperationException(\"{model.ValidatorName} needs a {Escape(validator.Key.Replace("global::", ""))}, which the service provider it was given does not have.\");");
+            Line($"    private {validator.Service} {validator.Property} =>");
+            Line($"        {field} ??= _services?.GetService(typeof({validator.Service})) as {validator.Service}");
+            Line($"         ?? throw new global::System.InvalidOperationException(\"{target.ValidatorName} needs a {Escape(validator.Service.Replace("global::", ""))}, which the service provider it was given does not have.\");");
         }
 
         foreach (var member in model.Members.Where(static z => z.Rules.Length > 0))
         {
-            WriteRuleMethod(model, member, Line);
+            WriteRuleMethod(target, member, Line);
         }
 
         Line("}");
-        if (model.Namespace.Length > 0) sb.AppendLine("}");
+        if (target.Namespace.Length > 0) sb.AppendLine("}");
         return sb.ToString();
     }
 
-    private static void WriteNested(MemberModel member, NestedModel nested, string validator, Action<string> line)
+    private static void WriteNested(string member, NestedModel nested, NestedValidator validator, Action<string> line)
     {
-        var local = Camel(member.Name);
-        var name = Literal(member.Name);
+        var local = "__" + Camel(member);
+        var name = Literal(member);
+        string Call(string value) =>
+            validator.IsAsync
+                ? $"sink.Add(await {validator.Property}.ValidateAsync({value}, cancellationToken).ConfigureAwait(false));"
+                : $"sink.Add({validator.Property}.Validate({value}));";
+
         line("");
-        if (nested.CanBeNull) line($"        if (value.{member.Name} is {{ }} {local})");
+        if (nested.CanBeNull) line($"        if (value.{member} is {{ }} {local})");
         line("        {");
-        if (!nested.CanBeNull) line($"            var {local} = value.{member.Name};");
+        if (!nested.CanBeNull) line($"            var {local} = value.{member};");
         line($"            var path = sink.Enter({name});");
         if (nested.IsCollection)
         {
@@ -256,14 +464,14 @@ internal static class ValidatorEmitter
                 line("                if (item is { } present)");
                 line("                {");
                 line("                    var itemPath = sink.Enter(index);");
-                line($"                    sink.Add({validator}.Validate(present));");
+                line("                    " + Call("present"));
                 line("                    sink.Leave(itemPath);");
                 line("                }");
             }
             else
             {
                 line("                var itemPath = sink.Enter(index);");
-                line($"                sink.Add({validator}.Validate(item));");
+                line("                " + Call("item"));
                 line("                sink.Leave(itemPath);");
             }
 
@@ -274,7 +482,7 @@ internal static class ValidatorEmitter
         }
         else
         {
-            line($"            sink.Add({validator}.Validate({local}));");
+            line("            " + Call(local));
         }
 
         line("            sink.Leave(path);");
@@ -282,18 +490,18 @@ internal static class ValidatorEmitter
         line("");
     }
 
-    private static void WriteRuleMethod(ValidatedTypeModel model, MemberModel member, Action<string> line)
+    private static void WriteRuleMethod(TargetModel target, MemberModel member, Action<string> line)
     {
         var name = Literal(member.Name);
         var manifest = string.Concat(member.Rules.Select(static z => ", " + Literal(z.Manifest)));
         var reads = member.Reads.Length == 0 ? "" : ", Reads = new[] { " + string.Join(", ", member.Reads.Select(static z => Literal(z.Name))) + " }";
-        var parameters = ( member.ReadsValue ? model.Type + " instance, " : "" )
+        var parameters = ( member.ReadsValue ? target.Type + " instance, " : "" )
           + member.Type + " value"
           + string.Concat(member.Reads.Select(static z => ", " + z.Type + " " + z.Parameter));
 
         line("");
         line("    /// <summary>");
-        line($"    ///     The rules of <see cref=\"{model.DocumentationName}.{member.Name}\" />.");
+        line($"    ///     The rules of <see cref=\"{target.DocumentationName}.{member.Name}\" />.");
         line("    /// </summary>");
         line($"    [{Runtime}.GeneratedRule({name}{manifest}{reads}{( member.ReadsValue ? ", ReadsValue = true" : "" )})]");
         line("    " + Never);
@@ -314,7 +522,102 @@ internal static class ValidatorEmitter
         line("    }");
     }
 
-    public static string Registration(ImmutableArray<ValidatedTypeModel> models, CompilationModel compilation)
+    /// <summary>The rule methods of a function or a class validator, in the type that contains it, read with the usings of its file.</summary>
+    public static string Contributor(ContributorModel model)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("// <auto-generated/>");
+        // The lambdas are copied from a file that may not have nullable reference types on: their annotations are read, their warnings are not repeated.
+        sb.AppendLine("#nullable enable annotations");
+        sb.AppendLine("#pragma warning disable CS1998 // an asynchronous rule method whose rules all turned out to be synchronous");
+        foreach (var @using in model.Usings)
+        {
+            sb.AppendLine(@using);
+        }
+
+        sb.AppendLine();
+        var indent = "";
+        if (model.Namespace.Length > 0)
+        {
+            sb.Append("namespace ").AppendLine(model.Namespace);
+            sb.AppendLine("{");
+            indent = "    ";
+            foreach (var @using in model.NamespaceUsings)
+            {
+                sb.Append(indent).AppendLine(@using);
+            }
+        }
+
+        foreach (var container in model.Containers)
+        {
+            sb.Append(indent).AppendLine(container);
+            sb.Append(indent).AppendLine("{");
+            indent += "    ";
+        }
+
+        void Line(string text = "") => _ = text.Length == 0 ? sb.AppendLine() : sb.Append(indent).AppendLine(text);
+
+        foreach (var field in model.Fields)
+        {
+            Line(field);
+            Line();
+        }
+
+        var accessibility = model.IsPublic && model.Target.IsPublic ? "public" : "internal";
+        var @static = model.IsClass ? "" : "static ";
+        var dependencies = string.Concat(model.Dependencies.Select(static z => z.Type + " " + z.Name + ", "));
+        var first = true;
+        foreach (var member in model.Members.Where(static z => z.Body.Length > 0))
+        {
+            if (!first) Line();
+            first = false;
+            var manifest = string.Concat(member.Manifest.Select(static z => ", " + Literal(z)));
+            var parameters = ( member.ReadsValue ? model.Target.Type + " __instance, " : "" )
+              + ( member.Member.Length > 0 ? member.Type + " __value, " : "" )
+              + dependencies;
+            Line("/// <summary>");
+            Line(
+                member.Member.Length > 0
+                    ? $"///     The rules Validate declares for <see cref=\"{model.Target.DocumentationName}.{member.Member}\" />."
+                    : $"///     The rules Validate declares for a <see cref=\"{model.Target.DocumentationName}\" /> as a whole."
+            );
+            Line("/// </summary>");
+            Line($"[{Runtime}.GeneratedRule({Literal(member.Member)}{manifest}{( member.ReadsValue ? ", ReadsValue = true" : "" )}, DeclaredBy = nameof(Validate))]");
+            Line(Never);
+            Line(
+                member.IsAsync
+                    ? $"{accessibility} {@static}async global::System.Threading.Tasks.ValueTask<{Sink}> {member.Method}({parameters}{Sink} __sink, {Token} __cancellationToken)"
+                    : $"{accessibility} {@static}void {member.Method}({parameters}ref {Sink} __sink)"
+            );
+            Line("{");
+            foreach (var line in member.Body.TrimEnd('\n').Split('\n'))
+            {
+                // A line of a copied lambda keeps the indentation it was written with.
+                if (line.Length == 0)
+                {
+                    sb.AppendLine();
+                }
+                else
+                {
+                    sb.Append(indent).Append("    ").AppendLine(line);
+                }
+            }
+
+            if (member.IsAsync) Line("    return __sink;");
+            Line("}");
+        }
+
+        for (var i = 0; i < model.Containers.Length; i++)
+        {
+            indent = indent[..^4];
+            sb.Append(indent).AppendLine("}");
+        }
+
+        if (model.Namespace.Length > 0) sb.AppendLine("}");
+        return sb.ToString();
+    }
+
+    public static string Registration(IReadOnlyList<MergedModel> models, CompilationModel compilation)
     {
         const string extensions = "global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions";
         const string services = "global::Microsoft.Extensions.DependencyInjection.IServiceCollection";
@@ -336,7 +639,8 @@ internal static class ValidatorEmitter
         sb.AppendLine("    {");
         sb.AppendLine("        /// <summary>");
         sb.AppendLine($"        ///     Adds the validators of {compilation.AssemblyName}, and those of the assemblies it references, each as the");
-        sb.AppendLine("        ///     <c>IValidate</c> and <c>IValidateAsync</c> of the type it validates.");
+        sb.AppendLine("        ///     <c>IValidateAsync</c> of the type it validates, and as its <c>IValidate</c> unless one of the type's rules waits. A");
+        sb.AppendLine("        ///     validator whose rules take services is scoped; the others are singletons.");
         sb.AppendLine("        /// </summary>");
         sb.AppendLine("        /// <param name=\"services\">The services.</param>");
         sb.AppendLine("        /// <returns>The services.</returns>");
@@ -347,14 +651,27 @@ internal static class ValidatorEmitter
             sb.AppendLine($"            {registration}(services);");
         }
 
-        foreach (var model in models.OrderBy(static z => z.ValidatorFullName, StringComparer.Ordinal))
+        foreach (var model in models)
         {
-            var validator = model.ValidatorFullName;
-            sb.AppendLine($"            {extensions}.TryAddSingleton<{Runtime}.IValidate<{model.Type}>, {validator}>(services);");
-            sb.AppendLine($"            {extensions}.TryAddSingleton<{Runtime}.IValidateAsync<{model.Type}>>(services, static provider => ({Runtime}.IValidate<{model.Type}>)provider.GetService(typeof({Runtime}.IValidate<{model.Type}>))!);");
-            if (compilation.HasOptions && model.IsReferenceType)
+            var target = model.Target;
+            var validator = target.ValidatorFullName;
+            var lifetime = model.HasDependencies ? "Scoped" : "Singleton";
+            foreach (var container in model.Contributors.Where(static z => z.IsClass).Select(static z => z.Container).Distinct(StringComparer.Ordinal))
             {
-                sb.AppendLine($"            {extensions}.TryAddEnumerable(services, global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<global::Microsoft.Extensions.Options.IValidateOptions<{model.Type}>, {validator}>());");
+                sb.AppendLine($"            {extensions}.TryAddScoped<{container}>(services);");
+            }
+
+            if (model.IsAsync)
+            {
+                sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidateAsync<{target.Type}>, {validator}>(services);");
+                continue;
+            }
+
+            sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidate<{target.Type}>, {validator}>(services);");
+            sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidateAsync<{target.Type}>>(services, static provider => ({Runtime}.IValidate<{target.Type}>)provider.GetService(typeof({Runtime}.IValidate<{target.Type}>))!);");
+            if (compilation.HasOptions && target.IsReferenceType && !model.HasDependencies)
+            {
+                sb.AppendLine($"            {extensions}.TryAddEnumerable(services, global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<global::Microsoft.Extensions.Options.IValidateOptions<{target.Type}>, {validator}>());");
             }
         }
 

@@ -58,9 +58,9 @@ public interface IValidationBuilder<T>
 ///     (<see cref="Rules.MemberRulesExtensions" />), and an application adds its own with <see cref="Rules.ValidationRuleAttribute" />.
 /// </summary>
 /// <typeparam name="T">The type the rules are for.</typeparam>
-/// <typeparam name="TMember">The member's type.</typeparam>
+/// <typeparam name="TMember">The member's type. A rule declared for a type applies to the members of every type that converts to it.</typeparam>
 [PublicAPI]
-public interface IMemberRules<T, TMember>
+public interface IMemberRules<T, out TMember>
 {
     /// <summary>
     ///     A rule of the application's own, over the member's value.

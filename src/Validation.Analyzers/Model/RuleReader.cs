@@ -33,39 +33,19 @@ internal sealed class RuleReader
         if (members.Count == 0) return new(null, reader._diagnostics.ToEquatableArray());
 
         var location = type.Locations.FirstOrDefault();
-        var containers = new List<INamedTypeSymbol>();
-        for (var current = type; current is not null; current = current.ContainingType)
-        {
-            containers.Insert(0, current);
-        }
-
-        if (containers.Any(static z => z.IsGenericType))
+        if (TargetReader.IsGeneric(type))
         {
             reader.Report(Diagnostics.GenericType, location, type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
             return new(null, reader._diagnostics.ToEquatableArray());
         }
 
-        if (containers.Any(static z => z.DeclaredAccessibility is not ( Accessibility.Public or Accessibility.Internal ) || z.IsFileLocal))
+        if (!TargetReader.IsReachable(type))
         {
             reader.Report(Diagnostics.NotAccessible, location, "'" + type.Name + "' and the types that contain it");
             return new(null, reader._diagnostics.ToEquatableArray());
         }
 
-        var @namespace = type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : "";
-        var name = string.Join("_", containers.Select(static z => z.Name));
-        return new(
-            new(
-                @namespace,
-                name + "Validator",
-                type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-                type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).Replace("global::", "").Replace('<', '{').Replace('>', '}'),
-                ( @namespace.Length == 0 ? name : @namespace + "." + name ) + ".Validator.g.cs",
-                containers.All(static z => z.DeclaredAccessibility == Accessibility.Public),
-                type.IsReferenceType,
-                members.ToEquatableArray()
-            ),
-            reader._diagnostics.ToEquatableArray()
-        );
+        return new(new(TargetReader.Read(type), members.ToEquatableArray()), reader._diagnostics.ToEquatableArray());
     }
 
     private readonly INamedTypeSymbol _type;
@@ -164,10 +144,16 @@ internal sealed class RuleReader
             return;
         }
 
-        var service = ValidationSymbols.IsValidateWith(attribute.AttributeClass)
-            ? attribute.AttributeClass!.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-            : "global::" + ValidationSymbols.RuntimeNamespace + ".IValidate<" + target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">";
-        context.Nested = new(service, item is not null, ValidationSymbols.CanBeNull(context.Type), item is not null && ValidationSymbols.CanBeNull(item));
+        var named = (INamedTypeSymbol)target;
+        var with = ValidationSymbols.IsValidateWith(attribute.AttributeClass) ? attribute.AttributeClass!.TypeArguments[0] as INamedTypeSymbol : null;
+        context.Nested = new(
+            named.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            with?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            with is null ? TargetReader.IsKnownAsync(named, _model.Compilation) : !TargetReader.ImplementsSynchronous(with),
+            item is not null,
+            ValidationSymbols.CanBeNull(context.Type),
+            item is not null && ValidationSymbols.CanBeNull(item)
+        );
     }
 
     private void ReadRule(MemberContext context, AttributeData attribute)
@@ -445,11 +431,17 @@ internal sealed class RuleReader
 
     private void AddRule(MemberContext context, AttributeData attribute, string container, string method, IReadOnlyList<Argument> arguments)
     {
-        var binding = container + "." + method + "(" + string.Join(", ", new[] { "default(" + context.TypeName + ")", }.Concat(arguments.Select(static z => z.Binding))) + ")";
-        var info = _model.GetSpeculativeSymbolInfo(_position, SyntaxFactory.ParseExpression(binding), SpeculativeBindingOption.BindAsExpression);
-        if (info.Symbol is not IMethodSymbol bound || bound.ReturnType.SpecialType != SpecialType.System_Boolean)
+        var bound = RuleBinder.Bind(
+            _model,
+            _position,
+            container,
+            method,
+            new[] { "default(" + context.TypeName + ")", }.Concat(arguments.Select(static z => z.Binding)),
+            out var found
+        );
+        if (bound is null)
         {
-            var reason = info.Symbol is IMethodSymbol
+            var reason = found
                 ? method + " is not a method that returns bool"
                 : "no " + container.Replace("global::", "") + "." + method + " takes that type"
                 + ( arguments.Count == 0 ? "" : " with " + string.Join(", ", arguments.Select(static z => z.Manifest)) );
@@ -464,25 +456,14 @@ internal sealed class RuleReader
             return;
         }
 
-        var code = method;
-        var message = "{Name} is not valid";
-        foreach (var candidate in bound.OriginalDefinition.GetAttributes())
-        {
-            if (ValidationSymbols.Is(candidate.AttributeClass, ValidationSymbols.RulesNamespace, "RuleDefaultsAttribute")
-             && candidate.ConstructorArguments is [{ Value: string defaultCode }, { Value: string defaultMessage }])
-            {
-                code = defaultCode;
-                message = defaultMessage;
-            }
-        }
-
+        var code = bound.Code;
+        var message = bound.Message;
         var placeholders = new List<ArgumentModel>();
-        for (var i = 0; i < arguments.Count && i + 1 < bound.Parameters.Length; i++)
+        for (var i = 0; i < arguments.Count && i < bound.Placeholders.Count; i++)
         {
-            var name = bound.Parameters[i + 1].Name;
             // A pattern is not something a message shows.
             if (arguments[i].Binding == "default(" + Regex + ")") continue;
-            placeholders.Add(new(char.ToUpperInvariant(name[0]) + name[1..], arguments[i].Expression));
+            placeholders.Add(new(bound.Placeholders[i], arguments[i].Expression));
         }
 
         var check = container + "." + method + "(" + string.Join(", ", first.Concat(arguments.Select(static z => z.Expression))) + ")";

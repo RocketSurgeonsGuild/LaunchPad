@@ -45,6 +45,12 @@ public sealed class GeneratedRuleAttribute(string member, params string[] rules)
     public string[] Reads { get; init; } = [];
 
     /// <summary>
+    ///     The name of the function or class validator method the rules were read from. Its value says little; that the generated code
+    ///     names the method is what tells the compiler, and a formatter, that a private <c>Validate</c> nobody calls is used.
+    /// </summary>
+    public string? DeclaredBy { get; init; }
+
+    /// <summary>
     ///     Whether the method takes the whole value first: a rule that calls a method of the value needs it.
     /// </summary>
     public bool ReadsValue { get; init; }

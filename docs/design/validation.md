@@ -1,6 +1,6 @@
 # Spec: LaunchPad validation
 
-Status: in progress, tracked by [#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374). The runtime package (`src/Validation`) exists, and the generator (`src/Validation.Analyzers`) writes validators from attribute rules; function and class validators, and everything under "What the manifest makes work", are not built yet. "As built" at the end lists where the code differs from this document. The decision is [ADR-0012](../adr/0012-launchpad-owns-validation.md).
+Status: in progress, tracked by [#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374). The runtime package (`src/Validation`) exists, and the generator (`src/Validation.Analyzers`) writes validators from attribute rules, function validators and class validators; base classes, interfaces, `[InheritFrom]`, `[Mutable]`, composition across assemblies and the integrations are not built yet. "As built" at the end lists where the code differs from this document. The decision is [ADR-0012](../adr/0012-launchpad-owns-validation.md).
 
 ## Objective
 
@@ -154,12 +154,20 @@ DataAnnotations: the attributes the generator knows (`[Required]`, `[StringLengt
 
 Where the code so far differs from the text above:
 
+- **The generated validator** is `{Type}GeneratedValidator`, a class of its own beside the type: `{Type}Validator` is the name an application gives its class validator.
+- **The rules of a function or a class validator** are written into the type that contains it, as `Validate{Type}_{Member}` methods, in a file that repeats the usings of the file they come from. Each lambda is copied as a local function, so it reads the function's dependencies and the type's private members by the names it was written with.
+- **A private `Validate` function is never called**, so the compiler and formatters would take it for unused (`dotnet format` deletes it under IDE0051). The rule methods written from it name it (`DeclaredBy = nameof(Validate)`), which makes it used.
+- **A chain is about one member** (`x => x.Member`) or the whole value (`x => x`); a path through another member (`x => x.Engine.Name`) is an error. Rules for the members of a member go in that member's type, or in `EnsureEach` for a collection.
+- **Lifetimes**: a validator that takes services, or that validates a member with the member's validator, is scoped; the others are singletons. Only a synchronous singleton is an `IValidateOptions<T>`.
+- **Rules can be declared** only for a class, struct or record of the same assembly so far (LPAD3110); `Include` is an error; `ValidateNested` in a chain can't be under a condition.
+- **String rules** (`EmailAddress`, `Url`, `Matches`) are declared for `IEquatable<string>`, and the length rules for `IEnumerable`, so the rules after them still see a `string` member as `string` and a `string?` one as `string?`. `IMemberRules<T, out TMember>` is covariant, so a rule an application declares for a base type applies to the members of derived ones.
+- **The LPAD3002 fix** changes the uses in one document. Where the result must stay synchronous (a `Func<T, bool>`, a method that wraps the result in `Task.FromResult`) what it leaves does not compile, and says where.
 - **Registration** is `Add{AssemblyName}Validators()`, public, one per assembly, and it calls the same method of each referenced assembly. An `internal AddLaunchPadValidators()` in every assembly would be ambiguous in any project that sees another's internals (`InternalsVisibleTo`), which this repository's tests do.
 - **Options**: there is no adapter. Each validator of a class implements `IValidateOptions<T>` itself and is registered as one, so an options class with rules is validated wherever it is used.
 - **Nested validators** are asked of the `IServiceProvider` the validator is made with, when first needed, and not injected: a type can then be validated inside itself, and what is asked for is the composed validator the application registered.
 - **A pattern in an attribute** (`[Matches]`, `[RegularExpression]`) is an interpreted `Regex` held by the validator: the regular expression generator can't see what another generator writes. A `Validate` function can pass a `[GeneratedRegex]` member.
 - **DataAnnotations** compiled so far: `[Required]`, `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]`, `[Range]` of numbers, `[RegularExpression]`, `[EmailAddress]`, `[Url]` and `[Compare]`. `[Phone]`, `[CreditCard]`, `[Base64String]`, `[AllowedValues]` and `[DeniedValues]` are reported (LPAD3104, a warning) until they have rules of their own.
-- **`[Must]`** names a method of the validated type, static or not, that takes the member's value and returns `bool`; it must be public or internal, because the validator is a class of its own. An asynchronous one is an error until function validators arrive.
+- **`[Must]`** names a method of the validated type, static or not, that takes the member's value and returns `bool`; it must be public or internal, because the validator is a class of its own. An asynchronous one is an error: declare it with `MustAsync` in a function.
 - **Generic types** with rules are an error (LPAD3101) for now.
 - **LPAD3001** looks only at types that have rules themselves: a type with no rules and a member whose type has them is not reported.
 

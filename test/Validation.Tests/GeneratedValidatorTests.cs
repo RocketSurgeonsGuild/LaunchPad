@@ -159,12 +159,12 @@ public class GeneratedValidatorTests
 
     [Test]
     public async Task Should_Not_Accept_Null() =>
-        await Assert.That(() => new LauncherValidator().Validate(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => new LauncherGeneratedValidator().Validate(null!)).Throws<ArgumentNullException>();
 
     [Test]
     public async Task Should_Say_Which_Validator_Is_Missing()
     {
-        var exception = await Assert.That(() => new LauncherValidator().Validate(new() { Crew = new("Ada"), })).Throws<InvalidOperationException>();
+        var exception = await Assert.That(() => new LauncherGeneratedValidator().Validate(new() { Crew = new("Ada"), })).Throws<InvalidOperationException>();
 
         await exception!.Message.Should().Contain("IValidate<Validation.Tests.Types.Crew>");
     }

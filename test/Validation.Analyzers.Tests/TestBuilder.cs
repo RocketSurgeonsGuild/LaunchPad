@@ -60,6 +60,20 @@ internal static class TestBuilder
            .Build()
            .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
 
+    /// <summary>
+    ///     Runs the generator, then <typeparamref name="TAnalyzer" /> on what it wrote and <typeparamref name="TFix" /> on what that reports.
+    /// </summary>
+    public static Task<GeneratorTestResults> GenerateAndFix<TAnalyzer, TFix>(string source)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        where TFix : CodeFixProvider, new() =>
+        Create(true)
+           .WithGenerator<ValidatorGenerator>()
+           .AddSource("Input.cs", "#nullable enable\n" + source)
+           .WithAnalyzer<TAnalyzer>()
+           .WithCodeFix<TFix>()
+           .Build()
+           .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+
     /// <summary>Checks that what the generator wrote compiles without an error or a warning.</summary>
     public static async Task ShouldCompileCleanly(this GeneratorTestResults result)
     {
