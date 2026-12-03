@@ -25,7 +25,7 @@ internal sealed class RuleReader
         var members = new List<MemberModel>();
         foreach (var member in ValidationSymbols.Members(type))
         {
-            var attributes = ValidationSymbols.AttributesOf(member).Where(static z => ValidationSymbols.IsRelevant(z.AttributeClass)).ToList();
+            var attributes = ValidationSymbols.RelevantAttributesOf(member);
             if (attributes.Count == 0) continue;
             if (reader.ReadMember(member, attributes) is { } read) members.Add(read);
         }
@@ -225,7 +225,7 @@ internal sealed class RuleReader
         var candidates = new List<IMethodSymbol>();
         for (var current = _type; current is not null; current = current.BaseType)
         {
-            candidates.AddRange(current.GetMembers(name).OfType<IMethodSymbol>().Where(static z => z.Parameters.Length == 1));
+            AddPredicates(candidates, current, name);
         }
 
         var conversions = _model.Compilation;
@@ -259,6 +259,9 @@ internal sealed class RuleReader
 
         context.Rules.Add(Finish(attribute, new(check, "Must", "{Name} is not valid", "Error", EquatableArray<ArgumentModel>.Empty, "Must(" + name + ")"), []));
     }
+
+    private static void AddPredicates(List<IMethodSymbol> candidates, INamedTypeSymbol type, string name) =>
+        candidates.AddRange(type.GetMembers(name).OfType<IMethodSymbol>().Where(static z => z.Parameters.Length == 1));
 
     private void ReadDataAnnotation(MemberContext context, AttributeData attribute)
     {

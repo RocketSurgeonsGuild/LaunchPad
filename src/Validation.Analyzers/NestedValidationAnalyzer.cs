@@ -33,7 +33,7 @@ public sealed class NestedValidationAnalyzer : DiagnosticAnalyzer
         {
             // Only what the type declares: what it inherits is reported on the type that declares it.
             if (!SymbolEqualityComparer.Default.Equals(member.ContainingType, type)) continue;
-            if (ValidationSymbols.AttributesOf(member).Any(static z => ValidationSymbols.DecidesNestedValidation(z.AttributeClass))) continue;
+            if (ValidationSymbols.DecidesNestedValidation(member)) continue;
 
             var memberType = ValidationSymbols.TypeOf(member);
             var target = ValidationSymbols.Underlying(ValidationSymbols.ItemType(memberType) ?? memberType);

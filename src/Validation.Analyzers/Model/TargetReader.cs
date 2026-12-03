@@ -81,7 +81,7 @@ internal static class RuleBinder
     public sealed record Bound(string Code, string Message, IReadOnlyList<string> Placeholders, bool IsAsync);
 
     /// <summary>
-    /// 
+    ///     Binds the call of a rule's method, and returns what the compiler picked, or <see langword="null" /> when nothing checks those types.
     /// </summary>
     /// <param name="model">The semantic model of the tree the rule is declared in.</param>
     /// <param name="position">A position in that tree.</param>

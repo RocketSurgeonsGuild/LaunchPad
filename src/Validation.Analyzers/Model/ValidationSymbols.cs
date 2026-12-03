@@ -93,6 +93,12 @@ internal static class ValidationSymbols
         }
     }
 
+    /// <summary>The attributes of a member that the generator reads.</summary>
+    public static List<AttributeData> RelevantAttributesOf(ISymbol member) => [.. AttributesOf(member).Where(static z => IsRelevant(z.AttributeClass))];
+
+    /// <summary>Whether a member says how its own type is validated: <c>[ValidateNested]</c>, <c>[ValidateWith]</c> or <c>[SkipValidation]</c>.</summary>
+    public static bool DecidesNestedValidation(ISymbol member) => AttributesOf(member).Any(static z => DecidesNestedValidation(z.AttributeClass));
+
     public static IParameterSymbol? PrimaryParameter(IPropertySymbol property)
     {
         foreach (var constructor in property.ContainingType.InstanceConstructors)

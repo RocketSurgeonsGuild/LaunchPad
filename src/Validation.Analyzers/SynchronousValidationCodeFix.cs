@@ -59,7 +59,7 @@ public sealed class SynchronousValidationCodeFix : CodeFixProvider
                 case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Validate" } } call
                     when model.GetSymbolInfo(call, cancellationToken).Symbol is IMethodSymbol method
                      && SymbolEqualityComparer.Default.Equals(method.ContainingType, type):
-                    var function = call.Ancestors().FirstOrDefault(static z => z is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax);
+                    var function = FunctionOf(call);
                     calls.Add(call, function is null ? null : Token(function, model, cancellationToken));
                     if (function is not null) functions.Add(function);
                     break;
@@ -71,6 +71,9 @@ public sealed class SynchronousValidationCodeFix : CodeFixProvider
         var rewritten = new Rewriter(names, calls, functions, model, cancellationToken).Visit(root);
         return document.WithSyntaxRoot(rewritten);
     }
+
+    private static SyntaxNode? FunctionOf(SyntaxNode node) =>
+        node.Ancestors().FirstOrDefault(static z => z is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax);
 
     // The cancellation token a function takes, by name.
     private static string? Token(SyntaxNode function, SemanticModel model, CancellationToken cancellationToken)

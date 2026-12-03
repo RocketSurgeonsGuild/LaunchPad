@@ -704,6 +704,9 @@ internal sealed class FunctionReader
         into.Manifest.Add(manifest.Count == 0 ? bound.Code : bound.Code + "(" + string.Join(", ", manifest) + ")");
     }
 
+    private static string Arguments(RuleBuilder rule) =>
+        string.Concat(rule.Placeholders.Select(static z => ", " + Runtime + ".ValidationSink.Argument(" + Literal(z.Name) + ", " + z.Expression + ")"));
+
     private void Write(
         MemberBuilder into,
         Scope scope,
@@ -749,7 +752,7 @@ internal sealed class FunctionReader
             conditions.AddRange(grouped);
             conditions.AddRange(rule.Conditions);
             conditions.Add(rule.IsAsync ? "!( " + rule.Check + " )" : "!" + rule.Check);
-            var arguments = string.Concat(rule.Placeholders.Select(static z => ", " + Runtime + ".ValidationSink.Argument(" + Literal(z.Name) + ", " + z.Expression + ")"));
+            var arguments = Arguments(rule);
             Line(into, indent + "    if (" + string.Join(" && ", conditions) + ")");
             Line(into, indent + "    {");
             Line(

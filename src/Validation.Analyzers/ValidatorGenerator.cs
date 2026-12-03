@@ -162,6 +162,13 @@ internal sealed class MergedModel(TargetModel target)
     /// <summary>Whether the validator can be public: the type is, and so is everything its constructor takes.</summary>
     public bool IsPublic => Target.IsPublic && Contributors.All(static z => z.IsClass ? z.IsPublic : z.Dependencies.All(static d => d.IsPublic));
 
+    private bool HasRuleThatWaits => Contributors.Any(static z => z.Members.Any(static m => m.IsAsync)) || Nested.Any(static z => z.IsAsync);
+
+    private bool HasAsyncMember(Dictionary<string, MergedModel> byType) =>
+        Nested.Any(z => z.Validator is null && byType.TryGetValue(z.Target, out var nested) && nested.IsAsync);
+
+    public IEnumerable<string> ClassValidators => Contributors.Where(static z => z.IsClass).Select(static z => z.Container).Distinct(StringComparer.Ordinal);
+
     public IEnumerable<NestedModel> Nested =>
         Members.Where(static z => z.Nested is not null).Select(static z => z.Nested!)
                .Concat(Contributors.SelectMany(static z => z.Members).Where(static z => z.Nested is not null).Select(static z => z.Nested!));
@@ -187,7 +194,7 @@ internal sealed class MergedModel(TargetModel target)
 
         foreach (var merged in byType.Values)
         {
-            merged.IsAsync = merged.Contributors.Any(static z => z.Members.Any(static m => m.IsAsync)) || merged.Nested.Any(static z => z.IsAsync);
+            merged.IsAsync = merged.HasRuleThatWaits;
         }
 
         // A type that validates a member with the validator of an asynchronous type is asynchronous too.
@@ -197,7 +204,7 @@ internal sealed class MergedModel(TargetModel target)
             foreach (var merged in byType.Values)
             {
                 if (merged.IsAsync) continue;
-                if (!merged.Nested.Any(z => z.Validator is null && byType.TryGetValue(z.Target, out var nested) && nested.IsAsync)) continue;
+                if (!merged.HasAsyncMember(byType)) continue;
                 merged.IsAsync = true;
                 changed = true;
             }
@@ -241,14 +248,16 @@ internal static class ValidatorEmitter
         var fields = new List<(string Type, string Field, string Parameter)>();
         var dependencyFields = new Dictionary<string, string>(StringComparer.Ordinal);
         var classFields = new Dictionary<string, string>(StringComparer.Ordinal);
+        var taken = new HashSet<string>(StringComparer.Ordinal) { "messages", "services", "value", };
         string Unique(string name)
         {
             var candidate = name;
-            for (var i = 1; fields.Any(z => z.Parameter == candidate) || candidate is "messages" or "services" or "value"; i++)
+            for (var i = 1; taken.Contains(candidate); i++)
             {
                 candidate = name + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
 
+            taken.Add(candidate);
             return candidate;
         }
 
@@ -366,7 +375,7 @@ internal static class ValidatorEmitter
         {
             if (member.Rules.Length > 0)
             {
-                var arguments = ( member.ReadsValue ? "value, " : "" ) + "value." + member.Name + string.Concat(member.Reads.Select(static z => ", value." + z.Name));
+                var arguments = ( member.ReadsValue ? "value, " : "" ) + "value." + member.Name + Reads(member);
                 Line($"        Ensure{member.Name}({arguments}, ref sink);");
             }
 
@@ -512,7 +521,7 @@ internal static class ValidatorEmitter
         {
             if (!first) line("");
             first = false;
-            var arguments = string.Concat(rule.Arguments.Select(static z => $", {Sink}.Argument({Literal(z.Name)}, {z.Expression})"));
+            var arguments = Arguments(rule);
             line($"        if (!{rule.Check})");
             line("        {");
             line($"            sink.Add({name}, {Literal(rule.Code)}, {Literal(rule.Message)}, {Runtime}.ValidationSeverity.{rule.Severity}, {Sink}.Argument(\"Name\", {name}), {Sink}.Argument(\"Value\", value){arguments});");
@@ -548,12 +557,14 @@ internal static class ValidatorEmitter
             }
         }
 
-        foreach (var container in model.Containers)
+        for (var i = 0; i < model.Containers.Length; i++)
         {
-            sb.Append(indent).AppendLine(container);
-            sb.Append(indent).AppendLine("{");
-            indent += "    ";
+            var nesting = indent + new string(' ', i * 4);
+            sb.Append(nesting).AppendLine(model.Containers[i]);
+            sb.Append(nesting).AppendLine("{");
         }
+
+        indent += new string(' ', model.Containers.Length * 4);
 
         void Line(string text = "") => _ = text.Length == 0 ? sb.AppendLine() : sb.Append(indent).AppendLine(text);
 
@@ -571,7 +582,7 @@ internal static class ValidatorEmitter
         {
             if (!first) Line();
             first = false;
-            var manifest = string.Concat(member.Manifest.Select(static z => ", " + Literal(z)));
+            var manifest = Manifest(member);
             var parameters = ( member.ReadsValue ? model.Target.Type + " __instance, " : "" )
               + ( member.Member.Length > 0 ? member.Type + " __value, " : "" )
               + dependencies;
@@ -607,10 +618,9 @@ internal static class ValidatorEmitter
             Line("}");
         }
 
-        for (var i = 0; i < model.Containers.Length; i++)
+        for (var i = model.Containers.Length - 1; i >= 0; i--)
         {
-            indent = indent[..^4];
-            sb.Append(indent).AppendLine("}");
+            sb.Append(indent, 0, indent.Length - ( ( model.Containers.Length - i ) * 4 )).AppendLine("}");
         }
 
         if (model.Namespace.Length > 0) sb.AppendLine("}");
@@ -656,7 +666,7 @@ internal static class ValidatorEmitter
             var target = model.Target;
             var validator = target.ValidatorFullName;
             var lifetime = model.HasDependencies ? "Scoped" : "Singleton";
-            foreach (var container in model.Contributors.Where(static z => z.IsClass).Select(static z => z.Container).Distinct(StringComparer.Ordinal))
+            foreach (var container in model.ClassValidators)
             {
                 sb.AppendLine($"            {extensions}.TryAddScoped<{container}>(services);");
             }
@@ -683,6 +693,12 @@ internal static class ValidatorEmitter
     }
 
     private static string Literal(string value) => SymbolDisplay.FormatLiteral(value, true);
+
+    private static string Reads(MemberModel member) => string.Concat(member.Reads.Select(static z => ", value." + z.Name));
+
+    private static string Arguments(RuleModel rule) => string.Concat(rule.Arguments.Select(static z => $", {Sink}.Argument({Literal(z.Name)}, {z.Expression})"));
+
+    private static string Manifest(ContributedMemberModel member) => string.Concat(member.Manifest.Select(static z => ", " + Literal(z)));
 
     private static string Escape(string value) => value.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
