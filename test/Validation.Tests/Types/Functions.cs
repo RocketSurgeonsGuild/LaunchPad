@@ -50,36 +50,6 @@ public static partial class BuildLauncher
     private const int MostTags = 2;
 
     private static bool IsRound(int value) => value % 10 == 0;
-
-    // A function validator: the builder, then what it needs.
-    private static void Validate(IValidationBuilder<Request> v, ICatalog catalog, TimeProvider time)
-    {
-        v.Ensure(x => x.Name).MaxLength(10).WithMessage("{Name} is over {Max}").WithCode("TooLong").Matches("^[A-Z]").StopOnFailure();
-        v.Ensure(x => x.Serial).NotNull().Matches(SerialPattern).WithSeverity(ValidationSeverity.Warning);
-        v.Ensure(x => x.Seats).NotNull().InclusiveBetween(1, 7).When(x => x.Kind == LauncherKind.Crewed);
-        v.Ensure(x => x.Seats).Null().Unless(x => x.Kind == LauncherKind.Crewed).WithName("Seat count");
-        v.Ensure(x => x.Built).LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
-        v.Ensure(x => x.Launched).GreaterThanOrEqualTo(x => x.Built);
-        v.Ensure(x => x.Budget).Must(IsRound).Must((request, budget) => budget >= request.Spent).WithCode("Overspent");
-        v.Ensure(x => x.Tags).MaxLength(MostTags);
-        v.EnsureEach(x => x.Tags).NotEmpty().MaxLength(5);
-        v.EnsureEach(
-            x => x.Engines,
-            engine =>
-            {
-                engine.Ensure(x => x.Thrust).GreaterThan(0);
-                engine.Ensure(x => x.Name).Must(name => catalog.IsKnown(name)).WithCode("UnknownEngine");
-            }
-        );
-        v.When(
-            x => x.Kind == LauncherKind.Cargo,
-            cargo =>
-            {
-                cargo.Ensure(x => x.Engines).MinLength(1);
-                cargo.Ensure(x => x).Must(x => x.Spent <= x.Budget * 2).WithCode("WayOverspent");
-            }
-        );
-    }
 }
 
 public sealed record Booking(string Serial, string? Pad);
