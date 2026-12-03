@@ -14,7 +14,7 @@ A pattern used to create an instant from a serialized DateTimeOffset value
 
 - Name: `AppendFormat(Instant, StringBuilder)`
 - Returns: `StringBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.9edf643c7c480f4987c2cd7b03fa8894537007ad/src/NodaTime/InstantDateTimeOffsetPattern.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.415e453541c2f84bbe9b7e0a58bcc020aaddb789/src/NodaTime/InstantDateTimeOffsetPattern.cs#L24)
 
 Formats the given value as text according to the rules of this pattern, appending to the given `Text.StringBuilder`.
 
@@ -48,7 +48,7 @@ public class InstantDateTimeOffsetPattern
 
 - Name: `Format(Instant)`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.9edf643c7c480f4987c2cd7b03fa8894537007ad/src/NodaTime/InstantDateTimeOffsetPattern.cs#L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.415e453541c2f84bbe9b7e0a58bcc020aaddb789/src/NodaTime/InstantDateTimeOffsetPattern.cs#L21)
 
 Formats the given value as text according to the rules of this pattern.
 
@@ -79,7 +79,7 @@ public class InstantDateTimeOffsetPattern
 
 - Name: `Parse(string)`
 - Returns: `ParseResult<Instant>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.9edf643c7c480f4987c2cd7b03fa8894537007ad/src/NodaTime/InstantDateTimeOffsetPattern.cs#L16-L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.415e453541c2f84bbe9b7e0a58bcc020aaddb789/src/NodaTime/InstantDateTimeOffsetPattern.cs#L16-L18)
 
 Parses the given text value according to the rules of this pattern.
 

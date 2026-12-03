@@ -12,7 +12,7 @@ Where LaunchPad maps the health check endpoints ( `MapLaunchPadHealthChecks`), a
 ## LaunchPadHealthCheckOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.9edf643c7c480f4987c2cd7b03fa8894537007ad/src/AspNetCore/HealthChecks/LaunchPadHealthCheckOptions.cs#L46-L63)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.415e453541c2f84bbe9b7e0a58bcc020aaddb789/src/AspNetCore/HealthChecks/LaunchPadHealthCheckOptions.cs#L46-L63)
 
 ```csharp
 public sealed class LaunchPadHealthCheckOptions
