@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        LaunchPad's validation (docs/adr/0012-launchpad-owns-validation.md, docs/design/validation.md): an optional package that depends on
+        no other package. It holds what a validator is written with (the builder, the rule attributes) and what the generated validators
+        implement and call (the validator interfaces, the result types, the built-in rules).
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <PackageDescription>Validation written ahead of time: rules declared with attributes, System.ComponentModel.DataAnnotations and fluent Validate functions are merged into one generated validator per type, with no reflection and no expression trees.</PackageDescription>
+        <PackageTags>$(PackageTags);validation;validator;source-generator;aot;data-annotations</PackageTags>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- The Validation generator and analyzers flow to every project that references Validation. -->
+        <ProjectReference
+            Include="..\Validation.Analyzers\Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj"
+            IncludeAssets="analyzers"
+            ExcludeAssets="compile;runtime;native"
+            PrivateAssets="contentfiles;build;buildMultitargeting;buildTransitive"
+            OutputItemType="Analyzer"
+        />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Validation uses nothing of Dovetail. -->
+        <Using Remove="Joinery.Dovetail" />
+        <Using Remove="Joinery.Dovetail.Attributes" />
+        <Using Remove="Joinery.Dovetail.Joints" />
+        <InternalsVisibleTo Include="Validation.Tests" />
+    </ItemGroup>
+</Project>

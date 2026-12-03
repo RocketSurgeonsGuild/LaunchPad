@@ -90,6 +90,13 @@ lists what the SDK adds for each technology.
 | [Rocket.Surgery.LaunchPad.Primitives][nuget-primitives] | [![nuget-primitives-badge]][nuget-primitives] | Domain primitives, strong IDs, smart enums and value objects, with OpenAPI, HotChocolate, EF Core and OpenTelemetry joints as templates       |
 | Rocket.Surgery.LaunchPad.Primitives.Analyzers           | not published yet                             | The domain primitive generator, analyzers and code fixes Primitives depends on; a port of dotnet-domain-primitives (MIT)                     |
 
+### Validation
+
+| Package                             | NuGet             | What it does                                                                                                                                                                                           |
+| ----------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rocket.Surgery.LaunchPad.Validation | not published yet | LaunchPad's own validation, in progress ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)): rule attributes and `System.ComponentModel.DataAnnotations` compiled into one generated validator per type |
+| Rocket.Surgery.LaunchPad.Validation.Analyzers | not published yet | The validator generator, analyzers and code fixes Validation depends on |
+
 ## Contributing
 
 `mise install` installs the toolchain, `mise run build` builds, tests and packs, and `hk check` lints.

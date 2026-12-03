@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- What LaunchPad's validation does at run time: the built-in rules, the messages and the results the generated validators are made of. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
+        <!-- The generator runs here as it runs in an application: the types in Types/ get their validators from it. -->
+        <ProjectReference
+            Include="..\..\src\Validation.Analyzers\Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="false"
+        />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Microsoft.Extensions.Options" />
+    </ItemGroup>
+</Project>

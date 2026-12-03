@@ -91,6 +91,8 @@
     <Project Path="src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
     <Project Path="src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
     <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
+    <Project Path="src/Validation.Analyzers/Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj" />
+    <Project Path="src/Validation/Rocket.Surgery.LaunchPad.Validation.csproj" />
     <Project Path="src/StrawberryShake.Spatial/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
     <Project Path="src/StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
   </Folder>
@@ -145,6 +147,8 @@
     <Project Path="test/Sdk.Tests/Sdk.Tests.csproj" />
     <Project Path="test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
     <Project Path="test/Spatial.Serilog.Tests/Spatial.Serilog.Tests.csproj" />
+    <Project Path="test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
+    <Project Path="test/Validation.Tests/Validation.Tests.csproj" />
     <Project Path="test/TestSupport/TestSupport.csproj" />
   </Folder>
   <Folder Name="/test/Api/" />

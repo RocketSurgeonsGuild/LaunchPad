@@ -1,0 +1,288 @@
+﻿{
+  FinalDiagnostics: [
+    {
+      Id: LPAD3102,
+      Title: The generated validator can't reach it,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (13,25)-(13,31),
+      MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
+      Message: 'Hidden' and the types that contain it must be public or internal for its rules to be checked: the generated validator is a class of its own,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3102,
+      Title: The generated validator can't reach it,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (23,20)-(23,26),
+      MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
+      Message: 'Secret' must be public or internal for its rules to be checked: the generated validator is a class of its own,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3103,
+      Title: The rule doesn't apply to the member,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (25,5)-(25,23),
+      MessageFormat: [{0}] can't be checked on '{1}', which is of type {2}: {3},
+      Message: [EmailAddress] can't be checked on 'NotAString', which is of type int: no Rocket.Surgery.LaunchPad.Validation.Rules.Rule.EmailAddress takes that type,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3105,
+      Title: The rule's argument is not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (28,5)-(28,30),
+      MessageFormat: [{0}] on '{1}': {2},
+      Message: [GreaterThan] on 'NotParsable': "soon" can't be read as a Uri?, which has no Parse(string, IFormatProvider),
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3105,
+      Title: The rule's argument is not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (31,5)-(31,22),
+      MessageFormat: [{0}] on '{1}': {2},
+      Message: [GreaterThan] on 'NoValue': it needs a value, or the name of another member in Member,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3105,
+      Title: The rule's argument is not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (34,5)-(34,39),
+      MessageFormat: [{0}] on '{1}': {2},
+      Message: [LessThan] on 'NoSuchMember': 'Mistakes' has no other member 'Missing' to compare it with,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3105,
+      Title: The rule's argument is not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (37,5)-(37,26),
+      MessageFormat: [{0}] on '{1}': {2},
+      Message: [Must] on 'NoSuchMethod': 'Mistakes' has no method 'Missing' that takes the member's value and returns bool,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3105,
+      Title: The rule's argument is not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (40,5)-(40,31),
+      MessageFormat: [{0}] on '{1}': {2},
+      Message: [Must] on 'Asynchronous': 'IsFree' is asynchronous, which an attribute can't declare yet: declare the rule with MustAsync in a Validate function,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3102,
+      Title: The generated validator can't reach it,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (43,5)-(43,34),
+      MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
+      Message: 'IsPrivate' must be public or internal for its rules to be checked: the generated validator is a class of its own,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3106,
+      Title: The member can't be validated with a validator,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (46,5)-(46,25),
+      MessageFormat: '{0}' is marked for nested validation, but {1},
+      Message: 'NotNested' is marked for nested validation, but its type, int, is not one a validator is written for,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3104,
+      Title: The attribute is not compiled into the validator,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input0.cs: (49,12)-(49,22),
+      MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
+      Message: [CreditCard] on 'Phone' is not checked by the generated validator: use a LaunchPad rule attribute, or [Must] with a method of the type,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3104,
+      Title: The attribute is not compiled into the validator,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input0.cs: (49,5)-(49,10),
+      MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
+      Message: [Phone] on 'Phone' is not checked by the generated validator: use a LaunchPad rule attribute, or [Must] with a method of the type,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3101,
+      Title: A generic type can't be validated yet,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (5,20)-(5,27),
+      MessageFormat: '{0}' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
+      Message: 'Generic<T>' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3104,
+      Title: The attribute is not compiled into the validator,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input0.cs: (52,5)-(52,56),
+      MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
+      Message: [Range] on 'Reflected' is not checked by the generated validator: a range of a type and two strings is converted through reflection; use [InclusiveBetween], which parses its strings at build time,
+      Category: LaunchPad.Validation
+    }
+  ],
+  GeneratorDiagnostics: {
+    Rocket.Surgery.LaunchPad.Validation.Analyzers.ValidatorGenerator: [
+      {
+        Id: LPAD3102,
+        Title: The generated validator can't reach it,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (13,25)-(13,31),
+        MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
+        Message: 'Hidden' and the types that contain it must be public or internal for its rules to be checked: the generated validator is a class of its own,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3102,
+        Title: The generated validator can't reach it,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (23,20)-(23,26),
+        MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
+        Message: 'Secret' must be public or internal for its rules to be checked: the generated validator is a class of its own,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3103,
+        Title: The rule doesn't apply to the member,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (25,5)-(25,23),
+        MessageFormat: [{0}] can't be checked on '{1}', which is of type {2}: {3},
+        Message: [EmailAddress] can't be checked on 'NotAString', which is of type int: no Rocket.Surgery.LaunchPad.Validation.Rules.Rule.EmailAddress takes that type,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3105,
+        Title: The rule's argument is not valid,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (28,5)-(28,30),
+        MessageFormat: [{0}] on '{1}': {2},
+        Message: [GreaterThan] on 'NotParsable': "soon" can't be read as a Uri?, which has no Parse(string, IFormatProvider),
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3105,
+        Title: The rule's argument is not valid,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (31,5)-(31,22),
+        MessageFormat: [{0}] on '{1}': {2},
+        Message: [GreaterThan] on 'NoValue': it needs a value, or the name of another member in Member,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3105,
+        Title: The rule's argument is not valid,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (34,5)-(34,39),
+        MessageFormat: [{0}] on '{1}': {2},
+        Message: [LessThan] on 'NoSuchMember': 'Mistakes' has no other member 'Missing' to compare it with,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3105,
+        Title: The rule's argument is not valid,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (37,5)-(37,26),
+        MessageFormat: [{0}] on '{1}': {2},
+        Message: [Must] on 'NoSuchMethod': 'Mistakes' has no method 'Missing' that takes the member's value and returns bool,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3105,
+        Title: The rule's argument is not valid,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (40,5)-(40,31),
+        MessageFormat: [{0}] on '{1}': {2},
+        Message: [Must] on 'Asynchronous': 'IsFree' is asynchronous, which an attribute can't declare yet: declare the rule with MustAsync in a Validate function,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3102,
+        Title: The generated validator can't reach it,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (43,5)-(43,34),
+        MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
+        Message: 'IsPrivate' must be public or internal for its rules to be checked: the generated validator is a class of its own,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3106,
+        Title: The member can't be validated with a validator,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (46,5)-(46,25),
+        MessageFormat: '{0}' is marked for nested validation, but {1},
+        Message: 'NotNested' is marked for nested validation, but its type, int, is not one a validator is written for,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3104,
+        Title: The attribute is not compiled into the validator,
+        Severity: Warning,
+        WarningLevel: 1,
+        Location: Input0.cs: (49,12)-(49,22),
+        MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
+        Message: [CreditCard] on 'Phone' is not checked by the generated validator: use a LaunchPad rule attribute, or [Must] with a method of the type,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3104,
+        Title: The attribute is not compiled into the validator,
+        Severity: Warning,
+        WarningLevel: 1,
+        Location: Input0.cs: (49,5)-(49,10),
+        MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
+        Message: [Phone] on 'Phone' is not checked by the generated validator: use a LaunchPad rule attribute, or [Must] with a method of the type,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3101,
+        Title: A generic type can't be validated yet,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input0.cs: (5,20)-(5,27),
+        MessageFormat: '{0}' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
+        Message: 'Generic<T>' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3104,
+        Title: The attribute is not compiled into the validator,
+        Severity: Warning,
+        WarningLevel: 1,
+        Location: Input0.cs: (52,5)-(52,56),
+        MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
+        Message: [Range] on 'Reflected' is not checked by the generated validator: a range of a type and two strings is converted through reflection; use [InclusiveBetween], which parses its strings at build time,
+        Category: LaunchPad.Validation
+      }
+    ]
+  }
+}
