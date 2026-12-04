@@ -11,7 +11,7 @@ namespace Sample
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Sample.Hold))]
     public sealed class HoldGeneratedValidator
-        : global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Hold>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Hold>
+        : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Hold>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Hold>
     {
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
 

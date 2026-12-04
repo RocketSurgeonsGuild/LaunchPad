@@ -106,21 +106,6 @@ internal static class TargetReader
             }
         }
     }
-
-    /// <summary>
-    ///     Whether a type from a referenced assembly is validated asynchronously only: its validator, found by its name, is an
-    ///     <c>IValidateAsync</c> and not an <c>IValidate</c>. A type of this compilation is decided when its rules are merged.
-    /// </summary>
-    public static bool IsKnownAsync(INamedTypeSymbol target, Compilation compilation)
-    {
-        if (SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, compilation.Assembly)) return false;
-        var @namespace = NamespaceOf(target);
-        var name = ( @namespace.Length == 0 ? "" : @namespace + "." ) + ValidatorName(target);
-        return target.ContainingAssembly.GetTypeByMetadataName(name) is { } validator && !ImplementsSynchronous(validator);
-    }
-
-    public static bool ImplementsSynchronous(INamedTypeSymbol validator) =>
-        validator.AllInterfaces.Any(static z => ValidationSymbols.Is(z.OriginalDefinition, ValidationSymbols.RuntimeNamespace, "IValidate"));
 }
 
 /// <summary>

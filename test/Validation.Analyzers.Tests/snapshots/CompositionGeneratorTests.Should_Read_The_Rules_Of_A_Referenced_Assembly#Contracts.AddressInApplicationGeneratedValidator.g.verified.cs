@@ -13,7 +13,7 @@ namespace Contracts
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Contracts.Address))]
     public sealed class AddressInApplicationGeneratedValidator
-        : global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Contracts.Address>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Contracts.Address>
+        : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Contracts.Address>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Contracts.Address>
     {
         private readonly global::Contracts.AddressGeneratedValidator _addressGeneratedValidator;
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;

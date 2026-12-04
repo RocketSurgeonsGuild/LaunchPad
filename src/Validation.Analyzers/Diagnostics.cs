@@ -19,15 +19,6 @@ internal static class Diagnostics
         true
     );
 
-    public static readonly DiagnosticDescriptor SynchronousUseOfAsyncValidator = new(
-        "LPAD3002",
-        "The type is validated asynchronously",
-        "'{0}' has an asynchronous rule, so it has no IValidate<{0}>: use IValidateAsync<{0}> and await ValidateAsync",
-        Category,
-        DiagnosticSeverity.Error,
-        true
-    );
-
     public static readonly DiagnosticDescriptor GenericType = new(
         "LPAD3101",
         "A generic type can't be validated yet",
@@ -136,15 +127,6 @@ internal static class Diagnostics
         true
     );
 
-    public static readonly DiagnosticDescriptor AsynchronousRuleForSynchronousType = new(
-        "LPAD3113",
-        "The type is validated synchronously by the assembly that declares it",
-        "'{0}' has an IValidate<T> in the assembly that declares it, which code may already use: a rule added to it here can't be asynchronous",
-        Category,
-        DiagnosticSeverity.Error,
-        true
-    );
-
     public static DiagnosticDescriptor? Find(string id) => id switch
     {
         "LPAD3101" => GenericType,
@@ -159,7 +141,6 @@ internal static class Diagnostics
         "LPAD3110" => TargetNotSupported,
         "LPAD3111" => ConstantRequired,
         "LPAD3112" => RulesNotCarried,
-        "LPAD3113" => AsynchronousRuleForSynchronousType,
         _ => null,
     };
 }

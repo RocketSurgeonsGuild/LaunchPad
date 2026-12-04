@@ -1,7 +1,7 @@
 namespace Rocket.Surgery.LaunchPad.Validation;
 
 /// <summary>
-///     Declares the rules of <typeparamref name="T" /> in a <c>Validate</c> function or an <see cref="IValidator{T}" />. Nothing implements it:
+///     Declares the rules of <typeparamref name="T" /> in a <c>Validate</c> function or an <see cref="IValidatorDefinition{T}" />. Nothing implements it:
 ///     the generator reads the calls made on it and writes the checks they describe.
 /// </summary>
 /// <typeparam name="T">The type the rules are for.</typeparam>
@@ -150,5 +150,5 @@ public interface IMemberRules<T, out TMember>
     /// <typeparam name="TValidator">The validator.</typeparam>
     /// <returns>The rules of the member.</returns>
     IMemberRules<T, TMember> ValidateWith<TValidator>()
-        where TValidator : IValidateAsync<TMember>;
+        where TValidator : IValidator<TMember>;
 }

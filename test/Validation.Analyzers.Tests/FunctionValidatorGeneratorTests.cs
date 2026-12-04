@@ -109,7 +109,7 @@ public class FunctionValidatorGeneratorTests
 
             public sealed record Booking(string Serial, string? Pad);
 
-            internal sealed partial class BookingValidator(ICatalog catalog) : IValidator<Booking>
+            internal sealed partial class BookingValidator(ICatalog catalog) : IValidatorDefinition<Booking>
             {
                 public void Validate(IValidationBuilder<Booking> v)
                 {

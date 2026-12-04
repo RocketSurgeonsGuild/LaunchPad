@@ -27,6 +27,9 @@ internal sealed class MergedModel(TargetModel target)
     /// <summary>For the view model of a <c>[Mutable]</c> type: the type it is of, which its whole value is validated as.</summary>
     public MutableLinkModel? Mutable { get; set; }
 
+    /// <summary>Whether the validator of the type the view model is of is asked of the service provider when it is first used.</summary>
+    public bool MutableLazy { get; set; }
+
     /// <summary>The type the view model is of, when this compilation has rules for it.</summary>
     public MergedModel? MutableTarget { get; set; }
 
@@ -103,14 +106,17 @@ internal sealed class ResolvedMember(string name, string type)
 
     public bool IsAsync { get; set; }
 
-    /// <summary>Whether the validator the member is validated with is asynchronous only.</summary>
-    public bool NestedAwaited { get; set; }
+    /// <summary>
+    ///     Whether the member's validator is asked of the service provider when it is first used, and not given to the constructor: making
+    ///     it takes this validator, or it can't be named in the constructor's signature.
+    /// </summary>
+    public bool NestedLazy { get; set; }
 
     /// <summary>Whether the method reads what the validator was made with, and so is not static.</summary>
     public bool NeedsInstance { get; set; }
 
     /// <summary>Whether a rule of the member waits, as things stand: one of its own, or one of a rule method it calls.</summary>
-    public bool Waits => NestedAwaited || Contributed.Any(static z => z.Member.IsAsync) || Carried.Any(static z => z.Member.IsAsync);
+    public bool Waits => Nested is not null || Contributed.Any(static z => z.Member.IsAsync) || Carried.Any(static z => z.Member.IsAsync);
 
     /// <summary>Whether the method reads what the validator was made with, as things stand.</summary>
     public bool ReadsInstance => TakesServices || Carried.Any(static z => !z.Member.IsStatic);
@@ -152,6 +158,7 @@ internal sealed class SourceRef
     public MergedModel? Local { get; }
     public string Target => Local?.Target.Type ?? _referenced!.Target;
     public string Validator => Local?.Target.ValidatorFullName ?? _referenced!.Validator;
+    public IEnumerable<string> Reaches => _referenced?.Reaches ?? [];
     public bool IsStatic => Local is { } local ? !local.NeedsInstance : _referenced!.IsStatic;
     public bool IsPublic => Local?.IsPublic ?? _referenced!.IsPublic;
     public bool HasDeclared => Local is { } local ? local.Resolved.Count > 0 : _referenced!.HasDeclared;
@@ -223,7 +230,7 @@ internal sealed class Resolver
         resolver.Flags(all);
         foreach (var model in all)
         {
-            resolver.Check(model);
+            resolver.Cycles(model);
         }
 
         return ([.. all.Where(static z => z.WillEmit)], resolver.Diagnostics);
@@ -381,7 +388,6 @@ internal sealed class Resolver
         var changed = false;
         foreach (var member in model.Resolved)
         {
-            if (!member.NestedAwaited && member.Nested is { } nested && IsAwaited(nested)) changed = member.NestedAwaited = true;
             if (member.Waits && !member.IsAsync) changed = member.IsAsync = true;
             if (member.ReadsInstance && !member.NeedsInstance) changed = member.NeedsInstance = true;
         }
@@ -391,7 +397,7 @@ internal sealed class Resolver
 
         var isAsync = declaredAsync
          || model.Sources.Any(static z => z.DeclaredAsync)
-         || ( model.Mutable is { } mutable && ( model.MutableTarget?.IsAsync ?? mutable.IsKnownAsync ) );
+         || model.Mutable is not null;
         if (isAsync && !model.IsAsync) changed = model.IsAsync = true;
 
         var instance = model.Resolved.Any(static z => z.NeedsInstance);
@@ -399,17 +405,66 @@ internal sealed class Resolver
         return changed;
     }
 
-    private bool IsAwaited(NestedModel nested) =>
-        nested.Validator is null && _byType.TryGetValue(nested.Target, out var target) && target.WillEmit ? target.IsAsync : nested.IsAsync;
-
-    // Code compiled against the validator of the assembly that declares the type may ask for its IValidate: a rule that waits would take it away.
-    private void Check(MergedModel model)
+    // A validator is given the validators of its members when it is made, unless making one of them takes this validator: two types
+    // that validate each other, or a type with a member of its own type. That one is asked of the service provider when it is first used.
+    private void Cycles(MergedModel model)
     {
-        if (!model.Target.IsForeign || !model.DeclaredAsync || model.Links is not { } links) return;
-        if (links.IsA.FirstOrDefault(z => z.Type == model.Target.Type) is not { } self || !self.Referenced.Any(static z => z.IsSynchronous)) return;
-        foreach (var contributor in model.Contributors.Where(static z => z.Members.Any(static m => m.IsAsync)))
+        foreach (var member in model.Resolved)
         {
-            Report(Analyzers.Diagnostics.AsynchronousRuleForSynchronousType, contributor.Location, model.Target.DocumentationName);
+            if (member.Nested is not { } nested) continue;
+            member.NestedLazy = !nested.IsPublic || Reaches(nested.Validator is null ? [nested.Target, .. nested.Reaches] : nested.Reaches, model.Target.Type);
+        }
+
+        if (model.Mutable is { } mutable) model.MutableLazy = !mutable.IsPublic || Reaches([mutable.Type, .. mutable.Reaches], model.Target.Type);
+    }
+
+    private bool Reaches(IEnumerable<string> from, string to)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>(from);
+        while (pending.Count > 0)
+        {
+            var type = pending.Pop();
+            if (type == to) return true;
+            if (!seen.Add(type) || !_byType.TryGetValue(type, out var model) || !model.WillEmit) continue;
+            foreach (var next in Needs(model))
+            {
+                pending.Push(next);
+            }
+        }
+
+        return false;
+    }
+
+    // The types whose validators a validator of this compilation is made with, or asks for.
+    private static IEnumerable<string> Needs(MergedModel model)
+    {
+        foreach (var member in model.Resolved)
+        {
+            if (member.Nested is not { } nested) continue;
+            if (nested.Validator is null) yield return nested.Target;
+            foreach (var type in nested.Reaches)
+            {
+                yield return type;
+            }
+        }
+
+        if (model.Mutable is { } mutable)
+        {
+            yield return mutable.Type;
+            foreach (var type in mutable.Reaches)
+            {
+                yield return type;
+            }
+        }
+
+        foreach (var source in model.InstanceSources)
+        {
+            yield return source.Target;
+            foreach (var type in source.Reaches)
+            {
+                yield return type;
+            }
         }
     }
 

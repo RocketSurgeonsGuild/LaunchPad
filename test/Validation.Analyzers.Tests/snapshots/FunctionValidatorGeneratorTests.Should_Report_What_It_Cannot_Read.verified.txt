@@ -17,7 +17,7 @@
       WarningLevel: 0,
       Location: Input0.cs: (18,17)-(18,25),
       MessageFormat: {0},
-      Message: Validate declares rules only as a static method that takes its dependencies as parameters, or as the Validate of a class that implements IValidator<T>,
+      Message: Validate declares rules only as a static method that takes its dependencies as parameters, or as the Validate of a class that implements IValidatorDefinition<T>,
       Category: LaunchPad.Validation
     },
     {
@@ -140,7 +140,7 @@
         WarningLevel: 0,
         Location: Input0.cs: (18,17)-(18,25),
         MessageFormat: {0},
-        Message: Validate declares rules only as a static method that takes its dependencies as parameters, or as the Validate of a class that implements IValidator<T>,
+        Message: Validate declares rules only as a static method that takes its dependencies as parameters, or as the Validate of a class that implements IValidatorDefinition<T>,
         Category: LaunchPad.Validation
       },
       {

@@ -44,7 +44,8 @@ internal static class LinkReader
                 mutable = new(
                     Key(target),
                     self.Referenced.Length > 0,
-                    TargetReader.IsKnownAsync(target, compilation),
+                    TargetReader.IsPublic(target),
+                    validators.Reaches(target, null),
                     sources.ToImmutable(),
                     CopiedOf(MutableMembers.ViewModelProperties(target, compilation))
                 );
@@ -164,6 +165,82 @@ internal sealed class ReferencedValidators
     private static bool ReferencesRuntime(IAssemblySymbol assembly) =>
         assembly.Modules.Any(static module => module.ReferencedAssemblies.Any(static z => z.Name == ValidationSymbols.RuntimeNamespace));
 
+    // The validators referenced assemblies have for a type: the one of the assembly that declares it, then those others contributed.
+    private IEnumerable<INamedTypeSymbol> ValidatorsOf(INamedTypeSymbol type)
+    {
+        if (_validating.Contains(type.ContainingAssembly) && !TargetReader.IsGeneric(type))
+        {
+            var @namespace = TargetReader.NamespaceOf(type);
+            var name = ( @namespace.Length == 0 ? "" : @namespace + "." ) + TargetReader.ValidatorName(type);
+            if (type.ContainingAssembly.GetTypeByMetadataName(name) is { } own) yield return own;
+        }
+
+        if (!_contributed.TryGetValue(type, out var contributed)) yield break;
+        foreach (var validator in contributed)
+        {
+            yield return validator;
+        }
+    }
+
+    /// <summary>
+    ///     The types whose validators the validator of a member is made with, and theirs in turn, as far as the constructors of the
+    ///     validators of referenced assemblies say: what tells a validator it can't be given one that needs it.
+    /// </summary>
+    public EquatableArray<string> Reaches(INamedTypeSymbol target, INamedTypeSymbol? with) => ReachesFrom(with is null ? target : null, with);
+
+    private EquatableArray<string> ReachesFrom(INamedTypeSymbol? target, INamedTypeSymbol? validator)
+    {
+        var types = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+        var validators = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+        var names = new SortedSet<string>(StringComparer.Ordinal);
+        if (target is not null) Type(target);
+        if (validator is not null) Validator(validator);
+        return names.ToEquatableArray();
+
+        void Type(INamedTypeSymbol type)
+        {
+            if (!types.Add(type)) return;
+            foreach (var found in ValidatorsOf(type))
+            {
+                Validator(found);
+            }
+        }
+
+        void Validator(INamedTypeSymbol found)
+        {
+            if (!validators.Add(found)) return;
+            foreach (var parameter in found.InstanceConstructors.SelectMany(static z => z.Parameters))
+            {
+                if (parameter.Type is not INamedTypeSymbol given) continue;
+                if (given is { TypeArguments: [INamedTypeSymbol of] } && ValidationSymbols.Is(given.OriginalDefinition, ValidationSymbols.RuntimeNamespace, "IValidator"))
+                {
+                    names.Add(LinkReader.Key(of));
+                    Type(of);
+                }
+                else if (Validated(given) is { } validated)
+                {
+                    names.Add(LinkReader.Key(validated));
+                    Validator(given);
+                }
+            }
+        }
+    }
+
+    // The type a generated validator validates.
+    private static INamedTypeSymbol? Validated(INamedTypeSymbol validator)
+    {
+        foreach (var attribute in validator.GetAttributes())
+        {
+            if (ValidationSymbols.Is(attribute.AttributeClass, ValidationSymbols.RuntimeNamespace, "GeneratedValidatorAttribute")
+             && attribute.ConstructorArguments is [{ Value: INamedTypeSymbol type }])
+            {
+                return type;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>A type and the validators referenced assemblies wrote for it.</summary>
     public SourceLinkModel Link(INamedTypeSymbol type)
     {
@@ -171,19 +248,9 @@ internal sealed class ReferencedValidators
         {
             if (_links.TryGetValue(type, out var existing)) return existing;
             var sources = new List<SourceModel>();
-            if (_validating.Contains(type.ContainingAssembly) && !TargetReader.IsGeneric(type))
+            foreach (var validator in ValidatorsOf(type))
             {
-                var @namespace = TargetReader.NamespaceOf(type);
-                var name = ( @namespace.Length == 0 ? "" : @namespace + "." ) + TargetReader.ValidatorName(type);
-                if (type.ContainingAssembly.GetTypeByMetadataName(name) is { } own && Read(type, own) is { } read) sources.Add(read);
-            }
-
-            if (_contributed.TryGetValue(type, out var contributed))
-            {
-                foreach (var validator in contributed)
-                {
-                    if (Read(type, validator) is { } read) sources.Add(read);
-                }
+                if (Read(type, validator) is { } read) sources.Add(read);
             }
 
             var link = new SourceLinkModel(LinkReader.Key(type), sources.ToEquatableArray());
@@ -248,7 +315,7 @@ internal sealed class ReferencedValidators
             TargetReader.IsPublic(validator),
             declared is not null,
             declared is { ReturnsVoid: false },
-            TargetReader.ImplementsSynchronous(validator),
+            ReachesFrom(null, validator),
             members.ToEquatableArray()
         );
     }

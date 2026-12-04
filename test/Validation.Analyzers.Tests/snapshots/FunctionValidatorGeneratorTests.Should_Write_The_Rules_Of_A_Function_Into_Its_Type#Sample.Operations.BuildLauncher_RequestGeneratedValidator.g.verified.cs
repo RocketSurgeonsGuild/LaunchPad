@@ -11,7 +11,7 @@ namespace Sample.Operations
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Sample.Operations.BuildLauncher.Request))]
     public sealed class BuildLauncher_RequestGeneratedValidator
-        : global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Operations.BuildLauncher.Request>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Operations.BuildLauncher.Request>
+        : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Operations.BuildLauncher.Request>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Operations.BuildLauncher.Request>
     {
         private readonly global::Sample.Services.ICatalog _catalog;
         private readonly global::System.TimeProvider _time;
@@ -31,6 +31,26 @@ namespace Sample.Operations
         }
 
         /// <inheritdoc />
+        public global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult> ValidateAsync(global::Sample.Operations.BuildLauncher.Request value, global::System.Threading.CancellationToken cancellationToken = default)
+        {
+            global::System.ArgumentNullException.ThrowIfNull(value);
+            if (cancellationToken.IsCancellationRequested) return global::System.Threading.Tasks.ValueTask.FromCanceled<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult>(cancellationToken);
+            try
+            {
+                return new(Validate(value));
+            }
+            catch (global::System.Exception exception)
+            {
+                return global::System.Threading.Tasks.ValueTask.FromException<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult>(exception);
+            }
+        }
+
+        /// <summary>
+        ///     Validates a value without waiting: none of the type's rules waits.
+        /// </summary>
+        /// <param name="value">The value.</param>
+        /// <returns>The rules the value did not meet.</returns>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public global::Rocket.Surgery.LaunchPad.Validation.ValidationResult Validate(global::Sample.Operations.BuildLauncher.Request value)
         {
             global::System.ArgumentNullException.ThrowIfNull(value);

@@ -21,11 +21,12 @@ public class CompositionTests
            .AddValidationTestsValidators()
            .BuildServiceProvider(true);
 
-    private static string[] Codes<T>(T value)
+    private static async Task<string[]> Codes<T>(T value)
     {
-        using var services = Services();
-        using var scope = services.CreateScope();
-        return [.. scope.ServiceProvider.GetRequiredService<IValidate<T>>().Validate(value).Failures.Select(z => z.Path + ":" + z.Code),];
+        await using var services = Services();
+        await using var scope = services.CreateAsyncScope();
+        var result = await scope.ServiceProvider.GetRequiredService<IValidator<T>>().ValidateAsync(value);
+        return [.. result.Failures.Select(z => z.Path + ":" + z.Code),];
     }
 
     private static string[] MemberCodes<T>(T value, string member)
@@ -39,32 +40,32 @@ public class CompositionTests
     [Test]
     public async Task Should_Apply_The_Rules_Of_A_Base_Class_And_An_Interface()
     {
-        await Codes(new Square()).Should().BeEquivalentTo(Array.Empty<string>());
-        await Codes(new Square { Area = 0, Price = 0, Label = "", }).Should().BeEquivalentTo(["Area:GreaterThan", "Price:GreaterThan", "Label:NotEmpty"]);
+        await ( await Codes(new Square()) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Square { Area = 0, Price = 0, Label = "", }) ).Should().BeEquivalentTo(["Area:GreaterThan", "Price:GreaterThan", "Label:NotEmpty"]);
     }
 
     [Test]
     public async Task Should_Validate_A_Type_That_Only_Derives_From_One_With_Rules()
     {
-        await Codes(new Circle()).Should().BeEquivalentTo(Array.Empty<string>());
-        await Codes(new Circle { Area = -1, }).Should().BeEquivalentTo(["Area:GreaterThan"]);
+        await ( await Codes(new Circle()) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Circle { Area = -1, }) ).Should().BeEquivalentTo(["Area:GreaterThan"]);
     }
 
     [Test]
     public async Task Should_Validate_A_Value_As_Its_Interface()
     {
-        await Codes<IPriced>(new Square { Price = 0, Label = "", }).Should().BeEquivalentTo(["Price:GreaterThan"]);
-        await Codes<Shape>(new Square { Area = 0, Label = "", }).Should().BeEquivalentTo(["Area:GreaterThan"]);
+        await ( await Codes<IPriced>(new Square { Price = 0, Label = "", }) ).Should().BeEquivalentTo(["Price:GreaterThan"]);
+        await ( await Codes<Shape>(new Square { Area = 0, Label = "", }) ).Should().BeEquivalentTo(["Area:GreaterThan"]);
     }
 
     [Test]
     public async Task Should_Apply_The_Rules_Of_A_Base_Class_And_An_Interface_Of_Another_Assembly()
     {
-        await Codes(new Car()).Should().BeEquivalentTo(Array.Empty<string>());
-        await Codes(new Car { Wheels = 0, Plate = "nope", Name = "", Doors = 9, })
+        await ( await Codes(new Car()) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Car { Wheels = 0, Plate = "nope", Name = "", Doors = 9, }) )
              .Should()
              .BeEquivalentTo(["Wheels:GreaterThan", "Plate:Matches", "Name:NotEmpty", "Doors:InclusiveBetween"]);
-        await Codes(new Truck { Plate = "", }).Should().BeEquivalentTo(["Plate:NotEmpty", "Plate:Matches"]);
+        await ( await Codes(new Truck { Plate = "", }) ).Should().BeEquivalentTo(["Plate:NotEmpty", "Plate:Matches"]);
     }
 
     // Attributes, a function, a class validator, an interface's rules and [InheritFrom] from another assembly: one validator, every rule once.
@@ -72,13 +73,13 @@ public class CompositionTests
     public async Task Should_Merge_Every_Source_Of_Rules_Into_One_Validator()
     {
         // The members copied from another assembly don't bring their initializers.
-        await Codes(new ShippingAddress { City = "Portland", PostCode = "97201", Country = "US", }).Should().BeEquivalentTo(Array.Empty<string>());
-        await Codes(
+        await ( await Codes(new ShippingAddress { City = "Portland", PostCode = "97201", Country = "US", }) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(
                   new ShippingAddress
                   {
                       Name = "", City = "", PostCode = "10001", Country = "", Phone = "", Express = true,
                   }
-              )
+              ) )
              .Should()
              .BeEquivalentTo(
                   [
@@ -98,20 +99,17 @@ public class CompositionTests
     {
         using var services = Services();
         using var scope = services.CreateScope();
-        var result = scope.ServiceProvider.GetRequiredService<IValidate<ShippingAddress>>().Validate(new() { City = "Portland", PostCode = "123456789", });
+        var result = await scope.ServiceProvider.GetRequiredService<IValidator<ShippingAddress>>().ValidateAsync(new() { City = "Portland", PostCode = "123456789", });
 
         await result.Failures.Select(z => z.Message).Should().BeEquivalentTo(["PostCode must be at most 8 characters long", "PostCode is not a post code"]);
         await result.Failures[0].Arguments.Single(z => z.Key == "Max").Value.Should().BeEqualTo(8);
     }
 
     [Test]
-    public async Task Should_Be_Asynchronous_When_An_Inherited_Rule_Waits()
+    public async Task Should_Wait_For_An_Inherited_Rule()
     {
         using var services = Services();
-#pragma warning disable LPAD3002 // the point of the test: the type has no synchronous validator
-        await Assert.That(services.GetService<IValidate<Hold>>()).IsNull();
-#pragma warning restore LPAD3002
-        var validator = services.GetRequiredService<IValidateAsync<Hold>>();
+        var validator = services.GetRequiredService<IValidator<Hold>>();
 
         await ( await validator.ValidateAsync(new() { Code = "R-7", }) ).IsValid.Should().BeTrue();
         var result = await validator.ValidateAsync(new() { Code = "X-1", });
@@ -121,27 +119,27 @@ public class CompositionTests
     [Test]
     public async Task Should_Include_The_Rules_Of_The_Members_Shared_With_Another_Type()
     {
-        await Codes(new Draft()).Should().BeEquivalentTo(Array.Empty<string>());
-        await Codes(new Draft { City = "", PostCode = "10001", }).Should().BeEquivalentTo(["City:NotEmpty", "PostCode:UnknownPostCode"]);
+        await ( await Codes(new Draft()) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Draft { City = "", PostCode = "10001", }) ).Should().BeEquivalentTo(["City:NotEmpty", "PostCode:UnknownPostCode"]);
     }
 
     // The library's rules and the application's, once each, through the one validator the application registers.
     [Test]
     public async Task Should_Compose_The_Rules_Two_Assemblies_Declare_For_One_Type()
     {
-        await Codes(new Parcel()).Should().BeEquivalentTo(Array.Empty<string>());
-        await Codes(new Parcel { Weight = 0, Label = "", }).Should().BeEquivalentTo(["Weight:GreaterThan", "Label:NotEmpty"]);
-        await Codes(new Parcel { Label = "this way up", }).Should().BeEquivalentTo(["Label:MaxLength"]);
+        await ( await Codes(new Parcel()) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Parcel { Weight = 0, Label = "", }) ).Should().BeEquivalentTo(["Weight:GreaterThan", "Label:NotEmpty"]);
+        await ( await Codes(new Parcel { Label = "this way up", }) ).Should().BeEquivalentTo(["Label:MaxLength"]);
 
         using var services = Services();
-        await services.GetServices<IValidate<Parcel>>().Count().Should().BeEqualTo(1);
+        await services.GetServices<IValidator<Parcel>>().Count().Should().BeEqualTo(1);
     }
 
     [Test]
     public async Task Should_Validate_A_View_Model_As_The_Type_It_Makes()
     {
-        await Codes(new PlanetModel { Name = "Earth", Moons = 1, }).Should().BeEquivalentTo(Array.Empty<string>());
-        await Codes(new PlanetModel { Name = "", Moons = 200, Star = "", })
+        await ( await Codes(new PlanetModel { Name = "Earth", Moons = 1, }) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new PlanetModel { Name = "", Moons = 200, Star = "", }) )
              .Should()
              .BeEquivalentTo(["Name:NotEmpty", "Moons:LessThan", "Star:StarIsNotThePlanet"]);
     }

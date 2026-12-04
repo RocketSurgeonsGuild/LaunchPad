@@ -48,7 +48,7 @@ public class ValidationProblemDetailsJointTests
 
         var selector = await provider.GetRequiredService<IOptions<ExceptionHandlerOptions>>().Value.StatusCodeSelector.Should().NotBeNull();
 
-        await selector(Failures.Exception(new Probe { Name = "", })).Should().BeEqualTo(StatusCodes.Status422UnprocessableEntity);
+        await selector(await Failures.Exception(new Probe { Name = "", })).Should().BeEqualTo(StatusCodes.Status422UnprocessableEntity);
         await selector(new InvalidOperationException()).Should().BeEqualTo(StatusCodes.Status404NotFound);
     }
 
@@ -72,7 +72,7 @@ public class ValidationProblemDetailsJointTests
     {
         var context = new ExceptionContext(new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()), [])
         {
-            Exception = Failures.Exception(new Probe { Name = "x", Stages = [new(0), new(5),], Crew = 12, }),
+            Exception = await Failures.Exception(new Probe { Name = "x", Stages = [new(0), new(5),], Crew = 12, }),
         };
 
         new ValidationProblemDetailsJoint.ValidationFailedExceptionFilter().OnException(context);
@@ -103,7 +103,7 @@ public class ValidationProblemDetailsJointTests
         httpContext.Response.Body = body;
 
         await new ValidationProblemDetailsJoint.ValidationFailedProblemDetailsWriter().WriteAsync(
-            new() { HttpContext = httpContext, Exception = Failures.Exception(new Probe { Name = "", }), ProblemDetails = new() { Instance = "/rockets", }, }
+            new() { HttpContext = httpContext, Exception = await Failures.Exception(new Probe { Name = "", }), ProblemDetails = new() { Instance = "/rockets", }, }
         );
 
         using var document = JsonDocument.Parse(body.ToArray());
@@ -140,9 +140,9 @@ public class ValidationProblemDetailsJointTests
         await using var app = builder.Build();
         app.MapGet(
             "/rockets/{crew:int}",
-            (int crew, IValidate<Probe> validator, ValidationNotices notices) =>
+            async (int crew, IValidator<Probe> validator, ValidationNotices notices) =>
             {
-                notices.Add(validator.Validate(new() { Crew = crew, }).ThrowIfInvalid());
+                notices.Add(( await validator.ValidateAsync(new() { Crew = crew, }) ).ThrowIfInvalid());
                 return TypedResults.Ok();
             }
         );
@@ -183,10 +183,10 @@ public sealed class Probe
 
 internal static class Failures
 {
-    public static ValidationFailedException Exception(Probe rocket)
+    public static async Task<ValidationFailedException> Exception(Probe rocket)
     {
-        using var services = new ServiceCollection().AddValidationAspNetCoreTestsValidators().BuildServiceProvider(true);
-        using var scope = services.CreateScope();
-        return new(scope.ServiceProvider.GetRequiredService<IValidate<Probe>>().Validate(rocket));
+        await using var services = new ServiceCollection().AddValidationAspNetCoreTestsValidators().BuildServiceProvider(true);
+        await using var scope = services.CreateAsyncScope();
+        return new(await scope.ServiceProvider.GetRequiredService<IValidator<Probe>>().ValidateAsync(rocket));
     }
 }

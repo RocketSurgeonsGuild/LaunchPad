@@ -27,16 +27,17 @@ public partial class LaunchPadValidatorTests
         await editContext.GetValidationMessages(editContext.Field(nameof(Person.Nickname))).Should().BeEquivalentTo(["Nickname must not be empty"], CollectionOrdering.Matching);
     }
 
-    // A model whose rules are all synchronous is validated by the synchronous Validate too.
+    // Validation is asynchronous, whatever the rules are: the form's obsolete synchronous Validate can't wait for it, and says so.
     [Test]
-    public async Task Validates_A_Synchronous_Model_Synchronously()
+    public async Task Refuses_The_Synchronous_Validation_Of_The_Form()
     {
         var editContext = new EditContext(new Person { Name = "", Nickname = "Countess", });
         await using var renderer = await Render(editContext);
 
 #pragma warning disable CS0618 // the obsolete synchronous Validate is still how older forms ask
-        await editContext.Validate().Should().BeFalse();
+        await Assert.That(editContext.Validate).Throws<InvalidOperationException>();
 #pragma warning restore CS0618
+        await ( await editContext.ValidateAsync() ).Should().BeFalse();
         await editContext.GetValidationMessages().Should().BeEquivalentTo(["Name is required"], CollectionOrdering.Matching);
     }
 
@@ -117,7 +118,7 @@ public partial class LaunchPadValidatorTests
         await editContext.GetValidationMessages(userName).Should().BeEquivalentTo(["UserName is taken"], CollectionOrdering.Matching);
     }
 
-    // The form's asynchronous validation awaits the rule that waits; its synchronous one can't, and says so.
+    // The form's asynchronous validation awaits the rule that waits.
     [Test]
     public async Task Awaits_The_Rules_That_Wait_When_The_Form_Is_Validated()
     {
@@ -126,9 +127,6 @@ public partial class LaunchPadValidatorTests
         var editContext = new EditContext(new Account { UserName = "taken", Email = "ada@example.com", });
         await using var renderer = await Render(editContext, services => services.AddSingleton(names));
 
-#pragma warning disable CS0618 // the obsolete synchronous Validate is still how older forms ask
-        await Assert.That(editContext.Validate).Throws<InvalidOperationException>();
-#pragma warning restore CS0618
         await ( await editContext.ValidateAsync() ).Should().BeFalse();
         await editContext.GetValidationMessages().Should().BeEquivalentTo(["UserName is taken"], CollectionOrdering.Matching);
     }

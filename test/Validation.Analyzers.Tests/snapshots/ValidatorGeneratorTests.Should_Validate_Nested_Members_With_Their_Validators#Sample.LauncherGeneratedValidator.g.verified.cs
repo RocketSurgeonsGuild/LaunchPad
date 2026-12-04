@@ -11,31 +11,34 @@ namespace Sample
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Sample.Launcher))]
     public sealed class LauncherGeneratedValidator
-        : global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Launcher>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Launcher>
+        : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Launcher>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Launcher>
     {
+        private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Crew> _crewValidator;
+        private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Stage> _boosterValidator;
+        private readonly global::Sample.StrictCrew _reserveValidator;
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
-        private readonly global::System.IServiceProvider? _services;
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Crew>? _crewValidator;
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Stage>? _boosterValidator;
-        private global::Sample.StrictCrew? _reserveValidator;
 
         /// <summary>
         ///     Creates the validator.
         /// </summary>
+        /// <param name="crewValidator">What the rules declared for the type take.</param>
+        /// <param name="boosterValidator">What the rules declared for the type take.</param>
+        /// <param name="reserveValidator">What the rules declared for the type take.</param>
         /// <param name="messages">What replaces the rules' messages, if anything does.</param>
-        /// <param name="services">Where the validators of the members validated with their own are found.</param>
-        public LauncherGeneratedValidator(global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null, global::System.IServiceProvider? services = null)
+        public LauncherGeneratedValidator(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Crew> crewValidator, global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Stage> boosterValidator, global::Sample.StrictCrew reserveValidator, global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null)
         {
+            _crewValidator = crewValidator;
+            _boosterValidator = boosterValidator;
+            _reserveValidator = reserveValidator;
             _messages = messages;
-            _services = services;
         }
 
         /// <inheritdoc />
-        public global::Rocket.Surgery.LaunchPad.Validation.ValidationResult Validate(global::Sample.Launcher value)
+        public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult> ValidateAsync(global::Sample.Launcher value, global::System.Threading.CancellationToken cancellationToken = default)
         {
             global::System.ArgumentNullException.ThrowIfNull(value);
             var sink = new global::Rocket.Surgery.LaunchPad.Validation.ValidationSink(_messages);
-            ValidateDeclared(value, ref sink);
+            sink = await ValidateDeclaredAsync(value, sink, cancellationToken).ConfigureAwait(false);
             return sink.ToResult();
         }
 
@@ -47,23 +50,23 @@ namespace Sample
             switch (member)
             {
                 case "Crew":
-                    EnsureCrew(value.Crew, ref sink);
-                    break;
+                    result = default;
+                    return false;
                 case "Booster":
-                    EnsureBooster(value.Booster, ref sink);
-                    break;
+                    result = default;
+                    return false;
                 case "Core":
-                    EnsureCore(value.Core, ref sink);
-                    break;
+                    result = default;
+                    return false;
                 case "Stages":
-                    EnsureStages(value.Stages, ref sink);
-                    break;
+                    result = default;
+                    return false;
                 case "Backups":
-                    EnsureBackups(value.Backups, ref sink);
-                    break;
+                    result = default;
+                    return false;
                 case "Reserve":
-                    EnsureReserve(value.Reserve, ref sink);
-                    break;
+                    result = default;
+                    return false;
             }
 
             result = sink.ToResult();
@@ -71,10 +74,33 @@ namespace Sample
         }
 
         /// <inheritdoc />
-        public global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult> ValidateMemberAsync(global::Sample.Launcher value, string member, global::System.Threading.CancellationToken cancellationToken = default)
+        public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult> ValidateMemberAsync(global::Sample.Launcher value, string member, global::System.Threading.CancellationToken cancellationToken = default)
         {
-            TryValidateMember(value, member, out var result);
-            return new(result);
+            global::System.ArgumentNullException.ThrowIfNull(value);
+            var sink = new global::Rocket.Surgery.LaunchPad.Validation.ValidationSink(_messages);
+            switch (member)
+            {
+                case "Crew":
+                    sink = await EnsureCrew(value.Crew, sink, cancellationToken).ConfigureAwait(false);
+                    break;
+                case "Booster":
+                    sink = await EnsureBooster(value.Booster, sink, cancellationToken).ConfigureAwait(false);
+                    break;
+                case "Core":
+                    sink = await EnsureCore(value.Core, sink, cancellationToken).ConfigureAwait(false);
+                    break;
+                case "Stages":
+                    sink = await EnsureStages(value.Stages, sink, cancellationToken).ConfigureAwait(false);
+                    break;
+                case "Backups":
+                    sink = await EnsureBackups(value.Backups, sink, cancellationToken).ConfigureAwait(false);
+                    break;
+                case "Reserve":
+                    sink = await EnsureReserve(value.Reserve, sink, cancellationToken).ConfigureAwait(false);
+                    break;
+            }
+
+            return sink.ToResult();
         }
 
         /// <summary>
@@ -91,33 +117,24 @@ namespace Sample
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Reserve")
         );
 
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Crew> CrewValidator =>
-            _crewValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Crew>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Crew>
-             ?? throw new global::System.InvalidOperationException("LauncherGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidate<Sample.Crew>, which the service provider it was given does not have.");
-
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Stage> BoosterValidator =>
-            _boosterValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Stage>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Stage>
-             ?? throw new global::System.InvalidOperationException("LauncherGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidate<Sample.Stage>, which the service provider it was given does not have.");
-
-        private global::Sample.StrictCrew ReserveValidator =>
-            _reserveValidator ??= _services?.GetService(typeof(global::Sample.StrictCrew)) as global::Sample.StrictCrew
-             ?? throw new global::System.InvalidOperationException("LauncherGeneratedValidator needs a Sample.StrictCrew, which the service provider it was given does not have.");
-
         /// <summary>
         ///     Checks the rules declared for <see cref="Sample.Launcher" /> itself, and no others: the validator of a type that
         ///     derives from it calls this.
         /// </summary>
         /// <param name="value">The value.</param>
         /// <param name="sink">Where the failures go.</param>
+        /// <param name="cancellationToken">A token that cancels the rules that wait.</param>
+        /// <returns>Where the failures went.</returns>
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        public void ValidateDeclared(global::Sample.Launcher value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
+        public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> ValidateDeclaredAsync(global::Sample.Launcher value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
-            EnsureCrew(value.Crew, ref sink);
-            EnsureBooster(value.Booster, ref sink);
-            EnsureCore(value.Core, ref sink);
-            EnsureStages(value.Stages, ref sink);
-            EnsureBackups(value.Backups, ref sink);
-            EnsureReserve(value.Reserve, ref sink);
+            sink = await EnsureCrew(value.Crew, sink, cancellationToken).ConfigureAwait(false);
+            sink = await EnsureBooster(value.Booster, sink, cancellationToken).ConfigureAwait(false);
+            sink = await EnsureCore(value.Core, sink, cancellationToken).ConfigureAwait(false);
+            sink = await EnsureStages(value.Stages, sink, cancellationToken).ConfigureAwait(false);
+            sink = await EnsureBackups(value.Backups, sink, cancellationToken).ConfigureAwait(false);
+            sink = await EnsureReserve(value.Reserve, sink, cancellationToken).ConfigureAwait(false);
+            return sink;
         }
 
         /// <summary>
@@ -125,14 +142,15 @@ namespace Sample
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Crew")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        public void EnsureCrew(global::Sample.Crew? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
+        public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureCrew(global::Sample.Crew? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
             if (value is { } present)
             {
                 var path = sink.Enter("Crew");
-                sink.Add(CrewValidator.Validate(present));
+                sink.Add(await _crewValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
                 sink.Leave(path);
             }
+            return sink;
         }
 
         /// <summary>
@@ -140,7 +158,7 @@ namespace Sample
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Booster", "NotNull")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        public void EnsureBooster(global::Sample.Stage? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
+        public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureBooster(global::Sample.Stage? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotNull(value))
             {
@@ -150,9 +168,10 @@ namespace Sample
             if (value is { } present)
             {
                 var path = sink.Enter("Booster");
-                sink.Add(BoosterValidator.Validate(present));
+                sink.Add(await _boosterValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
                 sink.Leave(path);
             }
+            return sink;
         }
 
         /// <summary>
@@ -160,11 +179,12 @@ namespace Sample
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Core")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        public void EnsureCore(global::Sample.Stage value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
+        public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureCore(global::Sample.Stage value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
             var path = sink.Enter("Core");
-            sink.Add(BoosterValidator.Validate(value));
+            sink.Add(await _boosterValidator.ValidateAsync(value, cancellationToken).ConfigureAwait(false));
             sink.Leave(path);
+            return sink;
         }
 
         /// <summary>
@@ -172,7 +192,7 @@ namespace Sample
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Stages", "NotEmpty")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        public void EnsureStages(global::System.Collections.Generic.IReadOnlyList<global::Sample.Stage>? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
+        public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureStages(global::System.Collections.Generic.IReadOnlyList<global::Sample.Stage>? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(value))
             {
@@ -186,7 +206,7 @@ namespace Sample
                 foreach (var item in present)
                 {
                     var itemPath = sink.Enter(index);
-                    sink.Add(BoosterValidator.Validate(item));
+                    sink.Add(await _boosterValidator.ValidateAsync(item, cancellationToken).ConfigureAwait(false));
                     sink.Leave(itemPath);
 
                     index++;
@@ -194,6 +214,7 @@ namespace Sample
 
                 sink.Leave(path);
             }
+            return sink;
         }
 
         /// <summary>
@@ -201,7 +222,7 @@ namespace Sample
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Backups")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        public void EnsureBackups(global::Sample.Crew?[] value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
+        public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureBackups(global::Sample.Crew?[] value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
             if (value is { } present)
             {
@@ -212,7 +233,7 @@ namespace Sample
                     if (item is { } each)
                     {
                         var itemPath = sink.Enter(index);
-                        sink.Add(CrewValidator.Validate(each));
+                        sink.Add(await _crewValidator.ValidateAsync(each, cancellationToken).ConfigureAwait(false));
                         sink.Leave(itemPath);
                     }
 
@@ -221,6 +242,7 @@ namespace Sample
 
                 sink.Leave(path);
             }
+            return sink;
         }
 
         /// <summary>
@@ -228,14 +250,15 @@ namespace Sample
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Reserve")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        public void EnsureReserve(global::Sample.Crew? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
+        public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureReserve(global::Sample.Crew? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
             if (value is { } present)
             {
                 var path = sink.Enter("Reserve");
-                sink.Add(ReserveValidator.Validate(present));
+                sink.Add(await _reserveValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
                 sink.Leave(path);
             }
+            return sink;
         }
     }
 }

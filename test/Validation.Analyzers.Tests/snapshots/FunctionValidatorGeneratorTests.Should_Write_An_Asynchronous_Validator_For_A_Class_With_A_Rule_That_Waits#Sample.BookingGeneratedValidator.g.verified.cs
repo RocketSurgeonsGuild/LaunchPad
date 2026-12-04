@@ -11,7 +11,7 @@ namespace Sample
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Sample.Booking))]
     internal sealed class BookingGeneratedValidator
-        : global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Booking>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Booking>
+        : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Booking>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Booking>
     {
         private readonly global::Sample.BookingValidator _bookingValidator;
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;

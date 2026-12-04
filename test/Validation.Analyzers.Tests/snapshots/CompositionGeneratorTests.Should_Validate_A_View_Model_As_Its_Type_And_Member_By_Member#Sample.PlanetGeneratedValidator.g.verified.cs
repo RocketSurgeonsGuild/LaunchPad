@@ -11,7 +11,7 @@ namespace Sample
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Sample.Planet))]
     public sealed class PlanetGeneratedValidator
-        : global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Planet>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Planet>
+        : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Planet>
     {
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
 

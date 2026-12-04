@@ -18,9 +18,9 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Blazor;
 ///         of a <c>[Mutable]</c> type is validated this way with the rules of the type it is of, without making one.
 ///     </para>
 ///     <para>
-///         The whole model is validated when the form asks. <see cref="EditContext.ValidateAsync" />, which a form's submit uses,
-///         awaits the rules that wait. <see cref="EditContext.Validate" /> can't: for a model with such a rule the form throws, as it
-///         does for any asynchronous validator.
+///         The whole model is validated when the form asks with <see cref="EditContext.ValidateAsync" />, which a form's submit
+///         uses. <see cref="EditContext.Validate" />, which is obsolete, can't wait: with this validator the form throws, as it does
+///         for any asynchronous validator.
 ///     </para>
 ///     <para>
 ///         The validator is found by the model's type among those the generated <c>Add...Validators</c> methods registered
@@ -77,13 +77,8 @@ public sealed class LaunchPadValidator : ComponentBase, IDisposable
     {
         var context = _editContext!;
         var validator = Validator(context);
-        if (validator.TryValidate(Services, context.Model, out var result))
-        {
-            Report(context, result);
-            return;
-        }
 
-        // A rule of the model waits. The form awaits it in ValidateAsync, and refuses it in Validate, as it does any asynchronous validator.
+        // Validation is asynchronous: the form awaits it in ValidateAsync, and refuses it in Validate, as it does any asynchronous validator.
         e.AddAsyncValidator(cancellationToken => ValidateModel(context, validator, cancellationToken));
     }
 

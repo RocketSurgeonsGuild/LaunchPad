@@ -1,21 +1,21 @@
 namespace Rocket.Surgery.LaunchPad.Validation;
 
 /// <summary>
-///     A class that declares rules for <typeparamref name="T" />. Its dependencies are its constructor's parameters, and its
-///     <see cref="Validate" /> is read by the generator at build time and never called: the rules it declares are written into the generated
-///     <see cref="IValidateAsync{T}" /> of <typeparamref name="T" />, with every other rule the type has.
+///     Validates a <typeparamref name="T" />. The generator writes one for every type that has rules; it is what an application injects and calls.
 /// </summary>
 /// <remarks>
-///     The class must be <see langword="partial" />. A function does the same with less: a <see langword="static" /> method named
-///     <c>Validate</c> whose first parameter is an <see cref="IValidationBuilder{T}" /> and whose other parameters are its dependencies.
+///     Validation is asynchronous, as a rule may wait (<c>MustAsync</c>). The validator of a type none of whose rules waits answers at
+///     once, with a completed <see cref="ValueTask{TResult}" />.
 /// </remarks>
-/// <typeparam name="T">The type the rules are for: a type to validate, or a base class or interface whose rules apply to everything under it.</typeparam>
+/// <typeparam name="T">The type validated.</typeparam>
 [PublicAPI]
-public interface IValidator<T>
+public interface IValidator<in T>
 {
     /// <summary>
-    ///     Declares the rules. The body may only call the builder.
+    ///     Validates a value.
     /// </summary>
-    /// <param name="v">The builder.</param>
-    void Validate(IValidationBuilder<T> v);
+    /// <param name="value">The value.</param>
+    /// <param name="cancellationToken">A token that cancels the rules that wait.</param>
+    /// <returns>The rules the value did not meet.</returns>
+    ValueTask<ValidationResult> ValidateAsync(T value, CancellationToken cancellationToken = default);
 }

@@ -178,9 +178,26 @@ public class ValidatorGeneratorTests
                 public Crew? Ground { get; set; }
             }
 
-            public sealed class StrictCrew : IValidate<Crew>
+            // Each validates the other: neither validator can be given the other's when it is made, so each asks for it when it gets there.
+            public sealed class Pad
             {
-                public ValidationResult Validate(Crew value) => ValidationResult.Valid;
+                [ValidateNested]
+                public Tower? Tower { get; set; }
+            }
+
+            public sealed class Tower
+            {
+                [NotEmpty]
+                public string? Name { get; set; }
+
+                [ValidateNested]
+                public Pad? Pad { get; set; }
+            }
+
+            public sealed class StrictCrew : IValidator<Crew>
+            {
+                public System.Threading.Tasks.ValueTask<ValidationResult> ValidateAsync(Crew value, System.Threading.CancellationToken cancellationToken = default) =>
+                    new(ValidationResult.Valid);
             }
             """
         );
