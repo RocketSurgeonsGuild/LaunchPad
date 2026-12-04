@@ -1,0 +1,27 @@
+# GenerationIgnoreAttribute
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation.md)
+- Version: `2.0.1-pr.1365`
+- Namespace: `Rocket.Surgery.LaunchPad.Foundation`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3394-merge.Sha.a9c045e3b072a6ad992cdfd024c1fc938c9b10e9/src/Foundation/GenerationIgnoreAttribute.cs)
+- Inherits: `Attribute`
+
+Exclude the given property from the generation via launch pad source generators
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Foundation;
+
+public sealed class GenerationIgnoreAttribute
+    : System.Attribute
+{
+    // ...
+}
+```
+
+## Constructors
+
+- [GenerationIgnoreAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/generationignoreattribute/constructors.md#constructor)
