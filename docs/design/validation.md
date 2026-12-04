@@ -1,0 +1,247 @@
+# Spec: LaunchPad validation
+
+Status: in progress, tracked by [#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374). The runtime package (`src/Validation`) exists, and the generator (`src/Validation.Analyzers`) writes validators from attribute rules, function validators and class validators; base classes, interfaces, `[InheritFrom]`, `[Mutable]`, composition across assemblies and the integrations are not built yet. "As built" at the end lists where the code differs from this document. The decision is [ADR-0012](../adr/0012-launchpad-owns-validation.md).
+
+## Objective
+
+LaunchPad owns validation. A new package, `Rocket.Surgery.LaunchPad.Validation`, with its own analyzer package, writes one validator per validated type at build time. It replaces ZeroAlloc.Validation everywhere in this repository.
+
+Why: ZeroAlloc.Validation is attribute-only, its generator can't compose with `[Mutable]` and `[InheritFrom]`, and LaunchPad controls neither its output nor its vocabulary.
+
+The rules of a type come from several places, and the generator merges all of them into one generated validator:
+
+1. LaunchPad rule attributes on the type's members (a full set, one per fluent rule).
+2. `System.ComponentModel.DataAnnotations` attributes, compiled to inline checks.
+3. Function validators: `static void Validate(IValidationBuilder<T> v, ...dependencies)`.
+4. Class validators: a class with constructor-injected dependencies that implements `Validate(IValidationBuilder<T> v)`.
+5. The rules of `T`'s base classes and interfaces.
+6. The rules carried over by `[InheritFrom<TSource>]` and `[Mutable<TTarget>]`.
+
+Nothing is interpreted at run time: no reflection, no expression trees, no rule objects. The `Validate` bodies are a build-time DSL; the generator reads them and they never execute.
+
+### Out of scope
+
+- FluentValidation API compatibility, or a migration shim from it.
+- A runtime rule engine, or rules defined at run time.
+- Arbitrary C# statements in a `Validate` body.
+- A separate repository.
+
+## Decisions and assumptions
+
+Items marked _(decided)_ were settled in the interview. The rest are proposals; correct any of them.
+
+1. **Names** _(decided)_. Authoring: `IValidationBuilder<T>`, whose `Ensure` returns an `IMemberRules<T, TMember>`, and `IValidator<T>` (the class shape). Consuming: `IValidate<T>` (sync and async) and `IValidateAsync<T>` (async only). Result: `ValidationResult` holding `ValidationFailure`s.
+2. **A failure carries** _(decided)_ `Path` (`Stages[2].Thrust`), `Code` (stable, the rule's name by default, e.g. `MaxLength`), `Message`, `Severity` (`Error`, `Warning`, `Info`) and the values of the message's placeholders. Only `Error` makes a result invalid. Warnings and info travel to clients on every transport, on successful responses too: each integration defines its shape for them (problem details and GraphQL extensions, gRPC trailers).
+   **Messages** _(decided)_: each rule has a default English template compiled in. At run time an optional `IValidationMessageProvider`, keyed by code, can replace any message (an `IStringLocalizer` adapter is the expected use), and transports send the code and placeholder values so a client can localise for itself.
+3. **Merge order**: attributes, then base class and interface rules, then inherited (`[InheritFrom]`) rules, then the type's own functions and classes in a stable order (assembly, then file path, then position). Every rule runs; a chain stops at its first failure only where `.StopOnFailure()` says so.
+4. **Nested values are validated where asked** _(decided)_: `[ValidateNested]` on the member, or `.ValidateWith()` in a chain, validates it with its type's validator (a collection item by item) and prefixes its failures with the member's path. An analyzer warns on every member whose type has rules and that is marked neither `[ValidateNested]` nor `[SkipValidation]`, with a fix for each.
+5. **Containing types are partial.** The generator writes the validator inside the type that declares the function or class, so the rewritten rules can reach its private members and the captured dependencies. A non-partial container is a build error.
+6. **Dependencies** of every function and class that contributes to `T` become constructor parameters of the generated validator, resolved from DI. A `CancellationToken` parameter is the call's token, not a dependency. Dependencies travel with carried rules _(decided)_: a type that inherits a rule that needs a service takes that service too, and one that inherits an async rule is async-only.
+7. **Attribute name overlap** _(decided)_. LaunchPad's `[MaxLength]`, `[MinLength]`, `[Range]`, `[EmailAddress]` and others share names with DataAnnotations (and `[MaxLength]`, `[Regex]`, `[Trim]` with Primitives' rule attributes, which are `internal` and generated into each project). The LaunchPad attributes live in `Rocket.Surgery.LaunchPad.Validation.Rules`, a namespace of their own that a file imports deliberately, and an analyzer reports the ambiguous case with a fix. A member typed as a domain primitive is valid by construction; its Primitives rules are not repeated.
+8. **Integrations stay packages** _(decided)_, renamed from `Rocket.Surgery.LaunchPad.ZeroAlloc.*` to `Rocket.Surgery.LaunchPad.Validation.{AspNetCore,Blazor,Grpc,HotChocolate}` ([ADR-0002](../adr/0002-package-per-integration.md)).
+9. **Diagnostics** are `LPAD3001` and up (analyzers) and `LPAD3101` and up (generator).
+
+## Authoring
+
+```csharp
+using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+public static partial class CreateRocket
+{
+    public readonly partial record struct Request
+    {
+        [NotEmpty, MinLength(10), MaxLength(30)]
+        public string SerialNumber { get; init; }
+
+        [IsInEnum]
+        public RocketType Type { get; init; }
+
+        public ImmutableArray<Stage> Stages { get; init; }
+        public Crew? Crew { get; init; }
+    }
+
+    // A function validator: the builder first, then whatever it needs injected.
+    private static void Validate(IValidationBuilder<Request> v, IRocketCatalog catalog)
+    {
+        v.Ensure(x => x.Crew).NotNull().When(x => x.Type == RocketType.Crewed);
+
+        v.EnsureEach(x => x.Stages, stage => stage.Ensure(x => x.Thrust).GreaterThan(0));
+
+        v.Ensure(x => x.SerialNumber)
+           .MustAsync((serial, ct) => catalog.IsFree(serial, ct))
+           .WithCode("SerialNumberTaken")
+           .WithMessage("{Name} '{Value}' is already in use");
+    }
+}
+
+// A class validator: dependencies in the constructor.
+internal partial class RequestValidator(TimeProvider time) : IValidator<CreateLaunchRecord.Request>
+{
+    public void Validate(IValidationBuilder<CreateLaunchRecord.Request> v) =>
+        v.Ensure(x => x.ScheduledLaunchDate).GreaterThan(_ => time.GetUtcNow());
+}
+
+// Rules for everything that implements an interface, or derives from a base class.
+internal static partial class AuditRules
+{
+    private static void Validate(IValidationBuilder<IHasOwner> v) => v.Ensure(x => x.OwnerId).NotDefault();
+}
+```
+
+### The builder vocabulary
+
+| Call                                                                                      | Meaning                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `v.Ensure(x => x.Member)`                                                                 | Starts a chain of rules for one member. `v.Ensure(x => x)` starts one for the whole value (cross-member rules).                                              |
+| `v.EnsureEach(x => x.Items, item => ...)`                                                 | Rules for each item of a collection; the callback gets a builder of the item type. Simple items take rules directly: `v.EnsureEach(x => x.Tags).NotEmpty()`. |
+| `.NotNull()`, `.NotEmpty()`, `.NotDefault()`, `.MaxLength(n)`, `.GreaterThan(...)`, ...   | Built-in rules. Each has an attribute of the same name. A comparison takes a constant or a lambda over the model.                                            |
+| `.Must(predicate)`, `.MustAsync(predicate)`                                               | A custom rule: a lambda or a method group, over the member's value or over `(model, value)`.                                                                 |
+| `.When(x => ...)`, `.Unless(x => ...)`                                                    | The chain's rules so far apply only under the condition.                                                                                                     |
+| `v.When(x => ..., v => { ... })`                                                          | A group of chains under one condition.                                                                                                                       |
+| `.WithMessage(template)`, `.WithCode(code)`, `.WithSeverity(severity)`, `.WithName(name)` | Change the preceding rule's failure. Templates take `{Name}`, `{Value}` and the rule's own placeholders, with format specifiers.                             |
+| `.StopOnFailure()`                                                                        | The chain stops at its first failing rule.                                                                                                                   |
+| `.ValidateNested()`, `.ValidateWith<TValidator>()`                                        | Validates the member with the validator of its type, or with a named one.                                                                                    |
+| `v.Include<TOther>()`                                                                     | Applies the rules of another type whose members `T` shares by name and type.                                                                                 |
+
+A rule is checked by a static method that returns `bool` (the built-in ones are on `Rule`) and carries its code and message in a `[RuleDefaults]`. The extension method of `IMemberRules<T, TMember>` that declares it, and the attribute of the same name, each carry a `[ValidationRule(typeof(Rule), nameof(Rule.MaxLength))]` that names it; the generator writes a call to the method, with the member's value and then the arguments. That is how an application or library adds to the vocabulary: its own method, extension method and attribute (derived from `RuleAttribute`).
+
+### What a `Validate` body may contain
+
+Only builder calls, as expression statements or an expression body. Lambdas may read the model, the member's value, the function's parameters and the class's fields, and may call any method. Anything else (locals, `if`, loops, `await` outside a `MustAsync` lambda) is a build error that names the statement.
+
+### Discovery
+
+By shape, as Keryx finds handlers; there is no marker attribute.
+
+- A method named `Validate` that returns `void` and whose first parameter is `IValidationBuilder<T>`, in any partial type.
+- A partial class that implements `IValidator<T>`.
+- A type with rule attributes on its members and nothing else.
+
+Several functions and classes for the same `T` merge. A function or class for a base class or interface applies to every type that derives from or implements it.
+
+## What is generated
+
+Each assembly generates only for the rules it declares; it never re-emits another assembly's. For each `T` an assembly has rules for:
+
+- A sealed validator class for those rules, implementing `IValidate<T>` when every rule is synchronous, or only `IValidateAsync<T>` when any rule is asynchronous. `IValidate<T>` extends `IValidateAsync<T>`, whose `ValidateAsync` then completes synchronously. See "Synchronous use of an async validator" below.
+- One static **rule method** per member (and one for the whole-value rules), holding that member's checks as straight-line code. The validator calls them in merge order.
+- A **rule manifest**: attributes on the validator that list, per member, the rule method, the members and dependencies it reads, whether it is async, and each built-in rule's kind and arguments.
+- `AddLaunchPadValidators()` for the assembly, and an `IValidateOptions<T>` adapter where the project references `Microsoft.Extensions.Options`.
+
+**Composition at registration.** When several assemblies have rules for the same `T` (its own, a library's, the application's), the registration generated in the outermost assembly composes them: it reads the manifests of its references and registers one `IValidate<T>` (or `IValidateAsync<T>`, if any part is async) that runs each assembly's validator once, in reference order and then its own. A library's own `AddLaunchPadValidators()` composes what that library can see, so it works alone; the application's replaces it.
+
+The manifest is what makes the rest work from metadata, with no source to read:
+
+- **`[InheritFrom<TSource>]`**: the inheriting type's validator calls `TSource`'s rule methods for each copied member with its own values, in the same assembly or from a reference. A rule that reads an excluded member is dropped with a warning. The inheriting type's own attributes, functions and classes add to them.
+- **Base classes and interfaces**: the same, for the members they declare.
+- **`[Mutable<TTarget>]`**: the view model's validator validates the whole value as `TTarget` (as today, through `ToImmutable()`), and adds a per-member entry point that calls `TTarget`'s rule methods for one member, which is what a Blazor field needs. A member with only synchronous rules validates synchronously; one with async rules validates asynchronously and the Blazor integration shows the field as pending until it finishes. Submit awaits the whole validator. No rule is skipped. The generator recognises `[Mutable]` and `[InheritFrom]` by name and derives their members with the same code LaunchPad's analyzer uses (`src/Shared`, linked into both).
+- **OpenAPI**: the API generators read the built-in rules' kinds and arguments from the manifest instead of ZeroAlloc's attributes (`src/Analyzers/Api/Core/SchemaRules.cs`).
+
+### Synchronous use of an async validator
+
+_(decided)_ When `T`'s validator has an async rule, any synchronous use of it is a build error from LaunchPad's analyzer, with a code fix:
+
+- Reported on: a call to `Validate` for `T`, and any mention of `IValidate<T>` (a constructor or method parameter, a field, `GetService<IValidate<T>>()`). The second matters most: `IValidate<T>` is a valid type for any `T`, so without the analyzer it would compile and fail when DI resolves it.
+- The fix: `IValidate<T>` becomes `IValidateAsync<T>`, and `validator.Validate(x)` becomes `await validator.ValidateAsync(x, cancellationToken)`, using the `CancellationToken` in scope if there is one and making the containing method `async` (and its return type a task) if it isn't.
+- The analyzer knows whether `T` is async from the rules in the compilation and from the manifests of its references.
+
+_(proposal)_ One case the fix can't reach: an assembly adds an async rule for a `T` whose validator in a referenced assembly is synchronous. Code already compiled against `IValidate<T>` would break at run time, so the async rule itself is the error there, saying that `T` is validated synchronously by the assembly that declares it.
+
+DataAnnotations: the attributes the generator knows (`[Required]`, `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]`, `[Range]`, `[RegularExpression]`, `[EmailAddress]`, `[Url]`, `[Phone]`, `[CreditCard]`, `[Compare]`, `[AllowedValues]`, `[DeniedValues]`, `[Base64String]`) become the same inline checks as their LaunchPad equivalents, and `ErrorMessage` becomes the message. Nothing else from DataAnnotations runs _(decided)_: a custom `ValidationAttribute`, `IValidatableObject`, `[CustomValidation]`, `[MetadataType]` and `[Range(typeof(T), string, string)]` are each a build diagnostic that points at `[Must]` or a `Validate` function.
+
+## As built
+
+Where the code so far differs from the text above:
+
+- **The generated validator** is `{Type}GeneratedValidator`, a class of its own beside the type: `{Type}Validator` is the name an application gives its class validator.
+- **The rules of a function or a class validator** are written into the type that contains it, as `Validate{Type}_{Member}` methods, in a file that repeats the usings of the file they come from. Each lambda is copied as a local function, so it reads the function's dependencies and the type's private members by the names it was written with.
+- **A private `Validate` function is never called**, so the compiler and formatters would take it for unused (`dotnet format` deletes it under IDE0051). The rule methods written from it name it (`DeclaredBy = nameof(Validate)`), which makes it used.
+- **A chain is about one member** (`x => x.Member`) or the whole value (`x => x`); a path through another member (`x => x.Engine.Name`) is an error. Rules for the members of a member go in that member's type, or in `EnsureEach` for a collection.
+- **Lifetimes**: a validator that takes services, or that validates a member with the member's validator, is scoped; the others are singletons. Only a synchronous singleton is an `IValidateOptions<T>`.
+- **Rules can be declared** only for a class, struct or record of the same assembly so far (LPAD3110); `Include` is an error; `ValidateNested` in a chain can't be under a condition.
+- **String rules** (`EmailAddress`, `Url`, `Matches`) are declared for `IEquatable<string>`, and the length rules for `IEnumerable`, so the rules after them still see a `string` member as `string` and a `string?` one as `string?`. `IMemberRules<T, out TMember>` is covariant, so a rule an application declares for a base type applies to the members of derived ones.
+- **The LPAD3002 fix** changes the uses in one document. Where the result must stay synchronous (a `Func<T, bool>`, a method that wraps the result in `Task.FromResult`) what it leaves does not compile, and says where.
+- **Registration** is `Add{AssemblyName}Validators()`, public, one per assembly, and it calls the same method of each referenced assembly. An `internal AddLaunchPadValidators()` in every assembly would be ambiguous in any project that sees another's internals (`InternalsVisibleTo`), which this repository's tests do.
+- **Options**: there is no adapter. Each validator of a class implements `IValidateOptions<T>` itself and is registered as one, so an options class with rules is validated wherever it is used.
+- **Nested validators** are asked of the `IServiceProvider` the validator is made with, when first needed, and not injected: a type can then be validated inside itself, and what is asked for is the composed validator the application registered.
+- **A pattern in an attribute** (`[Matches]`, `[RegularExpression]`) is an interpreted `Regex` held by the validator: the regular expression generator can't see what another generator writes. A `Validate` function can pass a `[GeneratedRegex]` member.
+- **DataAnnotations** compiled so far: `[Required]`, `[StringLength]`, `[MaxLength]`, `[MinLength]`, `[Length]`, `[Range]` of numbers, `[RegularExpression]`, `[EmailAddress]`, `[Url]` and `[Compare]`. `[Phone]`, `[CreditCard]`, `[Base64String]`, `[AllowedValues]` and `[DeniedValues]` are reported (LPAD3104, a warning) until they have rules of their own.
+- **`[Must]`** names a method of the validated type, static or not, that takes the member's value and returns `bool`; it must be public or internal, because the validator is a class of its own. An asynchronous one is an error: declare it with `MustAsync` in a function.
+- **Generic types** with rules are an error (LPAD3101) for now.
+- **LPAD3001** looks only at types that have rules themselves: a type with no rules and a member whose type has them is not reported.
+
+## Tech stack
+
+- .NET 11, C# 15, `$(LaunchPadTargetFrameworks)`; the analyzer package targets `netstandard2.0`.
+- Roslyn incremental generators; the generated code and the manifest are the only contract between assemblies.
+- No dependency on any other LaunchPad package. `Microsoft.Extensions.DependencyInjection.Abstractions` only.
+- Tests on TUnit with Verify snapshots, as everywhere else.
+
+## Commands
+
+```
+Build:  mise run build
+Test:   dotnet run --project test/Validation.Tests
+        dotnet run --project test/Validation.Analyzers.Tests
+Format: hk fix
+Check:  hk check
+```
+
+## Project structure
+
+```
+src/Validation/                      runtime: builder and validator interfaces, result types, rule attributes, built-in rule methods
+src/Validation/build/                MSBuild properties and Joint templates
+src/Validation.Analyzers/            generator, analyzers, code fixes (an exception to ADR-0004, as Primitives is)
+src/Shared/                          the [Mutable] and [InheritFrom] member models, linked into both analyzer assemblies
+src/Validation.{AspNetCore,Blazor,Grpc,HotChocolate}/   the integrations, replacing src/ZeroAlloc.*
+test/Validation.Tests/               behaviour of generated validators
+test/Validation.Analyzers.Tests/     generator snapshots and diagnostics
+docs/adr/0012-launchpad-owns-validation.md
+```
+
+## Testing strategy
+
+- **Generator snapshots** (Verify) for each rule source alone and merged: attributes, DataAnnotations, function, class, base class, interface, `[InheritFrom]` (same assembly and referenced), `[Mutable]`.
+- **Behaviour tests** that run the generated validators: every built-in rule's pass and fail cases, paths for nested values and collections, conditions, messages and placeholders, severity, sync and async entry points.
+- **Diagnostics tests** for each `LPAD3xxx`, with the code fix where there is one.
+- **End to end** in `test/Sdk.Tests`: a packed package, a throwaway application, and a referenced library whose rules are inherited across the assembly boundary.
+- **AOT**: one of the samples `build/Samples.cs` publishes with native AOT validates a request, with no trim or AOT warnings from the package.
+- The existing `test/ZeroAlloc.*.Tests` and sample tests are ported, not rewritten: they are the regression suite for the integrations.
+
+## Plan
+
+Each phase is one or more sub-issues of a new epic; later phases depend on earlier ones.
+
+1. **ADR-0012 and the runtime package**: interfaces, result types, rule attributes, built-in rule methods. No generator.
+2. **Generator, attributes only**: validators, rule methods, manifest and registration for LaunchPad attributes and DataAnnotations; nested values and collections.
+3. **Function and class validators**: the DSL, dependencies, sync and async, the body diagnostics.
+4. **Composition**: base classes and interfaces, `[InheritFrom]`, `[Mutable]` (moving the validator out of `MutableGenerator`), across assemblies.
+5. **Integrations**: mediator pipeline on Keryx, ASP.NET Core problem details and OpenAPI, gRPC, HotChocolate, Blazor, options. The API generators read the manifest.
+6. **Port and remove**: samples, `LaunchPadHealthCheckOptions`, the SDK's detection targets, docs site, `AGENTS.md`, `GLOSSARY.md`, the readme; ZeroAlloc.Validation and its packages leave `Directory.Packages.props`.
+
+Phases 2 to 4 can't run in parallel (one generator); the integrations of phase 5 can, once phase 4's manifest is stable. The mediator part of phase 5 waits for the Keryx switch to land.
+
+## Boundaries
+
+- **Always**: generated code only, no reflection or expression trees; every rule has an attribute and a fluent form with the same name; a new diagnostic for every construct the generator refuses; update `AGENTS.md` and the glossary in the pull request that makes them untrue.
+- **Ask first**: adding, renaming or removing a package (each needs its ticket); a dependency beyond `Microsoft.Extensions.DependencyInjection.Abstractions`; touching mediator code while the Keryx switch is in flight; changing `[Mutable]` or `[InheritFrom]` behaviour beyond validation.
+- **Never**: a runtime fallback that interprets rules; a `Version` in a `.csproj`; editing `plans/dovetail-migration.md`.
+
+## Success criteria
+
+- No project, sample or test references `ZeroAlloc.Validation`, `ZeroAlloc.Validation.Inject`, `ZeroAlloc.Validation.Options` or `ZeroAlloc.Mediator.Validation`, and no source mentions them.
+- A type with attributes, a function validator, a class validator, an interface's rules and `[InheritFrom]` from a referenced assembly gets one validator whose failures cover all five, proven by a test.
+- A validator with only synchronous rules has `Validate`. For one with a `MustAsync` rule, calling `Validate` or injecting `IValidate<T>` is a build error whose code fix produces code that compiles and awaits `ValidateAsync`, proven by analyzer and code fix tests.
+- A `[Mutable<T>]` view model validates one field without building `T` (synchronously when the field's rules are, otherwise asynchronously), and its whole value with `T`'s rules.
+- Rules for one type declared in a library and in the application both run, once each, through the one validator the application registers.
+- Requests are validated before their handler over HTTP, gRPC and GraphQL, and each answers its transport's error shape with the failures, their codes and placeholder values; a warning reaches the client on a successful response over each; the OpenAPI document states the same lengths, ranges, patterns and required members it does today.
+- Options classes are validated at startup with no reflection.
+- An application replaces a built-in rule's message through `IValidationMessageProvider` without changing a rule.
+- A native AOT sample publishes with no warnings from validation and rejects an invalid request.
+- `mise run build` passes on CI.
+
+## Open questions
+
+None from the interview. Still unreviewed among the assumptions: the merge order (3), partial containing types (5) and the diagnostic ID ranges (9).
