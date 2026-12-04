@@ -139,16 +139,16 @@
         <PackageVersion Include="ConsoleAppFramework" Version="5.8.1" />
 
 
-        <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
+        <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
 
         <PackageVersion Include="Serilog.Exceptions" Version="8.4.0" />
         <PackageVersion Include="Serilog.Enrichers.Environment" Version="3.0.1" />
         <PackageVersion Include="Serilog.Enrichers.Process" Version="3.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Thread" Version="4.0.0" />
-        <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.0" />
-        <PackageVersion Include="Serilog.Sinks.Async" Version="2.1.0" />
-        <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
-        <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.0" />
+        <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
+        <PackageVersion Include="Serilog.Sinks.Async" Version="2.2.0" />
+        <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
+        <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />
         <PackageVersion Include="Serilog.Sinks.Observable" Version="3.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Span" Version="3.1.0" />
         <PackageVersion Include="Swashbuckle.AspNetCore.ReDoc" Version="11.0.1" />
