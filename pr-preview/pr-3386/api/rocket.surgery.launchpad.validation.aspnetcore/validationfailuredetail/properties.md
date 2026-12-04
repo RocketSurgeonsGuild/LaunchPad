@@ -14,7 +14,7 @@ One rule a request did not meet.
 - Name: `Arguments`
 - Modifiers: `get; init`
 - Returns: `IDictionary<string, string?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.50c3295b144fdb13ae78e5e431dd3431c637845e/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.13067ed179975e0ecd902562eb03d727fc8284ff/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
 
 The values of the message's placeholders, as text, for a client that writes the message itself.
 
@@ -29,7 +29,7 @@ public IDictionary<string, string?> Arguments { get; init; }
 - Name: `Code`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.50c3295b144fdb13ae78e5e431dd3431c637845e/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.13067ed179975e0ecd902562eb03d727fc8284ff/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
 
 The rule's code, which stays the same whatever the message says.
 
@@ -44,7 +44,7 @@ public string Code { get; init; }
 - Name: `Message`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.50c3295b144fdb13ae78e5e431dd3431c637845e/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.13067ed179975e0ecd902562eb03d727fc8284ff/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
 
 The message.
 
@@ -59,7 +59,7 @@ public string Message { get; init; }
 - Name: `Path`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.50c3295b144fdb13ae78e5e431dd3431c637845e/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.13067ed179975e0ecd902562eb03d727fc8284ff/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
 
 The member the rule is about, from the request: `Stages[2].Thrust`.
 
@@ -74,7 +74,7 @@ public string Path { get; init; }
 - Name: `Severity`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.50c3295b144fdb13ae78e5e431dd3431c637845e/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3386-merge.Sha.13067ed179975e0ecd902562eb03d727fc8284ff/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
 
 How serious it is: `Error`, `Warning` or `Info`.
 

@@ -66,7 +66,7 @@ rather than after publishing.</p>
 context written for it before it compiles. Every library that references Foundation lists, in its assembly, the types of it that cross the
 wire as JSON:</p>
 <ul>
-<li>every mediator request, with its response or stream item type,</li>
+<li>every mediator request (a Keryx <code dir="auto">IRequest&#x3C;T></code>, <code dir="auto">IRequest</code> or <code dir="auto">IStreamRequest&#x3C;T></code>), with its response or stream item type,</li>
 <li>every <code dir="auto">IPropertyTracking&#x3C;T></code> patch type, with its target,</li>
 <li>every type marked <code dir="auto">[IncludeInJsonContext]</code>.</li>
 </ul>

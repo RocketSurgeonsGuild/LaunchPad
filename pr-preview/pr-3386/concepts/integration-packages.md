@@ -19,18 +19,23 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | the `WebApplication` host model       | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
 | `NodaTime`                            | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
 | `NetTopologySuite`                    | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
-| `ZeroAlloc.Validation`                | the ZeroAlloc ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                         |
+| `ZeroAlloc.Validation`                | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
 | `Rocket.Surgery.LaunchPad.Validation` | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
 | `HotChocolate`                        | `.HotChocolate`                                                                                       |
 | `StrawberryShake`                     | `.StrawberryShake`                                                                                    |
 | `Grpc.AspNetCore`                     | `.Grpc`                                                                                               |
 
 LaunchPad has [validation of its own](../validation/), which is being built: the SDK adds its integration packages to a project that
-references it, and it will replace ZeroAlloc.Validation. Until then, validation is ZeroAlloc.Validation's. With ZeroAlloc.Mediator, its validation behavior checks each request against the request's
-rules and throws a `ValidationFailedException`, and the ZeroAlloc package of each transport reports the failures in that
-transport's error shape (problem details over HTTP, a status over gRPC, GraphQL errors over HotChocolate). The other mediators
-have no validation step that LaunchPad hooks into: validate in the handler and return an error case such as `Invalid` or
-`UnprocessableEntity` (see [union responses](../../guides/api-generators/#union-responses)).
+references it, and it will replace ZeroAlloc.Validation. Until then, validation is ZeroAlloc.Validation's, and a validation failure is an error case, not an exception. `Rocket.Surgery.LaunchPad.Foundation`
+writes a validation behavior into each application that uses Keryx, LaunchPad's mediator, and references ZeroAlloc.Validation. The
+behavior checks each `[Validate]` request against its rules before the handler runs and answers a request that fails with the
+`UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case
+in its own error shape, as it does any error case, so no transport needs a package to report validation failures:
+`Rocket.Surgery.LaunchPad.ZeroAlloc.Grpc` and `Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate`, which mapped an exception, no longer
+exist. `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` writes the validation rules into the OpenAPI schemas, and
+`Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` validates forms. The SDK adds the Blazor package to a Blazor WebAssembly application
+and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor
+from the shared framework, which is no package reference for the SDK to detect.
 
 ### NodaTime with HotChocolate and StrawberryShake
 

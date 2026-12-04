@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Foundation
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation`
-- Version: `2.0.1-pr.1336`
+- Version: `2.0.1-pr.1349`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3386-merge.Sha.50c3295b144fdb13ae78e5e431dd3431c637845e/src/Foundation)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3386-merge.Sha.13067ed179975e0ecd902562eb03d727fc8284ff/src/Foundation)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation)
 
 ## Namespaces
@@ -26,6 +26,7 @@
 - [IProblemDetailsData](/LaunchPad/pr-preview/pr-3386/api/rocket.surgery.launchpad.foundation/iproblemdetailsdata.md) -- `interface` -- A common interface used for definiting problems
 - [IPropertyTracking](/LaunchPad/pr-preview/pr-3386/api/rocket.surgery.launchpad.foundation/ipropertytracking.md) -- `interface` -- Marker interface used to create a record or class that copies any setable properties for classes and init/setable record properties
 - [IPropertyTracking<T>](/LaunchPad/pr-preview/pr-3386/api/rocket.surgery.launchpad.foundation/ipropertytracking-1.md) -- `interface` -- Marker interface used to create a record or class that copies any setable properties for classes and init/setable record properties
+- [IUnprocessableEntityResult<TResult>](/LaunchPad/pr-preview/pr-3386/api/rocket.surgery.launchpad.foundation/iunprocessableentityresult-1.md) -- `interface` -- Makes the `TResult` a validated request answers when its validator rejects it: the result union's [UnprocessableEntity](/LaunchPad/pr-preview/pr-3386/api/rocket.surgery.launchpad.foundation/unprocessableentity.md) case. LaunchPad's analyzer writes and registers one for the response of every validated request, and the validation behavior resolves it, so a handler never sees an invalid request.
 - [JsonContextTypeAttribute](/LaunchPad/pr-preview/pr-3386/api/rocket.surgery.launchpad.foundation/jsoncontexttypeattribute.md) -- `class` `sealed` -- Lists a type of this assembly that crosses the wire as JSON, for the JSON context LaunchPad generates in the applications that reference it.
 - [JsonConverterTypeInfoResolver](/LaunchPad/pr-preview/pr-3386/api/rocket.surgery.launchpad.foundation/jsonconvertertypeinforesolver.md) -- `class` `sealed` -- Resolves the metadata of value types written by a converter in `JsonSerializerOptions.Converters`, such as the NodaTime or the spatial types, without reflection.
 - [JsonTypeInfoResolverRegistration](/LaunchPad/pr-preview/pr-3386/api/rocket.surgery.launchpad.foundation/jsontypeinforesolverregistration.md) -- `record` `sealed` -- A JSON type info resolver, usually a source generated `Serialization.JsonSerializerContext`, that the `SystemTextJsonJoint` puts in the `JsonSerializerOptions.TypeInfoResolverChain` of every `Json.JsonSerializerOptions` built from the service provider, and through them of the ASP.NET Core HTTP and MVC JSON options.
