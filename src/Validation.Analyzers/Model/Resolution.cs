@@ -355,10 +355,11 @@ internal sealed class Resolver
     // Why a rule method can't check a member of another type: what it takes is more than that type has.
     private static string? Refusal(SourceMemberRef rule, string source, string type, Func<string, bool> has)
     {
-        if (rule.ReadsValue) return "they read the whole " + source;
-        return  rule.Reads.FirstOrDefault(z => !has(z)) is { } missing 
-            ?  "they compare it with '" + missing + "', which is not there" 
-            :  rule.Type.TrimEnd('?') == type.TrimEnd('?') ? null : "its type there is not the same";
+        return rule.ReadsValue
+            ? "they read the whole " + source
+            : rule.Reads.FirstOrDefault(z => !has(z)) is { } missing
+            ? "they compare it with '" + missing + "', which is not there"
+            : rule.Type.TrimEnd('?') == type.TrimEnd('?') ? null : "its type there is not the same";
     }
 
     // Whether anything waits, and whether a rule method needs what the validator was made with: both spread from the validators a
