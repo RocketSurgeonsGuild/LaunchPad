@@ -15,7 +15,6 @@ public class LaunchRecord // : ILaunchRecord
     public DateTimeOffset ScheduledLaunchDate { get; set; }
 
     public RocketId RocketId { get; set; }
-    [Rocket.Surgery.LaunchPad.Validation.Rules.ValidateNested]
     public ReadyRocket Rocket { get; set; } = null!;
 
     private class EntityConfiguration : IEntityTypeConfiguration<LaunchRecord>
