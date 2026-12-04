@@ -4,9 +4,9 @@ using NodaTime;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.LaunchRecords;
 
@@ -20,13 +20,12 @@ public static partial class CreateLaunchRecord
     /// <summary>
     ///     Create a launch record
     /// </summary>
-    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>
         ///     The rocket to use
         /// </summary>
-        // Required for the OpenAPI document; the ZeroAlloc rule checks that it is assigned.
+        // Required for the OpenAPI document; the rule checks that it is assigned.
         [Required]
         [Must(nameof(IsAssigned))]
         public RocketId RocketId { get; init; } // TODO: Make generator that can be used to create a writable view model

@@ -1,11 +1,8 @@
 using System.Text.Json;
-
 using Microsoft.Extensions.DependencyInjection;
-
+using Rocket.Surgery.LaunchPad.Validation;
 using Sample.BlazorWasm.Client;
 using Sample.BlazorWasm.Forms;
-
-using ZeroAlloc.Validation;
 
 // as in Sdk.Tests: the public test classes expose nothing for other languages to consume. Qualified, because Codacy compiles the file on
 // its own, without the implicit usings.
@@ -21,27 +18,27 @@ public class FoundationTests : HandleTestHostBase
     public async Task Should_Register_The_Validators_Of_The_Sample()
     {
         var result = await ServiceProvider
-                          .GetRequiredService<ValidatorFor<RocketRequest>>()
+                          .GetRequiredService<IValidator<RocketRequest>>()
                           .ValidateAsync(new RocketRequest { SerialNumber = "short" }, TestContext.CancellationToken);
 
-        await result.Failures.ToArray().Select(z => z.PropertyName).Distinct().Should().BeEquivalentTo([nameof(RocketRequest.SerialNumber)], CollectionOrdering.Matching);
+        await result.Failures.ToArray().Select(z => z.Path).Distinct().Should().BeEquivalentTo([nameof(RocketRequest.SerialNumber)], CollectionOrdering.Matching);
     }
 
     [Test]
     public async Task Should_Register_The_Validator_Of_The_View_Model()
     {
         var result = await ServiceProvider
-                          .GetRequiredService<ValidatorFor<RocketForm>>()
+                          .GetRequiredService<IValidator<RocketForm>>()
                           .ValidateAsync(new RocketForm { SerialNumber = "", Type = RocketType.AtlasV }, TestContext.CancellationToken);
 
-        await result.Failures.ToArray().Select(z => z.PropertyName).Distinct().Should().BeEquivalentTo([nameof(RocketForm.SerialNumber)], CollectionOrdering.Matching);
+        await result.Failures.ToArray().Select(z => z.Path).Distinct().Should().BeEquivalentTo([nameof(RocketForm.SerialNumber)], CollectionOrdering.Matching);
     }
 
     [Test]
     public async Task Should_Accept_A_Valid_Rocket()
     {
         var result = await ServiceProvider
-                          .GetRequiredService<ValidatorFor<RocketForm>>()
+                          .GetRequiredService<IValidator<RocketForm>>()
                           .ValidateAsync(new RocketForm { SerialNumber = "1234567890", Type = RocketType.FalconHeavy }, TestContext.CancellationToken);
 
         await result.IsValid.Should().BeTrue();

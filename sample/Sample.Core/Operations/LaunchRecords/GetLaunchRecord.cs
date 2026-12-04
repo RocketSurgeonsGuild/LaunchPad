@@ -4,9 +4,9 @@ using Keryx;
 using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.LaunchRecords;
 
@@ -19,7 +19,6 @@ public static partial class GetLaunchRecord
     ///     The request to get a launch record
     /// </summary>
     /// <param name="Id">The id of the launch record</param>
-    [Validate]
     public readonly record struct Request([property: JsonRequired, Must(nameof(Request.IsAssigned))] LaunchRecordId Id) : IRequest<Result>
     {
         internal bool IsAssigned(LaunchRecordId id) => !id.IsDefault && id.Value != Guid.Empty;

@@ -11,7 +11,7 @@
         code: BAD_USER_INPUT,
         errors: {
           SerialNumber: [
-            SerialNumber must not be empty.
+            SerialNumber must not be empty
           ]
         }
       }

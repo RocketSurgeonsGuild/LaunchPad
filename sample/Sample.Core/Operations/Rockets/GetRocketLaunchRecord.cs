@@ -2,9 +2,9 @@
 using Keryx;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.Rockets;
 
@@ -13,7 +13,6 @@ namespace Sample.Core.Operations.Rockets;
 [UseStaticMapper(typeof(NodaTimeMapper))]
 public static partial class GetRocketLaunchRecord
 {
-    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>

@@ -1,6 +1,6 @@
 using Rocket.Surgery.LaunchPad.Foundation;
 
-using ZeroAlloc.Validation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample.BlazorWasm.Forms;
 
@@ -8,7 +8,6 @@ namespace Sample.BlazorWasm.Forms;
 ///     A rocket as the create and edit forms send it to Sample.Minimal, validated in the browser with the rules Sample.Core's CreateRocket and
 ///     EditRocket requests apply on the server.
 /// </summary>
-[Validate]
 public readonly record struct RocketRequest
 {
     /// <summary>The serial number of the rocket.</summary>

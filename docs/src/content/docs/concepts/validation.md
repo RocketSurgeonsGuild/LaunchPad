@@ -10,9 +10,9 @@ reflection and no expression trees, so it works under trimming and native AOT. E
 `System.ComponentModel.DataAnnotations` attributes of its types are left alone.
 
 :::caution[In progress]
-LaunchPad's validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples and the
-mediator still validate with ZeroAlloc.Validation, and nothing validates a request before its handler for you yet: you call the
-validator yourself.
+LaunchPad's validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples validate
+with it, and a request sent through Keryx is validated before its handler runs (see
+[validating requests](../../guides/api-generators/#validation)). ZeroAlloc.Validation still works beside it until it is removed.
 :::
 
 ## Declaring rules
@@ -122,4 +122,4 @@ In a Blazor form, put `<LaunchPadValidator />` inside the `EditForm`. A field is
 
 The design and the decisions behind it are in
 [`docs/design/validation.md`](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/validation.md) and
-[ADR 0012](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0012-launchpad-owns-validation.md).
+[ADR-0013](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0013-launchpad-owns-validation.md).

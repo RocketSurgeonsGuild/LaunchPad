@@ -47,8 +47,33 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
                       .Select(static (model, _) => model!)
                       .WithTrackingName("ValidatedRequests");
 
+        // LaunchPad's own validation needs no marker: any mediator request may have a validator (its attributes, a Validate function, the
+        // rules of what it derives from), so the response of each can answer a failure. Only one whose members carry rules is LPAD1045.
+        var enabled = context
+                     .AnalyzerConfigOptionsProvider.Select(static (options, _) => Model.ValidationSymbols.IsEnabled(options.GlobalOptions))
+                     .Combine(context.CompilationProvider.Select(static (compilation, _) => Model.ValidationSymbols.HasRuntime(compilation)))
+                     .Select(static (pair, _) => pair.Left && pair.Right);
+        var unmarked = context
+                      .SyntaxProvider.CreateSyntaxProvider(
+                           static (node, _) => node is TypeDeclarationSyntax { BaseList: { } },
+                           static (syntaxContext, _) => ReadUnmarked(syntaxContext)
+                       )
+                      .Where(static model => model is { })
+                      .Select(static (model, _) => model!)
+                      .Combine(enabled)
+                      .Where(static pair => pair.Right)
+                      .Select(static (pair, _) => pair.Left)
+                      .WithTrackingName("UnmarkedRequests");
+
         context.RegisterSourceOutput(
             requests,
+            static (output, model) =>
+            {
+                if (model.Diagnostic is { } diagnostic) output.ReportDiagnostic(diagnostic.ToDiagnostic());
+            }
+        );
+        context.RegisterSourceOutput(
+            unmarked,
             static (output, model) =>
             {
                 if (model.Diagnostic is { } diagnostic) output.ReportDiagnostic(diagnostic.ToDiagnostic());
@@ -59,6 +84,8 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
         var hasRegistrationJoint = context.CompilationProvider.Select(static (compilation, _) => compilation.Assembly.GetTypeByMetadataName(RegistrationJoint) is { });
         var registrations = requests
                            .Collect()
+                           .Combine(unmarked.Collect())
+                           .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
                            .Combine(hasRegistrationJoint)
                            .Select(
                                 static (pair, _) => pair.Right
@@ -87,6 +114,36 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
         }
 
         return response is null ? null : Read(request, response);
+    }
+
+    // A mediator request without ZeroAlloc.Validation's [Validate]: what LaunchPad's own validation may validate.
+    private static ValidatedRequestModel? ReadUnmarked(GeneratorSyntaxContext context)
+    {
+        var declaration = (TypeDeclarationSyntax)context.Node;
+        if (context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol request) return null;
+        if (request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration) return null;
+        foreach (var attribute in request.GetAttributes())
+        {
+            if (attribute.AttributeClass.Is(ValidateAttribute)) return null;
+        }
+
+        ITypeSymbol? response = null;
+        foreach (var implemented in request.AllInterfaces)
+        {
+            foreach (var kind in MediatorLibraries.Keryx.Requests)
+            {
+                if (implemented.Is(kind.MetadataName) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
+                {
+                    response = implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
+                }
+            }
+        }
+
+        if (response is null) return null;
+        var model = Read(request, response);
+
+        // A response that can't carry the failures is only a mistake where the request's members carry rules.
+        return model.Result is null && !Model.ValidationSymbols.HasRules(request) ? null : model;
     }
 
     // The union that carries the failures, or LPAD1045 for a response that can't.

@@ -162,7 +162,7 @@ internal static class ApiDiagnostics
     public static DiagnosticDescriptor ValidatedRequestWithoutCase { get; } = Error(
         "LPAD1045",
         "Validated request cannot answer a validation failure",
-        "{0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove [Validate]"
+        "{0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation)"
     );
 
     // LPAD1030 and up: JSON metadata.

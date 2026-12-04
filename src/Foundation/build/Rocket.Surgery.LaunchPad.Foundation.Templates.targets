@@ -26,12 +26,19 @@
             References="ZeroAlloc.Validation;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
         <!--
+            LaunchPad's own validation: the analyzer writes a validator for every type with rules, and AddLaunchPadValidators, which
+            registers them and those of the referenced assemblies. Removed where LaunchPadEnableValidation is false
+            (_LaunchPadFoundationTemplatesRequireAnalyzer below).
+        -->
+        <_LaunchPadFoundationValidationTemplate Include="LaunchPadValidatorsJoint" References="Microsoft.Extensions.DependencyInjection.Abstractions" />
+        <_LaunchPadFoundationTemplate Include="@(_LaunchPadFoundationValidationTemplate)" />
+        <!--
             Validation as a union case (docs/design/union-types.md): the analyzer writes AddLaunchPadValidationResults, which registers what
-            makes the UnprocessableEntity case of each validated request's response, where the requests are declared.
+            makes the UnprocessableEntity case of each request's response, where the requests are declared.
         -->
         <_LaunchPadFoundationTemplate
             Include="LaunchPadValidationResultsJoint"
-            References="Keryx;ZeroAlloc.Validation;Microsoft.Extensions.DependencyInjection.Abstractions"
+            References="Keryx;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
         <!--
             For a Keryx host only (KeryxHost, which Keryx's own targets default: an executable or a test project), removed elsewhere by
@@ -44,6 +51,9 @@
             RootNamespace="$(RootNamespace)"
         />
         <_LaunchPadFoundationKeryxHostTemplate Include="LaunchPadValidationBehavior" References="Keryx;ZeroAlloc.Validation" />
+        <!-- The same step with LaunchPad's own validators (IValidator), which need no package: removed where LaunchPadEnableValidation is false. -->
+        <_LaunchPadFoundationValidatorBehaviorTemplate Include="LaunchPadValidatorBehavior" References="Keryx" />
+        <_LaunchPadFoundationKeryxHostTemplate Include="@(_LaunchPadFoundationValidatorBehaviorTemplate)" />
         <_LaunchPadFoundationTemplate Include="@(_LaunchPadFoundationKeryxHostTemplate)" />
     </ItemGroup>
     <ItemGroup>
@@ -69,6 +79,10 @@
         </PropertyGroup>
         <ItemGroup Condition="'$(_LaunchPadFoundationAnalyzer)' != 'true'">
             <DovetailTemplate Remove="@(_LaunchPadFoundationTemplate)" />
+        </ItemGroup>
+        <ItemGroup Condition="'$(LaunchPadEnableValidation)' == 'false'">
+            <DovetailTemplate Remove="@(_LaunchPadFoundationValidationTemplate)" />
+            <DovetailTemplate Remove="@(_LaunchPadFoundationValidatorBehaviorTemplate)" />
         </ItemGroup>
         <!-- KeryxHost is defaulted in Keryx's targets, after this file may have been imported, so it is read here, when a target runs. -->
         <ItemGroup Condition="'$(KeryxHost)' != 'true'">

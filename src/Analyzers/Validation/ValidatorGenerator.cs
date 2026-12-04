@@ -97,8 +97,12 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
                     output.AddSource(model.Target.HintName, ValidatorEmitter.Validator(model, compilation));
                 }
 
-                if (!compilation.HasServiceCollection || ( merged.Count == 0 && compilation.Registrations.Length == 0 )) return;
-                output.AddSource("LaunchPadValidators.g.cs", ValidatorEmitter.Registration(merged, compilation));
+                if (!compilation.HasServiceCollection) return;
+                var registers = merged.Count > 0 || compilation.Registrations.Length > 0;
+                if (registers) output.AddSource("LaunchPadValidators.g.cs", ValidatorEmitter.Registration(merged, compilation));
+
+                // What Foundation's LaunchPadValidatorsJoint template calls, written where that joint is.
+                if (compilation.HasJoint) output.AddSource("LaunchPadValidatorsJoint.g.cs", ValidatorEmitter.JointRegistration(compilation, registers));
             }
         );
     }
@@ -139,7 +143,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
 }
 
 /// <summary>What the generated code depends on in the compilation: the libraries it can use, and the validators its references registered.</summary>
-internal sealed record CompilationModel(string AssemblyName, bool HasServiceCollection, bool HasOptions, EquatableArray<string> Registrations)
+internal sealed record CompilationModel(string AssemblyName, bool HasServiceCollection, bool HasOptions, bool HasJoint, EquatableArray<string> Registrations)
 {
     public static CompilationModel Read(Compilation compilation)
     {
@@ -163,6 +167,8 @@ internal sealed record CompilationModel(string AssemblyName, bool HasServiceColl
             compilation.GetTypeByMetadataName("Microsoft.Extensions.DependencyInjection.IServiceCollection") is not null
          && compilation.GetTypeByMetadataName("Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions") is not null,
             compilation.GetTypeByMetadataName("Microsoft.Extensions.Options.IValidateOptions`1") is not null,
+            // A template is the project's own source, so the generator sees the joint it declares.
+            compilation.Assembly.GetTypeByMetadataName(ValidationSymbols.JointName) is not null,
             registrations.ToImmutable()
         );
     }
