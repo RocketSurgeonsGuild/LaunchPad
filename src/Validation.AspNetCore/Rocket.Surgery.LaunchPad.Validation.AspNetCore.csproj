@@ -16,7 +16,7 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
-        <ProjectReference Include="..\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
+        <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <InternalsVisibleTo Include="Validation.AspNetCore.Tests" />
     </ItemGroup>

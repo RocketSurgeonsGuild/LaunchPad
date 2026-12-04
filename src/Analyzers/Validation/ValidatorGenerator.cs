@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
+using Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
 /// <summary>
 ///     Writes a validator for every type whose members carry rule attributes (LaunchPad's, and the
@@ -19,10 +19,19 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
+        // Nothing is written where the project turned validation off, or doesn't reference what a validator implements.
+        var enabled = context
+                     .AnalyzerConfigOptionsProvider.Select(static (options, _) => ValidationSymbols.IsEnabled(options.GlobalOptions))
+                     .Combine(context.CompilationProvider.Select(static (compilation, _) => ValidationSymbols.HasRuntime(compilation)))
+                     .Select(static (pair, _) => pair.Left && pair.Right);
+
         var types = context
                    .SyntaxProvider.CreateSyntaxProvider(static (node, _) => IsCandidate(node), static (syntax, _) => Read(syntax))
                    .Where(static z => z is not null)
-                   .Select(static (z, _) => z!);
+                   .Select(static (z, _) => z!)
+                   .Combine(enabled)
+                   .Where(static z => z.Right)
+                   .Select(static (z, _) => z.Left);
 
         // A function validator, or the Validate of a class validator: a method named Validate whose first parameter is the builder.
         var contributors = context
@@ -31,7 +40,10 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
                                static (syntax, _) => FunctionReader.Read((MethodDeclarationSyntax)syntax.Node, syntax.SemanticModel)
                            )
                           .Where(static z => z is not null)
-                          .Select(static (z, _) => z!);
+                          .Select(static (z, _) => z!)
+                          .Combine(enabled)
+                          .Where(static z => z.Right)
+                          .Select(static (z, _) => z.Left);
 
         var environment = context.CompilationProvider.Select(static (compilation, _) => CompilationModel.Read(compilation));
 
@@ -67,9 +79,12 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
                .Select(static (z, _) => z.Model!)
                .Collect()
                .Combine(contributors.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).Collect())
-               .Combine(environment),
-            static (output, pair) =>
+               .Combine(environment)
+               .Combine(enabled),
+            static (output, all) =>
             {
+                var (pair, isEnabled) = all;
+                if (!isEnabled) return;
                 var ((attributed, contributed), compilation) = pair;
                 var (merged, diagnostics) = Resolver.Resolve(attributed, contributed);
                 foreach (var diagnostic in diagnostics)
@@ -110,6 +125,9 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
     {
         var declaration = (TypeDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol { IsStatic: false } type) return null;
+
+        // The attributes of generated code are not rules.
+        if (ValidationSymbols.IsGenerated(type)) return null;
 
         // A partial type is read once, from the first of its declarations that could have rules.
         var first = type.DeclaringSyntaxReferences.Select(static z => z.GetSyntax()).OfType<TypeDeclarationSyntax>().FirstOrDefault(MayHaveRules);

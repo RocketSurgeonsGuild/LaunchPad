@@ -5,9 +5,9 @@
         <IsPackable>false</IsPackable>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
+        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- The generator and analyzers, referenced as an assembly so the tests can run them on their own compilations. -->
-        <ProjectReference Include="..\..\src\Validation.Analyzers\Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj" />
+        <ProjectReference Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Common" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Features" PrivateAssets="all" />

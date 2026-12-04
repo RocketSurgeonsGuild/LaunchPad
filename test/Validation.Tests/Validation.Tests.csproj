@@ -5,16 +5,9 @@
         <IsPackable>false</IsPackable>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
-        <!-- The generator runs here as it runs in an application: the types in Types/ get their validators from it. -->
-        <ProjectReference
-            Include="..\..\src\Validation.Analyzers\Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj"
-            OutputItemType="Analyzer"
-            ReferenceOutputAssembly="false"
-        />
         <!-- A library with rules of its own: what the generator reads from another assembly's rule manifest. -->
         <ProjectReference Include="..\Validation.Tests.Contracts\Validation.Tests.Contracts.csproj" />
-        <!-- [InheritFrom] and [Mutable], whose generators (LaunchPad's analyzer, which every test project runs) write the members the rules are carried to. -->
+        <!-- The validation runtime, and [InheritFrom] and [Mutable]. LaunchPad's analyzer, which every test project runs, writes the validators and the members the rules are carried to. -->
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     </ItemGroup>

@@ -122,7 +122,7 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Validation.Analyzers.ValidatorGenerator: [
+    Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator: [
       {
         Id: LPAD3109,
         Title: The type that declares rules must be partial,

@@ -11,9 +11,9 @@
         <IsTestProject>false</IsTestProject>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
+        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <ProjectReference
-            Include="..\..\src\Validation.Analyzers\Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj"
+            Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj"
             OutputItemType="Analyzer"
             ReferenceOutputAssembly="false"
         />

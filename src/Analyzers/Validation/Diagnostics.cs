@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
 /// <summary>
 ///     The diagnostics of LaunchPad's validation: LPAD3001 and up are what the analyzers report, LPAD3101 and up are what the generator can't

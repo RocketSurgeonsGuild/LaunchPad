@@ -1,6 +1,6 @@
 ﻿{
   FinalDiagnostics: [],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Validation.Analyzers.ValidatorGenerator: []
+    Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator: []
   }
 }

@@ -2,7 +2,7 @@ using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
 /// <summary>
 ///     Reads the rules the attributes of a type's members declare: LaunchPad's rule attributes, and the

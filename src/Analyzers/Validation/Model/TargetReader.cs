@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
 /// <summary>Names a validated type and its validator, and says why a validator can't be written for it.</summary>
 internal static class TargetReader

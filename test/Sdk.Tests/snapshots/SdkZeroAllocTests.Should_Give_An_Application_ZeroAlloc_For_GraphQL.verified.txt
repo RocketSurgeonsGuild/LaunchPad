@@ -17,6 +17,8 @@
     Rocket.Surgery.LaunchPad.AspNetCore.Mvc {LaunchPadVersion} (SDK),
     Rocket.Surgery.LaunchPad.Hosting {LaunchPadVersion} (SDK),
     Rocket.Surgery.LaunchPad.HotChocolate {LaunchPadVersion} (SDK),
+    Rocket.Surgery.LaunchPad.Validation.AspNetCore {LaunchPadVersion} (SDK),
+    Rocket.Surgery.LaunchPad.Validation.HotChocolate {LaunchPadVersion} (SDK),
     Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore {LaunchPadVersion} (SDK),
     Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate {LaunchPadVersion} (SDK),
     ZeroAlloc.Validation

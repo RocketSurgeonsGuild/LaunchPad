@@ -51,6 +51,10 @@
         Project="$(MSBuildThisFileDirectory)src/Foundation/build/Rocket.Surgery.LaunchPad.Foundation.Templates.targets"
         Condition="'$(_LaunchPadFoundationTemplatesImported)' != 'true'"
     />
+    <!-- The switch of LaunchPad's validation, which Foundation's targets make visible to its generator (LaunchPadEnableValidation). -->
+    <ItemGroup>
+        <CompilerVisibleProperty Include="LaunchPadEnableValidation" />
+    </ItemGroup>
     <!--
         The same for LaunchPad.Foundation, whose targets write an executable's JSON context with the task of src/Foundation.Tasks. Here the task
         comes from that project's output instead of the package's tasks folder; every project that writes a context builds it first.

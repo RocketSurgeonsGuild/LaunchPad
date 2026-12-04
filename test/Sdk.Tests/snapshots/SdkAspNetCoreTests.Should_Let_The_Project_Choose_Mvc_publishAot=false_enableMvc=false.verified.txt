@@ -13,6 +13,7 @@
     OpenTelemetry.Instrumentation.Process {Pinned} (SDK),
     OpenTelemetry.Instrumentation.Runtime {Pinned} (SDK),
     Rocket.Surgery.LaunchPad.AspNetCore {LaunchPadVersion} (SDK),
-    Rocket.Surgery.LaunchPad.Hosting {LaunchPadVersion} (SDK)
+    Rocket.Surgery.LaunchPad.Hosting {LaunchPadVersion} (SDK),
+    Rocket.Surgery.LaunchPad.Validation.AspNetCore {LaunchPadVersion} (SDK)
   ]
 }

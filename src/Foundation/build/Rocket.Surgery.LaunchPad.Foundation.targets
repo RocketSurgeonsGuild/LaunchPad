@@ -6,6 +6,13 @@
     <ItemGroup>
         <CompilerVisibleProperty Include="OutputType" />
     </ItemGroup>
+    <!--
+        LaunchPadEnableValidation set to false turns LaunchPad's validation off in a project: no validator is written for its types (rule
+        attributes, System.ComponentModel.DataAnnotations attributes and Validate functions are left alone) and LPAD3xxx is not reported.
+    -->
+    <ItemGroup>
+        <CompilerVisibleProperty Include="LaunchPadEnableValidation" />
+    </ItemGroup>
     <!-- What the operation host generators in Foundation's analyzer need from the build (docs/adr/0004-one-generator-assembly.md). -->
     <Import Project="$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.Operations.targets" />
     <!-- The application's JSON context (docs/adr/0007-no-json-reflection.md). -->

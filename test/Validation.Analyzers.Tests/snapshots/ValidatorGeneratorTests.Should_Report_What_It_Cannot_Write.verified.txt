@@ -142,7 +142,7 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Validation.Analyzers.ValidatorGenerator: [
+    Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator: [
       {
         Id: LPAD3102,
         Title: The generated validator can't reach it,

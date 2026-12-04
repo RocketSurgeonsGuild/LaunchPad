@@ -16,17 +16,17 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 
 ## The packages the SDK chooses
 
-| The project references                | The SDK adds                                                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| a [host model](../host-models/)       | `Rocket.Surgery.LaunchPad.Hosting`                                                                    |
-| the `WebApplication` host model       | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
-| `NodaTime`                            | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
-| `NetTopologySuite`                    | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
-| `ZeroAlloc.Validation`                | the ZeroAlloc ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                         |
-| `Rocket.Surgery.LaunchPad.Validation` | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
-| `HotChocolate`                        | `.HotChocolate`                                                                                       |
-| `StrawberryShake`                     | `.StrawberryShake`                                                                                    |
-| `Grpc.AspNetCore`                     | `.Grpc`                                                                                               |
+| The project references          | The SDK adds                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| a [host model](../host-models/) | `Rocket.Surgery.LaunchPad.Hosting`                                                                    |
+| the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
+| `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
+| `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
+| `ZeroAlloc.Validation`          | the ZeroAlloc ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                         |
+| LaunchPad's validation (always) | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
+| `HotChocolate`                  | `.HotChocolate`                                                                                       |
+| `StrawberryShake`               | `.StrawberryShake`                                                                                    |
+| `Grpc.AspNetCore`               | `.Grpc`                                                                                               |
 
 LaunchPad has [validation of its own](../validation/), which is being built: the SDK adds its integration packages to a project that
 references it, and it will replace ZeroAlloc.Validation. Until then, validation is ZeroAlloc.Validation's. With ZeroAlloc.Mediator, its validation behavior checks each request against the request's

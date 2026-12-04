@@ -4,13 +4,5 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Validation.Blazor\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
-        <!-- [Mutable], for the view model the tests validate -->
-        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
-        <!-- The generator runs here as it runs in an application: the types the tests validate get their validators from it. -->
-        <ProjectReference
-            Include="..\..\src\Validation.Analyzers\Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj"
-            OutputItemType="Analyzer"
-            ReferenceOutputAssembly="false"
-        />
     </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
 /// <summary>A type that is validated, as the generated code names it and its validator.</summary>
 /// <param name="Namespace">The namespace the validator is written in: the type's.</param>

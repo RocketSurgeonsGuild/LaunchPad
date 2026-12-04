@@ -6,6 +6,8 @@
         <!-- The launch types' XML documentation describes their schemas in the OpenAPI document (the generators read the XML file). -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <!-- This server validates with ZeroAlloc.Validation: [Required] here marks a member required in the OpenAPI document, and is no rule of LaunchPad's validation. -->
+        <LaunchPadEnableValidation>false</LaunchPadEnableValidation>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="ZeroAlloc.Mediator" />

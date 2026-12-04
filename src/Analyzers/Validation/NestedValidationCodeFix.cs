@@ -6,9 +6,9 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Simplification;
-using Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
+using Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
 /// <summary>
 ///     Fixes LPAD3001 either way: <c>[ValidateNested]</c> to validate the member with its type's validator, or <c>[SkipValidation]</c> to say

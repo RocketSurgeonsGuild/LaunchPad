@@ -94,11 +94,8 @@
                    and (@(PackageReference->AnyHaveMetadataValue('Identity', 'ZeroAlloc.Validation')) == 'true'
                      or @(PackageReference->AnyHaveMetadataValue('Identity', 'ZeroAlloc.Mediator.Validation')) == 'true')"
         />
-        <!-- LaunchPad's own validation, which a project opts into by referencing it -->
-        <_LaunchPadTechnology
-            Include="Validation"
-            Condition="'$(LaunchPadEnableValidation)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Validation')) == 'true'"
-        />
+        <!-- LaunchPad's own validation, which is part of Foundation: on unless the project opts out -->
+        <_LaunchPadTechnology Include="Validation" Condition="'$(LaunchPadEnableValidation)' != 'false'" />
         <!-- a gRPC server: LaunchPad's package is the interceptors of an ASP.NET Core gRPC service -->
         <_LaunchPadTechnology
             Include="Grpc"

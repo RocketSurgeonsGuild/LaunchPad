@@ -91,12 +91,10 @@
     <Project Path="src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
     <Project Path="src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
     <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
-    <Project Path="src/Validation.Analyzers/Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj" />
     <Project Path="src/Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
     <Project Path="src/Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
     <Project Path="src/Validation.Grpc/Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" />
     <Project Path="src/Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
-    <Project Path="src/Validation/Rocket.Surgery.LaunchPad.Validation.csproj" />
     <Project Path="src/StrawberryShake.Spatial/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
     <Project Path="src/StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
   </Folder>

@@ -1,12 +1,13 @@
 ---
 title: Validation
-description: Rocket.Surgery.LaunchPad.Validation writes one validator for each type at build time, from rule attributes, DataAnnotations and Validate functions, with no reflection and no expression trees.
+description: LaunchPad's validation, part of Rocket.Surgery.LaunchPad.Foundation, writes one validator for each type at build time, from rule attributes, DataAnnotations and Validate functions, with no reflection and no expression trees.
 ---
 
-`Rocket.Surgery.LaunchPad.Validation` is LaunchPad's own validation. You declare **rules** for a type, and a source generator writes
-one **validator** for it at build time: straight-line code, with no reflection and no expression trees, so it works under trimming
-and native AOT. It is optional: an application opts in by referencing the package, and the [LaunchPad SDK](../launchpad-sdk/) never
-adds it.
+LaunchPad has its own validation, in `Rocket.Surgery.LaunchPad.Foundation` (namespace `Rocket.Surgery.LaunchPad.Validation`). You
+declare **rules** for a type, and a source generator writes one **validator** for it at build time: straight-line code, with no
+reflection and no expression trees, so it works under trimming and native AOT. Every project that references Foundation has it. Set
+`LaunchPadEnableValidation` to `false` in a project to turn it off there: no validator is written, and the
+`System.ComponentModel.DataAnnotations` attributes of its types are left alone.
 
 :::caution[In progress]
 LaunchPad's validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples and the
@@ -102,8 +103,8 @@ warning (`Severity = ValidationSeverity.Warning`) is reported and does not rejec
 
 ## Transports
 
-Each transport has an integration package, which the SDK adds to a project that references `Rocket.Surgery.LaunchPad.Validation`
-and that transport. Each turns a `ValidationFailedException` into the transport's error shape, and sends the warnings of a request
+Each transport has an integration package, which the [LaunchPad SDK](../launchpad-sdk/) adds to a project that has that transport,
+unless `LaunchPadEnableValidation` is `false`. Each turns a `ValidationFailedException` into the transport's error shape, and sends the warnings of a request
 that was accepted with its response.
 
 | Package                                            | A rejected request                                        | Warnings of an accepted request   |

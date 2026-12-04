@@ -92,10 +92,10 @@ lists what the SDK adds for each technology.
 
 ### Validation
 
+LaunchPad's own validation is part of `Rocket.Surgery.LaunchPad.Foundation` ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374), in progress): rule attributes, `System.ComponentModel.DataAnnotations` and `Validate` functions become one generated validator per type. These packages answer a failed validation in each transport's error shape.
+
 | Package                                          | NuGet             | What it does                                                                                                                                                                                                                 |
 | ------------------------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rocket.Surgery.LaunchPad.Validation              | not published yet | LaunchPad's own validation, in progress ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)): rule attributes, `System.ComponentModel.DataAnnotations` and `Validate` functions compiled into one generated validator per type |
-| Rocket.Surgery.LaunchPad.Validation.Analyzers    | not published yet | The validator generator, analyzers and code fixes Validation depends on                                                                                                                                                      |
 | Rocket.Surgery.LaunchPad.Validation.AspNetCore   | not published yet | Validation failures as 422 problem details with codes and placeholder values, warnings in a response header, and the rules in OpenAPI                                                                                        |
 | Rocket.Surgery.LaunchPad.Validation.Grpc         | not published yet | Validation failures as `InvalidArgument` with the failures in a trailer, and warnings in a trailer of successful calls                                                                                                       |
 | Rocket.Surgery.LaunchPad.Validation.HotChocolate | not published yet | Validation failures as GraphQL `VALIDATION` errors, and warnings as an extension of the result                                                                                                                               |
