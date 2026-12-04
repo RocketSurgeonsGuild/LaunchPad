@@ -85,10 +85,11 @@ internal static class TargetReader
     /// </summary>
     public static bool HostsItsRules(INamedTypeSymbol type, Compilation compilation)
     {
-        if (IsGeneric(type)) return false;
-        return  !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly) 
-            ?  ReferencedValidators.For(compilation).Link(type).Referenced.Any(static z => z.HasDeclared) 
-            :  IsReachable(type) && InlinedMembers(type, compilation).Any(static z => ValidationSymbols.RelevantAttributesOf(z).Count > 0);
+        return  IsGeneric(type) 
+            ?  false 
+            :  !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly)
+            ? ReferencedValidators.For(compilation).Link(type).Referenced.Any(static z => z.HasDeclared)
+            : IsReachable(type) && InlinedMembers(type, compilation).Any(static z => ValidationSymbols.RelevantAttributesOf(z).Count > 0);
     }
 
     /// <summary>
