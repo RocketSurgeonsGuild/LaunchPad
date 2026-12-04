@@ -63,7 +63,7 @@ public class GeneratorBenchmarkTests() : GeneratorTest()
             ],
             FrameworkReferences.Concat(
                 [
-                    .. MediatorAssemblies(Mediator.Mediator).Select(a => MetadataReference.CreateFromFile(a.Location)),
+                    .. MediatorAssemblies(Mediator.Keryx).Select(a => MetadataReference.CreateFromFile(a.Location)),
                     MetadataReference.CreateFromFile(typeof(ProtoBuf.Grpc.Configuration.ServiceAttribute).Assembly.Location),
                     MetadataReference.CreateFromFile(typeof(ProtoBuf.Grpc.Server.ServicesExtensions).Assembly.Location),
                     MetadataReference.CreateFromFile(typeof(ProtoBuf.ProtoContractAttribute).Assembly.Location),
@@ -77,7 +77,7 @@ public class GeneratorBenchmarkTests() : GeneratorTest()
     private static string ContractsSource(int file, string verb) =>
         $$"""
         #nullable enable
-        using Mediator;
+        using Keryx;
         using Rocket.Surgery.LaunchPad.Api;
 
         namespace Perf.Contracts{{file}}
@@ -88,12 +88,12 @@ public class GeneratorBenchmarkTests() : GeneratorTest()
             public static class GetRocket{{file * OperationsPerFile + op}}
             {
                 [ApiOperation(Summary = "{{verb}} a rocket")]
-                public sealed record Request(System.Guid Id) : IQuery<RocketModel?>;
+                public sealed record Request(System.Guid Id) : IRequest<RocketModel?>;
             }
 
             public static class EditRocket{{file * OperationsPerFile + op}}
             {
-                public sealed record Request(System.Guid Id, string Name, int Stage) : ICommand<RocketModel>;
+                public sealed record Request(System.Guid Id, string Name, int Stage) : IRequest<RocketModel>;
             }
         """))}}
         }

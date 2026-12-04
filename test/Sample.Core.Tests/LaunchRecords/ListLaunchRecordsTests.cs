@@ -1,8 +1,8 @@
+using Keryx;
 using Microsoft.Extensions.DependencyInjection;
 using Sample.Core.Domain;
 using Sample.Core.Operations.LaunchRecords;
 using Serilog.Events;
-using ZeroAlloc.Mediator;
 
 namespace Sample.Core.Tests.LaunchRecords;
 
@@ -25,7 +25,7 @@ public class ListLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Verbose
         await using var scope = ServiceProvider.CreateAsyncScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
-        var response = await mediator.CreateStream(new ListLaunchRecords.Request(null), TestContext.CancellationToken).ToListAsync(TestContext.CancellationToken);
+        var response = await mediator.Stream(new ListLaunchRecords.Request(null), TestContext.CancellationToken).ToListAsync(TestContext.CancellationToken);
 
         await response.Count.Should().BeEqualTo(10);
     }

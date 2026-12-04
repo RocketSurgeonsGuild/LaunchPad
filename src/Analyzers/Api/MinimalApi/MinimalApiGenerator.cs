@@ -481,7 +481,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         switch (operation.Kind)
         {
             case RequestKind.Stream:
-                // A stream whose call awaits (Foundatio's InvokeAsync<IAsyncEnumerable<T>>) is produced asynchronously.
+                // A stream whose call awaits is produced asynchronously (Keryx's Stream never does).
                 return (Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct)).Awaited);
             case RequestKind.Void:
                 return (Type($"{Results}.NoContent"), true);

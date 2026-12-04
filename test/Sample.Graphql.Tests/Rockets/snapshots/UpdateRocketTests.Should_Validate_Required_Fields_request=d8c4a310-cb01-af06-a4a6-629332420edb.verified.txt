@@ -1,14 +1,18 @@
 ﻿[
   {
-    Message: SerialNumber must be at least 10 characters.,
-    Code: VALIDATION,
+    Message: One or more validation errors occurred.,
+    Code: BAD_USER_INPUT,
     Path: [
       editRocket
     ],
     Extensions: {
-      code: VALIDATION,
-      errorCode: null,
-      propertyName: SerialNumber
+      case: UnprocessableEntity,
+      code: BAD_USER_INPUT,
+      errors: {
+        SerialNumber: [
+          SerialNumber must be at least 10 characters.
+        ]
+      }
     }
   }
 ]

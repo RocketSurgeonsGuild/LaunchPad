@@ -103,7 +103,7 @@ internal static class UnionResults
     /// <summary>Endings ignored when a case name is matched: <c>RocketNotFoundError</c> is a not-found case.</summary>
     private static readonly string[] Endings = ["Error", "Exception", "Problem", "Failure", "Result"];
 
-    /// <summary>A value case that means "no value": a mediator's unit type, or <c>ValueTuple</c>.</summary>
+    /// <summary>A value case that means "no value": the mediator's unit type.</summary>
     public static bool IsUnit(ITypeSymbol type) => MediatorLibraries.UnitTypes.Any(type.Is);
 
     /// <summary>The words a case name can match, for the diagnostic.</summary>

@@ -1,14 +1,14 @@
-extern alias zeroallocserver;
+extern alias keryxserver;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Api.Functional.ZeroAlloc.Contracts;
+using Api.Functional.Keryx.Contracts;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using ProtoBuf.Grpc.Client;
-using Launches = zeroallocserver::Api.Functional.ZeroAlloc.Server;
+using Launches = keryxserver::Api.Functional.Keryx.Server;
 
 namespace Api.Functional.Tests;
 

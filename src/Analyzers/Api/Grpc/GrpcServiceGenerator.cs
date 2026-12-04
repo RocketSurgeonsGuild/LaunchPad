@@ -107,7 +107,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
     private static CodeMethod Operation(HostModel host, ProfileModel profile, OperationModel operation, string service)
     {
         var send = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
-        // A stream is relayed item by item when it has to be awaited first (Foundatio, Immediate.Handlers) or its items wrapped.
+        // A stream is relayed item by item when it has to be awaited first (Keryx's Stream never does) or its items wrapped.
         var relay = operation.Kind == RequestKind.Stream && ( send.Awaited || !operation.ResponseIsMessage );
         var isAsync = operation.Kind != RequestKind.Stream || relay;
         var (returnType, parameters) = GrpcEmit.Signature(host, operation, withDefault: false);

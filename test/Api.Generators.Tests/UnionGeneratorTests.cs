@@ -3,14 +3,14 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Api.Generators.Tests;
 
 /// <summary>
-///     Union responses on every transport and with every built-in profile: the value case answers as a plain response would, each error case
+///     Union responses on every transport and with Keryx: the value case answers as a plain response would, each error case
 ///     in the transport's error shape with the status its name or <c>[ApiError]</c> gives it.
 /// </summary>
 public class UnionGeneratorTests() : GeneratorTest()
 {
     public static IEnumerable<(HostCase Host, Mediator Mediator)> Cases() =>
         from host in Enum.GetValues<HostCase>()
-        from mediator in new[] { Mediator.Mediator, Mediator.ChannelMediator, Mediator.ImmediateHandlers, Mediator.Foundatio, Mediator.ZeroAlloc }
+        from mediator in new[] { Mediator.Keryx }
         select (host, mediator);
 
     [Test]
@@ -36,10 +36,10 @@ public class UnionGeneratorTests() : GeneratorTest()
     public async Task Should_Map_Case_Names()
     {
         var contracts = await CompileContracts(
-            Mediator.Mediator,
+            Mediator.Keryx,
             $$"""
             #nullable enable
-            using Mediator;
+            using Keryx;
 
             namespace Sample.Contracts
             {
@@ -72,7 +72,7 @@ public class UnionGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Mediator, contracts)
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources("using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<GetRocket.Request>]\npublic static partial class RocketsEndpoints;")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -85,13 +85,13 @@ public class UnionGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Answer_A_Native_Union_Declared_In_The_Server()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, "namespace Sample.Contracts { public sealed record Placeholder; }");
-        var result = await Server(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, "namespace Sample.Contracts { public sealed record Placeholder; }");
+        var result = await Server(Mediator.Keryx, contracts)
                           .WithLanguageVersion(LanguageVersion.Preview)
                           .AddSources(
                                """
                                #nullable enable
-                               using Mediator;
+                               using Keryx;
                                using Rocket.Surgery.LaunchPad.Api;
 
                                namespace Sample.Server
@@ -118,10 +118,10 @@ public class UnionGeneratorTests() : GeneratorTest()
     public async Task Should_Answer_Not_Found_For_A_Null_Value_Case()
     {
         var contracts = await CompileContracts(
-            Mediator.Mediator,
+            Mediator.Keryx,
             $$"""
             #nullable enable
-            using Mediator;
+            using Keryx;
 
             namespace Sample.Contracts
             {
@@ -143,7 +143,7 @@ public class UnionGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Mediator, contracts)
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources("using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<GetRocket.Request>]\n[Operation<FindRocket.Request>(Route = \"find/{id}\")]\npublic static partial class RocketsEndpoints;")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -156,10 +156,10 @@ public class UnionGeneratorTests() : GeneratorTest()
     public async Task Should_Answer_A_Native_Union_From_Another_Assembly()
     {
         var contracts = await CompileContracts(
-            Mediator.Mediator,
+            Mediator.Keryx,
             $$"""
             #nullable enable
-            using Mediator;
+            using Keryx;
 
             namespace Sample.Contracts
             {
@@ -170,7 +170,7 @@ public class UnionGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Mediator, contracts)
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources("using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<GetRocket.Request>]\npublic static partial class RocketsEndpoints;")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -221,10 +221,10 @@ public class UnionGeneratorTests() : GeneratorTest()
     public async Task Should_Answer_Problem_Cases(HostCase host)
     {
         var contracts = await CompileContracts(
-            Mediator.Mediator,
+            Mediator.Keryx,
             $$"""
             #nullable enable
-            using Mediator;
+            using Keryx;
             using Rocket.Surgery.LaunchPad.Foundation;
 
 
@@ -255,10 +255,10 @@ public class UnionGeneratorTests() : GeneratorTest()
         );
         var builder = host switch
         {
-            HostCase.MinimalApi => Server(Mediator.Mediator, contracts),
-            HostCase.Controller => Controllers(Mediator.Mediator, contracts),
-            HostCase.GrpcService => GrpcServer(Mediator.Mediator, contracts),
-            HostCase.GraphQLMutation => GraphQLServer(Mediator.Mediator, contracts),
+            HostCase.MinimalApi => Server(Mediator.Keryx, contracts),
+            HostCase.Controller => Controllers(Mediator.Keryx, contracts),
+            HostCase.GrpcService => GrpcServer(Mediator.Keryx, contracts),
+            HostCase.GraphQLMutation => GraphQLServer(Mediator.Keryx, contracts),
             _ => throw new ArgumentOutOfRangeException(nameof(host)),
         };
         var declaration = host switch
@@ -279,48 +279,28 @@ public class UnionGeneratorTests() : GeneratorTest()
 }
 
 /// <summary>
-///     Union contracts in each mediator's own shapes, as native C# 15 <c>union</c> declarations. The other tests here declare hand-written
+///     Union contracts as Keryx requests, with native C# 15 <c>union</c> declarations. The other tests here declare hand-written
 ///     custom unions (a <c>[Union]</c> struct implementing <c>IUnion</c>), which the generators detect the same way.
 /// </summary>
 internal static class UnionContracts
 {
-    internal sealed record Shape(string Usings, Func<string, string>? Marker, Func<string, string>? Stream, string Kind, string Unit);
-
-    internal static Shape ShapeOf(Mediator mediator) => mediator switch
-    {
-        Mediator.Mediator => new("using Mediator;", t => $"ICommand<{t}>", t => $"IStreamQuery<{t}>", "sealed record", "Mediator.Unit"),
-        Mediator.ChannelMediator => new("using ChannelMediator;", t => $"IRequest<{t}>", t => $"IStreamRequest<{t}>", "sealed record", "ChannelMediator.Unit"),
-        Mediator.ZeroAlloc => new("using ZeroAlloc.Mediator;", t => $"IRequest<{t}>", t => $"IStreamRequest<{t}>", "readonly record struct", "ZeroAlloc.Mediator.Unit"),
-        // Foundatio has no stream marker: the stream's response comes from [ApiOperation(Response)].
-        Mediator.Foundatio => new("using Foundatio.Mediator;", t => $"IRequest<{t}>", null, "sealed record", "System.ValueTuple"),
-        // No marker: the response comes from [ApiOperation(Response)].
-        Mediator.ImmediateHandlers => new("", null, null, "sealed record", "System.ValueTuple"),
-        Mediator.Custom => throw new ArgumentOutOfRangeException(nameof(mediator)),
-        _ => throw new ArgumentOutOfRangeException(nameof(mediator)),
-    };
+    /// <summary>A request of the union contracts: a <c>readonly record struct</c> implementing Keryx's request or stream request interface.</summary>
+    internal static string Request(string container, string parameters, string response, string? extra = null, bool stream = false) =>
+        $$"""
+            public static class {{container}}
+            {
+                [DataContract] public readonly record struct Request({{parameters}}) : {{( stream ? "IStreamRequest" : "IRequest" )}}<{{response}}>;
+                {{extra}}
+            }
+            """;
 
     public static string For(Mediator mediator)
     {
-        var shape = ShapeOf(mediator);
-
-        string Request(string container, string parameters, string response, string? extra = null, bool stream = false)
-        {
-            var marker = stream ? shape.Stream : shape.Marker;
-            var markerless = stream ? $"System.Collections.Generic.IAsyncEnumerable<{response}>" : response;
-            return $$"""
-                public static class {{container}}
-                {
-                    {{( marker is null ? $"[ApiOperation(Response = typeof({markerless}))] " : "" )}}[DataContract] public {{shape.Kind}} Request({{parameters}}){{( marker is { } m ? " : " + m(response) : "" )}};
-                    {{extra}}
-                }
-                """;
-        }
-
         static string Union(string name, params string[] cases) => $"public union {name}({string.Join(", ", cases)});";
 
         return $$"""
             #nullable enable
-            {{shape.Usings}}
+            using Keryx;
             using System.Runtime.Serialization;
             using Rocket.Surgery.LaunchPad.Api;
 
@@ -337,7 +317,7 @@ internal static class UnionContracts
 
                 {{Union("GetRocketResult", "RocketModel", "RocketNotFound", "Forbidden")}}
                 {{Union("CreateRocketResult", "CreateRocket.Response", "ValidationFailed", "NameConflict")}}
-                {{Union("DeleteRocketResult", shape.Unit, "RocketNotFound")}}
+                {{Union("DeleteRocketResult", "Keryx.Unit", "RocketNotFound")}}
                 {{Union("LaunchRocketResult", "RocketModel", "NotReady", "RocketNotFound")}}
 
                 {{Request("GetRocket", "[property: DataMember(Order = 1)] System.Guid Id", "GetRocketResult")}}
