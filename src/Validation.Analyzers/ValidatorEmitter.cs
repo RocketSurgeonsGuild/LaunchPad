@@ -15,8 +15,9 @@ internal static class ValidatorEmitter
     private const string Token = "global::System.Threading.CancellationToken";
     private const string ValueTask = "global::System.Threading.Tasks.ValueTask";
 
-    // A validator the generated one asks the service provider for, and the type it is asked as.
-    private sealed record NestedValidator(string Service, string Property);
+    // The validator of a member, or of the type a view model is of: the type it is asked as, how the code names it, and the property
+    // that asks the service provider for it when it can't be given to the constructor.
+    private sealed record NestedValidator(string Service, string Access, string? Property);
 
     // What the validator being written is given, and how its code names it.
     private sealed class Context(MergedModel model)
@@ -54,10 +55,12 @@ internal static class ValidatorEmitter
         /// <summary>What a rule method of another validator is called on.</summary>
         public string Receiver(CarriedCall call) => call.Member.IsStatic ? call.Source.Validator : Sources[call.Source.Validator];
 
-        public NestedValidator NestedFor(string member, NestedModel how)
+        public NestedValidator NestedFor(string member, string target, string? named, bool lazy)
         {
-            var service = how.Validator ?? Runtime + ".IValidator<" + how.Target + ">";
-            if (!Nested.TryGetValue(service, out var validator)) Nested.Add(service, validator = new(service, member + "Validator"));
+            var service = named ?? Runtime + ".IValidator<" + target + ">";
+            if (Nested.TryGetValue(service, out var validator)) return validator;
+            validator = lazy ? new(service, member + "Validator", member + "Validator") : new(service, Add(service, Camel(member) + "Validator"), null);
+            Nested.Add(service, validator);
             return validator;
         }
     }
@@ -116,13 +119,14 @@ internal static class ValidatorEmitter
         // One validator for each type validated, whichever members are of it: named after the first.
         foreach (var member in model.Resolved)
         {
-            if (member.Nested is { } how) context.NestedFor(member.Name, how);
+            if (member.Nested is { } how) context.NestedFor(member.Name, how.Target, how.Validator, member.NestedLazy);
         }
 
         NestedValidator? whole = null;
-        if (model.Mutable is { } mutable) whole = context.NestedFor("MutableTarget", new(mutable.Type, null, false, false, false));
+        if (model.Mutable is { } mutable) whole = context.NestedFor("MutableTarget", mutable.Type, null, model.MutableLazy);
 
-        var nested = context.Nested;
+        // Those asked of the service provider when they are first used.
+        var nested = context.Nested.Values.Where(static z => z.Property is not null).ToList();
         var fields = context.Fields;
         var interfaces = $"{Runtime}.IValidator<{target.Type}>, {Runtime}.IValidateMembers<{target.Type}>"
           + ( options ? $", global::Microsoft.Extensions.Options.IValidateOptions<{target.Type}>" : "" );
@@ -142,9 +146,9 @@ internal static class ValidatorEmitter
 
         Line($"    private readonly {Runtime}.IValidationMessageProvider? _messages;");
         if (nested.Count > 0) Line("    private readonly global::System.IServiceProvider? _services;");
-        foreach (var validator in nested.Values)
+        foreach (var validator in nested)
         {
-            Line($"    private {validator.Service}? _{Camel(validator.Property)};");
+            Line($"    private {validator.Service}? _{Camel(validator.Property!)};");
         }
 
         foreach (var regex in model.Members.SelectMany(static z => z.Regexes))
@@ -164,7 +168,7 @@ internal static class ValidatorEmitter
         }
 
         Line("    /// <param name=\"messages\">What replaces the rules' messages, if anything does.</param>");
-        if (nested.Count > 0) Line("    /// <param name=\"services\">Where the validators of the members validated with their own are found.</param>");
+        if (nested.Count > 0) Line("    /// <param name=\"services\">Where the validators that can't be given here, as making them takes this one, are found.</param>");
         var parameters = string.Concat(fields.Select(static z => z.Type + " " + z.Parameter + ", "))
           + Runtime
           + ".IValidationMessageProvider? messages = null"
@@ -235,7 +239,7 @@ internal static class ValidatorEmitter
 
         if (whole is not null)
         {
-            Line($"        sink.Add(await {whole.Property}.ValidateAsync(value.ToImmutable(), cancellationToken).ConfigureAwait(false));");
+            Line($"        sink.Add(await {whole.Access}.ValidateAsync(value.ToImmutable(), cancellationToken).ConfigureAwait(false));");
         }
 
         if (model.Resolved.Count > 0)
@@ -271,9 +275,9 @@ internal static class ValidatorEmitter
             Line("    }");
         }
 
-        foreach (var validator in nested.Values)
+        foreach (var validator in nested)
         {
-            var field = "_" + Camel(validator.Property);
+            var field = "_" + Camel(validator.Property!);
             Line();
             Line($"    private {validator.Service} {validator.Property} =>");
             Line($"        {field} ??= _services?.GetService(typeof({validator.Service})) as {validator.Service}");
@@ -575,7 +579,7 @@ internal static class ValidatorEmitter
         if (member.Nested is { } how)
         {
             Separate();
-            WriteNested(member.Name, how, context.NestedFor(member.Name, how), line);
+            WriteNested(member.Name, how, context.NestedFor(member.Name, how.Target, how.Validator, member.NestedLazy), line);
         }
 
         if (member.IsAsync) line("        return sink;");
@@ -585,7 +589,7 @@ internal static class ValidatorEmitter
     private static void WriteNested(string member, NestedModel nested, NestedValidator validator, Action<string> line)
     {
         var name = Literal(member);
-        string Call(string value) => $"sink.Add(await {validator.Property}.ValidateAsync({value}, cancellationToken).ConfigureAwait(false));";
+        string Call(string value) => $"sink.Add(await {validator.Access}.ValidateAsync({value}, cancellationToken).ConfigureAwait(false));";
 
         var present = "value";
         var indent = "        ";

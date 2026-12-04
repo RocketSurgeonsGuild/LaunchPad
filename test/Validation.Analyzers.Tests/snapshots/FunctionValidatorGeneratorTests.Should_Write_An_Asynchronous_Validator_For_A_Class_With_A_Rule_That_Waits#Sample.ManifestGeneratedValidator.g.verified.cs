@@ -13,19 +13,18 @@ namespace Sample
     public sealed class ManifestGeneratedValidator
         : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Manifest>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Manifest>
     {
+        private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Booking> _bookingValidator;
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
-        private readonly global::System.IServiceProvider? _services;
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Booking>? _bookingValidator;
 
         /// <summary>
         ///     Creates the validator.
         /// </summary>
+        /// <param name="bookingValidator">What the rules declared for the type take.</param>
         /// <param name="messages">What replaces the rules' messages, if anything does.</param>
-        /// <param name="services">Where the validators of the members validated with their own are found.</param>
-        public ManifestGeneratedValidator(global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null, global::System.IServiceProvider? services = null)
+        public ManifestGeneratedValidator(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Booking> bookingValidator, global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null)
         {
+            _bookingValidator = bookingValidator;
             _messages = messages;
-            _services = services;
         }
 
         /// <inheritdoc />
@@ -91,10 +90,6 @@ namespace Sample
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Others")
         );
 
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Booking> BookingValidator =>
-            _bookingValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Booking>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Booking>
-             ?? throw new global::System.InvalidOperationException("ManifestGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidator<Sample.Booking>, which the service provider it was given does not have.");
-
         /// <summary>
         ///     Checks the rules declared for <see cref="Sample.Manifest" /> itself, and no others: the validator of a type that
         ///     derives from it calls this.
@@ -135,7 +130,7 @@ namespace Sample
             if (value is { } present)
             {
                 var path = sink.Enter("Booking");
-                sink.Add(await BookingValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
+                sink.Add(await _bookingValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
                 sink.Leave(path);
             }
             return sink;
@@ -157,7 +152,7 @@ namespace Sample
                     if (item is { } each)
                     {
                         var itemPath = sink.Enter(index);
-                        sink.Add(await BookingValidator.ValidateAsync(each, cancellationToken).ConfigureAwait(false));
+                        sink.Add(await _bookingValidator.ValidateAsync(each, cancellationToken).ConfigureAwait(false));
                         sink.Leave(itemPath);
                     }
 

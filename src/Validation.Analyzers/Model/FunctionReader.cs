@@ -622,6 +622,8 @@ internal sealed class FunctionReader
         into.Nested = new(
             target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             with?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            TargetReader.IsPublic(with ?? target),
+            ReferencedValidators.For(_model.Compilation).Reaches(target, with),
             item is not null,
             ValidationSymbols.CanBeNull(memberType),
             item is not null && ValidationSymbols.CanBeNull(item)

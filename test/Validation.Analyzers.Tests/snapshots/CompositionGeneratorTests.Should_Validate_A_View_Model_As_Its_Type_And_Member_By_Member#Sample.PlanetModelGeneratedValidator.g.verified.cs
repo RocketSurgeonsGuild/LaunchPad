@@ -13,19 +13,18 @@ namespace Sample
     public sealed class PlanetModelGeneratedValidator
         : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.PlanetModel>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.PlanetModel>
     {
+        private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet> _mutableTargetValidator;
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
-        private readonly global::System.IServiceProvider? _services;
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet>? _mutableTargetValidator;
 
         /// <summary>
         ///     Creates the validator.
         /// </summary>
+        /// <param name="mutableTargetValidator">What the rules declared for the type take.</param>
         /// <param name="messages">What replaces the rules' messages, if anything does.</param>
-        /// <param name="services">Where the validators of the members validated with their own are found.</param>
-        public PlanetModelGeneratedValidator(global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null, global::System.IServiceProvider? services = null)
+        public PlanetModelGeneratedValidator(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet> mutableTargetValidator, global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null)
         {
+            _mutableTargetValidator = mutableTargetValidator;
             _messages = messages;
-            _services = services;
         }
 
         /// <inheritdoc />
@@ -33,7 +32,7 @@ namespace Sample
         {
             global::System.ArgumentNullException.ThrowIfNull(value);
             var sink = new global::Rocket.Surgery.LaunchPad.Validation.ValidationSink(_messages);
-            sink.Add(await MutableTargetValidator.ValidateAsync(value.ToImmutable(), cancellationToken).ConfigureAwait(false));
+            sink.Add(await _mutableTargetValidator.ValidateAsync(value.ToImmutable(), cancellationToken).ConfigureAwait(false));
             ValidateDeclared(value, ref sink);
             return sink.ToResult();
         }
@@ -98,10 +97,6 @@ namespace Sample
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty", "MustAsync"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Comment", "MaxLength(20)")
         );
-
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet> MutableTargetValidator =>
-            _mutableTargetValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet>
-             ?? throw new global::System.InvalidOperationException("PlanetModelGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidator<Sample.Planet>, which the service provider it was given does not have.");
 
         /// <summary>
         ///     Checks the rules declared for <see cref="Sample.PlanetModel" /> itself, and no others: the validator of a type that

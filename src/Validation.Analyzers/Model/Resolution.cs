@@ -27,6 +27,9 @@ internal sealed class MergedModel(TargetModel target)
     /// <summary>For the view model of a <c>[Mutable]</c> type: the type it is of, which its whole value is validated as.</summary>
     public MutableLinkModel? Mutable { get; set; }
 
+    /// <summary>Whether the validator of the type the view model is of is asked of the service provider when it is first used.</summary>
+    public bool MutableLazy { get; set; }
+
     /// <summary>The type the view model is of, when this compilation has rules for it.</summary>
     public MergedModel? MutableTarget { get; set; }
 
@@ -103,6 +106,12 @@ internal sealed class ResolvedMember(string name, string type)
 
     public bool IsAsync { get; set; }
 
+    /// <summary>
+    ///     Whether the member's validator is asked of the service provider when it is first used, and not given to the constructor: making
+    ///     it takes this validator, or it can't be named in the constructor's signature.
+    /// </summary>
+    public bool NestedLazy { get; set; }
+
     /// <summary>Whether the method reads what the validator was made with, and so is not static.</summary>
     public bool NeedsInstance { get; set; }
 
@@ -149,6 +158,7 @@ internal sealed class SourceRef
     public MergedModel? Local { get; }
     public string Target => Local?.Target.Type ?? _referenced!.Target;
     public string Validator => Local?.Target.ValidatorFullName ?? _referenced!.Validator;
+    public IEnumerable<string> Reaches => _referenced?.Reaches ?? [];
     public bool IsStatic => Local is { } local ? !local.NeedsInstance : _referenced!.IsStatic;
     public bool IsPublic => Local?.IsPublic ?? _referenced!.IsPublic;
     public bool HasDeclared => Local is { } local ? local.Resolved.Count > 0 : _referenced!.HasDeclared;
@@ -220,6 +230,7 @@ internal sealed class Resolver
         resolver.Flags(all);
         foreach (var model in all)
         {
+            resolver.Cycles(model);
         }
 
         return ([.. all.Where(static z => z.WillEmit)], resolver.Diagnostics);
@@ -392,6 +403,69 @@ internal sealed class Resolver
         var instance = model.Resolved.Any(static z => z.NeedsInstance);
         if (instance && !model.NeedsInstance) changed = model.NeedsInstance = true;
         return changed;
+    }
+
+    // A validator is given the validators of its members when it is made, unless making one of them takes this validator: two types
+    // that validate each other, or a type with a member of its own type. That one is asked of the service provider when it is first used.
+    private void Cycles(MergedModel model)
+    {
+        foreach (var member in model.Resolved)
+        {
+            if (member.Nested is not { } nested) continue;
+            member.NestedLazy = !nested.IsPublic || Reaches(nested.Validator is null ? [nested.Target, .. nested.Reaches] : nested.Reaches, model.Target.Type);
+        }
+
+        if (model.Mutable is { } mutable) model.MutableLazy = !mutable.IsPublic || Reaches([mutable.Type, .. mutable.Reaches], model.Target.Type);
+    }
+
+    private bool Reaches(IEnumerable<string> from, string to)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>(from);
+        while (pending.Count > 0)
+        {
+            var type = pending.Pop();
+            if (type == to) return true;
+            if (!seen.Add(type) || !_byType.TryGetValue(type, out var model) || !model.WillEmit) continue;
+            foreach (var next in Needs(model))
+            {
+                pending.Push(next);
+            }
+        }
+
+        return false;
+    }
+
+    // The types whose validators a validator of this compilation is made with, or asks for.
+    private static IEnumerable<string> Needs(MergedModel model)
+    {
+        foreach (var member in model.Resolved)
+        {
+            if (member.Nested is not { } nested) continue;
+            if (nested.Validator is null) yield return nested.Target;
+            foreach (var type in nested.Reaches)
+            {
+                yield return type;
+            }
+        }
+
+        if (model.Mutable is { } mutable)
+        {
+            yield return mutable.Type;
+            foreach (var type in mutable.Reaches)
+            {
+                yield return type;
+            }
+        }
+
+        foreach (var source in model.InstanceSources)
+        {
+            yield return source.Target;
+            foreach (var type in source.Reaches)
+            {
+                yield return type;
+            }
+        }
     }
 
     private void Report(Microsoft.CodeAnalysis.DiagnosticDescriptor descriptor, LocationModel location, params string[] arguments) =>

@@ -13,19 +13,18 @@ namespace Sample
     public sealed class ScheduleGeneratedValidator
         : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Schedule>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Schedule>
     {
+        private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Manifest> _manifestValidator;
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
-        private readonly global::System.IServiceProvider? _services;
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Manifest>? _manifestValidator;
 
         /// <summary>
         ///     Creates the validator.
         /// </summary>
+        /// <param name="manifestValidator">What the rules declared for the type take.</param>
         /// <param name="messages">What replaces the rules' messages, if anything does.</param>
-        /// <param name="services">Where the validators of the members validated with their own are found.</param>
-        public ScheduleGeneratedValidator(global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null, global::System.IServiceProvider? services = null)
+        public ScheduleGeneratedValidator(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Manifest> manifestValidator, global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null)
         {
+            _manifestValidator = manifestValidator;
             _messages = messages;
-            _services = services;
         }
 
         /// <inheritdoc />
@@ -77,10 +76,6 @@ namespace Sample
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Manifest", "NotNull")
         );
 
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Manifest> ManifestValidator =>
-            _manifestValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Manifest>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Manifest>
-             ?? throw new global::System.InvalidOperationException("ScheduleGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidator<Sample.Manifest>, which the service provider it was given does not have.");
-
         /// <summary>
         ///     Checks the rules declared for <see cref="Sample.Schedule" /> itself, and no others: the validator of a type that
         ///     derives from it calls this.
@@ -109,7 +104,7 @@ namespace Sample
             if (value is { } present)
             {
                 var path = sink.Enter("Manifest");
-                sink.Add(await ManifestValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
+                sink.Add(await _manifestValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
                 sink.Leave(path);
             }
             return sink;

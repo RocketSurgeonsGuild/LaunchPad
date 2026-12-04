@@ -173,13 +173,29 @@ public class GeneratedValidatorTests
     }
 
     [Test]
-    public async Task Should_Not_Accept_Null() =>
-        await Assert.That(() => new LauncherGeneratedValidator().ValidateAsync(null!).AsTask()).Throws<ArgumentNullException>();
+    public async Task Should_Not_Accept_Null()
+    {
+        using var services = Services();
+        using var scope = services.CreateScope();
+        var validator = scope.ServiceProvider.GetRequiredService<IValidator<Launcher>>();
 
+        await Assert.That(() => validator.ValidateAsync(null!).AsTask()).Throws<ArgumentNullException>();
+    }
+
+    // The validators of a validator's members are given to its constructor.
+    [Test]
+    public async Task Should_Be_Made_With_The_Validators_Of_Its_Members()
+    {
+        var parameters = typeof(LauncherGeneratedValidator).GetConstructors().Single().GetParameters().Select(z => z.ParameterType);
+
+        await parameters.Should().BeEquivalentTo([typeof(IValidator<Crew>), typeof(IValidator<Stage>), typeof(IValidationMessageProvider)]);
+    }
+
+    // A type with a member of its own type can't be given its own validator: it asks the service provider for it when it gets there.
     [Test]
     public async Task Should_Say_Which_Validator_Is_Missing()
     {
-        var exception = await Assert.That(async () => await new LauncherGeneratedValidator().ValidateAsync(new() { Crew = new("Ada"), })).Throws<InvalidOperationException>();
+        var exception = await Assert.That(async () => await new CrewGeneratedValidator().ValidateAsync(new("Ada", new("Grace")))).Throws<InvalidOperationException>();
 
         await exception!.Message.Should().Contain("IValidator<Validation.Tests.Types.Crew>");
     }

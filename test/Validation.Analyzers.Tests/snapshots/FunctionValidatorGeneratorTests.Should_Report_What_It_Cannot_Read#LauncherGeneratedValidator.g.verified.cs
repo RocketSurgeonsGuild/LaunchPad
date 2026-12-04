@@ -12,21 +12,20 @@ public sealed class LauncherGeneratedValidator
     : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Launcher>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Launcher>
 {
     private readonly string _prefix;
+    private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine> _engineValidator;
     private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
-    private readonly global::System.IServiceProvider? _services;
-    private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine>? _engineValidator;
 
     /// <summary>
     ///     Creates the validator.
     /// </summary>
     /// <param name="prefix">What the rules declared for the type take.</param>
+    /// <param name="engineValidator">What the rules declared for the type take.</param>
     /// <param name="messages">What replaces the rules' messages, if anything does.</param>
-    /// <param name="services">Where the validators of the members validated with their own are found.</param>
-    public LauncherGeneratedValidator(string prefix, global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null, global::System.IServiceProvider? services = null)
+    public LauncherGeneratedValidator(string prefix, global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine> engineValidator, global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null)
     {
         _prefix = prefix;
+        _engineValidator = engineValidator;
         _messages = messages;
-        _services = services;
     }
 
     /// <inheritdoc />
@@ -95,10 +94,6 @@ public sealed class LauncherGeneratedValidator
         new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Count", "GreaterThan(0)")
     );
 
-    private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine> EngineValidator =>
-        _engineValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine>
-         ?? throw new global::System.InvalidOperationException("LauncherGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidator<Engine>, which the service provider it was given does not have.");
-
     /// <summary>
     ///     Checks the rules declared for <see cref="Launcher" /> itself, and no others: the validator of a type that
     ///     derives from it calls this.
@@ -137,7 +132,7 @@ public sealed class LauncherGeneratedValidator
         if (value is { } present)
         {
             var path = sink.Enter("Engine");
-            sink.Add(await EngineValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
+            sink.Add(await _engineValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
             sink.Leave(path);
         }
         return sink;
