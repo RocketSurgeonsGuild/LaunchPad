@@ -23,7 +23,6 @@ using Guid = global::System.Guid;
 using HttpContext = global::Microsoft.AspNetCore.Http.HttpContext;
 using IEndpointConventionBuilder = global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder;
 using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder;
-using ISender = global::Mediator.ISender;
 using InvalidOperationException = global::System.InvalidOperationException;
 using NotFound = global::Microsoft.AspNetCore.Http.HttpResults.NotFound;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
@@ -80,7 +79,7 @@ public static partial class RocketsEndpoints
     }
 
     /// <summary>Handles <c>GET /api/rockets/{id:guid}</c>.</summary>
-    private static async Task<Results<Ok<global::Sample.Contracts.RocketModel>, NotFound, ProblemHttpResult>> __GetRocket([FromRoute(Name = "id")] Guid @id, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Results<Ok<global::Sample.Contracts.RocketModel>, NotFound, ProblemHttpResult>> __GetRocket([FromRoute(Name = "id")] Guid @id, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = new global::Sample.Contracts.GetRocket.Request(@id);
         var __request = __wire;
@@ -125,7 +124,7 @@ public static partial class RocketsEndpoints
             return;
         }
 
-        var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __result = await __GetRocket(@id, __sender, __cancellationToken).ConfigureAwait(false);
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
     }
@@ -133,7 +132,7 @@ public static partial class RocketsEndpoints
     /// <summary>Customises the generated <c>GetRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
     static partial void ConfigureGetRocket(IEndpointConventionBuilder endpoint);
     /// <summary>Handles <c>GET /api/rockets/find/{id}</c>.</summary>
-    private static async Task<Results<Ok<global::Sample.Contracts.RocketModel>, NotFound, ProblemHttpResult>> __FindRocket([FromRoute(Name = "id")] Guid @id, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Results<Ok<global::Sample.Contracts.RocketModel>, NotFound, ProblemHttpResult>> __FindRocket([FromRoute(Name = "id")] Guid @id, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = new global::Sample.Contracts.FindRocket.Request(@id);
         var __request = __wire;
@@ -178,7 +177,7 @@ public static partial class RocketsEndpoints
             return;
         }
 
-        var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __result = await __FindRocket(@id, __sender, __cancellationToken).ConfigureAwait(false);
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
     }

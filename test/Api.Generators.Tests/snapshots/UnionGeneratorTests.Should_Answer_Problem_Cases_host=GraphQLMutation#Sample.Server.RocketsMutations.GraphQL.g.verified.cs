@@ -13,7 +13,6 @@ using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttr
 using GraphQLNameAttribute = global::HotChocolate.GraphQLNameAttribute;
 using IRequestExecutorBuilder = global::HotChocolate.Execution.Configuration.IRequestExecutorBuilder;
 using IResolverContext = global::HotChocolate.Resolvers.IResolverContext;
-using ISender = global::Mediator.ISender;
 using InvalidOperationException = global::System.InvalidOperationException;
 
 namespace Sample.Server
@@ -26,7 +25,7 @@ namespace Sample.Server
         public async Task<global::Sample.Contracts.RocketModel> UpdateRocket(global::Sample.Contracts.UpdateRocket.Request request, IResolverContext context, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request);
-            var __sender = context.Services.GetRequiredService<ISender>();
+            var __sender = context.Services.GetRequiredService<global::Keryx.ISender>();
             var __request = request;
             var __response = await __sender.Send(__request, cancellationToken).ConfigureAwait(false);
             var __case = __response.Value;

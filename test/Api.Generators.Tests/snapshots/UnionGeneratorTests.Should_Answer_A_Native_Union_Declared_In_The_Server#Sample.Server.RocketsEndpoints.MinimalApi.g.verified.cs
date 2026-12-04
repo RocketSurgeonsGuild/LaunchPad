@@ -23,7 +23,6 @@ using Guid = global::System.Guid;
 using HttpContext = global::Microsoft.AspNetCore.Http.HttpContext;
 using IEndpointConventionBuilder = global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder;
 using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder;
-using ISender = global::Mediator.ISender;
 using InvalidOperationException = global::System.InvalidOperationException;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProblemHttpResult = global::Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult;
@@ -66,7 +65,7 @@ namespace Sample.Server
         }
 
         /// <summary>Handles <c>GET /api/rockets/{id:guid}</c>.</summary>
-        private static async Task<Results<Ok<global::Sample.Server.RocketModel>, ProblemHttpResult>> __GetRocket([FromRoute(Name = "id")] Guid @id, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+        private static async Task<Results<Ok<global::Sample.Server.RocketModel>, ProblemHttpResult>> __GetRocket([FromRoute(Name = "id")] Guid @id, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
         {
             var __wire = new global::Sample.Server.GetRocket.Request(@id);
             var __request = __wire;
@@ -106,7 +105,7 @@ namespace Sample.Server
                 return;
             }
 
-            var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __result = await __GetRocket(@id, __sender, __cancellationToken).ConfigureAwait(false);
             await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
         }

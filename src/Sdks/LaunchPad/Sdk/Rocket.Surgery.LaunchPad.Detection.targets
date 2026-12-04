@@ -87,12 +87,10 @@
             Include="NetTopologySuite"
             Condition="'$(LaunchPadEnableNetTopologySuite)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'NetTopologySuite')) == 'true'"
         />
-        <!-- ZeroAlloc.Validation, or ZeroAlloc.Mediator.Validation, which validates the mediator's requests with it -->
+        <!-- ZeroAlloc.Validation -->
         <_LaunchPadTechnology
             Include="ZeroAlloc"
-            Condition="'$(LaunchPadEnableZeroAlloc)' != 'false'
-                   and (@(PackageReference->AnyHaveMetadataValue('Identity', 'ZeroAlloc.Validation')) == 'true'
-                     or @(PackageReference->AnyHaveMetadataValue('Identity', 'ZeroAlloc.Mediator.Validation')) == 'true')"
+            Condition="'$(LaunchPadEnableZeroAlloc)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'ZeroAlloc.Validation')) == 'true'"
         />
         <!-- LaunchPad's own validation, which is part of Foundation: on unless the project opts out -->
         <_LaunchPadTechnology Include="Validation" Condition="'$(LaunchPadEnableValidation)' != 'false'" />

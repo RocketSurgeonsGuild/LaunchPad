@@ -1,5 +1,7 @@
 # LaunchPad's source generators are one analyzer assembly shipped in Foundation
 
+_Superseded in part by [ADR-0012](0012-keryx-is-the-mediator.md): there is one mediator, Keryx, and no mediator profiles, and the patch generator writes a `HandlePatch` helper instead of the handler. That the generators are one analyzer assembly shipped in Foundation still stands. The text below is kept as it was decided._
+
 The API generators (operation hosts) and the generators that used to ship with Foundation (property tracking, `InheritFrom`, `Mutable`) are one analyzer assembly, `Rocket.Surgery.LaunchPad.Analyzers`, packed into `Rocket.Surgery.LaunchPad.Foundation`. The `Rocket.Surgery.LaunchPad.Api` package is gone. We merged them so that mediator detection lives in one place: generating the handler of a patch operation needs the same mediator profile as the operation hosts, and LaunchPad itself depends on no mediator, so the only shared place for that knowledge is the generator assembly.
 
 ## Considered Options

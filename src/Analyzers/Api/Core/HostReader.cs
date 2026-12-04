@@ -110,8 +110,7 @@ internal static class HostReader
         var name = Naming.OperationName(request.Name, request.ContainingType?.Name);
 
         // Response and request kind, from the profile.
-        var explicitResponse = Type(apiOperation, "Response");
-        var (requestKind, response, kindModel) = MatchKind(request, host, profile, explicitResponse, compilation);
+        var (requestKind, response) = MatchKind(request, profile);
         if (requestKind == RequestKind.Infer)
         {
             diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.ResponseNotFound, location, request.ToDisplayString(), profile.Name));
@@ -165,9 +164,8 @@ internal static class HostReader
             response = valueCase;
         }
 
-        // A union's value case is void when it's the profile's unit type or any mediator's (a profile without a unit type, like Foundatio's, can
-        // still put another mediator's unit or ValueTuple in a union).
-        var isUnit = response is { } && requestKind != RequestKind.Stream && ( profile.UnitType is { } unit && response.Is(unit) || union is { } && UnionResults.IsUnit(response) );
+        // A response, or a union's value case, is void when it's the mediator's unit type.
+        var isUnit = response is { } && requestKind != RequestKind.Stream && response.Is(profile.UnitType);
         if (isUnit) requestKind = RequestKind.Void;
 
         // An input type that the transport carries instead of the request, converted with Create().
@@ -228,19 +226,6 @@ internal static class HostReader
                 ? 204
                 : creates && verb == HttpVerb.Post ? 201 : 200;
 
-        // The handler interface a profile without a sender dispatches through, closed over this request and response.
-        string? handlerInterface = null;
-        if (kindModel?.HandlerInterface is { } handlerName && compilation.GetTypeByMetadataName(handlerName) is { } openHandler)
-        {
-            // A markerless stream (Immediate.Handlers) is a handler whose response is the IAsyncEnumerable<T> itself.
-            var handlerResponse = kindModel.RequestInterface is null && requestKind == RequestKind.Stream && response is { }
-                ? compilation.GetTypeByMetadataName("System.Collections.Generic.IAsyncEnumerable`1")?.Construct(dispatchResponse!)
-                : dispatchResponse;
-            var closed = openHandler.Arity == 1 ? openHandler.Construct(request) : handlerResponse is { } ? openHandler.Construct(request, handlerResponse) : null;
-            var method = closed?.GetMembers(kindModel.HandleMethod).OfType<IMethodSymbol>().FirstOrDefault();
-            if (closed is { } && method is { }) handlerInterface = closed.FullyQualifiedNullable();
-        }
-
         // [Creates(typeof(GetRocket.Request))] on the response: 201 Created, with a Location once the target's operation is found.
         var responseType = response is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } wrapped ? wrapped.TypeArguments[0] : response;
         var createsAttribute = responseType?.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.CreatesAttribute) || a.AttributeClass.Is(KnownNames.CreatesGenericAttribute));
@@ -278,7 +263,6 @@ internal static class HostReader
             supportsWith,
             input?.FullyQualified(),
             requestKind,
-            kindModel?.RequestInterface is null,
             response?.FullyQualifiedNullable(),
             responseNotNull?.FullyQualified(),
             responseNullable,
@@ -300,7 +284,6 @@ internal static class HostReader
             ( Strings(args, "AuthenticationSchemes") ?? [] ).ToEquatableArray(),
             Bool(args, "AllowAnonymous") ?? false,
             String(args, "Version"),
-            handlerInterface,
             createdTarget?.FullyQualified(),
             null,
             EquatableArray<string>.Empty,
@@ -327,58 +310,17 @@ internal static class HostReader
         );
     }
 
-    private static (RequestKind Kind, ITypeSymbol? Response, RequestKindModel? Model) MatchKind(
-        INamedTypeSymbol request,
-        INamedTypeSymbol host,
-        ProfileModel profile,
-        ITypeSymbol? explicitResponse,
-        Compilation compilation
-    )
+    private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request, ProfileModel profile)
     {
         foreach (var kind in profile.Kinds)
         {
-            if (kind.RequestInterface is null) continue;
             var match = request.AllInterfaces.FirstOrDefault(i => i.Is(kind.RequestInterface));
             if (match is null) continue;
-            var resolved = kind.Kind == RequestKind.Infer ? match.Arity == 0 ? RequestKind.Void : RequestKind.Unary : kind.Kind;
             var response = match.Arity > kind.ResponseTypeArgumentIndex ? match.TypeArguments[kind.ResponseTypeArgumentIndex] : null;
-            return (resolved, response, kind);
+            return (kind.Kind, response);
         }
 
-        // No marker interface: the response comes from [ApiOperation(Response)] or, for Immediate.Handlers, from the [Handler] method.
-        var markerless = profile.Kinds.FirstOrDefault(k => k.RequestInterface is null);
-        if (markerless is null) return (RequestKind.Infer, null, null);
-        // typeof() can't say "nullable", so a [Handler] returning the same type wins: it may carry the annotation (RocketModel?).
-        var handlerResponse = FindImmediateHandlerResponse(request, host, compilation);
-        var responseType = explicitResponse is null || SymbolEqualityComparer.Default.Equals(handlerResponse, explicitResponse) ? handlerResponse ?? explicitResponse : explicitResponse;
-        if (responseType is null) return (RequestKind.Infer, null, null);
-        if (responseType is INamedTypeSymbol { Name: "IAsyncEnumerable", Arity: 1 } stream) return (RequestKind.Stream, stream.TypeArguments[0], markerless);
-        return (RequestKind.Unary, responseType, markerless);
-    }
-
-    // An Immediate.Handlers [Handler] for the request, looked for next to the request and next to the host, so the search stays cheap.
-    private static ITypeSymbol? FindImmediateHandlerResponse(INamedTypeSymbol request, INamedTypeSymbol host, Compilation compilation)
-    {
-        var candidates = new List<INamedTypeSymbol>();
-        if (request.ContainingType is { } containing) candidates.Add(containing);
-        foreach (var ns in new[] { request.ContainingNamespace, host.ContainingNamespace })
-        {
-            if (compilation.GetCompilationNamespace(ns) is not { } merged) continue;
-            foreach (var type in merged.GetTypeMembers())
-            {
-                candidates.Add(type);
-            }
-        }
-
-        foreach (var candidate in candidates.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default).Where(c => c.GetAttributes().Any(a => a.AttributeClass.Is("Immediate.Handlers.Shared.HandlerAttribute"))))
-        {
-            var handle = HandleMethod(candidate, request);
-            if (handle?.ReturnType is not INamedTypeSymbol { Name: "ValueTask" or "Task" } awaitable) continue;
-            // A bare ValueTask: Immediate.Handlers implements IHandler<TRequest, ValueTuple>, which the profile's unit type makes void.
-            return awaitable.Arity == 1 ? awaitable.TypeArguments[0] : compilation.GetTypeByMetadataName("System.ValueTuple");
-        }
-
-        return null;
+        return (RequestKind.Infer, null);
     }
 
     private sealed record RawMember(string Name, ITypeSymbol Type, bool CanAssign, bool CanInit, int ConstructorIndex, ImmutableArray<AttributeData> Attributes, IPropertySymbol Symbol);
@@ -386,11 +328,6 @@ internal static class HostReader
     // Helpers for the loops in this file, so no loop body runs LINQ itself.
     private static IEnumerable<OperationModel[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind) =>
         operations.Where(_ => HostInference.IsHttp(kind)).GroupBy(o => (o.Verb, Route: NormalizeRoute(o.Route))).Where(g => g.Count() > 1).Select(g => g.ToArray());
-
-    private static IMethodSymbol? HandleMethod(INamedTypeSymbol candidate, ITypeSymbol request) =>
-        candidate.GetMembers()
-                 .OfType<IMethodSymbol>()
-                 .FirstOrDefault(m => m.Name is "Handle" or "HandleAsync" && m.Parameters.Length > 0 && SymbolEqualityComparer.Default.Equals(m.Parameters[0].Type, request));
 
     private static IEnumerable<IPropertySymbol> NewProperties(INamedTypeSymbol type, List<IPropertySymbol> properties) =>
         type.GetMembers()

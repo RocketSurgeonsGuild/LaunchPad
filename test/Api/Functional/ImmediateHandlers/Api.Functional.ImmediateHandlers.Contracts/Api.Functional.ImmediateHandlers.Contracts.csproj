@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <ApiFunctionalRole>Contracts</ApiFunctionalRole>
-    </PropertyGroup>
-    <ItemGroup>
-        <PackageReference Include="Immediate.Handlers" IncludeAssets="compile;runtime" />
-    </ItemGroup>
-</Project>

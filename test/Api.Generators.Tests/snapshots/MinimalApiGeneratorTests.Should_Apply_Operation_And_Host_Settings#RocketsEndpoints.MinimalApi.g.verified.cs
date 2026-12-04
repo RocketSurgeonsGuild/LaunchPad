@@ -28,7 +28,6 @@ using Guid = global::System.Guid;
 using HttpContext = global::Microsoft.AspNetCore.Http.HttpContext;
 using IEndpointConventionBuilder = global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder;
 using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder;
-using ISender = global::Mediator.ISender;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeMetadata = global::Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata;
 using RequestDelegate = global::Microsoft.AspNetCore.Http.RequestDelegate;
@@ -94,7 +93,7 @@ public static partial class RocketsEndpoints
     }
 
     /// <summary>Handles <c>GET /api/v2/fleet/search</c>.</summary>
-    private static async Task<Ok<global::Sample.Contracts.RocketModel[]>> __SearchRockets([FromQuery(Name = "q")] string? @text, [FromQuery(Name = "types")] global::Sample.Contracts.RocketType[]? @types, [FromHeader(Name = "X-Tenant")] string? @tenant, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Ok<global::Sample.Contracts.RocketModel[]>> __SearchRockets([FromQuery(Name = "q")] string? @text, [FromQuery(Name = "types")] global::Sample.Contracts.RocketType[]? @types, [FromHeader(Name = "X-Tenant")] string? @tenant, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = new global::Sample.Contracts.SearchRockets.Request()
         {
@@ -128,7 +127,7 @@ public static partial class RocketsEndpoints
         var @types = @types__list.ToArray();
         string? __raw_Tenant = httpContext.Request.Headers["X-Tenant"];
         var @tenant = string.IsNullOrEmpty(__raw_Tenant) ? null : __raw_Tenant;
-        var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __result = await __SearchRockets(@text, @types, @tenant, __sender, __cancellationToken).ConfigureAwait(false);
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
     }
@@ -136,7 +135,7 @@ public static partial class RocketsEndpoints
     /// <summary>Customises the generated <c>SearchRockets</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
     static partial void ConfigureSearchRockets(IEndpointConventionBuilder endpoint);
     /// <summary>Handles <c>POST /api/v2/fleet/{id}/launch</c>.</summary>
-    private static async Task<Accepted<global::Sample.Contracts.RocketModel>> __LaunchRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.LaunchRocket.Request __body, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Accepted<global::Sample.Contracts.RocketModel>> __LaunchRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.LaunchRocket.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = __body;
         __wire = __wire with
@@ -172,7 +171,7 @@ public static partial class RocketsEndpoints
         var(__read, __body) = await ApiBinding.ReadBodyAsync<global::Sample.Contracts.LaunchRocket.Request>(httpContext, __cancellationToken).ConfigureAwait(false);
         if (!__read)
             return;
-        var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __result = await __LaunchRocket(@id, __body, __sender, __cancellationToken).ConfigureAwait(false);
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
     }

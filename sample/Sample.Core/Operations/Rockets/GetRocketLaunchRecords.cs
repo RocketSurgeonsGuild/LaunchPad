@@ -1,15 +1,10 @@
 using System.Runtime.CompilerServices;
-
+using Keryx;
 using Microsoft.EntityFrameworkCore;
-
 using Riok.Mapperly.Abstractions;
-
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.Core.Domain;
 using Sample.Core.Models;
-
-using ZeroAlloc.Mediator;
 using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.Rockets;
@@ -20,7 +15,7 @@ namespace Sample.Core.Operations.Rockets;
 public static partial class GetRocketLaunchRecords
 {
     [Validate]
-    public record Request : IStreamRequest<Result>
+    public sealed record Request : IStreamRequest<Result>
     {
         /// <summary>
         ///     The rocket id
@@ -35,11 +30,11 @@ public static partial class GetRocketLaunchRecords
     ///     One item of the stream: a launch record, or not found. A stream of unions ends with its first error case, so a missing rocket answers
     ///     <see cref="NotFound" /> before any launch record.
     /// </summary>
-    public readonly union Result(LaunchRecordModel, NotFound);
+    public readonly union Result(LaunchRecordModel, NotFound, UnprocessableEntity);
 
-    internal class GetRocketLaunchRecordsHandler(RocketDbContext dbContext) : IStreamRequestHandler<Request, Result>
+    public sealed partial class GetRocketLaunchRecordsHandler(RocketDbContext dbContext)
     {
-        public async IAsyncEnumerable<Result> Handle(Request request, [EnumeratorCancellation] CancellationToken cancellationToken)
+        private async IAsyncEnumerable<Result> Handle(Request request, [EnumeratorCancellation] CancellationToken cancellationToken)
         {
             if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket)
             {
