@@ -162,7 +162,6 @@ internal sealed class RuleReader
         context.Nested = new(
             named.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             with?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-            with is null ? TargetReader.IsKnownAsync(named, _model.Compilation) : !TargetReader.ImplementsSynchronous(with),
             item is not null,
             ValidationSymbols.CanBeNull(context.Type),
             item is not null && ValidationSymbols.CanBeNull(item)

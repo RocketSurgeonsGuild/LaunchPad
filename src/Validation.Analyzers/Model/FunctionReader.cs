@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
 
 /// <summary>
 ///     Reads a function validator (<c>static void Validate(IValidationBuilder&lt;T&gt; v, ...)</c>) or the <c>Validate</c> of a class validator
-///     (an <c>IValidator&lt;T&gt;</c>), and writes the rule methods it stands for.
+///     (an <c>IValidatorDefinition&lt;T&gt;</c>), and writes the rule methods it stands for.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -27,7 +27,7 @@ internal sealed class FunctionReader
 
     public static ContributorResult? Read(MethodDeclarationSyntax syntax, SemanticModel model)
     {
-        // The declaration of IValidator<T>.Validate itself, or an abstract one, declares no rules.
+        // The declaration of IValidatorDefinition<T>.Validate itself, or an abstract one, declares no rules.
         if (syntax.Body is null && syntax.ExpressionBody is null) return null;
         if (model.GetDeclaredSymbol(syntax) is not { Name: "Validate", ReturnsVoid: true, Parameters.Length: >= 1 } method) return null;
         if (method.Parameters[0].Type is not INamedTypeSymbol { TypeArguments: [var targetType] } builder
@@ -103,7 +103,7 @@ internal sealed class FunctionReader
         var isClass = !_method.IsStatic
          && _method.Parameters.Length == 1
          && container.AllInterfaces.Any(
-                z => ValidationSymbols.Is(z.OriginalDefinition, ValidationSymbols.RuntimeNamespace, "IValidator")
+                z => ValidationSymbols.Is(z.OriginalDefinition, ValidationSymbols.RuntimeNamespace, "IValidatorDefinition")
                  && SymbolEqualityComparer.Default.Equals(z.TypeArguments[0], targetType)
             );
         var location = _syntax.Identifier;
@@ -113,7 +113,7 @@ internal sealed class FunctionReader
                 DiagnosticModel.Create(
                     Diagnostics.CallNotUnderstood,
                     location.GetLocation(),
-                    "Validate declares rules only as a static method that takes its dependencies as parameters, or as the Validate of a class that implements IValidator<T>"
+                    "Validate declares rules only as a static method that takes its dependencies as parameters, or as the Validate of a class that implements IValidatorDefinition<T>"
                 )
             );
             return null;
@@ -622,7 +622,6 @@ internal sealed class FunctionReader
         into.Nested = new(
             target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             with?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-            with is null ? TargetReader.IsKnownAsync(target, _model.Compilation) : !TargetReader.ImplementsSynchronous(with),
             item is not null,
             ValidationSymbols.CanBeNull(memberType),
             item is not null && ValidationSymbols.CanBeNull(item)

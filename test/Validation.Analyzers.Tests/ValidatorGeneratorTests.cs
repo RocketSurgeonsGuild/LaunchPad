@@ -178,9 +178,10 @@ public class ValidatorGeneratorTests
                 public Crew? Ground { get; set; }
             }
 
-            public sealed class StrictCrew : IValidate<Crew>
+            public sealed class StrictCrew : IValidator<Crew>
             {
-                public ValidationResult Validate(Crew value) => ValidationResult.Valid;
+                public System.Threading.Tasks.ValueTask<ValidationResult> ValidateAsync(Crew value, System.Threading.CancellationToken cancellationToken = default) =>
+                    new(ValidationResult.Valid);
             }
             """
         );

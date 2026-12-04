@@ -23,15 +23,6 @@ public abstract class ObjectValidator
     public abstract ValueTask<ValidationResult> ValidateAsync(IServiceProvider services, object value, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Validates a value, if none of the type's rules waits.
-    /// </summary>
-    /// <param name="services">Where the type's validator is found.</param>
-    /// <param name="value">The value, of <see cref="Type" />.</param>
-    /// <param name="result">The rules the value did not meet, when the method returns <see langword="true" />.</param>
-    /// <returns><see langword="false" /> when the type is validated asynchronously only: validate it with <see cref="ValidateAsync" />.</returns>
-    public abstract bool TryValidate(IServiceProvider services, object value, out ValidationResult result);
-
-    /// <summary>
     ///     Validates one member of a value, if none of its rules waits.
     /// </summary>
     /// <param name="services">Where the type's validator is found.</param>
@@ -54,7 +45,7 @@ public abstract class ObjectValidator
 
 /// <summary>
 ///     The <see cref="ObjectValidator" /> of a <typeparamref name="T" />: it asks the services for the type's
-///     <see cref="IValidateAsync{T}" /> and <see cref="IValidateMembers{T}" />.
+///     <see cref="IValidator{T}" /> and <see cref="IValidateMembers{T}" />.
 /// </summary>
 /// <typeparam name="T">The type validated.</typeparam>
 [PublicAPI]
@@ -65,23 +56,7 @@ public sealed class ObjectValidator<T> : ObjectValidator
 
     /// <inheritdoc />
     public override ValueTask<ValidationResult> ValidateAsync(IServiceProvider services, object value, CancellationToken cancellationToken = default) =>
-        Get<IValidateAsync<T>>(services).ValidateAsync((T)value, cancellationToken);
-
-    /// <inheritdoc />
-    public override bool TryValidate(IServiceProvider services, object value, out ValidationResult result)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-#pragma warning disable LPAD3002 // asked for at run time, for any T: a type with a rule that waits has none, which is the answer
-        if (services.GetService(typeof(IValidate<T>)) is IValidate<T> validator)
-#pragma warning restore LPAD3002
-        {
-            result = validator.Validate((T)value);
-            return true;
-        }
-
-        result = default;
-        return false;
-    }
+        Get<IValidator<T>>(services).ValidateAsync((T)value, cancellationToken);
 
     /// <inheritdoc />
     public override bool TryValidateMember(IServiceProvider services, object value, string member, out ValidationResult result) =>

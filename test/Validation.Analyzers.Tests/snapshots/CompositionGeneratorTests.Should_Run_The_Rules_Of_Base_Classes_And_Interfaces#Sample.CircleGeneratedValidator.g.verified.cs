@@ -11,7 +11,7 @@ namespace Sample
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Sample.Circle))]
     public sealed class CircleGeneratedValidator
-        : global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Circle>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Circle>, global::Microsoft.Extensions.Options.IValidateOptions<global::Sample.Circle>
+        : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Circle>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Circle>, global::Microsoft.Extensions.Options.IValidateOptions<global::Sample.Circle>
     {
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
 
@@ -22,6 +22,26 @@ namespace Sample
         public CircleGeneratedValidator(global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null) => _messages = messages;
 
         /// <inheritdoc />
+        public global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult> ValidateAsync(global::Sample.Circle value, global::System.Threading.CancellationToken cancellationToken = default)
+        {
+            global::System.ArgumentNullException.ThrowIfNull(value);
+            if (cancellationToken.IsCancellationRequested) return global::System.Threading.Tasks.ValueTask.FromCanceled<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult>(cancellationToken);
+            try
+            {
+                return new(Validate(value));
+            }
+            catch (global::System.Exception exception)
+            {
+                return global::System.Threading.Tasks.ValueTask.FromException<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult>(exception);
+            }
+        }
+
+        /// <summary>
+        ///     Validates a value without waiting: none of the type's rules waits.
+        /// </summary>
+        /// <param name="value">The value.</param>
+        /// <returns>The rules the value did not meet.</returns>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public global::Rocket.Surgery.LaunchPad.Validation.ValidationResult Validate(global::Sample.Circle value)
         {
             global::System.ArgumentNullException.ThrowIfNull(value);

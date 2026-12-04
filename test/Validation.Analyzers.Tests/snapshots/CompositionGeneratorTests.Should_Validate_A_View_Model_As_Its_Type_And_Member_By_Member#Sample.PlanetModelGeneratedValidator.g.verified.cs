@@ -11,11 +11,11 @@ namespace Sample
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Sample.PlanetModel))]
     public sealed class PlanetModelGeneratedValidator
-        : global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.PlanetModel>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.PlanetModel>
+        : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.PlanetModel>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.PlanetModel>
     {
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
         private readonly global::System.IServiceProvider? _services;
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Planet>? _mutableTargetValidator;
+        private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet>? _mutableTargetValidator;
 
         /// <summary>
         ///     Creates the validator.
@@ -99,9 +99,9 @@ namespace Sample
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Comment", "MaxLength(20)")
         );
 
-        private global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Planet> MutableTargetValidator =>
-            _mutableTargetValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Planet>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Planet>
-             ?? throw new global::System.InvalidOperationException("PlanetModelGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidateAsync<Sample.Planet>, which the service provider it was given does not have.");
+        private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet> MutableTargetValidator =>
+            _mutableTargetValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.Planet>
+             ?? throw new global::System.InvalidOperationException("PlanetModelGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidator<Sample.Planet>, which the service provider it was given does not have.");
 
         /// <summary>
         ///     Checks the rules declared for <see cref="Sample.PlanetModel" /> itself, and no others: the validator of a type that

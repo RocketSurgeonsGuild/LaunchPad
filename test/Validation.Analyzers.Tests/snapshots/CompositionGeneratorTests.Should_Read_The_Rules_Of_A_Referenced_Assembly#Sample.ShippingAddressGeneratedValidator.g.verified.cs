@@ -11,7 +11,7 @@ namespace Sample
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Sample.ShippingAddress))]
     public sealed class ShippingAddressGeneratedValidator
-        : global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.ShippingAddress>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.ShippingAddress>
+        : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Sample.ShippingAddress>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.ShippingAddress>
     {
         private readonly global::Contracts.AddressGeneratedValidator _addressGeneratedValidator;
         private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;

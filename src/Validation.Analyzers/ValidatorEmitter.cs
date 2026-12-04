@@ -15,8 +15,8 @@ internal static class ValidatorEmitter
     private const string Token = "global::System.Threading.CancellationToken";
     private const string ValueTask = "global::System.Threading.Tasks.ValueTask";
 
-    // A validator the generated one asks the service provider for: the type it is asked as, and whether it is awaited.
-    private sealed record NestedValidator(string Service, string Property, bool IsAsync);
+    // A validator the generated one asks the service provider for, and the type it is asked as.
+    private sealed record NestedValidator(string Service, string Property);
 
     // What the validator being written is given, and how its code names it.
     private sealed class Context(MergedModel model)
@@ -54,10 +54,10 @@ internal static class ValidatorEmitter
         /// <summary>What a rule method of another validator is called on.</summary>
         public string Receiver(CarriedCall call) => call.Member.IsStatic ? call.Source.Validator : Sources[call.Source.Validator];
 
-        public NestedValidator NestedFor(string member, NestedModel how, bool awaited)
+        public NestedValidator NestedFor(string member, NestedModel how)
         {
-            var service = how.Validator ?? Runtime + ( awaited ? ".IValidateAsync<" : ".IValidate<" ) + how.Target + ">";
-            if (!Nested.TryGetValue(service, out var validator)) Nested.Add(service, validator = new(service, member + "Validator", awaited));
+            var service = how.Validator ?? Runtime + ".IValidator<" + how.Target + ">";
+            if (!Nested.TryGetValue(service, out var validator)) Nested.Add(service, validator = new(service, member + "Validator"));
             return validator;
         }
     }
@@ -116,19 +116,15 @@ internal static class ValidatorEmitter
         // One validator for each type validated, whichever members are of it: named after the first.
         foreach (var member in model.Resolved)
         {
-            if (member.Nested is { } how) context.NestedFor(member.Name, how, member.NestedAwaited);
+            if (member.Nested is { } how) context.NestedFor(member.Name, how);
         }
 
         NestedValidator? whole = null;
-        if (model.Mutable is { } mutable)
-        {
-            var awaited = model.MutableTarget?.IsAsync ?? mutable.IsKnownAsync;
-            whole = context.NestedFor("MutableTarget", new(mutable.Type, null, awaited, false, false, false), awaited);
-        }
+        if (model.Mutable is { } mutable) whole = context.NestedFor("MutableTarget", new(mutable.Type, null, false, false, false));
 
         var nested = context.Nested;
         var fields = context.Fields;
-        var interfaces = $"{Runtime}.{( isAsync ? "IValidateAsync" : "IValidate" )}<{target.Type}>, {Runtime}.IValidateMembers<{target.Type}>"
+        var interfaces = $"{Runtime}.IValidator<{target.Type}>, {Runtime}.IValidateMembers<{target.Type}>"
           + ( options ? $", global::Microsoft.Extensions.Options.IValidateOptions<{target.Type}>" : "" );
 
         Line("/// <summary>");
@@ -193,12 +189,38 @@ internal static class ValidatorEmitter
 
         // The whole value: the rules of what the type is, then its own.
         Line();
-        Line("    /// <inheritdoc />");
-        Line(
-            isAsync
-                ? $"    public async {ValueTask}<{Result}> ValidateAsync({target.Type} value, {Token} cancellationToken = default)"
-                : $"    public {Result} Validate({target.Type} value)"
-        );
+        if (isAsync)
+        {
+            Line("    /// <inheritdoc />");
+            Line($"    public async {ValueTask}<{Result}> ValidateAsync({target.Type} value, {Token} cancellationToken = default)");
+        }
+        else
+        {
+            // None of the rules waits: the answer is there when the method returns, and a rule that throws faults the task it returns.
+            Line("    /// <inheritdoc />");
+            Line($"    public {ValueTask}<{Result}> ValidateAsync({target.Type} value, {Token} cancellationToken = default)");
+            Line("    {");
+            if (target.IsReferenceType) Line("        global::System.ArgumentNullException.ThrowIfNull(value);");
+            Line($"        if (cancellationToken.IsCancellationRequested) return {ValueTask}.FromCanceled<{Result}>(cancellationToken);");
+            Line("        try");
+            Line("        {");
+            Line("            return new(Validate(value));");
+            Line("        }");
+            Line("        catch (global::System.Exception exception)");
+            Line("        {");
+            Line($"            return {ValueTask}.FromException<{Result}>(exception);");
+            Line("        }");
+            Line("    }");
+            Line();
+            Line("    /// <summary>");
+            Line("    ///     Validates a value without waiting: none of the type's rules waits.");
+            Line("    /// </summary>");
+            Line("    /// <param name=\"value\">The value.</param>");
+            Line("    /// <returns>The rules the value did not meet.</returns>");
+            Line("    " + Never);
+            Line($"    public {Result} Validate({target.Type} value)");
+        }
+
         Line("    {");
         if (target.IsReferenceType) Line("        global::System.ArgumentNullException.ThrowIfNull(value);");
         Line($"        var sink = new {Sink}(_messages);");
@@ -213,11 +235,7 @@ internal static class ValidatorEmitter
 
         if (whole is not null)
         {
-            Line(
-                whole.IsAsync
-                    ? $"        sink.Add(await {whole.Property}.ValidateAsync(value.ToImmutable(), cancellationToken).ConfigureAwait(false));"
-                    : $"        sink.Add({whole.Property}.Validate(value.ToImmutable()));"
-            );
+            Line($"        sink.Add(await {whole.Property}.ValidateAsync(value.ToImmutable(), cancellationToken).ConfigureAwait(false));");
         }
 
         if (model.Resolved.Count > 0)
@@ -557,7 +575,7 @@ internal static class ValidatorEmitter
         if (member.Nested is { } how)
         {
             Separate();
-            WriteNested(member.Name, how, context.NestedFor(member.Name, how, member.NestedAwaited), line);
+            WriteNested(member.Name, how, context.NestedFor(member.Name, how), line);
         }
 
         if (member.IsAsync) line("        return sink;");
@@ -567,10 +585,7 @@ internal static class ValidatorEmitter
     private static void WriteNested(string member, NestedModel nested, NestedValidator validator, Action<string> line)
     {
         var name = Literal(member);
-        string Call(string value) =>
-            validator.IsAsync
-                ? $"sink.Add(await {validator.Property}.ValidateAsync({value}, cancellationToken).ConfigureAwait(false));"
-                : $"sink.Add({validator.Property}.Validate({value}));";
+        string Call(string value) => $"sink.Add(await {validator.Property}.ValidateAsync({value}, cancellationToken).ConfigureAwait(false));";
 
         var present = "value";
         var indent = "        ";
@@ -739,7 +754,7 @@ internal static class ValidatorEmitter
         sb.AppendLine("    {");
         sb.AppendLine("        /// <summary>");
         sb.AppendLine($"        ///     Adds the validators of {compilation.AssemblyName}, and those of the assemblies it references, each as the");
-        sb.AppendLine("        ///     <c>IValidateAsync</c> of the type it validates, as its <c>IValidate</c> unless one of the type's rules waits, and as its");
+        sb.AppendLine("        ///     <c>IValidator</c> of the type it validates and as its");
         sb.AppendLine("        ///     <c>IValidateMembers</c>. A validator whose rules take services is scoped; the others are singletons. Where this assembly");
         sb.AppendLine("        ///     adds rules to a type of another, its validator, which runs that assembly's too, replaces the one registered for the type.");
         sb.AppendLine("        /// </summary>");
@@ -773,8 +788,7 @@ internal static class ValidatorEmitter
             if (target.IsForeign)
             {
                 // The validators this one runs are no longer the type's validators, nor what validates it as options.
-                sb.AppendLine($"            {extensions}.RemoveAll<{Runtime}.IValidate<{target.Type}>>(services);");
-                sb.AppendLine($"            {extensions}.RemoveAll<{Runtime}.IValidateAsync<{target.Type}>>(services);");
+                sb.AppendLine($"            {extensions}.RemoveAll<{Runtime}.IValidator<{target.Type}>>(services);");
                 sb.AppendLine($"            {extensions}.RemoveAll<{Runtime}.IValidateMembers<{target.Type}>>(services);");
                 if (compilation.HasOptions && target.IsReferenceType)
                 {
@@ -786,17 +800,9 @@ internal static class ValidatorEmitter
                 }
             }
 
-            if (model.IsAsync)
-            {
-                sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidateAsync<{target.Type}>, {validator}>(services);");
-            }
-            else
-            {
-                sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidate<{target.Type}>, {validator}>(services);");
-                sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidateAsync<{target.Type}>>(services, static provider => ({Runtime}.IValidate<{target.Type}>)provider.GetService(typeof({Runtime}.IValidate<{target.Type}>))!);");
-            }
+            sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidator<{target.Type}>, {validator}>(services);");
 
-            sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidateMembers<{target.Type}>>(services, static provider => ({Runtime}.IValidateMembers<{target.Type}>)provider.GetService(typeof({Runtime}.IValidateAsync<{target.Type}>))!);");
+            sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidateMembers<{target.Type}>>(services, static provider => ({Runtime}.IValidateMembers<{target.Type}>)provider.GetService(typeof({Runtime}.IValidator<{target.Type}>))!);");
             sb.AppendLine($"            global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, {validator}.Manifest);");
             sb.AppendLine($"            {extensions}.TryAddEnumerable(services, global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<{Runtime}.ObjectValidator, {Runtime}.ObjectValidator<{target.Type}>>());");
             if (!model.IsAsync && compilation.HasOptions && target.IsReferenceType && !model.IsScoped)

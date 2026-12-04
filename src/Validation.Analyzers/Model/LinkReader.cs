@@ -44,7 +44,6 @@ internal static class LinkReader
                 mutable = new(
                     Key(target),
                     self.Referenced.Length > 0,
-                    TargetReader.IsKnownAsync(target, compilation),
                     sources.ToImmutable(),
                     CopiedOf(MutableMembers.ViewModelProperties(target, compilation))
                 );
@@ -248,7 +247,6 @@ internal sealed class ReferencedValidators
             TargetReader.IsPublic(validator),
             declared is not null,
             declared is { ReturnsVoid: false },
-            TargetReader.ImplementsSynchronous(validator),
             members.ToEquatableArray()
         );
     }

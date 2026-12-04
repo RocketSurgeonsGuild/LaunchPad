@@ -16,57 +16,58 @@ public class GeneratedValidatorTests
         return services.BuildServiceProvider();
     }
 
-    private static string[] Codes<T>(T value)
+    private static async Task<string[]> Codes<T>(T value)
     {
-        using var services = Services();
-        return [.. services.GetRequiredService<IValidate<T>>().Validate(value).Failures.Select(z => z.Path + ":" + z.Code),];
+        await using var services = Services();
+        var result = await services.GetRequiredService<IValidator<T>>().ValidateAsync(value);
+        return [.. result.Failures.Select(z => z.Path + ":" + z.Code),];
     }
 
     [Test]
     public async Task Should_Accept_A_Value_That_Meets_Its_Rules()
     {
-        await Codes(new Launcher()).Should().BeEquivalentTo(Array.Empty<string>());
-        await Codes(new Account()).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Launcher()) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Account()) ).Should().BeEquivalentTo(Array.Empty<string>());
     }
 
     [Test]
     public async Task Should_Report_Every_Rule_A_Member_Does_Not_Meet()
     {
-        await Codes(new Launcher { Name = "ab", }).Should().BeEquivalentTo(["Name:MinLength", "Name:Matches"]);
-        await Codes(new Launcher { Name = null, }).Should().BeEquivalentTo(["Name:NotEmpty"]);
-        await Codes(new Launcher { Kind = (LauncherKind)9, Engines = 0, Price = -1.234m, })
+        await ( await Codes(new Launcher { Name = "ab", }) ).Should().BeEquivalentTo(["Name:MinLength", "Name:Matches"]);
+        await ( await Codes(new Launcher { Name = null, }) ).Should().BeEquivalentTo(["Name:NotEmpty"]);
+        await ( await Codes(new Launcher { Kind = (LauncherKind)9, Engines = 0, Price = -1.234m, }) )
            .Should()
            .BeEquivalentTo(["Kind:IsInEnum", "Engines:InclusiveBetween", "Price:GreaterThanOrEqualTo", "Price:PrecisionScale"]);
-        await Codes(new Launcher { Tags = ["a", "b", "c"], Fins = 4, }).Should().BeEquivalentTo(["Fins:Must", "Tags:MaxLength"]);
+        await ( await Codes(new Launcher { Tags = ["a", "b", "c"], Fins = 4, }) ).Should().BeEquivalentTo(["Fins:Must", "Tags:MaxLength"]);
     }
 
     [Test]
     public async Task Should_Parse_A_Constant_As_The_Type_Of_The_Member()
     {
-        await Codes(new Launcher { Built = new(1999, 12, 31), }).Should().BeEquivalentTo(["Built:GreaterThanOrEqualTo"]);
-        await Codes(new Launcher { Built = default, }).Should().BeEquivalentTo(["Built:NotDefault", "Built:GreaterThanOrEqualTo"]);
+        await ( await Codes(new Launcher { Built = new(1999, 12, 31), }) ).Should().BeEquivalentTo(["Built:GreaterThanOrEqualTo"]);
+        await ( await Codes(new Launcher { Built = default, }) ).Should().BeEquivalentTo(["Built:NotDefault", "Built:GreaterThanOrEqualTo"]);
     }
 
     [Test]
     public async Task Should_Compare_A_Member_With_Another()
     {
-        await Codes(new Launcher { Launched = new(2019, 1, 1), }).Should().BeEquivalentTo(["Launched:GreaterThanOrEqualTo"]);
-        await Codes(new Launcher { Launched = new(2021, 1, 1), }).Should().BeEquivalentTo(Array.Empty<string>());
-        await Codes(new Account { Password = "a", Confirmation = "b", }).Should().BeEquivalentTo(["Confirmation:Equal"]);
+        await ( await Codes(new Launcher { Launched = new(2019, 1, 1), }) ).Should().BeEquivalentTo(["Launched:GreaterThanOrEqualTo"]);
+        await ( await Codes(new Launcher { Launched = new(2021, 1, 1), }) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Account { Password = "a", Confirmation = "b", }) ).Should().BeEquivalentTo(["Confirmation:Equal"]);
     }
 
     [Test]
     public async Task Should_Call_A_Method_Of_The_Value()
     {
-        await Codes(new Launcher { Name = "Atlas", Nickname = "Atlas V", }).Should().BeEquivalentTo(["Nickname:Must"]);
-        await Codes(new Launcher { Name = "Atlas", Nickname = "At", }).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Launcher { Name = "Atlas", Nickname = "Atlas V", }) ).Should().BeEquivalentTo(["Nickname:Must"]);
+        await ( await Codes(new Launcher { Name = "Atlas", Nickname = "At", }) ).Should().BeEquivalentTo(Array.Empty<string>());
     }
 
     [Test]
     public async Task Should_Use_The_Message_Code_And_Severity_Of_The_Attribute()
     {
         using var services = Services();
-        var result = services.GetRequiredService<IValidate<Launcher>>().Validate(new() { Name = "Falcon Heavy", Seats = 9, });
+        var result = await services.GetRequiredService<IValidator<Launcher>>().ValidateAsync(new() { Name = "Falcon Heavy", Seats = 9, });
 
         await result.IsValid.Should().BeFalse();
         await result.Failures.Length.Should().BeEqualTo(2);
@@ -75,7 +76,7 @@ public class GeneratedValidatorTests
         await result.Failures[1].Severity.Should().BeEqualTo(ValidationSeverity.Warning);
         await result.Failures[1].Message.Should().BeEqualTo("Seats must be greater than 0 and less than 8");
 
-        var warning = services.GetRequiredService<IValidate<Launcher>>().Validate(new() { Seats = 9, });
+        var warning = await services.GetRequiredService<IValidator<Launcher>>().ValidateAsync(new() { Seats = 9, });
 
         await warning.IsValid.Should().BeTrue();
         await warning.Failures.Length.Should().BeEqualTo(1);
@@ -86,8 +87,8 @@ public class GeneratedValidatorTests
     {
         var rocket = new Launcher { Crew = new("", new("", new("Ada"))), Stages = [new(1), new(0), new(-1),], };
 
-        await Codes(rocket).Should().BeEquivalentTo(["Crew.Captain:NotEmpty", "Crew.Backup.Captain:NotEmpty", "Stages[1].Thrust:GreaterThan", "Stages[2].Thrust:GreaterThan"]);
-        await Codes(new Launcher { Stages = [], }).Should().BeEquivalentTo(["Stages:NotEmpty"]);
+        await ( await Codes(rocket) ).Should().BeEquivalentTo(["Crew.Captain:NotEmpty", "Crew.Backup.Captain:NotEmpty", "Stages[1].Thrust:GreaterThan", "Stages[2].Thrust:GreaterThan"]);
+        await ( await Codes(new Launcher { Stages = [], }) ).Should().BeEquivalentTo(["Stages:NotEmpty"]);
     }
 
     [Test]
@@ -105,7 +106,7 @@ public class GeneratedValidatorTests
             Roles = [],
         };
 
-        await Codes(account)
+        await ( await Codes(account) )
            .Should()
            .BeEquivalentTo(
                 [
@@ -113,7 +114,7 @@ public class GeneratedValidatorTests
                     "Roles:MinLength",
                 ]
             );
-        await Codes(new Account { UserName = " ", Share = 1, Pin = "1234", Roles = ["a", "b", "c", "d"], })
+        await ( await Codes(new Account { UserName = " ", Share = 1, Pin = "1234", Roles = ["a", "b", "c", "d"], }) )
            .Should()
            .BeEquivalentTo(["UserName:NotEmpty", "UserName:Length", "Roles:MaxLength"]);
     }
@@ -122,27 +123,41 @@ public class GeneratedValidatorTests
     public async Task Should_Fill_A_DataAnnotations_Message_By_Position()
     {
         using var services = Services();
-        var result = services.GetRequiredService<IValidate<Account>>().Validate(new() { UserName = "a", });
+        var result = await services.GetRequiredService<IValidator<Account>>().ValidateAsync(new() { UserName = "a", });
 
         await result.Failures[0].Message.Should().BeEqualTo("UserName must have 3 to 20 characters");
     }
 
     [Test]
-    public async Task Should_Register_The_Validator_As_Both_Interfaces()
+    public async Task Should_Answer_At_Once_When_No_Rule_Waits()
     {
         using var services = Services();
-        var sync = services.GetRequiredService<IValidate<Launcher>>();
-        var async = services.GetRequiredService<IValidateAsync<Launcher>>();
+        var validator = services.GetRequiredService<IValidator<Launcher>>();
 
-        await async.Should().BeSameReferenceAs(sync);
-        await ( await async.ValidateAsync(new() { Name = "", }) ).IsInvalid.Should().BeTrue();
+        var pending = validator.ValidateAsync(new() { Name = "", });
+
+        await pending.IsCompletedSuccessfully.Should().BeTrue();
+        await ( await pending ).IsInvalid.Should().BeTrue();
+        await services.GetRequiredService<IValidateMembers<Launcher>>().Should().BeSameReferenceAs(validator);
+    }
+
+    [Test]
+    public async Task Should_Not_Run_The_Rules_Once_Cancelled()
+    {
+        using var services = Services();
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        var pending = services.GetRequiredService<IValidator<Launcher>>().ValidateAsync(new() { Name = "", }, cancelled.Token);
+
+        await pending.IsCanceled.Should().BeTrue();
     }
 
     [Test]
     public async Task Should_Take_Messages_From_The_Provider_Registered()
     {
         using var services = Services(z => z.AddSingleton<IValidationMessageProvider, Shouting>());
-        var result = services.GetRequiredService<IValidate<Launcher>>().Validate(new() { Name = "", });
+        var result = await services.GetRequiredService<IValidator<Launcher>>().ValidateAsync(new() { Name = "", });
 
         await result.Failures[0].Message.Should().BeEqualTo("Name MUST NOT BE EMPTY");
     }
@@ -159,14 +174,14 @@ public class GeneratedValidatorTests
 
     [Test]
     public async Task Should_Not_Accept_Null() =>
-        await Assert.That(() => new LauncherGeneratedValidator().Validate(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => new LauncherGeneratedValidator().ValidateAsync(null!).AsTask()).Throws<ArgumentNullException>();
 
     [Test]
     public async Task Should_Say_Which_Validator_Is_Missing()
     {
-        var exception = await Assert.That(() => new LauncherGeneratedValidator().Validate(new() { Crew = new("Ada"), })).Throws<InvalidOperationException>();
+        var exception = await Assert.That(async () => await new LauncherGeneratedValidator().ValidateAsync(new() { Crew = new("Ada"), })).Throws<InvalidOperationException>();
 
-        await exception!.Message.Should().Contain("IValidate<Validation.Tests.Types.Crew>");
+        await exception!.Message.Should().Contain("IValidator<Validation.Tests.Types.Crew>");
     }
 
     private sealed class Shouting : IValidationMessageProvider

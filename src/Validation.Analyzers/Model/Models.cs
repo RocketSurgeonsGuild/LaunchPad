@@ -65,14 +65,13 @@ internal sealed record RegexModel(string Field, string Pattern, string Options);
 /// <summary>How a member is validated with a validator of its own.</summary>
 /// <param name="Target">The type validated, as generated code names it.</param>
 /// <param name="Validator">The validator named by <c>[ValidateWith]</c>, or <see langword="null" /> for the one of the type.</param>
-/// <param name="IsAsync">Whether the validator is known to be asynchronous only, from a referenced assembly or from the one named.</param>
 /// <param name="IsCollection">Whether the member is a collection validated item by item.</param>
 /// <param name="CanBeNull">Whether the member can be null.</param>
 /// <param name="ItemCanBeNull">Whether an item of the collection can be null.</param>
-internal sealed record NestedModel(string Target, string? Validator, bool IsAsync, bool IsCollection, bool CanBeNull, bool ItemCanBeNull);
+internal sealed record NestedModel(string Target, string? Validator, bool IsCollection, bool CanBeNull, bool ItemCanBeNull);
 
 /// <summary>
-///     The rules a <c>Validate</c> function or an <c>IValidator</c> class declares for a type, already written: the methods the generator adds
+///     The rules a <c>Validate</c> function or an <c>IValidatorDefinition</c> class declares for a type, already written: the methods the generator adds
 ///     to the type that contains the function, one for each member the rules are about.
 /// </summary>
 /// <param name="Target">The type the rules are for.</param>
@@ -186,13 +185,11 @@ internal sealed record CopiedMemberModel(string Name, string Type);
 /// <summary>The type a <c>[Mutable]</c> view model is of.</summary>
 /// <param name="Type">The type, as generated code names it.</param>
 /// <param name="IsValidated">Whether a referenced assembly has a validator for it.</param>
-/// <param name="IsKnownAsync">Whether that validator is asynchronous only.</param>
 /// <param name="Sources">The type, then its base classes and interfaces: where the rules of its members are.</param>
 /// <param name="Members">The properties the view model has.</param>
 internal sealed record MutableLinkModel(
     string Type,
     bool IsValidated,
-    bool IsKnownAsync,
     EquatableArray<SourceLinkModel> Sources,
     EquatableArray<CopiedMemberModel> Members
 );
@@ -204,7 +201,6 @@ internal sealed record MutableLinkModel(
 /// <param name="IsPublic">Whether it can be named in the signature of a public member.</param>
 /// <param name="HasDeclared">Whether it has rules at all.</param>
 /// <param name="DeclaredAsync">Whether a rule it declares waits.</param>
-/// <param name="IsSynchronous">Whether it is an <c>IValidate</c>: code may already depend on the type being validated synchronously.</param>
 /// <param name="Members">Its rule methods.</param>
 internal sealed record SourceModel(
     string Target,
@@ -213,7 +209,6 @@ internal sealed record SourceModel(
     bool IsPublic,
     bool HasDeclared,
     bool DeclaredAsync,
-    bool IsSynchronous,
     EquatableArray<SourceMemberModel> Members
 );
 

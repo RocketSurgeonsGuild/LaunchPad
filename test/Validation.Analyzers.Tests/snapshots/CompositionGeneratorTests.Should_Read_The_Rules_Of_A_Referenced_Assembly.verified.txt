@@ -1,28 +1,6 @@
 ﻿{
-  FinalDiagnostics: [
-    {
-      Id: LPAD3113,
-      Title: The type is validated synchronously by the assembly that declares it,
-      Severity: Error,
-      WarningLevel: 0,
-      Location: Input0.cs: (38,24)-(38,32),
-      MessageFormat: '{0}' has an IValidate<T> in the assembly that declares it, which code may already use: a rule added to it here can't be asynchronous,
-      Message: 'Contracts.Address' has an IValidate<T> in the assembly that declares it, which code may already use: a rule added to it here can't be asynchronous,
-      Category: LaunchPad.Validation
-    }
-  ],
+  FinalDiagnostics: [],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Validation.Analyzers.ValidatorGenerator: [
-      {
-        Id: LPAD3113,
-        Title: The type is validated synchronously by the assembly that declares it,
-        Severity: Error,
-        WarningLevel: 0,
-        Location: Input0.cs: (38,24)-(38,32),
-        MessageFormat: '{0}' has an IValidate<T> in the assembly that declares it, which code may already use: a rule added to it here can't be asynchronous,
-        Message: 'Contracts.Address' has an IValidate<T> in the assembly that declares it, which code may already use: a rule added to it here can't be asynchronous,
-        Category: LaunchPad.Validation
-      }
-    ]
+    Rocket.Surgery.LaunchPad.Validation.Analyzers.ValidatorGenerator: []
   }
 }

@@ -5,14 +5,14 @@
 The generator writes one validator per validated type at build time, and merges into it every rule the type has:
 
 - rule attributes on its members: LaunchPad's own, one for each rule, and the `System.ComponentModel.DataAnnotations` attributes the generator knows, compiled to the same checks;
-- **function validators**, `static void Validate(IValidationBuilder<T> v, ...dependencies)`, and **class validators**, partial classes that implement `IValidator<T>` and take their dependencies in their constructor. Both are found by their shape, as Keryx finds handlers, and several for one type merge;
+- **function validators**, `static void Validate(IValidationBuilder<T> v, ...dependencies)`, and **class validators**, partial classes that implement `IValidatorDefinition<T>` and take their dependencies in their constructor. Both are found by their shape, as Keryx finds handlers, and several for one type merge;
 - the rules of the type's base classes and interfaces, and the rules `[InheritFrom<T>]` and `[Mutable<T>]` carry over from `T`.
 
 A `Validate` body is a build-time language: it may only call the builder, the generator reads it and writes the checks, and it never runs. Nothing is interpreted at run time: no reflection, no expression trees, no rule objects.
 
 Each generated validator exposes one static **rule method** per member and a **rule manifest** that describes them. That is how rules cross assemblies with no source to read: a type that inherits from another calls its rule methods with its own values, the application's registration composes the validators several assemblies wrote for one type, and the API generators read the manifest for the OpenAPI schema.
 
-A validator is synchronous unless one of its rules is asynchronous. An application injects `IValidate<T>` or `IValidateAsync<T>`; using the synchronous one for a type with an asynchronous rule is a build error with a code fix.
+Validation is asynchronous. An application injects `IValidator<T>` and awaits `ValidateAsync`; there is no synchronous interface. A validator none of whose rules waits answers with a completed `ValueTask`, so it costs no more than a synchronous call.
 
 ## Why
 
@@ -29,6 +29,6 @@ ZeroAlloc.Validation declares rules with attributes only, so a rule that needs c
 
 ## Consequences
 
-Replacing ZeroAlloc.Validation is a breaking change for every application that validates: the attributes move to `Rocket.Surgery.LaunchPad.Validation.Rules`, the injected type becomes `IValidate<T>` or `IValidateAsync<T>`, and the failures have LaunchPad's shape (path, code, message, severity and the values of the message's placeholders). The rule attributes share names with `System.ComponentModel.DataAnnotations` (`[MaxLength]`, `[EmailAddress]`), so a file imports one namespace or the other, or aliases one.
+Replacing ZeroAlloc.Validation is a breaking change for every application that validates: the attributes move to `Rocket.Surgery.LaunchPad.Validation.Rules`, the injected type becomes `IValidator<T>`, whose only method is asynchronous, and the failures have LaunchPad's shape (path, code, message, severity and the values of the message's placeholders). The rule attributes share names with `System.ComponentModel.DataAnnotations` (`[MaxLength]`, `[EmailAddress]`), so a file imports one namespace or the other, or aliases one.
 
 LaunchPad now maintains a validation library: every built-in rule, its message, and a diagnostic for everything the generator refuses to read. A type that holds a `Validate` function, and every class validator, must be `partial`, because the generated validator is written inside it to reach its private members and dependencies. The generated rule methods are public members of every library that validates, hidden from IntelliSense: changing a library's rules changes what the assemblies that inherit them call.

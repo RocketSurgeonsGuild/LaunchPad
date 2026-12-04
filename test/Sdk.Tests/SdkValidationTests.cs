@@ -167,15 +167,15 @@ public class SdkValidationTests(string targetFramework)
         using var services = new ServiceCollection().AddSingleton<IPostCodes, PostCodes>().AddappValidators().BuildServiceProvider(true);
         using var scope = services.CreateScope();
 
-        Report(new Car { Wheels = 0, Plate = "", Name = "", Doors = 9, });
-        Report(new Car { Name = "Mini", });
-        Report(new ShippingAddress { City = "", PostCode = "10001", Recipient = "", });
-        Report(new ShippingAddress { City = "Portland", PostCode = "97201", Recipient = "Ada", });
-        Report(new Parcel { Weight = 0, Label = "", });
-        Console.WriteLine($"Validators of Parcel: {services.GetServices<IValidate<Parcel>>().Count()}");
+        await Report(new Car { Wheels = 0, Plate = "", Name = "", Doors = 9, });
+        await Report(new Car { Name = "Mini", });
+        await Report(new ShippingAddress { City = "", PostCode = "10001", Recipient = "", });
+        await Report(new ShippingAddress { City = "Portland", PostCode = "97201", Recipient = "Ada", });
+        await Report(new Parcel { Weight = 0, Label = "", });
+        Console.WriteLine($"Validators of Parcel: {services.GetServices<IValidator<Parcel>>().Count()}");
 
-        void Report<T>(T value) where T : notnull =>
-            Console.WriteLine($"{typeof(T).Name}: {string.Join(", ", scope.ServiceProvider.GetRequiredService<IValidate<T>>().Validate(value).Failures.Select(z => z.Path + ":" + z.Code))}");
+        async System.Threading.Tasks.Task Report<T>(T value) where T : notnull =>
+            Console.WriteLine($"{typeof(T).Name}: {string.Join(", ", (await scope.ServiceProvider.GetRequiredService<IValidator<T>>().ValidateAsync(value)).Failures.Select(z => z.Path + ":" + z.Code))}");
 
         public sealed class PostCodes : IPostCodes
         {

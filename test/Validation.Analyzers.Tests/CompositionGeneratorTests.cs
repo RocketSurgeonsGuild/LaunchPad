@@ -338,7 +338,7 @@ public class CompositionGeneratorTests
                                    // The application's rules for a type the library has rules for too: its validator runs both.
                                    private static void Validate(IValidationBuilder<Parcel> v) => v.Ensure(x => x.Label).NotEmpty();
 
-                                   // LPAD3113: the library validates Address synchronously, and code may already ask for its IValidate.
+                                   // A rule that waits, added to a type whose own rules do not.
                                    private static void Validate(IValidationBuilder<Address> v) =>
                                        v.Ensure(x => x.City).MustAsync(async (city, cancellationToken) => { await Task.Yield(); return city != "Atlantis"; });
                                }

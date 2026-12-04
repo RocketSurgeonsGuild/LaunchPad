@@ -67,7 +67,7 @@ public sealed partial class ShippingAddress : IHasName
     private static void Validate(IValidationBuilder<ShippingAddress> v) => v.Ensure(x => x.Phone).NotEmpty();
 }
 
-internal sealed partial class ShippingAddressValidator(ICatalog catalog) : IValidator<ShippingAddress>
+internal sealed partial class ShippingAddressValidator(ICatalog catalog) : IValidatorDefinition<ShippingAddress>
 {
     public void Validate(IValidationBuilder<ShippingAddress> v) =>
         v.Ensure(x => x).Must(x => !x.Express || catalog.IsKnown(x.Name ?? "")).WithCode("ExpressNeedsAKnownName");

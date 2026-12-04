@@ -27,7 +27,7 @@ internal static class TestBuilder
                      .Create()
                      .WithProjectName("Application")
                      .WithLanguageVersion(LanguageVersion.Preview)
-                     .AddReferences(typeof(IValidate<>).Assembly)
+                     .AddReferences(typeof(IValidator<>).Assembly)
                      .AddReferences(Framework);
         return services ? builder.AddReferences(typeof(IServiceCollection).Assembly, typeof(IValidateOptions<>).Assembly) : builder;
     }

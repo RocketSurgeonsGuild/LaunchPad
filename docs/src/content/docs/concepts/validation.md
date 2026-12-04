@@ -57,7 +57,7 @@ public static partial class CreateRocketRules
 The body never runs. The generator reads it at build time and writes each chain as a method of the type that contains it, so a
 `Validate` body may only call the builder.
 
-**A class validator**: a partial class that implements `IValidator<T>`, whose dependencies are its constructor's.
+**A class validator**: a partial class that implements `IValidatorDefinition<T>`, whose dependencies are its constructor's.
 
 A member is validated with its own type's validator only where you say so, with `[ValidateNested]` or `.ValidateNested()`. An
 analyzer warns about a member whose type has rules and that says neither that nor `[SkipValidation]`.
@@ -70,24 +70,23 @@ assemblies it references.
 ```csharp
 services.AddMyAppValidators();
 
-public sealed class RocketService(IValidate<CreateRocket> validator)
+public sealed class RocketService(IValidator<CreateRocket> validator)
 {
-    public void Create(CreateRocket request)
+    public async Task Create(CreateRocket request, CancellationToken cancellationToken)
     {
-        validator.Validate(request).ThrowIfInvalid();
+        ( await validator.ValidateAsync(request, cancellationToken) ).ThrowIfInvalid();
         // ...
     }
 }
 ```
 
-| You inject            | It gives                                                                 |
-| --------------------- | ------------------------------------------------------------------------ |
-| `IValidate<T>`        | `Validate(value)`. Only a type with no rule that waits has one.          |
-| `IValidateAsync<T>`   | `ValidateAsync(value, cancellationToken)`. Every validated type has one. |
-| `IValidateMembers<T>` | One member at a time, which a form does when a field changes.            |
+| You inject            | It gives                                                      |
+| --------------------- | ------------------------------------------------------------- |
+| `IValidator<T>`       | `ValidateAsync(value, cancellationToken)`.                    |
+| `IValidateMembers<T>` | One member at a time, which a form does when a field changes. |
 
-A type with a `MustAsync` rule is validated asynchronously only. Asking for its `IValidate<T>` is a build error, with a fix that
-makes the use asynchronous.
+Validation is asynchronous, because a rule may wait (`MustAsync`). The validator of a type none of whose rules waits answers at
+once, with a completed `ValueTask`.
 
 A failure carries the path of the member (`Stages[2].Thrust`), a code that stays the same whatever the message says (`MaxLength`),
 the message, a severity and the values of the message's placeholders. Only an error makes a result invalid: a rule declared as a

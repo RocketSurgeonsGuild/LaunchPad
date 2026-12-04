@@ -88,7 +88,7 @@ public static partial class BuildLauncher
 public sealed record Booking(string Serial, string? Pad);
 
 /// <summary>A class validator: its dependencies are its constructor's.</summary>
-internal sealed partial class BookingValidator(ICatalog catalog) : IValidator<Booking>
+internal sealed partial class BookingValidator(ICatalog catalog) : IValidatorDefinition<Booking>
 {
     private readonly string _pad = "LC-39A";
 

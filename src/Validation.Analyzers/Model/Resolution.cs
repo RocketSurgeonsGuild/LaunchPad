@@ -103,14 +103,11 @@ internal sealed class ResolvedMember(string name, string type)
 
     public bool IsAsync { get; set; }
 
-    /// <summary>Whether the validator the member is validated with is asynchronous only.</summary>
-    public bool NestedAwaited { get; set; }
-
     /// <summary>Whether the method reads what the validator was made with, and so is not static.</summary>
     public bool NeedsInstance { get; set; }
 
     /// <summary>Whether a rule of the member waits, as things stand: one of its own, or one of a rule method it calls.</summary>
-    public bool Waits => NestedAwaited || Contributed.Any(static z => z.Member.IsAsync) || Carried.Any(static z => z.Member.IsAsync);
+    public bool Waits => Nested is not null || Contributed.Any(static z => z.Member.IsAsync) || Carried.Any(static z => z.Member.IsAsync);
 
     /// <summary>Whether the method reads what the validator was made with, as things stand.</summary>
     public bool ReadsInstance => TakesServices || Carried.Any(static z => !z.Member.IsStatic);
@@ -223,7 +220,6 @@ internal sealed class Resolver
         resolver.Flags(all);
         foreach (var model in all)
         {
-            resolver.Check(model);
         }
 
         return ([.. all.Where(static z => z.WillEmit)], resolver.Diagnostics);
@@ -381,7 +377,6 @@ internal sealed class Resolver
         var changed = false;
         foreach (var member in model.Resolved)
         {
-            if (!member.NestedAwaited && member.Nested is { } nested && IsAwaited(nested)) changed = member.NestedAwaited = true;
             if (member.Waits && !member.IsAsync) changed = member.IsAsync = true;
             if (member.ReadsInstance && !member.NeedsInstance) changed = member.NeedsInstance = true;
         }
@@ -391,26 +386,12 @@ internal sealed class Resolver
 
         var isAsync = declaredAsync
          || model.Sources.Any(static z => z.DeclaredAsync)
-         || ( model.Mutable is { } mutable && ( model.MutableTarget?.IsAsync ?? mutable.IsKnownAsync ) );
+         || model.Mutable is not null;
         if (isAsync && !model.IsAsync) changed = model.IsAsync = true;
 
         var instance = model.Resolved.Any(static z => z.NeedsInstance);
         if (instance && !model.NeedsInstance) changed = model.NeedsInstance = true;
         return changed;
-    }
-
-    private bool IsAwaited(NestedModel nested) =>
-        nested.Validator is null && _byType.TryGetValue(nested.Target, out var target) && target.WillEmit ? target.IsAsync : nested.IsAsync;
-
-    // Code compiled against the validator of the assembly that declares the type may ask for its IValidate: a rule that waits would take it away.
-    private void Check(MergedModel model)
-    {
-        if (!model.Target.IsForeign || !model.DeclaredAsync || model.Links is not { } links) return;
-        if (links.IsA.FirstOrDefault(z => z.Type == model.Target.Type) is not { } self || !self.Referenced.Any(static z => z.IsSynchronous)) return;
-        foreach (var contributor in model.Contributors.Where(static z => z.Members.Any(static m => m.IsAsync)))
-        {
-            Report(Analyzers.Diagnostics.AsynchronousRuleForSynchronousType, contributor.Location, model.Target.DocumentationName);
-        }
     }
 
     private void Report(Microsoft.CodeAnalysis.DiagnosticDescriptor descriptor, LocationModel location, params string[] arguments) =>

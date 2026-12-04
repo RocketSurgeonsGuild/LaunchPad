@@ -9,12 +9,12 @@
 /// </summary>
 [global::Rocket.Surgery.LaunchPad.Validation.GeneratedValidator(typeof(global::Launcher))]
 public sealed class LauncherGeneratedValidator
-    : global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Launcher>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Launcher>
+    : global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Launcher>, global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Launcher>
 {
     private readonly string _prefix;
     private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
     private readonly global::System.IServiceProvider? _services;
-    private global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Engine>? _engineValidator;
+    private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine>? _engineValidator;
 
     /// <summary>
     ///     Creates the validator.
@@ -30,12 +30,12 @@ public sealed class LauncherGeneratedValidator
     }
 
     /// <inheritdoc />
-    public global::Rocket.Surgery.LaunchPad.Validation.ValidationResult Validate(global::Launcher value)
+    public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult> ValidateAsync(global::Launcher value, global::System.Threading.CancellationToken cancellationToken = default)
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
         var sink = new global::Rocket.Surgery.LaunchPad.Validation.ValidationSink(_messages);
         global::INamedGeneratedValidator.ValidateDeclared(value, ref sink);
-        ValidateDeclared(value, ref sink);
+        sink = await ValidateDeclaredAsync(value, sink, cancellationToken).ConfigureAwait(false);
         return sink.ToResult();
     }
 
@@ -51,8 +51,8 @@ public sealed class LauncherGeneratedValidator
                 EnsureName(value.Name, ref sink);
                 break;
             case "Engine":
-                EnsureEngine(value, value.Engine, ref sink);
-                break;
+                result = default;
+                return false;
             case "Count":
                 EnsureCount(value.Count, ref sink);
                 break;
@@ -63,10 +63,25 @@ public sealed class LauncherGeneratedValidator
     }
 
     /// <inheritdoc />
-    public global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult> ValidateMemberAsync(global::Launcher value, string member, global::System.Threading.CancellationToken cancellationToken = default)
+    public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult> ValidateMemberAsync(global::Launcher value, string member, global::System.Threading.CancellationToken cancellationToken = default)
     {
-        TryValidateMember(value, member, out var result);
-        return new(result);
+        global::System.ArgumentNullException.ThrowIfNull(value);
+        var sink = new global::Rocket.Surgery.LaunchPad.Validation.ValidationSink(_messages);
+        switch (member)
+        {
+            case "Name":
+                global::INamedGeneratedValidator.EnsureName(((global::INamed)value).Name, ref sink);
+                EnsureName(value.Name, ref sink);
+                break;
+            case "Engine":
+                sink = await EnsureEngine(value, value.Engine, sink, cancellationToken).ConfigureAwait(false);
+                break;
+            case "Count":
+                EnsureCount(value.Count, ref sink);
+                break;
+        }
+
+        return sink.ToResult();
     }
 
     /// <summary>
@@ -80,9 +95,9 @@ public sealed class LauncherGeneratedValidator
         new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Count", "GreaterThan(0)")
     );
 
-    private global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Engine> EngineValidator =>
-        _engineValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Engine>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Engine>
-         ?? throw new global::System.InvalidOperationException("LauncherGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidate<Engine>, which the service provider it was given does not have.");
+    private global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine> EngineValidator =>
+        _engineValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidator<global::Engine>
+         ?? throw new global::System.InvalidOperationException("LauncherGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidator<Engine>, which the service provider it was given does not have.");
 
     /// <summary>
     ///     Checks the rules declared for <see cref="Launcher" /> itself, and no others: the validator of a type that
@@ -90,12 +105,15 @@ public sealed class LauncherGeneratedValidator
     /// </summary>
     /// <param name="value">The value.</param>
     /// <param name="sink">Where the failures go.</param>
+    /// <param name="cancellationToken">A token that cancels the rules that wait.</param>
+    /// <returns>Where the failures went.</returns>
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-    public void ValidateDeclared(global::Launcher value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
+    public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> ValidateDeclaredAsync(global::Launcher value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
     {
         EnsureName(value.Name, ref sink);
-        EnsureEngine(value, value.Engine, ref sink);
+        sink = await EnsureEngine(value, value.Engine, sink, cancellationToken).ConfigureAwait(false);
         EnsureCount(value.Count, ref sink);
+        return sink;
     }
 
     /// <summary>
@@ -113,15 +131,16 @@ public sealed class LauncherGeneratedValidator
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Engine", ReadsValue = true)]
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-    public void EnsureEngine(global::Launcher instance, global::Engine value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
+    public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureEngine(global::Launcher instance, global::Engine value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
     {
 
         if (value is { } present)
         {
             var path = sink.Enter("Engine");
-            sink.Add(EngineValidator.Validate(present));
+            sink.Add(await EngineValidator.ValidateAsync(present, cancellationToken).ConfigureAwait(false));
             sink.Leave(path);
         }
+        return sink;
     }
 
     /// <summary>
