@@ -41,6 +41,18 @@ The `System.ComponentModel.DataAnnotations` attributes the generator knows (`[Re
 `[RegularExpression]`, `[EmailAddress]` and others) are compiled the same way. A custom `ValidationAttribute` never runs: the
 generator reports it and points at `[Must]` or a function.
 
+Where those attributes were written for something else, put `[SkipValidation]` on the type: its attributes are then not rules, and
+it gets no validator from them. An Entity Framework entity is the usual case, as its `[StringLength]` describes a column:
+
+```csharp
+[SkipValidation]
+public class RocketEntity
+{
+    [StringLength(30)]
+    public string SerialNumber { get; set; } = "";
+}
+```
+
 **A function validator**: a static `Validate` method in any partial type. Its first parameter is the builder, and the others are
 services the rules need:
 

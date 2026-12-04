@@ -116,7 +116,20 @@ internal static class ValidationSymbols
     }
 
     /// <summary>The attributes of a member that the generator reads.</summary>
-    public static List<AttributeData> RelevantAttributesOf(ISymbol member) => [.. AttributesOf(member).Where(static z => IsRelevant(z.AttributeClass))];
+    public static List<AttributeData> RelevantAttributesOf(ISymbol member) =>
+        IsSkipped(member.ContainingType) ? [] : [.. AttributesOf(member).Where(static z => IsRelevant(z.AttributeClass))];
+
+    /// <summary>Whether a type says <c>[SkipValidation]</c>: the attributes of the members it declares are not rules.</summary>
+    public static bool IsSkipped(INamedTypeSymbol? type)
+    {
+        if (type is null) return false;
+        foreach (var attribute in type.GetAttributes())
+        {
+            if (IsSkipValidation(attribute.AttributeClass)) return true;
+        }
+
+        return false;
+    }
 
     /// <summary>Whether a member says how its own type is validated: <c>[ValidateNested]</c>, <c>[ValidateWith]</c> or <c>[SkipValidation]</c>.</summary>
     public static bool DecidesNestedValidation(ISymbol member) => AttributesOf(member).Any(static z => DecidesNestedValidation(z.AttributeClass));
@@ -139,7 +152,7 @@ internal static class ValidationSymbols
     public static bool HasRules(ITypeSymbol? type) =>
         type is INamedTypeSymbol { SpecialType: SpecialType.None, TypeKind: TypeKind.Class or TypeKind.Struct } named
      && !IsGenerated(named)
-     && Members(named).Any(static member => AttributesOf(member).Any(static attribute => IsRelevant(attribute.AttributeClass)));
+     && Members(named).Any(static member => RelevantAttributesOf(member).Count > 0);
 
     /// <summary>
     ///     Whether every declaration of a type is in generated code: a file with an <c>auto-generated</c> header, or named as generated

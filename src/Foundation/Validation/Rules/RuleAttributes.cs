@@ -363,8 +363,14 @@ public sealed class ValidateNestedAttribute : Attribute;
 public sealed class ValidateWithAttribute<TValidator> : Attribute;
 
 /// <summary>
-///     The member's type has rules, and they are deliberately not applied here.
+///     On a member: the member's type has rules, and they are deliberately not applied here. On a type: the attributes of the type's
+///     members are not rules, so it gets no validator from them.
 /// </summary>
+/// <remarks>
+///     A type is left out when its attributes were written for something else: the <c>System.ComponentModel.DataAnnotations</c> attributes of
+///     an Entity Framework entity, which describe its columns, are the usual case. A <c>Validate</c> function still declares rules for such a
+///     type, and the types that derive from it are not left out with it.
+/// </remarks>
 [PublicAPI]
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter | AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Interface)]
 public sealed class SkipValidationAttribute : Attribute;

@@ -252,6 +252,39 @@ public class ValidatorGeneratorTests
     }
 
     [Test]
+    public async Task Should_Leave_Out_A_Type_That_Skips_Validation()
+    {
+        var result = await TestBuilder.Generate(
+            """
+            namespace Sample;
+
+            // [SkipValidation] on a type: its attributes are for something else (the columns of an entity), and it gets no validator.
+            [Rocket.Surgery.LaunchPad.Validation.Rules.SkipValidation]
+            public class Entity
+            {
+                [System.ComponentModel.DataAnnotations.StringLength(30)]
+                public string? Name { get; set; }
+
+                public Entity? Parent { get; set; }
+            }
+
+            // It has no rules, so a member of its type needs no decision (no LPAD3001), and the type that has it is validated as usual.
+            public sealed class Holder
+            {
+                [Rocket.Surgery.LaunchPad.Validation.Rules.NotEmpty]
+                public string? Label { get; set; }
+
+                public Entity? Entity { get; set; }
+            }
+            """,
+            true
+        );
+
+        await result.ShouldCompileCleanly();
+        await Verify(result);
+    }
+
+    [Test]
     public async Task Should_Report_What_It_Cannot_Write()
     {
         var result = await TestBuilder.Generate(
