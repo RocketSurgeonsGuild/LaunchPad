@@ -22,7 +22,7 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Validation.Analyzers.ValidatorGenerator: [
+    Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator: [
       {
         Id: LPAD3112,
         Title: The rules of a member are not carried over,

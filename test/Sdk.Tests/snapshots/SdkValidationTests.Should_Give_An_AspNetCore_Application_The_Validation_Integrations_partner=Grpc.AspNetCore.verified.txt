@@ -17,7 +17,6 @@
     Rocket.Surgery.LaunchPad.AspNetCore.Mvc {LaunchPadVersion} (SDK),
     Rocket.Surgery.LaunchPad.Grpc {LaunchPadVersion} (SDK),
     Rocket.Surgery.LaunchPad.Hosting {LaunchPadVersion} (SDK),
-    Rocket.Surgery.LaunchPad.Validation,
     Rocket.Surgery.LaunchPad.Validation.AspNetCore {LaunchPadVersion} (SDK),
     Rocket.Surgery.LaunchPad.Validation.Grpc {LaunchPadVersion} (SDK)
   ]

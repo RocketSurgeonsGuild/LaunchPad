@@ -1,6 +1,5 @@
-// Compiled into Rocket.Surgery.LaunchPad.Analyzers, whose [InheritFrom] and [Mutable] generators write these members, and into
-// Rocket.Surgery.LaunchPad.Validation.Analyzers, whose validator generator can't see what another generator writes and so works out the
-// same members for itself. One definition, so the two agree on which members a type gets.
+// Which members [InheritFrom] and [Mutable] write. Their generators write these members, and the validator generator, which can't see
+// what another generator writes, works out the same members for itself: one definition, so they agree on which members a type gets.
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;

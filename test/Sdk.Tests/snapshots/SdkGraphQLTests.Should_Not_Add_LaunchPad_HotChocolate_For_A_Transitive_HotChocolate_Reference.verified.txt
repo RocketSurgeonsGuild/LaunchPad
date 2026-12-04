@@ -21,7 +21,8 @@
     PackageReferences: [
       HotChocolate,
       Joinery.Dovetail {DovetailVersion} (SDK),
-      Rocket.Surgery.LaunchPad.HotChocolate {LaunchPadVersion} (SDK)
+      Rocket.Surgery.LaunchPad.HotChocolate {LaunchPadVersion} (SDK),
+      Rocket.Surgery.LaunchPad.Validation.HotChocolate {LaunchPadVersion} (SDK)
     ]
   }
 }

@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
         Every LaunchPad source generator, analyzer and code fix in one analyzer assembly, packed into Rocket.Surgery.LaunchPad.Foundation
-        (docs/adr/0004-one-generator-assembly.md): property tracking, InheritFrom and Mutable, and under Api/ the operation host generators,
-        their analyzer and code fix. They share one mediator detection (Api/Core/ProfileResolver.cs).
+        (docs/adr/0004-one-generator-assembly.md): property tracking, InheritFrom and Mutable, under Api/ the operation host generators,
+        their analyzer and code fix, and under Validation/ the validator generator with its analyzers and code fixes. They share one mediator detection (Api/Core/ProfileResolver.cs).
     -->
     <PropertyGroup>
         <TargetFramework>netstandard2.0</TargetFramework>
@@ -29,8 +29,6 @@
         <Compile Include="../Shared/MediatorLibraries.cs" Link="Api/Core/MediatorLibraries.cs" />
         <!-- The TypeInfoPropertyName the LPAD1030 code fix writes, shared with the JSON context Rocket.Surgery.LaunchPad.Foundation.Tasks writes. -->
         <Compile Include="../Shared/JsonTypeInfoPropertyName.cs" Link="Api/CodeFixes/JsonTypeInfoPropertyName.cs" />
-        <!-- Which members [InheritFrom] and [Mutable] write, shared with the validator generator of Rocket.Surgery.LaunchPad.Validation.Analyzers. -->
-        <Compile Include="../Shared/GeneratedMembers.cs" Link="GeneratedMembers.cs" />
     </ItemGroup>
     <!-- The generator is packed from wherever the build wrote it: an artifacts path (pack's artifacts-path option) moves it out of bin. -->
     <Target Name="_LaunchPadPackAnalyzer" BeforeTargets="_GetPackageFiles">
@@ -38,6 +36,14 @@
             <None Include="$(TargetPath)" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
         </ItemGroup>
     </Target>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Validation.Analyzers.Tests" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Release tracking of the validation diagnostics (LPAD3xxx). -->
+        <AdditionalFiles Include="AnalyzerReleases.Shipped.md" Condition="Exists('AnalyzerReleases.Shipped.md')" />
+        <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+    </ItemGroup>
     <ItemGroup>
         <Using Remove="System.Diagnostics.CodeAnalysis.NotNullAttribute" />
         <Using Remove="Joinery.Dovetail" />

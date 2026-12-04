@@ -1,4 +1,4 @@
-using Rocket.Surgery.LaunchPad.Validation.Analyzers;
+using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
 namespace Validation.Analyzers.Tests;
 
@@ -8,22 +8,6 @@ namespace Validation.Analyzers.Tests;
 /// </summary>
 public class CompositionGeneratorTests
 {
-    // The attributes as LaunchPad.Foundation declares them: the generator knows them by name.
-    private const string Foundation = """
-
-                                      namespace Rocket.Surgery.LaunchPad.Foundation
-                                      {
-                                          [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Struct, AllowMultiple = true)]
-                                          public sealed class InheritFromAttribute<T> : System.Attribute
-                                          {
-                                              public string[] Exclude { get; set; } = [];
-                                          }
-
-                                          [System.AttributeUsage(System.AttributeTargets.Class)]
-                                          public sealed class MutableAttribute<T> : System.Attribute;
-                                      }
-                                      """;
-
     [Test]
     public async Task Should_Run_The_Rules_Of_Base_Classes_And_Interfaces()
     {
@@ -170,8 +154,7 @@ public class CompositionGeneratorTests
                 private static void Validate(IValidationBuilder<Draft> v) => v.Include<Address>();
             }
             """,
-            true,
-            Foundation
+            true
         );
 
         await result.ShouldCompileCleanly();
@@ -222,8 +205,7 @@ public class CompositionGeneratorTests
                 public Planet ToImmutable() => new(Name, Moons, Star) { Mass = Mass };
             }
             """,
-            true,
-            Foundation
+            true
         );
 
         await result.ShouldCompileCleanly();
@@ -342,8 +324,7 @@ public class CompositionGeneratorTests
                                    private static void Validate(IValidationBuilder<Address> v) =>
                                        v.Ensure(x => x.City).MustAsync(async (city, cancellationToken) => { await Task.Yield(); return city != "Atlantis"; });
                                }
-                               """,
-                               Foundation
+                               """
                            )
                           .Build()
                           .GenerateAsync(TestContext.Current!.Execution.CancellationToken);

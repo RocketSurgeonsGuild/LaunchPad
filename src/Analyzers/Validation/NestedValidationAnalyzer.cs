@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
+using Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
 /// <summary>
 ///     LPAD3001: in a type that has rules, a member whose own type has rules (or a collection of one) and that says neither
@@ -21,7 +21,13 @@ public sealed class NestedValidationAnalyzer : DiagnosticAnalyzer
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
+        context.RegisterCompilationStartAction(
+            static start =>
+            {
+                if (!ValidationSymbols.IsEnabled(start.Options.AnalyzerConfigOptionsProvider.GlobalOptions) || !ValidationSymbols.HasRuntime(start.Compilation)) return;
+                start.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
+            }
+        );
     }
 
     private static void Analyze(SymbolAnalysisContext context)

@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- The samples still validate with ZeroAlloc.Validation: the DataAnnotations attributes here are for EF Core, not rules of LaunchPad's validation. -->
+    <LaunchPadEnableValidation>false</LaunchPadEnableValidation>
   </PropertyGroup>
 
   <ItemGroup>

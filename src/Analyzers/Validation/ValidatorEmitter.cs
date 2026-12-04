@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
-using Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
+using Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
 /// <summary>Writes the validators, the rule methods of functions and classes, and the registration.</summary>
 internal static class ValidatorEmitter

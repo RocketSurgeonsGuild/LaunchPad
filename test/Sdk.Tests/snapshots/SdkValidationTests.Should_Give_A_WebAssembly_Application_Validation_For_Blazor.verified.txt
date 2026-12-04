@@ -10,7 +10,6 @@
     OpenTelemetry.Exporter.OpenTelemetryProtocol {Pinned} (SDK),
     OpenTelemetry.Instrumentation.Http {Pinned} (SDK),
     Rocket.Surgery.LaunchPad.Hosting {LaunchPadVersion} (SDK),
-    Rocket.Surgery.LaunchPad.Validation,
     Rocket.Surgery.LaunchPad.Validation.Blazor {LaunchPadVersion} (SDK)
   ]
 }

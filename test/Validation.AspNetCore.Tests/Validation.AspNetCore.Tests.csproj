@@ -5,12 +5,6 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
-        <!-- The generator runs here as it runs in an application: the types the tests validate get their validators from it. -->
-        <ProjectReference
-            Include="..\..\src\Validation.Analyzers\Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj"
-            OutputItemType="Analyzer"
-            ReferenceOutputAssembly="false"
-        />
     </ItemGroup>
     <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
     <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">

@@ -15,6 +15,7 @@
     OpenTelemetry.Instrumentation.Process {Pinned} (SDK),
     OpenTelemetry.Instrumentation.Runtime {Pinned} (SDK),
     Rocket.Surgery.LaunchPad.Hosting {LaunchPadVersion} (SDK),
-    Rocket.Surgery.LaunchPad.HotChocolate {LaunchPadVersion} (SDK)
+    Rocket.Surgery.LaunchPad.HotChocolate {LaunchPadVersion} (SDK),
+    Rocket.Surgery.LaunchPad.Validation.HotChocolate {LaunchPadVersion} (SDK)
   ]
 }

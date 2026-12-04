@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
 /// <summary>
 ///     Everything that declares rules for one type in this compilation (the attributes of its members, the functions and classes that
@@ -292,7 +292,7 @@ internal sealed class Resolver
                     if (rule.Member.Length == 0 || !copied.TryGetValue(rule.Member, out var type)) continue;
                     if (Refusal(rule, link.Name, type, name => copied.ContainsKey(name) || declared.ContainsKey(name)) is { } reason)
                     {
-                        Report(Analyzers.Diagnostics.RulesNotCarried, link.Location, rule.Member, link.Name, model.Target.DocumentationName, reason);
+                        Report(Validation.Diagnostics.RulesNotCarried, link.Location, rule.Member, link.Name, model.Target.DocumentationName, reason);
                         continue;
                     }
 

@@ -1,6 +1,6 @@
 # LaunchPad owns validation
 
-`Rocket.Surgery.LaunchPad.Validation` is LaunchPad's own validation: a runtime package and a source generator in an analyzer package of its own (`Rocket.Surgery.LaunchPad.Validation.Analyzers`), in place of ZeroAlloc.Validation. It is optional and depends on no other LaunchPad package, as Primitives is ([ADR-0008](0008-primitives-is-an-independent-strong-types-package.md)); its analyzer package is the same exception to [ADR-0004](0004-one-generator-assembly.md). The design is in [`docs/design/validation.md`](../design/validation.md), and the work is tracked by [#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374).
+LaunchPad has its own validation, in place of ZeroAlloc.Validation: the runtime (namespace `Rocket.Surgery.LaunchPad.Validation`) is part of `Rocket.Surgery.LaunchPad.Foundation`, and the source generator is in LaunchPad's one analyzer assembly ([ADR-0004](0004-one-generator-assembly.md)), which Foundation carries. It was first a package of its own with its own analyzer package; see "Amended" below. The design is in [`docs/design/validation.md`](../design/validation.md), and the work is tracked by [#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374).
 
 The generator writes one validator per validated type at build time, and merges into it every rule the type has:
 
@@ -24,7 +24,7 @@ ZeroAlloc.Validation declares rules with attributes only, so a rule that needs c
 - **[ValiCraft](https://github.com/hquinn/ValiCraft)** (MIT), whose generator rewrites a fluent `DefineRules` method the way this one rewrites `Validate`. Rejected as a dependency for the same reason as ZeroAlloc.Validation: its generator knows nothing of attributes, of LaunchPad's generators or of rules that cross assemblies. Its approach is the model for the function validators.
 - **FluentValidation.** Rejected: it builds expression trees and compiles them at run time, which is what LaunchPad 2.0 left behind.
 - **A `Validate` body that runs**, over a builder that takes values instead of lambdas. Rejected: the rules would not be known at build time, so they could not be carried over to another type, described to OpenAPI or split by member for a Blazor field.
-- **The generator in LaunchPad's one analyzer assembly** ([ADR-0004](0004-one-generator-assembly.md)), where it could share the `[Mutable]` and `[InheritFrom]` models directly. Rejected: Validation would then need Foundation's analyzer, and it is meant to be usable without the rest of LaunchPad. The models are shared as linked source instead.
+- **A package of its own, `Rocket.Surgery.LaunchPad.Validation`, with its own analyzer package**, usable without the rest of LaunchPad. This is what was first built, and it was reversed (see "Amended"): the generator needs the `[Mutable]` and `[InheritFrom]` models of LaunchPad's analyzer, which had to be shared as linked source between two analyzer assemblies.
 - **Integrations as templates**, as Primitives ships its Joints. Rejected: the gRPC interceptor, the HotChocolate error filter and the Blazor component are more than wiring. They stay integration packages ([ADR-0002](0002-package-per-integration.md)), renamed from `Rocket.Surgery.LaunchPad.ZeroAlloc.*` to `Rocket.Surgery.LaunchPad.Validation.*`.
 
 ## Consequences
@@ -32,3 +32,13 @@ ZeroAlloc.Validation declares rules with attributes only, so a rule that needs c
 Replacing ZeroAlloc.Validation is a breaking change for every application that validates: the attributes move to `Rocket.Surgery.LaunchPad.Validation.Rules`, the injected type becomes `IValidator<T>`, whose only method is asynchronous, and the failures have LaunchPad's shape (path, code, message, severity and the values of the message's placeholders). The rule attributes share names with `System.ComponentModel.DataAnnotations` (`[MaxLength]`, `[EmailAddress]`), so a file imports one namespace or the other, or aliases one.
 
 LaunchPad now maintains a validation library: every built-in rule, its message, and a diagnostic for everything the generator refuses to read. A type that holds a `Validate` function, and every class validator, must be `partial`, because the generated validator is written inside it to reach its private members and dependencies. The generated rule methods are public members of every library that validates, hidden from IntelliSense: changing a library's rules changes what the assemblies that inherit them call.
+
+## Amended
+
+Amended 2026-12-04: validation is folded into Foundation. The runtime types moved from `src/Validation` to `src/Foundation/Validation` (their namespace is unchanged), the generator, analyzers and code fixes moved from `src/Validation.Analyzers` to `src/Analyzers/Validation`, and the `Rocket.Surgery.LaunchPad.Validation` and `Rocket.Surgery.LaunchPad.Validation.Analyzers` packages are gone. The integration packages (`Rocket.Surgery.LaunchPad.Validation.*`) depend on Foundation.
+
+What follows from it:
+
+- Every project that references Foundation runs the validator generator. A project turns it off with `LaunchPadEnableValidation=false`; it also does nothing in a project that doesn't reference Foundation.
+- `System.ComponentModel.DataAnnotations` attributes are rules in every such project, whatever they were written for. The attributes of a type declared only in generated code (an API client, a designer file) are not read.
+- The LaunchPad SDK adds the `Validation.*` integration package of each partner technology a project has, without the project asking, unless `LaunchPadEnableValidation` is `false`.

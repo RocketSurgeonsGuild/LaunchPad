@@ -1,9 +1,9 @@
 <Project>
     <!--
-        LaunchPad's own validation, imported by Rocket.Surgery.LaunchPad.Detection.targets. A project that references
-        Rocket.Surgery.LaunchPad.Validation directly has opted in (the SDK never adds it, as it never adds Primitives) and has no core
-        package to get: the package's generator writes the validators and their registration. It gets the integration package of each
-        partner technology it has:
+        LaunchPad's own validation, imported by Rocket.Surgery.LaunchPad.Detection.targets. Validation is part of
+        Rocket.Surgery.LaunchPad.Foundation, whose generator writes the validators and their registration, so there is no core package to
+        add. A project gets the integration package of each partner technology it has, which answers a failed validation in that
+        transport's error shape:
           - Rocket.Surgery.LaunchPad.Validation.AspNetCore, when it is an ASP.NET Core application (the WebApplication host model)
           - Rocket.Surgery.LaunchPad.Validation.Grpc, when it also references a gRPC server package
           - Rocket.Surgery.LaunchPad.Validation.HotChocolate, when it also references HotChocolate

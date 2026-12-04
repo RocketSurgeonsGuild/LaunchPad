@@ -1,4 +1,4 @@
-using Rocket.Surgery.LaunchPad.Validation.Analyzers;
+using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
 namespace Validation.Analyzers.Tests;
 

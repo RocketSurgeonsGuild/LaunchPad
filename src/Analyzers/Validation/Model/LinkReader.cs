@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Generation;
 
-namespace Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
 /// <summary>
 ///     Reads where else the rules of a type come from: its base classes and interfaces, the types <c>[InheritFrom]</c> copies members
@@ -163,7 +163,7 @@ internal sealed class ReferencedValidators
     }
 
     private static bool ReferencesRuntime(IAssemblySymbol assembly) =>
-        assembly.Modules.Any(static module => module.ReferencedAssemblies.Any(static z => z.Name == ValidationSymbols.RuntimeNamespace));
+        assembly.Modules.Any(static module => module.ReferencedAssemblies.Any(static z => z.Name == ValidationSymbols.RuntimeAssembly));
 
     // The validators referenced assemblies have for a type: the one of the assembly that declares it, then those others contributed.
     private IEnumerable<INamedTypeSymbol> ValidatorsOf(INamedTypeSymbol type)

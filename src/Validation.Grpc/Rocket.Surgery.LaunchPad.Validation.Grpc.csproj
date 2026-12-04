@@ -16,7 +16,7 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\Grpc\Rocket.Surgery.LaunchPad.Grpc.csproj" />
-        <ProjectReference Include="..\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
+        <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <PackageReference Include="Grpc.AspNetCore" />
         <InternalsVisibleTo Include="Validation.Grpc.Tests" />
     </ItemGroup>

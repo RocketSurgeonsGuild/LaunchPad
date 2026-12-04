@@ -12,7 +12,7 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\HotChocolate\Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
-        <ProjectReference Include="..\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
+        <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <PackageReference Include="HotChocolate" />
         <InternalsVisibleTo Include="Validation.HotChocolate.Tests" />
     </ItemGroup>
