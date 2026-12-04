@@ -7,7 +7,9 @@ namespace Sdk.Tests;
 /// <summary>
 ///     LaunchPad's validation from packed packages, across an assembly boundary: a contracts library declares types with rules, and an
 ///     application derives from them, copies their members with <c>[InheritFrom]</c> and adds rules of its own to one of them. The
-///     application's generator has only the library's metadata to go by (the rule manifest), as it has for any package.
+///     application's generator has only the library's metadata to go by (the rule manifest), as it has for any package. And what the
+///     SDK adds to a project that references <c>Rocket.Surgery.LaunchPad.Validation</c> directly: the integration package of each partner
+///     it has (ASP.NET Core, gRPC, GraphQL, Blazor), unless <c>LaunchPadEnableValidation</c> is <c>false</c>.
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway projects.</param>
 [TargetFrameworks]
@@ -18,6 +20,62 @@ public class SdkValidationTests(string targetFramework)
     private const string DependencyInjection = "Microsoft.Extensions.DependencyInjection";
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
+
+    /// <summary>
+    ///     A library that references Validation gets nothing more: there is no partner there.
+    /// </summary>
+    [Test]
+    public async Task Should_Give_A_Library_No_Validation_Integration()
+    {
+        using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
+        tree.AddProject("library", HostModel.None, await WithValidation(HostModel.None));
+
+        await Verify(await tree.Evaluate("library", Cancellation));
+    }
+
+    /// <summary>
+    ///     An ASP.NET Core application gets the ASP.NET Core package, and with a gRPC server or HotChocolate theirs too.
+    /// </summary>
+    [Test]
+    [Arguments("none")]
+    [Arguments("Grpc.AspNetCore")]
+    [Arguments("HotChocolate")]
+    public async Task Should_Give_An_AspNetCore_Application_The_Validation_Integrations(string partner)
+    {
+        using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
+        var project = await WithValidation(HostModel.AspNetCore);
+        if (partner != "none") project.ItemPackageReference(partner, Repository.PackageVersion(partner, targetFramework));
+        tree.AddProject("app", HostModel.AspNetCore, project);
+
+        await Verify(await tree.Evaluate("app", Cancellation));
+    }
+
+    /// <summary>
+    ///     A Blazor WebAssembly application gets the Blazor package.
+    /// </summary>
+    [Test]
+    public async Task Should_Give_A_WebAssembly_Application_Validation_For_Blazor()
+    {
+        using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
+        tree.AddProject("app", HostModel.WebAssembly, await WithValidation(HostModel.WebAssembly));
+
+        await Verify(await tree.Evaluate("app", Cancellation));
+    }
+
+    /// <summary>
+    ///     <c>LaunchPadEnableValidation</c> set to <c>false</c> in the project leaves every integration package out.
+    /// </summary>
+    [Test]
+    public async Task Should_Not_Add_Validation_Integrations_When_Opted_Out()
+    {
+        using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
+        tree.AddProject("app", HostModel.AspNetCore, ( await WithValidation(HostModel.AspNetCore) ).Property("LaunchPadEnableValidation", "false"));
+
+        await Verify(await tree.Evaluate("app", Cancellation));
+    }
+
+    private async Task<ProjectCreator> WithValidation(HostModel host) =>
+        HostModelShape.Project(host, targetFramework).ItemPackageReference(Validation, ( await PackedSdk.Pack() ).Version);
 
     [Test]
     public async Task Should_Check_The_Rules_Of_A_Library_In_The_Application()
