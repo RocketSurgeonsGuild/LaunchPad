@@ -1,0 +1,27 @@
+# SkipValidationAttribute
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.Validation](/LaunchPad/api/rocket.surgery.launchpad.validation.md)
+- Version: `2.0.1-beta.493`
+- Namespace: `Rocket.Surgery.LaunchPad.Validation.Rules`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.aadfd48c6fb105433e39a9a70bacea06bc9cb851/src/Validation/Rules/SkipValidationAttribute.cs)
+- Inherits: `Attribute`
+
+The member's type has rules, and they are deliberately not applied here.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Validation.Rules;
+
+public sealed class SkipValidationAttribute
+    : System.Attribute
+{
+    // ...
+}
+```
+
+## Constructors
+
+- [SkipValidationAttribute](/LaunchPad/api/rocket.surgery.launchpad.validation/skipvalidationattribute/constructors.md#constructor)

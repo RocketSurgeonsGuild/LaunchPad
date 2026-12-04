@@ -663,18 +663,19 @@ Each package exports the [Joints](../joints/) for its pair of technologies and d
 
 [Section titled “The packages the SDK chooses”](#the-packages-the-sdk-chooses)
 
-| The project references          | The SDK adds                                                                                          |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| a [host model](../host-models/) | `Rocket.Surgery.LaunchPad.Hosting`                                                                    |
-| the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
-| `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
-| `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
-| `ZeroAlloc.Validation`          | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
-| `HotChocolate`                  | `.HotChocolate`                                                                                       |
-| `StrawberryShake`               | `.StrawberryShake`                                                                                    |
-| `Grpc.AspNetCore`               | `.Grpc`                                                                                               |
+| The project references                | The SDK adds                                                                                          |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| a [host model](../host-models/)       | `Rocket.Surgery.LaunchPad.Hosting`                                                                    |
+| the `WebApplication` host model       | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
+| `NodaTime`                            | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
+| `NetTopologySuite`                    | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
+| `ZeroAlloc.Validation`                | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
+| `Rocket.Surgery.LaunchPad.Validation` | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
+| `HotChocolate`                        | `.HotChocolate`                                                                                       |
+| `StrawberryShake`                     | `.StrawberryShake`                                                                                    |
+| `Grpc.AspNetCore`                     | `.Grpc`                                                                                               |
 
-Validation is ZeroAlloc.Validation’s, and a validation failure is an error case, not an exception. `Rocket.Surgery.LaunchPad.Foundation` writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator, and references ZeroAlloc.Validation. The behavior checks each `[Validate]` request against its rules before the handler runs and answers a request that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report validation failures: `Rocket.Surgery.LaunchPad.ZeroAlloc.Grpc` and `Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate`, which mapped an exception, no longer exist. `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` writes the validation rules into the OpenAPI schemas, and `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` validates forms. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
+LaunchPad has [validation of its own](../validation/), which is being built: the SDK adds its integration packages to a project that references it, and it will replace ZeroAlloc.Validation. Until then, validation is ZeroAlloc.Validation’s, and a validation failure is an error case, not an exception. `Rocket.Surgery.LaunchPad.Foundation` writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator, and references ZeroAlloc.Validation. The behavior checks each `[Validate]` request against its rules before the handler runs and answers a request that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report validation failures: `Rocket.Surgery.LaunchPad.ZeroAlloc.Grpc` and `Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate`, which mapped an exception, no longer exist. `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` writes the validation rules into the OpenAPI schemas, and `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` validates forms. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
 
 ### NodaTime with HotChocolate and StrawberryShake
 
@@ -1092,6 +1093,121 @@ Blazor WebAssembly has an exporter of its own, `LaunchPadWebAssemblyOtlpExporter
 Templates are for gating by host model inside `LaunchPad.Hosting`, where there is no package boundary to draw, and for the Joints of `LaunchPad.Primitives`, which describe domain primitives to libraries it must not depend on ([ADR 0008](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0008-primitives-is-an-independent-strong-types-package.md), [ADR 0011](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0011-primitives-is-a-port-of-dotnet-domain-primitives.md)). Support for a third-party technology ships as an [integration package](../integration-packages/) instead.
 
 The template mechanism itself is Dovetail’s: [Shipping templates](https://rocketsurgeonsguild.github.io/Dovetail/guides/shipping-templates/).
+
+# Validation
+
+> Rocket.Surgery.LaunchPad.Validation writes one validator for each type at build time, from rule attributes, DataAnnotations and Validate functions, with no reflection and no expression trees.
+
+`Rocket.Surgery.LaunchPad.Validation` is LaunchPad’s own validation. You declare **rules** for a type, and a source generator writes one **validator** for it at build time: straight-line code, with no reflection and no expression trees, so it works under trimming and native AOT. It is optional: an application opts in by referencing the package, and the [LaunchPad SDK](../launchpad-sdk/) never adds it.
+
+In progress
+
+LaunchPad’s validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples and the mediator still validate with ZeroAlloc.Validation, and nothing validates a request before its handler for you yet: you call the validator yourself.
+
+## Declaring rules
+
+[Section titled “Declaring rules”](#declaring-rules)
+
+Rules come from three places, and the generator merges them into the one validator of the type.
+
+**Attributes** on the members, from `Rocket.Surgery.LaunchPad.Validation.Rules`:
+
+```csharp
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+
+public sealed record CreateRocket
+{
+    [NotEmpty, MaxLength(30)]
+    public string Name { get; init; } = "";
+
+
+    [InclusiveBetween(1, 33)]
+    public int Engines { get; init; }
+
+
+    [ValidateNested]
+    public IReadOnlyList<Stage> Stages { get; init; } = [];
+}
+```
+
+The `System.ComponentModel.DataAnnotations` attributes the generator knows (`[Required]`, `[StringLength]`, `[Range]`, `[RegularExpression]`, `[EmailAddress]` and others) are compiled the same way. A custom `ValidationAttribute` never runs: the generator reports it and points at `[Must]` or a function.
+
+**A function validator**: a static `Validate` method in any partial type. Its first parameter is the builder, and the others are services the rules need:
+
+```csharp
+public static partial class CreateRocketRules
+{
+    private static void Validate(IValidationBuilder<CreateRocket> v, ICatalog catalog)
+    {
+        v.Ensure(x => x.Name).Must(name => !catalog.IsTaken(name)).WithCode("NameTaken").WithMessage("{Name} is taken");
+        v.Ensure(x => x.Engines).GreaterThan(8).When(x => x.Stages.Count > 1);
+    }
+}
+```
+
+The body never runs. The generator reads it at build time and writes each chain as a method of the type that contains it, so a `Validate` body may only call the builder.
+
+**A class validator**: a partial class that implements `IValidatorDefinition<T>`, whose dependencies are its constructor’s.
+
+A member is validated with its own type’s validator only where you say so, with `[ValidateNested]` or `.ValidateNested()`. An analyzer warns about a member whose type has rules and that says neither that nor `[SkipValidation]`.
+
+## Using a validator
+
+[Section titled “Using a validator”](#using-a-validator)
+
+The generator writes `Add{AssemblyName}Validators()` for each assembly. It registers the assembly’s validators and those of the assemblies it references.
+
+```csharp
+services.AddMyAppValidators();
+
+
+public sealed class RocketService(IValidator<CreateRocket> validator)
+{
+    public async Task Create(CreateRocket request, CancellationToken cancellationToken)
+    {
+        ( await validator.ValidateAsync(request, cancellationToken) ).ThrowIfInvalid();
+        // ...
+    }
+}
+```
+
+| You inject            | It gives                                                      |
+| --------------------- | ------------------------------------------------------------- |
+| `IValidator<T>`       | `ValidateAsync(value, cancellationToken)`.                    |
+| `IValidateMembers<T>` | One member at a time, which a form does when a field changes. |
+
+Validation is asynchronous, because a rule may wait (`MustAsync`). The validator of a type none of whose rules waits answers at once, with a completed `ValueTask`.
+
+A failure carries the path of the member (`Stages[2].Thrust`), a code that stays the same whatever the message says (`MaxLength`), the message, a severity and the values of the message’s placeholders. Only an error makes a result invalid: a rule declared as a warning (`Severity = ValidationSeverity.Warning`) is reported and does not reject the value.
+
+## Rules from other types
+
+[Section titled “Rules from other types”](#rules-from-other-types)
+
+* A rule declared for a **base class** or an **interface** applies to every type that derives from or implements it, in the same assembly or in one that references it.
+* `[InheritFrom<T>]` and `v.Include<T>()` bring `T`’s rules for the members the type takes from it.
+* The view model of a `[Mutable<T>]` type is validated as the `T` it makes, and one field at a time with `T`’s rules.
+* An application can add rules to a type a library declares. Its validator runs the library’s rules and then its own.
+
+## Transports
+
+[Section titled “Transports”](#transports)
+
+Each transport has an integration package, which the SDK adds to a project that references `Rocket.Surgery.LaunchPad.Validation` and that transport. Each turns a `ValidationFailedException` into the transport’s error shape, and sends the warnings of a request that was accepted with its response.
+
+| Package                                            | A rejected request                                        | Warnings of an accepted request   |
+| -------------------------------------------------- | --------------------------------------------------------- | --------------------------------- |
+| `Rocket.Surgery.LaunchPad.Validation.AspNetCore`   | 422 problem details, with the errors by path              | the `Validation-Notices` header   |
+| `Rocket.Surgery.LaunchPad.Validation.Grpc`         | `InvalidArgument`, with the failures in a trailer         | a trailer                         |
+| `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `VALIDATION` error for each failure                   | the `validationNotices` extension |
+| `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form | shown as messages                 |
+
+The ASP.NET Core package also states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail addresses and URLs.
+
+In a Blazor form, put `<LaunchPadValidator />` inside the `EditForm`. A field is validated when it changes, and `EditContext.IsValidationPending` is `true` for it while a rule that waits is running.
+
+The design and the decisions behind it are in [`docs/design/validation.md`](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/validation.md) and [ADR 0012](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0012-launchpad-owns-validation.md).
 
 # Getting Started
 
