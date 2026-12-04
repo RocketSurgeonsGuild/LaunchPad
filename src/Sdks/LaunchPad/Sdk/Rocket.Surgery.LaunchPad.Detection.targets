@@ -67,6 +67,7 @@
         <LaunchPadEnableNodaTime Condition="'$(LaunchPadEnableNodaTime)' == ''">true</LaunchPadEnableNodaTime>
         <LaunchPadEnableNetTopologySuite Condition="'$(LaunchPadEnableNetTopologySuite)' == ''">true</LaunchPadEnableNetTopologySuite>
         <LaunchPadEnableZeroAlloc Condition="'$(LaunchPadEnableZeroAlloc)' == ''">true</LaunchPadEnableZeroAlloc>
+        <LaunchPadEnableValidation Condition="'$(LaunchPadEnableValidation)' == ''">true</LaunchPadEnableValidation>
         <LaunchPadEnableGrpc Condition="'$(LaunchPadEnableGrpc)' == ''">true</LaunchPadEnableGrpc>
         <LaunchPadEnableHotChocolate Condition="'$(LaunchPadEnableHotChocolate)' == ''">true</LaunchPadEnableHotChocolate>
         <LaunchPadEnableStrawberryShake Condition="'$(LaunchPadEnableStrawberryShake)' == ''">true</LaunchPadEnableStrawberryShake>
@@ -90,6 +91,11 @@
         <_LaunchPadTechnology
             Include="ZeroAlloc"
             Condition="'$(LaunchPadEnableZeroAlloc)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'ZeroAlloc.Validation')) == 'true'"
+        />
+        <!-- LaunchPad's own validation, which a project opts into by referencing it -->
+        <_LaunchPadTechnology
+            Include="Validation"
+            Condition="'$(LaunchPadEnableValidation)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Validation')) == 'true'"
         />
         <!-- a gRPC server: LaunchPad's package is the interceptors of an ASP.NET Core gRPC service -->
         <_LaunchPadTechnology
@@ -142,6 +148,7 @@
     <Import Project="$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.Detection.NodaTime.targets" />
     <Import Project="$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.Detection.NetTopologySuite.targets" />
     <Import Project="$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.Detection.ZeroAlloc.targets" />
+    <Import Project="$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.Detection.Validation.targets" />
     <Import Project="$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.Detection.GraphQL.targets" />
     <Import Project="$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.Detection.Grpc.targets" />
     <Import Project="$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets" />
