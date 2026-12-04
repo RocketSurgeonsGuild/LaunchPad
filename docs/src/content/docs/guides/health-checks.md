@@ -98,7 +98,7 @@ so `WebApplicationFactory` tests of an application with a health port keep worki
 
 `LaunchPadHealthCheckOptions` is bound from the `LaunchPad:HealthChecks` section by [Optionary](https://rocketsurgeonsguild.github.io/Optionary/),
 without reflection. An application that references Optionary gets the section in its `appsettings.schema.json`, for completion and
-validation in the editor. The options are validated with [ZeroAlloc.Validation](https://validation.zeroalloc.net) when the host starts, so a port that is not a
+validation in the editor. The options are validated with [LaunchPad's validation](../../concepts/validation/) when the host starts, so a port that is not a
 port number stops the application. Code
 can change them with `services.Configure<LaunchPadHealthCheckOptions>(...)`.
 

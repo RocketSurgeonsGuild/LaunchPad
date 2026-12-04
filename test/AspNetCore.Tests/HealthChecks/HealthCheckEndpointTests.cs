@@ -124,7 +124,7 @@ public class HealthCheckEndpointTests
         await host.Services.GetRequiredService<IOptions<LaunchPadHealthCheckOptions>>().Value.Port.Should().BeEqualTo(8081);
     }
 
-    // ZeroAlloc.Validation validates the options when the host starts, so a bad port stops the application instead of the first request.
+    // LaunchPad's validation validates the options when the host starts, so a bad port stops the application instead of the first request.
     [Test]
     [Arguments("0")]
     [Arguments("70000")]
@@ -134,7 +134,7 @@ public class HealthCheckEndpointTests
             async () => await HealthCheckHost.StartAsync(new Dictionary<string, string?> { ["LaunchPad:HealthChecks:Port"] = port })
         );
         await exception!.OptionsType.Should().BeEqualTo(typeof(LaunchPadHealthCheckOptions));
-        await exception.Failures.Should().Contain("Port: Port must be between 1 and 65535.");
+        await exception.Failures.Should().Contain("Port: Port must be between 1 and 65535");
     }
 
     [Test]

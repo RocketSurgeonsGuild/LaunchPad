@@ -3,35 +3,35 @@
     {
       Id: LPAD3001,
       Severity: Warning,
-      Location: Input.cs: (16,17)-(16,21),
+      Location: Input.cs: (19,17)-(19,21),
       Source: Crew,
       Message: 'Crew' is a Crew?, which has rules, but they are not applied here: add [ValidateNested] to validate it, or [SkipValidation] to say it is deliberate
     },
     {
       Id: LPAD3001,
       Severity: Warning,
-      Location: Input.cs: (19,33)-(19,39),
+      Location: Input.cs: (22,33)-(22,39),
       Source: Stages,
       Message: 'Stages' is a collection of Stage, which has rules, but they are not applied here: add [ValidateNested] to validate it, or [SkipValidation] to say it is deliberate
     },
     {
       Id: LPAD3001,
       Severity: Warning,
-      Location: Input.cs: (21,18)-(21,25),
+      Location: Input.cs: (24,18)-(24,25),
       Source: Booster,
       Message: 'Booster' is a Stage, which has rules, but they are not applied here: add [ValidateNested] to validate it, or [SkipValidation] to say it is deliberate
     },
     {
       Id: LPAD3001,
       Severity: Warning,
-      Location: Input.cs: (32,58)-(32,62),
+      Location: Input.cs: (36,58)-(36,62),
       Source: Crew,
       Message: 'Crew' is a Crew, which has rules, but they are not applied here: add [ValidateNested] to validate it, or [SkipValidation] to say it is deliberate
     }
   ],
   CodeFixes: [
     {
-      Diagnostic: Input.cs: (16,17)-(16,21),
+      Diagnostic: Input.cs: (19,17)-(19,21),
       Title: Add [SkipValidation],
       Text:
 #nullable enable
@@ -40,10 +40,13 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample;
 
+[Validate]
 public sealed record Crew([NotEmpty] string Captain);
 
+[Validate]
 public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed class Launcher
 {
     [NotEmpty]
@@ -67,6 +70,7 @@ public sealed class Launcher
     public string? Plain { get; set; }
 }
 
+[Validate]
 public sealed record Mission([NotEmpty] string Name, Crew Crew);
 
 // Has no rules of its own: nothing here is validated, so nothing is reported.
@@ -76,7 +80,7 @@ public sealed class Hangar
 }
     },
     {
-      Diagnostic: Input.cs: (16,17)-(16,21),
+      Diagnostic: Input.cs: (19,17)-(19,21),
       Title: Add [ValidateNested],
       Text:
 #nullable enable
@@ -85,10 +89,13 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample;
 
+[Validate]
 public sealed record Crew([NotEmpty] string Captain);
 
+[Validate]
 public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed class Launcher
 {
     [NotEmpty]
@@ -112,6 +119,7 @@ public sealed class Launcher
     public string? Plain { get; set; }
 }
 
+[Validate]
 public sealed record Mission([NotEmpty] string Name, Crew Crew);
 
 // Has no rules of its own: nothing here is validated, so nothing is reported.
@@ -121,7 +129,7 @@ public sealed class Hangar
 }
     },
     {
-      Diagnostic: Input.cs: (19,33)-(19,39),
+      Diagnostic: Input.cs: (22,33)-(22,39),
       Title: Add [SkipValidation],
       Text:
 #nullable enable
@@ -130,10 +138,13 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample;
 
+[Validate]
 public sealed record Crew([NotEmpty] string Captain);
 
+[Validate]
 public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed class Launcher
 {
     [NotEmpty]
@@ -157,6 +168,7 @@ public sealed class Launcher
     public string? Plain { get; set; }
 }
 
+[Validate]
 public sealed record Mission([NotEmpty] string Name, Crew Crew);
 
 // Has no rules of its own: nothing here is validated, so nothing is reported.
@@ -166,7 +178,7 @@ public sealed class Hangar
 }
     },
     {
-      Diagnostic: Input.cs: (19,33)-(19,39),
+      Diagnostic: Input.cs: (22,33)-(22,39),
       Title: Add [ValidateNested],
       Text:
 #nullable enable
@@ -175,10 +187,13 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample;
 
+[Validate]
 public sealed record Crew([NotEmpty] string Captain);
 
+[Validate]
 public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed class Launcher
 {
     [NotEmpty]
@@ -202,6 +217,7 @@ public sealed class Launcher
     public string? Plain { get; set; }
 }
 
+[Validate]
 public sealed record Mission([NotEmpty] string Name, Crew Crew);
 
 // Has no rules of its own: nothing here is validated, so nothing is reported.
@@ -211,7 +227,7 @@ public sealed class Hangar
 }
     },
     {
-      Diagnostic: Input.cs: (21,18)-(21,25),
+      Diagnostic: Input.cs: (24,18)-(24,25),
       Title: Add [SkipValidation],
       Text:
 #nullable enable
@@ -220,10 +236,13 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample;
 
+[Validate]
 public sealed record Crew([NotEmpty] string Captain);
 
+[Validate]
 public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed class Launcher
 {
     [NotEmpty]
@@ -247,6 +266,7 @@ public sealed class Launcher
     public string? Plain { get; set; }
 }
 
+[Validate]
 public sealed record Mission([NotEmpty] string Name, Crew Crew);
 
 // Has no rules of its own: nothing here is validated, so nothing is reported.
@@ -256,7 +276,7 @@ public sealed class Hangar
 }
     },
     {
-      Diagnostic: Input.cs: (21,18)-(21,25),
+      Diagnostic: Input.cs: (24,18)-(24,25),
       Title: Add [ValidateNested],
       Text:
 #nullable enable
@@ -265,10 +285,13 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample;
 
+[Validate]
 public sealed record Crew([NotEmpty] string Captain);
 
+[Validate]
 public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed class Launcher
 {
     [NotEmpty]
@@ -292,6 +315,7 @@ public sealed class Launcher
     public string? Plain { get; set; }
 }
 
+[Validate]
 public sealed record Mission([NotEmpty] string Name, Crew Crew);
 
 // Has no rules of its own: nothing here is validated, so nothing is reported.
@@ -301,7 +325,7 @@ public sealed class Hangar
 }
     },
     {
-      Diagnostic: Input.cs: (32,58)-(32,62),
+      Diagnostic: Input.cs: (36,58)-(36,62),
       Title: Add [SkipValidation],
       Text:
 #nullable enable
@@ -310,10 +334,13 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample;
 
+[Validate]
 public sealed record Crew([NotEmpty] string Captain);
 
+[Validate]
 public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed class Launcher
 {
     [NotEmpty]
@@ -336,6 +363,7 @@ public sealed class Launcher
     public string? Plain { get; set; }
 }
 
+[Validate]
 public sealed record Mission([NotEmpty] string Name, [SkipValidation] Crew Crew);
 
 // Has no rules of its own: nothing here is validated, so nothing is reported.
@@ -345,7 +373,7 @@ public sealed class Hangar
 }
     },
     {
-      Diagnostic: Input.cs: (32,58)-(32,62),
+      Diagnostic: Input.cs: (36,58)-(36,62),
       Title: Add [ValidateNested],
       Text:
 #nullable enable
@@ -354,10 +382,13 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample;
 
+[Validate]
 public sealed record Crew([NotEmpty] string Captain);
 
+[Validate]
 public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed class Launcher
 {
     [NotEmpty]
@@ -380,6 +411,7 @@ public sealed class Launcher
     public string? Plain { get; set; }
 }
 
+[Validate]
 public sealed record Mission([NotEmpty] string Name, [ValidateNested] Crew Crew);
 
 // Has no rules of its own: nothing here is validated, so nothing is reported.

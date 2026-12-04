@@ -6,6 +6,7 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 LPAD3001 | LaunchPad.Validation | Warning | NestedValidationAnalyzer, a member whose type has rules says neither [ValidateNested] nor [SkipValidation]
+LPAD3002 | LaunchPad.Validation | Warning | ValidateAnalyzer, a member carries a LaunchPad rule attribute and its type does not say [Validate]
 LPAD3101 | LaunchPad.Validation | Error | ValidatorGenerator, a generic type can't be validated yet
 LPAD3102 | LaunchPad.Validation | Error | ValidatorGenerator, the type or a member with a rule can't be reached by the generated validator
 LPAD3103 | LaunchPad.Validation | Error | ValidatorGenerator, a rule doesn't apply to the member's type

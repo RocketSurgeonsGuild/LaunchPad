@@ -18,6 +18,7 @@ public static partial class GetRocket
     ///     Request to fetch information about a rocket
     /// </summary>
     /// <param name="Id">The id of the rocket</param>
+    [Validate]
     public readonly record struct Request([property: JsonRequired, Must(nameof(Request.IsAssigned))] RocketId Id) : IRequest<Result>
     {
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;

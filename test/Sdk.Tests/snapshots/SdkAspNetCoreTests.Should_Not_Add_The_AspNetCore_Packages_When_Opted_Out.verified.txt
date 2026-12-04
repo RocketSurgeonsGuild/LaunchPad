@@ -12,7 +12,6 @@
     OpenTelemetry.Instrumentation.Http {Pinned} (SDK),
     OpenTelemetry.Instrumentation.Process {Pinned} (SDK),
     OpenTelemetry.Instrumentation.Runtime {Pinned} (SDK),
-    Rocket.Surgery.LaunchPad.Hosting {LaunchPadVersion} (SDK),
-    ZeroAlloc.Validation
+    Rocket.Surgery.LaunchPad.Hosting {LaunchPadVersion} (SDK)
   ]
 }

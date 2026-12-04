@@ -14,6 +14,7 @@ namespace Sample.Core.Operations.Rockets;
 [UseStaticMapper(typeof(NodaTimeMapper))]
 public static partial class GetRocketLaunchRecords
 {
+    [Validate]
     public sealed record Request : IStreamRequest<Result>
     {
         /// <summary>

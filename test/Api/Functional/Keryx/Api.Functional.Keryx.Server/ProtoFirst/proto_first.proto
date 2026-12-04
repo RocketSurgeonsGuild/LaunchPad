@@ -1,4 +1,4 @@
-// The proto-first services of the ZeroAlloc fixture server: Grpc.Tools generates their service bases (and the clients the tests use), and the
+// The proto-first services of the fixture server: Grpc.Tools generates their service bases (and the clients the tests use), and the
 // generated ProtoRocketsService and ProtoLaunchesService implement them through the mediator.
 syntax = "proto3";
 

@@ -6,8 +6,8 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (17,68)-(17,75),
-      MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
-      Message: Sample.Core.GetRocket.Request is validated, but its response Sample.Core.RocketModel cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
+      MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
+      Message: Sample.Core.GetRocket.Request is validated, but its response Sample.Core.RocketModel cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
       Category: LaunchPad.Api
     },
     {
@@ -16,8 +16,8 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (18,69)-(18,76),
-      MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
-      Message: Sample.Core.EditRocket.Request is validated, but its response Sample.Core.RocketResult cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
+      MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
+      Message: Sample.Core.EditRocket.Request is validated, but its response Sample.Core.RocketResult cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
       Category: LaunchPad.Api
     },
     {
@@ -26,8 +26,8 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (19,70)-(19,77),
-      MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
-      Message: Sample.Core.ListRockets.Request is validated, but its response Sample.Core.RocketModel cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
+      MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
+      Message: Sample.Core.ListRockets.Request is validated, but its response Sample.Core.RocketModel cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
       Category: LaunchPad.Api
     },
     {
@@ -36,8 +36,8 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (20,71)-(20,78),
-      MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
-      Message: Sample.Core.DeleteRocket.Request is validated, but its response Keryx.Unit cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
+      MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
+      Message: Sample.Core.DeleteRocket.Request is validated, but its response Keryx.Unit cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
       Category: LaunchPad.Api
     }
   ],
@@ -49,8 +49,8 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input1.cs: (17,68)-(17,75),
-        MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
-        Message: Sample.Core.GetRocket.Request is validated, but its response Sample.Core.RocketModel cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
+        MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
+        Message: Sample.Core.GetRocket.Request is validated, but its response Sample.Core.RocketModel cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
         Category: LaunchPad.Api
       },
       {
@@ -59,8 +59,8 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input1.cs: (18,69)-(18,76),
-        MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
-        Message: Sample.Core.EditRocket.Request is validated, but its response Sample.Core.RocketResult cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
+        MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
+        Message: Sample.Core.EditRocket.Request is validated, but its response Sample.Core.RocketResult cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
         Category: LaunchPad.Api
       },
       {
@@ -69,8 +69,8 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input1.cs: (19,70)-(19,77),
-        MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
-        Message: Sample.Core.ListRockets.Request is validated, but its response Sample.Core.RocketModel cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
+        MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
+        Message: Sample.Core.ListRockets.Request is validated, but its response Sample.Core.RocketModel cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
         Category: LaunchPad.Api
       },
       {
@@ -79,8 +79,8 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input1.cs: (20,71)-(20,78),
-        MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
-        Message: Sample.Core.DeleteRocket.Request is validated, but its response Keryx.Unit cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation),
+        MessageFormat: {0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
+        Message: Sample.Core.DeleteRocket.Request is validated, but its response Keryx.Unit cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules,
         Category: LaunchPad.Api
       }
     ]

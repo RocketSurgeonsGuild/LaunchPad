@@ -14,7 +14,7 @@ public class ReadyRocket // : IReadyRocket
     [StringLength(30)] public string SerialNumber { get; set; } = null!;
     public RocketType Type { get; set; }
 
-    [Rocket.Surgery.LaunchPad.Validation.Rules.SkipValidation] public IEnumerable<LaunchRecord> LaunchRecords { get; set; } = null!;
+    public IEnumerable<LaunchRecord> LaunchRecords { get; set; } = null!;
 
     private class EntityConfiguration : IEntityTypeConfiguration<ReadyRocket>
     {

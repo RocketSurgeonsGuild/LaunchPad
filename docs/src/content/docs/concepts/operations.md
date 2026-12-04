@@ -62,7 +62,7 @@ has mediator profiles, the descriptions that let the generators work with severa
 
 ## Validation
 
-A request marked with ZeroAlloc.Validation's `[Validate]` is checked before its handler runs. A request that fails is answered with the
+A request that has [rules](../validation/) is checked before its handler runs. A request that fails is answered with the
 `UnprocessableEntity` case of its union response, so every transport reports a validation failure the way it reports any other error
 case. See [validation](../../guides/api-generators/#validation) in the guide.
 

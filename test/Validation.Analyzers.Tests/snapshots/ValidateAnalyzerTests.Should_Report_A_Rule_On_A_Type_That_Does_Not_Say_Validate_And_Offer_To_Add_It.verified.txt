@@ -1,0 +1,183 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD3002,
+      Severity: Warning,
+      Location: Input.cs: (7,21)-(7,25),
+      Source: Crew,
+      Message: 'Crew' has a rule on 'Captain', but it does not say [Validate], so the rule is not checked: add [Validate] to the type
+    },
+    {
+      Id: LPAD3002,
+      Severity: Warning,
+      Location: Input.cs: (11,20)-(11,28),
+      Source: Launcher,
+      Message: 'Launcher' has a rule on 'Name', but it does not say [Validate], so the rule is not checked: add [Validate] to the type
+    },
+    {
+      Id: LPAD3002,
+      Severity: Warning,
+      Location: Input.cs: (20,17)-(20,25),
+      Source: IHasName,
+      Message: 'IHasName' has a rule on 'Name', but it does not say [Validate], so the rule is not checked: add [Validate] to the type
+    }
+  ],
+  CodeFixes: [
+    {
+      Diagnostic: Input.cs: (11,20)-(11,28),
+      Title: Add [Validate],
+      Text:
+#nullable enable
+using System;
+using System.ComponentModel.DataAnnotations;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+namespace Sample;
+
+public sealed record Crew([NotEmpty] string Captain);
+
+/// <summary>A launcher.</summary>
+[Serializable]
+[Validate]
+public sealed class Launcher
+{
+    [NotEmpty]
+    public string? Name { get; set; }
+
+    [GreaterThan(0)]
+    public int Engines { get; set; }
+}
+
+public interface IHasName
+{
+    [Rocket.Surgery.LaunchPad.Validation.Rules.MaxLength(30)]
+    string? Name { get; }
+}
+
+[Validate]
+public class Marked
+{
+    [NotEmpty]
+    public string? Name { get; set; }
+}
+
+// Derived from a type that says [Validate]: validated too.
+public sealed class Derived : Marked
+{
+    [ValidateNested]
+    public Marked? Other { get; set; }
+}
+
+// System.ComponentModel.DataAnnotations alone is what an entity has: nothing is reported.
+public sealed class Entity
+{
+    [Required, StringLength(30)]
+    public string? Name { get; set; }
+}
+    },
+    {
+      Diagnostic: Input.cs: (20,17)-(20,25),
+      Title: Add [Validate],
+      Text:
+#nullable enable
+using System;
+using System.ComponentModel.DataAnnotations;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+namespace Sample;
+
+public sealed record Crew([NotEmpty] string Captain);
+
+/// <summary>A launcher.</summary>
+[Serializable]
+public sealed class Launcher
+{
+    [NotEmpty]
+    public string? Name { get; set; }
+
+    [GreaterThan(0)]
+    public int Engines { get; set; }
+}
+
+[Validate]
+public interface IHasName
+{
+    [Rocket.Surgery.LaunchPad.Validation.Rules.MaxLength(30)]
+    string? Name { get; }
+}
+
+[Validate]
+public class Marked
+{
+    [NotEmpty]
+    public string? Name { get; set; }
+}
+
+// Derived from a type that says [Validate]: validated too.
+public sealed class Derived : Marked
+{
+    [ValidateNested]
+    public Marked? Other { get; set; }
+}
+
+// System.ComponentModel.DataAnnotations alone is what an entity has: nothing is reported.
+public sealed class Entity
+{
+    [Required, StringLength(30)]
+    public string? Name { get; set; }
+}
+    },
+    {
+      Diagnostic: Input.cs: (7,21)-(7,25),
+      Title: Add [Validate],
+      Text:
+#nullable enable
+using System;
+using System.ComponentModel.DataAnnotations;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+namespace Sample;
+
+[Validate]
+public sealed record Crew([NotEmpty] string Captain);
+
+/// <summary>A launcher.</summary>
+[Serializable]
+public sealed class Launcher
+{
+    [NotEmpty]
+    public string? Name { get; set; }
+
+    [GreaterThan(0)]
+    public int Engines { get; set; }
+}
+
+public interface IHasName
+{
+    [Rocket.Surgery.LaunchPad.Validation.Rules.MaxLength(30)]
+    string? Name { get; }
+}
+
+[Validate]
+public class Marked
+{
+    [NotEmpty]
+    public string? Name { get; set; }
+}
+
+// Derived from a type that says [Validate]: validated too.
+public sealed class Derived : Marked
+{
+    [ValidateNested]
+    public Marked? Other { get; set; }
+}
+
+// System.ComponentModel.DataAnnotations alone is what an entity has: nothing is reported.
+public sealed class Entity
+{
+    [Required, StringLength(30)]
+    public string? Name { get; set; }
+}
+    }
+  ]
+}

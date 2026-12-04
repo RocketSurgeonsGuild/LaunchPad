@@ -9,11 +9,10 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 ///     one. The class and the types that contain it must be partial.
 /// </summary>
 /// <remarks>
-///     A Blazor <c>EditForm</c> binds to the view model, which an immutable request can't be bound to. In a project that references
-///     ZeroAlloc.Validation the generator also writes a nested <c>Validator</c>, a <c>ValidatorFor</c> of the view model that validates the
-///     value it makes with that type's validator, and a Dovetail joint registers it as the view model's <c>ValidatorFor</c>, so LaunchPad's
-///     <c>ZeroAllocValidator</c> applies the copied type's rules to the form. A property the class declares itself is not generated, and
-///     <c>From</c> and <c>ToImmutable()</c> use it.
+///     A Blazor <c>EditForm</c> binds to the view model, which an immutable request can't be bound to. LaunchPad's validation
+///     writes the view model's validator, which validates the value it makes with that type's validator and one member at a time with that
+///     type's rules, so <c>LaunchPadValidator</c> applies the copied type's rules to the form. A property the class declares itself is not
+///     generated, and <c>From</c> and <c>ToImmutable()</c> use it.
 /// </remarks>
 /// <param name="type">The type the class is a mutable view model of.</param>
 [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]
@@ -34,11 +33,10 @@ public sealed class MutableAttribute(Type type) : Attribute
 ///     another one. The class and the types that contain it must be partial.
 /// </summary>
 /// <remarks>
-///     A Blazor <c>EditForm</c> binds to the view model, which an immutable request can't be bound to. In a project that references
-///     ZeroAlloc.Validation the generator also writes a nested <c>Validator</c>, a <c>ValidatorFor</c> of the view model that validates the
-///     value it makes with that type's validator, and a Dovetail joint registers it as the view model's <c>ValidatorFor</c>, so LaunchPad's
-///     <c>ZeroAllocValidator</c> applies the copied type's rules to the form. A property the class declares itself is not generated, and
-///     <c>From</c> and <c>ToImmutable()</c> use it.
+///     A Blazor <c>EditForm</c> binds to the view model, which an immutable request can't be bound to. LaunchPad's validation
+///     writes the view model's validator, which validates the value it makes with that type's validator and one member at a time with that
+///     type's rules, so <c>LaunchPadValidator</c> applies the copied type's rules to the form. A property the class declares itself is not
+///     generated, and <c>From</c> and <c>ToImmutable()</c> use it.
 /// </remarks>
 /// <typeparam name="T">The type the class is a mutable view model of.</typeparam>
 [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]

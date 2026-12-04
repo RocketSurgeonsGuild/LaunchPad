@@ -165,8 +165,10 @@ public class ValidationProblemDetailsJointTests
         await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), []));
 }
 
+[Validate]
 public sealed record Stage([property: GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed class Probe
 {
     [NotEmpty]

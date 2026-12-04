@@ -4,6 +4,7 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 namespace Validation.Tests.Contracts;
 
 /// <summary>An interface whose member has a rule: every type that implements it is validated by it.</summary>
+[Validate]
 public interface IHasName
 {
     [NotEmpty]
@@ -12,6 +13,7 @@ public interface IHasName
 }
 
 /// <summary>A base class with a rule from an attribute and one from a function.</summary>
+[Validate]
 public abstract partial class Vehicle
 {
     [GreaterThan(0)]
@@ -33,6 +35,7 @@ public interface IPostCodes
 }
 
 /// <summary>A type whose members another assembly copies with <c>[InheritFrom]</c>, rules and all.</summary>
+[Validate]
 public sealed partial class Address
 {
     [NotEmpty]
@@ -55,6 +58,7 @@ public sealed partial class Address
 }
 
 /// <summary>A type the application adds rules to.</summary>
+[Validate]
 public sealed class Parcel
 {
     [GreaterThan(0)]

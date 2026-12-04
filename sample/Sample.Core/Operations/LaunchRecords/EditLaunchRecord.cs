@@ -21,6 +21,7 @@ public static partial class EditLaunchRecord
     /// <summary>
     ///     The launch record update request
     /// </summary>
+    [Validate]
     public readonly partial record struct Request : IRequest<Result>
     {
         /// <summary>

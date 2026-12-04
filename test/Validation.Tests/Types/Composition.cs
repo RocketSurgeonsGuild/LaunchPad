@@ -13,6 +13,7 @@ public interface IPriced
 }
 
 /// <summary>A base class whose member has a rule.</summary>
+[Validate]
 public abstract class Shape
 {
     [GreaterThan(0d)]
@@ -20,6 +21,7 @@ public abstract class Shape
 }
 
 /// <summary>A type with rules of its own, of its base class and of an interface.</summary>
+[Validate]
 public sealed class Square : Shape, IPriced
 {
     [NotEmpty]
@@ -54,6 +56,7 @@ public sealed class Truck : Vehicle;
 ///     <c>[InheritFrom]</c> copies from a type of another assembly, one of which takes a service.
 /// </summary>
 [InheritFrom<Address>(Exclude = [nameof(Address.Notes),])]
+[Validate]
 public sealed partial class ShippingAddress : IHasName
 {
     [MinLength(2)]
@@ -99,6 +102,7 @@ public static partial class DraftRules
 }
 
 /// <summary>An immutable type, and the view model a form edits it with.</summary>
+[Validate]
 public sealed partial record Planet([property: NotEmpty, MaxLength(10)] string Name, [property: GreaterThanOrEqualTo(0)] int Moons, string? Star = null)
 {
     [SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Read by the validation generator.")]

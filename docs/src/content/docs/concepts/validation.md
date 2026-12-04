@@ -6,24 +6,24 @@ description: LaunchPad's validation, part of Rocket.Surgery.LaunchPad.Foundation
 LaunchPad has its own validation, in `Rocket.Surgery.LaunchPad.Foundation` (namespace `Rocket.Surgery.LaunchPad.Validation`). You
 declare **rules** for a type, and a source generator writes one **validator** for it at build time: straight-line code, with no
 reflection and no expression trees, so it works under trimming and native AOT. Every project that references Foundation has it. Set
-`LaunchPadEnableValidation` to `false` in a project to turn it off there: no validator is written, and the
-`System.ComponentModel.DataAnnotations` attributes of its types are left alone.
+`LaunchPadEnableValidation` to `false` in a project to turn it off there: no validator is written.
 
 :::caution[In progress]
 LaunchPad's validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples validate
 with it, and a request sent through Keryx is validated before its handler runs (see
-[validating requests](../../guides/api-generators/#validation)). ZeroAlloc.Validation still works beside it until it is removed.
+[validating requests](../../guides/api-generators/#validation)).
 :::
 
 ## Declaring rules
 
 Rules come from three places, and the generator merges them into the one validator of the type.
 
-**Attributes** on the members, from `Rocket.Surgery.LaunchPad.Validation.Rules`:
+**Attributes** on the members of a type that says `[Validate]`, from `Rocket.Surgery.LaunchPad.Validation.Rules`:
 
 ```csharp
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
+[Validate]
 public sealed record CreateRocket
 {
     [NotEmpty, MaxLength(30)]
@@ -40,6 +40,21 @@ public sealed record CreateRocket
 The `System.ComponentModel.DataAnnotations` attributes the generator knows (`[Required]`, `[StringLength]`, `[Range]`,
 `[RegularExpression]`, `[EmailAddress]` and others) are compiled the same way. A custom `ValidationAttribute` never runs: the
 generator reports it and points at `[Must]` or a function.
+
+Attributes are rules only on a type that says `[Validate]`, or that derives from a class that does. The attributes of any other
+type are not read, so an Entity Framework entity keeps the `[StringLength]` that describes its column, and a generated API client its
+`[Required]`, with nothing to mark:
+
+```csharp
+public class RocketEntity
+{
+    [StringLength(30)]
+    public string SerialNumber { get; set; } = "";
+}
+```
+
+An analyzer warns (LPAD3002) where a type that doesn't say `[Validate]` has one of LaunchPad's own rule attributes, and its fix adds
+the attribute. A function or a class validator needs no `[Validate]` on the type it declares rules for.
 
 **A function validator**: a static `Validate` method in any partial type. Its first parameter is the builder, and the others are
 services the rules need:

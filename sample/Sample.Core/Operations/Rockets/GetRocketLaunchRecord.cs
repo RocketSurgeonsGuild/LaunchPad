@@ -13,6 +13,7 @@ namespace Sample.Core.Operations.Rockets;
 [UseStaticMapper(typeof(NodaTimeMapper))]
 public static partial class GetRocketLaunchRecord
 {
+    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>
