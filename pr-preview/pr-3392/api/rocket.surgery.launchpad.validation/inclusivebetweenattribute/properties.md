@@ -1,0 +1,38 @@
+# InclusiveBetweenAttribute Properties
+
+- Package: [Rocket.Surgery.LaunchPad.Validation](/LaunchPad/pr-preview/pr-3392/api/rocket.surgery.launchpad.validation.md)
+- Type: [InclusiveBetweenAttribute](/LaunchPad/pr-preview/pr-3392/api/rocket.surgery.launchpad.validation/inclusivebetweenattribute.md)
+- Kind: `Properties`
+- Members: `2`
+
+The member must be between two constants, either of which it may equal.
+
+<a id="max"></a>
+
+## Max
+
+- Name: `Max`
+- Modifiers: `get`
+- Returns: `object`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3392-merge.Sha.fee559d2723d71eeb8b735b27ac2e23e247ceb56/src/Validation/Rules/RuleAttributes.cs#L273)
+
+The upper bound.
+
+```csharp
+public object Max { get; }
+```
+
+<a id="min"></a>
+
+## Min
+
+- Name: `Min`
+- Modifiers: `get`
+- Returns: `object`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3392-merge.Sha.fee559d2723d71eeb8b735b27ac2e23e247ceb56/src/Validation/Rules/RuleAttributes.cs#L268)
+
+The lower bound.
+
+```csharp
+public object Min { get; }
+```
