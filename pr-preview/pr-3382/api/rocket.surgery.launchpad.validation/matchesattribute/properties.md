@@ -14,7 +14,7 @@ The member, a string, must match a regular expression.
 - Name: `Options`
 - Modifiers: `get; init`
 - Returns: `RegexOptions`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3382-merge.Sha.ff1996587d575af8e399654e3affe1b188be58bb/src/Validation/Rules/RuleAttributes.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3382-merge.Sha.467185d771328819bd5d4fa02bf7612599b83795/src/Validation/Rules/RuleAttributes.cs)
 
 The pattern's options.
 
@@ -29,7 +29,7 @@ public RegexOptions Options { get; init; }
 - Name: `Pattern`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3382-merge.Sha.ff1996587d575af8e399654e3affe1b188be58bb/src/Validation/Rules/RuleAttributes.cs#L308)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3382-merge.Sha.467185d771328819bd5d4fa02bf7612599b83795/src/Validation/Rules/RuleAttributes.cs#L308)
 
 The pattern.
 

@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Validation](/LaunchPad/pr-preview/pr-3382/api/rocket.surgery.launchpad.validation.md)
-- Version: `2.0.1-pr.1329`
+- Version: `2.0.1-pr.1332`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3382-merge.Sha.ff1996587d575af8e399654e3affe1b188be58bb/src/Validation/GeneratedValidatorAttribute.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3382-merge.Sha.467185d771328819bd5d4fa02bf7612599b83795/src/Validation/GeneratedValidatorAttribute.cs)
 - Inherits: `Attribute`
 
 On a rule method the generator wrote: the member whose rules it checks, and the rules. The method takes the member's value, then the values of the members named by [GeneratedRuleAttribute.Reads](/LaunchPad/pr-preview/pr-3382/api/rocket.surgery.launchpad.validation/generatedruleattribute/properties.md#reads), then the [ValidationSink](/LaunchPad/pr-preview/pr-3382/api/rocket.surgery.launchpad.validation/validationsink.md).
