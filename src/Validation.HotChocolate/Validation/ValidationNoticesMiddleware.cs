@@ -1,4 +1,3 @@
-using HotChocolate.Collections.Immutable;
 using HotChocolate.Execution;
 using HotChocolate.Execution.Configuration;
 

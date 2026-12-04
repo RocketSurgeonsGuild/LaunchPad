@@ -127,7 +127,7 @@ public partial class LaunchPadValidatorTests
         await using var renderer = await Render(editContext, services => services.AddSingleton(names));
 
 #pragma warning disable CS0618 // the obsolete synchronous Validate is still how older forms ask
-        await Assert.That( editContext.Validate ).Throws<InvalidOperationException>();
+        await Assert.That(editContext.Validate).Throws<InvalidOperationException>();
 #pragma warning restore CS0618
         await ( await editContext.ValidateAsync() ).Should().BeFalse();
         await editContext.GetValidationMessages().Should().BeEquivalentTo(["UserName is taken"], CollectionOrdering.Matching);
