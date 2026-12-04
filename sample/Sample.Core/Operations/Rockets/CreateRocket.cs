@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.Rockets;
 
@@ -20,7 +20,6 @@ public static partial class CreateRocket
     /// <summary>
     ///     The operation to create a new rocket record
     /// </summary>
-    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>

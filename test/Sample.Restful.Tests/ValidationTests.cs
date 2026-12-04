@@ -22,7 +22,7 @@ public class ValidationTests : WebAppFixtureTest
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.CancellationToken));
         var failures = document.RootElement.GetProperty("errors").GetProperty("SerialNumber");
         await failures.GetArrayLength().Should().BeEqualTo(1);
-        await failures[0].GetString().Should().BeEqualTo("SerialNumber must be at least 10 characters.");
+        await failures[0].GetString().Should().BeEqualTo("SerialNumber must be at least 10 characters long");
     }
 
     // The samples' strong IDs read the empty Guid (RejectEmpty = false): the operation's IsAssigned rule rejects it, before the handler looks it up.

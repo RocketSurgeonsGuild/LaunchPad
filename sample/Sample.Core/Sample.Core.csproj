@@ -3,8 +3,6 @@
   <PropertyGroup>
     <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
-    <!-- The samples still validate with ZeroAlloc.Validation: the DataAnnotations attributes here are for EF Core, not rules of LaunchPad's validation. -->
-    <LaunchPadEnableValidation>false</LaunchPadEnableValidation>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,8 +13,6 @@
     <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" />
     <!-- Keryx writes each handler's invoker here; the applications that reference this project are the hosts that get the mediator -->
     <PackageReference Include="Keryx" />
-    <PackageReference Include="ZeroAlloc.Validation" />
-    <PackageReference Include="ZeroAlloc.Validation.Inject" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

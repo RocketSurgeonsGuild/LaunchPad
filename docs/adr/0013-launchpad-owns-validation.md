@@ -42,3 +42,4 @@ What follows from it:
 - Every project that references Foundation runs the validator generator. A project turns it off with `LaunchPadEnableValidation=false`; it also does nothing in a project that doesn't reference Foundation.
 - `System.ComponentModel.DataAnnotations` attributes are rules in every such project, whatever they were written for. The attributes of a type declared only in generated code (an API client, a designer file) are not read.
 - The LaunchPad SDK adds the `Validation.*` integration package of each partner technology a project has, without the project asking, unless `LaunchPadEnableValidation` is `false`.
+- Validation is a step of the mediator ([ADR-0012](0012-keryx-is-the-mediator.md)): a request that has errors is answered with the `UnprocessableEntity` case of its response by Foundation's `LaunchPadValidatorBehavior` template, as ZeroAlloc.Validation's failures are, and no exception is thrown. The samples validate with LaunchPad's validation.

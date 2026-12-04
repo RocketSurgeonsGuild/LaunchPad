@@ -26,8 +26,6 @@
         <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
         <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
         <!-- the forms' view models are validated in the browser, with the same rules the server applies -->
-        <PackageReference Include="ZeroAlloc.Validation" />
-        <PackageReference Include="ZeroAlloc.Validation.Inject" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>
@@ -59,8 +57,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\src\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj" />
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
-        <!-- validates the forms with the ZeroAlloc validators -->
-        <ProjectReference Include="..\..\src\ZeroAlloc.Blazor\Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor.csproj" />
+        <!-- validates the forms with the validators LaunchPad's analyzer writes -->
+        <ProjectReference Include="..\..\src\Validation.Blazor\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
     </ItemGroup>
 
 </Project>

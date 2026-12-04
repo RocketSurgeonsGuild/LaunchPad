@@ -14,6 +14,9 @@ internal static class ValidationSymbols
     /// <summary>The assembly that holds what the generated validators implement and call.</summary>
     public const string RuntimeAssembly = "Rocket.Surgery.LaunchPad.Foundation";
 
+    /// <summary>The joint of Foundation's <c>LaunchPadValidatorsJoint</c> template, which registers the validators through Dovetail.</summary>
+    public const string JointName = "Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorsJoint";
+
     /// <summary>Whether the project left validation on: <c>LaunchPadEnableValidation</c> is not <c>false</c>.</summary>
     public static bool IsEnabled(Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions options) =>
         !( options.TryGetValue("build_property.LaunchPadEnableValidation", out var value) && string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) );
