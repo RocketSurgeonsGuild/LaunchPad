@@ -30,8 +30,8 @@ public class SdkAspNetCoreTests(string targetFramework)
     }
 
     /// <summary>
-    ///     <c>LaunchPadEnableAspNetCore</c> set to <c>false</c> leaves the package out, and the ZeroAlloc integration with it: the
-    ///     application still gets LaunchPad.Hosting and the ZeroAlloc.Validation package itself.
+    ///     <c>LaunchPadEnableAspNetCore</c> set to <c>false</c> leaves the package out, and the validation integration with it: the
+    ///     application still gets LaunchPad.Hosting.
     /// </summary>
     [Test]
     public async Task Should_Not_Add_The_AspNetCore_Packages_When_Opted_Out()
@@ -40,7 +40,7 @@ public class SdkAspNetCoreTests(string targetFramework)
         tree.AddProject(
             "app",
             HostModel.AspNetCore,
-            HostModelShape.Project(HostModel.AspNetCore, targetFramework).Property("LaunchPadEnableAspNetCore", "false").ItemPackageReference("ZeroAlloc.Validation")
+            HostModelShape.Project(HostModel.AspNetCore, targetFramework).Property("LaunchPadEnableAspNetCore", "false")
         );
 
         await Verify(await tree.Evaluate("app", Cancellation));

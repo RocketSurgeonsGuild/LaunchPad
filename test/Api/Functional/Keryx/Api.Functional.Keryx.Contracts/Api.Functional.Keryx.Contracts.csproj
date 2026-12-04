@@ -9,10 +9,10 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Keryx" />
+        <!-- ScheduleLaunch's rules and the UnprocessableEntity case a request that fails them is answered with. -->
+        <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../../src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- The handlers' store: Keryx handles a request in the assembly that declares it. -->
         <Compile Include="$(MSBuildThisFileDirectory)../../Shared/RocketStore.cs" Link="RocketStore.cs" />
-        <!-- ScheduleLaunch's rules, which the generators state in the OpenAPI document. -->
-        <PackageReference Include="ZeroAlloc.Validation" />
         <PackageReference Include="Polyfill" PrivateAssets="all" />
     </ItemGroup>
 </Project>

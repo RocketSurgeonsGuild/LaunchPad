@@ -147,6 +147,8 @@ internal sealed record CompilationModel(string AssemblyName, bool HasServiceColl
         var registrations = ImmutableArray.CreateBuilder<string>();
         foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols)
         {
+            // A reference under an alias can't be named with global::, which is how the registration names what it calls.
+            if (compilation.GetMetadataReference(assembly)?.Properties.Aliases is { IsDefaultOrEmpty: false } aliases && !aliases.Contains("global")) continue;
             foreach (var attribute in assembly.GetAttributes())
             {
                 if (ValidationSymbols.Is(attribute.AttributeClass, ValidationSymbols.RuntimeNamespace, "ValidatorAssemblyAttribute")

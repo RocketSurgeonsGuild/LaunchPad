@@ -24,6 +24,10 @@ public static class ServerApp
         builder.Services.AddProblemDetails();
         builder.Services.AddFixtureOpenApi();
         builder.Services.AddKeryx();
+        // What Foundation's joints would register in a Dovetail application: the validators, which the validation behavior runs before a
+        // handler, and what makes the UnprocessableEntity case a request that fails them is answered with.
+        Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorsRegistration.AddLaunchPadValidators(builder.Services);
+        Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationResults.AddLaunchPadValidationResults(builder.Services);
         // ScheduleLaunch requires the "launch" policy.
         if (unions) builder.Services.AddAuthorization(options => options.AddPolicy("launch", policy => policy.RequireAuthenticatedUser()));
         if (controllers)

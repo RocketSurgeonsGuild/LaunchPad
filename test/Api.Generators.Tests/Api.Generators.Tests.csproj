@@ -22,13 +22,12 @@
         <PackageReference Include="HotChocolate" />
         <PackageReference Include="Asp.Versioning.Http" />
         <PackageReference Include="Asp.Versioning.Mvc" />
-        <!-- The OpenAPI transformers are emitted when the server references Microsoft.AspNetCore.OpenApi; the rules they state are ZeroAlloc.Validation's. -->
+        <!-- The OpenAPI transformers are emitted when the server references Microsoft.AspNetCore.OpenApi -->
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-        <PackageReference Include="ZeroAlloc.Validation" ExcludeAssets="analyzers" />
         <!-- Proto-first gRPC hosts: Grpc.Tools' service bases (Grpc.Core.Api), proto messages (Google.Protobuf), MapGrpcService, and the mappings. -->
         <PackageReference Include="Grpc.AspNetCore" />
         <PackageReference Include="ZeroAlloc.Mapping" ExcludeAssets="analyzers" />
-        <!-- LaunchPad's own rule attributes, which the transformers state the same way. -->
+        <!-- The rule attributes, which the transformers state in the schemas. -->
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <ProjectReference Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />
     </ItemGroup>
