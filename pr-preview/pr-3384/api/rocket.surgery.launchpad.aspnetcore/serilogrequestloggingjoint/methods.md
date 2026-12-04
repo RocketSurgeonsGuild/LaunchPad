@@ -13,7 +13,7 @@ Wires Serilog's request logging into ASP.NET Core: the `IDiagnosticContext` that
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3384-merge.Sha.20fb23485f59717235afef62f0dc527d1e87bbe1/src/AspNetCore/Joints/SerilogRequestLoggingJoint.cs#L34-L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3384-merge.Sha.0c34481475d5bb3056bf5de5af07bbb2b9aba4cd/src/AspNetCore/Joints/SerilogRequestLoggingJoint.cs#L34-L36)
 
 Registers the specified context.
 
