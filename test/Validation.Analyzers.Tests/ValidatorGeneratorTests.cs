@@ -15,6 +15,7 @@ public class ValidatorGeneratorTests
 
             public enum Fuel { Kerosene, Methane }
 
+            [Validate]
             public sealed record Launcher
             {
                 [NotEmpty, MinLength(3), MaxLength(30, Message = "{Name} is too long", Code = "TooLong")]
@@ -63,22 +64,26 @@ public class ValidatorGeneratorTests
 
             namespace Sample;
 
+            [Validate]
             public abstract class Named
             {
                 [NotEmpty]
                 public string? Name { get; set; }
             }
 
+            [Validate]
             public sealed class Stage : Named
             {
                 [GreaterThan(0d)]
                 public double Thrust;
             }
 
+            [Validate]
             public readonly record struct Position([InclusiveBetween(-90d, 90d)] double Latitude, [property: InclusiveBetween(-180d, 180d)] double Longitude);
 
             internal static class Outer
             {
+                [Validate]
                 internal sealed record Inner([MaxLength(3)] int[] Values);
             }
             """
@@ -95,6 +100,7 @@ public class ValidatorGeneratorTests
             """
             using System.ComponentModel.DataAnnotations;
 
+            [Rocket.Surgery.LaunchPad.Validation.Rules.Validate]
             public sealed class Account
             {
                 [Required, StringLength(20, MinimumLength = 3, ErrorMessage = "{0} must have {1} to {2} characters")]
@@ -150,10 +156,13 @@ public class ValidatorGeneratorTests
 
             namespace Sample;
 
+            [Validate]
             public sealed record Crew([NotEmpty] string Captain);
 
+            [Validate]
             public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+            [Validate]
             public sealed class Launcher
             {
                 [ValidateNested]
@@ -179,12 +188,14 @@ public class ValidatorGeneratorTests
             }
 
             // Each validates the other: neither validator can be given the other's when it is made, so each asks for it when it gets there.
+            [Validate]
             public sealed class Pad
             {
                 [ValidateNested]
                 public Tower? Tower { get; set; }
             }
 
+            [Validate]
             public sealed class Tower
             {
                 [NotEmpty]
@@ -215,12 +226,14 @@ public class ValidatorGeneratorTests
 
             namespace Sample
             {
+                [Validate]
                 public sealed class RetryOptions
                 {
                     [InclusiveBetween(1, 10)]
                     public int Attempts { get; set; }
                 }
 
+                [Validate]
                 internal readonly record struct Delay([GreaterThan(0)] int Milliseconds);
             }
             """,
@@ -238,6 +251,7 @@ public class ValidatorGeneratorTests
             """
             using System.Text.Json.Serialization;
 
+            [Rocket.Surgery.LaunchPad.Validation.Rules.Validate]
             public sealed class Plain
             {
                 [JsonPropertyName("name")]
@@ -252,14 +266,13 @@ public class ValidatorGeneratorTests
     }
 
     [Test]
-    public async Task Should_Leave_Out_A_Type_That_Skips_Validation()
+    public async Task Should_Leave_Out_A_Type_That_Does_Not_Say_Validate()
     {
         var result = await TestBuilder.Generate(
             """
             namespace Sample;
 
-            // [SkipValidation] on a type: its attributes are for something else (the columns of an entity), and it gets no validator.
-            [Rocket.Surgery.LaunchPad.Validation.Rules.SkipValidation]
+            // It doesn't say [Validate]: its attributes are for something else (the columns of an entity), and it gets no validator.
             public class Entity
             {
                 [System.ComponentModel.DataAnnotations.StringLength(30)]
@@ -269,12 +282,20 @@ public class ValidatorGeneratorTests
             }
 
             // It has no rules, so a member of its type needs no decision (no LPAD3001), and the type that has it is validated as usual.
-            public sealed class Holder
+            [Rocket.Surgery.LaunchPad.Validation.Rules.Validate]
+            public class Holder
             {
                 [Rocket.Surgery.LaunchPad.Validation.Rules.NotEmpty]
                 public string? Label { get; set; }
 
                 public Entity? Entity { get; set; }
+            }
+
+            // A class derived from one that says [Validate] is validated too.
+            public sealed class Crate : Holder
+            {
+                [System.ComponentModel.DataAnnotations.Range(1, 9)]
+                public int Size { get; set; }
             }
             """,
             true
@@ -293,6 +314,7 @@ public class ValidatorGeneratorTests
             using System.ComponentModel.DataAnnotations;
             using Rules = Rocket.Surgery.LaunchPad.Validation.Rules;
 
+            [Rocket.Surgery.LaunchPad.Validation.Rules.Validate]
             public sealed class Generic<T>
             {
                 [Rules.NotEmpty]
@@ -301,6 +323,7 @@ public class ValidatorGeneratorTests
 
             public static class Outer
             {
+                [Rocket.Surgery.LaunchPad.Validation.Rules.Validate]
                 private sealed class Hidden
                 {
                     [Rules.NotEmpty]
@@ -308,6 +331,7 @@ public class ValidatorGeneratorTests
                 }
             }
 
+            [Rocket.Surgery.LaunchPad.Validation.Rules.Validate]
             public sealed class Mistakes
             {
                 [Rules.NotEmpty]

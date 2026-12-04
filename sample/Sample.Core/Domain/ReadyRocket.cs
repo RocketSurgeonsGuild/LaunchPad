@@ -8,8 +8,6 @@ namespace Sample.Core.Domain;
 /// <summary>
 ///     A rocket in inventory
 /// </summary>
-// An entity: [StringLength] describes its columns to Entity Framework, and is no rule of LaunchPad's validation.
-[Rocket.Surgery.LaunchPad.Validation.Rules.SkipValidation]
 public class ReadyRocket // : IReadyRocket
 {
     public RocketId Id { get; set; }

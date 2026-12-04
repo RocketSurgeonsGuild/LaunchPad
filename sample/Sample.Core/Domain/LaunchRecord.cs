@@ -5,8 +5,6 @@ using Sample.Core.Models;
 
 namespace Sample.Core.Domain;
 
-// An entity: [StringLength] describes its columns to Entity Framework, and is no rule of LaunchPad's validation.
-[Rocket.Surgery.LaunchPad.Validation.Rules.SkipValidation]
 public class LaunchRecord // : ILaunchRecord
 {
     public LaunchRecordId Id { get; set; }
