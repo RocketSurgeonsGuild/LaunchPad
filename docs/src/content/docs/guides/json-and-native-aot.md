@@ -14,7 +14,7 @@ An executable project (a console or worker app, or an ASP.NET Core one) that ref
 context written for it before it compiles. Every library that references Foundation lists, in its assembly, the types of it that cross the
 wire as JSON:
 
-- every mediator request, with its response or stream item type,
+- every mediator request (a Keryx `IRequest<T>`, `IRequest` or `IStreamRequest<T>`), with its response or stream item type,
 - every `IPropertyTracking<T>` patch type, with its target,
 - every type marked `[IncludeInJsonContext]`.
 

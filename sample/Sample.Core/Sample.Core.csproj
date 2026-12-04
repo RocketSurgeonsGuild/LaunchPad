@@ -11,25 +11,14 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" />
-    <!-- ZeroAlloc.Mediator generates the mediator from the handlers in this project; the generators stay out of the projects that reference it -->
-    <PackageReference Include="ZeroAlloc.Mediator" />
-    <PackageReference Include="ZeroAlloc.Mediator.Generator" PrivateAssets="all" />
-    <PackageReference Include="ZeroAlloc.Mediator.Validation" />
+    <!-- Keryx writes each handler's invoker here; the applications that reference this project are the hosts that get the mediator -->
+    <PackageReference Include="Keryx" />
     <PackageReference Include="ZeroAlloc.Validation" />
     <PackageReference Include="ZeroAlloc.Validation.Inject" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The generated mediator is internal, so the applications that send through it need to see this assembly's internals -->
-    <InternalsVisibleTo Include="Sample.BlazorServer" />
-    <InternalsVisibleTo Include="Sample.Classic.Restful" />
-    <InternalsVisibleTo Include="Sample.Command" />
-    <InternalsVisibleTo Include="Sample.Graphql.Executable" />
-    <InternalsVisibleTo Include="Sample.Grpc" />
-    <InternalsVisibleTo Include="Sample.Minimal" />
-    <InternalsVisibleTo Include="Sample.Pages" />
-    <InternalsVisibleTo Include="Sample.Restful" />
-    <InternalsVisibleTo Include="Sample.Worker" />
+    <!-- The tests reach the internal mappers and rules -->
     <InternalsVisibleTo Include="Sample.Core.Tests" />
     <InternalsVisibleTo Include="Sample.Worker.Tests" />
   </ItemGroup>

@@ -11,7 +11,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Json;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Listed: every mediator request (recognised with the mediator libraries LaunchPad supports, or <c>[assembly: MediatorRequest]</c>) and its
+///         Listed: every mediator request (a Keryx <c>IRequest&lt;T&gt;</c>, <c>IRequest</c> or <c>IStreamRequest&lt;T&gt;</c>) and its
 ///         response or stream item type (the cases of a union response, without LaunchPad's standard problems; a stream's
 ///         <c>IAsyncEnumerable&lt;T&gt;</c> too), every <c>IPropertyTracking&lt;T&gt;</c> type with its target, and every type marked
 ///         <c>[IncludeInJsonContext]</c>. Only public types are listed, since the application's context names them.
@@ -24,7 +24,6 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
     private const string ManifestAttribute = "Rocket.Surgery.LaunchPad.Foundation.JsonContextTypeAttribute";
     private const string IncludeAttribute = "Rocket.Surgery.LaunchPad.Foundation.IncludeInJsonContextAttribute";
     private const string PropertyTracking = "Rocket.Surgery.LaunchPad.Foundation.IPropertyTracking`1";
-    private const string CustomRequestAttribute = "MediatorRequestAttribute";
     private const string UnionAttribute = "System.Runtime.CompilerServices.UnionAttribute";
     private const string UnionInterface = "System.Runtime.CompilerServices.IUnion";
     private const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
@@ -88,7 +87,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
                 continue;
             }
 
-            if (RequestInterface(compilation, implemented.OriginalDefinition, name) is not { } request) continue;
+            if (RequestInterface(name) is not { } request) continue;
             Add(type);
             if (request.Shape is MediatorRequestShape.Void || implemented.TypeArguments.Length <= request.ResponseTypeArgumentIndex) continue;
             var response = implemented.TypeArguments[request.ResponseTypeArgumentIndex];
@@ -116,24 +115,11 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
         return string.Join("\n", listed);
     }
 
-    private static MediatorRequestInterface? RequestInterface(Compilation compilation, INamedTypeSymbol definition, string name)
+    private static MediatorRequestInterface? RequestInterface(string name)
     {
-        foreach (var library in MediatorLibraries.All)
+        foreach (var request in MediatorLibraries.Keryx.Requests)
         {
-            foreach (var request in library.Requests)
-            {
-                if (request.MetadataName == name) return request;
-            }
-        }
-
-        // A custom profile names its request interfaces with [assembly: MediatorRequest(typeof(IMyRequest<>), ...)].
-        foreach (var attribute in compilation.Assembly.GetAttributes())
-        {
-            if (attribute.AttributeClass?.Name != CustomRequestAttribute) continue;
-            if (attribute.ConstructorArguments is not [{ Value: INamedTypeSymbol custom }, ..] || !SymbolEqualityComparer.Default.Equals(custom.OriginalDefinition, definition)) continue;
-            var index = attribute.NamedArguments.FirstOrDefault(a => a.Key == "ResponseTypeArgumentIndex").Value.Value is int i ? i : 0;
-            var kind = attribute.NamedArguments.FirstOrDefault(a => a.Key == "Kind").Value.Value is int k ? (MediatorRequestShape)k : MediatorRequestShape.Unary;
-            return new(name, kind == 0 ? MediatorRequestShape.Unary : kind, index, null, "Handle");
+            if (request.MetadataName == name) return request;
         }
 
         return null;

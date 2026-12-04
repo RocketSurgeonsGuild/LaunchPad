@@ -1,8 +1,8 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using Keryx;
 using Riok.Mapperly.Abstractions;
 using Sample.Core.Operations.LaunchRecords;
-using ZeroAlloc.Mediator;
 using NodaTimeMapper = Sample.Core.Models.NodaTimeMapper;
 
 namespace Sample.Grpc.Services;
@@ -41,7 +41,7 @@ public partial class LaunchRecordsService : LaunchRecords.LaunchRecordsBase
         ServerCallContext context
     )
     {
-        await foreach (var item in Mediator(context).CreateStream(Map(request), context.CancellationToken))
+        await foreach (var item in Mediator(context).Stream(Map(request), context.CancellationToken))
         {
             await responseStream.WriteAsync(Map(item));
         }

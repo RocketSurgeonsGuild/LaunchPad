@@ -7,6 +7,7 @@
   References: [
     HotChocolate.Abstractions.dll,
     HotChocolate.Types.Errors.dll,
+    Keryx.dll,
     Microsoft.Extensions.DependencyInjection.Abstractions.dll,
     mscorlib.dll,
     netstandard.dll,
@@ -18,7 +19,6 @@
     System.dll,
     System.Private.CoreLib.dll,
     System.Runtime.dll,
-    System.Text.Json.dll,
-    ZeroAlloc.Mediator.dll
+    System.Text.Json.dll
   ]
 }

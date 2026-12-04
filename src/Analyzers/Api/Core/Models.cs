@@ -18,32 +18,15 @@ internal enum BindingSource
     Ignored,
 }
 
-/// <summary>How the server reaches the mediator.</summary>
-internal enum DispatchKind
-{
-    /// <summary>A sender service with Send/CreateStream methods (Mediator, ChannelMediator, Foundatio, ZeroAlloc).</summary>
-    Sender,
+internal sealed record RequestKindModel(string RequestInterface, RequestKind Kind, int ResponseTypeArgumentIndex);
 
-    /// <summary>The closed handler interface is injected and called directly (Immediate.Handlers).</summary>
-    HandlerInterface,
-}
-
-internal sealed record RequestKindModel(
-    string? RequestInterface,
-    RequestKind Kind,
-    int ResponseTypeArgumentIndex,
-    string? HandlerInterface,
-    string HandleMethod
-);
-
+/// <summary>How the servers reach the mediator: the sender they inject, its methods and the unit type of a void response.</summary>
 internal sealed record ProfileModel(
     string Name,
-    DispatchKind Dispatch,
-    string? SenderType,
+    string SenderType,
     string SendMethod,
-    string? StreamMethod,
-    bool SendNeedsResponseTypeArgument,
-    string? UnitType,
+    string StreamMethod,
+    string UnitType,
     EquatableArray<RequestKindModel> Kinds
 );
 
@@ -98,7 +81,6 @@ internal sealed record OperationModel(
     bool RequestSupportsWith,
     string? InputType,
     RequestKind Kind,
-    bool Markerless,
     string? ResponseType,
     string? ResponseTypeNotNull,
     bool ResponseNullable,
@@ -120,7 +102,6 @@ internal sealed record OperationModel(
     EquatableArray<string> AuthenticationSchemes,
     bool AllowAnonymous,
     string? Version,
-    string? HandlerInterface,
     string? CreatedLocationRequest,
     string? CreatedLocationRoute,
     EquatableArray<string> CreatedLocationTokens,

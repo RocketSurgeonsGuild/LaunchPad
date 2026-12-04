@@ -1,25 +1,26 @@
 ---
 title: API Generators
-description: Expose mediator requests as Minimal API, MVC, gRPC and GraphQL endpoints with any of five mediators, and generate clients from their specs.
+description: Expose Keryx requests as Minimal API, MVC, gRPC and GraphQL endpoints, and generate clients from their specs.
 ---
 
-LaunchPad's API generators turn mediator requests into a server. You list the requests an **operation host** exposes, and the generator
-writes the endpoints, each of which sends its request through your mediator. Clients are generated the usual way, from what the server
-describes: its OpenAPI document, its GraphQL schema or its `.proto`.
+LaunchPad's API generators turn mediator requests into a server. The mediator, the library that dispatches a request to its handler, is
+[Keryx](https://github.com/RocketSurgeonsGuild/Keryx). You list the requests an **operation host** exposes, and the generator writes the
+endpoints, each of which sends its request through Keryx's `ISender`. Clients are generated the usual way, from what the server describes:
+its OpenAPI document, its GraphQL schema or its `.proto`.
 
 ```mermaid
 flowchart LR
   subgraph Server application
-    A[generated endpoint] --> B["mediator.Send(request)"] --> C[your handler]
+    A[generated endpoint] --> B["sender.Send(request)"] --> C[your handler]
   end
   A -. describes .-> D["OpenAPI document · GraphQL schema · .proto"]
   D --> E["generated client (Kiota, Refitter, StrawberryShake, Grpc.Tools, …)"]
   E -- "GET /api/rockets/{id}" --> A
 ```
 
-The generators work with [martinothamar/Mediator](https://github.com/martinothamar/Mediator), ChannelMediator, Immediate.Handlers,
-Foundatio.Mediator and ZeroAlloc.Mediator. They are incremental source generators: nothing is found by reflection or by
-scanning assemblies, and the generated Minimal API endpoints are native AOT safe.
+Keryx is the only mediator the generators work with ([ADR-0012](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0012-keryx-is-the-mediator.md));
+see [The mediator](#the-mediator). They are incremental source generators: nothing is found by reflection or by scanning assemblies, and
+the generated Minimal API endpoints are native AOT safe.
 
 This page covers the Minimal API, MVC controller, gRPC (code-first and proto-first) and GraphQL (mutations) servers, and generating clients for them.
 
@@ -37,26 +38,39 @@ transport's library (ASP.NET Core, protobuf-net.Grpc or HotChocolate). Why they 
 
 ## Quick start
 
-**Contracts**: plain mediator requests. Nothing is required: XML documentation becomes the OpenAPI summary, `[ApiOperation]` adds metadata
-to the operation, and `[Creates]` marks a response that identifies a new resource.
+**Contracts**: Keryx requests (`using Keryx;`), each with its handler beside it. Nothing else is required: XML documentation becomes the
+OpenAPI summary, `[ApiOperation]` adds metadata to the operation, and `[Creates]` marks a response that identifies a new resource.
 
 ```csharp
 namespace Rockets.Contracts;
 
-public static class GetRocket
+public static partial class GetRocket
 {
     /// <summary>Load a rocket.</summary>
     public sealed record Request(Guid Id) : IRequest<RocketModel?>;
+
+    public sealed partial class GetRocketHandler(RocketDbContext dbContext)
+    {
+        private async ValueTask<RocketModel?> Handle(Request request, CancellationToken cancellationToken) => /* ... */;
+    }
 }
 
-public static class CreateRocket
+public static partial class CreateRocket
 {
     public sealed record Request(string Name) : IRequest<Response>;
 
     [Creates(typeof(GetRocket.Request))]   // answers 201 with a Location for GetRocket
     public sealed record Response(Guid Id);
+
+    public sealed partial class CreateRocketHandler(RocketDbContext dbContext)
+    {
+        private async ValueTask<Response> Handle(Request request, CancellationToken cancellationToken) => /* ... */;
+    }
 }
 ```
+
+A handler is a `private` method named `Handle` on a `partial` class, in the same assembly as its request; [The mediator](#the-mediator)
+has the rules.
 
 **Server**: a `static partial` class named `*Endpoints`, one attribute per operation.
 
@@ -201,7 +215,7 @@ app.MapControllers();
   attributes stay as they are.
 - Actions return MVC results, so responses use MVC's formatters and `AddJsonOptions` settings, and carry `[ProducesResponseType]` for
   ApiExplorer. Binding failures answer 400 through `[ApiController]`.
-- The mediator is resolved inside the action, so the host's constructor is yours.
+- Keryx's `ISender` is resolved inside the action, so the host's constructor is yours.
 - MVC only discovers `public` controllers.
 
 ### gRPC
@@ -230,7 +244,7 @@ File.WriteAllText("rockets.proto", RocketsService.GetProto());
 - Messages use protobuf-net's compatibility level 300: a `Guid` or `decimal` travels as a `string`, a `DateTime` as
   `google.protobuf.Timestamp` and a `TimeSpan` as `google.protobuf.Duration`, the types a `.proto` declares, not protobuf-net's
   `bcl.proto` messages.
-- protobuf-net.Grpc only carries classes. A struct request or response (ZeroAlloc's requests) goes in a wrapper the generator writes, which
+- protobuf-net.Grpc only carries classes. A struct request or response goes in a wrapper the generator writes, which
   protobuf-net replaces by the struct itself on the wire, so its message is the struct's. A primitive response (`bool`) travels in a
   one-field message. Void operations answer `google.protobuf.Empty`.
 - A `null` response answers `NotFound`. Streams are server streaming.
@@ -240,7 +254,7 @@ File.WriteAllText("rockets.proto", RocketsService.GetProto());
 
 A `partial` class that derives the service base Grpc.Tools generates from a `.proto` (`Rockets.RocketsBase`) is a proto-first gRPC service,
 whatever its name. The `.proto` is yours: the generator overrides the rpc of each listed operation, matched by name, mapping the proto
-request to the operation's request, sending it through the mediator and mapping the response back. Rpcs that no operation lists keep the
+request to the operation's request, sending it through Keryx and mapping the response back. Rpcs that no operation lists keep the
 base class's `Unimplemented` answer, so you can write them by hand.
 
 ```proto
@@ -397,6 +411,50 @@ A `null` response still answers 404 for a nullable response that isn't a union. 
 exceptions, filters or interceptors that turn an exception into a 404 or a 400 any more, so an exception a handler throws answers as an
 unexpected error (500 over HTTP).
 
+### Validation
+
+A request is validated by [ZeroAlloc.Validation](https://validation.zeroalloc.net): mark it `[Validate]` and put the rule attributes on its
+members. A request that fails validation is answered with the `UnprocessableEntity` case of its response and never reaches its handler,
+so its response must be a union with that case:
+
+```csharp
+public static partial class CreateRocket
+{
+    [Validate]
+    public readonly record struct Request : IRequest<Result>
+    {
+        [NotEmpty, MinLength(10), MaxLength(30)]
+        public string SerialNumber { get; init; }
+    }
+
+    public readonly union Result(Response, Conflict, UnprocessableEntity);
+}
+```
+
+A `[Validate]` request whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which can hold one) is
+LPAD1045, an error: nothing could carry its failures. A stream request answers the case as the only item of its stream, so its item type is
+the union.
+
+Nothing is registered by hand. Foundation writes these into the projects that need them, as [templates](../../concepts/templates/):
+
+- `LaunchPadValidationBehavior`, a Keryx behavior for every request and stream request, into each Keryx host that references
+  ZeroAlloc.Validation. In Keryx's validation phase it runs the request's `ValidatorFor<TRequest>` and, when the request is invalid, answers
+  the case without calling the handler. A request without a validator passes through.
+- `LaunchPadValidationResultsJoint`, into each project that references Keryx and ZeroAlloc.Validation. The behavior is generic and can't
+  build a response union it doesn't know, so LaunchPad's analyzer writes an `IUnprocessableEntityResult<TResult>` for the response union of
+  each `[Validate]` request and registers them in `AddLaunchPadValidationResults()`, which this Joint calls.
+
+The case's `Errors` holds the failure messages by property name. Every transport answers it like any other `UnprocessableEntity` case:
+
+| Transport | A request that fails validation answers                                                                               |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| HTTP      | 422 problem details with `case: UnprocessableEntity` and `errors`, an object of property name to an array of messages |
+| gRPC      | `InvalidArgument`, with `UnprocessableEntity` in the `case` trailer                                                   |
+| GraphQL   | one error with `extensions.code` `BAD_USER_INPUT`, `extensions.case` `UnprocessableEntity` and `extensions.errors`    |
+
+The OpenAPI document describes `errors` in the 422 response. A handler that finds a problem validation can't state as a rule returns the
+same case itself.
+
 ### OpenAPI documents
 
 Generated endpoints describe themselves to ApiExplorer, so `AddOpenApi()` documents them like hand-written ones: the endpoint name is the
@@ -510,79 +568,102 @@ Things to know:
 - **StrawberryShake** declares a local named `request` in each generated operation, so a variable named `$request` doesn't compile (CS0136).
   Name the variable something else: `mutation CreateRocket($rocket: CreateRocketRequest!) { createRocket(request: $rocket) { id } }`.
 
-## Mediator profiles
+## The mediator
 
-The generators find your mediator from the libraries the project references. Exactly one of the five built-in profiles must match, or you
-declare one (LPAD1002):
+The generators dispatch through [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) (package `Keryx`, namespace `Keryx`), and only
+through Keryx. A host in a project that doesn't reference it is LPAD1002.
 
-| Mediator               | Requests                                                                                                     | Server dispatches through       |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| martinothamar/Mediator | `IRequest<T>`, `ICommand<T>`, `IQuery<T>`, `ICommand` and stream variants                                    | `ISender`                       |
-| ChannelMediator        | `IRequest<T>`, `IRequest`, `IStreamRequest<T>`                                                               | `IMediator`                     |
-| Immediate.Handlers     | anything; the response comes from the `[Handler]` (a bare `ValueTask` is void) or `[ApiOperation(Response)]` | `IHandler<TRequest, TResponse>` |
-| Foundatio.Mediator     | optional `IRequest<T>`/`ICommand<T>`/`IQuery<T>`, or `ICommand` for void, else `[ApiOperation(Response)]`    | `IMediator.InvokeAsync`         |
-| ZeroAlloc.Mediator     | `IRequest<T>`, `IRequest`, `IStreamRequest<T>`                                                               | its generated `IMediator`       |
+| A request implements    | It answers                                | The server calls |
+| ----------------------- | ----------------------------------------- | ---------------- |
+| `IRequest<TResponse>`   | one response                              | `ISender.Send`   |
+| `IRequest`              | nothing (it is an `IRequest<Unit>`)       | `ISender.Send`   |
+| `IStreamRequest<TItem>` | a stream, as an `IAsyncEnumerable<TItem>` | `ISender.Stream` |
 
-Requests that implement no marker interface (Immediate.Handlers, and optionally Foundatio) name their response with
-`[ApiOperation(Response = typeof(...))]`. `typeof` can't say "nullable", so for Immediate.Handlers the server takes the nullability from its
-`[Handler]` method when that is next to the request or the host.
+A type listed on a host that implements none of them is LPAD1001. The response always comes from the interface: `[ApiOperation]` has no
+`Response`.
 
-### A custom profile
-
-Another mediator can be described with two assembly attributes:
+Keryx has no handler interfaces. A handler is a `private` method named `Handle` on a `partial` class, in the same assembly as its request,
+and a class has one handler. LaunchPad's samples nest an instance handler class beside its request, with the services it needs as
+constructor parameters:
 
 ```csharp
-[assembly: MediatorProfile(SenderType = typeof(IMyDispatcher), SendMethod = "Dispatch", StreamMethod = "Stream", Name = "MyMediator")]
-[assembly: MediatorRequest(typeof(IMyRequest<>), HandlerInterface = typeof(IMyHandler<,>), HandleMethod = "Handle")]
-[assembly: MediatorRequest(typeof(IMyStream<>), Kind = RequestKind.Stream)]
+public static partial class CreateRocket
+{
+    public sealed record Request(string Name) : IRequest<Result>;
+
+    public readonly union Result(Response, Conflict);
+
+    public sealed partial class CreateRocketHandler(RocketDbContext dbContext)
+    {
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
+        {
+            // ...
+        }
+    }
+}
 ```
 
-A profile without a `SenderType` dispatches through each request kind's `HandlerInterface`. An operation the profile can't dispatch is
-skipped (LPAD1016).
+A request that is a class or a record is `sealed`; a `readonly record struct` works too. A stream handler returns an
+`IAsyncEnumerable<TItem>`.
+
+Keryx generates the mediator (`IMediator`, `ISender`, `IPublisher`) and its `AddKeryx()` registration only into a **Keryx host**: an
+executable or a test project, or a project that sets the `KeryxHost` MSBuild property. The host's mediator covers the handlers of the
+projects it references. Foundation writes a Joint, `LaunchPadKeryxJoint`, into each Keryx host as a
+[template](../../concepts/templates/), and it calls `AddKeryx()`, so an application registers nothing itself. That template is temporary:
+[Dovetail#520](https://github.com/RocketSurgeonsGuild/Dovetail/issues/520) asks Dovetail to ship the Joint.
 
 ## Patch operations
 
 A patch operation's request carries only the changes to another operation's request: it implements `IPropertyTracking<TRequest>`, and
-the property tracking generator gives it an `Assigned<T>` member for each property of `TRequest` and an `ApplyChanges` method. Its handler
-is generated too. Declare the handler class `partial`, with the mediator's handler interface and the services it needs, including the
-mediator's sender, and implement `GetRequest`, which loads the current request:
+the property tracking generator gives it an `Assigned<T>` member for each property of `TRequest` and an `ApplyChanges` method. The rest of
+its handler is a generated helper. Write the handler class as a `partial` class of its own (Keryx has one handler per class) with a Keryx
+`ISender` (an `IMediator` is one) among its constructor parameters, fields or properties, call `HandlePatch` from `Handle`, and implement
+`GetRequest`, which loads the current request:
 
 ```csharp
-public readonly partial record struct PatchRequest : IRequest<RocketModel>, IPropertyTracking<Request>
+public readonly partial record struct PatchRequest : IRequest<Result>, IPropertyTracking<Request>
 {
     public RocketId Id { get; init; }
 }
 
-internal partial class EditRocketHandler(RocketDbContext dbContext, IMediator mediator)
-    : IRequestHandler<Request, RocketModel>, IRequestHandler<PatchRequest, RocketModel>
+public sealed partial class PatchRocketHandler(RocketDbContext dbContext, ISender sender)
 {
-    public async ValueTask<RocketModel> Handle(Request request, CancellationToken cancellationToken) => /* ... */;
+    private ValueTask<Result> Handle(PatchRequest request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
 
     private partial async ValueTask<Request> GetRequest(PatchRequest request, CancellationToken cancellationToken) =>
         MapRequest(await dbContext.Rockets.SingleAsync(z => z.Id == request.Id, cancellationToken));
 }
 ```
 
-`GetRequest` returns a request, so it can't answer an error case. When the entity can be missing and the operation answers a union,
-implement the patch's handle method yourself; the generator writes nothing for a handler that already has one:
+The generator declares the partial `GetRequest` and writes `HandlePatch`, which applies the patch to the request `GetRequest` returns and
+sends the result through the sender, so the full request goes through Keryx's behaviors, validation among them, like any other.
+`HandlePatch` has `GetRequest`'s parameters and task type (`Task` or `ValueTask`) and answers the full request's response. The generator
+doesn't write `Handle`: Keryx finds a handler by the `Handle` method in your source, and one generator can't see what another writes.
+
+| ID       | The handler                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------- |
+| LPAD1025 | has no constructor parameter, field or property that is a Keryx `ISender`                                     |
+| LPAD1026 | is nested in a type that isn't `partial`                                                                      |
+| LPAD1027 | has a `GetRequest` that doesn't return `Task<TRequest>` or `ValueTask<TRequest>`                              |
+| LPAD1029 | patches a type that isn't a Keryx request with a response, so there is nothing to send the patched request as |
+
+`GetRequest` returns a request, so it can't answer an error case. When the entity can be missing and the operation answers a union, leave
+`GetRequest` out and write the whole handler; the generator writes nothing for a class without a `GetRequest`:
 
 ```csharp
-public async ValueTask<Result> Handle(PatchRequest request, CancellationToken cancellationToken)
+public sealed partial class PatchRocketHandler(RocketDbContext dbContext, ISender sender)
 {
-    if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound($"Rocket {request.Id} was not found");
-    return await mediator.Send(request.ApplyChanges(MapRequest(rocket)), cancellationToken);
+    private async ValueTask<Result> Handle(PatchRequest request, CancellationToken cancellationToken)
+    {
+        if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound($"Rocket {request.Id} was not found");
+        return await sender.Send(request.ApplyChanges(MapRequest(rocket)), cancellationToken);
+    }
 }
 ```
 
-The generated handle method applies the patch to that request and sends the result through the mediator, so the full request is validated
-like any other. The handle method's shape (`Task<T>` or `ValueTask<T>`, the cancellation token) comes from the mediator's handler
-interface, and the handler interface is written in your source, so a mediator's own source generator (Mediator, ZeroAlloc.Mediator) still
-finds the handler. A profile without a sender (Immediate.Handlers) can't send the patched request (LPAD1025). Foundatio's requests have
-no handler interface, so it has no patch handlers: a handler that declares `GetRequest` there is LPAD1029; write its handle method yourself.
-
-The patch request and the request it patches can be classes, records, record structs or readonly record structs (ZeroAlloc.Mediator asks
-for `readonly record struct` requests, ZAM003). On a readonly struct the tracking members are `init` only and an unset one, `default`
-included, reads as unassigned; `ApplyChanges` leaves the patch as it is, and `ResetChanges()` returns a reset copy instead of changing it.
+The patch request and the request it patches can be classes, records, record structs or readonly record structs. On a readonly struct the
+tracking members are `init` only and an unset one, `default` included, reads as unassigned; `ApplyChanges` leaves the patch as it is, and
+`ResetChanges()` returns a reset copy instead of changing it.
 
 ## Mutable view models
 
@@ -646,8 +727,8 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 
 | ID       | Severity | Meaning                                                                                               |
 | -------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| LPAD1001 | Error    | The request matches no request kind of the profile and has no `Response`.                             |
-| LPAD1002 | Error    | No mediator profile, or several built-in ones match.                                                  |
+| LPAD1001 | Error    | The type isn't a Keryx request: it implements none of `IRequest<T>`, `IRequest`, `IStreamRequest<T>`. |
+| LPAD1002 | Error    | The host's project doesn't reference Keryx.                                                           |
 | LPAD1003 | Error    | A route token has no matching member.                                                                 |
 | LPAD1004 | Error    | An `[ApiRoute]` member isn't in the route.                                                            |
 | LPAD1005 | Error    | A complex member is bound from the route or query string.                                             |
@@ -658,29 +739,29 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1010 | Error    | The host isn't `partial` (Minimal API: `static partial`). Has a code fix.                             |
 | LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                              |
 | LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                      |
-| LPAD1016 | Info     | An operation is skipped because the profile can't dispatch it.                                        |
+| LPAD1016 | Info     | An operation is skipped because Keryx can't dispatch it on that host.                                 |
 | LPAD1017 | Error    | The host's transport can't be inferred, or its library isn't referenced.                              |
 | LPAD1019 | Error    | A query operation is listed on a mutation host.                                                       |
 | LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                |
 | LPAD1021 | Warning  | An `[OperationHost]` setting doesn't apply to the host's transport.                                   |
 | LPAD1023 | Warning  | A `[Creates]` response has no reachable location target; it answers 201 without a `Location`.         |
 | LPAD1024 | Warning  | An operation has an API version, but the server lacks the Asp.Versioning package for its transport.   |
-| LPAD1025 | Error    | A patch handler has no constructor parameter, field or property of the mediator's sender type.        |
+| LPAD1025 | Error    | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`.            |
 | LPAD1026 | Error    | A patch handler is nested in a type that isn't `partial`.                                             |
-| LPAD1027 | Error    | A patch handler's interface doesn't return `Task<T>` or `ValueTask<T>`.                               |
+| LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.              |
 | LPAD1028 | Error    | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`.       |
-| LPAD1029 | Error    | A patch handler is for a mediator with no handler interface (Foundatio), so its method isn't written. |
+| LPAD1029 | Error    | A patch handler patches a type that isn't a Keryx request with a response.                            |
 | LPAD1030 | Warning  | A Minimal API body or response type no `JsonSerializerContext` declares.                              |
 | LPAD1040 | Error    | A proto-first host lists an operation its service base has no rpc for.                                |
 | LPAD1041 | Error    | A proto-first host is in a project that doesn't reference ZeroAlloc.Mapping.                          |
 | LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                         |
 | LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.         |
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.            |
+| LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.    |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 
 ## Limitations
 
 - The generators don't configure Asp.Versioning's reader: versions are read from the `api-version` query string unless you configure it.
-- With Foundatio, give each request its own handler class: Foundatio's generator names its wrappers after the message's simple name, which
-  nested `X.Request` types share.
+- Keryx is the only mediator. An application on another mediator library moves its requests and handlers to Keryx to use the generators.

@@ -1,8 +1,8 @@
+using Keryx;
 using Microsoft.Extensions.DependencyInjection;
 using Sample.Core.Domain;
 using Sample.Core.Operations.Rockets;
 using Serilog.Events;
-using ZeroAlloc.Mediator;
 
 namespace Sample.Core.Tests.Rockets;
 
@@ -23,7 +23,7 @@ public class ListRocketsTests() : HandleTestHostBase(LogEventLevel.Verbose)
         await using var scope = ServiceProvider.CreateAsyncScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
-        var response = await mediator.CreateStream(new ListRockets.Request(null), TestContext.CancellationToken).ToListAsync(TestContext.CancellationToken);
+        var response = await mediator.Stream(new ListRockets.Request(null), TestContext.CancellationToken).ToListAsync(TestContext.CancellationToken);
 
         await response.Count.Should().BeEqualTo(10);
     }

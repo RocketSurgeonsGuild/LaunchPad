@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
+using Keryx;
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers;
 using Rocket.Surgery.LaunchPad.Foundation;
-using ZeroAlloc.Mediator;
 
 namespace Analyzers.Tests;
 
@@ -16,7 +16,7 @@ public class InheritFromGeneratorTests() : GeneratorTest()
                           .AddSources(
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
@@ -56,7 +56,7 @@ namespace Sample.Core.Operations.Rockets
                           .AddSources(
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
@@ -96,7 +96,7 @@ namespace Sample.Core.Operations.Rockets
                           .AddSources(
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
@@ -132,7 +132,7 @@ namespace Sample.Core.Operations.Rockets
                           .AddSources(
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
@@ -171,7 +171,7 @@ namespace Sample.Core.Operations.Rockets
                           .AddSources(
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
@@ -209,7 +209,7 @@ namespace Sample.Core.Operations.Rockets
                           .AddSources(
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 using System.Collections.Immutable;
 
@@ -226,7 +226,7 @@ namespace Sample.Core.Operations.Rockets
 }",
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
@@ -264,7 +264,7 @@ namespace Sample.Core.Operations.Rockets
                           .AddSources(
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
@@ -308,7 +308,7 @@ namespace Sample.Core.Operations.Rockets
                           .AddSources(
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
@@ -344,7 +344,7 @@ namespace Sample.Core.Operations.Rockets
                           .AddSources(
                                @"
 using System;
-using ZeroAlloc.Mediator;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
@@ -595,7 +595,7 @@ namespace Sample.Core.Operations.Rockets
                  .AddSources(
                       @"
 global using System;
-global using ZeroAlloc.Mediator;
+global using Keryx;
 global using Sample.Core.Operations.Rockets;
 namespace Sample.Core.Operations.Rockets
 {

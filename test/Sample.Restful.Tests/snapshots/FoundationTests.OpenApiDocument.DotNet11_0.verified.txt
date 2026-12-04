@@ -445,6 +445,38 @@
           atlasV
         ]
       },
+      UnprocessableEntityProblem: {
+        allOf: [
+          {
+            $ref: #/components/schemas/ProblemDetails
+          },
+          {
+            properties: {
+              case: {
+                enum: [
+                  UnprocessableEntity
+                ],
+                type: string
+              },
+              errors: {
+                additionalProperties: {
+                  items: {
+                    type: string
+                  },
+                  type: array
+                },
+                description: The errors, by property name.,
+                type: object
+              }
+            },
+            required: [
+              case
+            ],
+            type: object
+          }
+        ],
+        description: The request is well formed but fails validation: what a validator reports. HTTP 422, gRPC InvalidArgument, GraphQL BAD_USER_INPUT.
+      },
       ValidationProblemDetails: {
         properties: {
           detail: {
@@ -619,6 +651,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Create a new launch record,
@@ -694,6 +746,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Remove a launch record,
@@ -754,6 +826,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Load details of a specific launch record,
@@ -834,6 +926,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Update a given launch record,
@@ -914,6 +1026,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Update a given launch record,
@@ -1036,6 +1168,26 @@
               }
             },
             description: Conflict
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Create a new rocket,
@@ -1091,6 +1243,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Remove a rocket,
@@ -1151,6 +1323,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Load details of a specific rocket,
@@ -1231,6 +1423,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Update a given rocket,
@@ -1311,6 +1523,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Update a given rocket,
@@ -1376,6 +1608,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Get the launch records for a given rocket,
@@ -1447,6 +1699,26 @@
               }
             },
             description: Not Found
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Get a specific launch record for a given rocket,
