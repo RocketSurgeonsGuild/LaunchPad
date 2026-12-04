@@ -21,9 +21,12 @@ namespace Microsoft.Extensions.DependencyInjection
         /// <returns>The services.</returns>
         public static global::Microsoft.Extensions.DependencyInjection.IServiceCollection AddApplicationValidators(this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
         {
+            global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Validation.ObjectValidators>(services);
             global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Operations.BuildLauncher.Request>, global::Sample.Operations.BuildLauncher_RequestGeneratedValidator>(services);
             global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Operations.BuildLauncher.Request>>(services, static provider => (global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Operations.BuildLauncher.Request>)provider.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Operations.BuildLauncher.Request>))!);
             global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Operations.BuildLauncher.Request>>(services, static provider => (global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Operations.BuildLauncher.Request>)provider.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Operations.BuildLauncher.Request>))!);
+            global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, global::Sample.Operations.BuildLauncher_RequestGeneratedValidator.Manifest);
+            global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddEnumerable(services, global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Validation.ObjectValidator, global::Rocket.Surgery.LaunchPad.Validation.ObjectValidator<global::Sample.Operations.BuildLauncher.Request>>());
             return services;
         }
     }

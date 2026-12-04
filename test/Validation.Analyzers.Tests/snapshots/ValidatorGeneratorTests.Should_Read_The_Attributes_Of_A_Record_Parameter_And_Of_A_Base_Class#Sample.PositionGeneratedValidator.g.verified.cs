@@ -55,6 +55,16 @@ namespace Sample
         }
 
         /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.Position),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Latitude", "InclusiveBetween(-90, 90)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Longitude", "InclusiveBetween(-180, 180)")
+        );
+
+        /// <summary>
         ///     Checks the rules declared for <see cref="Sample.Position" /> itself, and no others: the validator of a type that
         ///     derives from it calls this.
         /// </summary>

@@ -52,6 +52,15 @@ public sealed class INamedGeneratedValidator
     }
 
     /// <summary>
+    ///     The rules of each member, as data.
+    /// </summary>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+        typeof(global::INamed),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty")
+    );
+
+    /// <summary>
     ///     Checks the rules declared for <see cref="INamed" /> itself, and no others: the validator of a type that
     ///     derives from it calls this.
     /// </summary>

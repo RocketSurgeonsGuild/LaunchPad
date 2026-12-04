@@ -116,9 +116,35 @@ public class OpenApiGeneratorTests() : GeneratorTest()
         await Verify(result).UseParameters(host);
     }
 
+    // The rule attributes of LaunchPad's own validation say the same in a schema as ZeroAlloc.Validation's: a warning and a comparison
+    // with another member are left out, as a rule with When is there.
+    [Test]
+    [Arguments(HostCase.MinimalApi)]
+    [Arguments(HostCase.Controller)]
+    public async Task Should_State_The_Rules_Of_LaunchPad_Validation(HostCase host)
+    {
+        var contracts = await CompileContracts(
+            Mediator.Mediator,
+            UnionContracts.For(Mediator.Mediator) + ValidatedContracts(Mediator.Mediator, true),
+            typeof(System.Runtime.Serialization.DataContractAttribute).Assembly,
+            typeof(Rocket.Surgery.LaunchPad.Validation.Rules.NotEmptyAttribute).Assembly
+        );
+        var builder = host == HostCase.Controller ? Controllers(Mediator.Mediator, contracts) : Server(Mediator.Mediator, contracts);
+        var result = await builder.AddReferences(
+                                       typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly,
+                                       typeof(Microsoft.OpenApi.OpenApiOperation).Assembly,
+                                       typeof(Rocket.Surgery.LaunchPad.Validation.Rules.NotEmptyAttribute).Assembly
+                                   )
+                                  .AddSources(Host(host))
+                                  .Build()
+                                  .GenerateAsync(TestContext.CancellationToken);
+
+        await Verify(result).UseParameters(host);
+    }
+
     // A body with rules (ScheduleLaunch: route id, body window/crew/contact) and a query string with rules (GetLaunchPlan); a rule with When
     // holds only sometimes and is left out.
-    private static string ValidatedContracts(Mediator mediator)
+    private static string ValidatedContracts(Mediator mediator, bool launchPad = false)
     {
         var shape = UnionContracts.ShapeOf(mediator);
         string Request(string container, string parameters, string response) =>
@@ -133,7 +159,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
 
             namespace Sample.Contracts.Rockets
             {
-                using ZeroAlloc.Validation;
+                using {{( launchPad ? "Rocket.Surgery.LaunchPad.Validation; using Rocket.Surgery.LaunchPad.Validation.Rules" : "ZeroAlloc.Validation" )}};
 
                 public enum LaunchSite { Canaveral, Vandenberg }
 
@@ -149,11 +175,18 @@ public class OpenApiGeneratorTests() : GeneratorTest()
             )}}
             {{Request(
                 "GetLaunchPlan",
-                """
-                [property: DataMember(Order = 1), Length(2, 20)] string Name,
-                [property: DataMember(Order = 2), GreaterThan(0), LessThanOrEqualTo(100)] int Take,
-                [property: DataMember(Order = 3), IsEnumName(typeof(LaunchSite)), MinLength(3, When = "HasSite")] string? Site
-                """,
+                launchPad
+                    ? """
+                      [property: DataMember(Order = 1), Length(2, 20)] string Name,
+                      [property: DataMember(Order = 2), GreaterThan(0), LessThanOrEqualTo(100), LessThan(Member = "Limit")] int Take,
+                      [property: DataMember(Order = 3), Url, MinLength(3, Severity = ValidationSeverity.Warning)] string? Site,
+                      [property: DataMember(Order = 4)] int Limit = 10
+                      """
+                    : """
+                      [property: DataMember(Order = 1), Length(2, 20)] string Name,
+                      [property: DataMember(Order = 2), GreaterThan(0), LessThanOrEqualTo(100)] int Take,
+                      [property: DataMember(Order = 3), IsEnumName(typeof(LaunchSite)), MinLength(3, When = "HasSite")] string? Site
+                      """,
                 "RocketModel"
             )}}
             }

@@ -78,6 +78,16 @@ namespace Contracts
         }
 
         /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Contracts.Address),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("City", "NotEmpty", "MustAsync"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("PostCode", "Must")
+        );
+
+        /// <summary>
         ///     Checks the rules declared for <see cref="Contracts.Address" /> itself, and no others: the validator of a type that
         ///     derives from it calls this.
         /// </summary>

@@ -5,8 +5,9 @@ using Microsoft.CodeAnalysis;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 /// <summary>
-///     Reads a member's ZeroAlloc.Validation rules at compile time and says how its OpenAPI schema states them. The rules are attributes with
-///     constant arguments, so no validator is looked up when the document is built.
+///     Reads a member's validation rules at compile time and says how its OpenAPI schema states them: the rule attributes of LaunchPad's
+///     validation (<c>Rocket.Surgery.LaunchPad.Validation.Rules</c>) and, until that library goes, of ZeroAlloc.Validation. The rules are
+///     attributes with constant arguments, so no validator is looked up when the document is built.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -20,16 +21,33 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 ///         <c>[Equal]</c>, <c>[NotEqual]</c>, <c>[Null]</c>, <c>[Empty]</c>), and any rule with <c>When</c> or <c>Unless</c>, which holds only
 ///         sometimes.
 ///     </para>
+///     <para>
+///         LaunchPad's attributes say the same, by the same names, and <c>[Url]</c> the <c>uri</c> format. Left out of those: a rule that is
+///         a warning or information (<c>Severity</c>), which does not reject the value, and a comparison with another member
+///         (<c>Member</c>). The rules a <c>Validate</c> function declares are not attributes: this generator can't see the validator
+///         another generator writes, so they reach a document only through the schema transformer of
+///         Rocket.Surgery.LaunchPad.Validation.AspNetCore, which reads the rule manifest at run time.
+///     </para>
 /// </remarks>
 internal static class SchemaRules
 {
     private const string Namespace = "ZeroAlloc.Validation";
+    private const string LaunchPadNamespace = "Rocket.Surgery.LaunchPad.Validation.Rules";
 
     public static EquatableArray<SchemaRuleModel> Read(ImmutableArray<AttributeData> attributes)
     {
         var rules = new List<SchemaRuleModel>();
         foreach (var attribute in attributes)
         {
+            if (attribute.AttributeClass is { } rule && rule.ContainingNamespace?.ToDisplayString() == LaunchPadNamespace)
+            {
+                if (attribute.AttributeConstructor is null) continue;
+                // A warning doesn't reject the value, and a comparison with another member has no constant to state.
+                if (attribute.NamedArguments.Any(a => ( a.Key == "Severity" && a.Value.Value is int and not 0 ) || ( a.Key == "Member" && a.Value.Value is string ))) continue;
+                rules.AddRange(LaunchPadRules(rule.Name, attribute.ConstructorArguments));
+                continue;
+            }
+
             if (attribute.AttributeClass is not { } type || type.ContainingNamespace?.ToDisplayString() != Namespace) continue;
             // An attribute whose constructor didn't bind (ZeroAlloc.Validation not referenced) has no arguments to read.
             if (attribute.AttributeConstructor is null) continue;
@@ -94,6 +112,31 @@ internal static class SchemaRules
                 break;
         }
     }
+
+    // LaunchPad's attributes take their bounds as objects (a number, or text for a date): only a number is something a schema states.
+    private static IEnumerable<SchemaRuleModel> LaunchPadRules(string name, ImmutableArray<TypedConstant> arguments)
+    {
+        switch (name)
+        {
+            case "UrlAttribute":
+                yield return Rule("Format", "uri");
+                break;
+            case "InclusiveBetweenAttribute" or "ExclusiveBetweenAttribute" when !IsNumber(arguments, 0) || !IsNumber(arguments, 1):
+            case "GreaterThanOrEqualToAttribute" or "GreaterThanAttribute" or "LessThanOrEqualToAttribute" or "LessThanAttribute" when !IsNumber(arguments, 0):
+            case "IsEnumNameAttribute":
+                break;
+            default:
+                foreach (var rule in Rules(name, arguments))
+                {
+                    yield return rule;
+                }
+
+                break;
+        }
+    }
+
+    private static bool IsNumber(ImmutableArray<TypedConstant> arguments, int index) =>
+        arguments.Length > index && arguments[index] is { Kind: TypedConstantKind.Primitive, Value: not ( null or string or bool or char ) };
 
     private static SchemaRuleModel Rule(string method, params string[] arguments) => new(method, arguments.ToEquatableArray());
 

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Validation.HotChocolate\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
+    </ItemGroup>
+</Project>

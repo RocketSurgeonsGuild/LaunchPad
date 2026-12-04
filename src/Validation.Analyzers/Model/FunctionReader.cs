@@ -89,6 +89,7 @@ internal sealed class FunctionReader
         public string Severity { get; set; } = "Error";
         public List<(string Name, string Expression)> Placeholders { get; } = [];
         public List<string> Conditions { get; } = [];
+        public string Manifest { get; set; } = "";
     }
 
     private void Report(DiagnosticDescriptor descriptor, SyntaxNode? node, params string[] arguments) =>
@@ -416,7 +417,6 @@ internal sealed class FunctionReader
         ReadBody(lambda, new(itemBuilder, present, item, scope.Conditions, into, indent + "            "));
         Line(into, indent + "        }");
         WriteLoopEnd(into, indent, n);
-        into.Manifest.Add("EnsureEach");
     }
 
     private string Local()
@@ -496,10 +496,10 @@ internal sealed class FunctionReader
                                 IsAsync = isAsync,
                                 Code = "Must",
                                 Message = "{Name} is not valid",
+                                Manifest = name,
                             }
                         );
                         if (isAsync) into.IsAsync = true;
-                        into.Manifest.Add(name);
                         break;
                     case "When" or "Unless" when arguments.Count == 1:
                         var condition = ( name == "Unless" ? "!" : "" ) + Invoke(into, functions, arguments[0].Expression, scope.Instance);
@@ -568,6 +568,15 @@ internal sealed class FunctionReader
             }
 
             ReadRule(call, symbol, container, method, into, functions, rules, scope, value);
+        }
+
+        // The manifest says what a rule is about and whether it always holds: a schema states only the rules that do.
+        var forEach = each || scope.Into is not null;
+        foreach (var rule in rules)
+        {
+            // A rule about a member of an item is not about the item: nothing that describes the collection can state it.
+            var sometimes = rule.Conditions.Count > 0 || scope.Conditions.Count > 0 || rule.Severity != "Error" || ( scope.Into is not null && member.Length > 0 );
+            into.Manifest.Add(( forEach ? "each " : "" ) + ( sometimes ? "when " : "" ) + rule.Manifest);
         }
 
         Write(into, scope, member, displayName, each ? "" : member, value, functions, rules, stop, each, n, each ? ValueOf(member, scope) : "");
@@ -718,8 +727,8 @@ internal sealed class FunctionReader
         }
 
         if (bound.IsAsync) into.IsAsync = true;
+        rule.Manifest = manifest.Count == 0 ? bound.Code : bound.Code + "(" + string.Join(", ", manifest) + ")";
         rules.Add(rule);
-        into.Manifest.Add(manifest.Count == 0 ? bound.Code : bound.Code + "(" + string.Join(", ", manifest) + ")");
     }
 
     private static string Arguments(RuleBuilder rule) =>

@@ -1,0 +1,192 @@
+using System.Reflection;
+using System.Text.Json;
+
+using Joinery.Dovetail;
+using Joinery.Dovetail.Attributes;
+using Joinery.Dovetail.Infrastructure;
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
+using Rocket.Surgery.LaunchPad.AspNetCore.Rivets;
+using Rocket.Surgery.LaunchPad.AspNetCore.Validation;
+using Rocket.Surgery.LaunchPad.Foundation.Joints;
+using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+namespace Validation.AspNetCore.Tests;
+
+public class ValidationProblemDetailsJointTests
+{
+    [Test]
+    public async Task Is_Exported_As_An_Application_Joint_That_Runs_After_The_Problem_Details_Joint()
+    {
+        var export = ValidationExports.Joints().Single(x => x.Joint is ValidationProblemDetailsJoint);
+
+        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
+        var x = await export.Dependencies.Should().HaveSingleItem();
+        await x.Direction.Should().BeEqualTo(DependencyDirection.DependsOn);
+        await x.Type.Should().BeEqualTo(typeof(ProblemDetailsJoint));
+        await typeof(ValidationProblemDetailsJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Application);
+    }
+
+    [Test]
+    public async Task Maps_A_Validation_Failure_To_422_And_Keeps_The_Previous_Status_Codes()
+    {
+        var services = new ServiceCollection();
+        services.AddExceptionHandler(options => options.StatusCodeSelector = _ => StatusCodes.Status404NotFound);
+        new ValidationProblemDetailsJoint().Register(await Context(), services);
+        using var provider = services.BuildServiceProvider();
+
+        var selector = await provider.GetRequiredService<IOptions<ExceptionHandlerOptions>>().Value.StatusCodeSelector.Should().NotBeNull();
+
+        await selector(Failures.Exception(new Probe { Name = "", })).Should().BeEqualTo(StatusCodes.Status422UnprocessableEntity);
+        await selector(new InvalidOperationException()).Should().BeEqualTo(StatusCodes.Status404NotFound);
+    }
+
+    [Test]
+    public async Task Registers_The_Problem_Details_Writer_Once()
+    {
+        var services = new ServiceCollection();
+        var joint = new ValidationProblemDetailsJoint();
+        joint.Register(await Context(), services);
+        joint.Register(await Context(), services);
+
+        await services
+             .Count(d => d.ServiceType == typeof(IProblemDetailsWriter) && d.ImplementationType == typeof(ValidationProblemDetailsJoint.ValidationFailedProblemDetailsWriter))
+             .Should()
+             .BeEqualTo(1);
+    }
+
+    // The errors by the path of their member, each with its code, its severity and the values of its message's placeholders; the warning apart.
+    [Test]
+    public async Task Answers_A_Controller_With_The_Failures_Grouped_By_Path()
+    {
+        var context = new ExceptionContext(new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()), [])
+        {
+            Exception = Failures.Exception(new Probe { Name = "x", Stages = [new(0), new(5),], Crew = 12, }),
+        };
+
+        new ValidationProblemDetailsJoint.ValidationFailedExceptionFilter().OnException(context);
+
+        await context.ExceptionHandled.Should().BeTrue();
+        var details = await Assert.That(( await Assert.That(context.Result).IsTypeOf<UnprocessableEntityObjectResult>() )!.Value).IsTypeOf<ValidationFailedProblemDetails>();
+        await details!.Status.Should().BeEqualTo(StatusCodes.Status422UnprocessableEntity);
+        await details.Errors.Keys.Should().BeEquivalentTo(["Name", "Stages[0].Thrust"], CollectionOrdering.Matching);
+        await details.Errors["Name"].Select(x => x.Code).Should().BeEquivalentTo(["MinLength", "Matches"], CollectionOrdering.Matching);
+        await details.Errors["Name"][0].Message.Should().BeEqualTo("Name must be at least 3 characters long");
+        await details.Errors["Name"][0].Arguments["Min"].Should().BeEqualTo("3");
+        await details.Errors["Name"][0].Severity.Should().BeEqualTo("Error");
+        await details.Notices.Select(x => x.Path + ":" + x.Code + ":" + x.Severity).Should().BeEquivalentTo(["Crew:LessThanOrEqualTo:Warning"]);
+    }
+
+    // The writer serializes through the HTTP JSON options' JSON contexts: LaunchPad takes ASP.NET Core's reflection resolver out of them.
+    [Test]
+    public async Task Writes_The_Failures_Through_The_Json_Contexts()
+    {
+        var services = new ServiceCollection().AddLogging();
+        var context = await Context();
+        new SystemTextJsonJoint().Register(context, services);
+        new SystemJsonTextJoint().Register(context, services);
+        new ValidationProblemDetailsJoint().Register(context, services);
+        using var provider = services.BuildServiceProvider();
+        var httpContext = new DefaultHttpContext { RequestServices = provider, };
+        using var body = new MemoryStream();
+        httpContext.Response.Body = body;
+
+        await new ValidationProblemDetailsJoint.ValidationFailedProblemDetailsWriter().WriteAsync(
+            new() { HttpContext = httpContext, Exception = Failures.Exception(new Probe { Name = "", }), ProblemDetails = new() { Instance = "/rockets", }, }
+        );
+
+        using var document = JsonDocument.Parse(body.ToArray());
+        await httpContext.Response.StatusCode.Should().BeEqualTo(StatusCodes.Status422UnprocessableEntity);
+        await document.RootElement.GetProperty("instance").GetString().Should().BeEqualTo("/rockets");
+        var first = document.RootElement.GetProperty("errors").GetProperty("Name")[0];
+        await first.GetProperty("message").GetString().Should().BeEqualTo("Name must not be empty");
+        await first.GetProperty("code").GetString().Should().BeEqualTo("NotEmpty");
+        await first.GetProperty("arguments").GetProperty("Name").GetString().Should().BeEqualTo("Name");
+    }
+
+    [Test]
+    public async Task Leaves_Other_Exceptions_To_The_Other_Filters()
+    {
+        var context = new ExceptionContext(new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()), [])
+        {
+            Exception = new InvalidOperationException(),
+        };
+
+        new ValidationProblemDetailsJoint.ValidationFailedExceptionFilter().OnException(context);
+
+        await context.ExceptionHandled.Should().BeFalse();
+        await context.Result.Should().BeNull();
+    }
+
+    // A request that is accepted with a warning: the response is the handler's, and the warning travels in a header.
+    [Test]
+    public async Task Sends_The_Warnings_Of_An_Accepted_Request_In_A_Header()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddValidationAspNetCoreTestsValidators();
+        new ValidationProblemDetailsJoint().Register(await Context(), builder.Services);
+        await using var app = builder.Build();
+        app.MapGet(
+            "/rockets/{crew:int}",
+            (int crew, IValidate<Probe> validator, ValidationNotices notices) =>
+            {
+                notices.Add(validator.Validate(new() { Crew = crew, }).ThrowIfInvalid());
+                return TypedResults.Ok();
+            }
+        );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+
+        using var quiet = await client.GetAsync(new Uri("/rockets/3", UriKind.Relative));
+        await quiet.Headers.Contains(ValidationNoticesStartupFilter.HeaderName).Should().BeFalse();
+
+        using var warned = await client.GetAsync(new Uri("/rockets/12", UriKind.Relative));
+        await warned.IsSuccessStatusCode.Should().BeTrue();
+        using var notices = JsonDocument.Parse(warned.Headers.GetValues(ValidationNoticesStartupFilter.HeaderName).Single());
+        await notices.RootElement[0].GetProperty("path").GetString().Should().BeEqualTo("Crew");
+        await notices.RootElement[0].GetProperty("code").GetString().Should().BeEqualTo("LessThanOrEqualTo");
+        await notices.RootElement[0].GetProperty("severity").GetString().Should().BeEqualTo("Warning");
+        await notices.RootElement[0].GetProperty("arguments").GetProperty("Other").GetString().Should().BeEqualTo("7");
+    }
+
+    private static async Task<IDovetailContext> Context() =>
+        await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), []));
+}
+
+public sealed record Stage([property: GreaterThan(0d)] double Thrust);
+
+public sealed class Probe
+{
+    [NotEmpty]
+    [MinLength(3)]
+    [Matches("^[A-Z]")]
+    public string? Name { get; set; } = "Falcon";
+
+    [ValidateNested]
+    public IReadOnlyList<Stage> Stages { get; set; } = [];
+
+    [LessThanOrEqualTo(7, Severity = ValidationSeverity.Warning)]
+    public int Crew { get; set; }
+}
+
+internal static class Failures
+{
+    public static ValidationFailedException Exception(Probe rocket)
+    {
+        using var services = new ServiceCollection().AddValidationAspNetCoreTestsValidators().BuildServiceProvider(true);
+        using var scope = services.CreateScope();
+        return new(scope.ServiceProvider.GetRequiredService<IValidate<Probe>>().Validate(rocket));
+    }
+}

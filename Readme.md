@@ -92,10 +92,14 @@ lists what the SDK adds for each technology.
 
 ### Validation
 
-| Package                             | NuGet             | What it does                                                                                                                                                                                           |
-| ----------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Rocket.Surgery.LaunchPad.Validation | not published yet | LaunchPad's own validation, in progress ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)): rule attributes and `System.ComponentModel.DataAnnotations` compiled into one generated validator per type |
-| Rocket.Surgery.LaunchPad.Validation.Analyzers | not published yet | The validator generator, analyzers and code fixes Validation depends on |
+| Package                                          | NuGet             | What it does                                                                                                                                                                                                                 |
+| ------------------------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rocket.Surgery.LaunchPad.Validation              | not published yet | LaunchPad's own validation, in progress ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)): rule attributes, `System.ComponentModel.DataAnnotations` and `Validate` functions compiled into one generated validator per type |
+| Rocket.Surgery.LaunchPad.Validation.Analyzers    | not published yet | The validator generator, analyzers and code fixes Validation depends on                                                                                                                                                      |
+| Rocket.Surgery.LaunchPad.Validation.AspNetCore   | not published yet | Validation failures as 422 problem details with codes and placeholder values, warnings in a response header, and the rules in OpenAPI                                                                                        |
+| Rocket.Surgery.LaunchPad.Validation.Grpc         | not published yet | Validation failures as `InvalidArgument` with the failures in a trailer, and warnings in a trailer of successful calls                                                                                                       |
+| Rocket.Surgery.LaunchPad.Validation.HotChocolate | not published yet | Validation failures as GraphQL `VALIDATION` errors, and warnings as an extension of the result                                                                                                                               |
+| Rocket.Surgery.LaunchPad.Validation.Blazor       | not published yet | A `LaunchPadValidator` component: a form's fields validated one at a time, asynchronously where a rule waits, and the whole model on submit                                                                                  |
 
 ## Contributing
 

@@ -53,6 +53,15 @@ namespace Sample
             return new(result);
         }
 
+        /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.RetryOptions),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Attempts", "InclusiveBetween(1, 10)")
+        );
+
         /// <inheritdoc />
         global::Microsoft.Extensions.Options.ValidateOptionsResult global::Microsoft.Extensions.Options.IValidateOptions<global::Sample.RetryOptions>.Validate(string? name, global::Sample.RetryOptions options)
         {

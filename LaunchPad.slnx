@@ -92,6 +92,10 @@
     <Project Path="src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
     <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
     <Project Path="src/Validation.Analyzers/Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj" />
+    <Project Path="src/Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
+    <Project Path="src/Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
+    <Project Path="src/Validation.Grpc/Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" />
+    <Project Path="src/Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
     <Project Path="src/Validation/Rocket.Surgery.LaunchPad.Validation.csproj" />
     <Project Path="src/StrawberryShake.Spatial/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
     <Project Path="src/StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
@@ -148,6 +152,10 @@
     <Project Path="test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
     <Project Path="test/Spatial.Serilog.Tests/Spatial.Serilog.Tests.csproj" />
     <Project Path="test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
+    <Project Path="test/Validation.AspNetCore.Tests/Validation.AspNetCore.Tests.csproj" />
+    <Project Path="test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
+    <Project Path="test/Validation.Grpc.Tests/Validation.Grpc.Tests.csproj" />
+    <Project Path="test/Validation.HotChocolate.Tests/Validation.HotChocolate.Tests.csproj" />
     <Project Path="test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
     <Project Path="test/Validation.Tests/Validation.Tests.csproj" />
     <Project Path="test/TestSupport/TestSupport.csproj" />
