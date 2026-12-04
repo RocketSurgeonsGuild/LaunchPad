@@ -1,11 +1,8 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Rocket.Surgery.LaunchPad.Analyzers;
 using Rocket.Surgery.LaunchPad.Foundation;
 
-using ZeroAlloc.Validation;
 
 namespace Analyzers.Tests;
 
@@ -149,126 +146,6 @@ public class MutableGeneratorTests() : GeneratorTest()
         await viewModelType.GetProperty("SerialNumber")!.GetValue(viewModel).Should().BeEqualTo("SN-1");
         var made = viewModelType.GetMethod("ToImmutable")!.Invoke(viewModel, [])!;
         await rocketType.GetProperty("SerialNumber")!.GetValue(made).Should().BeEqualTo("SN-1");
-
-        await Verify(result);
-    }
-
-    /// <summary>
-    ///     Where ZeroAlloc.Validation is referenced, the view model gets a validator that validates the value it makes with that type's
-    ///     validator, which it requires.
-    /// </summary>
-    [Test]
-    public async Task Should_Generate_A_Validator_Where_ZeroAlloc_Validation_Is_Referenced()
-    {
-        var result = await Builder
-                          .AddReferences(typeof(ValidatorFor<>))
-                          .AddSources(
-                               """
-                               using ZeroAlloc.Validation;
-
-                               namespace Sample.Core.Operations.Rockets
-                               {
-                                   public readonly record struct Rocket(string SerialNumber);
-
-                                   public sealed class RocketValidator : ValidatorFor<Rocket>
-                                   {
-                                       public override ValidationResult Validate(Rocket instance) => instance.SerialNumber.Length == 0
-                                           ? new([new ValidationFailure { PropertyName = nameof(Rocket.SerialNumber), ErrorMessage = "required" }])
-                                           : new([]);
-                                   }
-
-                                   [Mutable<Rocket>]
-                                   public partial class RocketViewModel;
-                               }
-                               """
-                           )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
-        await result.TryGetResult<MutableGenerator>(out var output).Should().BeTrue();
-        await output!.Diagnostics.Should().BeEmpty();
-
-        var viewModelType = result.Assembly!.GetType("Sample.Core.Operations.Rockets.RocketViewModel")!;
-        var validatorType = viewModelType.GetNestedType("Validator")!;
-        var constructor = await validatorType.GetConstructors().Should().HaveSingleItem();
-        var parameter = await constructor.GetParameters().Should().HaveSingleItem();
-        await parameter.HasDefaultValue.Should().BeFalse();
-
-        var viewModel = Activator.CreateInstance(viewModelType)!;
-        viewModelType.GetProperty("SerialNumber")!.SetValue(viewModel, "");
-        var requestValidator = Activator.CreateInstance(result.Assembly.GetType("Sample.Core.Operations.Rockets.RocketValidator")!)!;
-        var validator = (IModelValidator)Activator.CreateInstance(validatorType, [requestValidator])!;
-        var failures = ( await validator.ValidateAsync(viewModel, TestContext.CancellationToken) ).Failures.ToArray();
-        await failures.Select(failure => failure.PropertyName).Should().BeEquivalentTo(["SerialNumber"], CollectionOrdering.Matching);
-
-        await Verify(result);
-    }
-
-    /// <summary>
-    ///     Where Foundation's LaunchPadMutableValidatorsJoint template is in the project, AddLaunchPadMutableValidators registers the validator
-    ///     of each view model it can name, and none of a generic or private one; without the template there is no registration.
-    /// </summary>
-    [Test]
-    public async Task Should_Register_The_Validators_Where_The_Joint_Template_Is()
-    {
-        var result = await Builder
-                          .AddReferences(typeof(ValidatorFor<>), typeof(IServiceCollection), typeof(ServiceCollection), typeof(ServiceCollectionDescriptorExtensions))
-                          .AddSources(
-                               """
-                               using Microsoft.Extensions.DependencyInjection;
-                               using ZeroAlloc.Validation;
-
-                               namespace Microsoft.CodeAnalysis
-                               {
-                                   internal sealed class EmbeddedAttribute : Attribute;
-                               }
-
-                               // stands in for the joint Foundation's template writes
-                               namespace Rocket.Surgery.LaunchPad.Foundation.Generated
-                               {
-                                   public static class LaunchPadMutableValidatorsJoint
-                                   {
-                                       public static IServiceCollection Register(IServiceCollection services) => services.AddLaunchPadMutableValidators();
-                                   }
-                               }
-
-                               namespace Sample.Core.Operations.Rockets
-                               {
-                                   public readonly record struct Rocket(string SerialNumber);
-
-                                   public static partial class CreateRocket
-                                   {
-                                       public readonly record struct Request(string SerialNumber);
-
-                                       [Mutable<Request>]
-                                       public partial class RequestViewModel;
-
-                                       [Mutable<Request>]
-                                       private partial class HiddenViewModel;
-                                   }
-
-                                   [Mutable<Rocket>]
-                                   internal partial class RocketViewModel;
-
-                                   [Mutable<Rocket>]
-                                   public partial class GenericViewModel<T>;
-                               }
-                               """
-                           )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
-        await result.TryGetResult<MutableGenerator>(out var output).Should().BeTrue();
-        await output!.Diagnostics.Should().BeEmpty();
-        await result.FinalDiagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.ToString()).Should().BeEmpty();
-
-        var joint = result.Assembly!.GetType("Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadMutableValidatorsJoint")!;
-        var services = (IServiceCollection)joint.GetMethod("Register")!.Invoke(null, [new ServiceCollection()])!;
-        await services.Select(descriptor => descriptor.ImplementationType!.FullName).Should().BeEquivalentTo(
-            [
-                "Sample.Core.Operations.Rockets.CreateRocket+RequestViewModel+Validator",
-                "Sample.Core.Operations.Rockets.RocketViewModel+Validator",
-            ],
-            CollectionOrdering.Any
-        );
 
         await Verify(result);
     }

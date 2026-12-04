@@ -4,14 +4,14 @@
         The joints of LaunchPad.Foundation that use what Foundation doesn't depend on, shipped as C# templates (*.cs.template next to this file)
         that Joinery.Dovetail writes into the project and compiles there (Joinery.Dovetail.Templates.targets, the DovetailTemplate item). A
         template is only written into a project that
-          - references this package, directly or through another one: a library that declares [Mutable] view models gets the joint too,
+          - references this package, directly or through another one: a library that declares validated types gets the joint too,
           - references every assembly in the template's References,
           - runs the Dovetail source generator, which is what finds the joints the templates declare, and
           - runs LaunchPad's analyzer (Rocket.Surgery.LaunchPad.Analyzers), which writes what the templates call: a project that turned it off
             gets no templates (_LaunchPadFoundationTemplatesRequireAnalyzer below).
 
-        LaunchPadMutableValidatorsJoint registers the validators of the project's [Mutable] view models: the template declares the joint, and
-        the Mutable generator of Foundation's analyzer writes the AddLaunchPadMutableValidators extension it calls, only where the joint is.
+        LaunchPadValidatorsJoint registers the project's validators: the template declares the joint, and the validator generator of
+        Foundation's analyzer writes the AddLaunchPadValidators extension it calls, only where the joint is.
 
         Rocket.Surgery.LaunchPad.Foundation.targets imports this file into every project that gets the package. The repository's
         Directory.Build.targets imports it into every project in the repository instead, since a ProjectReference imports no package assets.
@@ -21,10 +21,6 @@
         <_LaunchPadFoundationTemplatesImported>true</_LaunchPadFoundationTemplatesImported>
     </PropertyGroup>
     <ItemGroup>
-        <_LaunchPadFoundationTemplate
-            Include="LaunchPadMutableValidatorsJoint"
-            References="ZeroAlloc.Validation;Microsoft.Extensions.DependencyInjection.Abstractions"
-        />
         <!--
             LaunchPad's own validation: the analyzer writes a validator for every type with rules, and AddLaunchPadValidators, which
             registers them and those of the referenced assemblies. Removed where LaunchPadEnableValidation is false
@@ -50,8 +46,7 @@
             References="Keryx;Microsoft.Extensions.DependencyInjection.Abstractions"
             RootNamespace="$(RootNamespace)"
         />
-        <_LaunchPadFoundationKeryxHostTemplate Include="LaunchPadValidationBehavior" References="Keryx;ZeroAlloc.Validation" />
-        <!-- The same step with LaunchPad's own validators (IValidator), which need no package: removed where LaunchPadEnableValidation is false. -->
+        <!-- Validates each request with its IValidator in Keryx's validation phase: removed where LaunchPadEnableValidation is false. -->
         <_LaunchPadFoundationValidatorBehaviorTemplate Include="LaunchPadValidatorBehavior" References="Keryx" />
         <_LaunchPadFoundationKeryxHostTemplate Include="@(_LaunchPadFoundationValidatorBehaviorTemplate)" />
         <_LaunchPadFoundationTemplate Include="@(_LaunchPadFoundationKeryxHostTemplate)" />

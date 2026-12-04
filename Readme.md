@@ -8,7 +8,7 @@ LaunchPad 2.0 requires .NET 11 or later: its packages target `net11.0`, and the 
 LaunchPad is built on [Dovetail](https://github.com/RocketSurgeonsGuild/Dovetail), which applies an application's wiring as joints
 generated at build time, and [Specular](https://github.com/RocketSurgeonsGuild/Specular), which scans assemblies without reflection.
 Health checks, logging, telemetry, validation, JSON and time are joints that Dovetail resolves at build time, without reflection,
-so they are trimming and Native AOT safe. Referencing a technology such as NodaTime, HotChocolate, gRPC or ZeroAlloc.Validation is
+so they are trimming and Native AOT safe. Referencing a technology such as NodaTime, HotChocolate or gRPC is
 enough for the LaunchPad SDK to add the matching integration package.
 
 [![github-release-badge]][github-release]
@@ -78,8 +78,6 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake                                 | not published yet                                                       | NodaTime scalar serializers for StrawberryShake                                                                                           |
 | [Rocket.Surgery.LaunchPad.Spatial][nuget-spatial]                                 | [![nuget-spatial-badge]][nuget-spatial]                                 | NetTopologySuite GeoJSON and WKT serialization and a Serilog policy                                                                       |
 | [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial][nuget-strawberryshake-spatial] | [![nuget-strawberryshake-spatial-badge]][nuget-strawberryshake-spatial] | NetTopologySuite serializers for StrawberryShake                                                                                          |
-| Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore                                     | not published yet                                                       | ZeroAlloc.Validation rules in the OpenAPI schemas                                                                                         |
-| Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor                                         | not published yet                                                       | A `ZeroAllocValidator` component for Blazor forms                                                                                         |
 
 ### Domain primitives
 
