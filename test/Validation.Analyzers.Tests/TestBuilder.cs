@@ -42,10 +42,10 @@ internal static class TestBuilder
     ];
 
     /// <summary>Runs the generator on <paramref name="source" />.</summary>
-    public static Task<GeneratorTestResults> Generate(string source, bool services = false) =>
+    public static Task<GeneratorTestResults> Generate(string source, bool services = false, params string[] others) =>
         Create(services)
            .WithGenerator<ValidatorGenerator>()
-           .AddSources("#nullable enable\n" + source)
+           .AddSources(["#nullable enable\n" + source, .. others,])
            .Build()
            .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
 

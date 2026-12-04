@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rocket.Surgery.LaunchPad.Generation;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
@@ -12,31 +13,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers;
 [Generator]
 public class InheritFromGenerator : IIncrementalGenerator
 {
-    internal static ImmutableHashSet<string> GetExcludedMembers(INamedTypeSymbol targetSymbol, AttributeData attribute)
-    {
-        targetSymbol
-           .GetMembers()
-           .Where(z => z.GetAttribute("ExcludeFromGenerationAttribute") is { } || z.GetAttribute("GenerationIgnoreAttribute") is { });
-
-        var excludeMembers = getExcludedMembers(attribute);
-        var builder = excludeMembers.ToBuilder();
-        foreach (var item in
-                 targetSymbol
-                    .GetMembers()
-                    .Where(z => z.GetAttribute("ExcludeFromGenerationAttribute") is { } || z.GetAttribute("GenerationIgnoreAttribute") is { }))
-        {
-            builder.Add(item.Name);
-        }
-
-        return builder.ToImmutable();
-
-        static ImmutableHashSet<string> getExcludedMembers(AttributeData attribute)
-        {
-            return [.. attribute is { NamedArguments: [{ Key: "Exclude", Value: { Kind: TypedConstantKind.Array, Values: { Length: > 0, } values, }, },], }
-                    ? [.. values.Select(z => (string)z.Value!)]
-                    : Array.Empty<string>()];
-        }
-    }
+    internal static ImmutableHashSet<string> GetExcludedMembers(INamedTypeSymbol targetSymbol, AttributeData attribute) =>
+        InheritFromMembers.Excluded(targetSymbol, attribute);
 
     internal static ImmutableArray<IPropertySymbol> GetInheritableMemberSymbols(INamedTypeSymbol targetSymbol, HashSet<string> excludedProperties)
     {
@@ -59,49 +37,17 @@ public class InheritFromGenerator : IIncrementalGenerator
               .ToImmutable();
     }
 
-    /// <summary>
-    ///     A type declared in the compilation is copied from its syntax; a type from any other assembly is rebuilt from its symbols.
-    ///     This is decided by assembly rather than by <see cref="ISymbol.DeclaringSyntaxReferences" />, so a project reference gives the same
-    ///     output in the IDE (where it is a compilation reference with syntax) as in the build (where it is a metadata reference).
-    /// </summary>
+    // Which members are copied is decided in src/Shared/GeneratedMembers.cs, which the validation generator reads too.
     private static bool IsFromOtherAssembly(INamedTypeSymbol targetSymbol, INamedTypeSymbol inheritFromSymbol) =>
-        !SymbolEqualityComparer.Default.Equals(targetSymbol.ContainingAssembly, inheritFromSymbol.ContainingAssembly);
+        InheritFromMembers.IsFromOtherAssembly(targetSymbol, inheritFromSymbol);
 
-    /// <summary>
-    ///     The property shape that can be rebuilt from metadata: a public instance auto property with a getter and a setter or init accessor.
-    /// </summary>
-    private static bool IsCopiedFromMetadata(IPropertySymbol property) =>
-        property is
-        {
-            DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsIndexer: false, CanBeReferencedByName: true, GetMethod: not null,
-            SetMethod: not null,
-        }
-     && !IsCompilerGenerated(property);
+    private static bool IsCopiedFromMetadata(IPropertySymbol property) => InheritFromMembers.IsCopiedFromMetadata(property);
 
-    private static bool IsCopiedFromMetadata(IFieldSymbol field) =>
-        field is
-        {
-            DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsConst: false, IsReadOnly: false, CanBeReferencedByName: true,
-            AssociatedSymbol: null,
-        }
-     && !IsCompilerGenerated(field);
+    private static bool IsCopiedFromMetadata(IFieldSymbol field) => InheritFromMembers.IsCopiedFromMetadata(field);
 
-    private static bool IsCompilerGenerated(ISymbol symbol) =>
-        symbol.IsImplicitlyDeclared
-     || symbol.GetAttributes().Any(z => z.AttributeClass is { Name: "CompilerGeneratedAttribute", ContainingNamespace: var ns, } && ns.ToDisplayString() == "System.Runtime.CompilerServices");
+    private static bool IsCompilerGenerated(ISymbol symbol) => InheritFromMembers.IsCompilerGenerated(symbol);
 
-    private static INamedTypeSymbol? GetInheritingSymbol(AttributeData attribute)
-    {
-        var inheritFromSymbol = attribute switch
-        {
-            { AttributeClass.TypeArguments: [INamedTypeSymbol genericArgumentSymbol,], } => genericArgumentSymbol,
-            { ConstructorArguments: [{ Kind: TypedConstantKind.Type, Value: INamedTypeSymbol constructorArgumentSymbol, },], } =>
-                constructorArgumentSymbol,
-            _ => null,
-        };
-
-        return inheritFromSymbol;
-    }
+    private static INamedTypeSymbol? GetInheritingSymbol(AttributeData attribute) => InheritFromMembers.Source(attribute);
 
     private static ImmutableArray<IPropertySymbol> GetInheritableMemberSymbols(
         INamedTypeSymbol targetSymbol,

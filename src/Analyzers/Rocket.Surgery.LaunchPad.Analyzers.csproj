@@ -29,6 +29,8 @@
         <Compile Include="../Shared/MediatorLibraries.cs" Link="Api/Core/MediatorLibraries.cs" />
         <!-- The TypeInfoPropertyName the LPAD1030 code fix writes, shared with the JSON context Rocket.Surgery.LaunchPad.Foundation.Tasks writes. -->
         <Compile Include="../Shared/JsonTypeInfoPropertyName.cs" Link="Api/CodeFixes/JsonTypeInfoPropertyName.cs" />
+        <!-- Which members [InheritFrom] and [Mutable] write, shared with the validator generator of Rocket.Surgery.LaunchPad.Validation.Analyzers. -->
+        <Compile Include="../Shared/GeneratedMembers.cs" Link="GeneratedMembers.cs" />
     </ItemGroup>
     <!-- The generator is packed from wherever the build wrote it: an artifacts path (pack's artifacts-path option) moves it out of bin. -->
     <Target Name="_LaunchPadPackAnalyzer" BeforeTargets="_GetPackageFiles">

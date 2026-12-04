@@ -12,6 +12,10 @@
             OutputItemType="Analyzer"
             ReferenceOutputAssembly="false"
         />
+        <!-- A library with rules of its own: what the generator reads from another assembly's rule manifest. -->
+        <ProjectReference Include="..\Validation.Tests.Contracts\Validation.Tests.Contracts.csproj" />
+        <!-- [InheritFrom] and [Mutable], whose generators (LaunchPad's analyzer, which every test project runs) write the members the rules are carried to. -->
+        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     </ItemGroup>
 </Project>

@@ -33,14 +33,18 @@ public sealed class SynchronousValidationAnalyzer : DiagnosticAnalyzer
     {
         var name = (GenericNameSyntax)context.Node;
         if (name.Identifier.ValueText != "IValidate") return;
-        if (AsynchronousTarget(context.SemanticModel.GetSymbolInfo(name, context.CancellationToken).Symbol as INamedTypeSymbol) is not { } target) return;
+        if (AsynchronousTarget(context.SemanticModel.GetSymbolInfo(name, context.CancellationToken).Symbol as INamedTypeSymbol, context.Compilation) is not { } target)
+        {
+            return;
+        }
+
         context.ReportDiagnostic(
             Diagnostic.Create(Diagnostics.SynchronousUseOfAsyncValidator, name.GetLocation(), target.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat))
         );
     }
 
     /// <summary>The type an <c>IValidate&lt;T&gt;</c> is of, when that type is validated asynchronously only.</summary>
-    internal static INamedTypeSymbol? AsynchronousTarget(INamedTypeSymbol? type)
+    internal static INamedTypeSymbol? AsynchronousTarget(INamedTypeSymbol? type, Compilation? compilation = null)
     {
         if (type is not { TypeArguments: [INamedTypeSymbol target] } || !ValidationSymbols.Is(type.OriginalDefinition, ValidationSymbols.RuntimeNamespace, "IValidate"))
         {
@@ -48,7 +52,12 @@ public sealed class SynchronousValidationAnalyzer : DiagnosticAnalyzer
         }
 
         var @namespace = TargetReader.NamespaceOf(target);
-        var validator = target.ContainingAssembly?.GetTypeByMetadataName(( @namespace.Length == 0 ? "" : @namespace + "." ) + TargetReader.ValidatorName(target));
-        return validator is not null && !TargetReader.ImplementsSynchronous(validator) ? target : null;
+        var prefix = @namespace.Length == 0 ? "" : @namespace + ".";
+        var validator = target.ContainingAssembly?.GetTypeByMetadataName(prefix + TargetReader.ValidatorName(target));
+        if (validator is not null && !TargetReader.ImplementsSynchronous(validator)) return target;
+
+        // The validator this compilation writes for a type of another assembly it adds rules to: it is the one registered for the type.
+        var added = compilation?.Assembly.GetTypeByMetadataName(prefix + TargetReader.ValidatorName(target, compilation.Assembly));
+        return added is not null && !TargetReader.ImplementsSynchronous(added) ? target : null;
     }
 }

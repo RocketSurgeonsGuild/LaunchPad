@@ -1,0 +1,6 @@
+﻿Car: Wheels:GreaterThan, Plate:NotEmpty, Name:NotEmpty, Doors:InclusiveBetween
+Car: 
+ShippingAddress: Recipient:NotEmpty, City:NotEmpty, PostCode:UnknownPostCode
+ShippingAddress: 
+Parcel: Weight:GreaterThan, Label:NotEmpty
+Validators of Parcel: 1

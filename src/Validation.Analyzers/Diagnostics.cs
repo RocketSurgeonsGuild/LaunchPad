@@ -111,7 +111,7 @@ internal static class Diagnostics
 
     public static readonly DiagnosticDescriptor TargetNotSupported = new(
         "LPAD3110",
-        "Rules can't be declared for this type yet",
+        "Rules can't be declared for this type",
         "Validate declares rules for '{0}', {1}",
         Category,
         DiagnosticSeverity.Error,
@@ -122,6 +122,24 @@ internal static class Diagnostics
         "LPAD3111",
         "The argument must be a constant",
         "{0} takes a constant: the generator writes it into the validator",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor RulesNotCarried = new(
+        "LPAD3112",
+        "The rules of a member are not carried over",
+        "The rules of '{0}' in {1} are not checked for {2}: {3}. Declare them for {2}, or leave the member out.",
+        Category,
+        DiagnosticSeverity.Warning,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor AsynchronousRuleForSynchronousType = new(
+        "LPAD3113",
+        "The type is validated synchronously by the assembly that declares it",
+        "'{0}' has an IValidate<T> in the assembly that declares it, which code may already use: a rule added to it here can't be asynchronous",
         Category,
         DiagnosticSeverity.Error,
         true
@@ -140,6 +158,8 @@ internal static class Diagnostics
         "LPAD3109" => MustBePartial,
         "LPAD3110" => TargetNotSupported,
         "LPAD3111" => ConstantRequired,
+        "LPAD3112" => RulesNotCarried,
+        "LPAD3113" => AsynchronousRuleForSynchronousType,
         _ => null,
     };
 }

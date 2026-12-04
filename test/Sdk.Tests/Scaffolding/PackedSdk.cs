@@ -65,6 +65,8 @@ internal sealed record PackedSdk(
         Path.Combine("src", "Analyzers", "Rocket.Surgery.LaunchPad.Analyzers.csproj"),
         Path.Combine("src", "Primitives", "Rocket.Surgery.LaunchPad.Primitives.csproj"),
         Path.Combine("src", "Primitives.Analyzers", "Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"),
+        Path.Combine("src", "Validation", "Rocket.Surgery.LaunchPad.Validation.csproj"),
+        Path.Combine("src", "Validation.Analyzers", "Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj"),
         Path.Combine("src", "Foundation", "Rocket.Surgery.LaunchPad.Foundation.csproj"),
         Path.Combine("src", "AspNetCore", "Rocket.Surgery.LaunchPad.AspNetCore.csproj"),
         Path.Combine("src", "AspNetCore.Mvc", "Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj"),

@@ -1,0 +1,48 @@
+﻿{
+  FinalDiagnostics: [
+    {
+      Id: LPAD3112,
+      Title: The rules of a member are not carried over,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input0.cs: (40,1)-(40,50),
+      MessageFormat: The rules of '{0}' in {1} are not checked for {2}: {3}. Declare them for {2}, or leave the member out.,
+      Message: The rules of 'Region' in Address are not checked for Sample.ShippingAddress: they compare it with 'Notes', which is not there. Declare them for Sample.ShippingAddress, or leave the member out.,
+      Category: LaunchPad.Validation
+    },
+    {
+      Id: LPAD3112,
+      Title: The rules of a member are not carried over,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input0.cs: (40,1)-(40,50),
+      MessageFormat: The rules of '{0}' in {1} are not checked for {2}: {3}. Declare them for {2}, or leave the member out.,
+      Message: The rules of 'Street' in Address are not checked for Sample.ShippingAddress: they read the whole Address. Declare them for Sample.ShippingAddress, or leave the member out.,
+      Category: LaunchPad.Validation
+    }
+  ],
+  GeneratorDiagnostics: {
+    Rocket.Surgery.LaunchPad.Validation.Analyzers.ValidatorGenerator: [
+      {
+        Id: LPAD3112,
+        Title: The rules of a member are not carried over,
+        Severity: Warning,
+        WarningLevel: 1,
+        Location: Input0.cs: (40,1)-(40,50),
+        MessageFormat: The rules of '{0}' in {1} are not checked for {2}: {3}. Declare them for {2}, or leave the member out.,
+        Message: The rules of 'Region' in Address are not checked for Sample.ShippingAddress: they compare it with 'Notes', which is not there. Declare them for Sample.ShippingAddress, or leave the member out.,
+        Category: LaunchPad.Validation
+      },
+      {
+        Id: LPAD3112,
+        Title: The rules of a member are not carried over,
+        Severity: Warning,
+        WarningLevel: 1,
+        Location: Input0.cs: (40,1)-(40,50),
+        MessageFormat: The rules of '{0}' in {1} are not checked for {2}: {3}. Declare them for {2}, or leave the member out.,
+        Message: The rules of 'Street' in Address are not checked for Sample.ShippingAddress: they read the whole Address. Declare them for Sample.ShippingAddress, or leave the member out.,
+        Category: LaunchPad.Validation
+      }
+    ]
+  }
+}

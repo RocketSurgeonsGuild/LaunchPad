@@ -16,6 +16,7 @@ namespace Sample
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Serial", "NotEmpty", "MustAsync", "MustAsync", ReadsValue = true, DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         internal async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> ValidateBooking_Serial(global::Sample.Booking __instance, string __value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink, global::System.Threading.CancellationToken __cancellationToken)
         {
             {
@@ -46,6 +47,7 @@ namespace Sample
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Pad", "NotEmpty", DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         internal void ValidateBooking_Pad(string? __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             {
