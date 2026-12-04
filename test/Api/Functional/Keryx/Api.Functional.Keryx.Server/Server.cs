@@ -1,5 +1,6 @@
 using System.Reflection;
 using Api.Functional.Keryx.Contracts;
+using Api.Functional.Keryx.Server.ProtoFirst;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
