@@ -29,8 +29,8 @@ public class JsonMetadataTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_Undeclared_Types()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
-        var result = await Server(Mediator.Mediator, contracts).AddSources(Contracts.ServerHost).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts).AddSources(Contracts.ServerHost).Build().GenerateAsync(TestContext.CancellationToken);
 
         await VerifyDiagnostics(result, settings => settings.UseFileName($"{nameof(JsonMetadataTests)}.Should_Report_Undeclared_Types"));
     }
@@ -43,8 +43,8 @@ public class JsonMetadataTests() : GeneratorTest()
     [Arguments("build_property.LaunchPadApiRequireJsonContext", "true")]
     public async Task Should_Report_Undeclared_Types_Whatever_The_Publish_Settings(string property, string value)
     {
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
-        var result = await Server(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddGlobalOption(property, value)
                           .AddSources(Contracts.ServerHost)
                           .Build()
@@ -56,8 +56,8 @@ public class JsonMetadataTests() : GeneratorTest()
     [Test]
     public async Task Should_Not_Report_When_Turned_Off()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
-        var result = await Server(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddGlobalOption("build_property.LaunchPadApiRequireJsonContext", "false")
                           .AddSources(Contracts.ServerHost)
                           .Build()
@@ -69,8 +69,8 @@ public class JsonMetadataTests() : GeneratorTest()
     [Test]
     public async Task Should_Not_Report_Types_A_Context_In_The_Project_Declares()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
-        var result = await Server(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(Contracts.ServerHost, Context("Sample.Server", EveryType))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -82,11 +82,11 @@ public class JsonMetadataTests() : GeneratorTest()
     public async Task Should_Not_Report_Types_A_Context_In_A_Referenced_Assembly_Declares()
     {
         var contracts = await CompileContracts(
-            Mediator.Mediator,
-            Contracts.For(Mediator.Mediator) + "\n" + Context("Sample.Contracts", EveryType),
+            Mediator.Keryx,
+            Contracts.For(Mediator.Keryx) + "\n" + Context("Sample.Contracts", EveryType),
             typeof(System.Text.Json.Serialization.JsonSerializerContext).Assembly
         );
-        var result = await Server(Mediator.Mediator, contracts)
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(Contracts.ServerHost)
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -98,8 +98,8 @@ public class JsonMetadataTests() : GeneratorTest()
     [Test]
     public async Task Should_Not_Report_Types_A_Declared_Type_Reaches()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
-        var result = await Server(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(
                                Contracts.ServerHost,
                                """
@@ -126,8 +126,8 @@ public class JsonMetadataTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_Only_The_Types_No_Context_Declares()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
-        var result = await Server(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(Contracts.ServerHost, Context("Sample.Server", "Sample.Contracts.Rockets.RocketModel"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -142,8 +142,8 @@ public class JsonMetadataTests() : GeneratorTest()
 
     private Task<GeneratorTestResults> ContractsDeclaringAllButCreateRequest() =>
         CompileContracts(
-            Mediator.Mediator,
-            Contracts.For(Mediator.Mediator) + "\n" + Context("Sample.Contracts", AllButCreateRequest),
+            Mediator.Keryx,
+            Contracts.For(Mediator.Keryx) + "\n" + Context("Sample.Contracts", AllButCreateRequest),
             typeof(System.Text.Json.Serialization.JsonSerializerContext).Assembly
         );
 
@@ -153,7 +153,7 @@ public class JsonMetadataTests() : GeneratorTest()
     public async Task Should_Fix_By_Adding_The_Type_To_The_Context_Of_The_Project()
     {
         var contracts = await ContractsDeclaringAllButCreateRequest();
-        var result = await Server(Mediator.Mediator, contracts)
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(
                                Contracts.ServerHost,
                                """
@@ -185,7 +185,7 @@ public class JsonMetadataTests() : GeneratorTest()
     public async Task Should_Fix_A_Context_Without_Entries()
     {
         var contracts = await ContractsDeclaringAllButCreateRequest();
-        var result = await Server(Mediator.Mediator, contracts)
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(
                                Contracts.ServerHost,
                                """
@@ -211,7 +211,7 @@ public class JsonMetadataTests() : GeneratorTest()
     public async Task Should_Fix_Beside_Entries_Written_Through_An_Alias()
     {
         var contracts = await ContractsDeclaringAllButCreateRequest();
-        var result = await Server(Mediator.Mediator, contracts)
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(
                                Contracts.ServerHost,
                                """
@@ -241,8 +241,8 @@ public class JsonMetadataTests() : GeneratorTest()
     [Test]
     public async Task Should_Fix_All_By_Creating_One_Context_With_Every_Missing_Type()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
-        var result = await Server(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(Contracts.ServerHost)
                           .WithCodeFix<AddJsonSerializableCodeFix>()
                           .Build()
@@ -255,8 +255,8 @@ public class JsonMetadataTests() : GeneratorTest()
     [Test]
     public async Task Should_Fix_All_Onto_The_Context_Of_The_Project()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
-        var result = await Server(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(
                                Contracts.ServerHost,
                                """
@@ -284,7 +284,7 @@ public class JsonMetadataTests() : GeneratorTest()
     public async Task Should_Fix_By_Creating_A_Context_When_The_Project_Has_None()
     {
         var contracts = await ContractsDeclaringAllButCreateRequest();
-        var result = await Server(Mediator.Mediator, contracts)
+        var result = await Server(Mediator.Keryx, contracts)
                           .AddSources(Contracts.ServerHost)
                           .WithCodeFix<AddJsonSerializableCodeFix>()
                           .Build()

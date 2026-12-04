@@ -15,7 +15,6 @@ using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using HttpPutAttribute = global::Microsoft.AspNetCore.Mvc.HttpPutAttribute;
-using ISender = global::Mediator.ISender;
 using InvalidOperationException = global::System.InvalidOperationException;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
@@ -51,7 +50,7 @@ namespace Sample.Server
                 Id = @id
             };
             var __request = __wire;
-            var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
             var __case = __response.Value;
             if (__case is global::Sample.Contracts.RocketModel __value)

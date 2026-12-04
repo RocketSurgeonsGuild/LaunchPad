@@ -22,7 +22,6 @@ using HttpDeleteAttribute = global::Microsoft.AspNetCore.Mvc.HttpDeleteAttribute
 using HttpGetAttribute = global::Microsoft.AspNetCore.Mvc.HttpGetAttribute;
 using HttpPostAttribute = global::Microsoft.AspNetCore.Mvc.HttpPostAttribute;
 using IActionResult = global::Microsoft.AspNetCore.Mvc.IActionResult;
-using ISender = global::Mediator.ISender;
 using NoContentResult = global::Microsoft.AspNetCore.Mvc.NoContentResult;
 using NotFoundResult = global::Microsoft.AspNetCore.Mvc.NotFoundResult;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
@@ -50,7 +49,7 @@ public partial class FleetController
     {
         var __wire = new global::Sample.Contracts.Rockets.GetRocket.Request(@id);
         var __request = __wire;
-        var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
         return __response is null ? new NotFoundResult() : new OkObjectResult(__response);
     }
@@ -67,7 +66,7 @@ public partial class FleetController
     {
         var __wire = __body;
         var __request = __wire;
-        var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
         return new CreatedResult("/v1/Fleet/" + Uri.EscapeDataString(ApiFormat.Value(__response.Id)) + "/rocket", __response);
     }
@@ -84,7 +83,7 @@ public partial class FleetController
     {
         var __wire = new global::Sample.Contracts.Rockets.DeleteRocket.Request(@id);
         var __request = __wire;
-        var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
         return new NoContentResult();
     }

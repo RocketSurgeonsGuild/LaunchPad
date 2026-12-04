@@ -12,13 +12,13 @@ internal static class ApiDiagnostics
     public static DiagnosticDescriptor ResponseNotFound { get; } = Error(
         "LPAD1001",
         "Operation response could not be found",
-        "{0} does not match any request kind of the {1} mediator profile, and no response type is set with [ApiOperation(Response = ...)]"
+        "{0} is not a {1} request: it implements neither IRequest<TResponse>, IRequest nor IStreamRequest<TItem>"
     );
 
     public static DiagnosticDescriptor NoMediatorProfile { get; } = Error(
         "LPAD1002",
-        "No mediator profile",
-        "Operation host {0} needs a mediator profile: {1}"
+        "No mediator",
+        "Operation host {0} needs a mediator: {1}"
     );
 
     public static DiagnosticDescriptor RouteTokenWithoutMember { get; } = Error(
@@ -132,19 +132,19 @@ internal static class ApiDiagnostics
     public static DiagnosticDescriptor PatchHandlerWithoutSender { get; } = Error(
         "LPAD1025",
         "Patch handler has no mediator sender",
-        "{0} handles the patch operation {1}, but has no constructor parameter, field or property of type {2} to send the patched request through"
+        "{0} implements GetRequest for the patch operation {1}, but has no constructor parameter, field or property of type {2} to send the patched request through"
     );
 
     public static DiagnosticDescriptor PatchHandlerNotPartial { get; } = Error(
         "LPAD1026",
         "Patch handler is in a type that is not partial",
-        "The handle method of {0} is generated, so {1} must be partial"
+        "HandlePatch of {0} is generated, so {1} must be partial"
     );
 
     public static DiagnosticDescriptor PatchHandlerNotAsync { get; } = Error(
         "LPAD1027",
-        "Patch handler interface does not return a task",
-        "The handle method of {0} cannot be generated: the handler interface returns {1}, not a Task<T> or ValueTask<T>"
+        "GetRequest does not return a task of the request",
+        "HandlePatch of {0} cannot be generated: GetRequest returns {1}, not a Task<{2}> or ValueTask<{2}>"
     );
 
     public static DiagnosticDescriptor UnionCaseWithoutStatus { get; } = Error(
@@ -155,8 +155,14 @@ internal static class ApiDiagnostics
 
     public static DiagnosticDescriptor PatchHandlerNotSupported { get; } = Error(
         "LPAD1029",
-        "Patch handlers are not supported for this mediator",
-        "{0} declares GetRequest for the patch operation {1}, but patch handlers aren't supported for {2}: its requests have no handler interface, so no handle method can be generated; implement the handler yourself, applying the patch with ApplyChanges"
+        "Patched request is not a mediator request",
+        "{0} implements GetRequest for the patch operation {1}, but {2} is not a {3} request with a response, so the patched request cannot be sent; implement the handler yourself, applying the patch with ApplyChanges"
+    );
+
+    public static DiagnosticDescriptor ValidatedRequestWithoutCase { get; } = Error(
+        "LPAD1045",
+        "Validated request cannot answer a validation failure",
+        "{0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove [Validate]"
     );
 
     // LPAD1030 and up: JSON metadata.
@@ -201,7 +207,7 @@ internal static class ApiDiagnostics
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
         MemberNotParsable, DuplicateRoute, DuplicateGraphQLField, HostMustBePartial, GrpcSerialization, StreamOnGraphQL, FeatureSkipped, HostTransportUnknown, WrongGraphQLHostKind, InputWithoutCreate, HostSettingNotApplicable, CreatedLocationInvalid, VersionNotMapped,
-        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported,
+        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
     ];
 

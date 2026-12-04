@@ -1,11 +1,10 @@
+using Keryx;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Sample.Core.Domain;
 using Sample.Core.Models;
 using Sample.Core.Operations.Rockets;
 using Serilog.Events;
-using ZeroAlloc.Mediator;
-using ZeroAlloc.Mediator.Validation;
 
 namespace Sample.Core.Tests.Rockets;
 
@@ -75,8 +74,8 @@ public class UpdateRocketTests() : HandleTestHostBase(LogEventLevel.Verbose)
 
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
-        Func<Task> a = async () => await mediator.Send(request, TestContext.CancellationToken);
-        await ( await a.Should().Throw<ValidationFailedException>() ).Error.Failures.Select(x => x.PropertyName).Should().Contain(propertyName);
+        var result = await mediator.Send(request, TestContext.CancellationToken);
+        await ( await Assert.That(result.Value).IsTypeOf<UnprocessableEntity>() )!.Errors.Keys.Should().Contain(propertyName);
     }
 
     public static IEnumerable<Func<(EditRocket.Request Request, string PropertyName)>> RequiredFieldData()

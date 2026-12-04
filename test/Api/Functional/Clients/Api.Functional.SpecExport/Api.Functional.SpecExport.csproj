@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <!-- Writes the specs the test clients are generated from, as the ZeroAlloc.Mediator fixture server exposes them. Run by the client projects' builds. -->
+    <!-- Writes the specs the test clients are generated from, as the fixture server exposes them. Run by the client projects' builds. -->
     <PropertyGroup>
         <OutputType>Exe</OutputType>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
-        <ProjectReference Include="../../ZeroAlloc/Api.Functional.ZeroAlloc.Server/Api.Functional.ZeroAlloc.Server.csproj" />
+        <ProjectReference Include="../../Keryx/Api.Functional.Keryx.Server/Api.Functional.Keryx.Server.csproj" />
     </ItemGroup>
 </Project>

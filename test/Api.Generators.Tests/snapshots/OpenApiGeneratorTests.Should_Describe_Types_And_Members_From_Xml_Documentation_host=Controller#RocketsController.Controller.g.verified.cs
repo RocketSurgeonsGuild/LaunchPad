@@ -22,7 +22,6 @@ using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttr
 using Guid = global::System.Guid;
 using HttpPutAttribute = global::Microsoft.AspNetCore.Mvc.HttpPutAttribute;
 using IApiOpenApiTransformer = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.IApiOpenApiTransformer;
-using ISender = global::Mediator.ISender;
 using InvalidOperationException = global::System.InvalidOperationException;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
@@ -56,7 +55,7 @@ public partial class RocketsController : ControllerBase
             Id = @id
         };
         var __request = __wire;
-        var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
         var __case = __response.Value;
         if (__case is global::Sample.Contracts.RocketModel __value)

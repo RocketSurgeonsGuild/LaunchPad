@@ -1,7 +1,6 @@
+using Keryx;
 using Microsoft.Extensions.DependencyInjection;
 using Sample.Core.Models;
-using Sample.Core.Operations.Rockets;
-using ZeroAlloc.Mediator;
 
 namespace Sample.Worker.Tests;
 
@@ -11,7 +10,7 @@ public class BackgroundWorkerTests() : LoggerTest<TestRecord>(TestRecord.Create(
     public async Task Should_List_The_Rockets_With_A_Mediator_From_A_Scope_Of_Its_Own()
     {
         var mediator = IMediator.Mock();
-        mediator.CreateStream(Any<ListRockets.Request>(), Any()).Returns(AsyncEnumerable.Empty<RocketModel>());
+        mediator.Stream(Any<IStreamRequest<RocketModel>>(), Any()).Returns(AsyncEnumerable.Empty<RocketModel>());
         var scopes = 0;
         var services = new ServiceCollection();
         services.AddLogging();
@@ -30,7 +29,7 @@ public class BackgroundWorkerTests() : LoggerTest<TestRecord>(TestRecord.Create(
         await WaitUntil(() => Volatile.Read(ref scopes) >= 1);
         await worker.StopAsync(TestContext.CancellationToken);
 
-        mediator.CreateStream(Any<ListRockets.Request>(), Any()).WasCalled();
+        mediator.Stream(Any<IStreamRequest<RocketModel>>(), Any()).WasCalled();
     }
 
     private static async Task WaitUntil(Func<bool> condition)

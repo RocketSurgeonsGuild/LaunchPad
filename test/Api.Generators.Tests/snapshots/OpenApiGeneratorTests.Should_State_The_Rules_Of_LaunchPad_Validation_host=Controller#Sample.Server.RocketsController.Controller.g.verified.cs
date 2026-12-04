@@ -27,7 +27,6 @@ using Guid = global::System.Guid;
 using HttpGetAttribute = global::Microsoft.AspNetCore.Mvc.HttpGetAttribute;
 using HttpPostAttribute = global::Microsoft.AspNetCore.Mvc.HttpPostAttribute;
 using IApiOpenApiTransformer = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.IApiOpenApiTransformer;
-using ISender = global::Mediator.ISender;
 using InvalidOperationException = global::System.InvalidOperationException;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
@@ -59,7 +58,7 @@ namespace Sample.Server
         {
             var __wire = new global::Sample.Contracts.Rockets.GetRocket.Request(@id);
             var __request = __wire;
-            var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
             var __case = __response.Value;
             if (__case is global::Sample.Contracts.Rockets.RocketModel __value)
@@ -103,7 +102,7 @@ namespace Sample.Server
         {
             var __wire = __body;
             var __request = __wire;
-            var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
             var __case = __response.Value;
             if (__case is global::Sample.Contracts.Rockets.CreateRocket.Response __value)
@@ -155,7 +154,7 @@ namespace Sample.Server
                 Id = @id
             };
             var __request = __wire;
-            var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
             var __case = __response.Value;
             if (__case is global::Sample.Contracts.Rockets.RocketModel __value)
@@ -204,7 +203,7 @@ namespace Sample.Server
                 Id = @id
             };
             var __request = __wire;
-            var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
             var __case = __response.Value;
             if (__case is global::Sample.Contracts.Rockets.RocketModel __value)
@@ -249,7 +248,7 @@ namespace Sample.Server
         {
             var __wire = new global::Sample.Contracts.Rockets.GetLaunchPlan.Request(@name, @take, @site, @limit);
             var __request = __wire;
-            var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
             return new OkObjectResult(__response);
         }

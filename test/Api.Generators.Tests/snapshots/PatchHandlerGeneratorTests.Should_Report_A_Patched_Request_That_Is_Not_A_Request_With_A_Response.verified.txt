@@ -1,0 +1,61 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1029,
+      Title: Patched request is not a mediator request,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (23,34)-(23,51),
+      MessageFormat: {0} implements GetRequest for the patch operation {1}, but {2} is not a {3} request with a response, so the patched request cannot be sent; implement the handler yourself, applying the patch with ApplyChanges,
+      Message: EditRocketHandler implements GetRequest for the patch operation PatchRequest, but Sample.EditRocket.Request is not a Keryx request with a response, so the patched request cannot be sent; implement the handler yourself, applying the patch with ApplyChanges,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: CS9113,
+      Title: Parameter is unread.,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input1.cs: (23,60)-(23,68),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS9113),
+      MessageFormat: Parameter '{0}' is unread.,
+      Message: Parameter 'mediator' is unread.,
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry
+      ]
+    },
+    {
+      Id: CS0103,
+      Title: ,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (25,112)-(25,123),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0103),
+      MessageFormat: The name '{0}' does not exist in the current context,
+      Message: The name 'HandlePatch' does not exist in the current context,
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry,
+        NotConfigurable
+      ]
+    },
+    {
+      Id: CS0759,
+      Title: ,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (27,47)-(27,57),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0759),
+      MessageFormat: No defining declaration found for implementing declaration of partial method '{0}',
+      Message: No defining declaration found for implementing declaration of partial method 'EditRocket.EditRocketHandler.GetRequest(EditRocket.PatchRequest, CancellationToken)',
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry,
+        NotConfigurable
+      ]
+    }
+  ]
+}

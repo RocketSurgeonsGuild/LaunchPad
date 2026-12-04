@@ -3,11 +3,7 @@ namespace Api.Generators.Tests;
 public class ControllerGeneratorTests() : GeneratorTest()
 {
     [Test]
-    [Arguments(Mediator.Mediator)]
-    [Arguments(Mediator.ChannelMediator)]
-    [Arguments(Mediator.ImmediateHandlers)]
-    [Arguments(Mediator.Foundatio)]
-    [Arguments(Mediator.ZeroAlloc)]
+    [Arguments(Mediator.Keryx)]
     public async Task Should_Generate_Actions(Mediator mediator)
     {
         var contracts = await CompileContracts(mediator, Contracts.For(mediator));
@@ -19,8 +15,8 @@ public class ControllerGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Keep_What_The_Host_Declares()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
-        var result = await Controllers(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Controllers(Mediator.Keryx, contracts)
                           .AddSources(
                                """
                                using Microsoft.AspNetCore.Mvc;

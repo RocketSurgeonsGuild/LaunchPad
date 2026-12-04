@@ -1,11 +1,11 @@
 using DryIoc.ImTools;
 using HotChocolate;
+using Keryx;
 using NodaTime;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.HotChocolate;
-using ZeroAlloc.Mediator;
 
 namespace Analyzers.Tests;
 
@@ -853,7 +853,7 @@ namespace Sample.Core.Operations.Rockets
                  .AddSources(
                       @"
 global using System;
-global using ZeroAlloc.Mediator;
+global using Keryx;
 global using NodaTime;
 global using Rocket.Surgery.LaunchPad.Foundation;
 global using Rocket.Surgery.LaunchPad.HotChocolate;

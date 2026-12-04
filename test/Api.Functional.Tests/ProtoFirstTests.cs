@@ -1,15 +1,15 @@
-extern alias zeroallocserver;
+extern alias keryxserver;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
-using ProtoFirst = zeroallocserver::Api.Functional.ZeroAlloc.Server.ProtoFirst;
-using Server = zeroallocserver::Api.Functional.ZeroAlloc.Server;
+using ProtoFirst = keryxserver::Api.Functional.Keryx.Server.ProtoFirst;
+using Server = keryxserver::Api.Functional.Keryx.Server;
 
 namespace Api.Functional.Tests;
 
 /// <summary>
-///     Proto-first gRPC services: the ZeroAlloc fixture server's <c>ProtoRocketsService</c> and <c>ProtoLaunchesService</c> derive the service bases
+///     Proto-first gRPC services: the fixture server's <c>ProtoRocketsService</c> and <c>ProtoLaunchesService</c> derive the service bases
 ///     Grpc.Tools generated from <c>proto_first.proto</c>, and the generator implements their rpcs through the mediator, mapping the proto messages
 ///     with ZeroAlloc.Mapping. The tests call them through the Grpc.Tools clients of the same <c>.proto</c>.
 /// </summary>

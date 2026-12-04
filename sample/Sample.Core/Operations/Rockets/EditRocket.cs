@@ -1,12 +1,9 @@
 
+using Keryx;
 using Riok.Mapperly.Abstractions;
-
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.Core.Domain;
 using Sample.Core.Models;
-
-using ZeroAlloc.Mediator;
 using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.Rockets;
@@ -73,32 +70,36 @@ public static partial class EditRocket
     }
 
     /// <summary>What the operation answers: the updated rocket, or not found.</summary>
-    public readonly union Result(RocketModel, NotFound);
+    public readonly union Result(RocketModel, NotFound, UnprocessableEntity);
 
-    // The patch is handled here rather than by the generated patch handler, whose GetRequest has to return a request and so cannot answer
-    // NotFound: a missing rocket answers NotFound, and otherwise the patch is applied to the rocket's current values and sent through the mediator.
-    internal partial class EditRocketHandler(RocketDbContext dbContext, IMediator mediator) : IRequestHandler<Request, Result>, IRequestHandler<PatchRequest, Result>
+    public sealed partial class EditRocketHandler(RocketDbContext dbContext)
     {
-        public async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
-            if (await FindRocket(request.Id, cancellationToken) is not { } rocket) return new NotFound($"Rocket {request.Id} was not found");
+            if (await FindRocket(dbContext, request.Id, cancellationToken) is not { } rocket) return new NotFound($"Rocket {request.Id} was not found");
             Map(request, rocket);
             dbContext.Update(rocket);
             await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return ModelMapper.Map(rocket);
         }
+    }
 
-        public async ValueTask<Result> Handle(PatchRequest request, CancellationToken cancellationToken)
+    // The patch is handled here rather than by the generated patch handler, whose GetRequest has to return a request and so cannot answer
+    // NotFound: a missing rocket answers NotFound, and otherwise the patch is applied to the rocket's current values and sent through the mediator.
+    // A class of its own: Keryx has one handler per class.
+    public sealed partial class PatchRocketHandler(RocketDbContext dbContext, IMediator mediator)
+    {
+        private async ValueTask<Result> Handle(PatchRequest request, CancellationToken cancellationToken)
         {
-            return await FindRocket(request.Id, cancellationToken) is not { } rocket
+            return await FindRocket(dbContext, request.Id, cancellationToken) is not { } rocket
                 ? new NotFound($"Rocket {request.Id} was not found")
                 : await mediator.Send(request.ApplyChanges(MapRequest(rocket)), cancellationToken).ConfigureAwait(false);
         }
-
-        private async Task<ReadyRocket?> FindRocket(RocketId id, CancellationToken cancellationToken) =>
-            await dbContext.Rockets.FindAsync([id], cancellationToken).ConfigureAwait(false);
     }
+
+    private static async Task<ReadyRocket?> FindRocket(RocketDbContext dbContext, RocketId id, CancellationToken cancellationToken) =>
+        await dbContext.Rockets.FindAsync([id], cancellationToken).ConfigureAwait(false);
 
     [MapperRequiredMapping(RequiredMappingStrategy.Source)]
     private static partial void Map(Request request, ReadyRocket record);

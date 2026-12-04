@@ -13,7 +13,7 @@ The kind of application a project is (generic host, ASP.NET Core, Blazor WebAsse
 _Avoid_: Environment, host type
 
 **Integration package**:
-A package that adds LaunchPad support for one third-party technology on one surface, for example NodaTime with HotChocolate, or ZeroAlloc.Validation with gRPC. One technology usually has several.
+A package that adds LaunchPad support for one third-party technology on one surface, for example NodaTime with HotChocolate, or ZeroAlloc.Validation with ASP.NET Core. One technology usually has several.
 _Avoid_: Plugin, add-on, extension
 
 **Direct reference**:
@@ -61,12 +61,8 @@ A case of a union response that answers as an error on every transport, carrying
 _Avoid_: Failure, error result, fault
 
 **Mediator**:
-The library an application chooses to dispatch its operations. LaunchPad depends on none.
-_Avoid_: MediatR (as a generic term), bus, dispatcher
-
-**Mediator profile**:
-The description of how one mediator library shapes its requests, dispatches them and declares handlers, which lets operations work with any mediator.
-_Avoid_: Mediator adapter, mediator configuration
+The library that dispatches an application's operations: Keryx. LaunchPad's packages do not depend on it; the generated servers and the templates use it in the application.
+_Avoid_: MediatR (as a generic term), bus, dispatcher, mediator profile (LaunchPad supports one mediator)
 
 **LaunchPad SDK**:
 The MSBuild SDK an application opts into so that the right LaunchPad packages are chosen from what the project references. It builds on Dovetail's SDK. `Rocket.Surgery.LaunchPad.Sdk` chains `Joinery.Dovetail.Sdk`; `Rocket.Surgery.LaunchPad.Sdk.Console`, for command line applications on ConsoleAppFramework, chains `Joinery.Dovetail.Sdk.Console`; `Rocket.Surgery.LaunchPad.Sdk.Web` and the other mirrors of the Microsoft SDKs (Worker, Razor, BlazorWebAssembly, WebAssembly, WindowsDesktop) each take the place of the Microsoft SDK of the same name and chain Dovetail's mirror of it.
