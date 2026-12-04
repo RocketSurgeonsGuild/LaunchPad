@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        A library with rules, as the contracts assembly of an application is: Validation.Tests references it, and its generator reads this
+        assembly's validators from metadata (the rule manifest) to run the rules of the types it derives from, copies members from and adds
+        rules to.
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+        <IsTestSupportProject>true</IsTestSupportProject>
+        <IsTestProject>false</IsTestProject>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
+        <ProjectReference
+            Include="..\..\src\Validation.Analyzers\Rocket.Surgery.LaunchPad.Validation.Analyzers.csproj"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="false"
+        />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    </ItemGroup>
+</Project>

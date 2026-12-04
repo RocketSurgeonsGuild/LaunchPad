@@ -16,6 +16,7 @@ namespace Sample
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Manifest", "NotNull", DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateSchedule_Manifest(global::Sample.Manifest? __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             {

@@ -7,6 +7,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
+using Rocket.Surgery.LaunchPad.Generation;
+
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 /// <summary>
@@ -237,79 +239,13 @@ public class MutableGenerator : IIncrementalGenerator
         return new(members.ToImmutable());
     }
 
-    // The public instance properties of the type and its base types, the type's own first; a property a derived type hides is read once.
-    private static List<IPropertySymbol> Properties(INamedTypeSymbol type, Compilation compilation)
-    {
-        var properties = new List<IPropertySymbol>();
-        for (var current = type; current is { SpecialType: not SpecialType.System_Object and not SpecialType.System_ValueType }; current = current.BaseType)
-        {
-            foreach (var member in current.GetMembers())
-            {
-                if (member is not IPropertySymbol { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } } property)
-                {
-                    continue;
-                }
-                if (!compilation.IsSymbolAccessibleWithin(property.GetMethod, compilation.Assembly))
-                {
-                    continue;
-                }
-                if (FindProperty(properties, property.Name) is { })
-                {
-                    continue;
-                }
-                properties.Add(property);
-            }
-        }
+    // Which properties the view model has is decided in src/Shared/GeneratedMembers.cs, which the validation generator reads too.
+    private static List<IPropertySymbol> Properties(INamedTypeSymbol type, Compilation compilation) => MutableMembers.Properties(type, compilation);
 
-        return properties;
-    }
+    private static IMethodSymbol? Constructor(INamedTypeSymbol type, List<IPropertySymbol> properties, Compilation compilation) =>
+        MutableMembers.Constructor(type, properties, compilation);
 
-    // The accessible constructor with the most parameters that each name a property: a positional record's primary constructor, say. A copy
-    // constructor is left out.
-    private static IMethodSymbol? Constructor(INamedTypeSymbol type, List<IPropertySymbol> properties, Compilation compilation)
-    {
-        IMethodSymbol? best = null;
-        foreach (var constructor in type.InstanceConstructors)
-        {
-            if (!compilation.IsSymbolAccessibleWithin(constructor, compilation.Assembly))
-            {
-                continue;
-            }
-            if (best is { } && constructor.Parameters.Length <= best.Parameters.Length)
-            {
-                continue;
-            }
-            var matches = true;
-            foreach (var parameter in constructor.Parameters)
-            {
-                if (SymbolEqualityComparer.Default.Equals(parameter.Type, type) || FindProperty(properties, parameter.Name) is null)
-                {
-                    matches = false;
-                    break;
-                }
-            }
-
-            if (matches)
-            {
-                best = constructor;
-            }
-        }
-
-        return best;
-    }
-
-    private static IPropertySymbol? FindProperty(List<IPropertySymbol> properties, string name)
-    {
-        foreach (var property in properties)
-        {
-            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return property;
-            }
-        }
-
-        return null;
-    }
+    private static IPropertySymbol? FindProperty(List<IPropertySymbol> properties, string name) => MutableMembers.FindProperty(properties, name);
 
     private static INamedTypeSymbol? FirstNonPartialContainer(INamedTypeSymbol type)
     {

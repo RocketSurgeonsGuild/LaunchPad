@@ -23,14 +23,23 @@ internal sealed class RuleReader
     {
         var reader = new RuleReader(type, model, position);
         var members = new List<MemberModel>();
-        foreach (var member in ValidationSymbols.Members(type))
+        foreach (var member in TargetReader.InlinedMembers(type, model.Compilation))
         {
             var attributes = ValidationSymbols.RelevantAttributesOf(member);
             if (attributes.Count == 0) continue;
             if (reader.ReadMember(member, attributes) is { } read) members.Add(read);
         }
 
-        if (members.Count == 0) return new(null, reader._diagnostics.ToEquatableArray());
+        // A type with no rules of its own may still be validated: by the rules of what it derives from, or of what it copies members from.
+        var canBeValidated = !TargetReader.IsGeneric(type) && TargetReader.IsReachable(type);
+        if (members.Count == 0)
+        {
+            var only = canBeValidated ? LinkReader.Read(type, model.Compilation) : null;
+            return new(
+                only is { IsEmpty: false } ? new(TargetReader.Read(type, model.Compilation.Assembly), EquatableArray<MemberModel>.Empty, only) : null,
+                reader._diagnostics.ToEquatableArray()
+            );
+        }
 
         var location = type.Locations.FirstOrDefault();
         if (TargetReader.IsGeneric(type))
@@ -45,7 +54,11 @@ internal sealed class RuleReader
             return new(null, reader._diagnostics.ToEquatableArray());
         }
 
-        return new(new(TargetReader.Read(type), members.ToEquatableArray()), reader._diagnostics.ToEquatableArray());
+        var links = LinkReader.Read(type, model.Compilation);
+        return new(
+            new(TargetReader.Read(type, model.Compilation.Assembly), members.ToEquatableArray(), links.IsEmpty ? null : links),
+            reader._diagnostics.ToEquatableArray()
+        );
     }
 
     private readonly INamedTypeSymbol _type;

@@ -13,6 +13,7 @@ partial class Bodies
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Name", "NotEmpty", DeclaredBy = nameof(Validate))]
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    [global::System.Runtime.CompilerServices.CompilerGenerated]
     public static void ValidateLauncher_Name(string __value, string prefix, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
     {
         {
@@ -28,6 +29,7 @@ partial class Bodies
     /// </summary>
     [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Count", "GreaterThan(0)", DeclaredBy = nameof(Validate))]
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    [global::System.Runtime.CompilerServices.CompilerGenerated]
     public static void ValidateLauncher_Count(int __value, string prefix, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
     {
         {

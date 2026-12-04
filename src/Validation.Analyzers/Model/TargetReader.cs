@@ -37,13 +37,35 @@ internal static class TargetReader
     /// </summary>
     public static string ValidatorName(INamedTypeSymbol type) => string.Join("_", Containers(type).Select(static z => z.Name)) + "GeneratedValidator";
 
+    /// <summary>
+    ///     The name of the validator an assembly writes for a type another assembly declares: it carries the assembly's name, because the
+    ///     declaring assembly may have a validator of its own in the same namespace.
+    /// </summary>
+    public static string ValidatorName(INamedTypeSymbol type, IAssemblySymbol assembly) =>
+        SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, assembly)
+            ? ValidatorName(type)
+            : string.Join("_", Containers(type).Select(static z => z.Name)) + "In" + Identifier(assembly.Name) + "GeneratedValidator";
+
+    /// <summary>An assembly's name as part of an identifier.</summary>
+    public static string Identifier(string assemblyName)
+    {
+        var builder = new System.Text.StringBuilder(assemblyName.Length);
+        foreach (var character in assemblyName)
+        {
+            if (char.IsLetterOrDigit(character) || character == '_') builder.Append(character);
+        }
+
+        if (builder.Length == 0 || char.IsDigit(builder[0])) builder.Insert(0, '_');
+        return builder.ToString();
+    }
+
     public static string NamespaceOf(INamedTypeSymbol type) => type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : "";
 
     /// <summary>The model of a type that is public or internal and not generic; the caller reports the others.</summary>
-    public static TargetModel Read(INamedTypeSymbol type)
+    public static TargetModel Read(INamedTypeSymbol type, IAssemblySymbol assembly)
     {
         var @namespace = NamespaceOf(type);
-        var name = ValidatorName(type);
+        var name = ValidatorName(type, assembly);
         var fullName = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         return new(
             @namespace,
@@ -52,8 +74,38 @@ internal static class TargetReader
             fullName.Replace("global::", "").Replace('<', '{').Replace('>', '}'),
             ( @namespace.Length == 0 ? name : @namespace + "." + name ) + ".g.cs",
             Containers(type).All(static z => z.DeclaredAccessibility == Accessibility.Public),
-            type.IsReferenceType
+            type.IsReferenceType,
+            !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, assembly)
         );
+    }
+
+    /// <summary>
+    ///     Whether a base class has a validator that holds the rules its members' attributes declare: one this compilation writes, or one
+    ///     the assembly that declares it wrote. A type derived from it runs that validator, and doesn't read those attributes again.
+    /// </summary>
+    public static bool HostsItsRules(INamedTypeSymbol type, Compilation compilation)
+    {
+        if (IsGeneric(type)) return false;
+        return  !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly) 
+            ?  ReferencedValidators.For(compilation).Link(type).Referenced.Any(static z => z.HasDeclared) 
+            :  IsReachable(type) && InlinedMembers(type, compilation).Any(static z => ValidationSymbols.RelevantAttributesOf(z).Count > 0);
+    }
+
+    /// <summary>
+    ///     The instance properties and fields whose attributes a type's validator reads: its own, then those of each base class up to the
+    ///     first that has a validator of its own for them.
+    /// </summary>
+    public static IEnumerable<ISymbol> InlinedMembers(INamedTypeSymbol type, Compilation compilation)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (var current = type; current is { SpecialType: not SpecialType.System_Object }; current = current.BaseType)
+        {
+            if (!SymbolEqualityComparer.Default.Equals(current, type) && HostsItsRules(current, compilation)) yield break;
+            foreach (var member in ValidationSymbols.DeclaredMembers(current))
+            {
+                if (seen.Add(member.Name)) yield return member;
+            }
+        }
     }
 
     /// <summary>

@@ -148,6 +148,7 @@
     <Project Path="test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
     <Project Path="test/Spatial.Serilog.Tests/Spatial.Serilog.Tests.csproj" />
     <Project Path="test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
+    <Project Path="test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
     <Project Path="test/Validation.Tests/Validation.Tests.csproj" />
     <Project Path="test/TestSupport/TestSupport.csproj" />
   </Folder>

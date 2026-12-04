@@ -54,16 +54,25 @@ internal static class ValidationSymbols
         var seen = new HashSet<string>(StringComparer.Ordinal);
         for (var current = type; current is { SpecialType: not SpecialType.System_Object }; current = current.BaseType)
         {
-            foreach (var member in current.GetMembers())
+            foreach (var member in DeclaredMembers(current))
             {
-                var candidate = member switch
-                {
-                    IPropertySymbol { IsStatic: false, IsIndexer: false, GetMethod: not null, Name: not "EqualityContract" } => true,
-                    IFieldSymbol { IsStatic: false, IsConst: false, IsImplicitlyDeclared: false } => true,
-                    _ => false,
-                };
-                if (candidate && seen.Add(member.Name)) yield return member;
+                if (seen.Add(member.Name)) yield return member;
             }
+        }
+    }
+
+    /// <summary>The instance properties and fields a type declares itself.</summary>
+    public static IEnumerable<ISymbol> DeclaredMembers(INamedTypeSymbol type)
+    {
+        foreach (var member in type.GetMembers())
+        {
+            var candidate = member switch
+            {
+                IPropertySymbol { IsStatic: false, IsIndexer: false, GetMethod: not null, Name: not "EqualityContract" } => true,
+                IFieldSymbol { IsStatic: false, IsConst: false, IsImplicitlyDeclared: false } => true,
+                _ => false,
+            };
+            if (candidate) yield return member;
         }
     }
 

@@ -13,8 +13,9 @@ namespace Microsoft.Extensions.DependencyInjection
     {
         /// <summary>
         ///     Adds the validators of Application, and those of the assemblies it references, each as the
-        ///     <c>IValidateAsync</c> of the type it validates, and as its <c>IValidate</c> unless one of the type's rules waits. A
-        ///     validator whose rules take services is scoped; the others are singletons.
+        ///     <c>IValidateAsync</c> of the type it validates, as its <c>IValidate</c> unless one of the type's rules waits, and as its
+        ///     <c>IValidateMembers</c>. A validator whose rules take services is scoped; the others are singletons. Where this assembly
+        ///     adds rules to a type of another, its validator, which runs that assembly's too, replaces the one registered for the type.
         /// </summary>
         /// <param name="services">The services.</param>
         /// <returns>The services.</returns>
@@ -22,8 +23,10 @@ namespace Microsoft.Extensions.DependencyInjection
         {
             global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Delay>, global::Sample.DelayGeneratedValidator>(services);
             global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Delay>>(services, static provider => (global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Delay>)provider.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Delay>))!);
+            global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Delay>>(services, static provider => (global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Delay>)provider.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Delay>))!);
             global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.RetryOptions>, global::Sample.RetryOptionsGeneratedValidator>(services);
             global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.RetryOptions>>(services, static provider => (global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.RetryOptions>)provider.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.RetryOptions>))!);
+            global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.RetryOptions>>(services, static provider => (global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.RetryOptions>)provider.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.RetryOptions>))!);
             global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddEnumerable(services, global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<global::Microsoft.Extensions.Options.IValidateOptions<global::Sample.RetryOptions>, global::Sample.RetryOptionsGeneratedValidator>());
             return services;
         }

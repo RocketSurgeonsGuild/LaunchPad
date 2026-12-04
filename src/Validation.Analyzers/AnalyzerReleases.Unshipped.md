@@ -16,5 +16,7 @@ LPAD3106 | LaunchPad.Validation | Error | ValidatorGenerator, [ValidateNested] o
 LPAD3107 | LaunchPad.Validation | Error | ValidatorGenerator, a statement in a Validate body that is not a call on the builder
 LPAD3108 | LaunchPad.Validation | Error | ValidatorGenerator, a call on the builder the generator can't read
 LPAD3109 | LaunchPad.Validation | Error | ValidatorGenerator, the type that contains a Validate function, or a class validator, is not partial
-LPAD3110 | LaunchPad.Validation | Error | ValidatorGenerator, a Validate function for a type rules can't be declared for yet
+LPAD3110 | LaunchPad.Validation | Error | ValidatorGenerator, a Validate function for a type rules can't be declared for
 LPAD3111 | LaunchPad.Validation | Error | ValidatorGenerator, an argument that must be a constant is not
+LPAD3112 | LaunchPad.Validation | Warning | ValidatorGenerator, the rules of a member [InheritFrom] or Include copies can't be checked for the type that copies it
+LPAD3113 | LaunchPad.Validation | Error | ValidatorGenerator, an asynchronous rule added to a type that the assembly declaring it validates synchronously

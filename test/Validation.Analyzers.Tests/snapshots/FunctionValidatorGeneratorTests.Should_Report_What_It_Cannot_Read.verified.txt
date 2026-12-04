@@ -21,23 +21,13 @@
       Category: LaunchPad.Validation
     },
     {
-      Id: LPAD3110,
-      Title: Rules can't be declared for this type yet,
-      Severity: Error,
-      WarningLevel: 0,
-      Location: Input0.cs: (23,24)-(23,32),
-      MessageFormat: Validate declares rules for '{0}', {1},
-      Message: Validate declares rules for 'INamed', which is not a class, a struct or a record: the rules of interfaces are not written yet,
-      Category: LaunchPad.Validation
-    },
-    {
-      Id: LPAD3110,
-      Title: Rules can't be declared for this type yet,
+      Id: LPAD3101,
+      Title: A generic type can't be validated yet,
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (24,24)-(24,32),
-      MessageFormat: Validate declares rules for '{0}', {1},
-      Message: Validate declares rules for 'List<int>', which another assembly declares: rules for the types of other assemblies are not written yet,
+      MessageFormat: '{0}' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
+      Message: 'List<int>' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
       Category: LaunchPad.Validation
     },
     {
@@ -129,16 +119,6 @@
       MessageFormat: {0},
       Message: A member validated with ValidateNested can't be under a condition yet,
       Category: LaunchPad.Validation
-    },
-    {
-      Id: LPAD3108,
-      Title: The generator can't read this rule,
-      Severity: Error,
-      WarningLevel: 0,
-      Location: Input0.cs: (40,8)-(40,27),
-      MessageFormat: {0},
-      Message: Include is not written yet: it comes with the rules of base classes and of other types,
-      Category: LaunchPad.Validation
     }
   ],
   GeneratorDiagnostics: {
@@ -164,23 +144,13 @@
         Category: LaunchPad.Validation
       },
       {
-        Id: LPAD3110,
-        Title: Rules can't be declared for this type yet,
-        Severity: Error,
-        WarningLevel: 0,
-        Location: Input0.cs: (23,24)-(23,32),
-        MessageFormat: Validate declares rules for '{0}', {1},
-        Message: Validate declares rules for 'INamed', which is not a class, a struct or a record: the rules of interfaces are not written yet,
-        Category: LaunchPad.Validation
-      },
-      {
-        Id: LPAD3110,
-        Title: Rules can't be declared for this type yet,
+        Id: LPAD3101,
+        Title: A generic type can't be validated yet,
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (24,24)-(24,32),
-        MessageFormat: Validate declares rules for '{0}', {1},
-        Message: Validate declares rules for 'List<int>', which another assembly declares: rules for the types of other assemblies are not written yet,
+        MessageFormat: '{0}' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
+        Message: 'List<int>' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
         Category: LaunchPad.Validation
       },
       {
@@ -271,16 +241,6 @@
         Location: Input0.cs: (39,8)-(39,71),
         MessageFormat: {0},
         Message: A member validated with ValidateNested can't be under a condition yet,
-        Category: LaunchPad.Validation
-      },
-      {
-        Id: LPAD3108,
-        Title: The generator can't read this rule,
-        Severity: Error,
-        WarningLevel: 0,
-        Location: Input0.cs: (40,8)-(40,27),
-        MessageFormat: {0},
-        Message: Include is not written yet: it comes with the rules of base classes and of other types,
         Category: LaunchPad.Validation
       }
     ]

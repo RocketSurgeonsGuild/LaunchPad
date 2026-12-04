@@ -47,6 +47,8 @@ internal sealed class FunctionReader
     private readonly List<DiagnosticModel> _diagnostics = [];
     private readonly List<MemberBuilder> _members = [];
     private readonly List<string> _fields = [];
+    private readonly List<InheritLinkModel> _includes = [];
+    private INamedTypeSymbol? _target;
     private string _prefix = "";
     private int _locals;
 
@@ -127,29 +129,23 @@ internal sealed class FunctionReader
         }
 
         var targetName = targetType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
-        if (targetType is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } target)
+        if (targetType is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct or TypeKind.Interface } target)
         {
             _diagnostics.Add(
-                DiagnosticModel.Create(Diagnostics.TargetNotSupported, location.GetLocation(), targetName, "which is not a class, a struct or a record: the rules of interfaces are not written yet")
+                DiagnosticModel.Create(Diagnostics.TargetNotSupported, location.GetLocation(), targetName, "which is not a class, a struct, a record or an interface")
             );
             return null;
         }
 
-        if (!SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, _model.Compilation.Assembly))
-        {
-            _diagnostics.Add(
-                DiagnosticModel.Create(Diagnostics.TargetNotSupported, location.GetLocation(), targetName, "which another assembly declares: rules for the types of other assemblies are not written yet")
-            );
-            return null;
-        }
-
+        _target = target;
+        var foreign = !SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, _model.Compilation.Assembly);
         if (TargetReader.IsGeneric(target))
         {
             _diagnostics.Add(DiagnosticModel.Create(Diagnostics.GenericType, location.GetLocation(), targetName));
             return null;
         }
 
-        if (!TargetReader.IsReachable(target))
+        if (foreign ? !_model.Compilation.IsSymbolAccessibleWithin(target, _model.Compilation.Assembly) : !TargetReader.IsReachable(target))
         {
             _diagnostics.Add(DiagnosticModel.Create(Diagnostics.NotAccessible, location.GetLocation(), "'" + target.Name + "' and the types that contain it"));
             return null;
@@ -175,14 +171,14 @@ internal sealed class FunctionReader
             ReadStatements(body.Statements, scope);
         }
 
-        if (_members.Count == 0) return null;
+        if (_members.Count == 0 && _includes.Count == 0) return null;
 
         var tree = _syntax.SyntaxTree;
         var namespaces = _syntax.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().ToList();
         var containerName = string.Join(".", containers.Select(static z => z.Name));
         var @namespace = TargetReader.NamespaceOf(container);
         return new(
-            TargetReader.Read(target),
+            TargetReader.Read(target, _model.Compilation.Assembly),
             container.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             isClass,
             containers.All(static z => z.DeclaredAccessibility == Accessibility.Public),
@@ -208,7 +204,10 @@ internal sealed class FunctionReader
                     static z => new ContributedMemberModel(z.Member, z.Type, z.Method, z.IsAsync, z.ReadsValue, z.Body.ToString(), z.Manifest.ToEquatableArray(), z.Nested)
                 )
                .ToEquatableArray(),
-            _fields.ToEquatableArray()
+            _fields.ToEquatableArray(),
+            foreign ? LinkReader.ReadForeign(target, _model.Compilation, location.GetLocation()) : null,
+            _includes.ToEquatableArray(),
+            LocationModel.Create(location.GetLocation())
         );
     }
 
@@ -280,13 +279,32 @@ internal sealed class FunctionReader
                 var conditions = scope.Conditions.Append(new(arguments[0].Expression, name == "Unless", scope.Instance)).ToList();
                 ReadBody(group, scope with { Builder = groupBuilder, Conditions = conditions, });
                 break;
-            case "Include":
-                NotUnderstood(first, "Include is not written yet: it comes with the rules of base classes and of other types");
+            case "Include" when calls.Count == 1 && arguments.Count == 0:
+                ReadInclude(first, scope);
                 break;
             default:
                 NotUnderstood(first, "'" + name + "' is not something the builder declares rules with here");
                 break;
         }
+    }
+
+    // v.Include<TOther>(): the rules of TOther's members, for the members the type shares with it.
+    private void ReadInclude(InvocationExpressionSyntax call, Scope scope)
+    {
+        if (scope.Into is not null || scope.Conditions.Count > 0 || _target is null)
+        {
+            NotUnderstood(call, "Include is declared on the builder of the type itself, and not under a condition");
+            return;
+        }
+
+        if (_model.GetSymbolInfo(call).Symbol is not IMethodSymbol { TypeArguments: [INamedTypeSymbol other] }
+         || other.TypeKind is not ( TypeKind.Class or TypeKind.Struct or TypeKind.Interface ))
+        {
+            NotUnderstood(call, "Include takes the type whose rules to apply: a class, a struct, a record or an interface");
+            return;
+        }
+
+        _includes.Add(LinkReader.ReadInclude(_target, other, _model.Compilation, call.GetLocation()));
     }
 
     private void ReadBody(LambdaExpressionSyntax lambda, Scope scope)

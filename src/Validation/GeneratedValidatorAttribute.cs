@@ -19,8 +19,10 @@ public sealed class GeneratedValidatorAttribute(Type type) : Attribute
 }
 
 /// <summary>
-///     On a rule method the generator wrote: the member whose rules it checks, and the rules. The method takes the member's value, then the
-///     values of the members named by <see cref="Reads" />, then the <see cref="ValidationSink" />.
+///     On a rule method the generator wrote: the member whose rules it checks, and the rules. The method takes the whole value if
+///     <see cref="ReadsValue" /> says so, then the member's value (unless the rules are about the whole value, and
+///     <see cref="Member" /> is empty), then the values of the members named by <see cref="Reads" />, then the
+///     <see cref="ValidationSink" />: by reference, or by value with a cancellation token when the method is asynchronous and returns it.
 /// </summary>
 /// <param name="member">The member's name.</param>
 /// <param name="rules">The rules, each as its name and its constant arguments: <c>MaxLength(30)</c>.</param>
@@ -75,4 +77,26 @@ public sealed class ValidatorAssemblyAttribute(Type registration, string method)
     ///     The method's name.
     /// </summary>
     public string Method { get; } = method;
+}
+
+/// <summary>
+///     On an assembly that declares rules for a type of another assembly: the validator the generator wrote for them. The assemblies that
+///     reference this one run it with the type's other validators.
+/// </summary>
+/// <param name="type">The type validated.</param>
+/// <param name="validator">The validator with the rules this assembly declares for it.</param>
+[PublicAPI]
+[EditorBrowsable(EditorBrowsableState.Never)]
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
+public sealed class ContributedValidatorAttribute(Type type, Type validator) : Attribute
+{
+    /// <summary>
+    ///     The type validated.
+    /// </summary>
+    public Type Type { get; } = type;
+
+    /// <summary>
+    ///     The validator with the rules this assembly declares for it.
+    /// </summary>
+    public Type Validator { get; } = validator;
 }

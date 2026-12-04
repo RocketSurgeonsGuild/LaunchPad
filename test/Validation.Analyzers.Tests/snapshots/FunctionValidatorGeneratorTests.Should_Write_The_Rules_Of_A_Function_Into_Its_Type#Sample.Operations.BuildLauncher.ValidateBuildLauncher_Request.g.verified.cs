@@ -20,6 +20,7 @@ namespace Sample.Operations
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Name", "MaxLength(10)", "Matches(\"^[A-Z]\")", DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Name(string __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             {
@@ -40,6 +41,7 @@ namespace Sample.Operations
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Serial", "NotNull", "Matches(SerialPattern)", DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Serial(string? __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             {
@@ -59,6 +61,7 @@ namespace Sample.Operations
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Seats", "NotNull", "InclusiveBetween(1, 7)", "Null", ReadsValue = true, DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Seats(global::Sample.Operations.BuildLauncher.Request __instance, int? __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             {
@@ -87,6 +90,7 @@ namespace Sample.Operations
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Built", "LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))", ReadsValue = true, DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Built(global::Sample.Operations.BuildLauncher.Request __instance, global::System.DateOnly __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             {
@@ -103,6 +107,7 @@ namespace Sample.Operations
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Launched", "GreaterThanOrEqualTo(x => x.Built)", ReadsValue = true, DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Launched(global::Sample.Operations.BuildLauncher.Request __instance, global::System.DateOnly? __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             {
@@ -119,6 +124,7 @@ namespace Sample.Operations
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Budget", "Must", "Must", ReadsValue = true, DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Budget(global::Sample.Operations.BuildLauncher.Request __instance, int __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             {
@@ -139,6 +145,7 @@ namespace Sample.Operations
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Tags", "NotEmpty", "MaxLength(5)", DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Tags(string[] __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             if (__value is { } __items1)
@@ -171,6 +178,7 @@ namespace Sample.Operations
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Engines", "GreaterThan(0)", "Must", "EnsureEach", "MinLength(1)", ReadsValue = true, DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Engines(global::Sample.Operations.BuildLauncher.Request __instance, global::System.Collections.Generic.IReadOnlyList<global::Sample.Operations.Engine> __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             if (__value is { } __items2)
@@ -222,6 +230,7 @@ namespace Sample.Operations
         /// </summary>
         [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("", "Must", ReadsValue = true, DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request(global::Sample.Operations.BuildLauncher.Request __instance, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             {

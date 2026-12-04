@@ -4,6 +4,14 @@ using Microsoft.CodeAnalysis.Text;
 namespace Rocket.Surgery.LaunchPad.Validation.Analyzers.Model;
 
 /// <summary>A type that is validated, as the generated code names it and its validator.</summary>
+/// <param name="Namespace">The namespace the validator is written in: the type's.</param>
+/// <param name="ValidatorName">The validator's name.</param>
+/// <param name="Type">The type, as generated code names it. It is also what the generator knows the type by.</param>
+/// <param name="DocumentationName">The type, as a documentation comment refers to it.</param>
+/// <param name="HintName">The name of the file the validator is written to.</param>
+/// <param name="IsPublic">Whether the type can be seen from other assemblies.</param>
+/// <param name="IsReferenceType">Whether a value of the type can be null.</param>
+/// <param name="IsForeign">Whether another assembly declares the type: this one only adds rules to it.</param>
 internal sealed record TargetModel(
     string Namespace,
     string ValidatorName,
@@ -11,7 +19,8 @@ internal sealed record TargetModel(
     string DocumentationName,
     string HintName,
     bool IsPublic,
-    bool IsReferenceType
+    bool IsReferenceType,
+    bool IsForeign
 )
 {
     /// <summary>The validator's name with its namespace, as generated code refers to it.</summary>
@@ -19,7 +28,7 @@ internal sealed record TargetModel(
 }
 
 /// <summary>A type whose members carry rule attributes. It holds no symbols, so the generator can cache it.</summary>
-internal sealed record ValidatedTypeModel(TargetModel Target, EquatableArray<MemberModel> Members);
+internal sealed record ValidatedTypeModel(TargetModel Target, EquatableArray<MemberModel> Members, LinkModel? Links);
 
 /// <summary>What the syntax provider makes of a type declaration: the model, if the type has rules the generator can write, and what it reports.</summary>
 internal sealed record ValidatedTypeResult(ValidatedTypeModel? Model, EquatableArray<DiagnosticModel> Diagnostics);
@@ -79,6 +88,9 @@ internal sealed record NestedModel(string Target, string? Validator, bool IsAsyn
 /// <param name="Dependencies">The function's parameters after the builder.</param>
 /// <param name="Members">The rule methods.</param>
 /// <param name="Fields">The fields the methods use: the regular expressions of patterns.</param>
+/// <param name="Links">For a type of another assembly: where else its rules come from.</param>
+/// <param name="Includes">The types whose rules <c>Include</c> applies.</param>
+/// <param name="Location">Where the function is.</param>
 internal sealed record ContributorModel(
     TargetModel Target,
     string Container,
@@ -92,7 +104,10 @@ internal sealed record ContributorModel(
     EquatableArray<string> Containers,
     EquatableArray<DependencyModel> Dependencies,
     EquatableArray<ContributedMemberModel> Members,
-    EquatableArray<string> Fields
+    EquatableArray<string> Fields,
+    LinkModel? Links,
+    EquatableArray<InheritLinkModel> Includes,
+    LocationModel Location
 );
 
 /// <summary>What the syntax provider makes of a <c>Validate</c> method.</summary>
@@ -119,6 +134,107 @@ internal sealed record ContributedMemberModel(
     string Body,
     EquatableArray<string> Manifest,
     NestedModel? Nested
+);
+
+/// <summary>Where something is declared, without its syntax tree: what a diagnostic reported after the models are merged points at.</summary>
+internal sealed record LocationModel(string? Path, TextSpan Span, LinePositionSpan LineSpan)
+{
+    public static LocationModel None { get; } = new(null, default, default);
+
+    public static LocationModel Create(Location? location) =>
+        location?.SourceTree is null ? None : new(location.SourceTree.FilePath, location.SourceSpan, location.GetLineSpan().Span);
+
+    public Location ToLocation() => Path is null ? Location.None : Location.Create(Path, Span, LineSpan);
+}
+
+/// <summary>
+///     Where else the rules of a type come from: the types it is (its base classes and interfaces), the types whose members
+///     <c>[InheritFrom]</c> copies onto it, and the type a <c>[Mutable]</c> view model is of. Which of them have rules is decided when the
+///     models are merged: a function in another file may declare some.
+/// </summary>
+/// <param name="Location">Where the type is declared.</param>
+/// <param name="IsA">The base classes, the farthest first, then the interfaces. For a type of another assembly, the type itself first.</param>
+/// <param name="Inherits">One for each <c>[InheritFrom]</c>.</param>
+/// <param name="Mutable">The type the view model is of.</param>
+/// <param name="Declared">The members the type declares itself, which a carried rule may compare with.</param>
+internal sealed record LinkModel(
+    LocationModel Location,
+    EquatableArray<SourceLinkModel> IsA,
+    EquatableArray<InheritLinkModel> Inherits,
+    MutableLinkModel? Mutable,
+    EquatableArray<CopiedMemberModel> Declared
+)
+{
+    public bool IsEmpty => IsA.Length == 0 && Inherits.Length == 0 && Mutable is null;
+}
+
+/// <summary>A type whose rules apply, and the validators referenced assemblies wrote for it.</summary>
+/// <param name="Type">The type, as generated code names it.</param>
+/// <param name="Referenced">Its validators in referenced assemblies: the one of the assembly that declares it, then those of the others.</param>
+internal sealed record SourceLinkModel(string Type, EquatableArray<SourceModel> Referenced);
+
+/// <summary>The members one <c>[InheritFrom]</c>, or one <c>Include</c>, takes the rules of.</summary>
+/// <param name="Source">The type the members come from.</param>
+/// <param name="Name">That type, as a message names it.</param>
+/// <param name="Members">The members the type has from it.</param>
+/// <param name="Location">Where the attribute, or the call, is.</param>
+internal sealed record InheritLinkModel(SourceLinkModel Source, string Name, EquatableArray<CopiedMemberModel> Members, LocationModel Location);
+
+/// <summary>A member a type has from another: its name, and its type as generated code names it.</summary>
+internal sealed record CopiedMemberModel(string Name, string Type);
+
+/// <summary>The type a <c>[Mutable]</c> view model is of.</summary>
+/// <param name="Type">The type, as generated code names it.</param>
+/// <param name="IsValidated">Whether a referenced assembly has a validator for it.</param>
+/// <param name="IsKnownAsync">Whether that validator is asynchronous only.</param>
+/// <param name="Sources">The type, then its base classes and interfaces: where the rules of its members are.</param>
+/// <param name="Members">The properties the view model has.</param>
+internal sealed record MutableLinkModel(
+    string Type,
+    bool IsValidated,
+    bool IsKnownAsync,
+    EquatableArray<SourceLinkModel> Sources,
+    EquatableArray<CopiedMemberModel> Members
+);
+
+/// <summary>A validator of a referenced assembly, as its manifest describes it.</summary>
+/// <param name="Target">The type it validates.</param>
+/// <param name="Validator">The validator, as generated code names it.</param>
+/// <param name="IsStatic">Whether its rule methods are static: it then takes no services.</param>
+/// <param name="IsPublic">Whether it can be named in the signature of a public member.</param>
+/// <param name="HasDeclared">Whether it has rules at all.</param>
+/// <param name="DeclaredAsync">Whether a rule it declares waits.</param>
+/// <param name="IsSynchronous">Whether it is an <c>IValidate</c>: code may already depend on the type being validated synchronously.</param>
+/// <param name="Members">Its rule methods.</param>
+internal sealed record SourceModel(
+    string Target,
+    string Validator,
+    bool IsStatic,
+    bool IsPublic,
+    bool HasDeclared,
+    bool DeclaredAsync,
+    bool IsSynchronous,
+    EquatableArray<SourceMemberModel> Members
+);
+
+/// <summary>A rule method of a validator of a referenced assembly.</summary>
+/// <param name="Member">The member whose rules it checks, or empty for the whole value.</param>
+/// <param name="Method">The method's name.</param>
+/// <param name="Type">The type of the member's value, as generated code names it.</param>
+/// <param name="IsStatic">Whether it is static: it then needs nothing the validator was made with.</param>
+/// <param name="IsAsync">Whether it waits.</param>
+/// <param name="ReadsValue">Whether it takes the whole value.</param>
+/// <param name="Reads">The other members it takes the values of.</param>
+/// <param name="Rules">The rules, as the manifest states them.</param>
+internal sealed record SourceMemberModel(
+    string Member,
+    string Method,
+    string Type,
+    bool IsStatic,
+    bool IsAsync,
+    bool ReadsValue,
+    EquatableArray<string> Reads,
+    EquatableArray<string> Rules
 );
 
 /// <summary>A diagnostic without its symbols: the descriptor's id, where it is, and its arguments.</summary>

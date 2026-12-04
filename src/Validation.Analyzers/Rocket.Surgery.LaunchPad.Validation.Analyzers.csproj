@@ -27,6 +27,10 @@
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup>
+        <!-- Which members [InheritFrom] and [Mutable] write, shared with the generators of Rocket.Surgery.LaunchPad.Analyzers that write them. -->
+        <Compile Include="../Shared/GeneratedMembers.cs" Link="Model/GeneratedMembers.cs" />
+    </ItemGroup>
+    <ItemGroup>
         <AdditionalFiles Include="AnalyzerReleases.Shipped.md" Condition="Exists('AnalyzerReleases.Shipped.md')" />
         <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" Condition="Exists('AnalyzerReleases.Unshipped.md')" />
     </ItemGroup>
