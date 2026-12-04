@@ -1,10 +1,10 @@
+using Keryx;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Sample.Core.Models;
 using Sample.Core.Operations;
 using Sample.Core.Operations.Rockets;
-using ZeroAlloc.Mediator;
 // PageModel has NotFound(), Unauthorized() and Conflict() methods, and Rocket is a property here, so the problem cases need aliases
 using ConflictProblem = Rocket.Surgery.LaunchPad.Foundation.Conflict;
 using NotFoundProblem = Rocket.Surgery.LaunchPad.Foundation.NotFound;

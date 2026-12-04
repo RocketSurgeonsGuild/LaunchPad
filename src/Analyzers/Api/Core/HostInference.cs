@@ -23,8 +23,6 @@ internal static class KnownNames
     public const string CreatesGenericAttribute = Namespace + ".CreatesAttribute`1";
     public const string OperationHostAttribute = Namespace + ".OperationHostAttribute";
     public const string ApiOperationAttribute = Namespace + ".ApiOperationAttribute";
-    public const string MediatorProfileAttribute = Namespace + ".MediatorProfileAttribute";
-    public const string MediatorRequestAttribute = Namespace + ".MediatorRequestAttribute";
     public const string ApiRouteAttribute = Namespace + ".ApiRouteAttribute";
     public const string ApiQueryAttribute = Namespace + ".ApiQueryAttribute";
     public const string ApiHeaderAttribute = Namespace + ".ApiHeaderAttribute";

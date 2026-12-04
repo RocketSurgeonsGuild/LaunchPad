@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
-using Rocket.Surgery.LaunchPad.AspNetCore.Validation;
 
 using ZeroAlloc.Validation;
 
@@ -106,8 +105,7 @@ public sealed class ZeroAllocOpenApiSchemaTransformer : IOpenApiSchemaTransforme
         if (!typeof(ProblemDetails).IsAssignableFrom(type)) return;
         RequireIfPresent(schema, "type");
         RequireIfPresent(schema, "title");
-        if (typeof(HttpValidationProblemDetails).IsAssignableFrom(type) || typeof(ValidationFailureProblemDetails).IsAssignableFrom(type))
-            RequireIfPresent(schema, "errors");
+        if (typeof(HttpValidationProblemDetails).IsAssignableFrom(type)) RequireIfPresent(schema, "errors");
     }
 
     private static void RequireIfPresent(OpenApiSchema schema, string name)

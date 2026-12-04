@@ -24,7 +24,6 @@ using Guid = global::System.Guid;
 using HttpContext = global::Microsoft.AspNetCore.Http.HttpContext;
 using IEndpointConventionBuilder = global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder;
 using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder;
-using ISender = global::Mediator.ISender;
 using NotFound = global::Microsoft.AspNetCore.Http.HttpResults.NotFound;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeMetadata = global::Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata;
@@ -80,7 +79,7 @@ public static partial class RocketsEndpoints
     }
 
     /// <summary>Handles <c>GET /api/rockets/{id:guid}</c>.</summary>
-    private static async Task<Results<Ok<global::Sample.Contracts.RocketModel>, NotFound>> __GetRocket([FromRoute(Name = "id")] Guid @id, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Results<Ok<global::Sample.Contracts.RocketModel>, NotFound>> __GetRocket([FromRoute(Name = "id")] Guid @id, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = new global::Sample.Contracts.GetRocket.Request(@id);
         var __request = __wire;
@@ -109,7 +108,7 @@ public static partial class RocketsEndpoints
             return;
         }
 
-        var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __result = await __GetRocket(@id, __sender, __cancellationToken).ConfigureAwait(false);
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
     }
@@ -117,11 +116,11 @@ public static partial class RocketsEndpoints
     /// <summary>Customises the generated <c>GetRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
     static partial void ConfigureGetRocket(IEndpointConventionBuilder endpoint);
     /// <summary>Handles <c>GET /api/rockets</c>.</summary>
-    private static NdjsonResult<global::Sample.Contracts.RocketModel> __ListRockets([FromQuery(Name = "name")] string? @name, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+    private static NdjsonResult<global::Sample.Contracts.RocketModel> __ListRockets([FromQuery(Name = "name")] string? @name, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = new global::Sample.Contracts.ListRockets.Request(@name);
         var __request = __wire;
-        return new NdjsonResult<global::Sample.Contracts.RocketModel>(__sender.CreateStream(__request, __cancellationToken));
+        return new NdjsonResult<global::Sample.Contracts.RocketModel>(__sender.Stream(__request, __cancellationToken));
     }
 
     private static async Task __ListRocketsRequestDelegate(HttpContext httpContext)
@@ -129,7 +128,7 @@ public static partial class RocketsEndpoints
         var __cancellationToken = httpContext.RequestAborted;
         string? __raw_Name = httpContext.Request.Query["name"];
         var @name = string.IsNullOrEmpty(__raw_Name) ? null : __raw_Name;
-        var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __result = __ListRockets(@name, __sender, __cancellationToken);
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
     }

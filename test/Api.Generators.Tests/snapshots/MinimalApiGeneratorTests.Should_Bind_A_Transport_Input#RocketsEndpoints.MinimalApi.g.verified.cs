@@ -24,7 +24,6 @@ using Guid = global::System.Guid;
 using HttpContext = global::Microsoft.AspNetCore.Http.HttpContext;
 using IEndpointConventionBuilder = global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder;
 using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder;
-using ISender = global::Mediator.ISender;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeMetadata = global::Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata;
 using RequestDelegate = global::Microsoft.AspNetCore.Http.RequestDelegate;
@@ -64,7 +63,7 @@ public static partial class RocketsEndpoints
     }
 
     /// <summary>Handles <c>PATCH /api/rockets/{id:guid}</c>.</summary>
-    private static async Task<Ok<global::Sample.Contracts.RocketModel>> __PatchRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.PatchRocketInput __body, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Ok<global::Sample.Contracts.RocketModel>> __PatchRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.PatchRocketInput __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = __body;
         __wire = __wire with
@@ -100,7 +99,7 @@ public static partial class RocketsEndpoints
         var(__read, __body) = await ApiBinding.ReadBodyAsync<global::Sample.Contracts.PatchRocketInput>(httpContext, __cancellationToken).ConfigureAwait(false);
         if (!__read)
             return;
-        var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __result = await __PatchRocket(@id, __body, __sender, __cancellationToken).ConfigureAwait(false);
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
     }

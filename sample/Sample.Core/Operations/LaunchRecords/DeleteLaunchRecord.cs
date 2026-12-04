@@ -1,14 +1,10 @@
 
 using System.Text.Json.Serialization;
-
+using Keryx;
 using Riok.Mapperly.Abstractions;
-
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.Core.Domain;
 using Sample.Core.Models;
-
-using ZeroAlloc.Mediator;
 using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.LaunchRecords;
@@ -29,12 +25,12 @@ public static partial class DeleteLaunchRecord
     }
 
     /// <summary>What the operation answers: nothing, not found, or forbidden.</summary>
-    public readonly union Result(Unit, NotFound, Forbidden);
+    public readonly union Result(Unit, NotFound, Forbidden, UnprocessableEntity);
 
     [UsedImplicitly]
-    internal class DeleteLaunchRecordHandler(RocketDbContext dbContext) : IRequestHandler<Request, Result>
+    public sealed partial class DeleteLaunchRecordHandler(RocketDbContext dbContext)
     {
-        public async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             if (await dbContext.LaunchRecords.FindAsync([request.Id], cancellationToken) is not { } rocket)
             {

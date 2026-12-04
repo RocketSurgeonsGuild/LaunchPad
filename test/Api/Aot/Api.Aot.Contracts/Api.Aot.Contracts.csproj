@@ -3,6 +3,6 @@
         <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="Mediator.Abstractions" />
+        <PackageReference Include="Keryx" />
     </ItemGroup>
 </Project>

@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1002,
+      Title: No mediator,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (8,59)-(8,75),
+      MessageFormat: Operation host {0} needs a mediator: {1},
+      Message: Operation host RocketsMutations needs a mediator: the project does not reference Keryx,
+      Category: LaunchPad.Api
+    }
+  ]
+}

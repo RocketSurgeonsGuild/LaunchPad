@@ -15,17 +15,13 @@
         <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
         <PackageReference Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" />
         <PackageReference Include="Verify.SourceGenerators" />
-        <!-- Referenced so their assemblies can be handed to test compilations; none of their generators run on this project. -->
-        <PackageReference Include="Mediator.Abstractions" />
-        <PackageReference Include="ChannelMediator" />
-        <PackageReference Include="Foundatio.Mediator.Abstractions" />
-        <PackageReference Include="ZeroAlloc.Mediator" />
+        <!-- Referenced so its assembly can be handed to test compilations; its generators do not run on this project. -->
+        <PackageReference Include="Keryx" ExcludeAssets="analyzers;build;buildTransitive" />
         <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
         <PackageReference Include="protobuf-net.Grpc.Reflection" />
         <PackageReference Include="HotChocolate" />
         <PackageReference Include="Asp.Versioning.Http" />
         <PackageReference Include="Asp.Versioning.Mvc" />
-        <PackageReference Include="Immediate.Handlers" IncludeAssets="compile;runtime" />
         <!-- The OpenAPI transformers are emitted when the server references Microsoft.AspNetCore.OpenApi; the rules they state are ZeroAlloc.Validation's. -->
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <PackageReference Include="ZeroAlloc.Validation" ExcludeAssets="analyzers" />

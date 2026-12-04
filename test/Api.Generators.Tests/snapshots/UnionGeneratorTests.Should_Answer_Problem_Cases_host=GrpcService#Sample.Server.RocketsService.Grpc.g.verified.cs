@@ -16,7 +16,6 @@ using DynamicallyAccessedMembersAttribute = global::System.Diagnostics.CodeAnaly
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using GrpcServiceEndpointConventionBuilder = global::Microsoft.AspNetCore.Builder.GrpcServiceEndpointConventionBuilder;
 using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder;
-using ISender = global::Mediator.ISender;
 using InvalidOperationException = global::System.InvalidOperationException;
 using MetaType = global::ProtoBuf.Meta.MetaType;
 using OperationAttribute = global::ProtoBuf.Grpc.Configuration.OperationAttribute;
@@ -95,7 +94,7 @@ namespace Sample.Server
         /// <summary>Sends <see cref="Sample.Contracts.UpdateRocket.Request" /> through the mediator.</summary>
         public async ValueTask<global::Sample.Contracts.RocketModel> UpdateRocket(global::Sample.Contracts.UpdateRocket.Request request, CallContext context)
         {
-            var __sender = (context.ServerCallContext!).GetHttpContext().RequestServices.GetRequiredService<ISender>();
+            var __sender = (context.ServerCallContext!).GetHttpContext().RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __cancellationToken = context.CancellationToken;
             var __request = request;
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);

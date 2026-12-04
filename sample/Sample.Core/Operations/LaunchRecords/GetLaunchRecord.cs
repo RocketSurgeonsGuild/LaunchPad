@@ -1,16 +1,11 @@
 
 using System.Text.Json.Serialization;
-
+using Keryx;
 using Microsoft.EntityFrameworkCore;
-
 using Riok.Mapperly.Abstractions;
-
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.Core.Domain;
 using Sample.Core.Models;
-
-using ZeroAlloc.Mediator;
 using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.LaunchRecords;
@@ -31,11 +26,11 @@ public static partial class GetLaunchRecord
     }
 
     /// <summary>What the operation answers: the launch record, or not found.</summary>
-    public readonly union Result(LaunchRecordModel, NotFound);
+    public readonly union Result(LaunchRecordModel, NotFound, UnprocessableEntity);
 
-    internal class GetLaunchRecordHandler(RocketDbContext dbContext) : IRequestHandler<Request, Result>
+    public sealed partial class GetLaunchRecordHandler(RocketDbContext dbContext)
     {
-        public async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             var rocket = await dbContext
                               .LaunchRecords

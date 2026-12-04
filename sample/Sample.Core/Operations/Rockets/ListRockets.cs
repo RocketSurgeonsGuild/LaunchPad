@@ -1,8 +1,8 @@
+using Keryx;
 using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using ZeroAlloc.Mediator;
 using NodaTimeMapper = Sample.Core.Models.NodaTimeMapper;
 
 namespace Sample.Core.Operations.Rockets;
@@ -17,11 +17,11 @@ public static partial class ListRockets
     ///     The request to search for different rockets
     /// </summary>
     /// <param name="RocketType">The type of the rocket</param>
-    public record Request(RocketType? RocketType) : IStreamRequest<RocketModel>;
+    public sealed record Request(RocketType? RocketType) : IStreamRequest<RocketModel>;
 
-    internal class ListRocketsHandler(RocketDbContext dbContext) : IStreamRequestHandler<Request, RocketModel>
+    public sealed partial class ListRocketsHandler(RocketDbContext dbContext)
     {
-        public IAsyncEnumerable<RocketModel> Handle(Request request, CancellationToken cancellationToken)
+        private IAsyncEnumerable<RocketModel> Handle(Request request, CancellationToken cancellationToken)
         {
             var query = dbContext.Rockets.AsQueryable();
             if (request.RocketType.HasValue) query = query.Where(z => z.Type == request.RocketType);

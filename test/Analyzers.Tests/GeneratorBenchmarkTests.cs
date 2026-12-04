@@ -59,7 +59,7 @@ public class GeneratorBenchmarkTests
                              [
                                  typeof(IPropertyTracking<>).Assembly,
                                  typeof(IOptionalTracking<>).Assembly,
-                                 typeof(ZeroAlloc.Mediator.IRequest<>).Assembly,
+                                 typeof(Keryx.IRequest<>).Assembly,
                                  typeof(ZeroAlloc.Validation.ValidatorFor<>).Assembly,
                                  typeof(ActivatorUtilities).Assembly,
                                  typeof(HotChocolate.Types.ErrorAttribute<>).Assembly,
@@ -85,7 +85,7 @@ public class GeneratorBenchmarkTests
         using System.Collections.Generic;
         using Rocket.Surgery.LaunchPad.Foundation;
         using Rocket.Surgery.LaunchPad.HotChocolate;
-        using ZeroAlloc.Mediator;
+        using Keryx;
 
         namespace Perf.Rockets{{i}}
         {

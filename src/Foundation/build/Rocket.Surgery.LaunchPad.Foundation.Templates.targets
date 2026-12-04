@@ -25,6 +25,26 @@
             Include="LaunchPadMutableValidatorsJoint"
             References="ZeroAlloc.Validation;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
+        <!--
+            Validation as a union case (docs/design/union-types.md): the analyzer writes AddLaunchPadValidationResults, which registers what
+            makes the UnprocessableEntity case of each validated request's response, where the requests are declared.
+        -->
+        <_LaunchPadFoundationTemplate
+            Include="LaunchPadValidationResultsJoint"
+            References="Keryx;ZeroAlloc.Validation;Microsoft.Extensions.DependencyInjection.Abstractions"
+        />
+        <!--
+            For a Keryx host only (KeryxHost, which Keryx's own targets default: an executable or a test project), removed elsewhere by
+            _LaunchPadFoundationTemplatesRequireKeryxHost below. Keryx generates AddKeryx() into the host's root namespace, and composes the
+            validation behavior, a global behavior, into every pipeline of the host.
+        -->
+        <_LaunchPadFoundationKeryxHostTemplate
+            Include="LaunchPadKeryxJoint"
+            References="Keryx;Microsoft.Extensions.DependencyInjection.Abstractions"
+            RootNamespace="$(RootNamespace)"
+        />
+        <_LaunchPadFoundationKeryxHostTemplate Include="LaunchPadValidationBehavior" References="Keryx;ZeroAlloc.Validation" />
+        <_LaunchPadFoundationTemplate Include="@(_LaunchPadFoundationKeryxHostTemplate)" />
     </ItemGroup>
     <ItemGroup>
         <DovetailTemplate
@@ -49,6 +69,10 @@
         </PropertyGroup>
         <ItemGroup Condition="'$(_LaunchPadFoundationAnalyzer)' != 'true'">
             <DovetailTemplate Remove="@(_LaunchPadFoundationTemplate)" />
+        </ItemGroup>
+        <!-- KeryxHost is defaulted in Keryx's targets, after this file may have been imported, so it is read here, when a target runs. -->
+        <ItemGroup Condition="'$(KeryxHost)' != 'true'">
+            <DovetailTemplate Remove="@(_LaunchPadFoundationKeryxHostTemplate)" />
         </ItemGroup>
     </Target>
 </Project>

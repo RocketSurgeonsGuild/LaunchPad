@@ -12,7 +12,7 @@
         <RsgSdk_MicrosoftCodeAnalysisAnalyzers_Version>5.12.0</RsgSdk_MicrosoftCodeAnalysisAnalyzers_Version>
     </PropertyGroup>
     <ItemGroup>
-        <GlobalPackageReference Include="Rocket.Surgery.AssemblyInfo" Version="2026.11.7" />
+        <GlobalPackageReference Include="Rocket.Surgery.AssemblyInfo" Version="2026.11.8" />
     </ItemGroup>
     <ItemGroup>
 
@@ -43,9 +43,8 @@
         <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
         <PackageVersion Include="Polyfill" Version="12.0.0" />
 
-        <PackageVersion Include="ZeroAlloc.Mediator" Version="7.0.2" />
-        <PackageVersion Include="ZeroAlloc.Mediator.Generator" Version="7.0.2" />
-        <PackageVersion Include="ZeroAlloc.Mediator.Validation" Version="7.0.2" />
+        <!-- The mediator: the operations of the samples and the API generators dispatch through it. -->
+        <PackageVersion Include="Keryx" Version="0.1.1" />
         <!-- Maps proto messages to and from requests and responses on proto-first gRPC hosts (approved 2026-11-08). -->
         <PackageVersion Include="ZeroAlloc.Mapping" Version="2.0.1" />
         <PackageVersion Include="ZeroAlloc.Validation" Version="3.0.1" />
@@ -53,35 +52,28 @@
         <PackageVersion Include="ZeroAlloc.Validation.Options" Version="3.0.1" />
         <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
         <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
-        <PackageVersion Include="Joinery.Dovetail.Serilog" Version="0.8.0" />
-        <PackageVersion Include="HotChocolate" Version="16.7.7" />
+        <PackageVersion Include="Joinery.Dovetail.Serilog" Version="0.9.0" />
+        <PackageVersion Include="HotChocolate" Version="16.8.0" />
 
-        <PackageVersion Include="HotChocolate.AspNetCore" Version="16.7.7" />
-        <PackageVersion Include="HotChocolate.Data" Version="16.7.7" />
-        <PackageVersion Include="HotChocolate.Diagnostics" Version="16.7.7" />
-        <PackageVersion Include="HotChocolate.Execution.Abstractions" Version="16.7.7" />
+        <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.Data" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.Diagnostics" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.Execution.Abstractions" Version="16.8.0" />
 
-        <PackageVersion Include="HotChocolate.Data.Spatial" Version="16.7.7" />
-        <PackageVersion Include="HotChocolate.Types.Analyzers" Version="16.7.7" />
-        <PackageVersion Include="HotChocolate.Types.CursorPagination" Version="16.7.7" />
-        <PackageVersion Include="HotChocolate.Types.OffsetPagination" Version="16.7.7" />
-        <PackageVersion Include="HotChocolate.Types.NodaTime" Version="16.7.7" />
-        <PackageVersion Include="HotChocolate.Types.Spatial" Version="16.7.7" />
-        <PackageVersion Include="StrawberryShake.Transport.Http" Version="16.7.7" />
+        <PackageVersion Include="HotChocolate.Data.Spatial" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.Types.Analyzers" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.Types.CursorPagination" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.Types.OffsetPagination" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.Types.NodaTime" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.Types.Spatial" Version="16.8.0" />
+        <PackageVersion Include="StrawberryShake.Transport.Http" Version="16.8.0" />
 
-        <PackageVersion Include="StrawberryShake.Core" Version="16.7.7" />
-        <PackageVersion Include="StrawberryShake.Server" Version="16.7.7" />
+        <PackageVersion Include="StrawberryShake.Core" Version="16.8.0" />
+        <PackageVersion Include="StrawberryShake.Server" Version="16.8.0" />
         <!-- StrawberryShake.Transport.Http 16.7.6 depends on Microsoft.AspNetCore.WebUtilities 11.0.0-rc.1, which has a known vulnerability (NU1903, GHSA-x33c-w48q-qrgc): the client lifts it to the release. -->
         <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.0" />
 
 
-        <!-- Mediators the API generators support; used by their tests and samples. -->
-        <PackageVersion Include="ChannelMediator" Version="1.1.21" />
-        <PackageVersion Include="Foundatio.Mediator" Version="1.3.3" />
-        <PackageVersion Include="Foundatio.Mediator.Abstractions" Version="1.3.3" />
-        <PackageVersion Include="Immediate.Handlers" Version="4.4.0" />
-        <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
-        <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
         <!-- Code-first gRPC for the API generators' gRPC transport; used by their tests. -->
         <PackageVersion Include="protobuf-net.Grpc.AspNetCore" Version="1.3.14" />
         <PackageVersion Include="protobuf-net.Grpc.Reflection" Version="1.3.14" />
@@ -104,7 +96,7 @@
         <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="5.12.0" />
         <!--
             The version Microsoft.CodeAnalysis.Workspaces.Common 5.12.0 depends on for netstandard2.0, which LaunchPad's analyzer assembly compiles
-            against. The tests that reference that assembly take it too, or Foundatio.Mediator.Abstractions' older one wins (MSB3277).
+            against. The tests that reference that assembly take it too, or an older one a dependency brings wins (MSB3277).
         -->
         <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
         <PackageVersion Include="NetTopologySuite" Version="2.6.0" />
@@ -117,25 +109,25 @@
         <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
 
         <PackageVersion Include="Rocket.Surgery.Build.Information" Version="3.3.11" />
-        <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.8.0" />
-        <PackageVersion Include="Specular" Version="0.4.1" />
-        <PackageVersion Include="Joinery.Dovetail" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.DryIoc" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Hosting" Version="0.8.0" />
+        <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.9.0" />
+        <PackageVersion Include="Specular" Version="0.5.0" />
+        <PackageVersion Include="Joinery.Dovetail" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.DryIoc" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Hosting" Version="0.9.0" />
         <!-- binds and describes the configuration a project declares ([Optionary]); Dovetail 0.7.1 leaves the reference to the project -->
-        <PackageVersion Include="Optionary" Version="0.2.0" />
+        <PackageVersion Include="Optionary" Version="0.2.1" />
         <!--
             No project references these: each LaunchPad SDK (src/Sdks) chains the Dovetail SDK of the same name at this version, which
             src/Sdks/Directory.Build.targets writes into its Sdk/Packages.props. Dovetail ships every package at one version.
         -->
-        <PackageVersion Include="Joinery.Dovetail.Sdk" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Console" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Web" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Worker" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Razor" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.BlazorWebAssembly" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.WebAssembly" Version="0.8.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.WindowsDesktop" Version="0.8.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Console" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Web" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Worker" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Razor" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.BlazorWebAssembly" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.WebAssembly" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.WindowsDesktop" Version="0.9.0" />
         <!--
             No project references it as a package either: every LaunchPad SDK chains the Chirograph SDK at this version
             (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Chirograph.targets), which src/Sdks/Directory.Build.targets writes into its
