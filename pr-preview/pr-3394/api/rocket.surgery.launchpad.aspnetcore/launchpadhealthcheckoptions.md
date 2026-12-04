@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore.md)
-- Version: `2.0.1-pr.1368`
+- Version: `2.0.1-pr.1369`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3394-merge.Sha.55c0aadbb43a32209b2e8c2e5d425b1f7b62e174/src/AspNetCore/HealthChecks/LaunchPadHealthCheckOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3394-merge.Sha.a407fec1242ca5947f1951ec8dab911389c760a0/src/AspNetCore/HealthChecks/LaunchPadHealthCheckOptions.cs)
 
 Where LaunchPad maps the health check endpoints ( `MapLaunchPadHealthChecks`), and on which port.
 
@@ -22,7 +22,7 @@ public sealed class LaunchPadHealthCheckOptions
 
 ## Remarks
 
-Optionary binds these options from the [LaunchPadHealthCheckOptions.SectionName](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/fields.md#sectionname) configuration section without reflection, for example `LaunchPad__HealthChecks__Port=8081`, and describes them in the application's `appsettings.schema.json`. The [HealthChecksJoint](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore/healthchecksjoint.md) registers them, and ZeroAlloc.Validation validates them when the host starts. Code can change them with `services.Configure<LaunchPadHealthCheckOptions>`.
+Optionary binds these options from the [LaunchPadHealthCheckOptions.SectionName](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/fields.md#sectionname) configuration section without reflection, for example `LaunchPad__HealthChecks__Port=8081`, and describes them in the application's `appsettings.schema.json`. The [HealthChecksJoint](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore/healthchecksjoint.md) registers them, and LaunchPad's validation validates them when the host starts. Code can change them with `services.Configure<LaunchPadHealthCheckOptions>`.
 
 ## Constructors
 

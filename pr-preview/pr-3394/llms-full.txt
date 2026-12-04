@@ -14,7 +14,7 @@ Health checks, logging, telemetry, validation and time are [Joints](concepts/joi
 
 Reference it, get it
 
-Referencing NodaTime, ZeroAlloc.Validation, HotChocolate or a Serilog sink is enough: the matching [integration packages](concepts/integration-packages/) and [templates](concepts/templates/) come with it.
+Referencing NodaTime, HotChocolate or a Serilog sink is enough: the matching [integration packages](concepts/integration-packages/) and [templates](concepts/templates/) come with it.
 
 C# API reference
 
@@ -669,15 +669,12 @@ Each package exports the [Joints](../joints/) for its pair of technologies and d
 | the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
 | `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
 | `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
-| `ZeroAlloc.Validation`          | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
 | LaunchPad’s validation (always) | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
 | `HotChocolate`                  | `.HotChocolate`                                                                                       |
 | `StrawberryShake`               | `.StrawberryShake`                                                                                    |
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                               |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report those failures. The Validation packages do the rest: `Rocket.Surgery.LaunchPad.Validation.AspNetCore` writes the rules into the OpenAPI schemas, `Rocket.Surgery.LaunchPad.Validation.Blazor` validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its transport’s error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
-
-ZeroAlloc.Validation still works beside it, with `[Validate]` on a request, `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` for the OpenAPI schemas and `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` for forms, until it is removed.
 
 ### NodaTime with HotChocolate and StrawberryShake
 
@@ -729,7 +726,7 @@ Each technology can be turned off with its `LaunchPadEnable<Technology>` propert
 </PropertyGroup>
 ```
 
-The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableNodaTime`, `LaunchPadEnableNetTopologySuite`, `LaunchPadEnableZeroAlloc`, `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`, `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
+The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableNodaTime`, `LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`, `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 
 ## Direct references
 
@@ -1023,7 +1020,7 @@ The **mediator** is the library that dispatches a request to its handler. Launch
 
 [Section titled “Validation”](#validation)
 
-A request marked with ZeroAlloc.Validation’s `[Validate]` is checked before its handler runs. A request that fails is answered with the `UnprocessableEntity` case of its union response, so every transport reports a validation failure the way it reports any other error case. See [validation](../../guides/api-generators/#validation) in the guide.
+A request that has [rules](../validation/) is checked before its handler runs. A request that fails is answered with the `UnprocessableEntity` case of its union response, so every transport reports a validation failure the way it reports any other error case. See [validation](../../guides/api-generators/#validation) in the guide.
 
 The terms on this page are defined in the repository’s [glossary](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/GLOSSARY.md).
 
@@ -1104,7 +1101,7 @@ LaunchPad has its own validation, in `Rocket.Surgery.LaunchPad.Foundation` (name
 
 In progress
 
-LaunchPad’s validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples validate with it, and a request sent through Keryx is validated before its handler runs (see [validating requests](../../guides/api-generators/#validation)). ZeroAlloc.Validation still works beside it until it is removed.
+LaunchPad’s validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples validate with it, and a request sent through Keryx is validated before its handler runs (see [validating requests](../../guides/api-generators/#validation)).
 
 ## Declaring rules
 
@@ -1732,7 +1729,7 @@ Nothing is registered by hand. Foundation writes these into the projects that ne
 * `LaunchPadValidatorBehavior`, a Keryx behavior for every request and stream request, into each Keryx host. In Keryx’s validation phase it runs the request’s `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler. A request without a validator passes through.
 * `LaunchPadValidationResultsJoint`, into each project that references Keryx. The behavior is generic and can’t build a response union it doesn’t know, so LaunchPad’s analyzer writes an `IUnprocessableEntityResult<TResult>` for the response union of each request and registers them in `AddLaunchPadValidationResults()`, which this Joint calls.
 
-`LaunchPadEnableValidation` set to `false` in a project leaves all of it out. ZeroAlloc.Validation still works beside it until it is removed: a `[Validate]` request is checked by `LaunchPadValidationBehavior` with its `ValidatorFor<TRequest>`, in a host that references that library.
+`LaunchPadEnableValidation` set to `false` in a project leaves all of it out.
 
 The case’s `Errors` holds the failure messages by the path of the member (`Stages[2].Thrust` for a nested one). Every transport answers it like any other `UnprocessableEntity` case:
 
@@ -1773,7 +1770,7 @@ When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets
 
 * **XML documentation.** The summaries of the request type, its response type and each union error case describe their schemas, and their properties’ summaries describe the properties and the route, query and header parameters. A positional record’s property without a summary of its own takes the record’s `<param>` for it, so `/// <param name="Id">The rocket's id.</param>` is enough. LaunchPad’s standard problem cases (`NotFound`, `Forbidden`, …) are described from their own documentation. A description something else already set (another transformer, `[Description]`) stays. Types from another project or package are documented when the build hands their XML file over: the base package’s targets do it for project references and LaunchPad’s packages; add a contracts package’s file with `<AdditionalFiles Include="path/to/Contracts.xml" LaunchPadApiDocumentation="true" />`.
 
-* **Validation rules.** ZeroAlloc.Validation rules on the request’s members are read at compile time and written into the request body’s schema or the route, query and header parameters:
+* **Validation rules.** The rule attributes on the request’s members are read at compile time and written into the request body’s schema or the route, query and header parameters:
 
   | Rule                                                                  | Schema                                     |
   | --------------------------------------------------------------------- | ------------------------------------------ |
@@ -1784,9 +1781,9 @@ When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets
   | `[ExclusiveBetween]`, `[GreaterThan]`, `[LessThan]`                   | `exclusiveMinimum`/`exclusiveMaximum`      |
   | `[Matches]`                                                           | `pattern`                                  |
   | `[EmailAddress]`                                                      | `format: email`                            |
-  | `[IsEnumName(typeof(E))]`                                             | `enum` of `E`’s names                      |
+  | `[Url]`                                                               | `format: uri`                              |
 
-  A rule with `When` or `Unless` holds only sometimes and is left out, as are rules a schema can’t state (`[Must]`, `[ValidateWith]`, custom and async rules, `[PrecisionScale]`, `[Equal]`, `[NotEqual]`, `[Null]`, `[Empty]`). The rules constrain the request type’s schema in the components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
+  A warning or information (`Severity`) doesn’t reject the value and is left out, as are a comparison with another member (`Member`), a bound that is not a number, and rules a schema can’t state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`, `[NotEqual]`, `[Null]`, `[Empty]`). The rules a `Validate` function declares reach the document through `Rocket.Surgery.LaunchPad.Validation.AspNetCore`. The rules constrain the request type’s schema in the components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 
 Domain primitives are described by the Primitives package’s own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad’s OpenAPI filters for hand-written endpoints (`OpenApiJoint`: operation ids, parameter names, the 201 header, the 401/403 header, media types) skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
 
@@ -1947,7 +1944,7 @@ public static partial class CreateRocket
 }
 ```
 
-A Blazor `EditForm` binds to `CreateRocket.RequestViewModel`, assigned from a request (`Model = request;`), and sends `Model.ToImmutable()`; a generic method such as `Send` infers the view model’s type and doesn’t convert it. In a project that references ZeroAlloc.Validation, the generator also writes `RequestViewModel.Validator`, a `ValidatorFor<RequestViewModel>` that validates the value the view model makes with the request’s validator, which it takes from the services, and registers it as the view model’s validator: Foundation writes a Dovetail joint, `LaunchPadMutableValidatorsJoint`, into each project that references ZeroAlloc.Validation, and it calls the `AddLaunchPadMutableValidators()` extension the generator writes. `ZeroAllocValidator` (`Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor`) requires a registered `ValidatorFor<T>` for the form’s model, so it finds the view model’s. The request’s own rules then apply to the form, and the failures go to the view model’s properties of the same name. A view model that declares its own `Validator` gets none. A property the view model declares itself isn’t generated, and `From` and `ToImmutable()` use it, so it can set a default or add attributes for the form. A class is the view model of one type; for another view model of the same type, declare another class.
+A Blazor `EditForm` binds to `CreateRocket.RequestViewModel`, assigned from a request (`Model = request;`), and sends `Model.ToImmutable()`; a generic method such as `Send` infers the view model’s type and doesn’t convert it. LaunchPad’s validation writes the view model’s validator, which validates the value the view model makes with the request’s validator and one field at a time with the request’s rules, so `LaunchPadValidator` (`Rocket.Surgery.LaunchPad.Validation.Blazor`) applies the request’s own rules to the form, and the failures go to the view model’s properties of the same name. A property the view model declares itself isn’t generated, and `From` and `ToImmutable()` use it, so it can set a default or add attributes for the form. A class is the view model of one type; for another view model of the same type, declare another class.
 
 ## Native AOT
 
@@ -2290,7 +2287,7 @@ The endpoints are kept apart only when the server really listens on the health p
 
 [Section titled “The options”](#the-options)
 
-`LaunchPadHealthCheckOptions` is bound from the `LaunchPad:HealthChecks` section by [Optionary](https://rocketsurgeonsguild.github.io/Optionary/), without reflection. An application that references Optionary gets the section in its `appsettings.schema.json`, for completion and validation in the editor. The options are validated with [ZeroAlloc.Validation](https://validation.zeroalloc.net) when the host starts, so a port that is not a port number stops the application. Code can change them with `services.Configure<LaunchPadHealthCheckOptions>(...)`.
+`LaunchPadHealthCheckOptions` is bound from the `LaunchPad:HealthChecks` section by [Optionary](https://rocketsurgeonsguild.github.io/Optionary/), without reflection. An application that references Optionary gets the section in its `appsettings.schema.json`, for completion and validation in the editor. The options are validated with [LaunchPad’s validation](../../concepts/validation/) when the host starts, so a port that is not a port number stops the application. Code can change them with `services.Configure<LaunchPadHealthCheckOptions>(...)`.
 
 | Option              | Default                                        | Meaning                                                                |
 | ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |

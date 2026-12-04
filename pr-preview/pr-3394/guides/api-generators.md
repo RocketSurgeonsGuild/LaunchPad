@@ -445,9 +445,7 @@ Nothing is registered by hand. Foundation writes these into the projects that ne
   it doesn't know, so LaunchPad's analyzer writes an `IUnprocessableEntityResult<TResult>` for the response union of each request and
   registers them in `AddLaunchPadValidationResults()`, which this Joint calls.
 
-`LaunchPadEnableValidation` set to `false` in a project leaves all of it out. ZeroAlloc.Validation still works beside it until it is
-removed: a `[Validate]` request is checked by `LaunchPadValidationBehavior` with its `ValidatorFor<TRequest>`, in a host that references
-that library.
+`LaunchPadEnableValidation` set to `false` in a project leaves all of it out.
 
 The case's `Errors` holds the failure messages by the path of the member (`Stages[2].Thrust` for a nested one). Every transport answers it like any other `UnprocessableEntity` case:
 
@@ -496,7 +494,7 @@ document is built.
   transformer, `[Description]`) stays. Types from another project or package are documented when the build hands their XML file over: the
   base package's targets do it for project references and LaunchPad's packages; add a contracts package's file with
   `<AdditionalFiles Include="path/to/Contracts.xml" LaunchPadApiDocumentation="true" />`.
-- **Validation rules.** ZeroAlloc.Validation rules on the request's members are read at compile time and written into the request body's
+- **Validation rules.** The rule attributes on the request's members are read at compile time and written into the request body's
   schema or the route, query and header parameters:
 
     | Rule                                                                  | Schema                                     |
@@ -508,10 +506,12 @@ document is built.
     | `[ExclusiveBetween]`, `[GreaterThan]`, `[LessThan]`                   | `exclusiveMinimum`/`exclusiveMaximum`      |
     | `[Matches]`                                                           | `pattern`                                  |
     | `[EmailAddress]`                                                      | `format: email`                            |
-    | `[IsEnumName(typeof(E))]`                                             | `enum` of `E`'s names                      |
+    | `[Url]`                                                               | `format: uri`                              |
 
-    A rule with `When` or `Unless` holds only sometimes and is left out, as are rules a schema can't state (`[Must]`, `[ValidateWith]`, custom
-    and async rules, `[PrecisionScale]`, `[Equal]`, `[NotEqual]`, `[Null]`, `[Empty]`). The rules constrain the request type's schema in the
+    A warning or information (`Severity`) doesn't reject the value and is left out, as are a comparison with another member (`Member`), a
+    bound that is not a number, and rules a schema can't state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`,
+    `[NotEqual]`, `[Null]`, `[Empty]`). The rules a `Validate` function declares reach the document through
+    `Rocket.Surgery.LaunchPad.Validation.AspNetCore`. The rules constrain the request type's schema in the
     components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 
 Domain primitives are described by the Primitives package's own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad's
@@ -698,13 +698,10 @@ public static partial class CreateRocket
 ```
 
 A Blazor `EditForm` binds to `CreateRocket.RequestViewModel`, assigned from a request (`Model = request;`), and sends
-`Model.ToImmutable()`; a generic method such as `Send` infers the view model's type and doesn't convert it. In a project that references
-ZeroAlloc.Validation, the generator also writes `RequestViewModel.Validator`, a `ValidatorFor<RequestViewModel>` that validates the value the
-view model makes with the request's validator, which it takes from the services, and registers it as the view model's validator: Foundation
-writes a Dovetail joint, `LaunchPadMutableValidatorsJoint`, into each project that references ZeroAlloc.Validation, and it calls the
-`AddLaunchPadMutableValidators()` extension the generator writes. `ZeroAllocValidator` (`Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor`) requires a
-registered `ValidatorFor<T>` for the form's model, so it finds the view model's. The request's own rules then apply to the form, and the failures go to the view model's properties of the same name. A view model that
-declares its own `Validator` gets none. A property the view model declares itself isn't
+`Model.ToImmutable()`; a generic method such as `Send` infers the view model's type and doesn't convert it. LaunchPad's validation
+writes the view model's validator, which validates the value the view model makes with the request's validator and one field at a time
+with the request's rules, so `LaunchPadValidator` (`Rocket.Surgery.LaunchPad.Validation.Blazor`) applies the request's own rules to the
+form, and the failures go to the view model's properties of the same name. A property the view model declares itself isn't
 generated, and `From` and `ToImmutable()` use it, so it can set a default or add attributes for the form. A class is the view model of one
 type; for another view model of the same type, declare another class.
 

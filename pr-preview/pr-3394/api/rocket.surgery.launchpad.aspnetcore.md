@@ -1,12 +1,16 @@
 # Rocket.Surgery.LaunchPad.AspNetCore
 
 - Package: `Rocket.Surgery.LaunchPad.AspNetCore`
-- Version: `2.0.1-pr.1368`
+- Version: `2.0.1-pr.1369`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3394-merge.Sha.55c0aadbb43a32209b2e8c2e5d425b1f7b62e174/src/AspNetCore)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3394-merge.Sha.a407fec1242ca5947f1951ec8dab911389c760a0/src/AspNetCore)
 - NuGet: [Rocket.Surgery.LaunchPad.AspNetCore](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AspNetCore)
 
 ## Namespaces
+
+### Microsoft.Extensions.DependencyInjection
+
+- [RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore/rocketsurgerylaunchpadaspnetcorevalidatorsservicecollectionextensions.md) -- `class` `static` -- Registers the validators of Rocket.Surgery.LaunchPad.AspNetCore.
 
 ### Rocket.Surgery.LaunchPad.AspNetCore
 
@@ -17,6 +21,7 @@
 ### Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks
 
 - [LaunchPadHealthCheckOptions](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions.md) -- `class` `sealed` -- Where LaunchPad maps the health check endpoints ( `MapLaunchPadHealthChecks`), and on which port.
+- [LaunchPadHealthCheckOptionsGeneratedValidator](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptionsgeneratedvalidator.md) -- `class` `sealed` -- Validates a [LaunchPadHealthCheckOptions](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions.md): every rule declared for it, by the attributes of its members and by the functions and classes that validate it, and the rules of what it derives from.
 - [LaunchPadHealthCheckResponseWriter](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckresponsewriter.md) -- `class` `static` -- Writes a `HealthChecks.HealthReport` as JSON in the shape the HealthChecks.UI dashboard reads ( `UIResponseWriter`).
 
 ### Rocket.Surgery.LaunchPad.AspNetCore.Joints

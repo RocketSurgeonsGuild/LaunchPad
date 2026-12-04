@@ -8,7 +8,7 @@ reflection and no expression trees, so it works under trimming and native AOT. E
 :::caution[In progress]
 LaunchPad's validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples validate
 with it, and a request sent through Keryx is validated before its handler runs (see
-[validating requests](../../guides/api-generators/#validation)). ZeroAlloc.Validation still works beside it until it is removed.
+[validating requests](../../guides/api-generators/#validation)).
 :::
 
 ## Declaring rules
