@@ -12,7 +12,7 @@ Makes the partial class it marks a mutable view model of `T`: the generator give
 ## MutableAttribute
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.aadfd48c6fb105433e39a9a70bacea06bc9cb851/src/Foundation/MutableAttribute.cs#L22-L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/Foundation/MutableAttribute.cs#L22-L27)
 
 ```csharp
 public sealed class MutableAttribute<T>

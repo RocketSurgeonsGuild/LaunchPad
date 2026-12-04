@@ -663,19 +663,21 @@ Each package exports the [Joints](../joints/) for its pair of technologies and d
 
 [Section titled “The packages the SDK chooses”](#the-packages-the-sdk-chooses)
 
-| The project references                | The SDK adds                                                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| a [host model](../host-models/)       | `Rocket.Surgery.LaunchPad.Hosting`                                                                    |
-| the `WebApplication` host model       | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
-| `NodaTime`                            | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
-| `NetTopologySuite`                    | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
-| `ZeroAlloc.Validation`                | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
-| `Rocket.Surgery.LaunchPad.Validation` | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
-| `HotChocolate`                        | `.HotChocolate`                                                                                       |
-| `StrawberryShake`                     | `.StrawberryShake`                                                                                    |
-| `Grpc.AspNetCore`                     | `.Grpc`                                                                                               |
+| The project references          | The SDK adds                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| a [host model](../host-models/) | `Rocket.Surgery.LaunchPad.Hosting`                                                                    |
+| the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
+| `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
+| `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
+| `ZeroAlloc.Validation`          | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
+| LaunchPad’s validation (always) | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
+| `HotChocolate`                  | `.HotChocolate`                                                                                       |
+| `StrawberryShake`               | `.StrawberryShake`                                                                                    |
+| `Grpc.AspNetCore`               | `.Grpc`                                                                                               |
 
-LaunchPad has [validation of its own](../validation/), which is being built: the SDK adds its integration packages to a project that references it, and it will replace ZeroAlloc.Validation. Until then, validation is ZeroAlloc.Validation’s, and a validation failure is an error case, not an exception. `Rocket.Surgery.LaunchPad.Foundation` writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator, and references ZeroAlloc.Validation. The behavior checks each `[Validate]` request against its rules before the handler runs and answers a request that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report validation failures: `Rocket.Surgery.LaunchPad.ZeroAlloc.Grpc` and `Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate`, which mapped an exception, no longer exist. `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` writes the validation rules into the OpenAPI schemas, and `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` validates forms. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
+LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report those failures. The Validation packages do the rest: `Rocket.Surgery.LaunchPad.Validation.AspNetCore` writes the rules into the OpenAPI schemas, `Rocket.Surgery.LaunchPad.Validation.Blazor` validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its transport’s error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
+
+ZeroAlloc.Validation still works beside it, with `[Validate]` on a request, `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` for the OpenAPI schemas and `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` for forms, until it is removed.
 
 ### NodaTime with HotChocolate and StrawberryShake
 
@@ -1096,13 +1098,13 @@ The template mechanism itself is Dovetail’s: [Shipping templates](https://rock
 
 # Validation
 
-> Rocket.Surgery.LaunchPad.Validation writes one validator for each type at build time, from rule attributes, DataAnnotations and Validate functions, with no reflection and no expression trees.
+> LaunchPad's validation, part of Rocket.Surgery.LaunchPad.Foundation, writes one validator for each type at build time, from rule attributes, DataAnnotations and Validate functions, with no reflection and no expression trees.
 
-`Rocket.Surgery.LaunchPad.Validation` is LaunchPad’s own validation. You declare **rules** for a type, and a source generator writes one **validator** for it at build time: straight-line code, with no reflection and no expression trees, so it works under trimming and native AOT. It is optional: an application opts in by referencing the package, and the [LaunchPad SDK](../launchpad-sdk/) never adds it.
+LaunchPad has its own validation, in `Rocket.Surgery.LaunchPad.Foundation` (namespace `Rocket.Surgery.LaunchPad.Validation`). You declare **rules** for a type, and a source generator writes one **validator** for it at build time: straight-line code, with no reflection and no expression trees, so it works under trimming and native AOT. Every project that references Foundation has it. Set `LaunchPadEnableValidation` to `false` in a project to turn it off there: no validator is written, and the `System.ComponentModel.DataAnnotations` attributes of its types are left alone.
 
 In progress
 
-LaunchPad’s validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples and the mediator still validate with ZeroAlloc.Validation, and nothing validates a request before its handler for you yet: you call the validator yourself.
+LaunchPad’s validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples validate with it, and a request sent through Keryx is validated before its handler runs (see [validating requests](../../guides/api-generators/#validation)). ZeroAlloc.Validation still works beside it until it is removed.
 
 ## Declaring rules
 
@@ -1194,7 +1196,7 @@ A failure carries the path of the member (`Stages[2].Thrust`), a code that stays
 
 [Section titled “Transports”](#transports)
 
-Each transport has an integration package, which the SDK adds to a project that references `Rocket.Surgery.LaunchPad.Validation` and that transport. Each turns a `ValidationFailedException` into the transport’s error shape, and sends the warnings of a request that was accepted with its response.
+Each transport has an integration package, which the [LaunchPad SDK](../launchpad-sdk/) adds to a project that has that transport, unless `LaunchPadEnableValidation` is `false`. Each turns a `ValidationFailedException` into the transport’s error shape, and sends the warnings of a request that was accepted with its response.
 
 | Package                                            | A rejected request                                        | Warnings of an accepted request   |
 | -------------------------------------------------- | --------------------------------------------------------- | --------------------------------- |
@@ -1207,7 +1209,7 @@ The ASP.NET Core package also states the rules in the OpenAPI document: required
 
 In a Blazor form, put `<LaunchPadValidator />` inside the `EditForm`. A field is validated when it changes, and `EditContext.IsValidationPending` is `true` for it while a rule that waits is running.
 
-The design and the decisions behind it are in [`docs/design/validation.md`](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/validation.md) and [ADR 0012](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0012-launchpad-owns-validation.md).
+The design and the decisions behind it are in [`docs/design/validation.md`](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/validation.md) and [ADR-0013](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0013-launchpad-owns-validation.md).
 
 # Getting Started
 
@@ -1689,12 +1691,14 @@ A `null` response still answers 404 for a nullable response that isn’t a union
 
 [Section titled “Validation”](#validation)
 
-A request is validated by [ZeroAlloc.Validation](https://validation.zeroalloc.net): mark it `[Validate]` and put the rule attributes on its members. A request that fails validation is answered with the `UnprocessableEntity` case of its response and never reaches its handler, so its response must be a union with that case:
+A request is validated by [LaunchPad’s validation](../../concepts/validation/): put rule attributes on its members, or declare its rules in a `Validate` function. A request that fails validation is answered with the `UnprocessableEntity` case of its response and never reaches its handler, so its response must be a union with that case:
 
 ```csharp
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+
 public static partial class CreateRocket
 {
-    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         [NotEmpty, MinLength(10), MaxLength(30)]
@@ -1706,14 +1710,17 @@ public static partial class CreateRocket
 }
 ```
 
-A `[Validate]` request whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which can hold one) is LPAD1045, an error: nothing could carry its failures. A stream request answers the case as the only item of its stream, so its item type is the union.
+A request whose members carry rules and whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which can hold one) is LPAD1045, an error: nothing could carry its failures. A stream request answers the case as the only item of its stream, so its item type is the union. Only errors reject a request: one that only has warnings reaches its handler.
 
 Nothing is registered by hand. Foundation writes these into the projects that need them, as [templates](../../concepts/templates/):
 
-* `LaunchPadValidationBehavior`, a Keryx behavior for every request and stream request, into each Keryx host that references ZeroAlloc.Validation. In Keryx’s validation phase it runs the request’s `ValidatorFor<TRequest>` and, when the request is invalid, answers the case without calling the handler. A request without a validator passes through.
-* `LaunchPadValidationResultsJoint`, into each project that references Keryx and ZeroAlloc.Validation. The behavior is generic and can’t build a response union it doesn’t know, so LaunchPad’s analyzer writes an `IUnprocessableEntityResult<TResult>` for the response union of each `[Validate]` request and registers them in `AddLaunchPadValidationResults()`, which this Joint calls.
+* `LaunchPadValidatorsJoint`, into each project that references the dependency injection abstractions. It registers the validators LaunchPad’s analyzer wrote for the project’s types, and those of the assemblies it references.
+* `LaunchPadValidatorBehavior`, a Keryx behavior for every request and stream request, into each Keryx host. In Keryx’s validation phase it runs the request’s `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler. A request without a validator passes through.
+* `LaunchPadValidationResultsJoint`, into each project that references Keryx. The behavior is generic and can’t build a response union it doesn’t know, so LaunchPad’s analyzer writes an `IUnprocessableEntityResult<TResult>` for the response union of each request and registers them in `AddLaunchPadValidationResults()`, which this Joint calls.
 
-The case’s `Errors` holds the failure messages by property name. Every transport answers it like any other `UnprocessableEntity` case:
+`LaunchPadEnableValidation` set to `false` in a project leaves all of it out. ZeroAlloc.Validation still works beside it until it is removed: a `[Validate]` request is checked by `LaunchPadValidationBehavior` with its `ValidatorFor<TRequest>`, in a host that references that library.
+
+The case’s `Errors` holds the failure messages by the path of the member (`Stages[2].Thrust` for a nested one). Every transport answers it like any other `UnprocessableEntity` case:
 
 | Transport | A request that fails validation answers                                                                               |
 | --------- | --------------------------------------------------------------------------------------------------------------------- |

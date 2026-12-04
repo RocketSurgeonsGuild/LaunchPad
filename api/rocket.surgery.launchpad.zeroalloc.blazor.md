@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor
 
 - Package: `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor`
-- Version: `2.0.1-beta.493`
+- Version: `2.0.1-beta.495`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.aadfd48c6fb105433e39a9a70bacea06bc9cb851/src/ZeroAlloc.Blazor)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/ZeroAlloc.Blazor)
 - NuGet: [Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor)
 
 ## Namespaces

@@ -410,14 +410,15 @@ unexpected error (500 over HTTP).
 
 ### Validation
 
-A request is validated by [ZeroAlloc.Validation](https://validation.zeroalloc.net): mark it `[Validate]` and put the rule attributes on its
-members. A request that fails validation is answered with the `UnprocessableEntity` case of its response and never reaches its handler,
-so its response must be a union with that case:
+A request is validated by [LaunchPad's validation](../../concepts/validation/): put rule attributes on its members, or declare its
+rules in a `Validate` function. A request that fails validation is answered with the `UnprocessableEntity` case of its response and
+never reaches its handler, so its response must be a union with that case:
 
 ```csharp
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
 public static partial class CreateRocket
 {
-    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         [NotEmpty, MinLength(10), MaxLength(30)]
@@ -428,20 +429,26 @@ public static partial class CreateRocket
 }
 ```
 
-A `[Validate]` request whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which can hold one) is
-LPAD1045, an error: nothing could carry its failures. A stream request answers the case as the only item of its stream, so its item type is
-the union.
+A request whose members carry rules and whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which
+can hold one) is LPAD1045, an error: nothing could carry its failures. A stream request answers the case as the only item of its
+stream, so its item type is the union. Only errors reject a request: one that only has warnings reaches its handler.
 
 Nothing is registered by hand. Foundation writes these into the projects that need them, as [templates](../../concepts/templates/):
 
-- `LaunchPadValidationBehavior`, a Keryx behavior for every request and stream request, into each Keryx host that references
-  ZeroAlloc.Validation. In Keryx's validation phase it runs the request's `ValidatorFor<TRequest>` and, when the request is invalid, answers
-  the case without calling the handler. A request without a validator passes through.
-- `LaunchPadValidationResultsJoint`, into each project that references Keryx and ZeroAlloc.Validation. The behavior is generic and can't
-  build a response union it doesn't know, so LaunchPad's analyzer writes an `IUnprocessableEntityResult<TResult>` for the response union of
-  each `[Validate]` request and registers them in `AddLaunchPadValidationResults()`, which this Joint calls.
+- `LaunchPadValidatorsJoint`, into each project that references the dependency injection abstractions. It registers the validators
+  LaunchPad's analyzer wrote for the project's types, and those of the assemblies it references.
+- `LaunchPadValidatorBehavior`, a Keryx behavior for every request and stream request, into each Keryx host. In Keryx's validation
+  phase it runs the request's `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler. A
+  request without a validator passes through.
+- `LaunchPadValidationResultsJoint`, into each project that references Keryx. The behavior is generic and can't build a response union
+  it doesn't know, so LaunchPad's analyzer writes an `IUnprocessableEntityResult<TResult>` for the response union of each request and
+  registers them in `AddLaunchPadValidationResults()`, which this Joint calls.
 
-The case's `Errors` holds the failure messages by property name. Every transport answers it like any other `UnprocessableEntity` case:
+`LaunchPadEnableValidation` set to `false` in a project leaves all of it out. ZeroAlloc.Validation still works beside it until it is
+removed: a `[Validate]` request is checked by `LaunchPadValidationBehavior` with its `ValidatorFor<TRequest>`, in a host that references
+that library.
+
+The case's `Errors` holds the failure messages by the path of the member (`Stages[2].Thrust` for a nested one). Every transport answers it like any other `UnprocessableEntity` case:
 
 | Transport | A request that fails validation answers                                                                               |
 | --------- | --------------------------------------------------------------------------------------------------------------------- |
