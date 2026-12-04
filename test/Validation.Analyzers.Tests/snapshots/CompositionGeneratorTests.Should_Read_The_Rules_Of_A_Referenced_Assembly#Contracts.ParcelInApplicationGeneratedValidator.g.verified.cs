@@ -59,6 +59,16 @@ namespace Contracts
             return new(result);
         }
 
+        /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Contracts.Parcel),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Weight", "GreaterThan(0)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Label", "NotEmpty")
+        );
+
         /// <inheritdoc />
         global::Microsoft.Extensions.Options.ValidateOptionsResult global::Microsoft.Extensions.Options.IValidateOptions<global::Contracts.Parcel>.Validate(string? name, global::Contracts.Parcel options)
         {

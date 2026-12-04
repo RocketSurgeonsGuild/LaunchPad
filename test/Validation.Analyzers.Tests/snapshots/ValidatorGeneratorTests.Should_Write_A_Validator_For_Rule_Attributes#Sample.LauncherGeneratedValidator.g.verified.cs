@@ -78,6 +78,22 @@ namespace Sample
         }
 
         /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.Launcher),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty", "MinLength(3)", "MaxLength(30)", "Matches(\"^[A-Z]\")"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Fuel", "IsInEnum"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Engines", "InclusiveBetween(1, 33)", "when NotEqual(13)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThanOrEqualTo(0)", "PrecisionScale(8, 2)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Built", "NotDefault", "GreaterThan(\"2000-01-01\")"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Launched", "GreaterThanOrEqualTo(Built)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Fins", "Must(IsOdd)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Nickname", "Must(IsShort)")
+        );
+
+        /// <summary>
         ///     Checks the rules declared for <see cref="Sample.Launcher" /> itself, and no others: the validator of a type that
         ///     derives from it calls this.
         /// </summary>
@@ -140,7 +156,7 @@ namespace Sample
         /// <summary>
         ///     The rules of <see cref="Sample.Launcher.Engines" />.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Engines", "InclusiveBetween(1, 33)", "NotEqual(13)")]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Engines", "InclusiveBetween(1, 33)", "when NotEqual(13)")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureEngines(int value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {

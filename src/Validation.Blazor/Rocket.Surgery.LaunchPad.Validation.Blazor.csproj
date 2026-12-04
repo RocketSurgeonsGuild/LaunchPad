@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <PackageDescription>LaunchPad's validation for Blazor forms: a LaunchPadValidator component that reports the failures of the model's validator to the form, one field at a time as the user edits and the whole model on submit.</PackageDescription>
+        <PackageTags>$(PackageTags);validation;blazor;forms;editform</PackageTags>
+        <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore.Blazor</RootNamespace>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+        <InternalsVisibleTo Include="Validation.Blazor.Tests" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- A component library: no joints, so none of Dovetail's namespaces. -->
+        <Using Remove="Joinery.Dovetail" />
+        <Using Remove="Joinery.Dovetail.Attributes" />
+        <Using Remove="Joinery.Dovetail.Joints" />
+    </ItemGroup>
+</Project>

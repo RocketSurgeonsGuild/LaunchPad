@@ -53,6 +53,15 @@ namespace Sample
             return new(result);
         }
 
+        /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.IHasName),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty")
+        );
+
         /// <inheritdoc />
         global::Microsoft.Extensions.Options.ValidateOptionsResult global::Microsoft.Extensions.Options.IValidateOptions<global::Sample.IHasName>.Validate(string? name, global::Sample.IHasName options)
         {

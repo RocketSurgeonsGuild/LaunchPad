@@ -77,6 +77,20 @@ namespace Sample
             return new(result);
         }
 
+        /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.Launcher),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Crew"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Booster", "NotNull"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Core"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Stages", "NotEmpty"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Backups"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Reserve")
+        );
+
         private global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Crew> CrewValidator =>
             _crewValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Crew>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Sample.Crew>
              ?? throw new global::System.InvalidOperationException("LauncherGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidate<Sample.Crew>, which the service provider it was given does not have.");

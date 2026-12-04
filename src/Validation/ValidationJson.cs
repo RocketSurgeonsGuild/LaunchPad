@@ -1,0 +1,82 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+
+namespace Rocket.Surgery.LaunchPad.Validation;
+
+/// <summary>
+///     Failures as JSON, written without a serializer: what a transport sends where it has no shape of its own for them (an HTTP header, a
+///     gRPC trailer). Each failure is an object of its <c>path</c>, <c>code</c>, <c>message</c>, <c>severity</c> and <c>arguments</c>, the
+///     values of the message's placeholders as text.
+/// </summary>
+[PublicAPI]
+public static class ValidationJson
+{
+    /// <summary>
+    ///     The value of a message's placeholder as text a client can read back: a number or a date in its invariant form.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The text, or <see langword="null" /> for no value.</returns>
+    public static string? Format(object? value) => value switch
+    {
+        null => null,
+        string text => text,
+        bool flag => flag ? "true" : "false",
+        DateTime or DateTimeOffset or DateOnly or TimeOnly => ( (IFormattable)value ).ToString("O", CultureInfo.InvariantCulture),
+        IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString(),
+    };
+
+    /// <summary>
+    ///     Writes failures as a JSON array.
+    /// </summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="failures">The failures.</param>
+    public static void Write(Utf8JsonWriter writer, IEnumerable<ValidationFailure> failures)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(failures);
+        writer.WriteStartArray();
+        foreach (var failure in failures)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("path", failure.Path);
+            writer.WriteString("code", failure.Code);
+            writer.WriteString("message", failure.Message);
+            writer.WriteString("severity", failure.Severity.ToString());
+            writer.WriteStartObject("arguments");
+            foreach (var argument in failure.Arguments)
+            {
+                writer.WriteString(argument.Key, Format(argument.Value));
+            }
+
+            writer.WriteEndObject();
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
+    }
+
+    /// <summary>
+    ///     Failures as the UTF-8 bytes of a JSON array.
+    /// </summary>
+    /// <param name="failures">The failures.</param>
+    /// <returns>The bytes.</returns>
+    public static byte[] ToUtf8Bytes(IEnumerable<ValidationFailure> failures)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            Write(writer, failures);
+        }
+
+        return stream.ToArray();
+    }
+
+    /// <summary>
+    ///     Failures as a JSON array in ASCII: every other character is escaped, so the text can be an HTTP header.
+    /// </summary>
+    /// <param name="failures">The failures.</param>
+    /// <returns>The text.</returns>
+    public static string ToText(IEnumerable<ValidationFailure> failures) => Encoding.ASCII.GetString(ToUtf8Bytes(failures));
+}

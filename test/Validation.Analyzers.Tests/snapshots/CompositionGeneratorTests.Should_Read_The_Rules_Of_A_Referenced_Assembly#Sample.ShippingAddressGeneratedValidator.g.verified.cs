@@ -74,6 +74,16 @@ namespace Sample
         }
 
         /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.ShippingAddress),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("City", "NotEmpty", "MustAsync"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("PostCode", "Must")
+        );
+
+        /// <summary>
         ///     Checks the rules declared for <see cref="Sample.ShippingAddress" /> itself, and no others: the validator of a type that
         ///     derives from it calls this.
         /// </summary>

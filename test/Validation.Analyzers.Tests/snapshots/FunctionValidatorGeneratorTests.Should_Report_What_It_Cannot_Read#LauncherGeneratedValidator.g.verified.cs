@@ -69,6 +69,17 @@ public sealed class LauncherGeneratedValidator
         return new(result);
     }
 
+    /// <summary>
+    ///     The rules of each member, as data.
+    /// </summary>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+        typeof(global::Launcher),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty", "NotEmpty"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Engine"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Count", "GreaterThan(0)")
+    );
+
     private global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Engine> EngineValidator =>
         _engineValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Engine>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidate<global::Engine>
          ?? throw new global::System.InvalidOperationException("LauncherGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidate<Engine>, which the service provider it was given does not have.");

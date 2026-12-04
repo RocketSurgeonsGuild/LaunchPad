@@ -61,6 +61,17 @@ namespace Sample
             return new(result);
         }
 
+        /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.Car),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Wheels", "GreaterThan(0)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Doors", "InclusiveBetween(2, 5)")
+        );
+
         /// <inheritdoc />
         global::Microsoft.Extensions.Options.ValidateOptionsResult global::Microsoft.Extensions.Options.IValidateOptions<global::Sample.Car>.Validate(string? name, global::Sample.Car options)
         {

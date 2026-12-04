@@ -68,6 +68,15 @@ namespace Sample
             return sink.ToResult();
         }
 
+        /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.Schedule),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Manifest", "NotNull")
+        );
+
         private global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Manifest> ManifestValidator =>
             _manifestValidator ??= _services?.GetService(typeof(global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Manifest>)) as global::Rocket.Surgery.LaunchPad.Validation.IValidateAsync<global::Sample.Manifest>
              ?? throw new global::System.InvalidOperationException("ScheduleGeneratedValidator needs a Rocket.Surgery.LaunchPad.Validation.IValidateAsync<Sample.Manifest>, which the service provider it was given does not have.");

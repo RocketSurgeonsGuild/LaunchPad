@@ -74,6 +74,16 @@ namespace Sample
         }
 
         /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.Booking),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Serial", "NotEmpty", "MustAsync", "when MustAsync"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Pad", "NotEmpty")
+        );
+
+        /// <summary>
         ///     Checks the rules declared for <see cref="Sample.Booking" /> itself, and no others: the validator of a type that
         ///     derives from it calls this.
         /// </summary>
@@ -92,7 +102,7 @@ namespace Sample
         /// <summary>
         ///     The rules of <c>Serial</c>.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Serial", "NotEmpty", "MustAsync", "MustAsync", ReadsValue = true)]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Serial", "NotEmpty", "MustAsync", "when MustAsync", ReadsValue = true)]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureSerial(global::Sample.Booking instance, string value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {

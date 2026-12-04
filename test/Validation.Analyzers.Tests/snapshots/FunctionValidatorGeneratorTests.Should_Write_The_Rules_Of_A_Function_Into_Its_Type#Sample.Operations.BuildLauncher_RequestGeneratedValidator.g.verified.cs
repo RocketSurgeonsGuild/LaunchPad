@@ -84,6 +84,22 @@ namespace Sample.Operations
         }
 
         /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.Operations.BuildLauncher.Request),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty", "MaxLength(10)", "Matches(\"^[A-Z]\")"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Serial", "NotNull", "when Matches(SerialPattern)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Seats", "when NotNull", "when InclusiveBetween(1, 7)", "when Null"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Built", "LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Launched", "GreaterThanOrEqualTo(x => x.Built)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Budget", "Must", "Must"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Tags", "each NotEmpty", "each MaxLength(5)"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Engines", "each when GreaterThan(0)", "each when Must", "when MinLength(1)")
+        );
+
+        /// <summary>
         ///     Checks the rules declared for <see cref="Sample.Operations.BuildLauncher.Request" /> itself, and no others: the validator of a type that
         ///     derives from it calls this.
         /// </summary>
@@ -121,7 +137,7 @@ namespace Sample.Operations
         /// <summary>
         ///     The rules of <c>Serial</c>.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Serial", "NotNull", "Matches(SerialPattern)")]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Serial", "NotNull", "when Matches(SerialPattern)")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureSerial(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
@@ -131,7 +147,7 @@ namespace Sample.Operations
         /// <summary>
         ///     The rules of <c>Seats</c>.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Seats", "NotNull", "InclusiveBetween(1, 7)", "Null", ReadsValue = true)]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Seats", "when NotNull", "when InclusiveBetween(1, 7)", "when Null", ReadsValue = true)]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureSeats(global::Sample.Operations.BuildLauncher.Request instance, int? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
@@ -171,7 +187,7 @@ namespace Sample.Operations
         /// <summary>
         ///     The rules of <c>Tags</c>.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Tags", "NotEmpty", "MaxLength(5)")]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Tags", "each NotEmpty", "each MaxLength(5)")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureTags(string[] value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
@@ -181,7 +197,7 @@ namespace Sample.Operations
         /// <summary>
         ///     The rules of <c>Engines</c>.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Engines", "GreaterThan(0)", "Must", "EnsureEach", "MinLength(1)", ReadsValue = true)]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Engines", "each when GreaterThan(0)", "each when Must", "when MinLength(1)", ReadsValue = true)]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureEngines(global::Sample.Operations.BuildLauncher.Request instance, global::System.Collections.Generic.IReadOnlyList<global::Sample.Operations.Engine> value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
@@ -191,7 +207,7 @@ namespace Sample.Operations
         /// <summary>
         ///     The rules of a <see cref="Sample.Operations.BuildLauncher.Request" /> as a whole.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("", "Must", ReadsValue = true)]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("", "when Must", ReadsValue = true)]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void Ensure_Value(global::Sample.Operations.BuildLauncher.Request instance, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {

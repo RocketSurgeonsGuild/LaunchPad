@@ -233,6 +233,7 @@ internal static class ValidatorEmitter
         Line("    }");
 
         WriteMembers(context, Line);
+        WriteManifest(model, Line);
 
         if (options)
         {
@@ -310,6 +311,57 @@ internal static class ValidatorEmitter
         return member.IsAsync
             ? $"sink = await {method}({list}, sink, cancellationToken).ConfigureAwait(false);"
             : $"{method}({list}, ref sink);";
+    }
+
+    // The rules of each member as data, with those of everything the type is: what describes the type where nothing is validated.
+    private static void WriteManifest(MergedModel model, Action<string> line)
+    {
+        var members = new List<(string Member, List<string> Rules)>();
+        void Add(string member, IEnumerable<string> rules)
+        {
+            if (member.Length == 0) return;
+            foreach (var (Member, Rules) in members)
+            {
+                if (Member != member) continue;
+                Rules.AddRange(rules);
+                return;
+            }
+
+            members.Add((member, [.. rules,]));
+        }
+
+        foreach (var source in model.Sources)
+        {
+            foreach (var member in source.Members)
+            {
+                Add(member.Member, member.Rules);
+            }
+        }
+
+        foreach (var call in model.MutableMembers.OrderBy(static z => z.Key, StringComparer.Ordinal).SelectMany(static z => z.Value))
+        {
+            Add(call.Member.Member, call.Member.Rules);
+        }
+
+        foreach (var member in model.Resolved)
+        {
+            Add(member.Name, member.Rules);
+        }
+
+        line("");
+        line("    /// <summary>");
+        line("    ///     The rules of each member, as data.");
+        line("    /// </summary>");
+        line("    " + Never);
+        line($"    public static {Runtime}.ValidationManifest Manifest {{ get; }} = new(");
+        line($"        typeof({model.Target.Type}){( members.Count == 0 ? "" : "," )}");
+        for (var i = 0; i < members.Count; i++)
+        {
+            var (member, rules) = members[i];
+            line($"        new {Runtime}.ValidatedMember({Literal(member)}{Literals(rules)}){( i == members.Count - 1 ? "" : "," )}");
+        }
+
+        line("    );");
     }
 
     // IValidateMembers: the rules of one member, wherever they are declared.
@@ -700,6 +752,8 @@ internal static class ValidatorEmitter
             sb.AppendLine($"            {registration}(services);");
         }
 
+        sb.AppendLine($"            {extensions}.TryAddSingleton<{Runtime}.ObjectValidators>(services);");
+
         foreach (var model in models)
         {
             var target = model.Target;
@@ -743,6 +797,8 @@ internal static class ValidatorEmitter
             }
 
             sb.AppendLine($"            {extensions}.TryAdd{lifetime}<{Runtime}.IValidateMembers<{target.Type}>>(services, static provider => ({Runtime}.IValidateMembers<{target.Type}>)provider.GetService(typeof({Runtime}.IValidateAsync<{target.Type}>))!);");
+            sb.AppendLine($"            global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, {validator}.Manifest);");
+            sb.AppendLine($"            {extensions}.TryAddEnumerable(services, global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<{Runtime}.ObjectValidator, {Runtime}.ObjectValidator<{target.Type}>>());");
             if (!model.IsAsync && compilation.HasOptions && target.IsReferenceType && !model.IsScoped)
             {
                 sb.AppendLine($"            {extensions}.TryAddEnumerable(services, global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<{optionsOf}, {validator}>());");
@@ -757,6 +813,8 @@ internal static class ValidatorEmitter
     }
 
     private static string Literal(string value) => SymbolDisplay.FormatLiteral(value, true);
+
+    private static string Literals(List<string> values) => string.Concat(values.Select(static z => ", " + Literal(z)));
 
     private static string Arguments(RuleModel rule) => string.Concat(rule.Arguments.Select(static z => $", {Sink}.Argument({Literal(z.Name)}, {z.Expression})"));
 

@@ -82,6 +82,24 @@ public sealed class AccountGeneratedValidator
     }
 
     /// <summary>
+    ///     The rules of each member, as data.
+    /// </summary>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+        typeof(global::Account),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("UserName", "NotEmpty", "Length(3, 20)"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Notes", "NotNull", "MaxLength(100)"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Age", "NotNull"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Contact", "EmailAddress", "Url"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Years", "InclusiveBetween(18, 120)"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Share", "GreaterThan(0)", "LessThanOrEqualTo(1)"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Score", "ExclusiveBetween(0, 10)"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Pin", "Matches(\"^(?:[0-9]{4})$\")"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Roles", "MinLength(1)", "MaxLength(3)", "Length(1, 3)"),
+        new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Confirmation", "Equal(Password)")
+    );
+
+    /// <summary>
     ///     Checks the rules declared for <see cref="Account" /> itself, and no others: the validator of a type that
     ///     derives from it calls this.
     /// </summary>

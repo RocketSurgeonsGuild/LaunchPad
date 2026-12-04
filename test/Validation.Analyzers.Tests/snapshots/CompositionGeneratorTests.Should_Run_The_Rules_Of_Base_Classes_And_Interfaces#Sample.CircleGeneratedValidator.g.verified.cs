@@ -53,6 +53,15 @@ namespace Sample
             return new(result);
         }
 
+        /// <summary>
+        ///     The rules of each member, as data.
+        /// </summary>
+        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+        public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
+            typeof(global::Sample.Circle),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Area", "GreaterThan(0)")
+        );
+
         /// <inheritdoc />
         global::Microsoft.Extensions.Options.ValidateOptionsResult global::Microsoft.Extensions.Options.IValidateOptions<global::Sample.Circle>.Validate(string? name, global::Sample.Circle options)
         {

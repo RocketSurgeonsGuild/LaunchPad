@@ -497,6 +497,9 @@ internal sealed class RuleReader
             rule = rule with { Severity = severity switch { 1 => "Warning", 2 => "Info", _ => "Error", }, };
         }
 
+        // A warning doesn't reject the value: the manifest says so, and a schema leaves the rule out.
+        if (rule.Severity != "Error") rule = rule with { Manifest = "when " + rule.Manifest, };
+
         // A DataAnnotations message numbers its placeholders: the member's name, then the attribute's arguments.
         if (Named(attribute, "ErrorMessage") is { Value: string errorMessage })
         {

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <PackageDescription>LaunchPad's validation for ASP.NET Core applications: a rejected request answers 422 with problem details that list the failures by path, with their codes and placeholder values; warnings travel on successful responses; and the rules show in the OpenAPI schemas.</PackageDescription>
+        <PackageTags>$(PackageTags);dovetail;validation;aspnetcore;problem-details;openapi</PackageTags>
+        <!--
+            The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, beside what they extend. The export class is named for the
+            package so it does not collide with the host package's.
+        -->
+        <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore</RootNamespace>
+        <DovetailExportClassName>ValidationExports</DovetailExportClassName>
+        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
+        <ProjectReference Include="..\Validation\Rocket.Surgery.LaunchPad.Validation.csproj" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <InternalsVisibleTo Include="Validation.AspNetCore.Tests" />
+    </ItemGroup>
+    <!-- This package has no API of its own to describe, and the XML comment generator fails on duplicate keys. -->
+    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+        </ItemGroup>
+    </Target>
+</Project>

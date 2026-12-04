@@ -52,6 +52,13 @@ public readonly record struct ValidationResult
     public bool IsInvalid { get; }
 
     /// <summary>
+    ///     Throws when the value was not valid.
+    /// </summary>
+    /// <returns>This result, which may still hold warnings and information.</returns>
+    /// <exception cref="ValidationFailedException">The result has an error.</exception>
+    public ValidationResult ThrowIfInvalid() => IsInvalid ? throw new ValidationFailedException(this) : this;
+
+    /// <summary>
     ///     The failures that are errors.
     /// </summary>
     public IEnumerable<ValidationFailure> Errors => Failures.Where(static z => z.Severity == ValidationSeverity.Error);
