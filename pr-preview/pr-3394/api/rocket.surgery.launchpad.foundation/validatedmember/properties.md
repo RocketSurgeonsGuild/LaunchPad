@@ -14,7 +14,7 @@ A member and its rules.
 - Name: `Name`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3394-merge.Sha.a9c045e3b072a6ad992cdfd024c1fc938c9b10e9/src/Foundation/Validation/ValidationManifest.cs#L40)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3394-merge.Sha.55c0aadbb43a32209b2e8c2e5d425b1f7b62e174/src/Foundation/Validation/ValidationManifest.cs#L40)
 
 The member's name.
 
@@ -29,7 +29,7 @@ public string Name { get; }
 - Name: `Rules`
 - Modifiers: `get`
 - Returns: [IReadOnlyList<ValidatedRule>](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/validatedrule.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3394-merge.Sha.a9c045e3b072a6ad992cdfd024c1fc938c9b10e9/src/Foundation/Validation/ValidationManifest.cs#L45)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3394-merge.Sha.55c0aadbb43a32209b2e8c2e5d425b1f7b62e174/src/Foundation/Validation/ValidationManifest.cs#L45)
 
 The rules.
 

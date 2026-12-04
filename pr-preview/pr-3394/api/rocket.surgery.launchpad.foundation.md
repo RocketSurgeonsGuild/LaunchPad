@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Foundation
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation`
-- Version: `2.0.1-pr.1365`
+- Version: `2.0.1-pr.1368`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3394-merge.Sha.a9c045e3b072a6ad992cdfd024c1fc938c9b10e9/src/Foundation)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3394-merge.Sha.55c0aadbb43a32209b2e8c2e5d425b1f7b62e174/src/Foundation)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation)
 
 ## Namespaces
@@ -106,8 +106,9 @@
 - [Rule](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/rule.md) -- `class` `static` -- The checks of the built-in rules. The generated validators call them; each returns whether the value meets the rule.
 - [RuleAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/ruleattribute.md) -- `class` `abstract` -- The base of the attributes that put a rule on a member. Each has the name of the rule a `Validate` function declares with `Validation.IMemberRules`2`, and checks the same thing. An application's own derive from it and carry a [ValidationRuleAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/validationruleattribute.md).
 - [RuleDefaultsAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/ruledefaultsattribute.md) -- `class` `sealed` -- The code and message of a rule, on the method that checks it. The message's placeholders are `{Name}`, `{Value}` and the method's parameters after the value, with a capital: a `max` parameter is `{Max}`.
-- [SkipValidationAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/skipvalidationattribute.md) -- `class` `sealed` -- On a member: the member's type has rules, and they are deliberately not applied here. On a type: the attributes of the type's members are not rules, so it gets no validator from them.
+- [SkipValidationAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/skipvalidationattribute.md) -- `class` `sealed` -- The member's type has rules, and they are deliberately not applied here.
 - [UrlAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/urlattribute.md) -- `class` `sealed` -- The member must be an absolute `http` or `https` URL.
+- [ValidateAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/validateattribute.md) -- `class` `sealed` -- The type is validated: the rule attributes of its members (LaunchPad's, and the `System.ComponentModel.DataAnnotations` ones) are rules, and it gets a validator from them.
 - [ValidateNestedAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/validatenestedattribute.md) -- `class` `sealed` -- The member is validated with the validator of its own type (a collection item by item), and its failures are put under the member.
 - [ValidateWithAttribute<TValidator>](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/validatewithattribute-1.md) -- `class` `sealed` -- The member is validated with a validator named here, in place of the one of its own type.
 - [ValidationRuleAttribute](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.foundation/validationruleattribute.md) -- `class` `sealed` -- Says which method checks a rule. It goes on the two ways a rule is declared: the extension method of `Validation.IMemberRules`2` a `Validate` function calls, and the attribute a member carries. The generator writes a call to the method, with the member's value first and then the arguments of the extension method or of the attribute's constructor, in order.

@@ -5,7 +5,7 @@
 - Kind: `Constructors`
 - Members: `1`
 
-On a member: the member's type has rules, and they are deliberately not applied here. On a type: the attributes of the type's members are not rules, so it gets no validator from them.
+The member's type has rules, and they are deliberately not applied here.
 
 <a id="constructor"></a>
 

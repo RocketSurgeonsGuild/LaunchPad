@@ -410,8 +410,8 @@ unexpected error (500 over HTTP).
 
 ### Validation
 
-A request is validated by [LaunchPad's validation](../../concepts/validation/): put rule attributes on its members, or declare its
-rules in a `Validate` function. A request that fails validation is answered with the `UnprocessableEntity` case of its response and
+A request is validated by [LaunchPad's validation](../../concepts/validation/): mark it `[Validate]` and put rule attributes on its
+members, or declare its rules in a `Validate` function. A request that fails validation is answered with the `UnprocessableEntity` case of its response and
 never reaches its handler, so its response must be a union with that case:
 
 ```csharp
@@ -419,6 +419,7 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 public static partial class CreateRocket
 {
+    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         [NotEmpty, MinLength(10), MaxLength(30)]
