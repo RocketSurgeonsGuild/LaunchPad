@@ -15,7 +15,7 @@ The built-in rules of a member, as a `Validate` function declares them. They are
 - Name: `EmailAddress(IMemberRules<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L49)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L49)
 
 The member must have the shape of an email address.
 
@@ -47,7 +47,7 @@ public static class MemberRulesExtensions
 - Name: `Empty(IMemberRules<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L36)
 
 The member must be `null`, the default of its type, white space or a collection with no items.
 
@@ -79,7 +79,7 @@ public static class MemberRulesExtensions
 - Name: `Equal(IMemberRules<T, TMember>, TMember)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must equal a value.
 
@@ -113,7 +113,7 @@ public static class MemberRulesExtensions
 - Name: `Equal(IMemberRules<T, TMember>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must equal another value of the value being validated.
 
@@ -149,7 +149,7 @@ public static class MemberRulesExtensions
 - Name: `ExclusiveBetween(IMemberRules<T, TMember>, TMember, TMember)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be between two values, neither of which it may equal.
 
@@ -186,7 +186,7 @@ public static class MemberRulesExtensions
 - Name: `ExclusiveBetween(IMemberRules<T, TMember?>, TMember, TMember)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be between two values, neither of which it may equal, when it has one.
 
@@ -225,7 +225,7 @@ public static class MemberRulesExtensions
 - Name: `GreaterThan(IMemberRules<T, TMember>, TMember)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be greater than a value.
 
@@ -260,7 +260,7 @@ public static class MemberRulesExtensions
 - Name: `GreaterThan(IMemberRules<T, TMember>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be greater than another value of the value being validated.
 
@@ -294,7 +294,7 @@ public static class MemberRulesExtensions
 - Name: `GreaterThan(IMemberRules<T, TMember?>, TMember)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be greater than a value, when it has one.
 
@@ -328,7 +328,7 @@ public static class MemberRulesExtensions
 - Name: `GreaterThan(IMemberRules<T, TMember?>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be greater than another value of the value being validated, when it has one.
 
@@ -364,7 +364,7 @@ public static class MemberRulesExtensions
 - Name: `GreaterThanOrEqualTo(IMemberRules<T, TMember>, TMember)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be greater than or equal to a value.
 
@@ -399,7 +399,7 @@ public static class MemberRulesExtensions
 - Name: `GreaterThanOrEqualTo(IMemberRules<T, TMember>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be greater than or equal to another value of the value being validated.
 
@@ -433,7 +433,7 @@ public static class MemberRulesExtensions
 - Name: `GreaterThanOrEqualTo(IMemberRules<T, TMember?>, TMember)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be greater than or equal to a value, when it has one.
 
@@ -467,7 +467,7 @@ public static class MemberRulesExtensions
 - Name: `GreaterThanOrEqualTo(IMemberRules<T, TMember?>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be greater than or equal to another value of the value being validated, when it has one.
 
@@ -503,7 +503,7 @@ public static class MemberRulesExtensions
 - Name: `InclusiveBetween(IMemberRules<T, TMember>, TMember, TMember)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be between two values, either of which it may equal.
 
@@ -540,7 +540,7 @@ public static class MemberRulesExtensions
 - Name: `InclusiveBetween(IMemberRules<T, TMember?>, TMember, TMember)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be between two values, either of which it may equal, when it has one.
 
@@ -579,7 +579,7 @@ public static class MemberRulesExtensions
 - Name: `IsInEnum(IMemberRules<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be a value its enumeration names.
 
@@ -610,7 +610,7 @@ public static class MemberRulesExtensions
 - Name: `IsInEnum(IMemberRules<T, TMember?>)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be a value its enumeration names, when it has one.
 
@@ -642,7 +642,7 @@ public static class MemberRulesExtensions
 - Name: `Length(IMemberRules<T, TMember>, int, int)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L81)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L81)
 
 The string or collection must have a number of characters or items between two bounds.
 
@@ -681,7 +681,7 @@ public static class MemberRulesExtensions
 - Name: `LessThan(IMemberRules<T, TMember>, TMember)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be less than a value.
 
@@ -716,7 +716,7 @@ public static class MemberRulesExtensions
 - Name: `LessThan(IMemberRules<T, TMember>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be less than another value of the value being validated.
 
@@ -750,7 +750,7 @@ public static class MemberRulesExtensions
 - Name: `LessThan(IMemberRules<T, TMember?>, TMember)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be less than a value, when it has one.
 
@@ -784,7 +784,7 @@ public static class MemberRulesExtensions
 - Name: `LessThan(IMemberRules<T, TMember?>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be less than another value of the value being validated, when it has one.
 
@@ -820,7 +820,7 @@ public static class MemberRulesExtensions
 - Name: `LessThanOrEqualTo(IMemberRules<T, TMember>, TMember)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be less than or equal to a value.
 
@@ -855,7 +855,7 @@ public static class MemberRulesExtensions
 - Name: `LessThanOrEqualTo(IMemberRules<T, TMember>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be less than or equal to another value of the value being validated.
 
@@ -889,7 +889,7 @@ public static class MemberRulesExtensions
 - Name: `LessThanOrEqualTo(IMemberRules<T, TMember?>, TMember)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be less than or equal to a value, when it has one.
 
@@ -923,7 +923,7 @@ public static class MemberRulesExtensions
 - Name: `LessThanOrEqualTo(IMemberRules<T, TMember?>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, TMember?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must be less than or equal to another value of the value being validated, when it has one.
 
@@ -958,7 +958,7 @@ public static class MemberRulesExtensions
 - Name: `Matches(IMemberRules<T, TMember>, string, RegexOptions)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L90)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L90)
 
 The string must match a regular expression.
 
@@ -995,7 +995,7 @@ public static class MemberRulesExtensions
 - Name: `Matches(IMemberRules<T, TMember>, Regex)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L98)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L98)
 
 The string must match a regular expression.
 
@@ -1030,7 +1030,7 @@ public static class MemberRulesExtensions
 - Name: `MaxLength(IMemberRules<T, TMember>, int)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L72)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L72)
 
 The string or collection must have at most this many characters or items.
 
@@ -1065,7 +1065,7 @@ public static class MemberRulesExtensions
 - Name: `MinLength(IMemberRules<T, TMember>, int)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L64)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L64)
 
 The string or collection must have at least this many characters or items.
 
@@ -1100,7 +1100,7 @@ public static class MemberRulesExtensions
 - Name: `NotDefault(IMemberRules<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L42)
 
 The member must not be the default of its type.
 
@@ -1132,7 +1132,7 @@ public static class MemberRulesExtensions
 - Name: `NotEmpty(IMemberRules<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L30)
 
 The member must not be `null`, the default of its type, white space or a collection with no items.
 
@@ -1164,7 +1164,7 @@ public static class MemberRulesExtensions
 - Name: `NotEqual(IMemberRules<T, TMember>, TMember)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must not equal a value.
 
@@ -1198,7 +1198,7 @@ public static class MemberRulesExtensions
 - Name: `NotEqual(IMemberRules<T, TMember>, Func<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The member must not equal another value of the value being validated.
 
@@ -1233,7 +1233,7 @@ public static class MemberRulesExtensions
 - Name: `NotNull(IMemberRules<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L18)
 
 The member must not be `null`.
 
@@ -1265,7 +1265,7 @@ public static class MemberRulesExtensions
 - Name: `Null(IMemberRules<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L24)
 
 The member must be `null`.
 
@@ -1298,7 +1298,7 @@ public static class MemberRulesExtensions
 - Name: `PrecisionScale(IMemberRules<T, decimal>, int, int)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, decimal>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The number must fit a precision and a scale.
 
@@ -1335,7 +1335,7 @@ public static class MemberRulesExtensions
 - Name: `PrecisionScale(IMemberRules<T, decimal?>, int, int)`
 - Modifiers: `extension`
 - Returns: `IMemberRules<T, decimal?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The number must fit a precision and a scale, when there is one.
 
@@ -1373,7 +1373,7 @@ public static class MemberRulesExtensions
 - Name: `Url(IMemberRules<T, TMember>)`
 - Modifiers: `extension`
 - Returns: [IMemberRules<T, TMember>](/LaunchPad/pr-preview/pr-3391/api/rocket.surgery.launchpad.foundation/imemberrules-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L56)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/MemberRulesExtensions.cs#L56)
 
 The member must be an absolute `http` or `https` URL.
 

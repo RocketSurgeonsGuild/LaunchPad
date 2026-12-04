@@ -13,7 +13,7 @@ The member, a string or a collection, must have at most this many characters or 
 ## MaxLengthAttribute(int)
 
 - Name: `Constructor(int)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.88c79860a11d89c3863e68ae0b04730f3a3d7ac1/src/Foundation/Validation/Rules/RuleAttributes.cs#L228-L233)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3391-merge.Sha.f06ea7b0f12c608e0cb9de81c3e80f7c4e9894fd/src/Foundation/Validation/Rules/RuleAttributes.cs#L228-L233)
 
 The member, a string or a collection, must have at most this many characters or items.
 
