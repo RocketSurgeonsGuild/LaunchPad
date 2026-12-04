@@ -235,11 +235,21 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.GraphQL
                     case var key when key.StartsWith("$", global::System.StringComparison.Ordinal):
                         if (members[i + 1] is { } value) error.SetExtension(key.Substring(1), value);
                         break;
-                    default: error.SetExtension((string)members[i]!, members[i + 1]); break;
+                    default: error.SetExtension((string)members[i]!, Extension(members[i + 1])); break;
                 }
             }
 
             return new global::HotChocolate.GraphQLException(error.Build());
+        }
+
+        // The errors of a validation problem, by property name: HotChocolate writes a dictionary of objects, and any other dictionary as its
+        // type name.
+        private static object? Extension(object? value)
+        {
+            if (value is not global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, string[]>> errors) return value;
+            var extension = new global::System.Collections.Generic.Dictionary<string, object?>(global::System.StringComparer.Ordinal);
+            foreach (var error in errors) extension[error.Key] = error.Value;
+            return extension;
         }
     }
 }

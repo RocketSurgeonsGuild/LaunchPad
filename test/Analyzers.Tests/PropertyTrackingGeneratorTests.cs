@@ -1,7 +1,7 @@
 using DryIoc.ImTools;
+using Keryx;
 using Rocket.Surgery.LaunchPad.Analyzers;
 using Rocket.Surgery.LaunchPad.Foundation;
-using ZeroAlloc.Mediator;
 
 namespace Analyzers.Tests;
 
@@ -662,7 +662,7 @@ public partial class PatchRequest(Guid Id) : IPropertyTracking<Request>, IReques
                  .AddSources(
                       @"
 global using System;
-global using ZeroAlloc.Mediator;
+global using Keryx;
 global using Rocket.Surgery.LaunchPad.Foundation;
 global using Sample.Core.Operations.Rockets;
 namespace Sample.Core.Operations.Rockets

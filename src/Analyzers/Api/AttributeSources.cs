@@ -12,10 +12,6 @@ internal static class AttributeSources
 #pragma warning disable
 namespace Rocket.Surgery.LaunchPad.Api
 {
-    /// <summary>How a request kind returns its response.</summary>
-    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
-    internal enum RequestKind { Infer = 0, Unary = 1, Void = 2, Stream = 3 }
-
     /// <summary>Whether a GraphQL field is a query or a mutation; Infer decides from the operation name.</summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     internal enum GraphQLOperation { Infer = 0, Query = 1, Mutation = 2 }
@@ -38,8 +34,6 @@ namespace Rocket.Surgery.LaunchPad.Api
         public string[] Tags { get; set; }
         public string GraphQLName { get; set; }
         public GraphQLOperation GraphQLOperation { get; set; }
-        /// <summary>The response type, for mediators whose requests carry no marker interface.</summary>
-        public global::System.Type Response { get; set; }
         /// <summary>The success status code; 0 uses the rules (201 for create operations, 204 for void, otherwise 200).</summary>
         public int SuccessStatusCode { get; set; }
     }
@@ -116,34 +110,6 @@ namespace Rocket.Surgery.LaunchPad.Api
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class ApiIgnoreAttribute : global::System.Attribute { }
-
-    /// <summary>Describes the mediator to the API generators when no built-in profile applies.</summary>
-    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
-    [global::System.AttributeUsage(global::System.AttributeTargets.Assembly, Inherited = false)]
-    internal sealed class MediatorProfileAttribute : global::System.Attribute
-    {
-        /// <summary>The sender service injected into server endpoints; null injects the closed handler interface instead.</summary>
-        public global::System.Type SenderType { get; set; }
-        /// <summary>The metadata name of a sender the generator cannot see.</summary>
-        public string SenderTypeName { get; set; }
-        public string SendMethod { get; set; }
-        public string StreamMethod { get; set; }
-        public string Name { get; set; }
-    }
-
-    /// <summary>One kind of request a mediator profile understands.</summary>
-    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
-    [global::System.AttributeUsage(global::System.AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
-    internal sealed class MediatorRequestAttribute : global::System.Attribute
-    {
-        public MediatorRequestAttribute() { }
-        public MediatorRequestAttribute(global::System.Type requestInterface) { RequestInterface = requestInterface; }
-        public global::System.Type RequestInterface { get; }
-        public RequestKind Kind { get; set; }
-        public int ResponseTypeArgumentIndex { get; set; }
-        public global::System.Type HandlerInterface { get; set; }
-        public string HandleMethod { get; set; }
-    }
 }
 
 #if NET7_0_OR_GREATER

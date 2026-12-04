@@ -1,14 +1,10 @@
 
 using System.Text.Json.Serialization;
-
+using Keryx;
 using Riok.Mapperly.Abstractions;
-
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.Core.Domain;
 using Sample.Core.Models;
-
-using ZeroAlloc.Mediator;
 using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.Rockets;
@@ -29,11 +25,11 @@ public static partial class DeleteRocket
     }
 
     /// <summary>What the operation answers: nothing, or not found.</summary>
-    public readonly union Result(Unit, NotFound);
+    public readonly union Result(Unit, NotFound, UnprocessableEntity);
 
-    internal class DeleteRocketHandler(RocketDbContext dbContext) : IRequestHandler<Request, Result>
+    public sealed partial class DeleteRocketHandler(RocketDbContext dbContext)
     {
-        public async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound($"Rocket {request.Id} was not found");
             dbContext.Remove(rocket);

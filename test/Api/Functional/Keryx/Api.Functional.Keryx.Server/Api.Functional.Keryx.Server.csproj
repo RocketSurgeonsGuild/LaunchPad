@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <ApiFunctionalRole>Server</ApiFunctionalRole>
+        <!-- A class library that hosts the mediator: Keryx writes KeryxMediator and AddKeryx() here. -->
+        <KeryxHost>true</KeryxHost>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../Api.Functional.Keryx.Contracts/Api.Functional.Keryx.Contracts.csproj" />
+        <PackageReference Include="Keryx" />
+        <!-- The proto-first services: Grpc.Tools generates their bases (and the tests' clients) from the .proto, ZeroAlloc.Mapping the mappings. -->
+        <PackageReference Include="Grpc.AspNetCore" />
+        <PackageReference Include="ZeroAlloc.Mapping" />
+        <Protobuf Include="ProtoFirst/proto_first.proto" GrpcServices="Both" />
+    </ItemGroup>
+</Project>

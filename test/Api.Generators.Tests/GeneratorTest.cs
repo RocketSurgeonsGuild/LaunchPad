@@ -25,16 +25,10 @@ internal sealed class CollectibleTestAssemblyLoadContext() : AssemblyLoadContext
     protected override Assembly? Load(AssemblyName assemblyName) => null;
 }
 
+/// <summary>The mediator a test compilation references. Keryx is the only one LaunchPad supports.</summary>
 public enum Mediator
 {
-    Mediator,
-    ChannelMediator,
-    ImmediateHandlers,
-    Foundatio,
-    ZeroAlloc,
-
-    /// <summary>No built-in mediator: the compilation describes its own with <c>[assembly: MediatorProfile]</c>.</summary>
-    Custom,
+    Keryx,
 }
 
 /// <summary>
@@ -81,16 +75,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
            .Select(tree => tree.GetText().ToString())
     );
 
-    protected static Assembly[] MediatorAssemblies(Mediator mediator) => mediator switch
-    {
-        Mediator.Mediator => [typeof(global::Mediator.ISender).Assembly],
-        Mediator.ChannelMediator => [typeof(ChannelMediator.IMediator).Assembly, typeof(ChannelMediator.IRequest<>).Assembly],
-        Mediator.ImmediateHandlers => [typeof(Immediate.Handlers.Shared.IHandler<,>).Assembly],
-        Mediator.Foundatio => [typeof(Foundatio.Mediator.IMediator).Assembly],
-        Mediator.ZeroAlloc => [typeof(ZeroAlloc.Mediator.IRequest<>).Assembly],
-        Mediator.Custom => [],
-        _ => throw new ArgumentOutOfRangeException(nameof(mediator)),
-    };
+    protected static Assembly[] MediatorAssemblies(Mediator mediator) => [typeof(Keryx.ISender).Assembly];
 
     /// <summary>Compiles a contracts project with the base package's attributes and returns it as a reference.</summary>
     protected Task<GeneratorTestResults> CompileContracts(Mediator mediator, string source, params Assembly[] references) =>
@@ -247,7 +232,10 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     protected GeneratorTestContextBuilder Server(Mediator mediator, GeneratorTestResults contracts, bool withMinimalApi = true) =>
         ( withMinimalApi ? ServerBase().WithGenerator<MinimalApiGenerator>() : ServerBase() )
        .AddCompilationReferences(contracts)
-       .AddReferences(MediatorAssemblies(mediator));
+       .AddReferences(ReferencesMediator ? MediatorAssemblies(mediator) : []);
+
+    /// <summary>Whether the server compilations reference the mediator. The test of LPAD1002 turns it off: the contracts reference Keryx, the server doesn't.</summary>
+    protected bool ReferencesMediator { get; set; } = true;
 
     /// <summary>
     ///     Whether the server compilations report LPAD1030. The test contracts declare no JSON context, so every Minimal API operation would

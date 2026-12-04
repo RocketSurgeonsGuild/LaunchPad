@@ -1,5 +1,7 @@
 # LaunchPad drops MediatR support
 
+_Superseded in part by [ADR-0012](0012-keryx-is-the-mediator.md): Keryx is the only mediator, and the built-in and custom mediator profiles are gone, so MediatR can no longer be described with `[assembly: MediatorProfile]`. That LaunchPad does not support MediatR still stands. The text below is kept as it was decided._
+
 LaunchPad 2.0 no longer supports MediatR. The API generators lose their built-in MediatR profile, and nothing in the repository references the MediatR package: not the libraries (which stopped in #3143), not the samples, and not the tests. The five built-in mediator profiles that remain are martinothamar/Mediator, ZeroAlloc.Mediator, ChannelMediator, Immediate.Handlers and Foundatio.Mediator. ZeroAlloc.Mediator, which the samples already use, replaces MediatR as the reference server of the functional tests (API versioning, union responses and the exported OpenAPI, SDL and `.proto` specs). The AOT test stays on martinothamar/Mediator.
 
 MediatR 13 and later are commercially licensed. LaunchPad could only keep MediatR by testing against 12.x, the last Apache-licensed line, which ages without fixes, or by testing against a version its users need a license for. Neither is worth it when five maintained, freely licensed mediators are supported, most of them source generated and AOT-safe, which MediatR isn't.

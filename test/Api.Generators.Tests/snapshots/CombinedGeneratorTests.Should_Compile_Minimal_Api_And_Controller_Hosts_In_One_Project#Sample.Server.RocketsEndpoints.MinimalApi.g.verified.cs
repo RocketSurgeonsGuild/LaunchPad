@@ -27,7 +27,6 @@ using Guid = global::System.Guid;
 using HttpContext = global::Microsoft.AspNetCore.Http.HttpContext;
 using IEndpointConventionBuilder = global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder;
 using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder;
-using ISender = global::Mediator.ISender;
 using NoContent = global::Microsoft.AspNetCore.Http.HttpResults.NoContent;
 using NotFound = global::Microsoft.AspNetCore.Http.HttpResults.NotFound;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
@@ -130,7 +129,7 @@ namespace Sample.Server
         }
 
         /// <summary>Handles <c>GET /api/rockets/{id:guid}</c>.</summary>
-        private static async Task<Results<Ok<global::Sample.Contracts.Rockets.RocketModel>, NotFound>> __GetRocket([FromRoute(Name = "id")] Guid @id, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+        private static async Task<Results<Ok<global::Sample.Contracts.Rockets.RocketModel>, NotFound>> __GetRocket([FromRoute(Name = "id")] Guid @id, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
         {
             var __wire = new global::Sample.Contracts.Rockets.GetRocket.Request(@id);
             var __request = __wire;
@@ -159,7 +158,7 @@ namespace Sample.Server
                 return;
             }
 
-            var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __result = await __GetRocket(@id, __sender, __cancellationToken).ConfigureAwait(false);
             await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
         }
@@ -167,11 +166,11 @@ namespace Sample.Server
         /// <summary>Customises the generated <c>GetRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
         static partial void ConfigureGetRocket(IEndpointConventionBuilder endpoint);
         /// <summary>Handles <c>GET /api/rockets</c>.</summary>
-        private static NdjsonResult<global::Sample.Contracts.Rockets.RocketModel> __ListRockets([FromQuery(Name = "name")] string? @name, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+        private static NdjsonResult<global::Sample.Contracts.Rockets.RocketModel> __ListRockets([FromQuery(Name = "name")] string? @name, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
         {
             var __wire = new global::Sample.Contracts.Rockets.ListRockets.Request(@name);
             var __request = __wire;
-            return new NdjsonResult<global::Sample.Contracts.Rockets.RocketModel>(__sender.CreateStream(__request, __cancellationToken));
+            return new NdjsonResult<global::Sample.Contracts.Rockets.RocketModel>(__sender.Stream(__request, __cancellationToken));
         }
 
         private static async Task __ListRocketsRequestDelegate(HttpContext httpContext)
@@ -179,7 +178,7 @@ namespace Sample.Server
             var __cancellationToken = httpContext.RequestAborted;
             string? __raw_Name = httpContext.Request.Query["name"];
             var @name = string.IsNullOrEmpty(__raw_Name) ? null : __raw_Name;
-            var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __result = __ListRockets(@name, __sender, __cancellationToken);
             await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
         }
@@ -187,7 +186,7 @@ namespace Sample.Server
         /// <summary>Customises the generated <c>ListRockets</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
         static partial void ConfigureListRockets(IEndpointConventionBuilder endpoint);
         /// <summary>Handles <c>POST /api/rockets</c>.</summary>
-        private static async Task<Created<global::Sample.Contracts.Rockets.CreateRocket.Response>> __CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+        private static async Task<Created<global::Sample.Contracts.Rockets.CreateRocket.Response>> __CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
         {
             var __wire = __body;
             var __request = __wire;
@@ -201,7 +200,7 @@ namespace Sample.Server
             var(__read, __body) = await ApiBinding.ReadBodyAsync<global::Sample.Contracts.Rockets.CreateRocket.Request>(httpContext, __cancellationToken).ConfigureAwait(false);
             if (!__read)
                 return;
-            var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __result = await __CreateRocket(__body, __sender, __cancellationToken).ConfigureAwait(false);
             await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
         }
@@ -209,7 +208,7 @@ namespace Sample.Server
         /// <summary>Customises the generated <c>CreateRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
         static partial void ConfigureCreateRocket(IEndpointConventionBuilder endpoint);
         /// <summary>Handles <c>PUT /api/rockets/{id:guid}</c>.</summary>
-        private static async Task<Ok<global::Sample.Contracts.Rockets.RocketModel>> __EditRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.Rockets.EditRocket.Request __body, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+        private static async Task<Ok<global::Sample.Contracts.Rockets.RocketModel>> __EditRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.Rockets.EditRocket.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
         {
             var __wire = __body;
             __wire = __wire with
@@ -245,7 +244,7 @@ namespace Sample.Server
             var(__read, __body) = await ApiBinding.ReadBodyAsync<global::Sample.Contracts.Rockets.EditRocket.Request>(httpContext, __cancellationToken).ConfigureAwait(false);
             if (!__read)
                 return;
-            var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __result = await __EditRocket(@id, __body, __sender, __cancellationToken).ConfigureAwait(false);
             await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
         }
@@ -253,7 +252,7 @@ namespace Sample.Server
         /// <summary>Customises the generated <c>EditRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
         static partial void ConfigureEditRocket(IEndpointConventionBuilder endpoint);
         /// <summary>Handles <c>DELETE /api/rockets/{id:guid}</c>.</summary>
-        private static async Task<NoContent> __DeleteRocket([FromRoute(Name = "id")] Guid @id, [FromServices] ISender __sender, CancellationToken __cancellationToken)
+        private static async Task<NoContent> __DeleteRocket([FromRoute(Name = "id")] Guid @id, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
         {
             var __wire = new global::Sample.Contracts.Rockets.DeleteRocket.Request(@id);
             var __request = __wire;
@@ -282,7 +281,7 @@ namespace Sample.Server
                 return;
             }
 
-            var __sender = httpContext.RequestServices.GetRequiredService<ISender>();
+            var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __result = await __DeleteRocket(@id, __sender, __cancellationToken).ConfigureAwait(false);
             await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
         }

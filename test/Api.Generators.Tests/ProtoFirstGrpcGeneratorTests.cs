@@ -11,11 +11,7 @@ namespace Api.Generators.Tests;
 public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
 {
     [Test]
-    [Arguments(Mediator.Mediator)]
-    [Arguments(Mediator.ChannelMediator)]
-    [Arguments(Mediator.ImmediateHandlers)]
-    [Arguments(Mediator.Foundatio)]
-    [Arguments(Mediator.ZeroAlloc)]
+    [Arguments(Mediator.Keryx)]
     public async Task Should_Generate_A_Service(Mediator mediator)
     {
         var contracts = await CompileContracts(mediator, Contracts.For(mediator));
@@ -32,8 +28,8 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Answer_Union_Cases()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, UnionContracts.For(Mediator.Mediator), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await ProtoGrpcServer(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, UnionContracts.For(Mediator.Keryx), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await ProtoGrpcServer(Mediator.Keryx, contracts)
                           .AddSources(ProtoFirst.LaunchesProto, ProtoFirst.LaunchesMappings(), ProtoFirst.Host("[Operation<LaunchRocket.Request>]\n[Operation<ListLaunches.Request>]\n[Operation<DeleteRocket.Request>]", "Launches"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -56,7 +52,7 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
             return;
         }
 
-        var contracts = await CompileContracts(Mediator.Mediator, Contracts.For(Mediator.Mediator));
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
         string[] sources = id switch
         {
             // The operation's name matches no rpc of the service base.
@@ -71,7 +67,7 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
             "LPAD1021" => [ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host("[OperationHost(Group = \"fleet\")]\n[Operation<GetRocket.Request>]")],
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
-        var result = await ProtoGrpcServer(Mediator.Mediator, contracts, mapping: id != "LPAD1041").AddSources(sources).Build().GenerateAsync(TestContext.CancellationToken);
+        var result = await ProtoGrpcServer(Mediator.Keryx, contracts, mapping: id != "LPAD1041").AddSources(sources).Build().GenerateAsync(TestContext.CancellationToken);
 
         await VerifyDiagnostics(result, settings => settings.UseParameters(id));
     }
@@ -79,8 +75,8 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
     // An error case mapped to a proto message without the update-in-place form, which ZeroAlloc.Mapping's constructor form would leave empty.
     private async Task ShouldReportInPlace()
     {
-        var contracts = await CompileContracts(Mediator.Mediator, UnionContracts.For(Mediator.Mediator), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await ProtoGrpcServer(Mediator.Mediator, contracts)
+        var contracts = await CompileContracts(Mediator.Keryx, UnionContracts.For(Mediator.Keryx), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await ProtoGrpcServer(Mediator.Keryx, contracts)
                           .AddSources(ProtoFirst.LaunchesProto, ProtoFirst.LaunchesMappings(inPlace: false), ProtoFirst.Host("[Operation<LaunchRocket.Request>]", "Launches"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -158,7 +154,7 @@ internal static class ProtoFirst
         """;
 
     // The mappings the user declares, then what ZeroAlloc.Mapping would generate for them: RocketReply is filled in place (the partial void Map),
-    // CreateRocketReply through the constructor form. The markerless profiles' DeleteRocket answers a bool.
+    // CreateRocketReply through the constructor form.
     public const string RocketsMappings = """
         #nullable enable
         using Sample.Contracts.Rockets;
@@ -174,7 +170,6 @@ internal static class ProtoFirst
             [Map<DeleteRocketRequest, DeleteRocket.Request>]
             [Map<RocketModel, RocketReply>]
             [Map<CreateRocket.Response, CreateRocketReply>]
-            [Map<bool, Empty>]
             public static partial class RocketMappings;
 
             public static partial class RocketMappings
@@ -187,7 +182,6 @@ internal static class ProtoFirst
                 public static partial void Map(RocketModel src, RocketReply existingDst);
                 public static partial void Map(RocketModel src, RocketReply existingDst) { existingDst.Id = src.Id.ToString(); existingDst.Name = src.Name; }
                 public static CreateRocketReply Map(CreateRocket.Response src) => new() { Id = src.Id.ToString() };
-                public static Empty Map(bool src) => new();
             }
         }
         """;
