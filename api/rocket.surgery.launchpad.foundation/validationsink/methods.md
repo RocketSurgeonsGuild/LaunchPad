@@ -13,7 +13,7 @@ Collects the failures of one validation. The generated validators and their rule
 ## Add(string, string, string, ValidationSeverity, ReadOnlySpan<KeyValuePair<string, object?>>)
 
 - Name: `Add(string, string, string, ValidationSeverity, ReadOnlySpan<KeyValuePair<string, object?>>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/Foundation/Validation/ValidationSink.cs#L94-L96)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.40533910d41930e6478345f68b9dd55e84f2c608/src/Foundation/Validation/ValidationSink.cs#L94-L96)
 
 Adds a failure.
 
@@ -50,7 +50,7 @@ public struct ValidationSink
 ## Add(ValidationFailure)
 
 - Name: `Add(ValidationFailure)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/Foundation/Validation/ValidationSink.cs#L104-L107)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.40533910d41930e6478345f68b9dd55e84f2c608/src/Foundation/Validation/ValidationSink.cs#L104-L107)
 
 Adds a failure that is already made. Its path is taken as it is.
 
@@ -75,7 +75,7 @@ public struct ValidationSink
 ## Add(ValidationResult)
 
 - Name: `Add(ValidationResult)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/Foundation/Validation/ValidationSink.cs#L115-L119)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.40533910d41930e6478345f68b9dd55e84f2c608/src/Foundation/Validation/ValidationSink.cs#L115-L119)
 
 Adds the failures of another validation, each under the current path.
 
@@ -103,7 +103,7 @@ public struct ValidationSink
 - Name: `Argument(string, object?)`
 - Modifiers: `static`
 - Returns: `KeyValuePair<string, object?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/Foundation/Validation/ValidationSink.cs#L46)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.40533910d41930e6478345f68b9dd55e84f2c608/src/Foundation/Validation/ValidationSink.cs#L46)
 
 The value of a message's placeholder.
 
@@ -137,7 +137,7 @@ public struct ValidationSink
 
 - Name: `Enter(string)`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/Foundation/Validation/ValidationSink.cs#L55-L57)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.40533910d41930e6478345f68b9dd55e84f2c608/src/Foundation/Validation/ValidationSink.cs#L55-L57)
 
 Moves into a member of the value being validated, so the failures added from here on are under it.
 
@@ -167,7 +167,7 @@ public struct ValidationSink
 
 - Name: `Enter(int)`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/Foundation/Validation/ValidationSink.cs#L67-L69)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.40533910d41930e6478345f68b9dd55e84f2c608/src/Foundation/Validation/ValidationSink.cs#L67-L69)
 
 Moves into an item of the collection being validated.
 
@@ -197,7 +197,7 @@ public struct ValidationSink
 ## Leave(string)
 
 - Name: `Leave(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/Foundation/Validation/ValidationSink.cs#L76)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.40533910d41930e6478345f68b9dd55e84f2c608/src/Foundation/Validation/ValidationSink.cs#L76)
 
 Moves back to where [ValidationSink.Enter(string)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/methods.md#enter-string) was called.
 
@@ -223,7 +223,7 @@ public struct ValidationSink
 
 - Name: `ToResult`
 - Returns: [ValidationResult](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationresult.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ee6c4ff5fe3958d14a954e5a5de8545ebebfb9e9/src/Foundation/Validation/ValidationSink.cs#L125)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.40533910d41930e6478345f68b9dd55e84f2c608/src/Foundation/Validation/ValidationSink.cs#L125)
 
 The result of the validation.
 
