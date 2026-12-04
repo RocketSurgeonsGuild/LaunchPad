@@ -12,7 +12,7 @@ General purpose LocalDate Serializer
 ## LocalDateSerializer
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3389-merge.Sha.7bbf75aedcde2f5140dfd5f53ad238eb73e9de43/src/NodaTime.StrawberryShake/LocalDateSerializer.cs#L14-L16)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3389-merge.Sha.9f71d420d8edd7462b69367ee21f4bcc6da4837e/src/NodaTime.StrawberryShake/LocalDateSerializer.cs#L14-L16)
 
 Create a new LocalDateSerializer
 

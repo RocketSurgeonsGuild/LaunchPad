@@ -12,7 +12,7 @@ Validates the model of the surrounding `Forms.EditForm` with the validator Launc
 ## Dispose
 
 - Name: `Dispose`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3389-merge.Sha.7bbf75aedcde2f5140dfd5f53ad238eb73e9de43/src/Validation.Blazor/LaunchPadValidator.cs#L48)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3389-merge.Sha.9f71d420d8edd7462b69367ee21f4bcc6da4837e/src/Validation.Blazor/LaunchPadValidator.cs#L48)
 
 Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.
 
