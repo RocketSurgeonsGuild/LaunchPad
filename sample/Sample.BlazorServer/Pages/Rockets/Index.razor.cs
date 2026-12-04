@@ -1,7 +1,7 @@
+using Keryx;
 using Microsoft.AspNetCore.Components;
 using Sample.Core.Models;
 using Sample.Core.Operations.Rockets;
-using ZeroAlloc.Mediator;
 
 namespace Sample.BlazorServer.Pages.Rockets;
 
@@ -11,5 +11,5 @@ public partial class Index : ComponentBase
 
     [Inject] private IMediator Mediator { get; set; } = null!;
 
-    protected override async Task OnInitializedAsync() => Rockets = await Mediator.CreateStream(new ListRockets.Request(null)).ToListAsync();
+    protected override async Task OnInitializedAsync() => Rockets = await Mediator.Stream(new ListRockets.Request(null)).ToListAsync();
 }

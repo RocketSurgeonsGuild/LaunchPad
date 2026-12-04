@@ -1,8 +1,8 @@
+using Keryx;
 using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using ZeroAlloc.Mediator;
 using NodaTimeMapper = Sample.Core.Models.NodaTimeMapper;
 
 namespace Sample.Core.Operations.LaunchRecords;
@@ -19,11 +19,11 @@ public static partial class ListLaunchRecords
     /// </summary>
     /// <param name="RocketType">The rocket type</param>
     // TODO: Paging model!
-    public record Request(RocketType? RocketType) : IStreamRequest<LaunchRecordModel>;
+    public sealed record Request(RocketType? RocketType) : IStreamRequest<LaunchRecordModel>;
 
-    internal class ListLaunchRecordsHandler(RocketDbContext dbContext) : IStreamRequestHandler<Request, LaunchRecordModel>
+    public sealed partial class ListLaunchRecordsHandler(RocketDbContext dbContext)
     {
-        public IAsyncEnumerable<LaunchRecordModel> Handle(Request request, CancellationToken cancellationToken)
+        private IAsyncEnumerable<LaunchRecordModel> Handle(Request request, CancellationToken cancellationToken)
         {
             var query = dbContext
                        .LaunchRecords

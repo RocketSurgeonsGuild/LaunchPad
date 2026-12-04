@@ -8,14 +8,10 @@
     </ItemGroup>
     <ItemGroup>
         <!--
-            One server per mediator, built by the generators. Each is aliased: several of them carry the same generated types (Mediator's and
-            ZeroAlloc's mediators, the generated helpers), and the tests only reach them through ServerApp and RocketsService.GetProto().
+            The server built by the generators. It is aliased: it carries generated types (its mediator, the generated helpers) that this
+            project, a Keryx host too, generates under the same names.
         -->
-        <ProjectReference Include="../Api/Functional/Mediator/Api.Functional.Mediator.Server/Api.Functional.Mediator.Server.csproj" Aliases="mediatorserver" />
-        <ProjectReference Include="../Api/Functional/ChannelMediator/Api.Functional.ChannelMediator.Server/Api.Functional.ChannelMediator.Server.csproj" Aliases="channelmediatorserver" />
-        <ProjectReference Include="../Api/Functional/ImmediateHandlers/Api.Functional.ImmediateHandlers.Server/Api.Functional.ImmediateHandlers.Server.csproj" Aliases="immediatehandlersserver" />
-        <ProjectReference Include="../Api/Functional/Foundatio/Api.Functional.Foundatio.Server/Api.Functional.Foundatio.Server.csproj" Aliases="foundatioserver" />
-        <ProjectReference Include="../Api/Functional/ZeroAlloc/Api.Functional.ZeroAlloc.Server/Api.Functional.ZeroAlloc.Server.csproj" Aliases="zeroallocserver" />
+        <ProjectReference Include="../Api/Functional/Keryx/Api.Functional.Keryx.Server/Api.Functional.Keryx.Server.csproj" Aliases="keryxserver" />
         <!-- The clients an application would generate from those servers' OpenAPI document, .proto and GraphQL schema. -->
         <ProjectReference Include="../Api/Functional/Clients/Api.Functional.HttpClient/Api.Functional.HttpClient.csproj" />
         <ProjectReference Include="../Api/Functional/Clients/Api.Functional.GrpcClient/Api.Functional.GrpcClient.csproj" />

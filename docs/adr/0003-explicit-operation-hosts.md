@@ -1,5 +1,7 @@
 # Operations are exposed and called only through explicit operation hosts
 
+_Superseded in part by [ADR-0012](0012-keryx-is-the-mediator.md): the generators work with Keryx only, not with any mediator through a mediator profile. That an operation is reachable only where an operation host lists it still stands. The text below is kept as it was decided._
+
 An operation (a mediator request with its response) is reachable over a transport only where an operation host lists it with `[Operation<TRequest>]`: a controller, Minimal API class, gRPC service, or GraphQL query or mutation type. The generator writes the complete method for each entry, adds whatever the transport needs on the host that the user did not declare, and works with any mediator through a mediator profile. The transport is inferred from the host's base type, transport attribute or name, and the host owns the group the operations live under.
 
 ## Considered Options

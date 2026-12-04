@@ -6,22 +6,21 @@ using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Patch;
 
 /// <summary>
-///     Writes the handler of each patch operation: a partial class that declares the mediator's handler interface for a request that tracks the
-///     changes to another operation's request (<c>IPropertyTracking&lt;TRequest&gt;</c>), without implementing it.
+///     Writes the patch helper of each patch operation: <c>HandlePatch</c>, for a partial class that implements a partial
+///     <c>GetRequest</c> for a request that tracks the changes to another operation's request (<c>IPropertyTracking&lt;TRequest&gt;</c>).
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The application declares the class, the handler interface and the services it needs, because a mediator's own generator only sees
-///         handlers in source the application wrote. This generator adds the handle method and declares a partial
-///         <c>GetRequest(TPatch, CancellationToken)</c> the application implements to load the current request. The handle method applies the patch
-///         to that request and sends the result through the mediator, which validates it like any other request.
+///         Keryx finds a handler by the <c>Handle</c> method the application writes, and one generator can't see what another writes, so the
+///         application writes the handler and calls the helper from it:
+///         <c>private ValueTask&lt;TResponse&gt; Handle(TPatch request, CancellationToken cancellationToken) =&gt; HandlePatch(request, cancellationToken);</c>.
+///         It implements <c>GetRequest(TPatch, CancellationToken)</c> to load the current request; this generator declares that partial method
+///         and writes <c>HandlePatch</c>, which applies the patch to the current request and sends the result through the mediator, so its
+///         behaviors (validation among them) run like for any other request.
 ///     </para>
 ///     <para>
-///         The handler interface comes from the mediator profile, and the method's shape (return type, cancellation token) is read from that
-///         interface, so it follows whatever the mediator declares. The sender is the constructor parameter, field or property of the profile's
-///         sender type; for a profile without one (Immediate.Handlers), it is the handler interface closed over the full request, called with the
-///         profile's handle method. A profile whose requests have no handler interface (Foundatio) has no patch handler to write: a handler that
-///         declares <c>GetRequest</c> for a patch request gets LPAD1029 instead of the generated method.
+///         The helper has <c>GetRequest</c>'s parameters and task type (<c>Task</c> or <c>ValueTask</c>), and answers the full request's
+///         response. The sender is the constructor parameter, field or property that is a Keryx <c>ISender</c> (an <c>IMediator</c> is one).
 ///     </para>
 /// </remarks>
 [Generator]
@@ -36,10 +35,9 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                                 .CreateSyntaxProvider(
                                      static (node, _) => node is ClassDeclarationSyntax declaration
                                       && declaration.Modifiers.Any(m => m.Text == "partial")
-                                      && ( declaration.BaseList is { } || declaration.Members.Any(IsGetRequest) ),
+                                      && declaration.Members.Any(IsGetRequest),
                                      static (syntax, cancellationToken) =>
                                          syntax.SemanticModel.GetDeclaredSymbol(syntax.Node, cancellationToken) is INamedTypeSymbol type
-                                      && ( type.Interfaces.Any(i => i.TypeArguments.Length > 0) || type.GetMembers(GetRequestMethod).Any() )
                                              ? type.MetadataName()
                                              : null
                                  )
@@ -63,9 +61,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                                }
 
                                var types = names.Select(name => compilation.GetTypeByMetadataName(name)).OfType<INamedTypeSymbol>().ToArray();
-                               return profile.Kinds.Any(k => k.Kind != RequestKind.Stream && k.HandlerInterface is { })
-                                   ? new(types.SelectMany(type => Read(type, profile, propertyTracking, cancellationToken)).ToEquatableArray(), EquatableArray<DiagnosticInfo>.Empty)
-                                   : new(EquatableArray<PatchHandlerModel>.Empty, types.SelectMany(type => Unsupported(type, profile, propertyTracking)).ToEquatableArray());
+                               return new(types.SelectMany(type => Read(type, profile, propertyTracking, cancellationToken)).ToEquatableArray());
                            }
                        )
                       .WithTrackingName("PatchHandlers");
@@ -80,19 +76,14 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
         CancellationToken cancellationToken
     )
     {
-        foreach (var handlerInterface in type.Interfaces)
+        foreach (var getRequest in type.GetMembers(GetRequestMethod).OfType<IMethodSymbol>())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var kind = HandlerKind(profile, handlerInterface);
-            if (kind is null || handlerInterface.TypeArguments.Length == 0) continue;
-            if (handlerInterface.TypeArguments[0] is not INamedTypeSymbol patch) continue;
+            // The application's half of the partial method; one it declared in full is its own business.
+            if (getRequest.PartialDefinitionPart is { } || !getRequest.DeclaringSyntaxReferences.Any(r => r.GetSyntax(cancellationToken) is MethodDeclarationSyntax m && IsGetRequest(m))) continue;
+            if (getRequest.Parameters is not [{ Type: INamedTypeSymbol patch }, ..]) continue;
             var tracking = FindInterface(patch, propertyTracking);
             if (tracking?.TypeArguments[0] is not INamedTypeSymbol request) continue;
-
-            var handle = FirstMethod(handlerInterface, kind.HandleMethod);
-            if (handle is null) continue;
-            // Already implemented by the application: nothing to write.
-            if (type.FindImplementationForInterfaceMember(handle) is { }) continue;
 
             var location = LocationInfo.From(type);
             var diagnostics = new List<DiagnosticInfo>();
@@ -102,87 +93,87 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                 diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotPartial, location, type.Name, nonPartial.Name));
             }
 
-            var dispatch = PatchDispatch.For(profile, kind, handlerInterface, request);
-            var sender = FindSender(type, dispatch.Matches);
+            // The response the patched request is sent for: the full request's, read from its request interface.
+            var response = Response(profile, request);
+            if (response is null)
+            {
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotSupported, location, type.Name, patch.Name, request.ToDisplayString(), profile.Name));
+            }
+
+            var sender = getRequest.IsStatic ? null : FindSender(type, IsSender(profile.SenderType.Replace("global::", "")));
             if (sender is null)
             {
-                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerWithoutSender, location, type.Name, patch.Name, dispatch.DisplayName));
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerWithoutSender, location, type.Name, patch.Name, profile.SenderType.Replace("global::", "")));
             }
 
-            var asyncShape = AsyncShape(handle.ReturnType);
+            var asyncShape = AsyncShape(getRequest.ReturnType, request);
             if (asyncShape is null)
             {
-                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotAsync, location, type.Name, handle.ReturnType.ToDisplayString()));
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotAsync, location, type.Name, getRequest.ReturnType.ToDisplayString(), request.ToDisplayString()));
             }
 
-            var parameters = handle.Parameters
-                                   .Select(p => new PatchParameter(p.Type.FullyQualifiedNullable(), p.Name, p.Type.Is("System.Threading.CancellationToken")))
-                                   .ToEquatableArray();
+            var parameters = getRequest.Parameters
+                                       .Select(p => new PatchParameter(p.Type.FullyQualifiedNullable(), p.Name, p.Type.Is("System.Threading.CancellationToken")))
+                                       .ToEquatableArray();
 
             yield return new(
                 type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
                 Declarations(type),
                 type.MetadataName(),
-                handlerInterface.FullyQualified(),
-                handle.Name,
-                handle.ReturnType.FullyQualified(),
+                Accessibility(getRequest.DeclaredAccessibility),
+                getRequest.ReturnType.FullyQualifiedNullable(),
                 asyncShape ?? "",
                 patch.FullyQualified(),
                 request.FullyQualified(),
-                ( (INamedTypeSymbol)handle.ReturnType ).TypeArguments.FirstOrDefault()?.FullyQualified() ?? "",
+                response?.FullyQualifiedNullable() ?? "",
                 parameters,
                 sender ?? "",
-                dispatch.Method,
-                dispatch.NeedsTypeArgument,
+                profile.SendMethod,
                 diagnostics.ToEquatableArray()
             );
         }
     }
 
-    // A profile whose requests have no handler interface (Foundatio finds its handlers by convention): a class that declares GetRequest for a
-    // patch request expects the generated handle method, which can't be written, so say so rather than leave CS0759.
-    private static IEnumerable<DiagnosticInfo> Unsupported(INamedTypeSymbol type, ProfileModel profile, INamedTypeSymbol propertyTracking)
-    {
-        foreach (var method in type.GetMembers(GetRequestMethod).OfType<IMethodSymbol>())
-        {
-            if (method.Parameters is not [{ Type: INamedTypeSymbol patch }, ..]) continue;
-            if (!patch.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i.OriginalDefinition, propertyTracking))) continue;
-            yield return DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotSupported, LocationInfo.From(type), type.Name, patch.Name, profile.Name);
-            yield break;
-        }
-    }
-
     private const string GetRequestMethod = "GetRequest";
+    private const string HandlePatchMethod = "HandlePatch";
 
     private static bool IsGetRequest(MemberDeclarationSyntax member) =>
         member is MethodDeclarationSyntax { Identifier.Text: GetRequestMethod } method && method.Modifiers.Any(m => m.Text == "partial");
 
-    /// <summary>
-    ///     How the patched request is sent: through the profile's sender, or, for a profile without one (Immediate.Handlers), through the handler
-    ///     of the full request, the same handler interface closed over the request instead of the patch.
-    /// </summary>
-    private sealed record PatchDispatch(string Method, bool NeedsTypeArgument, string DisplayName, Func<ITypeSymbol, bool> Matches)
+    // The response of a unary request: the type argument of the request interface it implements.
+    private static ITypeSymbol? Response(ProfileModel profile, INamedTypeSymbol request)
     {
-        public static PatchDispatch For(ProfileModel profile, RequestKindModel kind, INamedTypeSymbol handlerInterface, INamedTypeSymbol request)
+        foreach (var kind in profile.Kinds)
         {
-            if (profile.SenderType is { } senderType)
+            if (kind.Kind == RequestKind.Stream) continue;
+            foreach (var implemented in request.AllInterfaces)
             {
-                return new(profile.SendMethod, profile.SendNeedsResponseTypeArgument, senderType, IsSender(senderType.Replace("global::", "")));
+                if (implemented.Is(kind.RequestInterface) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
+                {
+                    return implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
+                }
             }
-
-            var fullHandler = handlerInterface.OriginalDefinition.Construct([request, .. handlerInterface.TypeArguments.Skip(1)]);
-            return new(
-                kind.HandleMethod,
-                false,
-                fullHandler.FullyQualified(),
-                candidate => SymbolEqualityComparer.Default.Equals(candidate, fullHandler) || candidate.AllInterfaces.Contains(fullHandler, SymbolEqualityComparer.Default)
-            );
         }
+
+        return null;
     }
 
-    // Task<T> or ValueTask<T>; the generated method awaits the load and the send.
-    private static string? AsyncShape(ITypeSymbol returnType) =>
-        returnType is INamedTypeSymbol { TypeArguments.Length: 1 } named
+    // A lookup, not a switch over the enum: every member a method can declare, and private for the rest.
+    private static readonly Dictionary<Accessibility, string> AccessibilityKeywords = new()
+    {
+        [Microsoft.CodeAnalysis.Accessibility.Public] = "public ",
+        [Microsoft.CodeAnalysis.Accessibility.Internal] = "internal ",
+        [Microsoft.CodeAnalysis.Accessibility.Protected] = "protected ",
+        [Microsoft.CodeAnalysis.Accessibility.ProtectedOrInternal] = "protected internal ",
+        [Microsoft.CodeAnalysis.Accessibility.ProtectedAndInternal] = "private protected ",
+    };
+
+    private static string Accessibility(Accessibility accessibility) =>
+        AccessibilityKeywords.TryGetValue(accessibility, out var keyword) ? keyword : "private ";
+
+    // Task<TRequest> or ValueTask<TRequest>; the generated method awaits the load and the send.
+    private static string? AsyncShape(ITypeSymbol returnType, INamedTypeSymbol request) =>
+        returnType is INamedTypeSymbol { TypeArguments: [var loaded] } named && SymbolEqualityComparer.Default.Equals(loaded, request)
             ? named.Is("System.Threading.Tasks.Task`1")
                 ? "global::System.Threading.Tasks.Task"
                 : named.Is("System.Threading.Tasks.ValueTask`1")
@@ -190,15 +181,8 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                     : null
             : null;
 
-    private static Func<ITypeSymbol, bool> IsSender(string senderType)
-    {
-        // A sender a mediator generates (ZeroAlloc's IMediator) isn't visible to this generator: it is still an error type here, so its simple name
-        // is all there is to match.
-        var simpleName = senderType[( senderType.LastIndexOf('.') + 1 )..];
-        return candidate => candidate.Is(senderType)
-         || candidate.AllInterfaces.Any(i => i.Is(senderType))
-         || ( candidate.TypeKind == TypeKind.Error && candidate.Name == simpleName );
-    }
+    private static Func<ITypeSymbol, bool> IsSender(string senderType) =>
+        candidate => candidate.Is(senderType) || candidate.AllInterfaces.Any(i => i.Is(senderType));
 
     private static string? FindSender(INamedTypeSymbol type, Func<ITypeSymbol, bool> isSender)
     {
@@ -218,33 +202,6 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                               }
                           );
         return member?.Name;
-    }
-
-    // The kind of request a handler interface handles, when the profile knows it (and it isn't a stream).
-    private static RequestKindModel? HandlerKind(ProfileModel profile, INamedTypeSymbol handlerInterface)
-    {
-        foreach (var kind in profile.Kinds)
-        {
-            if (kind.Kind != RequestKind.Stream && kind.HandlerInterface is { } name && handlerInterface.Is(name))
-            {
-                return kind;
-            }
-        }
-
-        return null;
-    }
-
-    private static IMethodSymbol? FirstMethod(INamedTypeSymbol type, string name)
-    {
-        foreach (var member in type.GetMembers(name))
-        {
-            if (member is IMethodSymbol method)
-            {
-                return method;
-            }
-        }
-
-        return null;
     }
 
     private static INamedTypeSymbol? FindInterface(INamedTypeSymbol type, INamedTypeSymbol definition)
@@ -306,7 +263,6 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
 
     private static void Emit(SourceProductionContext output, PatchHandlers handlers)
     {
-        foreach (var diagnostic in handlers.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
         foreach (var handler in handlers.Handlers)
         {
             foreach (var diagnostic in handler.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
@@ -340,45 +296,45 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
         var cancellationToken = handler.Parameters.FirstOrDefault(p => p.IsCancellationToken)?.Name;
         var patch = handler.Parameters.First().Name;
         var tokenArgument = cancellationToken is { } ? ", " + cancellationToken : "";
+        var parameters = string.Join(", ", handler.Parameters.Select(p => p.Type + " " + p.Name));
+        var arguments = string.Join(", ", handler.Parameters.Select(p => p.Name));
 
         sb.Append(indent).AppendLine("/// <summary>");
         sb.Append(indent).Append("///     Loads the current <see cref=\"").Append(handler.Request.Replace("global::", "")).Append("\" /> the patch is applied to.").AppendLine();
         sb.Append(indent).AppendLine("/// </summary>");
         sb.Append(indent)
-          .Append("private partial ")
-          .Append(handler.AsyncShape)
-          .Append('<')
-          .Append(handler.Request)
-          .Append("> GetRequest(")
-          .Append(handler.Patch)
-          // Fixed names, so the application's implementation doesn't depend on what the mediator calls its parameters.
-          .Append(" request")
-          .Append(cancellationToken is { } ? ", global::System.Threading.CancellationToken cancellationToken" : "")
+          .Append(handler.Accessibility)
+          .Append("partial ")
+          .Append(handler.GetRequestReturnType)
+          .Append(" GetRequest(")
+          .Append(parameters)
           .AppendLine(");");
         sb.AppendLine();
 
         sb.Append(indent).AppendLine("/// <summary>");
-        sb.Append(indent).AppendLine("///     Applies the patch to the current request and sends the result through the mediator, which validates it.");
+        sb.Append(indent).AppendLine("///     Applies the patch to the current request and sends the result through the mediator, which validates it. Call it from the");
+        sb.Append(indent).AppendLine("///     patch request's handler.");
         sb.Append(indent).AppendLine("/// </summary>");
         sb.Append(indent).Append("[global::System.CodeDom.Compiler.GeneratedCode(\"Rocket.Surgery.LaunchPad.Api.Patch\", \"")
           .Append(typeof(PatchHandlerGenerator).Assembly.GetName().Version)
           .AppendLine("\")]");
         sb.Append(indent)
-          .Append("public async ")
-          .Append(handler.ReturnType)
-          .Append(' ')
-          .Append(handler.HandleMethod)
+          .Append("private async ")
+          .Append(handler.AsyncShape)
+          .Append('<')
+          .Append(handler.Response)
+          .Append("> ")
+          .Append(HandlePatchMethod)
           .Append('(')
-          .Append(string.Join(", ", handler.Parameters.Select(p => p.Type + " " + p.Name)))
+          .Append(parameters)
           .AppendLine(")");
         sb.Append(indent).AppendLine("{");
-        sb.Append(indent).Append("    var current = await GetRequest(").Append(patch).Append(tokenArgument).AppendLine(").ConfigureAwait(false);");
+        sb.Append(indent).Append("    var current = await GetRequest(").Append(arguments).AppendLine(").ConfigureAwait(false);");
         sb.Append(indent)
           .Append("    return await ")
           .Append(handler.Sender)
           .Append('.')
           .Append(handler.SendMethod)
-          .Append(handler.SendNeedsResponseTypeArgument ? "<" + handler.Response + ">" : "")
           .Append('(')
           .Append(patch)
           .Append(".ApplyChanges(current)")
@@ -397,19 +353,18 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
 
 internal sealed record PatchParameter(string Type, string Name, bool IsCancellationToken);
 
-/// <summary>The handlers to write, and the patch handlers the profile can't support (LPAD1029).</summary>
-internal sealed record PatchHandlers(EquatableArray<PatchHandlerModel> Handlers, EquatableArray<DiagnosticInfo> Diagnostics)
+/// <summary>The patch helpers to write.</summary>
+internal sealed record PatchHandlers(EquatableArray<PatchHandlerModel> Handlers)
 {
-    public static PatchHandlers Empty { get; } = new(EquatableArray<PatchHandlerModel>.Empty, EquatableArray<DiagnosticInfo>.Empty);
+    public static PatchHandlers Empty { get; } = new(EquatableArray<PatchHandlerModel>.Empty);
 }
 
 internal sealed record PatchHandlerModel(
     string? Namespace,
     EquatableArray<string> Containers,
     string MetadataName,
-    string HandlerInterface,
-    string HandleMethod,
-    string ReturnType,
+    string Accessibility,
+    string GetRequestReturnType,
     string AsyncShape,
     string Patch,
     string Request,
@@ -417,6 +372,5 @@ internal sealed record PatchHandlerModel(
     EquatableArray<PatchParameter> Parameters,
     string Sender,
     string SendMethod,
-    bool SendNeedsResponseTypeArgument,
     EquatableArray<DiagnosticInfo> Diagnostics
 );

@@ -1,8 +1,8 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using Keryx;
 using Riok.Mapperly.Abstractions;
 using Sample.Core.Operations.Rockets;
-using ZeroAlloc.Mediator;
 using NodaTimeMapper = Sample.Core.Models.NodaTimeMapper;
 
 namespace Sample.Grpc.Services;
@@ -36,7 +36,7 @@ public partial class RocketsService : Rockets.RocketsBase
 
     public override async Task ListRockets(ListRocketsRequest request, IServerStreamWriter<RocketModel> responseStream, ServerCallContext context)
     {
-        await foreach (var item in Mediator(context).CreateStream(Map(request), context.CancellationToken))
+        await foreach (var item in Mediator(context).Stream(Map(request), context.CancellationToken))
         {
             await responseStream.WriteAsync(Map(item));
         }

@@ -16,7 +16,26 @@ internal static class GrpcUnionExtensions
     /// <typeparam name="T">The value case.</typeparam>
     /// <param name="value">The union's <c>Value</c>.</param>
     public static T ValueOrStatus<T>(this object? value) =>
-        value.TryGetValue<T>(out var result, out var problem) ? result : throw new RpcException(new(StatusCodeOf(problem), problem.Message()));
+        value.TryGetValue<T>(out var result, out var problem) ? result : throw ToRpcException(problem);
+
+    // A validation failure lists each failure in the detail, and carries one trailer per failure, keyed by the lower-cased property name.
+    private static RpcException ToRpcException(Problem problem)
+    {
+        if (problem is not UnprocessableEntity { Errors.Count: > 0 } rejected) return new(new(StatusCodeOf(problem), problem.Message()));
+
+        var trailers = new Metadata();
+        var failures = new List<string>();
+        foreach (var (property, messages) in rejected.Errors)
+        {
+            foreach (var message in messages)
+            {
+                trailers.Add(property.ToLowerInvariant(), message);
+                failures.Add($"Property {property} failed validation. {message}");
+            }
+        }
+
+        return new(new(StatusCode.InvalidArgument, string.Join(Environment.NewLine, failures)), trailers);
+    }
 
     private static StatusCode StatusCodeOf(Problem problem) => problem switch
     {

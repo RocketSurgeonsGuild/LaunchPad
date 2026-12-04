@@ -1,14 +1,10 @@
 
 using System.Text.Json.Serialization;
-
+using Keryx;
 using Riok.Mapperly.Abstractions;
-
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.Core.Domain;
 using Sample.Core.Models;
-
-using ZeroAlloc.Mediator;
 using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.Rockets;
@@ -29,11 +25,11 @@ public static partial class GetRocket
     }
 
     /// <summary>What the operation answers: the rocket, or not found.</summary>
-    public readonly union Result(RocketModel, NotFound);
+    public readonly union Result(RocketModel, NotFound, UnprocessableEntity);
 
-    internal class GetRocketHandler(RocketDbContext dbContext) : IRequestHandler<Request, Result>
+    public sealed partial class GetRocketHandler(RocketDbContext dbContext)
     {
-        public async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken) =>
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken) =>
             await dbContext.Rockets.FindAsync([request.Id], cancellationToken).ConfigureAwait(false) is { } rocket
                 ? ModelMapper.Map(rocket)
                 : new NotFound($"Rocket {request.Id} was not found");

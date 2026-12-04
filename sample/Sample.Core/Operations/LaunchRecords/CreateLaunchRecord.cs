@@ -1,11 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using Keryx;
 using NodaTime;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using ZeroAlloc.Mediator;
 using ZeroAlloc.Validation;
 
 namespace Sample.Core.Operations.LaunchRecords;
@@ -76,11 +76,11 @@ public static partial class CreateLaunchRecord
     }
 
     /// <summary>What the operation answers: the new launch record's id, or not found when its rocket doesn't exist.</summary>
-    public readonly union Result(Response, NotFound);
+    public readonly union Result(Response, NotFound, UnprocessableEntity);
 
-    internal class CreateLaunchRecordHandler(RocketDbContext dbContext) : IRequestHandler<Request, Result>
+    public sealed partial class CreateLaunchRecordHandler(RocketDbContext dbContext)
     {
-        public async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             var record = Map(request);
 

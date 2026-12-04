@@ -19,7 +19,6 @@ using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttr
 using Guid = global::System.Guid;
 using HttpGetAttribute = global::Microsoft.AspNetCore.Mvc.HttpGetAttribute;
 using HttpPostAttribute = global::Microsoft.AspNetCore.Mvc.HttpPostAttribute;
-using ISender = global::Mediator.ISender;
 using NotFoundResult = global::Microsoft.AspNetCore.Mvc.NotFoundResult;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
@@ -45,7 +44,7 @@ public partial class RocketsController : ControllerBase
     {
         var __wire = new global::Sample.Contracts.Rockets.GetRocket.Request(@id);
         var __request = __wire;
-        var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
         return __response is null ? new NotFoundResult() : new OkObjectResult(__response);
     }
@@ -59,7 +58,7 @@ public partial class RocketsController : ControllerBase
     {
         var __wire = __body;
         var __request = __wire;
-        var __sender = HttpContext.RequestServices.GetRequiredService<ISender>();
+        var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
         return new CreatedResult("/api/rockets/" + Uri.EscapeDataString(ApiFormat.Value(__response.Id)), __response);
     }

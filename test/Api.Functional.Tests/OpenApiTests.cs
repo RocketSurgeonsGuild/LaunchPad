@@ -1,7 +1,7 @@
-extern alias zeroallocserver;
+extern alias keryxserver;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
-using Launches = zeroallocserver::Api.Functional.ZeroAlloc.Server;
+using Launches = keryxserver::Api.Functional.Keryx.Server;
 
 namespace Api.Functional.Tests;
 

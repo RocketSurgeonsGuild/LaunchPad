@@ -12,12 +12,10 @@ using ApiGrpcProtoMapping = global::Rocket.Surgery.LaunchPad.Api.Generated.Grpc.
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using GrpcServiceEndpointConventionBuilder = global::Microsoft.AspNetCore.Builder.GrpcServiceEndpointConventionBuilder;
 using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder;
-using ISender = global::Mediator.ISender;
 using InvalidOperationException = global::System.InvalidOperationException;
 using ServerCallContext = global::Grpc.Core.ServerCallContext;
 using StatusCode = global::Grpc.Core.StatusCode;
 using Task = global::System.Threading.Tasks.Task;
-using Unit = global::Mediator.Unit;
 
 namespace Sample.Server
 {
@@ -27,7 +25,7 @@ namespace Sample.Server
         /// <summary>Sends <see cref="Sample.Contracts.Rockets.LaunchRocket.Request" /> through the mediator.</summary>
         public override async Task<global::Sample.Protos.RocketReply> LaunchRocket(global::Sample.Protos.LaunchRocketRequest request, ServerCallContext context)
         {
-            var __sender = context.GetHttpContext().RequestServices.GetRequiredService<ISender>();
+            var __sender = context.GetHttpContext().RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __cancellationToken = context.CancellationToken;
             var __request = global::Sample.Server.LaunchMappings.Map(request);
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
@@ -53,10 +51,10 @@ namespace Sample.Server
         /// <summary>Sends <see cref="Sample.Contracts.Rockets.ListLaunches.Request" /> through the mediator.</summary>
         public override async Task ListLaunches(global::Sample.Protos.ListLaunchesRequest request, IServerStreamWriter<global::Sample.Protos.RocketReply> responseStream, ServerCallContext context)
         {
-            var __sender = context.GetHttpContext().RequestServices.GetRequiredService<ISender>();
+            var __sender = context.GetHttpContext().RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __cancellationToken = context.CancellationToken;
             var __request = global::Sample.Server.LaunchMappings.Map(request);
-            await foreach (var __item in __sender.CreateStream(__request, __cancellationToken).WithCancellation(__cancellationToken).ConfigureAwait(false))
+            await foreach (var __item in __sender.Stream(__request, __cancellationToken).WithCancellation(__cancellationToken).ConfigureAwait(false))
             {
                 var __case = __item.Value;
                 if (__case is global::Sample.Contracts.Rockets.RocketModel __value)
@@ -82,12 +80,12 @@ namespace Sample.Server
         /// <summary>Sends <see cref="Sample.Contracts.Rockets.DeleteRocket.Request" /> through the mediator.</summary>
         public override async Task<global::Sample.Protos.Empty> DeleteRocket(global::Sample.Protos.DeleteRocketRequest request, ServerCallContext context)
         {
-            var __sender = context.GetHttpContext().RequestServices.GetRequiredService<ISender>();
+            var __sender = context.GetHttpContext().RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __cancellationToken = context.CancellationToken;
             var __request = global::Sample.Server.LaunchMappings.Map(request);
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
             var __case = __response.Value;
-            if (__case is Unit __value)
+            if (__case is global::Keryx.Unit __value)
             {
                 return new global::Sample.Protos.Empty();
             }

@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
-using Rocket.Surgery.LaunchPad.AspNetCore.Validation;
 
 using ZeroAlloc.Validation;
 
@@ -39,7 +38,6 @@ public class ZeroAllocOpenApiSchemaTransformerTests
 
         await Required(schemas["ProblemDetails"]).Should().BeEquivalentTo(["type", "title"], CollectionOrdering.Matching);
         await Required(schemas["HttpValidationProblemDetails"]).Should().BeEquivalentTo(["type", "title", "errors"], CollectionOrdering.Matching);
-        await Required(schemas[nameof(ValidationFailureProblemDetails)]).Should().BeEquivalentTo(["type", "title", "errors"], CollectionOrdering.Matching);
     }
 
     private static string?[] Required(JsonNode? schema) => [.. schema!["required"]!.AsArray().Select(x => x!.GetValue<string>())];
@@ -53,7 +51,6 @@ public class ZeroAllocOpenApiSchemaTransformerTests
         var app = builder.Build();
         app.MapOpenApi();
         app.MapPost("/rockets", (Rocket rocket) => TypedResults.Ok(rocket)).ProducesProblem(500).ProducesValidationProblem();
-        app.MapGet("/failure", () => TypedResults.UnprocessableEntity(new ValidationFailureProblemDetails()));
         await app.StartAsync();
         return app;
     }
