@@ -15,7 +15,7 @@ GraphQl extensions
 - Name: `WithProblemDetails(ErrorBuilder, IProblemDetailsData)`
 - Modifiers: `extension`
 - Returns: `ErrorBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.40533910d41930e6478345f68b9dd55e84f2c608/src/HotChocolate/GraphqlExtensions.cs#L20-L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c980c1e1d3ab6a5c10cb14385dd59880864004ca/src/HotChocolate/GraphqlExtensions.cs#L20-L32)
 
 Add problem details to the error
 
