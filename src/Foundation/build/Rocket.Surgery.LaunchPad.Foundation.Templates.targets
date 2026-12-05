@@ -53,6 +53,11 @@
         <_LaunchPadFoundationKeryxHostTemplate Include="LaunchPadValidationBehavior" References="Keryx;ZeroAlloc.Validation" />
         <!-- The same step with LaunchPad's own validators (IValidator), which need no package: removed where LaunchPadEnableValidation is false. -->
         <_LaunchPadFoundationValidatorBehaviorTemplate Include="LaunchPadValidatorBehavior" References="Keryx" />
+        <!--
+            And for notifications: a publish has no response to carry the failures, so one of a notification that has errors throws
+            ValidationFailedException before any handler runs.
+        -->
+        <_LaunchPadFoundationValidatorBehaviorTemplate Include="LaunchPadNotificationValidatorBehavior" References="Keryx" />
         <_LaunchPadFoundationKeryxHostTemplate Include="@(_LaunchPadFoundationValidatorBehaviorTemplate)" />
         <_LaunchPadFoundationTemplate Include="@(_LaunchPadFoundationKeryxHostTemplate)" />
     </ItemGroup>

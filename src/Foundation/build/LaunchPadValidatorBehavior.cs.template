@@ -11,8 +11,9 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Generated;
 /// <summary>
 ///     Validates a request with LaunchPad's validation before its handler runs, in every pipeline of this host: a request that has a
 ///     registered <c>IValidator</c> and does not meet its rules is answered with the <c>UnprocessableEntity</c> case of its response, listing
-///     the errors by the path of the member, and never reaches the handler. A stream request answers that case as its only item. A request
-///     without a validator passes through, and so does one that only has warnings.
+///     the errors by the path of the member, and never reaches the handler. A stream has no response to answer with: one of a request
+///     that has errors throws a <c>ValidationFailedException</c> that carries the result, when its first item is asked for, and each
+///     transport answers that in its own error shape. A request without a validator passes through, and so does one that only has warnings.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 [global::Keryx.RequestBehavior, global::Keryx.StreamBehavior, global::Keryx.GlobalBehavior, global::Keryx.BehaviorOrder(global::Keryx.Phase.Validation)]
@@ -53,30 +54,24 @@ internal static class LaunchPadValidatorBehavior
         TRequest request,
         TNext next,
         global::System.Threading.CancellationToken cancellationToken,
-        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null,
-        global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<TItem>? result = null
+        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null
     )
         where TRequest : global::Keryx.IStreamRequest<TItem>
         where TNext : struct, global::Keryx.IStreamNext<TItem>
     {
-        return validator is null || result is null ? next.InvokeAsync(cancellationToken) : Validated(request, next, validator, result, cancellationToken);
+        return validator is null ? next.InvokeAsync(cancellationToken) : Validated<TRequest, TItem, TNext>(request, next, validator, cancellationToken);
     }
 
     private static async global::System.Collections.Generic.IAsyncEnumerable<TItem> Validated<TRequest, TItem, TNext>(
         TRequest request,
         TNext next,
         global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest> validator,
-        global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<TItem> result,
         [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken cancellationToken
     )
         where TNext : struct, global::Keryx.IStreamNext<TItem>
     {
-        var answer = await validator.ValidateAsync(request, cancellationToken).ConfigureAwait(false);
-        if (!answer.IsValid)
-        {
-            yield return result.Create(Problem(answer));
-            yield break;
-        }
+        // Thrown when the first item is asked for, before the handler has run or a transport has written anything.
+        ( await validator.ValidateAsync(request, cancellationToken).ConfigureAwait(false) ).ThrowIfInvalid();
 
         await foreach (var item in next.InvokeAsync(cancellationToken).ConfigureAwait(false))
         {

@@ -1588,46 +1588,6 @@
               }
             },
             description: Bad Request
-          },
-          404: {
-            content: {
-              application/problem+json: {
-                schema: {
-                  discriminator: {
-                    mapping: {
-                      NotFound: #/components/schemas/NotFoundProblem
-                    },
-                    propertyName: case
-                  },
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/NotFoundProblem
-                    }
-                  ]
-                }
-              }
-            },
-            description: Not Found
-          },
-          422: {
-            content: {
-              application/problem+json: {
-                schema: {
-                  discriminator: {
-                    mapping: {
-                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
-                    },
-                    propertyName: case
-                  },
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  ]
-                }
-              }
-            },
-            description: Unprocessable Entity
           }
         },
         summary: Get the launch records for a given rocket,
