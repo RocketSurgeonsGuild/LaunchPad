@@ -12,7 +12,7 @@ The description of one domain primitive, which knows the domain primitive and it
 ## DomainPrimitiveDescription
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3397-merge.Sha.1a0e2cb971839888130a96910495bdf88ceff8ad/src/Primitives/Descriptions/DomainPrimitiveDescription.cs#L16-L56)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3397-merge.Sha.df4f5362adfcfb2790e3acb880af80aaf39b689c/src/Primitives/Descriptions/DomainPrimitiveDescription.cs#L16-L56)
 
 Creates the description; the Primitives generator writes one for every domain primitive.
 

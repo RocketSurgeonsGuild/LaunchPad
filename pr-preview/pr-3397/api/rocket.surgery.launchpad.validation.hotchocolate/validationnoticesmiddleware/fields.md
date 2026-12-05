@@ -14,7 +14,7 @@ Sends the warnings and information the validators of a request gathered ( `Valid
 - Name: `ExtensionName`
 - Modifiers: `static` `const`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3397-merge.Sha.1a0e2cb971839888130a96910495bdf88ceff8ad/src/Validation.HotChocolate/Validation/ValidationNoticesMiddleware.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3397-merge.Sha.df4f5362adfcfb2790e3acb880af80aaf39b689c/src/Validation.HotChocolate/Validation/ValidationNoticesMiddleware.cs)
 
 The extension of a result the notices are sent in.
 

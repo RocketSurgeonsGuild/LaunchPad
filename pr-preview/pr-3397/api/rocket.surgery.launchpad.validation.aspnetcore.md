@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Validation.AspNetCore
 
 - Package: `Rocket.Surgery.LaunchPad.Validation.AspNetCore`
-- Version: `2.0.1-pr.1333`
+- Version: `2.0.1-pr.1334`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3397-merge.Sha.1a0e2cb971839888130a96910495bdf88ceff8ad/src/Validation.AspNetCore)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3397-merge.Sha.df4f5362adfcfb2790e3acb880af80aaf39b689c/src/Validation.AspNetCore)
 - NuGet: [Rocket.Surgery.LaunchPad.Validation.AspNetCore](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Validation.AspNetCore)
 
 ## Namespaces
@@ -11,7 +11,7 @@
 ### Rocket.Surgery.LaunchPad.AspNetCore.Joints
 
 - [ValidationOpenApiJoint](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.validation.aspnetcore/validationopenapijoint.md) -- `class` -- Adds the [ValidationOpenApiSchemaTransformer](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.validation.aspnetcore/validationopenapischematransformer.md) to every OpenAPI document, so the rules of LaunchPad's validators show in the schemas. Implements the `Joints.IServiceJoint`
-- [ValidationProblemDetailsJoint](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.validation.aspnetcore/validationproblemdetailsjoint.md) -- `class` -- Turns a `Validation.ValidationFailedException` into a 422 with [ValidationFailedProblemDetails](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.validation.aspnetcore/validationfailedproblemdetails.md), for controllers and for the exception handler alike, and sends the warnings of a request that was accepted ( `Validation.ValidationNotices`) in a header of its response. Implements the `Joints.IServiceJoint`
+- [ValidationProblemDetailsJoint](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.validation.aspnetcore/validationproblemdetailsjoint.md) -- `class` -- Turns a `Validation.ValidationFailedException` into a 422 with [ValidationFailedProblemDetails](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.validation.aspnetcore/validationfailedproblemdetails.md), for controllers and for the exception handler alike (which is what answers one thrown while a result is written, as by a stream), and sends the warnings of a request that was accepted ( `Validation.ValidationNotices`) in a header of its response. Implements the `Joints.IServiceJoint`
 
 ### Rocket.Surgery.LaunchPad.AspNetCore.OpenApi
 

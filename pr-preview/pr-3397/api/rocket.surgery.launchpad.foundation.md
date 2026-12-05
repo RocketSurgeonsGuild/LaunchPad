@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Foundation
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation`
-- Version: `2.0.1-pr.1333`
+- Version: `2.0.1-pr.1334`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3397-merge.Sha.1a0e2cb971839888130a96910495bdf88ceff8ad/src/Foundation)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3397-merge.Sha.df4f5362adfcfb2790e3acb880af80aaf39b689c/src/Foundation)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation)
 
 ## Namespaces
@@ -35,8 +35,12 @@
 - [LaunchPadJsonServiceCollectionExtensions](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/launchpadjsonservicecollectionextensions.md) -- `class` `static` -- Registers JSON type info resolvers for the `SystemTextJsonJoint` to chain into the application's `Json.JsonSerializerOptions`.
 - [MutableAttribute](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/mutableattribute.md) -- `class` `sealed` -- Makes the partial class it marks a mutable view model of another type: the generator gives the class a settable property for each of that type's properties, `From(value)` to copy a value into it, `ToImmutable()` to make the value from it and an implicit conversion each way. The copied type can be a class, a record, a record struct or a readonly record struct, in this assembly or another one. The class and the types that contain it must be partial.
 - [MutableAttribute<T>](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/mutableattribute-1.md) -- `class` `sealed` -- Makes the partial class it marks a mutable view model of `T`: the generator gives the class a settable property for each of its properties, `From(value)` to copy a value into it, `ToImmutable()` to make the value from it and an implicit conversion each way. `T` can be a class, a record, a record struct or a readonly record struct, in this assembly or another one. The class and the types that contain it must be partial.
+- [NotAuthorizedException](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) -- `class` -- NotAuthorizedException.
 - [NotFound](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/notfound.md) -- `record` `sealed` -- The requested entity doesn't exist. HTTP 404, gRPC `NotFound`, GraphQL `NOT_FOUND`.
+- [NotFoundException](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/notfoundexception.md) -- `class` -- NotFoundException.
 - [Problem](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/problem.md) -- `record` `abstract` -- The base of LaunchPad's standard error cases: what a handler returns, as a case of its result union, instead of throwing. Each transport turns a case into its own error shape (HTTP ProblemDetails, a gRPC status, a GraphQL error) from [IProblemDetailsData](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/iproblemdetailsdata.md).
+- [ProblemDetailsException](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/problemdetailsexception.md) -- `class` `abstract` -- NotFoundException.
+- [RequestFailedException](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) -- `class` -- An exception for failed requests, with overloads to take additional details
 - [Unauthorized](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/unauthorized.md) -- `record` `sealed` -- The caller isn't authenticated. HTTP 401, gRPC `Unauthenticated`, GraphQL `UNAUTHENTICATED`.
 - [UnprocessableEntity](/LaunchPad/pr-preview/pr-3397/api/rocket.surgery.launchpad.foundation/unprocessableentity.md) -- `record` `sealed` -- The request is well formed but fails validation: what a validator reports. HTTP 422, gRPC `InvalidArgument`, GraphQL `BAD_USER_INPUT`.
 
