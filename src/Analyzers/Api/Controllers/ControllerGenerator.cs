@@ -194,33 +194,6 @@ public sealed class ControllerGenerator : IIncrementalGenerator
 
     private static IEnumerable<CodeStatement> DispatchAndResult(ProfileModel profile, OperationModel operation, (CodeExpression Call, bool Awaited) send)
     {
-        if (operation is { Union: { }, Kind: RequestKind.Stream })
-        {
-            // Each item is mapped to its value or its problem; the result streams values and ends with the first problem.
-            var item = Generic($"{Generated}.ApiStreamItem", Type(operation.ResponseTypeNotNull!));
-            var map = StaticLambda("__item",
-                                        Block(
-                                            ServerEmit.UnionResult(
-                                                operation,
-                                                value => [Return(Invoke(Member(item, "Of"), value ?? NullForgiving(Default)))],
-                                                (error, value) =>
-                                                [
-                                                    Return(
-                                                        Invoke(
-                                                            Member(item, "Error"),
-                                                            Invoke(Member($"{Generated}.ApiProblems", "Details"), new CodeExpression[] { Literal(error.StatusCode), Literal(error.Name) }.Concat(ServerEmit.ErrorMembers(error, value)))
-                                                        )
-                                                    ),
-                                                ],
-                                                operation.ResponseNullable ? () => [Return(Invoke(Member(item, "Of"), NullForgiving(Default)))] : null,
-                                                "__item"
-                                            )
-                                        )
-                                    );
-            yield return Return(New(Generic($"{Generated}.NdjsonUnionResult", Type(operation.StreamItemType!), Type(operation.ResponseTypeNotNull!)), ServerDispatch.Stream(send), map));
-            yield break;
-        }
-
         if (operation.Union is { })
         {
             yield return Var("__response", Await(send.Call));
@@ -328,85 +301,6 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.Mvc
             }
 
             return problem;
-        }
-    }
-
-    /// <summary>One item of a stream of unions: its value case, or its error case as a problem.</summary>
-    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
-    internal readonly struct ApiStreamItem<T>
-    {
-        private ApiStreamItem(T value, global::Microsoft.AspNetCore.Mvc.ProblemDetails? problem)
-        {
-            Value = value;
-            Problem = problem;
-        }
-
-        public T Value { get; }
-
-        public global::Microsoft.AspNetCore.Mvc.ProblemDetails? Problem { get; }
-
-        public static ApiStreamItem<T> Of(T value) => new(value, null);
-
-        public static ApiStreamItem<T> Error(global::Microsoft.AspNetCore.Mvc.ProblemDetails problem) => new(default!, problem);
-    }
-
-    /// <summary>
-    ///     Writes a stream of unions as newline-delimited JSON with MVC's JSON options: each value case as a line, flushed per item. The first
-    ///     error case ends the stream: before anything was written it answers its status as ProblemDetails; afterwards it is the last line.
-    /// </summary>
-    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
-    internal sealed class NdjsonUnionResult<TItem, T> : global::Microsoft.AspNetCore.Mvc.IActionResult
-    {
-        private static readonly byte[] NewLine = { (byte)'\n' };
-        private readonly global::System.Collections.Generic.IAsyncEnumerable<TItem> _items;
-        private readonly global::System.Func<TItem, ApiStreamItem<T>> _map;
-
-        public NdjsonUnionResult(global::System.Collections.Generic.IAsyncEnumerable<TItem> items, global::System.Func<TItem, ApiStreamItem<T>> map)
-        {
-            _items = items;
-            _map = map;
-        }
-
-        public async global::System.Threading.Tasks.Task ExecuteResultAsync(global::Microsoft.AspNetCore.Mvc.ActionContext context)
-        {
-            var httpContext = context.HttpContext;
-            var options = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
-                         .GetRequiredService<global::Microsoft.Extensions.Options.IOptions<global::Microsoft.AspNetCore.Mvc.JsonOptions>>(httpContext.RequestServices)
-                         .Value.JsonSerializerOptions;
-            var typeInfo = (global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
-            var cancellationToken = httpContext.RequestAborted;
-            var body = httpContext.Response.Body;
-            var started = false;
-            await foreach (var item in global::System.Threading.Tasks.TaskAsyncEnumerableExtensions.WithCancellation(_items, cancellationToken).ConfigureAwait(false))
-            {
-                var mapped = _map(item);
-                if (mapped.Problem is { } problem)
-                {
-                    if (!started)
-                    {
-                        await new global::Microsoft.AspNetCore.Mvc.ObjectResult(problem) { StatusCode = problem.Status }.ExecuteResultAsync(context).ConfigureAwait(false);
-                        return;
-                    }
-
-                    var problemInfo = (global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<global::Microsoft.AspNetCore.Mvc.ProblemDetails>)options.GetTypeInfo(typeof(global::Microsoft.AspNetCore.Mvc.ProblemDetails));
-                    await global::System.Text.Json.JsonSerializer.SerializeAsync(body, problem, problemInfo, cancellationToken).ConfigureAwait(false);
-                    await body.WriteAsync(NewLine, cancellationToken).ConfigureAwait(false);
-                    await body.FlushAsync(cancellationToken).ConfigureAwait(false);
-                    return;
-                }
-
-                if (!started)
-                {
-                    httpContext.Response.ContentType = "application/x-ndjson";
-                    started = true;
-                }
-
-                await global::System.Text.Json.JsonSerializer.SerializeAsync(body, mapped.Value, typeInfo, cancellationToken).ConfigureAwait(false);
-                await body.WriteAsync(NewLine, cancellationToken).ConfigureAwait(false);
-                await body.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            if (!started) httpContext.Response.ContentType = "application/x-ndjson";
         }
     }
 

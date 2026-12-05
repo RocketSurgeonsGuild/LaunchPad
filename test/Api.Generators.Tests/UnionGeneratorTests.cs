@@ -31,6 +31,51 @@ public class UnionGeneratorTests() : GeneratorTest()
         await Verify(result).UseParameters(host, mediator);
     }
 
+    // A stream has no response to answer an error case with: a stream operation whose items are a union is LPAD1046, and is left out.
+    [Test]
+    [Arguments(HostCase.MinimalApi)]
+    [Arguments(HostCase.Controller)]
+    [Arguments(HostCase.GrpcService)]
+    public async Task Should_Report_A_Stream_Of_Unions(HostCase host)
+    {
+        var contracts = await CompileContracts(Mediator.Keryx, UnionContracts.For(Mediator.Keryx), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var builder = host switch
+        {
+            HostCase.MinimalApi => Server(Mediator.Keryx, contracts),
+            HostCase.Controller => Controllers(Mediator.Keryx, contracts),
+            HostCase.GrpcService => GrpcServer(Mediator.Keryx, contracts),
+            HostCase.GraphQLMutation => throw new ArgumentOutOfRangeException(nameof(host)),
+            _ => throw new ArgumentOutOfRangeException(nameof(host)),
+        };
+        var declaration = host switch
+        {
+            HostCase.MinimalApi => "public static partial class LaunchesEndpoints;",
+            HostCase.Controller => "public partial class LaunchesController;",
+            HostCase.GrpcService => "public partial class LaunchesService;",
+            HostCase.GraphQLMutation => throw new ArgumentOutOfRangeException(nameof(host)),
+            _ => throw new ArgumentOutOfRangeException(nameof(host)),
+        };
+        var result = await builder
+                          .AddSources(
+                               $$"""
+                               #nullable enable
+                               using Rocket.Surgery.LaunchPad.Api;
+                               using Sample.Contracts.Rockets;
+
+                               namespace Sample.Server
+                               {
+                                   [Operation<ListLaunches.Request>]
+                                   {{declaration}}
+                               }
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        var diagnostics = result.Results.Values.SelectMany(z => z.Diagnostics).Select(z => z.Id).ToArray();
+        await diagnostics.Should().Contain("LPAD1046");
+    }
+
     // Every name rule and the endings a name may carry: the generated Minimal API endpoint shows the status each case answers.
     [Test]
     public async Task Should_Map_Case_Names()
@@ -347,7 +392,7 @@ internal static class UnionContracts
 
             namespace Sample.Server
             {
-                {{( host == HostCase.GraphQLMutation ? "" : "[Operation<GetRocket.Request>]\n    [Operation<ListLaunches.Request>]" )}}
+                {{( host == HostCase.GraphQLMutation ? "" : "[Operation<GetRocket.Request>]" )}}
                 [Operation<CreateRocket.Request>]
                 [Operation<DeleteRocket.Request>]
                 [Operation<LaunchRocket.Request>]

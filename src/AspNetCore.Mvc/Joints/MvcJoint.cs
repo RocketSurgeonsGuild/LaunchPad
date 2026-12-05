@@ -1,8 +1,10 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.DependencyInjection;
 
 using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
+using Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters;
 
 namespace Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 
@@ -48,6 +50,17 @@ public class MvcJoint(AspNetCoreMvcOptions? options = null) : IServiceJoint
                .GetAssemblies(s => s.DependenciesFromAssemblyOf<OpenApiJoint>())
                .Where(_options.AssemblyPartFilter)
                .SelectMany(GetApplicationPartAssemblies)
+        );
+
+        // An action that throws a LaunchPad exception answers its status as problem details. One thrown while a result is written, as by
+        // a stream, is past these filters: the exception handler answers it (ProblemDetailsJoint).
+        services.Configure<MvcOptions>(
+            static options =>
+            {
+                options.Filters.Add<NotFoundExceptionFilter>();
+                options.Filters.Add<NotAuthorizedExceptionFilter>();
+                options.Filters.Add<RequestFailedExceptionFilter>();
+            }
         );
     }
 

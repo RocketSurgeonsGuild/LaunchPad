@@ -2,6 +2,7 @@ using Keryx;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation;
 using Sample.Core.Domain;
 using Sample.Core.Models;
 using Sample.Core.Operations.LaunchRecords;
@@ -12,7 +13,7 @@ namespace Sample.Core.Tests;
 
 // The samples' strong IDs accept the empty Guid (RejectEmpty = false), and a struct domain primitive has a default instance with no value at all:
 // the IsAssigned rule of every operation that takes an ID rejects both, before the handler looks the ID up: the operation answers the
-// UnprocessableEntity case of its result.
+// UnprocessableEntity case of its result, and a stream throws ValidationFailedException.
 public class UnassignedIdTests() : HandleTestHostBase(LogEventLevel.Verbose)
 {
     [Test]
@@ -24,6 +25,20 @@ public class UnassignedIdTests() : HandleTestHostBase(LogEventLevel.Verbose)
 
         var problem = await Assert.That(answer).IsTypeOf<UnprocessableEntity>();
         await problem!.Errors.Keys.Should().Contain(testCase.PropertyName);
+    }
+
+    // A stream has no response to answer with: it throws when its first item is asked for, and the handler never runs.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Reject_A_Stream_With_An_Unassigned_Id(bool emptyGuid)
+    {
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var request = new GetRocketLaunchRecords.Request { Id = emptyGuid ? RocketId.Create(Guid.Empty) : RocketId.Empty };
+        var stream = scope.ServiceProvider.GetRequiredService<IMediator>().Stream(request, TestContext.CancellationToken);
+
+        var exception = await Assert.That(async () => await stream.ToListAsync(TestContext.CancellationToken)).Throws<ValidationFailedException>();
+        await exception!.Result.Failures.Select(z => z.Path).Should().BeEquivalentTo([nameof(GetRocketLaunchRecords.Request.Id),]);
     }
 
     public static IEnumerable<Func<UnassignedIdCase>> UnassignedIds()
@@ -43,12 +58,6 @@ public class UnassignedIdTests() : HandleTestHostBase(LogEventLevel.Verbose)
                 $"EditRocket ({kind})",
                 nameof(EditRocket.Request.Id),
                 async (m, ct) => ( await m.Send(new EditRocket.Request { Id = rocket, SerialNumber = "12345678901234", Type = RocketType.Falcon9 }, ct) ).Value
-            );
-            yield return () => new(
-                $"GetRocketLaunchRecords ({kind})",
-                nameof(GetRocketLaunchRecords.Request.Id),
-                // a stream answers the case as its only item
-                async (m, ct) => ( await m.Stream(new GetRocketLaunchRecords.Request { Id = rocket }, ct).SingleAsync(ct) ).Value
             );
             yield return () => new(
                 $"GetRocketLaunchRecord rocket ({kind})",

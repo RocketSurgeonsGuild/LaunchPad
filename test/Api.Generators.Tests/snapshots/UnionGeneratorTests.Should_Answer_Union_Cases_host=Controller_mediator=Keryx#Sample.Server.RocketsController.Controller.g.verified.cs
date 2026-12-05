@@ -3,11 +3,9 @@
 #nullable enable
 #pragma warning disable CS1591
 
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using Rocket.Surgery.LaunchPad.Api.Generated.Mvc;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
 using ApiProblems = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiProblems;
@@ -16,7 +14,6 @@ using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using CreatedResult = global::Microsoft.AspNetCore.Mvc.CreatedResult;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
 using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
-using FromQueryAttribute = global::Microsoft.AspNetCore.Mvc.FromQueryAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using Guid = global::System.Guid;
@@ -72,40 +69,6 @@ namespace Sample.Server
             }
 
             throw new InvalidOperationException("Sample.Contracts.Rockets.GetRocket.Request returned a Sample.Contracts.Rockets.GetRocketResult that holds none of its cases.");
-        }
-
-        /// <summary>Handles <c>GET /api/rockets/launches</c> by sending <see cref="Sample.Contracts.Rockets.ListLaunches.Request" />.</summary>
-        [HttpGet("launches")]
-        [EndpointName("ListLaunches")]
-        [ProducesResponseType(typeof(IAsyncEnumerable<global::Sample.Contracts.Rockets.RocketModel>), 200, "application/x-ndjson")]
-        [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
-        [ProducesResponseType(typeof(ProblemDetails), 422, "application/problem+json")]
-        [ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]
-        public IActionResult ListLaunches([FromQuery(Name = "name")] string? @name, CancellationToken __cancellationToken)
-        {
-            var __wire = new global::Sample.Contracts.Rockets.ListLaunches.Request(@name);
-            var __request = __wire;
-            var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
-            return new NdjsonUnionResult<global::Sample.Contracts.Rockets.LaunchRocketResult, global::Sample.Contracts.Rockets.RocketModel>(__sender.Stream(__request, __cancellationToken), static __item =>
-            {
-                var __case = __item.Value;
-                if (__case is global::Sample.Contracts.Rockets.RocketModel __value)
-                {
-                    return ApiStreamItem<global::Sample.Contracts.Rockets.RocketModel>.Of(__value);
-                }
-
-                if (__case is global::Sample.Contracts.Rockets.NotReady __error0)
-                {
-                    return ApiStreamItem<global::Sample.Contracts.Rockets.RocketModel>.Error(ApiProblems.Details(422, "NotReady", "reason", __error0.Reason));
-                }
-
-                if (__case is global::Sample.Contracts.Rockets.RocketNotFound __error1)
-                {
-                    return ApiStreamItem<global::Sample.Contracts.Rockets.RocketModel>.Error(ApiProblems.Details(404, "RocketNotFound", "id", __error1.Id));
-                }
-
-                throw new InvalidOperationException("Sample.Contracts.Rockets.ListLaunches.Request returned a Sample.Contracts.Rockets.LaunchRocketResult that holds none of its cases.");
-            });
         }
 
         /// <summary>Handles <c>POST /api/rockets</c> by sending <see cref="Sample.Contracts.Rockets.CreateRocket.Request" />.</summary>

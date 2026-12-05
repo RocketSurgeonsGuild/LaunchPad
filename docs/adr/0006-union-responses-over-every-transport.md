@@ -8,7 +8,7 @@ Every transport carries the **case name**, so two cases that share a status (`In
 - gRPC: the status, a `case` trailer, and the case serialized by protobuf-net in `case-bin`.
 - GraphQL: `extensions.code` holds the category (`NOT_FOUND`) and `extensions.case` holds the name.
 
-A stream of unions streams its value cases and ends with the first error case.
+A stream is the exception: it has no response to answer with, so it reports a failure by throwing ([ADR-0014](0014-a-stream-reports-a-failure-by-throwing.md)), and a stream of unions is LPAD1046.
 
 ## Considered options
 
@@ -20,4 +20,4 @@ A stream of unions streams its value cases and ends with the first error case.
 
 ## Consequences
 
-The case name and the member names of error cases are part of an API's wire contract. Renaming a case type is a breaking change for clients. The exceptions (`NotFoundException`, …), their filters and their interceptors were removed once the samples moved to unions (#3216), so an operation reports a failure only with a union response; an exception answers as an unexpected error.
+The case name and the member names of error cases are part of an API's wire contract. Renaming a case type is a breaking change for clients. The exceptions (`NotFoundException`, …), their filters and their interceptors were removed once the samples moved to unions (#3216), so an operation that answers once reports a failure only with a union response, and any other exception answers as an unexpected error. They came back for streams ([ADR-0014](0014-a-stream-reports-a-failure-by-throwing.md)).

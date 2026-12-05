@@ -122,8 +122,14 @@ internal static class HostReader
         var dispatchResponse = response;
         UnionModel? union = null;
         ITypeSymbol[] errorCases = [];
-        // A stream of unions works per item: value cases are streamed, an error case ends the stream in the transport's error shape.
-        if (requestKind is RequestKind.Unary or RequestKind.Stream && UnionResults.TryRead(response, out var unionType, out var cases, out var valueInterface))
+        // A stream has no response to answer with: its items are values, and it reports a failure by throwing (LPAD1046 for a stream of unions).
+        if (requestKind is RequestKind.Stream && UnionResults.TryRead(response, out var streamUnion, out _, out _))
+        {
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.StreamOfUnions, location, name, streamUnion.ToDisplayString()));
+            return null;
+        }
+
+        if (requestKind is RequestKind.Unary && UnionResults.TryRead(response, out var unionType, out var cases, out var valueInterface))
         {
             // The value case is the first case that isn't an error case (#3147's contract: an error case is known by its type, its name or
             // [ApiError]); every other case is an error case, and one that isn't recognisable as such has no status (LPAD1028).

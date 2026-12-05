@@ -23,14 +23,14 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
         await Verify(result).UseParameters(mediator);
     }
 
-    // The union operations: a unary union, a stream of unions and a union whose value case is void. NotReady is mapped to a proto message, so it
+    // The union operations: a unary union and a union whose value case is void. NotReady is mapped to a proto message, so it
     // travels in the case-bin trailer; RocketNotFound isn't, so only its name and status do.
     [Test]
     public async Task Should_Answer_Union_Cases()
     {
         var contracts = await CompileContracts(Mediator.Keryx, UnionContracts.For(Mediator.Keryx), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
         var result = await ProtoGrpcServer(Mediator.Keryx, contracts)
-                          .AddSources(ProtoFirst.LaunchesProto, ProtoFirst.LaunchesMappings(), ProtoFirst.Host("[Operation<LaunchRocket.Request>]\n[Operation<ListLaunches.Request>]\n[Operation<DeleteRocket.Request>]", "Launches"))
+                          .AddSources(ProtoFirst.LaunchesProto, ProtoFirst.LaunchesMappings(), ProtoFirst.Host("[Operation<LaunchRocket.Request>]\n[Operation<DeleteRocket.Request>]", "Launches"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
@@ -191,7 +191,6 @@ internal static class ProtoFirst
         namespace Sample.Protos
         {
             public sealed partial class LaunchRocketRequest { public string Id { get; set; } = ""; }
-            public sealed partial class ListLaunchesRequest { public string Name { get; set; } = ""; }
             public sealed partial class DeleteRocketRequest { public string Id { get; set; } = ""; }
             public sealed partial class RocketReply { public string Id { get; set; } = ""; public string Name { get; set; } = ""; }
             public sealed partial class Empty;
@@ -209,7 +208,6 @@ internal static class ProtoFirst
             {{Service(
                 "Launches",
                 Unary("LaunchRocket", "LaunchRocketRequest", "RocketReply"),
-                ServerStreaming("ListLaunches", "ListLaunchesRequest", "RocketReply"),
                 Unary("DeleteRocket", "DeleteRocketRequest", "Empty")
             )}}
         }
@@ -225,7 +223,6 @@ internal static class ProtoFirst
         namespace Sample.Server
         {
             [Map<LaunchRocketRequest, LaunchRocket.Request>]
-            [Map<ListLaunchesRequest, ListLaunches.Request>]
             [Map<DeleteRocketRequest, DeleteRocket.Request>]
             [Map<RocketModel, RocketReply>]
             [Map<NotReady, NotReadyError>]
@@ -234,7 +231,6 @@ internal static class ProtoFirst
             public static partial class LaunchMappings
             {
                 public static LaunchRocket.Request Map(LaunchRocketRequest src) => new(System.Guid.Parse(src.Id));
-                public static ListLaunches.Request Map(ListLaunchesRequest src) => new(src.Name);
                 public static DeleteRocket.Request Map(DeleteRocketRequest src) => new(System.Guid.Parse(src.Id));
                 public static RocketReply Map(RocketModel src) => new() { Id = src.Id.ToString(), Name = src.Name };
                 public static NotReadyError Map(NotReady src) => new() { Reason = src.Reason };

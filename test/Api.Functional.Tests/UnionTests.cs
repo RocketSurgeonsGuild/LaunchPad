@@ -46,37 +46,6 @@ public class UnionTests
         await notReady.GetProperty("reason").GetString().Should().BeEqualTo("grounded");
     }
 
-    // A stream of unions streams its value cases and ends with the first error case: as the response's problem before anything was written,
-    // as the last line after.
-    [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task Should_End_A_Stream_Of_Unions_With_Its_Error_Case_Over_Http(bool controllers, CancellationToken cancellationToken)
-    {
-        await using var server = await Start(controllers);
-        using var http = server.GetTestClient();
-        var falcon = await Create(http, "Falcon", cancellationToken);
-        await Create(http, "Grounded", cancellationToken);
-
-        using var values = await http.GetAsync("api/launches?name=Falcon", cancellationToken);
-        await values.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
-        await Lines(await values.Content.ReadAsStringAsync(cancellationToken)).Select(l => l.GetProperty("id").GetGuid()).Should().BeEquivalentTo([falcon], CollectionOrdering.Matching);
-
-        using var first = await http.GetAsync("api/launches?name=Grounded", cancellationToken);
-        await first.StatusCode.Should().BeEqualTo(HttpStatusCode.UnprocessableEntity);
-        await first.Content.Headers.ContentType?.MediaType.Should().BeEqualTo("application/problem+json");
-        await ( await first.Content.ReadFromJsonAsync<JsonElement>(cancellationToken) ).GetProperty("case").GetString().Should().BeEqualTo("NotReady");
-
-        using var later = await http.GetAsync("api/launches", cancellationToken);
-        await later.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
-        var lines = Lines(await later.Content.ReadAsStringAsync(cancellationToken));
-        await lines.Length.Should().BeEqualTo(2);
-        await lines[0].GetProperty("name").GetString().Should().BeEqualTo("Falcon");
-        await lines[1].GetProperty("case").GetString().Should().BeEqualTo("NotReady");
-        await lines[1].GetProperty("status").GetInt32().Should().BeEqualTo(422);
-        await lines[1].GetProperty("reason").GetString().Should().BeEqualTo("grounded");
-    }
-
     // The .proto declares the error cases' messages, so a client generated from it can decode the case-bin trailer.
     [Test]
     public async Task Should_Declare_Error_Cases_In_The_Proto()
@@ -150,30 +119,6 @@ public class UnionTests
         await notReady.GetProperty("case").GetString().Should().BeEqualTo("NotReady");
         await notReady.GetProperty("reason").GetString().Should().BeEqualTo("grounded");
     }
-
-    [Test]
-    public async Task Should_End_A_Stream_Of_Unions_With_Its_Error_Case_Over_Grpc(CancellationToken cancellationToken)
-    {
-        await using var server = await Start(grpc: true);
-        using var channel = GrpcChannel.ForAddress(server.GetTestServer().BaseAddress, new() { HttpHandler = server.GetTestServer().CreateHandler() });
-        var rockets = channel.CreateGrpcService<Launches.IRocketsServiceContract>();
-        var launches = channel.CreateGrpcService<Launches.ILaunchesServiceContract>();
-        var falcon = ( await rockets.CreateRocket(new CreateRocket.Request("Falcon")) ).Id;
-        await rockets.CreateRocket(new CreateRocket.Request("Grounded"));
-
-        var received = new List<Guid>();
-        var error = await ( (Func<Task>)( async () =>
-            {
-                await foreach (var rocket in launches.ListLaunches(new ListLaunches.Request(null), new(new CallOptions(cancellationToken: cancellationToken)))) received.Add(rocket.Id);
-            } ) ).Should().Throw<RpcException>();
-
-        await received.Should().BeEquivalentTo([falcon], CollectionOrdering.Matching);
-        await error.StatusCode.Should().BeEqualTo(StatusCode.FailedPrecondition);
-        await error.Trailers.GetValue("case").Should().BeEqualTo("NotReady");
-    }
-
-    private static JsonElement[] Lines(string ndjson) =>
-        [.. ndjson.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => JsonElement.Parse(line))];
 
     private static async Task<Guid> Create(System.Net.Http.HttpClient http, string name, CancellationToken cancellationToken)
     {

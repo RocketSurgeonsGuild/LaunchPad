@@ -11,17 +11,13 @@ namespace Sample.Core.Tests.Rockets;
 public class GetRocketLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Verbose)
 {
     [Test]
-    public async Task Should_Answer_Not_Found_As_The_Only_Item_For_A_Missing_Rocket()
+    public async Task Should_Throw_Not_Found_For_A_Missing_Rocket()
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
-        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        var stream = scope.ServiceProvider.GetRequiredService<IMediator>().Stream(new GetRocketLaunchRecords.Request { Id = RocketId.Create(), }, TestContext.CancellationToken);
 
-        var items = await mediator
-                         .Stream(new GetRocketLaunchRecords.Request { Id = RocketId.Create(), }, TestContext.CancellationToken)
-                         .ToListAsync(TestContext.CancellationToken);
-
-        var item = await items.Should().HaveSingleItem();
-        await item.Value.Should().BeOfType(typeof(NotFound));
+        // A stream has no response to answer with: it throws when its first item is asked for.
+        await Assert.That(async () => await stream.ToListAsync(TestContext.CancellationToken)).Throws<NotFoundException>();
     }
 
     [Test]

@@ -238,10 +238,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
 
         if (rpc.ServerStreaming)
         {
-            var item = operation.Union is { }
-                ? Block(ServerEmit.UnionResult(operation, value => [Write(value!), Continue], Error, null, "__item"))
-                : Block(Write(Id("__item")));
-            body.Add(AwaitForEach("__item", ServerDispatch.Stream(send), Id(Ct), item));
+            body.Add(AwaitForEach("__item", ServerDispatch.Stream(send), Id(Ct), Block(Write(Id("__item")))));
         }
         else if (operation.Union is { })
         {

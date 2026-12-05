@@ -117,25 +117,6 @@ public static partial class LaunchRocket
     }
 }
 
-// A stream of unions: launches every rocket in order, and ends with NotReady at the first grounded one.
-public static partial class ListLaunches
-{
-    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] string? Name) : IStreamRequest<LaunchRocketResult>;
-
-    public sealed partial class Handler(RocketStore store)
-    {
-        private async IAsyncEnumerable<LaunchRocketResult> Handle(Request request, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
-        {
-            // By name, so the tests know the order: "Falcon" streams before "Grounded" ends the stream.
-            foreach (var (id, name) in store.All(request.Name).OrderBy(r => r.Name, StringComparer.Ordinal))
-            {
-                await Task.Yield();
-                yield return name == "Grounded" ? new NotReady("grounded") : new RocketModel(id, name);
-            }
-        }
-    }
-}
-
 // Schedules a launch: served only by the Launches* Minimal API and controller hosts, with a policy, so their OpenAPI document shows the
 // ZeroAlloc.Validation rules of its body (read by the generators at compile time) and the 401 and 403 it can answer.
 public static partial class ScheduleLaunch

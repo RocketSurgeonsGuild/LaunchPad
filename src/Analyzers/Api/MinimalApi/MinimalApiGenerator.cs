@@ -389,33 +389,6 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     {
         var send = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
         var typedResults = Name($"{Http}.TypedResults");
-        if (operation is { Union: { }, Kind: RequestKind.Stream })
-        {
-            // Each item is mapped to its value or its problem; the result streams values and ends with the first problem.
-            var item = Generic($"{Generated}.ApiStreamItem", Type(operation.ResponseTypeNotNull!));
-            var map = StaticLambda("__item",
-                                        Block(
-                                            ServerEmit.UnionResult(
-                                                operation,
-                                                value => [Return(Invoke(Member(item, "Of"), value ?? NullForgiving(Default)))],
-                                                (error, value) =>
-                                                [
-                                                    Return(
-                                                        Invoke(
-                                                            Member(item, "Error"),
-                                                            Invoke(Member($"{Generated}.ApiProblems", "Details"), new CodeExpression[] { Literal(error.StatusCode), Literal(error.Name) }.Concat(ServerEmit.ErrorMembers(error, value)))
-                                                        )
-                                                    ),
-                                                ],
-                                                operation.ResponseNullable ? () => [Return(Invoke(Member(item, "Of"), NullForgiving(Default)))] : null,
-                                                "__item"
-                                            )
-                                        )
-                                    );
-            yield return Return(New(StreamUnionResult(operation), ServerDispatch.Stream(send), map));
-            yield break;
-        }
-
         if (operation.Union is { })
         {
             yield return Var("__response", Await(send.Call));
@@ -466,9 +439,6 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     /// <summary>The handler's result type (an <c>IResult</c>) and whether the handler is async (then it returns a Task of it).</summary>
     private static (CodeType Result, bool IsAsync) ReturnType(ProfileModel profile, OperationModel operation)
     {
-        // A stream of unions: values as NDJSON, ended by the first error case's problem.
-        if (operation is { Union: { }, Kind: RequestKind.Stream }) return (StreamUnionResult(operation), ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct)).Awaited);
-
         // A union: its value case's result, 404 for a nullable value case, and ProblemDetails for its error cases.
         if (operation.Union is { })
         {
@@ -494,9 +464,6 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var success = SuccessType(operation);
         return (operation.ResponseNullable ? Generic($"{Results}.Results", success, Type($"{Results}.NotFound")) : success, true);
     }
-
-    private static CodeType StreamUnionResult(OperationModel operation) =>
-        Generic($"{Generated}.NdjsonUnionResult", Type(operation.StreamItemType!), Type(operation.ResponseTypeNotNull!));
 
     private static CodeType SuccessType(OperationModel operation) =>
         Generic(
@@ -652,85 +619,6 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi
 
             return problem;
         }
-    }
-
-    /// <summary>One item of a stream of unions: its value case, or its error case as a problem.</summary>
-    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
-    internal readonly struct ApiStreamItem<T>
-    {
-        private ApiStreamItem(T value, global::Microsoft.AspNetCore.Mvc.ProblemDetails? problem)
-        {
-            Value = value;
-            Problem = problem;
-        }
-
-        public T Value { get; }
-
-        public global::Microsoft.AspNetCore.Mvc.ProblemDetails? Problem { get; }
-
-        public static ApiStreamItem<T> Of(T value) => new(value, null);
-
-        public static ApiStreamItem<T> Error(global::Microsoft.AspNetCore.Mvc.ProblemDetails problem) => new(default!, problem);
-    }
-
-    /// <summary>
-    ///     Writes a stream of unions as newline-delimited JSON: each value case as a line, flushed per item. The first error case ends the
-    ///     stream: before anything was written it answers its status as ProblemDetails; afterwards it is the last line, a problem object.
-    /// </summary>
-    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
-    internal sealed class NdjsonUnionResult<TItem, T> : global::Microsoft.AspNetCore.Http.IResult, global::Microsoft.AspNetCore.Http.Metadata.IEndpointMetadataProvider
-    {
-        private static readonly byte[] NewLine = { (byte)'\n' };
-        private readonly global::System.Collections.Generic.IAsyncEnumerable<TItem> _items;
-        private readonly global::System.Func<TItem, ApiStreamItem<T>> _map;
-
-        public NdjsonUnionResult(global::System.Collections.Generic.IAsyncEnumerable<TItem> items, global::System.Func<TItem, ApiStreamItem<T>> map)
-        {
-            _items = items;
-            _map = map;
-        }
-
-        public async global::System.Threading.Tasks.Task ExecuteAsync(global::Microsoft.AspNetCore.Http.HttpContext httpContext)
-        {
-            var options = ApiBinding.JsonOptions(httpContext);
-            var typeInfo = (global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
-            var cancellationToken = httpContext.RequestAborted;
-            var body = httpContext.Response.Body;
-            var started = false;
-            await foreach (var item in global::System.Threading.Tasks.TaskAsyncEnumerableExtensions.WithCancellation(_items, cancellationToken).ConfigureAwait(false))
-            {
-                var mapped = _map(item);
-                if (mapped.Problem is { } problem)
-                {
-                    if (!started)
-                    {
-                        await global::Microsoft.AspNetCore.Http.TypedResults.Problem(problem).ExecuteAsync(httpContext).ConfigureAwait(false);
-                        return;
-                    }
-
-                    var problemInfo = (global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<global::Microsoft.AspNetCore.Mvc.ProblemDetails>)options.GetTypeInfo(typeof(global::Microsoft.AspNetCore.Mvc.ProblemDetails));
-                    await global::System.Text.Json.JsonSerializer.SerializeAsync(body, problem, problemInfo, cancellationToken).ConfigureAwait(false);
-                    await body.WriteAsync(NewLine, cancellationToken).ConfigureAwait(false);
-                    await body.FlushAsync(cancellationToken).ConfigureAwait(false);
-                    return;
-                }
-
-                if (!started)
-                {
-                    httpContext.Response.ContentType = "application/x-ndjson";
-                    started = true;
-                }
-
-                await global::System.Text.Json.JsonSerializer.SerializeAsync(body, mapped.Value, typeInfo, cancellationToken).ConfigureAwait(false);
-                await body.WriteAsync(NewLine, cancellationToken).ConfigureAwait(false);
-                await body.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            if (!started) httpContext.Response.ContentType = "application/x-ndjson";
-        }
-
-        public static void PopulateMetadata(global::System.Reflection.MethodInfo method, global::Microsoft.AspNetCore.Builder.EndpointBuilder builder) =>
-            builder.Metadata.Add(new global::Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata(200, typeof(global::System.Collections.Generic.IAsyncEnumerable<T>), new[] { "application/x-ndjson" }));
     }
 
     /// <summary>Adds what a result type knows about itself (status codes, content types) to an endpoint, as typed lambdas would.</summary>

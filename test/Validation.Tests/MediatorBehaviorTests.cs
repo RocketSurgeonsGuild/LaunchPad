@@ -101,6 +101,94 @@ public class NotificationBehaviorTests
     }
 }
 
+/// <summary>
+///     Stream requests in the mediator: Foundation's <c>LaunchPadValidatorBehavior</c> template validates a stream request before its
+///     handler runs. A stream has no response to carry the failures, whatever its items are, so one with errors throws when its first item
+///     is asked for.
+/// </summary>
+public class StreamBehaviorTests
+{
+    private static ServiceProvider Services() =>
+        new ServiceCollection()
+           .AddSingleton<ICatalog, Catalog>()
+           .AddSingleton<IPostCodes, PostCodes>()
+           .AddSingleton(TimeProvider.System)
+           .AddSingleton<Deliveries>()
+           .AddValidationTestsValidators()
+           .AddKeryx()
+           .BuildServiceProvider(true);
+
+    [Test]
+    public async Task Should_Stream_A_Valid_Request()
+    {
+        await using var services = Services();
+        await using var scope = services.CreateAsyncScope();
+
+        var items = await scope.ServiceProvider.GetRequiredService<ISender>().Stream(new ListEngines.Request("Merlin", 3)).ToListAsync();
+
+        await items.Should().BeEquivalentTo(["Merlin 1", "Merlin 2", "Merlin 3",], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Should_Throw_For_A_Request_With_Errors_Before_The_Handler_Runs()
+    {
+        await using var services = Services();
+        await using var scope = services.CreateAsyncScope();
+
+        // Nothing is validated until the stream is enumerated.
+        var stream = scope.ServiceProvider.GetRequiredService<ISender>().Stream(new ListEngines.Request("", 3));
+        var exception = await Assert.That(async () => await stream.ToListAsync()).Throws<ValidationFailedException>();
+
+        await exception!.Result.Failures.Select(z => z.Path).Should().BeEquivalentTo([nameof(ListEngines.Request.Name),]);
+        await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
+    public async Task Should_Throw_For_A_Request_Whose_Waiting_Rule_Fails()
+    {
+        await using var services = Services();
+        await using var scope = services.CreateAsyncScope();
+
+        var stream = scope.ServiceProvider.GetRequiredService<ISender>().Stream(new ListPads.Request("TAKEN"));
+        var exception = await Assert.That(async () => await stream.ToListAsync()).Throws<ValidationFailedException>();
+
+        await exception!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",]);
+        await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
+    }
+}
+
+/// <summary>A stream request with rule attributes; its items are no union.</summary>
+public static partial class ListEngines
+{
+    public sealed record Request([property: NotEmpty] string Name, int Count) : IStreamRequest<string>;
+
+    private static async IAsyncEnumerable<string> Handle(Request request, Deliveries deliveries)
+    {
+        deliveries.Add();
+        for (var index = 1; index <= request.Count; index++)
+        {
+            await Task.Yield();
+            yield return $"{request.Name} {index}";
+        }
+    }
+}
+
+/// <summary>A stream request whose validator waits, and takes a service.</summary>
+public static partial class ListPads
+{
+    public sealed record Request(string Serial) : IStreamRequest<string>;
+
+    private static void Validate(IValidationBuilder<Request> v, ICatalog catalog) =>
+        v.Ensure(x => x.Serial).MustAsync(catalog.IsFree).WithCode("Taken");
+
+    private static async IAsyncEnumerable<string> Handle(Request request, Deliveries deliveries)
+    {
+        deliveries.Add();
+        await Task.Yield();
+        yield return request.Serial;
+    }
+}
+
 /// <summary>What the handlers were given.</summary>
 public sealed class Deliveries
 {

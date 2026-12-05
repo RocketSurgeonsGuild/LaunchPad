@@ -132,9 +132,6 @@ internal sealed record OperationModel(
 
     /// <summary>The type the handler returns: the union for a union response, otherwise the response.</summary>
     public string? DispatchResponseType => Union?.Type ?? ResponseType;
-
-    /// <summary>The item type a stream operation's handler produces: the union for a stream of unions, otherwise the response.</summary>
-    public string? StreamItemType => Union is { } union ? union.Nullable ? union.Type + "?" : union.Type : ResponseTypeNotNull;
 }
 
 /// <summary>

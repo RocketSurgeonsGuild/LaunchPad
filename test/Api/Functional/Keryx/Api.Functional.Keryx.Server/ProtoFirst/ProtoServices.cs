@@ -14,7 +14,6 @@ namespace Api.Functional.Keryx.Server.ProtoFirst;
 public partial class ProtoRocketsService : Rockets.RocketsBase;
 
 [Operation<LaunchRocket.Request>]
-[Operation<ListLaunches.Request>]
 public partial class ProtoLaunchesService : Launches.LaunchesBase;
 
 // The mappings between the proto messages and the operations' requests and responses; ZeroAlloc.Mapping writes them. A proto message has
@@ -28,7 +27,6 @@ public partial class ProtoLaunchesService : Launches.LaunchesBase;
 [Map<RocketModel, RocketReply>]
 [Map<CreateRocket.Response, CreateRocketReply>]
 [Map<LaunchRocketRequest, LaunchRocket.Request>]
-[Map<ListLaunchesRequest, ListLaunches.Request>]
 [Map<NotReady, NotReadyError>]
 public static partial class ProtoMappings
 {

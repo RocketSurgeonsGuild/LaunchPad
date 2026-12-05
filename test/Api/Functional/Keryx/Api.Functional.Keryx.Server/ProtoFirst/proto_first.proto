@@ -17,10 +17,9 @@ service Rockets {
 }
 
 // LaunchRocket returns a union: the rocket, RocketNotFound (NOT_FOUND) or NotReady (FAILED_PRECONDITION, with a NotReadyError in the
-// case-bin trailer). ListLaunches streams the rockets and ends with the first NotReady.
+// case-bin trailer).
 service Launches {
   rpc LaunchRocket (LaunchRocketRequest) returns (RocketReply);
-  rpc ListLaunches (ListLaunchesRequest) returns (stream RocketReply);
 }
 
 message GetRocketRequest { string id = 1; }
@@ -31,5 +30,4 @@ message EditRocketRequest { string id = 1; string name = 2; }
 message DeleteRocketRequest { string id = 1; }
 message RocketReply { string id = 1; string name = 2; }
 message LaunchRocketRequest { string id = 1; }
-message ListLaunchesRequest { string name = 1; }
 message NotReadyError { string reason = 1; }

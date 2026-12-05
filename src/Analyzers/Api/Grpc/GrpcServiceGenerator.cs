@@ -132,8 +132,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
         );
         if (operation.Union is { })
         {
-            // A union: the value case answers as usual, each error case is the case's status with its name and members in the trailers. A
-            // stream of unions relays its value cases and ends with the first error case.
+            // A union: the value case answers as usual, each error case is the case's status with its name and members in the trailers.
             CodeStatement[] Error(UnionCaseModel error, CodeExpression value) =>
             [
                 Throw(
@@ -149,29 +148,15 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
                 ),
             ];
             CodeExpression Wire(CodeExpression value) => operation.ResponseIsMessage ? value : New(GrpcEmit.WireResponse(host, operation), value);
-            if (operation.Kind == RequestKind.Stream)
-            {
-                body.Add(
-                    AwaitForEach(
-                        "__item",
-                        ServerDispatch.Stream(send),
-                        Id(Ct),
-                        Block(ServerEmit.UnionResult(operation, value => [YieldReturn(Wire(value!)), Continue], Error, null, "__item"))
-                    )
-                );
-            }
-            else
-            {
-                body.Add(Var("__response", Await(send.Call)));
-                body.AddRange(
-                    ServerEmit.UnionResult(
-                        operation,
-                        value => [value is null ? Return() : Return(Wire(value))],
-                        Error,
-                        operation.ResponseNullable ? () => [notFound] : null
-                    )
-                );
-            }
+            body.Add(Var("__response", Await(send.Call)));
+            body.AddRange(
+                ServerEmit.UnionResult(
+                    operation,
+                    value => [value is null ? Return() : Return(Wire(value))],
+                    Error,
+                    operation.ResponseNullable ? () => [notFound] : null
+                )
+            );
 
             return Method(Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword), returnType, operation.Name, parameters, body)
                .Summary($"Sends <see cref=\"{Cref(operation.RequestType)}\" /> through the mediator.");
