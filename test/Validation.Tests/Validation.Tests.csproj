@@ -10,5 +10,7 @@
         <!-- The validation runtime, and [InheritFrom] and [Mutable]. LaunchPad's analyzer, which every test project runs, writes the validators and the members the rules are carried to. -->
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <!-- Makes this test project a Keryx host: it gets the mediator and Foundation's validation behaviors, which NotificationBehaviorTests publishes through. -->
+        <PackageReference Include="Keryx" />
     </ItemGroup>
 </Project>

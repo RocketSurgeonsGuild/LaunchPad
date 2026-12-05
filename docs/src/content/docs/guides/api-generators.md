@@ -443,6 +443,9 @@ Nothing is registered by hand. Foundation writes these into the projects that ne
 - `LaunchPadValidatorBehavior`, a Keryx behavior for every request and stream request, into each Keryx host. In Keryx's validation
   phase it runs the request's `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler. A
   request without a validator passes through.
+- `LaunchPadNotificationValidatorBehavior`, a Keryx behavior for every notification, into each Keryx host. It runs the notification's
+  `IValidator<TNotification>` before any handler. A publish has no response to carry the failures, so one of a notification that has
+  errors throws `ValidationFailedException` and reaches no handler. A notification without a validator passes through.
 - `LaunchPadValidationResultsJoint`, into each project that references Keryx. The behavior is generic and can't build a response union
   it doesn't know, so LaunchPad's analyzer writes an `IUnprocessableEntityResult<TResult>` for the response union of each request and
   registers them in `AddLaunchPadValidationResults()`, which this Joint calls.
