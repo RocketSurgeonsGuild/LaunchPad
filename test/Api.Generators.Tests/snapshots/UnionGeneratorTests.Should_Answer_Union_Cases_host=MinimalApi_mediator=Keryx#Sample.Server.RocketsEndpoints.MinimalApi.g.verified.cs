@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
+using Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi;
 using ApiAcceptsMetadata = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiAcceptsMetadata;
 using ApiBinding = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiBinding;
 using ApiEndpointMetadata = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiEndpointMetadata;
@@ -19,6 +20,7 @@ using BindingFlags = global::System.Reflection.BindingFlags;
 using CancellationToken = global::System.Threading.CancellationToken;
 using CultureInfo = global::System.Globalization.CultureInfo;
 using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
+using FromQueryAttribute = global::Microsoft.AspNetCore.Mvc.FromQueryAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using FromServicesAttribute = global::Microsoft.AspNetCore.Mvc.FromServicesAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
@@ -65,6 +67,22 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("GetRocket");
                 ConfigureGetRocket(endpoint);
+            }
+
+            {
+                var endpoint = group.MapMethods("/launches", new string[] { "GET" }, new RequestDelegate(__ListLaunchesRequestDelegate));
+                var method = typeof(RocketsEndpoints).GetMethod(nameof(__ListLaunches), BindingFlags.NonPublic | BindingFlags.Static)!;
+                endpoint.WithMetadata(method);
+                endpoint.Add(builder => ApiEndpointMetadata.Populate<NdjsonUnionResult<global::Sample.Contracts.Rockets.LaunchRocketResult, global::Sample.Contracts.Rockets.RocketModel>>(method, builder));
+                var parameters = method.GetParameters();
+                endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[0], false, true));
+                endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[1], false, false));
+                endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, false));
+                endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
+                endpoint.WithMetadata(new ProducesResponseTypeMetadata(422, typeof(ProblemDetails), new string[] { "application/problem+json" }));
+                endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
+                endpoint.WithName("ListLaunches");
+                ConfigureListLaunches(endpoint);
             }
 
             {
@@ -172,6 +190,45 @@ namespace Sample.Server
 
         /// <summary>Customises the generated <c>GetRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
         static partial void ConfigureGetRocket(IEndpointConventionBuilder endpoint);
+        /// <summary>Handles <c>GET /api/rockets/launches</c>.</summary>
+        private static NdjsonUnionResult<global::Sample.Contracts.Rockets.LaunchRocketResult, global::Sample.Contracts.Rockets.RocketModel> __ListLaunches([FromQuery(Name = "name")] string? @name, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
+        {
+            var __wire = new global::Sample.Contracts.Rockets.ListLaunches.Request(@name);
+            var __request = __wire;
+            return new NdjsonUnionResult<global::Sample.Contracts.Rockets.LaunchRocketResult, global::Sample.Contracts.Rockets.RocketModel>(__sender.Stream(__request, __cancellationToken), static __item =>
+            {
+                var __case = __item.Value;
+                if (__case is global::Sample.Contracts.Rockets.RocketModel __value)
+                {
+                    return ApiStreamItem<global::Sample.Contracts.Rockets.RocketModel>.Of(__value);
+                }
+
+                if (__case is global::Sample.Contracts.Rockets.NotReady __error0)
+                {
+                    return ApiStreamItem<global::Sample.Contracts.Rockets.RocketModel>.Error(ApiProblems.Details(422, "NotReady", "reason", __error0.Reason));
+                }
+
+                if (__case is global::Sample.Contracts.Rockets.RocketNotFound __error1)
+                {
+                    return ApiStreamItem<global::Sample.Contracts.Rockets.RocketModel>.Error(ApiProblems.Details(404, "RocketNotFound", "id", __error1.Id));
+                }
+
+                throw new InvalidOperationException("Sample.Contracts.Rockets.ListLaunches.Request returned a Sample.Contracts.Rockets.LaunchRocketResult that holds none of its cases.");
+            });
+        }
+
+        private static async Task __ListLaunchesRequestDelegate(HttpContext httpContext)
+        {
+            var __cancellationToken = httpContext.RequestAborted;
+            string? __raw_Name = httpContext.Request.Query["name"];
+            var @name = string.IsNullOrEmpty(__raw_Name) ? null : __raw_Name;
+            var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
+            var __result = __ListLaunches(@name, __sender, __cancellationToken);
+            await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
+        }
+
+        /// <summary>Customises the generated <c>ListLaunches</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
+        static partial void ConfigureListLaunches(IEndpointConventionBuilder endpoint);
         /// <summary>Handles <c>POST /api/rockets</c>.</summary>
         private static async Task<Results<Created<global::Sample.Contracts.Rockets.CreateRocket.Response>, ProblemHttpResult>> __CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
         {

@@ -75,5 +75,31 @@ public class ProtoFirstTests
         await ProtoFirst.NotReadyError.Parser.ParseFrom(notReady.Trailers.GetValueBytes("case-bin")).Reason.Should().BeEqualTo("grounded");
     }
 
+    [Test]
+    public async Task Should_End_A_Stream_Of_Unions_With_Its_Error_Case(CancellationToken cancellationToken)
+    {
+        var (server, channel) = await Start();
+        await using var _ = server;
+        using var __ = channel;
+        var rockets = new ProtoFirst.Rockets.RocketsClient(channel);
+        var launches = new ProtoFirst.Launches.LaunchesClient(channel);
+        var falcon = ( await rockets.CreateRocketAsync(new() { Name = "Falcon" }, cancellationToken: cancellationToken) ).Id;
+        await rockets.CreateRocketAsync(new() { Name = "Grounded" }, cancellationToken: cancellationToken);
+
+        // proto3 has no null string: the request's name is "Falcon", then "Grounded", each streaming its rockets.
+        using var flying = launches.ListLaunches(new() { Name = "Falcon" }, cancellationToken: cancellationToken);
+        var received = new List<string>();
+        await foreach (var rocket in flying.ResponseStream.ReadAllAsync(cancellationToken)) received.Add(rocket.Id);
+        await received.Should().BeEquivalentTo([falcon], CollectionOrdering.Matching);
+
+        using var stuck = launches.ListLaunches(new() { Name = "Grounded" }, cancellationToken: cancellationToken);
+        var error = await ( (Func<Task>)( async () =>
+            {
+                await foreach (var rocket in stuck.ResponseStream.ReadAllAsync(cancellationToken)) received.Add(rocket.Id);
+            } ) ).Should().Throw<RpcException>();
+        await error.StatusCode.Should().BeEqualTo(StatusCode.FailedPrecondition);
+        await error.Trailers.GetValue("case").Should().BeEqualTo("NotReady");
+    }
+
     private static (string Id, string Name) Rocket(ProtoFirst.RocketReply rocket) => (rocket.Id, rocket.Name);
 }

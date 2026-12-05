@@ -15,6 +15,7 @@ using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRout
 using InvalidOperationException = global::System.InvalidOperationException;
 using ServerCallContext = global::Grpc.Core.ServerCallContext;
 using StatusCode = global::Grpc.Core.StatusCode;
+using Task = global::System.Threading.Tasks.Task;
 
 namespace Sample.Server
 {
@@ -45,6 +46,35 @@ namespace Sample.Server
             }
 
             throw new InvalidOperationException("Sample.Contracts.Rockets.LaunchRocket.Request returned a Sample.Contracts.Rockets.LaunchRocketResult that holds none of its cases.");
+        }
+
+        /// <summary>Sends <see cref="Sample.Contracts.Rockets.ListLaunches.Request" /> through the mediator.</summary>
+        public override async Task ListLaunches(global::Sample.Protos.ListLaunchesRequest request, IServerStreamWriter<global::Sample.Protos.RocketReply> responseStream, ServerCallContext context)
+        {
+            var __sender = context.GetHttpContext().RequestServices.GetRequiredService<global::Keryx.ISender>();
+            var __cancellationToken = context.CancellationToken;
+            var __request = global::Sample.Server.LaunchMappings.Map(request);
+            await foreach (var __item in __sender.Stream(__request, __cancellationToken).WithCancellation(__cancellationToken).ConfigureAwait(false))
+            {
+                var __case = __item.Value;
+                if (__case is global::Sample.Contracts.Rockets.RocketModel __value)
+                {
+                    await responseStream.WriteAsync(global::Sample.Server.LaunchMappings.Map(__value)).ConfigureAwait(false);
+                    continue;
+                }
+
+                if (__case is global::Sample.Contracts.Rockets.NotReady __error0)
+                {
+                    throw ApiGrpcProtoErrors.Error(StatusCode.FailedPrecondition, "NotReady", ApiGrpcProtoMapping.Into(__error0, new global::Sample.Protos.NotReadyError(), global::Sample.Server.LaunchMappings.Map));
+                }
+
+                if (__case is global::Sample.Contracts.Rockets.RocketNotFound __error1)
+                {
+                    throw ApiGrpcProtoErrors.Error(StatusCode.NotFound, "RocketNotFound", null);
+                }
+
+                throw new InvalidOperationException("Sample.Contracts.Rockets.ListLaunches.Request returned a Sample.Contracts.Rockets.LaunchRocketResult that holds none of its cases.");
+            }
         }
 
         /// <summary>Sends <see cref="Sample.Contracts.Rockets.DeleteRocket.Request" /> through the mediator.</summary>

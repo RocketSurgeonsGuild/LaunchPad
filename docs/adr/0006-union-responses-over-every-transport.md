@@ -8,7 +8,7 @@ Every transport carries the **case name**, so two cases that share a status (`In
 - gRPC: the status, a `case` trailer, and the case serialized by protobuf-net in `case-bin`.
 - GraphQL: `extensions.code` holds the category (`NOT_FOUND`) and `extensions.case` holds the name.
 
-A stream is the exception: it has no response to answer with, so it reports a failure by throwing ([ADR-0014](0014-a-stream-reports-a-failure-by-throwing.md)), and a stream of unions is LPAD1046.
+A stream of unions streams its value cases and ends with the first error case. A stream has no response to answer with, so it can also fail by throwing ([ADR-0014](0014-a-stream-reports-a-failure-by-throwing.md)), which is how its validation failures are reported.
 
 ## Considered options
 

@@ -165,12 +165,6 @@ internal static class ApiDiagnostics
         "{0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules ([Validate] with ZeroAlloc.Validation)"
     );
 
-    public static DiagnosticDescriptor StreamOfUnions { get; } = Error(
-        "LPAD1046",
-        "Stream operation streams a union",
-        "{0} is a stream operation whose items are the union {1}; a stream has no response to answer an error case with, so stream the value and throw for a failure (NotFoundException, NotAuthorizedException, RequestFailedException)"
-    );
-
     // LPAD1030 and up: JSON metadata.
     public static DiagnosticDescriptor JsonMetadataMissing { get; } = Warning(
         "LPAD1030",
@@ -213,7 +207,7 @@ internal static class ApiDiagnostics
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
         MemberNotParsable, DuplicateRoute, DuplicateGraphQLField, HostMustBePartial, GrpcSerialization, StreamOnGraphQL, FeatureSkipped, HostTransportUnknown, WrongGraphQLHostKind, InputWithoutCreate, HostSettingNotApplicable, CreatedLocationInvalid, VersionNotMapped,
-        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, StreamOfUnions,
+        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
     ];
 

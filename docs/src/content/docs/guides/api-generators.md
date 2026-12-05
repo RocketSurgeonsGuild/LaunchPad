@@ -403,12 +403,15 @@ matches no name and has no `[ApiError]` is LPAD1028. Each transport carries the 
   `extensions.case` and the case's members as extensions. A problem's detail is the error message and its properties are extensions. The
   codes follow the convention most GraphQL servers and clients use.
 
-A stream has no response to answer with, so a stream operation's items are plain values and it reports a failure by throwing, when
-its first item is asked for: `NotFoundException` (404, gRPC `NotFound`), `NotAuthorizedException` (403, `PermissionDenied`) or
-`RequestFailedException` (400, `FailedPrecondition`), all in `Rocket.Surgery.LaunchPad.Foundation`, and `ValidationFailedException`
-(422, `InvalidArgument`) for a request that does not meet its rules. Over HTTP the exception handler answers it as ProblemDetails, so the
-application calls `UseExceptionHandler()`; over gRPC LaunchPad's interceptors answer it. A stream operation whose items are a union is
-LPAD1046. GraphQL hosts skip streams (LPAD1015).
+A stream of unions (`IAsyncEnumerable<LaunchRocketResult>`) streams its value cases and ends with the first error case: over HTTP, as the
+response's ProblemDetails when nothing was written yet, otherwise as a last NDJSON line holding the problem; over gRPC, as the `RpcException`
+above. GraphQL hosts skip streams (LPAD1015).
+
+A stream has no response to answer with, so it can also fail by throwing, when its first item is asked for: `NotFoundException` (404,
+gRPC `NotFound`), `NotAuthorizedException` (403, `PermissionDenied`) or `RequestFailedException` (400, `FailedPrecondition`), all in
+`Rocket.Surgery.LaunchPad.Foundation`, and `ValidationFailedException` (422, `InvalidArgument`) for a request that does not meet its
+rules. Over HTTP the exception handler answers it as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
+LaunchPad's interceptors answer it.
 
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
 by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP).
@@ -771,7 +774,6 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.         |
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.            |
 | LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.    |
-| LPAD1046 | Error    | A stream operation's items are a union; a stream reports a failure by throwing.                       |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

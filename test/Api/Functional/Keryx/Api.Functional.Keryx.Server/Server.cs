@@ -117,16 +117,19 @@ public partial class RocketsService;
 [Operation<DeleteRocket.Request>]
 public partial class RocketsMutations;
 
-// LaunchRocket returns a union on every transport. A stream has no response to answer with, so no stream streams a union (LPAD1046).
+// LaunchRocket returns a union on every transport, ListLaunches a stream of unions (not on GraphQL, which has no streams).
 [Operation<LaunchRocket.Request>(Route = "{id}")]
+[Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 public static partial class LaunchesEndpoints;
 
 [Operation<LaunchRocket.Request>(Route = "{id}")]
+[Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 public partial class LaunchesController;
 
 [Operation<LaunchRocket.Request>]
+[Operation<ListLaunches.Request>]
 public partial class LaunchesService;
 
 [Operation<LaunchRocket.Request>]

@@ -3,6 +3,7 @@
 #nullable enable
 #pragma warning disable CS1591
 
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Grpc.Core;
 using Microsoft.AspNetCore.Builder;
@@ -35,6 +36,8 @@ namespace Sample.Server
     {
         [Operation("GetRocket")]
         ValueTask<global::Sample.Contracts.Rockets.RocketModel> GetRocket(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.GetRocket.Request> request, CallContext context = default);
+        [Operation("ListLaunches")]
+        IAsyncEnumerable<global::Sample.Contracts.Rockets.RocketModel> ListLaunches(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.ListLaunches.Request> request, CallContext context = default);
         [Operation("CreateRocket")]
         ValueTask<global::Sample.Contracts.Rockets.CreateRocket.Response> CreateRocket(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.CreateRocket.Request> request, CallContext context = default);
         [Operation("DeleteRocket")]
@@ -75,15 +78,17 @@ namespace Sample.Server
                     return;
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.GetRocket.Request), "GetRocketRequest");
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.RocketModel), null);
+                __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.ListLaunches.Request), "ListLaunchesRequest");
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.CreateRocket.Request), "CreateRocketRequest");
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.CreateRocket.Response), "CreateRocketResponse");
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.DeleteRocket.Request), "DeleteRocketRequest");
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.LaunchRocket.Request), "LaunchRocketRequest");
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.RocketNotFound), null);
+                __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.NotReady), null);
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.ValidationFailed), null);
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.NameConflict), null);
-                __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.NotReady), null);
                 __ConfigureGrpcSurrogate(typeof(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.GetRocket.Request>), typeof(global::Sample.Contracts.Rockets.GetRocket.Request));
+                __ConfigureGrpcSurrogate(typeof(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.ListLaunches.Request>), typeof(global::Sample.Contracts.Rockets.ListLaunches.Request));
                 __ConfigureGrpcSurrogate(typeof(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.CreateRocket.Request>), typeof(global::Sample.Contracts.Rockets.CreateRocket.Request));
                 __ConfigureGrpcSurrogate(typeof(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.DeleteRocket.Request>), typeof(global::Sample.Contracts.Rockets.DeleteRocket.Request));
                 __ConfigureGrpcSurrogate(typeof(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.LaunchRocket.Request>), typeof(global::Sample.Contracts.Rockets.LaunchRocket.Request));
@@ -117,9 +122,9 @@ namespace Sample.Server
             ConfigureGrpcModel();
             var __generator = new SchemaGenerator();
             __generator.Options.Types.Add(typeof(global::Sample.Contracts.Rockets.RocketNotFound));
+            __generator.Options.Types.Add(typeof(global::Sample.Contracts.Rockets.NotReady));
             __generator.Options.Types.Add(typeof(global::Sample.Contracts.Rockets.ValidationFailed));
             __generator.Options.Types.Add(typeof(global::Sample.Contracts.Rockets.NameConflict));
-            __generator.Options.Types.Add(typeof(global::Sample.Contracts.Rockets.NotReady));
             return __generator.GetSchema<IRocketsServiceContract>();
         }
 
@@ -147,6 +152,35 @@ namespace Sample.Server
             }
 
             throw new InvalidOperationException("Sample.Contracts.Rockets.GetRocket.Request returned a Sample.Contracts.Rockets.GetRocketResult that holds none of its cases.");
+        }
+
+        /// <summary>Sends <see cref="Sample.Contracts.Rockets.ListLaunches.Request" /> through the mediator.</summary>
+        public async IAsyncEnumerable<global::Sample.Contracts.Rockets.RocketModel> ListLaunches(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.ListLaunches.Request> request, CallContext context)
+        {
+            var __sender = (context.ServerCallContext!).GetHttpContext().RequestServices.GetRequiredService<global::Keryx.ISender>();
+            var __cancellationToken = context.CancellationToken;
+            var __request = request.Value;
+            await foreach (var __item in __sender.Stream(__request, __cancellationToken).WithCancellation(__cancellationToken).ConfigureAwait(false))
+            {
+                var __case = __item.Value;
+                if (__case is global::Sample.Contracts.Rockets.RocketModel __value)
+                {
+                    yield return __value;
+                    continue;
+                }
+
+                if (__case is global::Sample.Contracts.Rockets.NotReady __error0)
+                {
+                    throw ApiGrpcErrors.Error(StatusCode.FailedPrecondition, "NotReady", __error0);
+                }
+
+                if (__case is global::Sample.Contracts.Rockets.RocketNotFound __error1)
+                {
+                    throw ApiGrpcErrors.Error(StatusCode.NotFound, "RocketNotFound", __error1);
+                }
+
+                throw new InvalidOperationException("Sample.Contracts.Rockets.ListLaunches.Request returned a Sample.Contracts.Rockets.LaunchRocketResult that holds none of its cases.");
+            }
         }
 
         /// <summary>Sends <see cref="Sample.Contracts.Rockets.CreateRocket.Request" /> through the mediator.</summary>
