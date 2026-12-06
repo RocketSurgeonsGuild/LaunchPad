@@ -1,0 +1,48 @@
+#nullable enable
+Microsoft.Extensions.DependencyInjection.SamplePagesValidatorsServiceCollectionExtensions
+override Sample.Pages.Pages.Rockets.RocketEditModel.OnGet() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+Program
+Program.Program() -> void
+Sample.Pages.Pages.ErrorModel
+Sample.Pages.Pages.ErrorModel.ErrorModel() -> void
+Sample.Pages.Pages.ErrorModel.OnGet() -> void
+Sample.Pages.Pages.ErrorModel.RequestId.get -> string?
+Sample.Pages.Pages.ErrorModel.RequestId.set -> void
+Sample.Pages.Pages.ErrorModel.ShowRequestId.get -> bool
+Sample.Pages.Pages.IndexModel
+Sample.Pages.Pages.IndexModel.IndexModel() -> void
+Sample.Pages.Pages.IndexModel.OnGet() -> void
+Sample.Pages.Pages.PrivacyModel
+Sample.Pages.Pages.PrivacyModel.OnGet() -> void
+Sample.Pages.Pages.PrivacyModel.PrivacyModel() -> void
+Sample.Pages.Pages.Rockets.RocketCreateModel
+Sample.Pages.Pages.Rockets.RocketCreateModel.Model.get -> Sample.Core.Operations.Rockets.CreateRocket.Request
+Sample.Pages.Pages.Rockets.RocketCreateModel.Model.set -> void
+Sample.Pages.Pages.Rockets.RocketCreateModel.OnGet() -> void
+Sample.Pages.Pages.Rockets.RocketCreateModel.OnPost() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult!>!
+Sample.Pages.Pages.Rockets.RocketCreateModel.RocketCreateModel() -> void
+Sample.Pages.Pages.Rockets.RocketDeleteModel
+Sample.Pages.Pages.Rockets.RocketDeleteModel.OnPost() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+Sample.Pages.Pages.Rockets.RocketDeleteModel.RocketDeleteModel() -> void
+Sample.Pages.Pages.Rockets.RocketEditModel
+Sample.Pages.Pages.Rockets.RocketEditModel.Model.get -> Sample.Core.Operations.Rockets.EditRocket.Request
+Sample.Pages.Pages.Rockets.RocketEditModel.Model.set -> void
+Sample.Pages.Pages.Rockets.RocketEditModel.OnPost() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+Sample.Pages.Pages.Rockets.RocketEditModel.RocketEditModel() -> void
+Sample.Pages.Pages.Rockets.RocketIndexModel
+Sample.Pages.Pages.Rockets.RocketIndexModel.OnGet() -> System.Threading.Tasks.Task!
+Sample.Pages.Pages.Rockets.RocketIndexModel.RocketIndexModel() -> void
+Sample.Pages.Pages.Rockets.RocketIndexModel.Rockets.get -> System.Collections.Generic.IEnumerable<Sample.Core.Models.RocketModel!>!
+Sample.Pages.Pages.Rockets.RocketIndexModel.Rockets.set -> void
+Sample.Pages.Pages.Rockets.RocketViewModel
+Sample.Pages.Pages.Rockets.RocketViewModel.Id.get -> Sample.Core.Models.RocketId
+Sample.Pages.Pages.Rockets.RocketViewModel.Id.set -> void
+Sample.Pages.Pages.Rockets.RocketViewModel.Rocket.get -> Sample.Core.Models.RocketModel!
+Sample.Pages.Pages.Rockets.RocketViewModel.Rocket.set -> void
+Sample.Pages.Pages.Rockets.RocketViewModel.RocketViewModel() -> void
+Sample.Pages.Program
+Sample.Pages.Program.Program() -> void
+Sample.Pages.Rivets.Exports
+static Microsoft.Extensions.DependencyInjection.SamplePagesValidatorsServiceCollectionExtensions.AddSamplePagesValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.Pages.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+virtual Sample.Pages.Pages.Rockets.RocketViewModel.OnGet() -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!

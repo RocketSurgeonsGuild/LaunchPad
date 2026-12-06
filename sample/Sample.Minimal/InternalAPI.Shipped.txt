@@ -1,0 +1,1058 @@
+#nullable enable
+const Joinery.Dovetail.Hosting.DovetailConfigurationSchemaEndpointExtensions.RoutePattern = "/.well-known/dovetail/configuration-schema" -> string!
+const Joinery.Dovetail.Hosting.DovetailConfigurationSchemaEndpointExtensions.SchemaFileName = "appsettings.schema.json" -> string!
+const Joinery.Dovetail.Hosting.DovetailConfigurationSchemaEndpointExtensions.SchemaMediaType = "application/schema+json" -> string!
+const Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitives.GraphQLRepresentation = "Value" -> string!
+const Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitives.OpenApiRepresentation = "Component" -> string!
+JetBrains.Annotations.AspAttributeRoutingAttribute
+JetBrains.Annotations.AspAttributeRoutingAttribute.AspAttributeRoutingAttribute() -> void
+JetBrains.Annotations.AspChildControlTypeAttribute
+JetBrains.Annotations.AspDataFieldAttribute
+JetBrains.Annotations.AspDataFieldAttribute.AspDataFieldAttribute() -> void
+JetBrains.Annotations.AspDataFieldsAttribute
+JetBrains.Annotations.AspDataFieldsAttribute.AspDataFieldsAttribute() -> void
+JetBrains.Annotations.AspDefaultRouteValuesAttribute
+JetBrains.Annotations.AspDefaultRouteValuesAttribute.AspDefaultRouteValuesAttribute() -> void
+JetBrains.Annotations.AspMethodPropertyAttribute
+JetBrains.Annotations.AspMethodPropertyAttribute.AspMethodPropertyAttribute() -> void
+JetBrains.Annotations.AspMinimalApiDeclarationAttribute
+JetBrains.Annotations.AspMinimalApiDeclarationAttribute.AspMinimalApiDeclarationAttribute() -> void
+JetBrains.Annotations.AspMinimalApiGroupAttribute
+JetBrains.Annotations.AspMinimalApiGroupAttribute.AspMinimalApiGroupAttribute() -> void
+JetBrains.Annotations.AspMinimalApiHandlerAttribute
+JetBrains.Annotations.AspMinimalApiHandlerAttribute.AspMinimalApiHandlerAttribute() -> void
+JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute
+JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute.AspMinimalApiImplicitEndpointDeclarationAttribute() -> void
+JetBrains.Annotations.AspMvcActionAttribute
+JetBrains.Annotations.AspMvcActionAttribute.AspMvcActionAttribute() -> void
+JetBrains.Annotations.AspMvcActionSelectorAttribute
+JetBrains.Annotations.AspMvcActionSelectorAttribute.AspMvcActionSelectorAttribute() -> void
+JetBrains.Annotations.AspMvcAreaAttribute
+JetBrains.Annotations.AspMvcAreaAttribute.AspMvcAreaAttribute() -> void
+JetBrains.Annotations.AspMvcAreaMasterLocationFormatAttribute
+JetBrains.Annotations.AspMvcAreaPartialViewLocationFormatAttribute
+JetBrains.Annotations.AspMvcAreaViewComponentViewLocationFormatAttribute
+JetBrains.Annotations.AspMvcAreaViewLocationFormatAttribute
+JetBrains.Annotations.AspMvcControllerAttribute
+JetBrains.Annotations.AspMvcControllerAttribute.AspMvcControllerAttribute() -> void
+JetBrains.Annotations.AspMvcDisplayTemplateAttribute
+JetBrains.Annotations.AspMvcDisplayTemplateAttribute.AspMvcDisplayTemplateAttribute() -> void
+JetBrains.Annotations.AspMvcEditorTemplateAttribute
+JetBrains.Annotations.AspMvcEditorTemplateAttribute.AspMvcEditorTemplateAttribute() -> void
+JetBrains.Annotations.AspMvcMasterAttribute
+JetBrains.Annotations.AspMvcMasterAttribute.AspMvcMasterAttribute() -> void
+JetBrains.Annotations.AspMvcMasterLocationFormatAttribute
+JetBrains.Annotations.AspMvcModelTypeAttribute
+JetBrains.Annotations.AspMvcModelTypeAttribute.AspMvcModelTypeAttribute() -> void
+JetBrains.Annotations.AspMvcPartialViewAttribute
+JetBrains.Annotations.AspMvcPartialViewAttribute.AspMvcPartialViewAttribute() -> void
+JetBrains.Annotations.AspMvcPartialViewLocationFormatAttribute
+JetBrains.Annotations.AspMvcSuppressViewErrorAttribute
+JetBrains.Annotations.AspMvcSuppressViewErrorAttribute.AspMvcSuppressViewErrorAttribute() -> void
+JetBrains.Annotations.AspMvcTemplateAttribute
+JetBrains.Annotations.AspMvcTemplateAttribute.AspMvcTemplateAttribute() -> void
+JetBrains.Annotations.AspMvcViewAttribute
+JetBrains.Annotations.AspMvcViewAttribute.AspMvcViewAttribute() -> void
+JetBrains.Annotations.AspMvcViewComponentAttribute
+JetBrains.Annotations.AspMvcViewComponentAttribute.AspMvcViewComponentAttribute() -> void
+JetBrains.Annotations.AspMvcViewComponentViewAttribute
+JetBrains.Annotations.AspMvcViewComponentViewAttribute.AspMvcViewComponentViewAttribute() -> void
+JetBrains.Annotations.AspMvcViewComponentViewLocationFormatAttribute
+JetBrains.Annotations.AspMvcViewLocationFormatAttribute
+JetBrains.Annotations.AspRequiredAttributeAttribute
+JetBrains.Annotations.AspRouteConventionAttribute
+JetBrains.Annotations.AspRouteConventionAttribute.AspRouteConventionAttribute() -> void
+JetBrains.Annotations.AspRouteOrderAttribute
+JetBrains.Annotations.AspRouteOrderAttribute.AspRouteOrderAttribute() -> void
+JetBrains.Annotations.AspRouteValuesConstraintsAttribute
+JetBrains.Annotations.AspRouteValuesConstraintsAttribute.AspRouteValuesConstraintsAttribute() -> void
+JetBrains.Annotations.AspRouteVerbsAttribute
+JetBrains.Annotations.AspRouteVerbsAttribute.AspRouteVerbsAttribute() -> void
+JetBrains.Annotations.AspTypePropertyAttribute
+JetBrains.Annotations.AspTypePropertyAttribute.AspTypePropertyAttribute(bool createConstructorReferences) -> void
+JetBrains.Annotations.AspTypePropertyAttribute.CreateConstructorReferences.get -> bool
+JetBrains.Annotations.AssertionConditionAttribute
+JetBrains.Annotations.AssertionConditionAttribute.AssertionConditionAttribute(JetBrains.Annotations.AssertionConditionType conditionType) -> void
+JetBrains.Annotations.AssertionConditionAttribute.ConditionType.get -> JetBrains.Annotations.AssertionConditionType
+JetBrains.Annotations.AssertionConditionType
+JetBrains.Annotations.AssertionConditionType.IS_FALSE = 1 -> JetBrains.Annotations.AssertionConditionType
+JetBrains.Annotations.AssertionConditionType.IS_NOT_NULL = 3 -> JetBrains.Annotations.AssertionConditionType
+JetBrains.Annotations.AssertionConditionType.IS_NULL = 2 -> JetBrains.Annotations.AssertionConditionType
+JetBrains.Annotations.AssertionConditionType.IS_TRUE = 0 -> JetBrains.Annotations.AssertionConditionType
+JetBrains.Annotations.AssertionMethodAttribute
+JetBrains.Annotations.AssertionMethodAttribute.AssertionMethodAttribute() -> void
+JetBrains.Annotations.BaseTypeRequiredAttribute
+JetBrains.Annotations.CanBeNullAttribute
+JetBrains.Annotations.CanBeNullAttribute.CanBeNullAttribute() -> void
+JetBrains.Annotations.CannotApplyEqualityOperatorAttribute
+JetBrains.Annotations.CannotApplyEqualityOperatorAttribute.CannotApplyEqualityOperatorAttribute() -> void
+JetBrains.Annotations.CodeTemplateAttribute
+JetBrains.Annotations.CodeTemplateAttribute.FormatAfterReplace.get -> bool
+JetBrains.Annotations.CodeTemplateAttribute.FormatAfterReplace.set -> void
+JetBrains.Annotations.CodeTemplateAttribute.MatchSimilarConstructs.get -> bool
+JetBrains.Annotations.CodeTemplateAttribute.MatchSimilarConstructs.set -> void
+JetBrains.Annotations.CodeTemplateAttribute.ShortenReferences.get -> bool
+JetBrains.Annotations.CodeTemplateAttribute.ShortenReferences.set -> void
+JetBrains.Annotations.CollectionAccessAttribute
+JetBrains.Annotations.CollectionAccessAttribute.CollectionAccessAttribute(JetBrains.Annotations.CollectionAccessType collectionAccessType) -> void
+JetBrains.Annotations.CollectionAccessAttribute.CollectionAccessType.get -> JetBrains.Annotations.CollectionAccessType
+JetBrains.Annotations.CollectionAccessType
+JetBrains.Annotations.CollectionAccessType.ModifyExistingContent = 2 -> JetBrains.Annotations.CollectionAccessType
+JetBrains.Annotations.CollectionAccessType.None = 0 -> JetBrains.Annotations.CollectionAccessType
+JetBrains.Annotations.CollectionAccessType.Read = 1 -> JetBrains.Annotations.CollectionAccessType
+JetBrains.Annotations.CollectionAccessType.UpdatedContent = 6 -> JetBrains.Annotations.CollectionAccessType
+JetBrains.Annotations.ContractAnnotationAttribute
+JetBrains.Annotations.ContractAnnotationAttribute.ForceFullStates.get -> bool
+JetBrains.Annotations.CqrsCommandAttribute
+JetBrains.Annotations.CqrsCommandAttribute.CqrsCommandAttribute() -> void
+JetBrains.Annotations.CqrsCommandHandlerAttribute
+JetBrains.Annotations.CqrsCommandHandlerAttribute.CqrsCommandHandlerAttribute() -> void
+JetBrains.Annotations.CqrsExcludeFromAnalysisAttribute
+JetBrains.Annotations.CqrsExcludeFromAnalysisAttribute.CqrsExcludeFromAnalysisAttribute() -> void
+JetBrains.Annotations.CqrsQueryAttribute
+JetBrains.Annotations.CqrsQueryAttribute.CqrsQueryAttribute() -> void
+JetBrains.Annotations.CqrsQueryHandlerAttribute
+JetBrains.Annotations.CqrsQueryHandlerAttribute.CqrsQueryHandlerAttribute() -> void
+JetBrains.Annotations.DebuggerGlobalWatchAttribute
+JetBrains.Annotations.DebuggerGlobalWatchAttribute.DebuggerGlobalWatchAttribute() -> void
+JetBrains.Annotations.DefaultEqualityUsageAttribute
+JetBrains.Annotations.DefaultEqualityUsageAttribute.DefaultEqualityUsageAttribute() -> void
+JetBrains.Annotations.HandlesResourceDisposalAttribute
+JetBrains.Annotations.HandlesResourceDisposalAttribute.HandlesResourceDisposalAttribute() -> void
+JetBrains.Annotations.HtmlAttributeValueAttribute
+JetBrains.Annotations.HtmlElementAttributesAttribute
+JetBrains.Annotations.HtmlElementAttributesAttribute.HtmlElementAttributesAttribute() -> void
+JetBrains.Annotations.IgnoreSpellingAndGrammarErrorsAttribute
+JetBrains.Annotations.IgnoreSpellingAndGrammarErrorsAttribute.IgnoreSpellingAndGrammarErrorsAttribute() -> void
+JetBrains.Annotations.ImplicitUseKindFlags
+JetBrains.Annotations.ImplicitUseKindFlags.Access = 1 -> JetBrains.Annotations.ImplicitUseKindFlags
+JetBrains.Annotations.ImplicitUseKindFlags.Assign = 2 -> JetBrains.Annotations.ImplicitUseKindFlags
+JetBrains.Annotations.ImplicitUseKindFlags.Default = JetBrains.Annotations.ImplicitUseKindFlags.Access | JetBrains.Annotations.ImplicitUseKindFlags.Assign | JetBrains.Annotations.ImplicitUseKindFlags.InstantiatedWithFixedConstructorSignature -> JetBrains.Annotations.ImplicitUseKindFlags
+JetBrains.Annotations.ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature = 8 -> JetBrains.Annotations.ImplicitUseKindFlags
+JetBrains.Annotations.ImplicitUseKindFlags.InstantiatedWithFixedConstructorSignature = 4 -> JetBrains.Annotations.ImplicitUseKindFlags
+JetBrains.Annotations.ImplicitUseTargetFlags
+JetBrains.Annotations.ImplicitUseTargetFlags.Default = 1 -> JetBrains.Annotations.ImplicitUseTargetFlags
+JetBrains.Annotations.ImplicitUseTargetFlags.Itself = 1 -> JetBrains.Annotations.ImplicitUseTargetFlags
+JetBrains.Annotations.ImplicitUseTargetFlags.Members = 2 -> JetBrains.Annotations.ImplicitUseTargetFlags
+JetBrains.Annotations.ImplicitUseTargetFlags.WithInheritors = 4 -> JetBrains.Annotations.ImplicitUseTargetFlags
+JetBrains.Annotations.ImplicitUseTargetFlags.WithMembers = JetBrains.Annotations.ImplicitUseTargetFlags.Default | JetBrains.Annotations.ImplicitUseTargetFlags.Members -> JetBrains.Annotations.ImplicitUseTargetFlags
+JetBrains.Annotations.InjectedLanguage
+JetBrains.Annotations.InjectedLanguage.CSS = 0 -> JetBrains.Annotations.InjectedLanguage
+JetBrains.Annotations.InjectedLanguage.HTML = 1 -> JetBrains.Annotations.InjectedLanguage
+JetBrains.Annotations.InjectedLanguage.JAVASCRIPT = 2 -> JetBrains.Annotations.InjectedLanguage
+JetBrains.Annotations.InjectedLanguage.JSON = 3 -> JetBrains.Annotations.InjectedLanguage
+JetBrains.Annotations.InjectedLanguage.XML = 4 -> JetBrains.Annotations.InjectedLanguage
+JetBrains.Annotations.InstantHandleAttribute
+JetBrains.Annotations.InstantHandleAttribute.InstantHandleAttribute() -> void
+JetBrains.Annotations.InstantHandleAttribute.RequireAwait.get -> bool
+JetBrains.Annotations.InstantHandleAttribute.RequireAwait.set -> void
+JetBrains.Annotations.InvokerParameterNameAttribute
+JetBrains.Annotations.InvokerParameterNameAttribute.InvokerParameterNameAttribute() -> void
+JetBrains.Annotations.ItemCanBeNullAttribute
+JetBrains.Annotations.ItemCanBeNullAttribute.ItemCanBeNullAttribute() -> void
+JetBrains.Annotations.ItemNotNullAttribute
+JetBrains.Annotations.ItemNotNullAttribute.ItemNotNullAttribute() -> void
+JetBrains.Annotations.LanguageInjectionAttribute
+JetBrains.Annotations.LanguageInjectionAttribute.InjectedLanguage.get -> JetBrains.Annotations.InjectedLanguage
+JetBrains.Annotations.LanguageInjectionAttribute.LanguageInjectionAttribute(JetBrains.Annotations.InjectedLanguage injectedLanguage) -> void
+JetBrains.Annotations.LinqTunnelAttribute
+JetBrains.Annotations.LinqTunnelAttribute.LinqTunnelAttribute() -> void
+JetBrains.Annotations.LocalizationRequiredAttribute
+JetBrains.Annotations.LocalizationRequiredAttribute.LocalizationRequiredAttribute() -> void
+JetBrains.Annotations.LocalizationRequiredAttribute.LocalizationRequiredAttribute(bool required) -> void
+JetBrains.Annotations.LocalizationRequiredAttribute.Required.get -> bool
+JetBrains.Annotations.MacroAttribute
+JetBrains.Annotations.MacroAttribute.Editable.get -> int
+JetBrains.Annotations.MacroAttribute.Editable.set -> void
+JetBrains.Annotations.MacroAttribute.MacroAttribute() -> void
+JetBrains.Annotations.MeansImplicitUseAttribute
+JetBrains.Annotations.MeansImplicitUseAttribute.MeansImplicitUseAttribute() -> void
+JetBrains.Annotations.MeansImplicitUseAttribute.MeansImplicitUseAttribute(JetBrains.Annotations.ImplicitUseKindFlags useKindFlags) -> void
+JetBrains.Annotations.MeansImplicitUseAttribute.MeansImplicitUseAttribute(JetBrains.Annotations.ImplicitUseKindFlags useKindFlags, JetBrains.Annotations.ImplicitUseTargetFlags targetFlags) -> void
+JetBrains.Annotations.MeansImplicitUseAttribute.MeansImplicitUseAttribute(JetBrains.Annotations.ImplicitUseTargetFlags targetFlags) -> void
+JetBrains.Annotations.MeansImplicitUseAttribute.TargetFlags.get -> JetBrains.Annotations.ImplicitUseTargetFlags
+JetBrains.Annotations.MeansImplicitUseAttribute.UseKindFlags.get -> JetBrains.Annotations.ImplicitUseKindFlags
+JetBrains.Annotations.MeansTestSubjectAttribute
+JetBrains.Annotations.MeansTestSubjectAttribute.MeansTestSubjectAttribute() -> void
+JetBrains.Annotations.MustDisposeResourceAttribute
+JetBrains.Annotations.MustDisposeResourceAttribute.MustDisposeResourceAttribute() -> void
+JetBrains.Annotations.MustDisposeResourceAttribute.MustDisposeResourceAttribute(bool value) -> void
+JetBrains.Annotations.MustDisposeResourceAttribute.Value.get -> bool
+JetBrains.Annotations.MustUseReturnValueAttribute
+JetBrains.Annotations.MustUseReturnValueAttribute.IsFluentBuilderMethod.get -> bool
+JetBrains.Annotations.MustUseReturnValueAttribute.IsFluentBuilderMethod.set -> void
+JetBrains.Annotations.MustUseReturnValueAttribute.MustUseReturnValueAttribute() -> void
+JetBrains.Annotations.NoEnumerationAttribute
+JetBrains.Annotations.NoEnumerationAttribute.NoEnumerationAttribute() -> void
+JetBrains.Annotations.NonNegativeValueAttribute
+JetBrains.Annotations.NonNegativeValueAttribute.NonNegativeValueAttribute() -> void
+JetBrains.Annotations.NoReorderAttribute
+JetBrains.Annotations.NoReorderAttribute.NoReorderAttribute() -> void
+JetBrains.Annotations.NotifyPropertyChangedInvocatorAttribute
+JetBrains.Annotations.NotifyPropertyChangedInvocatorAttribute.NotifyPropertyChangedInvocatorAttribute() -> void
+JetBrains.Annotations.NotNullAttribute
+JetBrains.Annotations.NotNullAttribute.NotNullAttribute() -> void
+JetBrains.Annotations.PathReferenceAttribute
+JetBrains.Annotations.PathReferenceAttribute.PathReferenceAttribute() -> void
+JetBrains.Annotations.ProvidesContextAttribute
+JetBrains.Annotations.ProvidesContextAttribute.ProvidesContextAttribute() -> void
+JetBrains.Annotations.PublicAPIAttribute
+JetBrains.Annotations.PublicAPIAttribute.PublicAPIAttribute() -> void
+JetBrains.Annotations.PureAttribute
+JetBrains.Annotations.PureAttribute.PureAttribute() -> void
+JetBrains.Annotations.RazorDirectiveAttribute
+JetBrains.Annotations.RazorHelperCommonAttribute
+JetBrains.Annotations.RazorHelperCommonAttribute.RazorHelperCommonAttribute() -> void
+JetBrains.Annotations.RazorImportNamespaceAttribute
+JetBrains.Annotations.RazorInjectionAttribute
+JetBrains.Annotations.RazorLayoutAttribute
+JetBrains.Annotations.RazorLayoutAttribute.RazorLayoutAttribute() -> void
+JetBrains.Annotations.RazorPageBaseTypeAttribute
+JetBrains.Annotations.RazorSectionAttribute
+JetBrains.Annotations.RazorSectionAttribute.RazorSectionAttribute() -> void
+JetBrains.Annotations.RazorWriteLiteralMethodAttribute
+JetBrains.Annotations.RazorWriteLiteralMethodAttribute.RazorWriteLiteralMethodAttribute() -> void
+JetBrains.Annotations.RazorWriteMethodAttribute
+JetBrains.Annotations.RazorWriteMethodAttribute.RazorWriteMethodAttribute() -> void
+JetBrains.Annotations.RazorWriteMethodParameterAttribute
+JetBrains.Annotations.RazorWriteMethodParameterAttribute.RazorWriteMethodParameterAttribute() -> void
+JetBrains.Annotations.RegexPatternAttribute
+JetBrains.Annotations.RegexPatternAttribute.RegexPatternAttribute() -> void
+JetBrains.Annotations.RequireStaticDelegateAttribute
+JetBrains.Annotations.RequireStaticDelegateAttribute.IsError.get -> bool
+JetBrains.Annotations.RequireStaticDelegateAttribute.IsError.set -> void
+JetBrains.Annotations.RequireStaticDelegateAttribute.RequireStaticDelegateAttribute() -> void
+JetBrains.Annotations.RouteParameterConstraintAttribute
+JetBrains.Annotations.RouteTemplateAttribute
+JetBrains.Annotations.RouteTemplateAttribute.RouteTemplateAttribute() -> void
+JetBrains.Annotations.SourceTemplateAttribute
+JetBrains.Annotations.SourceTemplateAttribute.SourceTemplateAttribute() -> void
+JetBrains.Annotations.SourceTemplateAttribute.Target.get -> JetBrains.Annotations.SourceTemplateTargetExpression
+JetBrains.Annotations.SourceTemplateAttribute.Target.set -> void
+JetBrains.Annotations.SourceTemplateTargetExpression
+JetBrains.Annotations.SourceTemplateTargetExpression.Inner = 0 -> JetBrains.Annotations.SourceTemplateTargetExpression
+JetBrains.Annotations.SourceTemplateTargetExpression.Outer = 1 -> JetBrains.Annotations.SourceTemplateTargetExpression
+JetBrains.Annotations.StringFormatMethodAttribute
+JetBrains.Annotations.StructuredMessageTemplateAttribute
+JetBrains.Annotations.StructuredMessageTemplateAttribute.StructuredMessageTemplateAttribute() -> void
+JetBrains.Annotations.TerminatesProgramAttribute
+JetBrains.Annotations.TerminatesProgramAttribute.TerminatesProgramAttribute() -> void
+JetBrains.Annotations.TestSubjectAttribute
+JetBrains.Annotations.UriStringAttribute
+JetBrains.Annotations.UriStringAttribute.UriStringAttribute() -> void
+JetBrains.Annotations.UsedImplicitlyAttribute
+JetBrains.Annotations.UsedImplicitlyAttribute.TargetFlags.get -> JetBrains.Annotations.ImplicitUseTargetFlags
+JetBrains.Annotations.UsedImplicitlyAttribute.UsedImplicitlyAttribute() -> void
+JetBrains.Annotations.UsedImplicitlyAttribute.UsedImplicitlyAttribute(JetBrains.Annotations.ImplicitUseKindFlags useKindFlags) -> void
+JetBrains.Annotations.UsedImplicitlyAttribute.UsedImplicitlyAttribute(JetBrains.Annotations.ImplicitUseKindFlags useKindFlags, JetBrains.Annotations.ImplicitUseTargetFlags targetFlags) -> void
+JetBrains.Annotations.UsedImplicitlyAttribute.UsedImplicitlyAttribute(JetBrains.Annotations.ImplicitUseTargetFlags targetFlags) -> void
+JetBrains.Annotations.UsedImplicitlyAttribute.UseKindFlags.get -> JetBrains.Annotations.ImplicitUseKindFlags
+JetBrains.Annotations.ValueProviderAttribute
+JetBrains.Annotations.ValueRangeAttribute
+JetBrains.Annotations.ValueRangeAttribute.ValueRangeAttribute(long from, long to) -> void
+JetBrains.Annotations.ValueRangeAttribute.ValueRangeAttribute(long value) -> void
+JetBrains.Annotations.ValueRangeAttribute.ValueRangeAttribute(ulong from, ulong to) -> void
+JetBrains.Annotations.ValueRangeAttribute.ValueRangeAttribute(ulong value) -> void
+JetBrains.Annotations.XamlItemBindingOfItemsControlAttribute
+JetBrains.Annotations.XamlItemBindingOfItemsControlAttribute.XamlItemBindingOfItemsControlAttribute() -> void
+JetBrains.Annotations.XamlItemsControlAttribute
+JetBrains.Annotations.XamlItemsControlAttribute.XamlItemsControlAttribute() -> void
+JetBrains.Annotations.XamlItemStyleOfItemsControlAttribute
+JetBrains.Annotations.XamlItemStyleOfItemsControlAttribute.XamlItemStyleOfItemsControlAttribute() -> void
+JetBrains.Annotations.XamlOneWayBindingModeByDefaultAttribute
+JetBrains.Annotations.XamlOneWayBindingModeByDefaultAttribute.XamlOneWayBindingModeByDefaultAttribute() -> void
+JetBrains.Annotations.XamlTwoWayBindingModeByDefaultAttribute
+JetBrains.Annotations.XamlTwoWayBindingModeByDefaultAttribute.XamlTwoWayBindingModeByDefaultAttribute() -> void
+Joinery.Dovetail.DovetailHostApplicationHelpers
+Joinery.Dovetail.DovetailHostingContextExtensions
+Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!)
+Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!).Environment.get -> Microsoft.Extensions.Hosting.IHostEnvironment!
+Joinery.Dovetail.DovetailHostLifecycleExtensions
+Joinery.Dovetail.DovetailHostLifecycleService
+Joinery.Dovetail.DovetailHostLifecycleService.DovetailHostLifecycleService(System.IServiceProvider! serviceProvider, System.Collections.Generic.IEnumerable<Joinery.Dovetail.HostLifecycleRegistration!>! registrations) -> void
+Joinery.Dovetail.DovetailHostLifecycleService.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Joinery.Dovetail.DovetailHostLifecycleService.StartedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Joinery.Dovetail.DovetailHostLifecycleService.StartingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Joinery.Dovetail.DovetailHostLifecycleService.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Joinery.Dovetail.DovetailHostLifecycleService.StoppedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Joinery.Dovetail.DovetailHostLifecycleService.StoppingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Joinery.Dovetail.GeneratedDovetailContextBuilderExtensions
+Joinery.Dovetail.GeneratedDovetailContextBuilderExtensions.extension(Joinery.Dovetail.DovetailContextBuilder)
+Joinery.Dovetail.Hosting.DovetailConfigurationSchemaEndpointExtensions
+Joinery.Dovetail.Hosting.Generated.DovetailOpenTelemetryJoint
+Joinery.Dovetail.Hosting.Generated.DovetailOpenTelemetryJoint.DovetailOpenTelemetryJoint() -> void
+Joinery.Dovetail.Hosting.Generated.DovetailOpenTelemetryJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Joinery.Dovetail.HostLifecycleMoment
+Joinery.Dovetail.HostLifecycleMoment.Started = 1 -> Joinery.Dovetail.HostLifecycleMoment
+Joinery.Dovetail.HostLifecycleMoment.Starting = 0 -> Joinery.Dovetail.HostLifecycleMoment
+Joinery.Dovetail.HostLifecycleMoment.Stopped = 3 -> Joinery.Dovetail.HostLifecycleMoment
+Joinery.Dovetail.HostLifecycleMoment.Stopping = 2 -> Joinery.Dovetail.HostLifecycleMoment
+Joinery.Dovetail.HostLifecycleRegistration
+Joinery.Dovetail.HostLifecycleRegistration.Handler.get -> System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>!
+Joinery.Dovetail.HostLifecycleRegistration.HostLifecycleRegistration(Joinery.Dovetail.HostLifecycleMoment moment, System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler) -> void
+Joinery.Dovetail.HostLifecycleRegistration.Moment.get -> Joinery.Dovetail.HostLifecycleMoment
+Microsoft.AspNetCore.OpenApi.Generated.DocumentationCommentIdHelper
+Microsoft.AspNetCore.OpenApi.Generated.GeneratedServiceCollectionExtensions
+Microsoft.AspNetCore.OpenApi.Generated.JsonNodeExtensions
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Deconstruct(out string? Summary, out string? Description, out string? Remarks, out string? Returns, out string? Value, out bool Deprecated, out System.Collections.Generic.List<string!>? Examples, out System.Collections.Generic.List<Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment!>? Parameters, out System.Collections.Generic.List<Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment!>? Responses) -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Deprecated.get -> bool
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Deprecated.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Description.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Description.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Examples.get -> System.Collections.Generic.List<string!>?
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Examples.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Parameters.get -> System.Collections.Generic.List<Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment!>?
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Parameters.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Remarks.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Remarks.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Responses.get -> System.Collections.Generic.List<Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment!>?
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Responses.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Returns.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Returns.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Summary.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Summary.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Value.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Value.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.XmlComment(Microsoft.AspNetCore.OpenApi.Generated.XmlComment! original) -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlComment.XmlComment(string? Summary, string? Description, string? Remarks, string? Returns, string? Value, bool Deprecated, System.Collections.Generic.List<string!>? Examples, System.Collections.Generic.List<Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment!>? Parameters, System.Collections.Generic.List<Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment!>? Responses) -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlCommentCache
+Microsoft.AspNetCore.OpenApi.Generated.XmlCommentOperationTransformer
+Microsoft.AspNetCore.OpenApi.Generated.XmlCommentOperationTransformer.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Microsoft.AspNetCore.OpenApi.Generated.XmlCommentOperationTransformer.XmlCommentOperationTransformer() -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlCommentSchemaTransformer
+Microsoft.AspNetCore.OpenApi.Generated.XmlCommentSchemaTransformer.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Microsoft.AspNetCore.OpenApi.Generated.XmlCommentSchemaTransformer.XmlCommentSchemaTransformer() -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Deconstruct(out string? Name, out string? Description, out string? Example, out bool Deprecated) -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Deprecated.get -> bool
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Deprecated.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Description.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Description.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Example.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Example.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Name.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Name.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.XmlParameterComment(Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment! original) -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.XmlParameterComment(string? Name, string? Description, string? Example, bool Deprecated) -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.Code.get -> string!
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.Code.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.Deconstruct(out string! Code, out string? Description, out string? Example) -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.Description.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.Description.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.Example.get -> string?
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.Example.init -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.XmlResponseComment(Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment! original) -> void
+Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.XmlResponseComment(string! Code, string? Description, string? Example) -> void
+Microsoft.CodeAnalysis.EmbeddedAttribute
+Microsoft.CodeAnalysis.EmbeddedAttribute.EmbeddedAttribute() -> void
+Microsoft.Extensions.DependencyInjection.SampleOpenApiSchemas
+OpenTelemetry.Metrics.LaunchPadPrimitivesMeterProviderBuilderExtensions
+OpenTelemetry.Trace.LaunchPadPrimitivesTracerProviderBuilderExtensions
+override Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Equals(object? obj) -> bool
+override Microsoft.AspNetCore.OpenApi.Generated.XmlComment.GetHashCode() -> int
+override Microsoft.AspNetCore.OpenApi.Generated.XmlComment.ToString() -> string!
+override Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Equals(object? obj) -> bool
+override Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.GetHashCode() -> int
+override Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.ToString() -> string!
+override Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.Equals(object? obj) -> bool
+override Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.GetHashCode() -> int
+override Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesStrongIdValueGenerator<TPrimitive>.GeneratesTemporaryValues.get -> bool
+override Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesStrongIdValueGenerator<TPrimitive>.Next(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry! entry) -> TPrimitive
+override Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesValueConverterSelector.Select(System.Type! modelClrType, System.Type? providerClrType = null) -> System.Collections.Generic.IEnumerable<Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverterInfo>!
+override Sample.Minimal.LaunchPadJsonContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadKeryxJoint
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadKeryxJoint.LaunchPadKeryxJoint() -> void
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadKeryxJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadMutableValidators
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadMutableValidatorsJoint
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadMutableValidatorsJoint.LaunchPadMutableValidatorsJoint() -> void
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadMutableValidatorsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadNotificationValidatorBehavior
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationBehavior
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationResults
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationResultsJoint
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationResultsJoint.LaunchPadValidationResultsJoint() -> void
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationResultsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorBehavior
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorsJoint
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorsJoint.LaunchPadValidatorsJoint() -> void
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorsRegistration
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadAspNetCoreInstrumentationJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadAspNetCoreInstrumentationJoint.LaunchPadAspNetCoreInstrumentationJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadAspNetCoreInstrumentationJoint.Register(Joinery.Dovetail.IDovetailContext! context, OpenTelemetry.IOpenTelemetryBuilder! builder) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadComponentsInstrumentationJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadComponentsInstrumentationJoint.LaunchPadComponentsInstrumentationJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadComponentsInstrumentationJoint.Register(Joinery.Dovetail.IDovetailContext! context, OpenTelemetry.IOpenTelemetryBuilder! builder) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadHealthChecksJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadHealthChecksJoint.LaunchPadHealthChecksJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadHealthChecksJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadInstrumentationJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadInstrumentationJoint.LaunchPadInstrumentationJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadInstrumentationJoint.Register(Joinery.Dovetail.IDovetailContext! context, OpenTelemetry.IOpenTelemetryBuilder! builder) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadOtlpExporterJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadOtlpExporterJoint.LaunchPadOtlpExporterJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadOtlpExporterJoint.Register(Joinery.Dovetail.IDovetailContext! context, OpenTelemetry.IOpenTelemetryBuilder! builder) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadProcessInstrumentationJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadProcessInstrumentationJoint.LaunchPadProcessInstrumentationJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadProcessInstrumentationJoint.Register(Joinery.Dovetail.IDovetailContext! context, OpenTelemetry.IOpenTelemetryBuilder! builder) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadRuntimeInstrumentationJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadRuntimeInstrumentationJoint.LaunchPadRuntimeInstrumentationJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadRuntimeInstrumentationJoint.Register(Joinery.Dovetail.IDovetailContext! context, OpenTelemetry.IOpenTelemetryBuilder! builder) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogApplicationStateJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogApplicationStateJoint.LaunchPadSerilogApplicationStateJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogApplicationStateJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogConsoleJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogConsoleJoint.LaunchPadSerilogConsoleJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogConsoleJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogDebugJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogDebugJoint.LaunchPadSerilogDebugJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogDebugJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogDiagnosticContextJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogDiagnosticContextJoint.LaunchPadSerilogDiagnosticContextJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogDiagnosticContextJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogEnrichmentJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogEnrichmentJoint.LaunchPadSerilogEnrichmentJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogEnrichmentJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogEnvironmentEnrichersJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogEnvironmentEnrichersJoint.LaunchPadSerilogEnvironmentEnrichersJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogEnvironmentEnrichersJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogExceptionsJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogExceptionsJoint.LaunchPadSerilogExceptionsJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogExceptionsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogOpenTelemetryJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogOpenTelemetryJoint.LaunchPadSerilogOpenTelemetryJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogOpenTelemetryJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogSpanJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogSpanJoint.LaunchPadSerilogSpanJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogSpanJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogSystemTextJsonJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogSystemTextJsonJoint.LaunchPadSerilogSystemTextJsonJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogSystemTextJsonJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogTraceJoint
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogTraceJoint.LaunchPadSerilogTraceJoint() -> void
+Rocket.Surgery.LaunchPad.Hosting.Generated.LaunchPadSerilogTraceJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Primitives.AgeAttribute
+Rocket.Surgery.LaunchPad.Primitives.AgeAttribute.AgeAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.AgeAttribute.Max.get -> int
+Rocket.Surgery.LaunchPad.Primitives.AgeAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.AgeAttribute.Min.get -> int
+Rocket.Surgery.LaunchPad.Primitives.AgeAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.BirthDateAttribute
+Rocket.Surgery.LaunchPad.Primitives.BirthDateAttribute.BirthDateAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.BirthDateAttribute.Kind.get -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.BirthDateAttribute.Kind.init -> void
+Rocket.Surgery.LaunchPad.Primitives.BirthDateAttribute.MaxAge.get -> int
+Rocket.Surgery.LaunchPad.Primitives.BirthDateAttribute.MaxAge.init -> void
+Rocket.Surgery.LaunchPad.Primitives.BusinessDateAttribute
+Rocket.Surgery.LaunchPad.Primitives.BusinessDateAttribute.AllowWeekends.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.BusinessDateAttribute.AllowWeekends.init -> void
+Rocket.Surgery.LaunchPad.Primitives.BusinessDateAttribute.BusinessDateAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.BusinessDateAttribute.Kind.get -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.BusinessDateAttribute.Kind.init -> void
+Rocket.Surgery.LaunchPad.Primitives.CountryCodeAttribute
+Rocket.Surgery.LaunchPad.Primitives.CountryCodeAttribute.CountryCodeAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.CurrencyCodeAttribute
+Rocket.Surgery.LaunchPad.Primitives.CurrencyCodeAttribute.CurrencyCodeAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.CustomValidatorAttribute<TValidator>
+Rocket.Surgery.LaunchPad.Primitives.CustomValidatorAttribute<TValidator>.CustomValidatorAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveAttribute
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveAttribute.DatePrimitiveAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveAttribute.FutureOnly.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveAttribute.FutureOnly.init -> void
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveAttribute.Kind.get -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveAttribute.Kind.init -> void
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveAttribute.PastOnly.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveAttribute.PastOnly.init -> void
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.AnnualDate = 108 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.DateOnly = 0 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.DateTimeOffset = 2 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.Duration = 106 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.Instant = 100 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.LocalDate = 103 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.LocalDateTime = 105 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.LocalTime = 104 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.Offset = 110 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.OffsetDateTime = 101 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.Period = 107 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.TimeOnly = 3 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.YearMonth = 109 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind.ZonedDateTime = 102 -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DateRangeAttribute
+Rocket.Surgery.LaunchPad.Primitives.DateRangeAttribute.DateRangeAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.DateRangeAttribute.Kind.get -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.DateRangeAttribute.Kind.init -> void
+Rocket.Surgery.LaunchPad.Primitives.DiscountAttribute
+Rocket.Surgery.LaunchPad.Primitives.DiscountAttribute.DiscountAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.DiscountAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.DiscountAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.DiscountAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.DiscountAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.DistanceAttribute
+Rocket.Surgery.LaunchPad.Primitives.DistanceAttribute.DistanceAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.DistanceAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.DistanceAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.DistanceAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.DistanceAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.EmailAttribute
+Rocket.Surgery.LaunchPad.Primitives.EmailAttribute.EmailAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.EmailAttribute.MaxLength.get -> int
+Rocket.Surgery.LaunchPad.Primitives.EmailAttribute.MaxLength.init -> void
+Rocket.Surgery.LaunchPad.Primitives.ExactLengthAttribute
+Rocket.Surgery.LaunchPad.Primitives.ExactLengthAttribute.ExactLengthAttribute(int length) -> void
+Rocket.Surgery.LaunchPad.Primitives.ExactLengthAttribute.Length.get -> int
+Rocket.Surgery.LaunchPad.Primitives.ExpirationDateAttribute
+Rocket.Surgery.LaunchPad.Primitives.ExpirationDateAttribute.ExpirationDateAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.ExpirationDateAttribute.Kind.get -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.ExpirationDateAttribute.Kind.init -> void
+Rocket.Surgery.LaunchPad.Primitives.FiscalYearAttribute
+Rocket.Surgery.LaunchPad.Primitives.FiscalYearAttribute.FiscalYearAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.FiscalYearAttribute.MaxYear.get -> int
+Rocket.Surgery.LaunchPad.Primitives.FiscalYearAttribute.MaxYear.init -> void
+Rocket.Surgery.LaunchPad.Primitives.FiscalYearAttribute.MinYear.get -> int
+Rocket.Surgery.LaunchPad.Primitives.FiscalYearAttribute.MinYear.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitives
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConvention
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConvention.LaunchPadPrimitivesConvention() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConvention.ProcessComplexPropertyAdded(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionComplexPropertyBuilder! propertyBuilder, Microsoft.EntityFrameworkCore.Metadata.Conventions.IConventionContext<Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionComplexPropertyBuilder!>! context) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConvention.ProcessEntityTypeAdded(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionEntityTypeBuilder! entityTypeBuilder, Microsoft.EntityFrameworkCore.Metadata.Conventions.IConventionContext<Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionEntityTypeBuilder!>! context) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConvention.ProcessModelFinalizing(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! modelBuilder, Microsoft.EntityFrameworkCore.Metadata.Conventions.IConventionContext<Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder!>! context) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConventionSetPlugin
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConventionSetPlugin.LaunchPadPrimitivesConventionSetPlugin() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConventionSetPlugin.ModifyConventions(Microsoft.EntityFrameworkCore.Metadata.Conventions.ConventionSet! conventionSet) -> Microsoft.EntityFrameworkCore.Metadata.Conventions.ConventionSet!
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConverters
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConverters.Conventions.get -> System.Collections.Generic.List<System.Action<Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!>!>!
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConverters.FindGenerator(System.Type! type) -> System.Func<Microsoft.EntityFrameworkCore.ValueGeneration.ValueGenerator!>?
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConverters.LaunchPadPrimitivesConverters() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConverters.TryGetConverter(System.Type! type, out Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter! converter, out System.Type! provider) -> bool
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConverters.Visit<TPrimitive, TValue, TConverter>() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConverters.VisitGuidStrongId<TPrimitive, TConverter>() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesDbContextVisitor
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesDbContextVisitor.LaunchPadPrimitivesDbContextVisitor(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesDbContextVisitor.Visit<TContext>() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesEntityFramework
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesEntityFrameworkJoint
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesEntityFrameworkJoint.LaunchPadPrimitivesEntityFrameworkJoint() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesEntityFrameworkJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesInstrumentationJoint
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesInstrumentationJoint.LaunchPadPrimitivesInstrumentationJoint() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesInstrumentationJoint.Register(Joinery.Dovetail.IDovetailContext! context, OpenTelemetry.IOpenTelemetryBuilder! builder) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOpenApiJoint
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOpenApiJoint.LaunchPadPrimitivesOpenApiJoint() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOpenApiJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOpenApiTransformer
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOpenApiTransformer.LaunchPadPrimitivesOpenApiTransformer(bool inline) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOpenApiTransformer.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOpenApiTransformer.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOptionsExtension
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOptionsExtension.ApplyServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOptionsExtension.Info.get -> Microsoft.EntityFrameworkCore.Infrastructure.DbContextOptionsExtensionInfo!
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOptionsExtension.LaunchPadPrimitivesOptionsExtension() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesOptionsExtension.Validate(Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptions! options) -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesStrongIdValueGenerator<TPrimitive>
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesStrongIdValueGenerator<TPrimitive>.LaunchPadPrimitivesStrongIdValueGenerator() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesValueConverters
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesValueConverters.Sample_Core_Models_LaunchRecordIdValueConverter
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesValueConverters.Sample_Core_Models_LaunchRecordIdValueConverter.Sample_Core_Models_LaunchRecordIdValueConverter() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesValueConverters.Sample_Core_Models_RocketIdValueConverter
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesValueConverters.Sample_Core_Models_RocketIdValueConverter.Sample_Core_Models_RocketIdValueConverter() -> void
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesValueConverterSelector
+Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesValueConverterSelector.LaunchPadPrimitivesValueConverterSelector(Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverterSelectorDependencies! dependencies) -> void
+Rocket.Surgery.LaunchPad.Primitives.HeightAttribute
+Rocket.Surgery.LaunchPad.Primitives.HeightAttribute.HeightAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.HeightAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.HeightAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.HeightAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.HeightAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.HexColorAttribute
+Rocket.Surgery.LaunchPad.Primitives.HexColorAttribute.HexColorAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.IBANAttribute
+Rocket.Surgery.LaunchPad.Primitives.IBANAttribute.IBANAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.IPAddressAttribute
+Rocket.Surgery.LaunchPad.Primitives.IPAddressAttribute.IPAddressAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.ISBNAttribute
+Rocket.Surgery.LaunchPad.Primitives.ISBNAttribute.ISBNAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.LanguageCodeAttribute
+Rocket.Surgery.LaunchPad.Primitives.LanguageCodeAttribute.LanguageCodeAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.LatitudeAttribute
+Rocket.Surgery.LaunchPad.Primitives.LatitudeAttribute.LatitudeAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.LengthAttribute
+Rocket.Surgery.LaunchPad.Primitives.LengthAttribute.LengthAttribute(int min, int max) -> void
+Rocket.Surgery.LaunchPad.Primitives.LengthAttribute.Max.get -> int
+Rocket.Surgery.LaunchPad.Primitives.LengthAttribute.Min.get -> int
+Rocket.Surgery.LaunchPad.Primitives.LongitudeAttribute
+Rocket.Surgery.LaunchPad.Primitives.LongitudeAttribute.LongitudeAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.LowerCaseAttribute
+Rocket.Surgery.LaunchPad.Primitives.LowerCaseAttribute.LowerCaseAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.MacAddressAttribute
+Rocket.Surgery.LaunchPad.Primitives.MacAddressAttribute.MacAddressAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.MaxLengthAttribute
+Rocket.Surgery.LaunchPad.Primitives.MaxLengthAttribute.Length.get -> int
+Rocket.Surgery.LaunchPad.Primitives.MaxLengthAttribute.MaxLengthAttribute(int length) -> void
+Rocket.Surgery.LaunchPad.Primitives.MinLengthAttribute
+Rocket.Surgery.LaunchPad.Primitives.MinLengthAttribute.Length.get -> int
+Rocket.Surgery.LaunchPad.Primitives.MinLengthAttribute.MinLengthAttribute(int length) -> void
+Rocket.Surgery.LaunchPad.Primitives.MoneyAttribute
+Rocket.Surgery.LaunchPad.Primitives.MoneyAttribute.Currency.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.MoneyAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.MoneyAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.MoneyAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.MoneyAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.MoneyAttribute.MoneyAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.MoneyAttribute.MoneyAttribute(string! currency) -> void
+Rocket.Surgery.LaunchPad.Primitives.MonthAttribute
+Rocket.Surgery.LaunchPad.Primitives.MonthAttribute.MonthAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.NormalizeAttribute<TNormalizer>
+Rocket.Surgery.LaunchPad.Primitives.NormalizeAttribute<TNormalizer>.NormalizeAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.NormalizeWhitespaceAttribute
+Rocket.Surgery.LaunchPad.Primitives.NormalizeWhitespaceAttribute.NormalizeWhitespaceAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.NotEmptyAttribute
+Rocket.Surgery.LaunchPad.Primitives.NotEmptyAttribute.NotEmptyAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Addition = 1 -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Additive = Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Addition | Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Subtraction | Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Negation -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations.All = Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Multiplicative | Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Additive -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Multiplicative = Rocket.Surgery.LaunchPad.Primitives.NumericOperations.ScalarMultiplication | Rocket.Surgery.LaunchPad.Primitives.NumericOperations.ScalarDivision -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Negation = 16 -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations.None = 0 -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations.ScalarDivision = 8 -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations.ScalarMultiplication = 4 -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericOperations.Subtraction = 2 -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericPrimitiveAttribute<TValue>
+Rocket.Surgery.LaunchPad.Primitives.NumericPrimitiveAttribute<TValue>.NumericPrimitiveAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.NumericPrimitiveAttribute<TValue>.Operations.get -> Rocket.Surgery.LaunchPad.Primitives.NumericOperations
+Rocket.Surgery.LaunchPad.Primitives.NumericPrimitiveAttribute<TValue>.Operations.init -> void
+Rocket.Surgery.LaunchPad.Primitives.PasswordHashAttribute
+Rocket.Surgery.LaunchPad.Primitives.PasswordHashAttribute.PasswordHashAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.PercentageAttribute
+Rocket.Surgery.LaunchPad.Primitives.PercentageAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.PercentageAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.PercentageAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.PercentageAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.PercentageAttribute.PercentageAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.PhoneAttribute
+Rocket.Surgery.LaunchPad.Primitives.PhoneAttribute.PhoneAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.PriceAttribute
+Rocket.Surgery.LaunchPad.Primitives.PriceAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.PriceAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.PriceAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.PriceAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.PriceAttribute.PriceAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveAttribute
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveAttribute.ErrorCode.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveAttribute.ErrorCode.set -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveAttribute.ErrorMessage.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveAttribute.ErrorMessage.set -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveAttribute.PrimitiveAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.MaxExclusive.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.MaxExclusive.init -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.MinExclusive.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.MinExclusive.init -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.PrimitiveRangeAttribute(double min, double max) -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.PrimitiveRangeAttribute(string! min, string! max) -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.StringMax.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRangeAttribute.StringMin.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRuleAttribute
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveRuleAttribute.PrimitiveRuleAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveValidationAttribute
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveValidationAttribute.ErrorCode.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveValidationAttribute.ErrorCode.set -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveValidationAttribute.ErrorMessage.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveValidationAttribute.ErrorMessage.set -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveValidationAttribute.PrimitiveValidationAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.QuantityAttribute
+Rocket.Surgery.LaunchPad.Primitives.QuantityAttribute.Max.get -> int
+Rocket.Surgery.LaunchPad.Primitives.QuantityAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.QuantityAttribute.Min.get -> int
+Rocket.Surgery.LaunchPad.Primitives.QuantityAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.QuantityAttribute.QuantityAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.QuarterAttribute
+Rocket.Surgery.LaunchPad.Primitives.QuarterAttribute.QuarterAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.RatingAttribute
+Rocket.Surgery.LaunchPad.Primitives.RatingAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.RatingAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.RatingAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.RatingAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.RatingAttribute.RatingAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.RatingAttribute.Scale.get -> int
+Rocket.Surgery.LaunchPad.Primitives.RatingAttribute.Scale.init -> void
+Rocket.Surgery.LaunchPad.Primitives.RegexAttribute
+Rocket.Surgery.LaunchPad.Primitives.RegexAttribute.Pattern.get -> string!
+Rocket.Surgery.LaunchPad.Primitives.RegexAttribute.RegexAttribute(string! pattern) -> void
+Rocket.Surgery.LaunchPad.Primitives.ScoreAttribute
+Rocket.Surgery.LaunchPad.Primitives.ScoreAttribute.Max.get -> int
+Rocket.Surgery.LaunchPad.Primitives.ScoreAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.ScoreAttribute.Min.get -> int
+Rocket.Surgery.LaunchPad.Primitives.ScoreAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.ScoreAttribute.ScoreAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.SlugAttribute
+Rocket.Surgery.LaunchPad.Primitives.SlugAttribute.MaxLength.get -> int
+Rocket.Surgery.LaunchPad.Primitives.SlugAttribute.MaxLength.init -> void
+Rocket.Surgery.LaunchPad.Primitives.SlugAttribute.SlugAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.SmartEnumAttribute<TValue>
+Rocket.Surgery.LaunchPad.Primitives.SmartEnumAttribute<TValue>.SmartEnumAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.StringPrimitiveAttribute
+Rocket.Surgery.LaunchPad.Primitives.StringPrimitiveAttribute.StringPrimitiveAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.StrongIdAttribute<TValue>
+Rocket.Surgery.LaunchPad.Primitives.StrongIdAttribute<TValue>.GuidVersion.get -> int
+Rocket.Surgery.LaunchPad.Primitives.StrongIdAttribute<TValue>.GuidVersion.set -> void
+Rocket.Surgery.LaunchPad.Primitives.StrongIdAttribute<TValue>.RejectEmpty.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.StrongIdAttribute<TValue>.RejectEmpty.set -> void
+Rocket.Surgery.LaunchPad.Primitives.StrongIdAttribute<TValue>.StrongIdAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.TaxRateAttribute
+Rocket.Surgery.LaunchPad.Primitives.TaxRateAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.TaxRateAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.TaxRateAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.TaxRateAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.TaxRateAttribute.TaxRateAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.TemperatureAttribute
+Rocket.Surgery.LaunchPad.Primitives.TemperatureAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.TemperatureAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.TemperatureAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.TemperatureAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.TemperatureAttribute.TemperatureAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.TimeRangeAttribute
+Rocket.Surgery.LaunchPad.Primitives.TimeRangeAttribute.Kind.get -> Rocket.Surgery.LaunchPad.Primitives.DatePrimitiveKind
+Rocket.Surgery.LaunchPad.Primitives.TimeRangeAttribute.Kind.init -> void
+Rocket.Surgery.LaunchPad.Primitives.TimeRangeAttribute.TimeRangeAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.TrimAttribute
+Rocket.Surgery.LaunchPad.Primitives.TrimAttribute.TrimAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.TrimEndAttribute
+Rocket.Surgery.LaunchPad.Primitives.TrimEndAttribute.TrimEndAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.TrimStartAttribute
+Rocket.Surgery.LaunchPad.Primitives.TrimStartAttribute.TrimStartAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.TypedPrimitiveAttribute
+Rocket.Surgery.LaunchPad.Primitives.TypedPrimitiveAttribute.TypedPrimitiveAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.TypedPrimitiveRuleAttribute
+Rocket.Surgery.LaunchPad.Primitives.TypedPrimitiveRuleAttribute.TypedPrimitiveRuleAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.UpperCaseAttribute
+Rocket.Surgery.LaunchPad.Primitives.UpperCaseAttribute.UpperCaseAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.UrlAttribute
+Rocket.Surgery.LaunchPad.Primitives.UrlAttribute.AllowedSchemes.get -> string![]!
+Rocket.Surgery.LaunchPad.Primitives.UrlAttribute.AllowedSchemes.init -> void
+Rocket.Surgery.LaunchPad.Primitives.UrlAttribute.UrlAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.UsernameAttribute
+Rocket.Surgery.LaunchPad.Primitives.UsernameAttribute.MaxLength.get -> int
+Rocket.Surgery.LaunchPad.Primitives.UsernameAttribute.MaxLength.init -> void
+Rocket.Surgery.LaunchPad.Primitives.UsernameAttribute.MinLength.get -> int
+Rocket.Surgery.LaunchPad.Primitives.UsernameAttribute.MinLength.init -> void
+Rocket.Surgery.LaunchPad.Primitives.UsernameAttribute.UsernameAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.ValueObjectAttribute
+Rocket.Surgery.LaunchPad.Primitives.ValueObjectAttribute.ValueObjectAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.VINAttribute
+Rocket.Surgery.LaunchPad.Primitives.VINAttribute.VINAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.WeekAttribute
+Rocket.Surgery.LaunchPad.Primitives.WeekAttribute.IsoWeekNumbering.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.WeekAttribute.IsoWeekNumbering.init -> void
+Rocket.Surgery.LaunchPad.Primitives.WeekAttribute.WeekAttribute() -> void
+Rocket.Surgery.LaunchPad.Primitives.WeightAttribute
+Rocket.Surgery.LaunchPad.Primitives.WeightAttribute.Max.get -> double
+Rocket.Surgery.LaunchPad.Primitives.WeightAttribute.Max.init -> void
+Rocket.Surgery.LaunchPad.Primitives.WeightAttribute.Min.get -> double
+Rocket.Surgery.LaunchPad.Primitives.WeightAttribute.Min.init -> void
+Rocket.Surgery.LaunchPad.Primitives.WeightAttribute.WeightAttribute() -> void
+Sample.Minimal.AssemblyInfo
+Sample.Minimal.AssemblyInfo.AssemblyInfo() -> void
+Sample.Minimal.AssemblyInfo.Strings
+Sample.Minimal.GeneratedDovetailWebApplicationExtensions
+Sample.Minimal.Imports
+Sample.Minimal.KeryxMediator
+Sample.Minimal.KeryxMediator.KeryxMediator(System.IServiceProvider! serviceProvider) -> void
+Sample.Minimal.KeryxMediator.Publish<TNotification>(TNotification notification, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.LaunchRecords.CreateLaunchRecord.Request request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.LaunchRecords.CreateLaunchRecord.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.LaunchRecords.DeleteLaunchRecord.Request request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.LaunchRecords.DeleteLaunchRecord.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.LaunchRecords.EditLaunchRecord.PatchRequest request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.LaunchRecords.EditLaunchRecord.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.LaunchRecords.EditLaunchRecord.Request request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.LaunchRecords.EditLaunchRecord.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.LaunchRecords.GetLaunchRecord.Request request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.LaunchRecords.GetLaunchRecord.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.Rockets.CreateRocket.Request request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.Rockets.CreateRocket.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.Rockets.DeleteRocket.Request request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.Rockets.DeleteRocket.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.Rockets.EditRocket.PatchRequest request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.Rockets.EditRocket.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.Rockets.EditRocket.Request request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.Rockets.EditRocket.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.Rockets.GetRocket.Request request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.Rockets.GetRocket.Result>
+Sample.Minimal.KeryxMediator.Send(Sample.Core.Operations.Rockets.GetRocketLaunchRecord.Request request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Sample.Core.Operations.Rockets.GetRocketLaunchRecord.Result>
+Sample.Minimal.KeryxMediator.Send<TResponse>(Keryx.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<TResponse>
+Sample.Minimal.KeryxMediator.Stream(Sample.Core.Operations.LaunchRecords.ListLaunchRecords.Request! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Sample.Core.Models.LaunchRecordModel!>!
+Sample.Minimal.KeryxMediator.Stream(Sample.Core.Operations.Rockets.GetRocketLaunchRecords.Request! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Sample.Core.Models.LaunchRecordModel!>!
+Sample.Minimal.KeryxMediator.Stream(Sample.Core.Operations.Rockets.ListRockets.Request! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Sample.Core.Models.RocketModel!>!
+Sample.Minimal.KeryxMediator.Stream<TItem>(Keryx.IStreamRequest<TItem>! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<TItem>!
+Sample.Minimal.KeryxMediator.__KeryxScopeState
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__KeryxScopeState() -> void
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline0 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline1 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline10 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline2 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline3 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline4 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline5 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline6 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline7 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline8 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__pipeline9 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__streamPipeline0 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__streamPipeline1 -> object?
+Sample.Minimal.KeryxMediator.__KeryxScopeState.__streamPipeline2 -> object?
+Sample.Minimal.KeryxServiceCollectionExtensions
+Sample.Minimal.LaunchPadJsonContext
+Sample.Minimal.LaunchPadJsonContext.LaunchPadJsonContext() -> void
+Sample.Minimal.LaunchPadJsonContext.LaunchPadJsonContext(System.Text.Json.JsonSerializerOptions! options) -> void
+Sample.Minimal.LaunchRecordsEndpoints
+Sample.Minimal.OptionaryConfigurationOptions
+Sample.Minimal.RocketsEndpoints
+SpecularProvider
+SpecularScanReport
+SpecularScanReport.SpecularScanReport() -> void
+static Joinery.Dovetail.DovetailHostApplicationHelpers.Configure<T, THost>(T builder, System.Func<T, THost>! buildHost, Joinery.Dovetail.DovetailContextBuilder! contextBuilder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<THost>
+static Joinery.Dovetail.DovetailHostApplicationHelpers.GetConfigurationDirectory(Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration, string! contentRootPath) -> string?
+static Joinery.Dovetail.DovetailHostApplicationHelpers.SharedHostConfigurationAsync(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.Hosting.IHostApplicationBuilder! hostApplicationBuilder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+static Joinery.Dovetail.DovetailHostingContextExtensions.get_Environment(Joinery.Dovetail.IDovetailContext! context) -> Microsoft.Extensions.Hosting.IHostEnvironment!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarted(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<System.IServiceProvider!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarted(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarted(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarted<T>(this T builder, System.Action<System.IServiceProvider!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarted<T>(this T builder, System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarted<T>(this T builder, System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<System.IServiceProvider!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarting<T>(this T builder, System.Action<System.IServiceProvider!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarting<T>(this T builder, System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStarting<T>(this T builder, System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopped(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<System.IServiceProvider!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopped(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopped(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopped<T>(this T builder, System.Action<System.IServiceProvider!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopped<T>(this T builder, System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopped<T>(this T builder, System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopping(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<System.IServiceProvider!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopping(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopping(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>! action) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopping<T>(this T builder, System.Action<System.IServiceProvider!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopping<T>(this T builder, System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! action) -> T
+static Joinery.Dovetail.DovetailHostLifecycleExtensions.OnHostStopping<T>(this T builder, System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>! action) -> T
+static Joinery.Dovetail.Hosting.DovetailConfigurationSchemaEndpointExtensions.Map(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! baseDirectory, string? fallbackDirectory, string? environments) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder?
+static Joinery.Dovetail.Hosting.DovetailConfigurationSchemaEndpointExtensions.MapDovetailConfigurationSchema(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string? fallbackDirectory = null, string? environments = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder?
+static Microsoft.AspNetCore.OpenApi.Generated.DocumentationCommentIdHelper.CreateDocumentationId(this System.Reflection.MethodInfo! method) -> string!
+static Microsoft.AspNetCore.OpenApi.Generated.DocumentationCommentIdHelper.CreateDocumentationId(this System.Reflection.PropertyInfo! property) -> string!
+static Microsoft.AspNetCore.OpenApi.Generated.DocumentationCommentIdHelper.CreateDocumentationId(this System.Type! type) -> string!
+static Microsoft.AspNetCore.OpenApi.Generated.DocumentationCommentIdHelper.NormalizeDocId(string! docId) -> string!
+static Microsoft.AspNetCore.OpenApi.Generated.JsonNodeExtensions.Parse(this string? json) -> System.Text.Json.Nodes.JsonNode?
+static Microsoft.AspNetCore.OpenApi.Generated.XmlComment.operator !=(Microsoft.AspNetCore.OpenApi.Generated.XmlComment? left, Microsoft.AspNetCore.OpenApi.Generated.XmlComment? right) -> bool
+static Microsoft.AspNetCore.OpenApi.Generated.XmlComment.operator ==(Microsoft.AspNetCore.OpenApi.Generated.XmlComment? left, Microsoft.AspNetCore.OpenApi.Generated.XmlComment? right) -> bool
+static Microsoft.AspNetCore.OpenApi.Generated.XmlCommentCache.Cache.get -> System.Collections.Generic.Dictionary<string!, Microsoft.AspNetCore.OpenApi.Generated.XmlComment!>!
+static Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.operator !=(Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment? left, Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment? right) -> bool
+static Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.operator ==(Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment? left, Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment? right) -> bool
+static Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.operator !=(Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment? left, Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment? right) -> bool
+static Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.operator ==(Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment? left, Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment? right) -> bool
+static Microsoft.Extensions.DependencyInjection.SampleOpenApiSchemas.AddSampleOpenApiSchemas(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static OpenTelemetry.Metrics.LaunchPadPrimitivesMeterProviderBuilderExtensions.AddLaunchPadPrimitivesInstrumentation(this OpenTelemetry.Metrics.MeterProviderBuilder! builder) -> OpenTelemetry.Metrics.MeterProviderBuilder!
+static OpenTelemetry.Trace.LaunchPadPrimitivesTracerProviderBuilderExtensions.AddLaunchPadPrimitivesInstrumentation(this OpenTelemetry.Trace.TracerProviderBuilder! builder) -> OpenTelemetry.Trace.TracerProviderBuilder!
+static Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadMutableValidators.AddLaunchPadMutableValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadNotificationValidatorBehavior.Handle<TNotification, TNext>(TNotification notification, TNext next, System.Threading.CancellationToken cancellationToken, Rocket.Surgery.LaunchPad.Validation.IValidator<TNotification>? validator = null) -> System.Threading.Tasks.ValueTask
+static Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationBehavior.Handle<TRequest, TResponse, TNext>(TRequest request, TNext next, System.Threading.CancellationToken cancellationToken, ZeroAlloc.Validation.ValidatorFor<TRequest>? validator = null, Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<TResponse>? result = null) -> System.Threading.Tasks.ValueTask<TResponse>
+static Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationBehavior.HandleAsync<TRequest, TItem, TNext>(TRequest request, TNext next, System.Threading.CancellationToken cancellationToken, ZeroAlloc.Validation.ValidatorFor<TRequest>? validator = null) -> System.Collections.Generic.IAsyncEnumerable<TItem>!
+static Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationResults.AddLaunchPadValidationResults(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorBehavior.Handle<TRequest, TResponse, TNext>(TRequest request, TNext next, System.Threading.CancellationToken cancellationToken, Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null, Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<TResponse>? result = null) -> System.Threading.Tasks.ValueTask<TResponse>
+static Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorBehavior.HandleAsync<TRequest, TItem, TNext>(TRequest request, TNext next, System.Threading.CancellationToken cancellationToken, Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null) -> System.Collections.Generic.IAsyncEnumerable<TItem>!
+static Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorsRegistration.AddLaunchPadValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitives.All.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription!>!
+static Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitives.ConfigureDbContexts(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+static Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitives.Converters.get -> Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesConverters!
+static Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitives.Find(System.Type? type) -> Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription?
+static Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitives.IsValueObject(System.Type? type) -> bool
+static Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitives.ValueObjects.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription!>!
+static Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesEntityFramework.ConfigureDomainPrimitives(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
+static Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesEntityFramework.Hints(Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription! description) -> Microsoft.EntityFrameworkCore.Storage.ValueConversion.ConverterMappingHints?
+static Sample.Minimal.Imports.Joints -> Joinery.Dovetail.Infrastructure.DovetailContextBuilderFactory!
+static Sample.Minimal.KeryxServiceCollectionExtensions.AddKeryx(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.Minimal.LaunchPadJsonContext.Default.get -> Sample.Minimal.LaunchPadJsonContext!
+static Sample.Minimal.LaunchRecordsEndpoints.MapLaunchRecordsEndpoints(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static Sample.Minimal.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.Minimal.RocketsEndpoints.MapRocketsEndpoints(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
+System.Runtime.CompilerServices.InterceptsLocationAttribute
+System.Runtime.CompilerServices.InterceptsLocationAttribute.InterceptsLocationAttribute(int version, string! data) -> void
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlComment.<Clone>$() -> Microsoft.AspNetCore.OpenApi.Generated.XmlComment!
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlComment.EqualityContract.get -> System.Type!
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlComment.Equals(Microsoft.AspNetCore.OpenApi.Generated.XmlComment? other) -> bool
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlComment.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.<Clone>$() -> Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment!
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.EqualityContract.get -> System.Type!
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.Equals(Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment? other) -> bool
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlParameterComment.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.<Clone>$() -> Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment!
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.EqualityContract.get -> System.Type!
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.Equals(Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment? other) -> bool
+virtual Microsoft.AspNetCore.OpenApi.Generated.XmlResponseComment.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~JetBrains.Annotations.AspAttributeRoutingAttribute.HttpVerb.get -> string
+~JetBrains.Annotations.AspAttributeRoutingAttribute.HttpVerb.set -> void
+~JetBrains.Annotations.AspChildControlTypeAttribute.AspChildControlTypeAttribute(string tagName, System.Type controlType) -> void
+~JetBrains.Annotations.AspChildControlTypeAttribute.ControlType.get -> System.Type
+~JetBrains.Annotations.AspChildControlTypeAttribute.TagName.get -> string
+~JetBrains.Annotations.AspMinimalApiDeclarationAttribute.HttpVerb.get -> string
+~JetBrains.Annotations.AspMinimalApiDeclarationAttribute.HttpVerb.set -> void
+~JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute.BodyType.get -> System.Type
+~JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute.BodyType.set -> void
+~JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute.HttpVerb.get -> string
+~JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute.HttpVerb.set -> void
+~JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute.QueryParameters.get -> string
+~JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute.QueryParameters.set -> void
+~JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute.RouteTemplate.get -> string
+~JetBrains.Annotations.AspMinimalApiImplicitEndpointDeclarationAttribute.RouteTemplate.set -> void
+~JetBrains.Annotations.AspMvcActionAttribute.AnonymousProperty.get -> string
+~JetBrains.Annotations.AspMvcActionAttribute.AspMvcActionAttribute(string anonymousProperty) -> void
+~JetBrains.Annotations.AspMvcAreaAttribute.AnonymousProperty.get -> string
+~JetBrains.Annotations.AspMvcAreaAttribute.AspMvcAreaAttribute(string anonymousProperty) -> void
+~JetBrains.Annotations.AspMvcAreaMasterLocationFormatAttribute.AspMvcAreaMasterLocationFormatAttribute(string format) -> void
+~JetBrains.Annotations.AspMvcAreaMasterLocationFormatAttribute.Format.get -> string
+~JetBrains.Annotations.AspMvcAreaPartialViewLocationFormatAttribute.AspMvcAreaPartialViewLocationFormatAttribute(string format) -> void
+~JetBrains.Annotations.AspMvcAreaPartialViewLocationFormatAttribute.Format.get -> string
+~JetBrains.Annotations.AspMvcAreaViewComponentViewLocationFormatAttribute.AspMvcAreaViewComponentViewLocationFormatAttribute(string format) -> void
+~JetBrains.Annotations.AspMvcAreaViewComponentViewLocationFormatAttribute.Format.get -> string
+~JetBrains.Annotations.AspMvcAreaViewLocationFormatAttribute.AspMvcAreaViewLocationFormatAttribute(string format) -> void
+~JetBrains.Annotations.AspMvcAreaViewLocationFormatAttribute.Format.get -> string
+~JetBrains.Annotations.AspMvcControllerAttribute.AnonymousProperty.get -> string
+~JetBrains.Annotations.AspMvcControllerAttribute.AspMvcControllerAttribute(string anonymousProperty) -> void
+~JetBrains.Annotations.AspMvcMasterLocationFormatAttribute.AspMvcMasterLocationFormatAttribute(string format) -> void
+~JetBrains.Annotations.AspMvcMasterLocationFormatAttribute.Format.get -> string
+~JetBrains.Annotations.AspMvcPartialViewLocationFormatAttribute.AspMvcPartialViewLocationFormatAttribute(string format) -> void
+~JetBrains.Annotations.AspMvcPartialViewLocationFormatAttribute.Format.get -> string
+~JetBrains.Annotations.AspMvcViewComponentViewLocationFormatAttribute.AspMvcViewComponentViewLocationFormatAttribute(string format) -> void
+~JetBrains.Annotations.AspMvcViewComponentViewLocationFormatAttribute.Format.get -> string
+~JetBrains.Annotations.AspMvcViewLocationFormatAttribute.AspMvcViewLocationFormatAttribute(string format) -> void
+~JetBrains.Annotations.AspMvcViewLocationFormatAttribute.Format.get -> string
+~JetBrains.Annotations.AspRequiredAttributeAttribute.AspRequiredAttributeAttribute(string attribute) -> void
+~JetBrains.Annotations.AspRequiredAttributeAttribute.Attribute.get -> string
+~JetBrains.Annotations.AspRouteConventionAttribute.AspRouteConventionAttribute(string predefinedPattern) -> void
+~JetBrains.Annotations.AspRouteConventionAttribute.PredefinedPattern.get -> string
+~JetBrains.Annotations.BaseTypeRequiredAttribute.BaseType.get -> System.Type
+~JetBrains.Annotations.BaseTypeRequiredAttribute.BaseTypeRequiredAttribute(System.Type baseType) -> void
+~JetBrains.Annotations.CodeTemplateAttribute.CodeTemplateAttribute(string searchTemplate) -> void
+~JetBrains.Annotations.CodeTemplateAttribute.Message.get -> string
+~JetBrains.Annotations.CodeTemplateAttribute.Message.set -> void
+~JetBrains.Annotations.CodeTemplateAttribute.ReplaceMessage.get -> string
+~JetBrains.Annotations.CodeTemplateAttribute.ReplaceMessage.set -> void
+~JetBrains.Annotations.CodeTemplateAttribute.ReplaceTemplate.get -> string
+~JetBrains.Annotations.CodeTemplateAttribute.ReplaceTemplate.set -> void
+~JetBrains.Annotations.CodeTemplateAttribute.SearchTemplate.get -> string
+~JetBrains.Annotations.CodeTemplateAttribute.SuppressionKey.get -> string
+~JetBrains.Annotations.CodeTemplateAttribute.SuppressionKey.set -> void
+~JetBrains.Annotations.ContractAnnotationAttribute.Contract.get -> string
+~JetBrains.Annotations.ContractAnnotationAttribute.ContractAnnotationAttribute(string contract) -> void
+~JetBrains.Annotations.ContractAnnotationAttribute.ContractAnnotationAttribute(string contract, bool forceFullStates) -> void
+~JetBrains.Annotations.DebuggerGlobalWatchAttribute.Name.get -> string
+~JetBrains.Annotations.DebuggerGlobalWatchAttribute.Name.set -> void
+~JetBrains.Annotations.HtmlAttributeValueAttribute.HtmlAttributeValueAttribute(string name) -> void
+~JetBrains.Annotations.HtmlAttributeValueAttribute.Name.get -> string
+~JetBrains.Annotations.HtmlElementAttributesAttribute.HtmlElementAttributesAttribute(string name) -> void
+~JetBrains.Annotations.HtmlElementAttributesAttribute.Name.get -> string
+~JetBrains.Annotations.LanguageInjectionAttribute.InjectedLanguageName.get -> string
+~JetBrains.Annotations.LanguageInjectionAttribute.LanguageInjectionAttribute(string injectedLanguage) -> void
+~JetBrains.Annotations.LanguageInjectionAttribute.Prefix.get -> string
+~JetBrains.Annotations.LanguageInjectionAttribute.Prefix.set -> void
+~JetBrains.Annotations.LanguageInjectionAttribute.Suffix.get -> string
+~JetBrains.Annotations.LanguageInjectionAttribute.Suffix.set -> void
+~JetBrains.Annotations.MacroAttribute.Expression.get -> string
+~JetBrains.Annotations.MacroAttribute.Expression.set -> void
+~JetBrains.Annotations.MacroAttribute.Target.get -> string
+~JetBrains.Annotations.MacroAttribute.Target.set -> void
+~JetBrains.Annotations.MustUseReturnValueAttribute.Justification.get -> string
+~JetBrains.Annotations.MustUseReturnValueAttribute.MustUseReturnValueAttribute(string justification) -> void
+~JetBrains.Annotations.NotifyPropertyChangedInvocatorAttribute.NotifyPropertyChangedInvocatorAttribute(string parameterName) -> void
+~JetBrains.Annotations.NotifyPropertyChangedInvocatorAttribute.ParameterName.get -> string
+~JetBrains.Annotations.PathReferenceAttribute.BasePath.get -> string
+~JetBrains.Annotations.PathReferenceAttribute.PathReferenceAttribute(string basePath) -> void
+~JetBrains.Annotations.PublicAPIAttribute.Comment.get -> string
+~JetBrains.Annotations.PublicAPIAttribute.PublicAPIAttribute(string comment) -> void
+~JetBrains.Annotations.RazorDirectiveAttribute.Directive.get -> string
+~JetBrains.Annotations.RazorDirectiveAttribute.RazorDirectiveAttribute(string directive) -> void
+~JetBrains.Annotations.RazorImportNamespaceAttribute.Name.get -> string
+~JetBrains.Annotations.RazorImportNamespaceAttribute.RazorImportNamespaceAttribute(string name) -> void
+~JetBrains.Annotations.RazorInjectionAttribute.FieldName.get -> string
+~JetBrains.Annotations.RazorInjectionAttribute.RazorInjectionAttribute(string type, string fieldName) -> void
+~JetBrains.Annotations.RazorInjectionAttribute.Type.get -> string
+~JetBrains.Annotations.RazorPageBaseTypeAttribute.BaseType.get -> string
+~JetBrains.Annotations.RazorPageBaseTypeAttribute.PageName.get -> string
+~JetBrains.Annotations.RazorPageBaseTypeAttribute.RazorPageBaseTypeAttribute(string baseType) -> void
+~JetBrains.Annotations.RazorPageBaseTypeAttribute.RazorPageBaseTypeAttribute(string baseType, string pageName) -> void
+~JetBrains.Annotations.RouteParameterConstraintAttribute.ConstraintName.get -> string
+~JetBrains.Annotations.RouteParameterConstraintAttribute.ProposedType.get -> System.Type
+~JetBrains.Annotations.RouteParameterConstraintAttribute.ProposedType.set -> void
+~JetBrains.Annotations.RouteParameterConstraintAttribute.RouteParameterConstraintAttribute(string constraintName) -> void
+~JetBrains.Annotations.StringFormatMethodAttribute.FormatParameterName.get -> string
+~JetBrains.Annotations.StringFormatMethodAttribute.StringFormatMethodAttribute(string formatParameterName) -> void
+~JetBrains.Annotations.TestSubjectAttribute.Subject.get -> System.Type
+~JetBrains.Annotations.TestSubjectAttribute.TestSubjectAttribute(System.Type subject) -> void
+~JetBrains.Annotations.UriStringAttribute.HttpVerb.get -> string
+~JetBrains.Annotations.UriStringAttribute.UriStringAttribute(string httpVerb) -> void
+~JetBrains.Annotations.UsedImplicitlyAttribute.Reason.get -> string
+~JetBrains.Annotations.UsedImplicitlyAttribute.Reason.set -> void
+~JetBrains.Annotations.ValueProviderAttribute.Name.get -> string
+~JetBrains.Annotations.ValueProviderAttribute.ValueProviderAttribute(string name) -> void
+~JetBrains.Annotations.ValueRangeAttribute.From.get -> object
+~JetBrains.Annotations.ValueRangeAttribute.To.get -> object
+~Sample.Minimal.LaunchPadJsonContext.AssignedDouble.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Assigned<double>>
+~Sample.Minimal.LaunchPadJsonContext.AssignedNullableOffsetDateTime.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Assigned<NodaTime.OffsetDateTime?>>
+~Sample.Minimal.LaunchPadJsonContext.AssignedOffsetDateTime.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Assigned<NodaTime.OffsetDateTime>>
+~Sample.Minimal.LaunchPadJsonContext.AssignedRocketId.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Assigned<Sample.Core.Models.RocketId>>
+~Sample.Minimal.LaunchPadJsonContext.AssignedRocketType.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Assigned<Sample.Core.Domain.RocketType>>
+~Sample.Minimal.LaunchPadJsonContext.AssignedString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Assigned<string>>
+~Sample.Minimal.LaunchPadJsonContext.Boolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<bool>
+~Sample.Minimal.LaunchPadJsonContext.CalendarSystem.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<NodaTime.CalendarSystem>
+~Sample.Minimal.LaunchPadJsonContext.CreateLaunchRecordRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.LaunchRecords.CreateLaunchRecord.Request>
+~Sample.Minimal.LaunchPadJsonContext.CreateLaunchRecordResponse.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.LaunchRecords.CreateLaunchRecord.Response>
+~Sample.Minimal.LaunchPadJsonContext.CreateRocketExistingRocket.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.CreateRocket.ExistingRocket>
+~Sample.Minimal.LaunchPadJsonContext.CreateRocketRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.CreateRocket.Request>
+~Sample.Minimal.LaunchPadJsonContext.CreateRocketResponse.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.CreateRocket.Response>
+~Sample.Minimal.LaunchPadJsonContext.DeleteLaunchRecordRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.LaunchRecords.DeleteLaunchRecord.Request>
+~Sample.Minimal.LaunchPadJsonContext.DeleteRocketRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.DeleteRocket.Request>
+~Sample.Minimal.LaunchPadJsonContext.Double.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<double>
+~Sample.Minimal.LaunchPadJsonContext.EditLaunchRecordPatchRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.LaunchRecords.EditLaunchRecord.PatchRequest>
+~Sample.Minimal.LaunchPadJsonContext.EditLaunchRecordRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.LaunchRecords.EditLaunchRecord.Request>
+~Sample.Minimal.LaunchPadJsonContext.EditRocketPatchRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.EditRocket.PatchRequest>
+~Sample.Minimal.LaunchPadJsonContext.EditRocketRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.EditRocket.Request>
+~Sample.Minimal.LaunchPadJsonContext.Era.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<NodaTime.Calendars.Era>
+~Sample.Minimal.LaunchPadJsonContext.GetLaunchRecordRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.LaunchRecords.GetLaunchRecord.Request>
+~Sample.Minimal.LaunchPadJsonContext.GetRocketLaunchRecordRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.GetRocketLaunchRecord.Request>
+~Sample.Minimal.LaunchPadJsonContext.GetRocketLaunchRecordsRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.GetRocketLaunchRecords.Request>
+~Sample.Minimal.LaunchPadJsonContext.GetRocketRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.GetRocket.Request>
+~Sample.Minimal.LaunchPadJsonContext.IAsyncEnumerableOfLaunchRecordModel.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IAsyncEnumerable<Sample.Core.Models.LaunchRecordModel>>
+~Sample.Minimal.LaunchPadJsonContext.IAsyncEnumerableOfRocketModel.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IAsyncEnumerable<Sample.Core.Models.RocketModel>>
+~Sample.Minimal.LaunchPadJsonContext.IListEra.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IList<NodaTime.Calendars.Era>>
+~Sample.Minimal.LaunchPadJsonContext.Int32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int>
+~Sample.Minimal.LaunchPadJsonContext.Int64.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<long>
+~Sample.Minimal.LaunchPadJsonContext.IsoDayOfWeek.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<NodaTime.IsoDayOfWeek>
+~Sample.Minimal.LaunchPadJsonContext.LaunchRecordId.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Models.LaunchRecordId>
+~Sample.Minimal.LaunchPadJsonContext.LaunchRecordModel.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Models.LaunchRecordModel>
+~Sample.Minimal.LaunchPadJsonContext.ListLaunchRecordsRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.LaunchRecords.ListLaunchRecords.Request>
+~Sample.Minimal.LaunchPadJsonContext.ListRocketsRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Operations.Rockets.ListRockets.Request>
+~Sample.Minimal.LaunchPadJsonContext.LocalDate.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<NodaTime.LocalDate>
+~Sample.Minimal.LaunchPadJsonContext.LocalDateTime.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<NodaTime.LocalDateTime>
+~Sample.Minimal.LaunchPadJsonContext.LocalTime.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<NodaTime.LocalTime>
+~Sample.Minimal.LaunchPadJsonContext.NullableOffsetDateTime.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<NodaTime.OffsetDateTime?>
+~Sample.Minimal.LaunchPadJsonContext.NullableRocketType.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Domain.RocketType?>
+~Sample.Minimal.LaunchPadJsonContext.Offset.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<NodaTime.Offset>
+~Sample.Minimal.LaunchPadJsonContext.OffsetDateTime.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<NodaTime.OffsetDateTime>
+~Sample.Minimal.LaunchPadJsonContext.RocketId.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Models.RocketId>
+~Sample.Minimal.LaunchPadJsonContext.RocketModel.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Models.RocketModel>
+~Sample.Minimal.LaunchPadJsonContext.RocketType.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Sample.Core.Domain.RocketType>
+~Sample.Minimal.LaunchPadJsonContext.String.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string>
+~static Joinery.Dovetail.GeneratedDovetailContextBuilderExtensions.Create() -> Joinery.Dovetail.DovetailContextBuilder
+~static Joinery.Dovetail.GeneratedDovetailContextBuilderExtensions.extension(Joinery.Dovetail.DovetailContextBuilder).Create() -> Joinery.Dovetail.DovetailContextBuilder
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this Microsoft.AspNetCore.Builder.WebApplicationBuilder builder, Joinery.Dovetail.DovetailContextBuilder contextBuilder, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this Microsoft.AspNetCore.Builder.WebApplicationBuilder builder, System.Action<Joinery.Dovetail.DovetailContextBuilder> action, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this Microsoft.AspNetCore.Builder.WebApplicationBuilder builder, System.Func<Joinery.Dovetail.DovetailContextBuilder, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask> action, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this Microsoft.AspNetCore.Builder.WebApplicationBuilder builder, System.Func<Joinery.Dovetail.DovetailContextBuilder, System.Threading.Tasks.ValueTask> action, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this Microsoft.AspNetCore.Builder.WebApplicationBuilder builder, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this System.Threading.Tasks.Task<Microsoft.AspNetCore.Builder.WebApplicationBuilder> builder, Joinery.Dovetail.DovetailContextBuilder contextBuilder, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this System.Threading.Tasks.Task<Microsoft.AspNetCore.Builder.WebApplicationBuilder> builder, System.Action<Joinery.Dovetail.DovetailContextBuilder> action, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this System.Threading.Tasks.Task<Microsoft.AspNetCore.Builder.WebApplicationBuilder> builder, System.Func<Joinery.Dovetail.DovetailContextBuilder, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask> action, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this System.Threading.Tasks.Task<Microsoft.AspNetCore.Builder.WebApplicationBuilder> builder, System.Func<Joinery.Dovetail.DovetailContextBuilder, System.Threading.Tasks.ValueTask> action, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static Sample.Minimal.GeneratedDovetailWebApplicationExtensions.ConfigureDovetail(this System.Threading.Tasks.Task<Microsoft.AspNetCore.Builder.WebApplicationBuilder> builder, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.AspNetCore.Builder.WebApplication>
+~static SpecularScanReport.GetScanResults() -> Specular.Diagnostics.ScanResults

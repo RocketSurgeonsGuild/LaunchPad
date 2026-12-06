@@ -1,0 +1,22 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.DurationSerializer.Format(NodaTime.Duration runtimeValue) -> string!
+override Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.DurationSerializer.Parse(string! serializedValue) -> NodaTime.Duration
+override Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.NodaTimeStringScalarSerializer<TRuntime>.Format(TRuntime runtimeValue) -> string!
+override Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.NodaTimeStringScalarSerializer<TRuntime>.Parse(string! serializedValue) -> TRuntime
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.DurationSerializer
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.DurationSerializer.DurationSerializer() -> void
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.Joints.NodaTimeStrawberryShakeJoint
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.Joints.NodaTimeStrawberryShakeJoint.NodaTimeStrawberryShakeJoint() -> void
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.Joints.NodaTimeStrawberryShakeJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.LocalDateSerializer
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.LocalDateSerializer.LocalDateSerializer() -> void
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.LocalDateTimeSerializer
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.LocalDateTimeSerializer.LocalDateTimeSerializer() -> void
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.LocalTimeSerializer
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.LocalTimeSerializer.LocalTimeSerializer() -> void
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.NodaTimeStringScalarSerializer<TRuntime>
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.NodaTimeStringScalarSerializer<TRuntime>.NodaTimeStringScalarSerializer(NodaTime.Text.IPattern<TRuntime>! pattern, string! typeName) -> void
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.OffsetDateTimeSerializer
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.OffsetDateTimeSerializer.OffsetDateTimeSerializer() -> void
+Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.Rivets.NodaTimeStrawberryShakeExports
+static Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.Rivets.NodaTimeStrawberryShakeExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

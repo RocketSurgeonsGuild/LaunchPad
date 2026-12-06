@@ -1,0 +1,98 @@
+#nullable enable
+Microsoft.Extensions.DependencyInjection.SampleBlazorServerValidatorsServiceCollectionExtensions
+override Sample.BlazorServer.Pages.FetchData.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Sample.BlazorServer.Pages.Rockets.Delete.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Sample.BlazorServer.Pages.Rockets.Edit.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Sample.BlazorServer.Pages.Rockets.Index.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Sample.BlazorServer.Pages.Rockets.View.OnInitializedAsync() -> System.Threading.Tasks.Task!
+Program
+Program.Program() -> void
+Sample.BlazorServer.App
+Sample.BlazorServer.App.App() -> void
+Sample.BlazorServer.Data.WeatherForecast
+Sample.BlazorServer.Data.WeatherForecast.Date.get -> System.DateTime
+Sample.BlazorServer.Data.WeatherForecast.Date.set -> void
+Sample.BlazorServer.Data.WeatherForecast.Summary.get -> string?
+Sample.BlazorServer.Data.WeatherForecast.Summary.set -> void
+Sample.BlazorServer.Data.WeatherForecast.TemperatureC.get -> int
+Sample.BlazorServer.Data.WeatherForecast.TemperatureC.set -> void
+Sample.BlazorServer.Data.WeatherForecast.TemperatureF.get -> int
+Sample.BlazorServer.Data.WeatherForecast.WeatherForecast() -> void
+Sample.BlazorServer.Data.WeatherForecastService
+Sample.BlazorServer.Data.WeatherForecastService.GetForecastAsync(System.DateTime startDate) -> System.Threading.Tasks.Task<Sample.BlazorServer.Data.WeatherForecast![]!>!
+Sample.BlazorServer.Data.WeatherForecastService.WeatherForecastService() -> void
+Sample.BlazorServer.Pages.Counter
+Sample.BlazorServer.Pages.Counter.Counter() -> void
+Sample.BlazorServer.Pages.Error
+Sample.BlazorServer.Pages.Error.Error() -> void
+Sample.BlazorServer.Pages.FetchData
+Sample.BlazorServer.Pages.FetchData.FetchData() -> void
+Sample.BlazorServer.Pages.Index
+Sample.BlazorServer.Pages.Index.Index() -> void
+Sample.BlazorServer.Pages.Rockets.Create
+Sample.BlazorServer.Pages.Rockets.Create.Create() -> void
+Sample.BlazorServer.Pages.Rockets.Create.Model.get -> Sample.Core.Operations.Rockets.CreateRocket.RequestViewModel!
+Sample.BlazorServer.Pages.Rockets.Create.Model.set -> void
+Sample.BlazorServer.Pages.Rockets.Create.Problem.get -> Rocket.Surgery.LaunchPad.Foundation.Problem?
+Sample.BlazorServer.Pages.Rockets.Create.Save() -> System.Threading.Tasks.Task!
+Sample.BlazorServer.Pages.Rockets.Delete
+Sample.BlazorServer.Pages.Rockets.Delete.Delete() -> void
+Sample.BlazorServer.Pages.Rockets.Delete.Id.get -> Sample.Core.Models.RocketId
+Sample.BlazorServer.Pages.Rockets.Delete.Id.set -> void
+Sample.BlazorServer.Pages.Rockets.Delete.Model.get -> Sample.Core.Models.RocketModel?
+Sample.BlazorServer.Pages.Rockets.Delete.Model.set -> void
+Sample.BlazorServer.Pages.Rockets.Delete.Problem.get -> Rocket.Surgery.LaunchPad.Foundation.Problem?
+Sample.BlazorServer.Pages.Rockets.Delete.Save() -> System.Threading.Tasks.Task!
+Sample.BlazorServer.Pages.Rockets.Edit
+Sample.BlazorServer.Pages.Rockets.Edit.Edit() -> void
+Sample.BlazorServer.Pages.Rockets.Edit.Id.get -> Sample.Core.Models.RocketId
+Sample.BlazorServer.Pages.Rockets.Edit.Id.set -> void
+Sample.BlazorServer.Pages.Rockets.Edit.Model.get -> Sample.Core.Operations.Rockets.EditRocket.RequestViewModel!
+Sample.BlazorServer.Pages.Rockets.Edit.Model.set -> void
+Sample.BlazorServer.Pages.Rockets.Edit.Problem.get -> Rocket.Surgery.LaunchPad.Foundation.Problem?
+Sample.BlazorServer.Pages.Rockets.Edit.Save() -> System.Threading.Tasks.Task!
+Sample.BlazorServer.Pages.Rockets.Index
+Sample.BlazorServer.Pages.Rockets.Index.Index() -> void
+Sample.BlazorServer.Pages.Rockets.Index.Rockets.get -> System.Collections.Generic.IEnumerable<Sample.Core.Models.RocketModel!>!
+Sample.BlazorServer.Pages.Rockets.Index.Rockets.set -> void
+Sample.BlazorServer.Pages.Rockets.View
+Sample.BlazorServer.Pages.Rockets.View.Id.get -> Sample.Core.Models.RocketId
+Sample.BlazorServer.Pages.Rockets.View.Id.set -> void
+Sample.BlazorServer.Pages.Rockets.View.Model.get -> Sample.Core.Models.RocketModel?
+Sample.BlazorServer.Pages.Rockets.View.Model.set -> void
+Sample.BlazorServer.Pages.Rockets.View.Problem.get -> Rocket.Surgery.LaunchPad.Foundation.Problem?
+Sample.BlazorServer.Pages.Rockets.View.View() -> void
+Sample.BlazorServer.Program
+Sample.BlazorServer.Program.Program() -> void
+Sample.BlazorServer.Rivets.Exports
+Sample.BlazorServer.Shared.MainLayout
+Sample.BlazorServer.Shared.MainLayout.MainLayout() -> void
+Sample.BlazorServer.Shared.NavMenu
+Sample.BlazorServer.Shared.NavMenu.NavMenu() -> void
+Sample.BlazorServer.Shared.ProblemMessage
+Sample.BlazorServer.Shared.ProblemMessage.Problem.get -> Rocket.Surgery.LaunchPad.Foundation.Problem?
+Sample.BlazorServer.Shared.ProblemMessage.Problem.set -> void
+Sample.BlazorServer.Shared.ProblemMessage.ProblemMessage() -> void
+Sample.BlazorServer.Shared.SurveyPrompt
+Sample.BlazorServer.Shared.SurveyPrompt.SurveyPrompt() -> void
+Sample.BlazorServer.Shared.SurveyPrompt.Title.get -> string?
+Sample.BlazorServer.Shared.SurveyPrompt.Title.set -> void
+Sample.BlazorServer._Imports
+Sample.BlazorServer._Imports.Execute() -> void
+Sample.BlazorServer._Imports._Imports() -> void
+static Microsoft.Extensions.DependencyInjection.SampleBlazorServerValidatorsServiceCollectionExtensions.AddSampleBlazorServerValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.BlazorServer.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+~override Sample.BlazorServer.App.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Pages.Counter.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Pages.Error.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Pages.FetchData.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Pages.Index.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Pages.Rockets.Create.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Pages.Rockets.Delete.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Pages.Rockets.Edit.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Pages.Rockets.Index.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Pages.Rockets.View.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Shared.MainLayout.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Shared.NavMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Shared.ProblemMessage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorServer.Shared.SurveyPrompt.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

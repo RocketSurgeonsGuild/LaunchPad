@@ -1,0 +1,39 @@
+#nullable enable
+Microsoft.Extensions.DependencyInjection.SampleClassicRestfulValidatorsServiceCollectionExtensions
+Program
+Program.Program() -> void
+Sample.Classic.Restful.Controllers.LaunchRecordController
+Sample.Classic.Restful.Controllers.LaunchRecordController.CreateLaunchRecord(Sample.Core.Operations.LaunchRecords.CreateLaunchRecord.Request __body, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<Sample.Core.Operations.LaunchRecords.CreateLaunchRecord.Response!>!>!
+Sample.Classic.Restful.Controllers.LaunchRecordController.DeleteLaunchRecord(Sample.Core.Models.LaunchRecordId id, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+Sample.Classic.Restful.Controllers.LaunchRecordController.EditLaunchRecord(Sample.Core.Models.LaunchRecordId id, Sample.Core.Operations.LaunchRecords.EditLaunchRecord.Request __body, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<Sample.Core.Models.LaunchRecordModel!>!>!
+Sample.Classic.Restful.Controllers.LaunchRecordController.GetLaunchRecord(Sample.Core.Models.LaunchRecordId id, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<Sample.Core.Models.LaunchRecordModel!>!>!
+Sample.Classic.Restful.Controllers.LaunchRecordController.LaunchRecordController() -> void
+Sample.Classic.Restful.Controllers.LaunchRecordController.ListLaunchRecords(Sample.Core.Domain.RocketType? rocketType, System.Threading.CancellationToken __cancellationToken) -> Microsoft.AspNetCore.Mvc.IActionResult!
+Sample.Classic.Restful.Controllers.LaunchRecordController.PatchLaunchRecord(Sample.Core.Models.LaunchRecordId id, Sample.Core.Operations.LaunchRecords.EditLaunchRecord.PatchRequest __body, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<Sample.Core.Models.LaunchRecordModel!>!>!
+Sample.Classic.Restful.Controllers.RocketController
+Sample.Classic.Restful.Controllers.RocketController.CreateRocket(Sample.Core.Operations.Rockets.CreateRocket.Request __body, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<Sample.Core.Operations.Rockets.CreateRocket.Response!>!>!
+Sample.Classic.Restful.Controllers.RocketController.DeleteRocket(Sample.Core.Models.RocketId id, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult!>!
+Sample.Classic.Restful.Controllers.RocketController.EditRocket(Sample.Core.Models.RocketId id, Sample.Core.Operations.Rockets.EditRocket.Request __body, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<Sample.Core.Models.RocketModel!>!>!
+Sample.Classic.Restful.Controllers.RocketController.GetRocket(Sample.Core.Models.RocketId id, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<Sample.Core.Models.RocketModel!>!>!
+Sample.Classic.Restful.Controllers.RocketController.GetRocketLaunchRecord(Sample.Core.Models.RocketId id, Sample.Core.Models.LaunchRecordId launchRecordId, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<Sample.Core.Models.LaunchRecordModel!>!>!
+Sample.Classic.Restful.Controllers.RocketController.GetRocketLaunchRecords(Sample.Core.Models.RocketId id, System.Threading.CancellationToken __cancellationToken) -> Microsoft.AspNetCore.Mvc.IActionResult!
+Sample.Classic.Restful.Controllers.RocketController.ListRockets(Sample.Core.Domain.RocketType? rocketType, System.Threading.CancellationToken __cancellationToken) -> Microsoft.AspNetCore.Mvc.IActionResult!
+Sample.Classic.Restful.Controllers.RocketController.PatchRocket(Sample.Core.Models.RocketId id, Sample.Core.Operations.Rockets.EditRocket.PatchRequest __body, System.Threading.CancellationToken __cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<Sample.Core.Models.RocketModel!>!>!
+Sample.Classic.Restful.Controllers.RocketController.RocketController() -> void
+Sample.Classic.Restful.Controllers.WeatherForecastController
+Sample.Classic.Restful.Controllers.WeatherForecastController.Get() -> System.Collections.Generic.IEnumerable<Sample.Classic.Restful.WeatherForecast!>!
+Sample.Classic.Restful.Controllers.WeatherForecastController.WeatherForecastController() -> void
+Sample.Classic.Restful.Program
+Sample.Classic.Restful.Program.Program() -> void
+Sample.Classic.Restful.Rivets.Exports
+Sample.Classic.Restful.WeatherForecast
+Sample.Classic.Restful.WeatherForecast.Date.get -> System.DateTime
+Sample.Classic.Restful.WeatherForecast.Date.set -> void
+Sample.Classic.Restful.WeatherForecast.Summary.get -> string?
+Sample.Classic.Restful.WeatherForecast.Summary.set -> void
+Sample.Classic.Restful.WeatherForecast.TemperatureC.get -> int
+Sample.Classic.Restful.WeatherForecast.TemperatureC.set -> void
+Sample.Classic.Restful.WeatherForecast.TemperatureF.get -> int
+Sample.Classic.Restful.WeatherForecast.WeatherForecast() -> void
+static Microsoft.Extensions.DependencyInjection.SampleClassicRestfulValidatorsServiceCollectionExtensions.AddSampleClassicRestfulValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.Classic.Restful.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

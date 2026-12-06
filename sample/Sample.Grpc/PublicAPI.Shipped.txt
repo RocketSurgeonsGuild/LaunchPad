@@ -1,0 +1,530 @@
+#nullable enable
+const Sample.Grpc.CreateLaunchRecordRequest.ActualLaunchDateFieldNumber = 4 -> int
+const Sample.Grpc.CreateLaunchRecordRequest.PartnerFieldNumber = 1 -> int
+const Sample.Grpc.CreateLaunchRecordRequest.PayloadFieldNumber = 2 -> int
+const Sample.Grpc.CreateLaunchRecordRequest.PayloadWeightKgFieldNumber = 3 -> int
+const Sample.Grpc.CreateLaunchRecordRequest.RocketIdFieldNumber = 6 -> int
+const Sample.Grpc.CreateLaunchRecordRequest.ScheduledLaunchDateFieldNumber = 5 -> int
+const Sample.Grpc.CreateLaunchRecordResponse.IdFieldNumber = 1 -> int
+const Sample.Grpc.CreateRocketRequest.SerialNumberFieldNumber = 1 -> int
+const Sample.Grpc.CreateRocketRequest.TypeFieldNumber = 2 -> int
+const Sample.Grpc.CreateRocketResponse.IdFieldNumber = 1 -> int
+const Sample.Grpc.DeleteLaunchRecordRequest.IdFieldNumber = 1 -> int
+const Sample.Grpc.DeleteRocketRequest.IdFieldNumber = 1 -> int
+const Sample.Grpc.GetLaunchRecordRequest.IdFieldNumber = 1 -> int
+const Sample.Grpc.GetRocketRequest.IdFieldNumber = 1 -> int
+const Sample.Grpc.LaunchRecordModel.ActualLaunchDateFieldNumber = 5 -> int
+const Sample.Grpc.LaunchRecordModel.IdFieldNumber = 1 -> int
+const Sample.Grpc.LaunchRecordModel.PartnerFieldNumber = 2 -> int
+const Sample.Grpc.LaunchRecordModel.PayloadFieldNumber = 3 -> int
+const Sample.Grpc.LaunchRecordModel.PayloadWeightKgFieldNumber = 4 -> int
+const Sample.Grpc.LaunchRecordModel.RocketSerialNumberFieldNumber = 7 -> int
+const Sample.Grpc.LaunchRecordModel.RocketTypeFieldNumber = 8 -> int
+const Sample.Grpc.LaunchRecordModel.ScheduledLaunchDateFieldNumber = 6 -> int
+const Sample.Grpc.ListLaunchRecordsRequest.RocketTypeFieldNumber = 1 -> int
+const Sample.Grpc.ListLaunchRecordsResponse.ResultsFieldNumber = 1 -> int
+const Sample.Grpc.ListRocketsRequest.RocketTypeFieldNumber = 1 -> int
+const Sample.Grpc.ListRocketsResponse.ResultsFieldNumber = 1 -> int
+const Sample.Grpc.NullableRocketType.DataFieldNumber = 2 -> int
+const Sample.Grpc.NullableRocketType.NullFieldNumber = 1 -> int
+const Sample.Grpc.NullableTimestamp.DataFieldNumber = 2 -> int
+const Sample.Grpc.NullableTimestamp.NullFieldNumber = 1 -> int
+const Sample.Grpc.RocketModel.IdFieldNumber = 1 -> int
+const Sample.Grpc.RocketModel.SnFieldNumber = 2 -> int
+const Sample.Grpc.RocketModel.TypeFieldNumber = 3 -> int
+const Sample.Grpc.UpdateLaunchRecordRequest.ActualLaunchDateFieldNumber = 5 -> int
+const Sample.Grpc.UpdateLaunchRecordRequest.IdFieldNumber = 1 -> int
+const Sample.Grpc.UpdateLaunchRecordRequest.PartnerFieldNumber = 2 -> int
+const Sample.Grpc.UpdateLaunchRecordRequest.PayloadFieldNumber = 3 -> int
+const Sample.Grpc.UpdateLaunchRecordRequest.PayloadWeightKgFieldNumber = 4 -> int
+const Sample.Grpc.UpdateLaunchRecordRequest.RocketIdFieldNumber = 7 -> int
+const Sample.Grpc.UpdateLaunchRecordRequest.ScheduledLaunchDateFieldNumber = 6 -> int
+const Sample.Grpc.UpdateRocketRequest.IdFieldNumber = 1 -> int
+const Sample.Grpc.UpdateRocketRequest.SerialNumberFieldNumber = 2 -> int
+const Sample.Grpc.UpdateRocketRequest.TypeFieldNumber = 3 -> int
+Microsoft.Extensions.DependencyInjection.SampleGrpcValidatorsServiceCollectionExtensions
+override Sample.Grpc.CreateLaunchRecordRequest.GetHashCode() -> int
+override Sample.Grpc.CreateLaunchRecordResponse.GetHashCode() -> int
+override Sample.Grpc.CreateRocketRequest.GetHashCode() -> int
+override Sample.Grpc.CreateRocketResponse.GetHashCode() -> int
+override Sample.Grpc.DeleteLaunchRecordRequest.GetHashCode() -> int
+override Sample.Grpc.DeleteRocketRequest.GetHashCode() -> int
+override Sample.Grpc.GetLaunchRecordRequest.GetHashCode() -> int
+override Sample.Grpc.GetRocketRequest.GetHashCode() -> int
+override Sample.Grpc.LaunchRecordModel.GetHashCode() -> int
+override Sample.Grpc.ListLaunchRecordsRequest.GetHashCode() -> int
+override Sample.Grpc.ListLaunchRecordsResponse.GetHashCode() -> int
+override Sample.Grpc.ListRocketsRequest.GetHashCode() -> int
+override Sample.Grpc.ListRocketsResponse.GetHashCode() -> int
+override Sample.Grpc.NullableRocketType.GetHashCode() -> int
+override Sample.Grpc.NullableTimestamp.GetHashCode() -> int
+override Sample.Grpc.RocketModel.GetHashCode() -> int
+override Sample.Grpc.Services.LaunchRecordsService.CreateLaunchRecord(Sample.Grpc.CreateLaunchRecordRequest! request, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task<Sample.Grpc.CreateLaunchRecordResponse!>!
+override Sample.Grpc.Services.LaunchRecordsService.DeleteLaunchRecord(Sample.Grpc.DeleteLaunchRecordRequest! request, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task<Google.Protobuf.WellKnownTypes.Empty!>!
+override Sample.Grpc.Services.LaunchRecordsService.EditLaunchRecord(Sample.Grpc.UpdateLaunchRecordRequest! request, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task<Sample.Grpc.LaunchRecordModel!>!
+override Sample.Grpc.Services.LaunchRecordsService.GetLaunchRecords(Sample.Grpc.GetLaunchRecordRequest! request, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task<Sample.Grpc.LaunchRecordModel!>!
+override Sample.Grpc.Services.LaunchRecordsService.ListLaunchRecords(Sample.Grpc.ListLaunchRecordsRequest! request, Grpc.Core.IServerStreamWriter<Sample.Grpc.LaunchRecordModel!>! responseStream, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task!
+override Sample.Grpc.Services.RocketsService.CreateRocket(Sample.Grpc.CreateRocketRequest! request, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task<Sample.Grpc.CreateRocketResponse!>!
+override Sample.Grpc.Services.RocketsService.DeleteRocket(Sample.Grpc.DeleteRocketRequest! request, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task<Google.Protobuf.WellKnownTypes.Empty!>!
+override Sample.Grpc.Services.RocketsService.EditRocket(Sample.Grpc.UpdateRocketRequest! request, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task<Sample.Grpc.RocketModel!>!
+override Sample.Grpc.Services.RocketsService.GetRockets(Sample.Grpc.GetRocketRequest! request, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task<Sample.Grpc.RocketModel!>!
+override Sample.Grpc.Services.RocketsService.ListRockets(Sample.Grpc.ListRocketsRequest! request, Grpc.Core.IServerStreamWriter<Sample.Grpc.RocketModel!>! responseStream, Grpc.Core.ServerCallContext! context) -> System.Threading.Tasks.Task!
+override Sample.Grpc.UpdateLaunchRecordRequest.GetHashCode() -> int
+override Sample.Grpc.UpdateRocketRequest.GetHashCode() -> int
+Program
+Program.Program() -> void
+Sample.Grpc.CreateLaunchRecordRequest
+Sample.Grpc.CreateLaunchRecordRequest.CalculateSize() -> int
+Sample.Grpc.CreateLaunchRecordRequest.CreateLaunchRecordRequest() -> void
+Sample.Grpc.CreateLaunchRecordRequest.PayloadWeightKg.get -> double
+Sample.Grpc.CreateLaunchRecordRequest.PayloadWeightKg.set -> void
+Sample.Grpc.CreateLaunchRecordResponse
+Sample.Grpc.CreateLaunchRecordResponse.CalculateSize() -> int
+Sample.Grpc.CreateLaunchRecordResponse.CreateLaunchRecordResponse() -> void
+Sample.Grpc.CreateRocketRequest
+Sample.Grpc.CreateRocketRequest.CalculateSize() -> int
+Sample.Grpc.CreateRocketRequest.CreateRocketRequest() -> void
+Sample.Grpc.CreateRocketRequest.Type.get -> Sample.Grpc.RocketType
+Sample.Grpc.CreateRocketRequest.Type.set -> void
+Sample.Grpc.CreateRocketResponse
+Sample.Grpc.CreateRocketResponse.CalculateSize() -> int
+Sample.Grpc.CreateRocketResponse.CreateRocketResponse() -> void
+Sample.Grpc.DeleteLaunchRecordRequest
+Sample.Grpc.DeleteLaunchRecordRequest.CalculateSize() -> int
+Sample.Grpc.DeleteLaunchRecordRequest.DeleteLaunchRecordRequest() -> void
+Sample.Grpc.DeleteRocketRequest
+Sample.Grpc.DeleteRocketRequest.CalculateSize() -> int
+Sample.Grpc.DeleteRocketRequest.DeleteRocketRequest() -> void
+Sample.Grpc.GetLaunchRecordRequest
+Sample.Grpc.GetLaunchRecordRequest.CalculateSize() -> int
+Sample.Grpc.GetLaunchRecordRequest.GetLaunchRecordRequest() -> void
+Sample.Grpc.GetRocketRequest
+Sample.Grpc.GetRocketRequest.CalculateSize() -> int
+Sample.Grpc.GetRocketRequest.GetRocketRequest() -> void
+Sample.Grpc.LaunchRecordModel
+Sample.Grpc.LaunchRecordModel.CalculateSize() -> int
+Sample.Grpc.LaunchRecordModel.LaunchRecordModel() -> void
+Sample.Grpc.LaunchRecordModel.PayloadWeightKg.get -> double
+Sample.Grpc.LaunchRecordModel.PayloadWeightKg.set -> void
+Sample.Grpc.LaunchRecordModel.RocketType.get -> Sample.Grpc.RocketType
+Sample.Grpc.LaunchRecordModel.RocketType.set -> void
+Sample.Grpc.LaunchRecords
+Sample.Grpc.LaunchRecords.LaunchRecordsBase
+Sample.Grpc.LaunchRecords.LaunchRecordsBase.LaunchRecordsBase() -> void
+Sample.Grpc.LaunchRecords.LaunchRecordsClient
+Sample.Grpc.LaunchRecords.LaunchRecordsClient.LaunchRecordsClient() -> void
+Sample.Grpc.ListLaunchRecordsRequest
+Sample.Grpc.ListLaunchRecordsRequest.CalculateSize() -> int
+Sample.Grpc.ListLaunchRecordsRequest.ListLaunchRecordsRequest() -> void
+Sample.Grpc.ListLaunchRecordsResponse
+Sample.Grpc.ListLaunchRecordsResponse.CalculateSize() -> int
+Sample.Grpc.ListLaunchRecordsResponse.ListLaunchRecordsResponse() -> void
+Sample.Grpc.ListRocketsRequest
+Sample.Grpc.ListRocketsRequest.CalculateSize() -> int
+Sample.Grpc.ListRocketsRequest.ListRocketsRequest() -> void
+Sample.Grpc.ListRocketsResponse
+Sample.Grpc.ListRocketsResponse.CalculateSize() -> int
+Sample.Grpc.ListRocketsResponse.ListRocketsResponse() -> void
+Sample.Grpc.NullableRocketType
+Sample.Grpc.NullableRocketType.CalculateSize() -> int
+Sample.Grpc.NullableRocketType.ClearData() -> void
+Sample.Grpc.NullableRocketType.ClearKind() -> void
+Sample.Grpc.NullableRocketType.ClearNull() -> void
+Sample.Grpc.NullableRocketType.Data.get -> Sample.Grpc.RocketType
+Sample.Grpc.NullableRocketType.Data.set -> void
+Sample.Grpc.NullableRocketType.HasData.get -> bool
+Sample.Grpc.NullableRocketType.HasNull.get -> bool
+Sample.Grpc.NullableRocketType.KindCase.get -> Sample.Grpc.NullableRocketType.KindOneofCase
+Sample.Grpc.NullableRocketType.KindOneofCase
+Sample.Grpc.NullableRocketType.KindOneofCase.Data = 2 -> Sample.Grpc.NullableRocketType.KindOneofCase
+Sample.Grpc.NullableRocketType.KindOneofCase.None = 0 -> Sample.Grpc.NullableRocketType.KindOneofCase
+Sample.Grpc.NullableRocketType.KindOneofCase.Null = 1 -> Sample.Grpc.NullableRocketType.KindOneofCase
+Sample.Grpc.NullableRocketType.Null.get -> Google.Protobuf.WellKnownTypes.NullValue
+Sample.Grpc.NullableRocketType.Null.set -> void
+Sample.Grpc.NullableRocketType.NullableRocketType() -> void
+Sample.Grpc.NullableTimestamp
+Sample.Grpc.NullableTimestamp.CalculateSize() -> int
+Sample.Grpc.NullableTimestamp.ClearKind() -> void
+Sample.Grpc.NullableTimestamp.ClearNull() -> void
+Sample.Grpc.NullableTimestamp.HasNull.get -> bool
+Sample.Grpc.NullableTimestamp.KindCase.get -> Sample.Grpc.NullableTimestamp.KindOneofCase
+Sample.Grpc.NullableTimestamp.KindOneofCase
+Sample.Grpc.NullableTimestamp.KindOneofCase.Data = 2 -> Sample.Grpc.NullableTimestamp.KindOneofCase
+Sample.Grpc.NullableTimestamp.KindOneofCase.None = 0 -> Sample.Grpc.NullableTimestamp.KindOneofCase
+Sample.Grpc.NullableTimestamp.KindOneofCase.Null = 1 -> Sample.Grpc.NullableTimestamp.KindOneofCase
+Sample.Grpc.NullableTimestamp.Null.get -> Google.Protobuf.WellKnownTypes.NullValue
+Sample.Grpc.NullableTimestamp.Null.set -> void
+Sample.Grpc.NullableTimestamp.NullableTimestamp() -> void
+Sample.Grpc.Program
+Sample.Grpc.Program.Program() -> void
+Sample.Grpc.Rivets.Exports
+Sample.Grpc.RocketModel
+Sample.Grpc.RocketModel.CalculateSize() -> int
+Sample.Grpc.RocketModel.RocketModel() -> void
+Sample.Grpc.RocketModel.Type.get -> Sample.Grpc.RocketType
+Sample.Grpc.RocketModel.Type.set -> void
+Sample.Grpc.Rockets
+Sample.Grpc.Rockets.RocketsBase
+Sample.Grpc.Rockets.RocketsBase.RocketsBase() -> void
+Sample.Grpc.Rockets.RocketsClient
+Sample.Grpc.Rockets.RocketsClient.RocketsClient() -> void
+Sample.Grpc.RocketsReflection
+Sample.Grpc.RocketType
+Sample.Grpc.RocketType.AtlasV = 2 -> Sample.Grpc.RocketType
+Sample.Grpc.RocketType.Falcon9 = 0 -> Sample.Grpc.RocketType
+Sample.Grpc.RocketType.FalconHeavy = 1 -> Sample.Grpc.RocketType
+Sample.Grpc.Services.LaunchRecordsService
+Sample.Grpc.Services.LaunchRecordsService.LaunchRecordsService() -> void
+Sample.Grpc.Services.RocketsService
+Sample.Grpc.Services.RocketsService.RocketsService() -> void
+Sample.Grpc.UpdateLaunchRecordRequest
+Sample.Grpc.UpdateLaunchRecordRequest.CalculateSize() -> int
+Sample.Grpc.UpdateLaunchRecordRequest.PayloadWeightKg.get -> double
+Sample.Grpc.UpdateLaunchRecordRequest.PayloadWeightKg.set -> void
+Sample.Grpc.UpdateLaunchRecordRequest.UpdateLaunchRecordRequest() -> void
+Sample.Grpc.UpdateRocketRequest
+Sample.Grpc.UpdateRocketRequest.CalculateSize() -> int
+Sample.Grpc.UpdateRocketRequest.Type.get -> Sample.Grpc.RocketType
+Sample.Grpc.UpdateRocketRequest.Type.set -> void
+Sample.Grpc.UpdateRocketRequest.UpdateRocketRequest() -> void
+Sample.Grpc.WellKnownGrpcTypesMapper
+Sample.Grpc.WellKnownGrpcTypesMapper.WellKnownGrpcTypesMapper() -> void
+static Microsoft.Extensions.DependencyInjection.SampleGrpcValidatorsServiceCollectionExtensions.AddSampleGrpcValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.Grpc.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+static Sample.Grpc.Services.LaunchRecordsService.Map(Sample.Core.Models.LaunchRecordModel! request) -> Sample.Grpc.LaunchRecordModel!
+static Sample.Grpc.Services.LaunchRecordsService.Map(Sample.Core.Operations.LaunchRecords.CreateLaunchRecord.Response! request) -> Sample.Grpc.CreateLaunchRecordResponse!
+static Sample.Grpc.Services.LaunchRecordsService.Map(Sample.Grpc.CreateLaunchRecordRequest! request) -> Sample.Core.Operations.LaunchRecords.CreateLaunchRecord.Request
+static Sample.Grpc.Services.LaunchRecordsService.Map(Sample.Grpc.DeleteLaunchRecordRequest! request) -> Sample.Core.Operations.LaunchRecords.DeleteLaunchRecord.Request
+static Sample.Grpc.Services.LaunchRecordsService.Map(Sample.Grpc.GetLaunchRecordRequest! request) -> Sample.Core.Operations.LaunchRecords.GetLaunchRecord.Request
+static Sample.Grpc.Services.LaunchRecordsService.Map(Sample.Grpc.ListLaunchRecordsRequest! request) -> Sample.Core.Operations.LaunchRecords.ListLaunchRecords.Request!
+static Sample.Grpc.Services.LaunchRecordsService.Map(Sample.Grpc.UpdateLaunchRecordRequest! request) -> Sample.Core.Operations.LaunchRecords.EditLaunchRecord.Request
+static Sample.Grpc.Services.RocketsService.Map(Sample.Core.Models.RocketModel! request) -> Sample.Grpc.RocketModel!
+static Sample.Grpc.Services.RocketsService.Map(Sample.Core.Operations.Rockets.CreateRocket.Response! request) -> Sample.Grpc.CreateRocketResponse!
+static Sample.Grpc.Services.RocketsService.Map(Sample.Grpc.CreateRocketRequest! request) -> Sample.Core.Operations.Rockets.CreateRocket.Request
+static Sample.Grpc.Services.RocketsService.Map(Sample.Grpc.DeleteRocketRequest! request) -> Sample.Core.Operations.Rockets.DeleteRocket.Request
+static Sample.Grpc.Services.RocketsService.Map(Sample.Grpc.GetRocketRequest! request) -> Sample.Core.Operations.Rockets.GetRocket.Request
+static Sample.Grpc.Services.RocketsService.Map(Sample.Grpc.ListRocketsRequest! request) -> Sample.Core.Operations.Rockets.ListRockets.Request!
+static Sample.Grpc.Services.RocketsService.Map(Sample.Grpc.UpdateRocketRequest! request) -> Sample.Core.Operations.Rockets.EditRocket.Request
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertFromNullableOffsetDateTime(NodaTime.OffsetDateTime? ts) -> Sample.Grpc.NullableTimestamp!
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertFromOffsetDateTime(NodaTime.OffsetDateTime ts) -> Sample.Grpc.NullableTimestamp!
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertFromOffsetDateTime(Sample.Grpc.NullableTimestamp! ts) -> NodaTime.OffsetDateTime
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertToDuration(Google.Protobuf.WellKnownTypes.Duration! ts) -> NodaTime.Duration
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertToNullableOffsetDateTime(Sample.Grpc.NullableTimestamp! ts) -> NodaTime.OffsetDateTime?
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertToOffsetDateTime(Google.Protobuf.WellKnownTypes.Timestamp! ts) -> NodaTime.OffsetDateTime
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertToTimeSpan(Google.Protobuf.WellKnownTypes.Duration! ts) -> System.TimeSpan
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertToTimestamp(NodaTime.OffsetDateTime ts) -> Google.Protobuf.WellKnownTypes.Timestamp!
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertToWktDuration(NodaTime.Duration ts) -> Google.Protobuf.WellKnownTypes.Duration!
+static Sample.Grpc.WellKnownGrpcTypesMapper.ConvertToWktDuration(System.TimeSpan ts) -> Google.Protobuf.WellKnownTypes.Duration!
+static Sample.Grpc.WellKnownGrpcTypesMapper.MapLaunchRecordId(string! id) -> Sample.Core.Models.LaunchRecordId
+static Sample.Grpc.WellKnownGrpcTypesMapper.MapNullableRocketType(Sample.Core.Domain.RocketType request) -> Sample.Grpc.NullableRocketType!
+static Sample.Grpc.WellKnownGrpcTypesMapper.MapNullableRocketType(Sample.Grpc.NullableRocketType! request) -> Sample.Core.Domain.RocketType
+static Sample.Grpc.WellKnownGrpcTypesMapper.MapRocketId(string! id) -> Sample.Core.Models.RocketId
+static Sample.Grpc.WellKnownGrpcTypesMapper.MapRocketType(Sample.Core.Domain.RocketType request) -> Sample.Grpc.RocketType
+static Sample.Grpc.WellKnownGrpcTypesMapper.MapRocketType(Sample.Core.Domain.RocketType? request) -> Sample.Grpc.NullableRocketType!
+static Sample.Grpc.WellKnownGrpcTypesMapper.MapRocketType(Sample.Grpc.NullableRocketType! request) -> Sample.Core.Domain.RocketType?
+static Sample.Grpc.WellKnownGrpcTypesMapper.MapRocketType(Sample.Grpc.RocketType request) -> Sample.Core.Domain.RocketType
+~override Sample.Grpc.CreateLaunchRecordRequest.Equals(object other) -> bool
+~override Sample.Grpc.CreateLaunchRecordRequest.ToString() -> string
+~override Sample.Grpc.CreateLaunchRecordResponse.Equals(object other) -> bool
+~override Sample.Grpc.CreateLaunchRecordResponse.ToString() -> string
+~override Sample.Grpc.CreateRocketRequest.Equals(object other) -> bool
+~override Sample.Grpc.CreateRocketRequest.ToString() -> string
+~override Sample.Grpc.CreateRocketResponse.Equals(object other) -> bool
+~override Sample.Grpc.CreateRocketResponse.ToString() -> string
+~override Sample.Grpc.DeleteLaunchRecordRequest.Equals(object other) -> bool
+~override Sample.Grpc.DeleteLaunchRecordRequest.ToString() -> string
+~override Sample.Grpc.DeleteRocketRequest.Equals(object other) -> bool
+~override Sample.Grpc.DeleteRocketRequest.ToString() -> string
+~override Sample.Grpc.GetLaunchRecordRequest.Equals(object other) -> bool
+~override Sample.Grpc.GetLaunchRecordRequest.ToString() -> string
+~override Sample.Grpc.GetRocketRequest.Equals(object other) -> bool
+~override Sample.Grpc.GetRocketRequest.ToString() -> string
+~override Sample.Grpc.LaunchRecordModel.Equals(object other) -> bool
+~override Sample.Grpc.LaunchRecordModel.ToString() -> string
+~override Sample.Grpc.LaunchRecords.LaunchRecordsClient.NewInstance(Grpc.Core.ClientBase.ClientBaseConfiguration configuration) -> Sample.Grpc.LaunchRecords.LaunchRecordsClient
+~override Sample.Grpc.ListLaunchRecordsRequest.Equals(object other) -> bool
+~override Sample.Grpc.ListLaunchRecordsRequest.ToString() -> string
+~override Sample.Grpc.ListLaunchRecordsResponse.Equals(object other) -> bool
+~override Sample.Grpc.ListLaunchRecordsResponse.ToString() -> string
+~override Sample.Grpc.ListRocketsRequest.Equals(object other) -> bool
+~override Sample.Grpc.ListRocketsRequest.ToString() -> string
+~override Sample.Grpc.ListRocketsResponse.Equals(object other) -> bool
+~override Sample.Grpc.ListRocketsResponse.ToString() -> string
+~override Sample.Grpc.NullableRocketType.Equals(object other) -> bool
+~override Sample.Grpc.NullableRocketType.ToString() -> string
+~override Sample.Grpc.NullableTimestamp.Equals(object other) -> bool
+~override Sample.Grpc.NullableTimestamp.ToString() -> string
+~override Sample.Grpc.RocketModel.Equals(object other) -> bool
+~override Sample.Grpc.RocketModel.ToString() -> string
+~override Sample.Grpc.Rockets.RocketsClient.NewInstance(Grpc.Core.ClientBase.ClientBaseConfiguration configuration) -> Sample.Grpc.Rockets.RocketsClient
+~override Sample.Grpc.UpdateLaunchRecordRequest.Equals(object other) -> bool
+~override Sample.Grpc.UpdateLaunchRecordRequest.ToString() -> string
+~override Sample.Grpc.UpdateRocketRequest.Equals(object other) -> bool
+~override Sample.Grpc.UpdateRocketRequest.ToString() -> string
+~Sample.Grpc.CreateLaunchRecordRequest.ActualLaunchDate.get -> Sample.Grpc.NullableTimestamp
+~Sample.Grpc.CreateLaunchRecordRequest.ActualLaunchDate.set -> void
+~Sample.Grpc.CreateLaunchRecordRequest.Clone() -> Sample.Grpc.CreateLaunchRecordRequest
+~Sample.Grpc.CreateLaunchRecordRequest.CreateLaunchRecordRequest(Sample.Grpc.CreateLaunchRecordRequest other) -> void
+~Sample.Grpc.CreateLaunchRecordRequest.Equals(Sample.Grpc.CreateLaunchRecordRequest other) -> bool
+~Sample.Grpc.CreateLaunchRecordRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.CreateLaunchRecordRequest.MergeFrom(Sample.Grpc.CreateLaunchRecordRequest other) -> void
+~Sample.Grpc.CreateLaunchRecordRequest.Partner.get -> string
+~Sample.Grpc.CreateLaunchRecordRequest.Partner.set -> void
+~Sample.Grpc.CreateLaunchRecordRequest.Payload.get -> string
+~Sample.Grpc.CreateLaunchRecordRequest.Payload.set -> void
+~Sample.Grpc.CreateLaunchRecordRequest.RocketId.get -> string
+~Sample.Grpc.CreateLaunchRecordRequest.RocketId.set -> void
+~Sample.Grpc.CreateLaunchRecordRequest.ScheduledLaunchDate.get -> Google.Protobuf.WellKnownTypes.Timestamp
+~Sample.Grpc.CreateLaunchRecordRequest.ScheduledLaunchDate.set -> void
+~Sample.Grpc.CreateLaunchRecordRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.CreateLaunchRecordResponse.Clone() -> Sample.Grpc.CreateLaunchRecordResponse
+~Sample.Grpc.CreateLaunchRecordResponse.CreateLaunchRecordResponse(Sample.Grpc.CreateLaunchRecordResponse other) -> void
+~Sample.Grpc.CreateLaunchRecordResponse.Equals(Sample.Grpc.CreateLaunchRecordResponse other) -> bool
+~Sample.Grpc.CreateLaunchRecordResponse.Id.get -> string
+~Sample.Grpc.CreateLaunchRecordResponse.Id.set -> void
+~Sample.Grpc.CreateLaunchRecordResponse.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.CreateLaunchRecordResponse.MergeFrom(Sample.Grpc.CreateLaunchRecordResponse other) -> void
+~Sample.Grpc.CreateLaunchRecordResponse.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.CreateRocketRequest.Clone() -> Sample.Grpc.CreateRocketRequest
+~Sample.Grpc.CreateRocketRequest.CreateRocketRequest(Sample.Grpc.CreateRocketRequest other) -> void
+~Sample.Grpc.CreateRocketRequest.Equals(Sample.Grpc.CreateRocketRequest other) -> bool
+~Sample.Grpc.CreateRocketRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.CreateRocketRequest.MergeFrom(Sample.Grpc.CreateRocketRequest other) -> void
+~Sample.Grpc.CreateRocketRequest.SerialNumber.get -> string
+~Sample.Grpc.CreateRocketRequest.SerialNumber.set -> void
+~Sample.Grpc.CreateRocketRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.CreateRocketResponse.Clone() -> Sample.Grpc.CreateRocketResponse
+~Sample.Grpc.CreateRocketResponse.CreateRocketResponse(Sample.Grpc.CreateRocketResponse other) -> void
+~Sample.Grpc.CreateRocketResponse.Equals(Sample.Grpc.CreateRocketResponse other) -> bool
+~Sample.Grpc.CreateRocketResponse.Id.get -> string
+~Sample.Grpc.CreateRocketResponse.Id.set -> void
+~Sample.Grpc.CreateRocketResponse.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.CreateRocketResponse.MergeFrom(Sample.Grpc.CreateRocketResponse other) -> void
+~Sample.Grpc.CreateRocketResponse.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.DeleteLaunchRecordRequest.Clone() -> Sample.Grpc.DeleteLaunchRecordRequest
+~Sample.Grpc.DeleteLaunchRecordRequest.DeleteLaunchRecordRequest(Sample.Grpc.DeleteLaunchRecordRequest other) -> void
+~Sample.Grpc.DeleteLaunchRecordRequest.Equals(Sample.Grpc.DeleteLaunchRecordRequest other) -> bool
+~Sample.Grpc.DeleteLaunchRecordRequest.Id.get -> string
+~Sample.Grpc.DeleteLaunchRecordRequest.Id.set -> void
+~Sample.Grpc.DeleteLaunchRecordRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.DeleteLaunchRecordRequest.MergeFrom(Sample.Grpc.DeleteLaunchRecordRequest other) -> void
+~Sample.Grpc.DeleteLaunchRecordRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.DeleteRocketRequest.Clone() -> Sample.Grpc.DeleteRocketRequest
+~Sample.Grpc.DeleteRocketRequest.DeleteRocketRequest(Sample.Grpc.DeleteRocketRequest other) -> void
+~Sample.Grpc.DeleteRocketRequest.Equals(Sample.Grpc.DeleteRocketRequest other) -> bool
+~Sample.Grpc.DeleteRocketRequest.Id.get -> string
+~Sample.Grpc.DeleteRocketRequest.Id.set -> void
+~Sample.Grpc.DeleteRocketRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.DeleteRocketRequest.MergeFrom(Sample.Grpc.DeleteRocketRequest other) -> void
+~Sample.Grpc.DeleteRocketRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.GetLaunchRecordRequest.Clone() -> Sample.Grpc.GetLaunchRecordRequest
+~Sample.Grpc.GetLaunchRecordRequest.Equals(Sample.Grpc.GetLaunchRecordRequest other) -> bool
+~Sample.Grpc.GetLaunchRecordRequest.GetLaunchRecordRequest(Sample.Grpc.GetLaunchRecordRequest other) -> void
+~Sample.Grpc.GetLaunchRecordRequest.Id.get -> string
+~Sample.Grpc.GetLaunchRecordRequest.Id.set -> void
+~Sample.Grpc.GetLaunchRecordRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.GetLaunchRecordRequest.MergeFrom(Sample.Grpc.GetLaunchRecordRequest other) -> void
+~Sample.Grpc.GetLaunchRecordRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.GetRocketRequest.Clone() -> Sample.Grpc.GetRocketRequest
+~Sample.Grpc.GetRocketRequest.Equals(Sample.Grpc.GetRocketRequest other) -> bool
+~Sample.Grpc.GetRocketRequest.GetRocketRequest(Sample.Grpc.GetRocketRequest other) -> void
+~Sample.Grpc.GetRocketRequest.Id.get -> string
+~Sample.Grpc.GetRocketRequest.Id.set -> void
+~Sample.Grpc.GetRocketRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.GetRocketRequest.MergeFrom(Sample.Grpc.GetRocketRequest other) -> void
+~Sample.Grpc.GetRocketRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.LaunchRecordModel.ActualLaunchDate.get -> Sample.Grpc.NullableTimestamp
+~Sample.Grpc.LaunchRecordModel.ActualLaunchDate.set -> void
+~Sample.Grpc.LaunchRecordModel.Clone() -> Sample.Grpc.LaunchRecordModel
+~Sample.Grpc.LaunchRecordModel.Equals(Sample.Grpc.LaunchRecordModel other) -> bool
+~Sample.Grpc.LaunchRecordModel.Id.get -> string
+~Sample.Grpc.LaunchRecordModel.Id.set -> void
+~Sample.Grpc.LaunchRecordModel.LaunchRecordModel(Sample.Grpc.LaunchRecordModel other) -> void
+~Sample.Grpc.LaunchRecordModel.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.LaunchRecordModel.MergeFrom(Sample.Grpc.LaunchRecordModel other) -> void
+~Sample.Grpc.LaunchRecordModel.Partner.get -> string
+~Sample.Grpc.LaunchRecordModel.Partner.set -> void
+~Sample.Grpc.LaunchRecordModel.Payload.get -> string
+~Sample.Grpc.LaunchRecordModel.Payload.set -> void
+~Sample.Grpc.LaunchRecordModel.RocketSerialNumber.get -> string
+~Sample.Grpc.LaunchRecordModel.RocketSerialNumber.set -> void
+~Sample.Grpc.LaunchRecordModel.ScheduledLaunchDate.get -> Google.Protobuf.WellKnownTypes.Timestamp
+~Sample.Grpc.LaunchRecordModel.ScheduledLaunchDate.set -> void
+~Sample.Grpc.LaunchRecordModel.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.LaunchRecords.LaunchRecordsClient.LaunchRecordsClient(Grpc.Core.CallInvoker callInvoker) -> void
+~Sample.Grpc.LaunchRecords.LaunchRecordsClient.LaunchRecordsClient(Grpc.Core.ChannelBase channel) -> void
+~Sample.Grpc.LaunchRecords.LaunchRecordsClient.LaunchRecordsClient(Grpc.Core.ClientBase.ClientBaseConfiguration configuration) -> void
+~Sample.Grpc.ListLaunchRecordsRequest.Clone() -> Sample.Grpc.ListLaunchRecordsRequest
+~Sample.Grpc.ListLaunchRecordsRequest.Equals(Sample.Grpc.ListLaunchRecordsRequest other) -> bool
+~Sample.Grpc.ListLaunchRecordsRequest.ListLaunchRecordsRequest(Sample.Grpc.ListLaunchRecordsRequest other) -> void
+~Sample.Grpc.ListLaunchRecordsRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.ListLaunchRecordsRequest.MergeFrom(Sample.Grpc.ListLaunchRecordsRequest other) -> void
+~Sample.Grpc.ListLaunchRecordsRequest.RocketType.get -> Sample.Grpc.NullableRocketType
+~Sample.Grpc.ListLaunchRecordsRequest.RocketType.set -> void
+~Sample.Grpc.ListLaunchRecordsRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.ListLaunchRecordsResponse.Clone() -> Sample.Grpc.ListLaunchRecordsResponse
+~Sample.Grpc.ListLaunchRecordsResponse.Equals(Sample.Grpc.ListLaunchRecordsResponse other) -> bool
+~Sample.Grpc.ListLaunchRecordsResponse.ListLaunchRecordsResponse(Sample.Grpc.ListLaunchRecordsResponse other) -> void
+~Sample.Grpc.ListLaunchRecordsResponse.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.ListLaunchRecordsResponse.MergeFrom(Sample.Grpc.ListLaunchRecordsResponse other) -> void
+~Sample.Grpc.ListLaunchRecordsResponse.Results.get -> Google.Protobuf.Collections.RepeatedField<Sample.Grpc.LaunchRecordModel>
+~Sample.Grpc.ListLaunchRecordsResponse.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.ListRocketsRequest.Clone() -> Sample.Grpc.ListRocketsRequest
+~Sample.Grpc.ListRocketsRequest.Equals(Sample.Grpc.ListRocketsRequest other) -> bool
+~Sample.Grpc.ListRocketsRequest.ListRocketsRequest(Sample.Grpc.ListRocketsRequest other) -> void
+~Sample.Grpc.ListRocketsRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.ListRocketsRequest.MergeFrom(Sample.Grpc.ListRocketsRequest other) -> void
+~Sample.Grpc.ListRocketsRequest.RocketType.get -> Sample.Grpc.NullableRocketType
+~Sample.Grpc.ListRocketsRequest.RocketType.set -> void
+~Sample.Grpc.ListRocketsRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.ListRocketsResponse.Clone() -> Sample.Grpc.ListRocketsResponse
+~Sample.Grpc.ListRocketsResponse.Equals(Sample.Grpc.ListRocketsResponse other) -> bool
+~Sample.Grpc.ListRocketsResponse.ListRocketsResponse(Sample.Grpc.ListRocketsResponse other) -> void
+~Sample.Grpc.ListRocketsResponse.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.ListRocketsResponse.MergeFrom(Sample.Grpc.ListRocketsResponse other) -> void
+~Sample.Grpc.ListRocketsResponse.Results.get -> Google.Protobuf.Collections.RepeatedField<Sample.Grpc.RocketModel>
+~Sample.Grpc.ListRocketsResponse.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.NullableRocketType.Clone() -> Sample.Grpc.NullableRocketType
+~Sample.Grpc.NullableRocketType.Equals(Sample.Grpc.NullableRocketType other) -> bool
+~Sample.Grpc.NullableRocketType.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.NullableRocketType.MergeFrom(Sample.Grpc.NullableRocketType other) -> void
+~Sample.Grpc.NullableRocketType.NullableRocketType(Sample.Grpc.NullableRocketType other) -> void
+~Sample.Grpc.NullableRocketType.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.NullableTimestamp.Clone() -> Sample.Grpc.NullableTimestamp
+~Sample.Grpc.NullableTimestamp.Data.get -> Google.Protobuf.WellKnownTypes.Timestamp
+~Sample.Grpc.NullableTimestamp.Data.set -> void
+~Sample.Grpc.NullableTimestamp.Equals(Sample.Grpc.NullableTimestamp other) -> bool
+~Sample.Grpc.NullableTimestamp.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.NullableTimestamp.MergeFrom(Sample.Grpc.NullableTimestamp other) -> void
+~Sample.Grpc.NullableTimestamp.NullableTimestamp(Sample.Grpc.NullableTimestamp other) -> void
+~Sample.Grpc.NullableTimestamp.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.RocketModel.Clone() -> Sample.Grpc.RocketModel
+~Sample.Grpc.RocketModel.Equals(Sample.Grpc.RocketModel other) -> bool
+~Sample.Grpc.RocketModel.Id.get -> string
+~Sample.Grpc.RocketModel.Id.set -> void
+~Sample.Grpc.RocketModel.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.RocketModel.MergeFrom(Sample.Grpc.RocketModel other) -> void
+~Sample.Grpc.RocketModel.RocketModel(Sample.Grpc.RocketModel other) -> void
+~Sample.Grpc.RocketModel.Sn.get -> string
+~Sample.Grpc.RocketModel.Sn.set -> void
+~Sample.Grpc.RocketModel.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.Rockets.RocketsClient.RocketsClient(Grpc.Core.CallInvoker callInvoker) -> void
+~Sample.Grpc.Rockets.RocketsClient.RocketsClient(Grpc.Core.ChannelBase channel) -> void
+~Sample.Grpc.Rockets.RocketsClient.RocketsClient(Grpc.Core.ClientBase.ClientBaseConfiguration configuration) -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.ActualLaunchDate.get -> Sample.Grpc.NullableTimestamp
+~Sample.Grpc.UpdateLaunchRecordRequest.ActualLaunchDate.set -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.Clone() -> Sample.Grpc.UpdateLaunchRecordRequest
+~Sample.Grpc.UpdateLaunchRecordRequest.Equals(Sample.Grpc.UpdateLaunchRecordRequest other) -> bool
+~Sample.Grpc.UpdateLaunchRecordRequest.Id.get -> string
+~Sample.Grpc.UpdateLaunchRecordRequest.Id.set -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.MergeFrom(Sample.Grpc.UpdateLaunchRecordRequest other) -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.Partner.get -> string
+~Sample.Grpc.UpdateLaunchRecordRequest.Partner.set -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.Payload.get -> string
+~Sample.Grpc.UpdateLaunchRecordRequest.Payload.set -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.RocketId.get -> string
+~Sample.Grpc.UpdateLaunchRecordRequest.RocketId.set -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.ScheduledLaunchDate.get -> Google.Protobuf.WellKnownTypes.Timestamp
+~Sample.Grpc.UpdateLaunchRecordRequest.ScheduledLaunchDate.set -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.UpdateLaunchRecordRequest(Sample.Grpc.UpdateLaunchRecordRequest other) -> void
+~Sample.Grpc.UpdateLaunchRecordRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Sample.Grpc.UpdateRocketRequest.Clone() -> Sample.Grpc.UpdateRocketRequest
+~Sample.Grpc.UpdateRocketRequest.Equals(Sample.Grpc.UpdateRocketRequest other) -> bool
+~Sample.Grpc.UpdateRocketRequest.Id.get -> string
+~Sample.Grpc.UpdateRocketRequest.Id.set -> void
+~Sample.Grpc.UpdateRocketRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Sample.Grpc.UpdateRocketRequest.MergeFrom(Sample.Grpc.UpdateRocketRequest other) -> void
+~Sample.Grpc.UpdateRocketRequest.SerialNumber.get -> string
+~Sample.Grpc.UpdateRocketRequest.SerialNumber.set -> void
+~Sample.Grpc.UpdateRocketRequest.UpdateRocketRequest(Sample.Grpc.UpdateRocketRequest other) -> void
+~Sample.Grpc.UpdateRocketRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~static Sample.Grpc.CreateLaunchRecordRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.CreateLaunchRecordRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.CreateLaunchRecordRequest>
+~static Sample.Grpc.CreateLaunchRecordResponse.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.CreateLaunchRecordResponse.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.CreateLaunchRecordResponse>
+~static Sample.Grpc.CreateRocketRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.CreateRocketRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.CreateRocketRequest>
+~static Sample.Grpc.CreateRocketResponse.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.CreateRocketResponse.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.CreateRocketResponse>
+~static Sample.Grpc.DeleteLaunchRecordRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.DeleteLaunchRecordRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.DeleteLaunchRecordRequest>
+~static Sample.Grpc.DeleteRocketRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.DeleteRocketRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.DeleteRocketRequest>
+~static Sample.Grpc.GetLaunchRecordRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.GetLaunchRecordRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.GetLaunchRecordRequest>
+~static Sample.Grpc.GetRocketRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.GetRocketRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.GetRocketRequest>
+~static Sample.Grpc.LaunchRecordModel.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.LaunchRecordModel.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.LaunchRecordModel>
+~static Sample.Grpc.LaunchRecords.BindService(Grpc.Core.ServiceBinderBase serviceBinder, Sample.Grpc.LaunchRecords.LaunchRecordsBase serviceImpl) -> void
+~static Sample.Grpc.LaunchRecords.BindService(Sample.Grpc.LaunchRecords.LaunchRecordsBase serviceImpl) -> Grpc.Core.ServerServiceDefinition
+~static Sample.Grpc.LaunchRecords.Descriptor.get -> Google.Protobuf.Reflection.ServiceDescriptor
+~static Sample.Grpc.ListLaunchRecordsRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.ListLaunchRecordsRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.ListLaunchRecordsRequest>
+~static Sample.Grpc.ListLaunchRecordsResponse.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.ListLaunchRecordsResponse.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.ListLaunchRecordsResponse>
+~static Sample.Grpc.ListRocketsRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.ListRocketsRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.ListRocketsRequest>
+~static Sample.Grpc.ListRocketsResponse.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.ListRocketsResponse.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.ListRocketsResponse>
+~static Sample.Grpc.NullableRocketType.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.NullableRocketType.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.NullableRocketType>
+~static Sample.Grpc.NullableTimestamp.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.NullableTimestamp.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.NullableTimestamp>
+~static Sample.Grpc.RocketModel.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.RocketModel.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.RocketModel>
+~static Sample.Grpc.Rockets.BindService(Grpc.Core.ServiceBinderBase serviceBinder, Sample.Grpc.Rockets.RocketsBase serviceImpl) -> void
+~static Sample.Grpc.Rockets.BindService(Sample.Grpc.Rockets.RocketsBase serviceImpl) -> Grpc.Core.ServerServiceDefinition
+~static Sample.Grpc.Rockets.Descriptor.get -> Google.Protobuf.Reflection.ServiceDescriptor
+~static Sample.Grpc.RocketsReflection.Descriptor.get -> Google.Protobuf.Reflection.FileDescriptor
+~static Sample.Grpc.UpdateLaunchRecordRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.UpdateLaunchRecordRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.UpdateLaunchRecordRequest>
+~static Sample.Grpc.UpdateRocketRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Sample.Grpc.UpdateRocketRequest.Parser.get -> Google.Protobuf.MessageParser<Sample.Grpc.UpdateRocketRequest>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsBase.CreateLaunchRecord(Sample.Grpc.CreateLaunchRecordRequest request, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task<Sample.Grpc.CreateLaunchRecordResponse>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsBase.DeleteLaunchRecord(Sample.Grpc.DeleteLaunchRecordRequest request, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task<Google.Protobuf.WellKnownTypes.Empty>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsBase.EditLaunchRecord(Sample.Grpc.UpdateLaunchRecordRequest request, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task<Sample.Grpc.LaunchRecordModel>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsBase.GetLaunchRecords(Sample.Grpc.GetLaunchRecordRequest request, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task<Sample.Grpc.LaunchRecordModel>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsBase.ListLaunchRecords(Sample.Grpc.ListLaunchRecordsRequest request, Grpc.Core.IServerStreamWriter<Sample.Grpc.LaunchRecordModel> responseStream, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.CreateLaunchRecord(Sample.Grpc.CreateLaunchRecordRequest request, Grpc.Core.CallOptions options) -> Sample.Grpc.CreateLaunchRecordResponse
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.CreateLaunchRecord(Sample.Grpc.CreateLaunchRecordRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Sample.Grpc.CreateLaunchRecordResponse
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.CreateLaunchRecordAsync(Sample.Grpc.CreateLaunchRecordRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.CreateLaunchRecordResponse>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.CreateLaunchRecordAsync(Sample.Grpc.CreateLaunchRecordRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.CreateLaunchRecordResponse>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.DeleteLaunchRecord(Sample.Grpc.DeleteLaunchRecordRequest request, Grpc.Core.CallOptions options) -> Google.Protobuf.WellKnownTypes.Empty
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.DeleteLaunchRecord(Sample.Grpc.DeleteLaunchRecordRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Google.Protobuf.WellKnownTypes.Empty
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.DeleteLaunchRecordAsync(Sample.Grpc.DeleteLaunchRecordRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Google.Protobuf.WellKnownTypes.Empty>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.DeleteLaunchRecordAsync(Sample.Grpc.DeleteLaunchRecordRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Google.Protobuf.WellKnownTypes.Empty>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.EditLaunchRecord(Sample.Grpc.UpdateLaunchRecordRequest request, Grpc.Core.CallOptions options) -> Sample.Grpc.LaunchRecordModel
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.EditLaunchRecord(Sample.Grpc.UpdateLaunchRecordRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Sample.Grpc.LaunchRecordModel
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.EditLaunchRecordAsync(Sample.Grpc.UpdateLaunchRecordRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.LaunchRecordModel>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.EditLaunchRecordAsync(Sample.Grpc.UpdateLaunchRecordRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.LaunchRecordModel>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.GetLaunchRecords(Sample.Grpc.GetLaunchRecordRequest request, Grpc.Core.CallOptions options) -> Sample.Grpc.LaunchRecordModel
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.GetLaunchRecords(Sample.Grpc.GetLaunchRecordRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Sample.Grpc.LaunchRecordModel
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.GetLaunchRecordsAsync(Sample.Grpc.GetLaunchRecordRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.LaunchRecordModel>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.GetLaunchRecordsAsync(Sample.Grpc.GetLaunchRecordRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.LaunchRecordModel>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.ListLaunchRecords(Sample.Grpc.ListLaunchRecordsRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncServerStreamingCall<Sample.Grpc.LaunchRecordModel>
+~virtual Sample.Grpc.LaunchRecords.LaunchRecordsClient.ListLaunchRecords(Sample.Grpc.ListLaunchRecordsRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncServerStreamingCall<Sample.Grpc.LaunchRecordModel>
+~virtual Sample.Grpc.Rockets.RocketsBase.CreateRocket(Sample.Grpc.CreateRocketRequest request, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task<Sample.Grpc.CreateRocketResponse>
+~virtual Sample.Grpc.Rockets.RocketsBase.DeleteRocket(Sample.Grpc.DeleteRocketRequest request, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task<Google.Protobuf.WellKnownTypes.Empty>
+~virtual Sample.Grpc.Rockets.RocketsBase.EditRocket(Sample.Grpc.UpdateRocketRequest request, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task<Sample.Grpc.RocketModel>
+~virtual Sample.Grpc.Rockets.RocketsBase.GetRockets(Sample.Grpc.GetRocketRequest request, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task<Sample.Grpc.RocketModel>
+~virtual Sample.Grpc.Rockets.RocketsBase.ListRockets(Sample.Grpc.ListRocketsRequest request, Grpc.Core.IServerStreamWriter<Sample.Grpc.RocketModel> responseStream, Grpc.Core.ServerCallContext context) -> System.Threading.Tasks.Task
+~virtual Sample.Grpc.Rockets.RocketsClient.CreateRocket(Sample.Grpc.CreateRocketRequest request, Grpc.Core.CallOptions options) -> Sample.Grpc.CreateRocketResponse
+~virtual Sample.Grpc.Rockets.RocketsClient.CreateRocket(Sample.Grpc.CreateRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Sample.Grpc.CreateRocketResponse
+~virtual Sample.Grpc.Rockets.RocketsClient.CreateRocketAsync(Sample.Grpc.CreateRocketRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.CreateRocketResponse>
+~virtual Sample.Grpc.Rockets.RocketsClient.CreateRocketAsync(Sample.Grpc.CreateRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.CreateRocketResponse>
+~virtual Sample.Grpc.Rockets.RocketsClient.DeleteRocket(Sample.Grpc.DeleteRocketRequest request, Grpc.Core.CallOptions options) -> Google.Protobuf.WellKnownTypes.Empty
+~virtual Sample.Grpc.Rockets.RocketsClient.DeleteRocket(Sample.Grpc.DeleteRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Google.Protobuf.WellKnownTypes.Empty
+~virtual Sample.Grpc.Rockets.RocketsClient.DeleteRocketAsync(Sample.Grpc.DeleteRocketRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Google.Protobuf.WellKnownTypes.Empty>
+~virtual Sample.Grpc.Rockets.RocketsClient.DeleteRocketAsync(Sample.Grpc.DeleteRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Google.Protobuf.WellKnownTypes.Empty>
+~virtual Sample.Grpc.Rockets.RocketsClient.EditRocket(Sample.Grpc.UpdateRocketRequest request, Grpc.Core.CallOptions options) -> Sample.Grpc.RocketModel
+~virtual Sample.Grpc.Rockets.RocketsClient.EditRocket(Sample.Grpc.UpdateRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Sample.Grpc.RocketModel
+~virtual Sample.Grpc.Rockets.RocketsClient.EditRocketAsync(Sample.Grpc.UpdateRocketRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.RocketModel>
+~virtual Sample.Grpc.Rockets.RocketsClient.EditRocketAsync(Sample.Grpc.UpdateRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.RocketModel>
+~virtual Sample.Grpc.Rockets.RocketsClient.GetRockets(Sample.Grpc.GetRocketRequest request, Grpc.Core.CallOptions options) -> Sample.Grpc.RocketModel
+~virtual Sample.Grpc.Rockets.RocketsClient.GetRockets(Sample.Grpc.GetRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Sample.Grpc.RocketModel
+~virtual Sample.Grpc.Rockets.RocketsClient.GetRocketsAsync(Sample.Grpc.GetRocketRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.RocketModel>
+~virtual Sample.Grpc.Rockets.RocketsClient.GetRocketsAsync(Sample.Grpc.GetRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Sample.Grpc.RocketModel>
+~virtual Sample.Grpc.Rockets.RocketsClient.ListRockets(Sample.Grpc.ListRocketsRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncServerStreamingCall<Sample.Grpc.RocketModel>
+~virtual Sample.Grpc.Rockets.RocketsClient.ListRockets(Sample.Grpc.ListRocketsRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncServerStreamingCall<Sample.Grpc.RocketModel>

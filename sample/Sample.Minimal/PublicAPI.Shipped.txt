@@ -1,0 +1,9 @@
+#nullable enable
+Microsoft.Extensions.DependencyInjection.SampleMinimalValidatorsServiceCollectionExtensions
+Program
+Program.Program() -> void
+Sample.Minimal.Program
+Sample.Minimal.Program.Program() -> void
+Sample.Minimal.Rivets.Exports
+static Microsoft.Extensions.DependencyInjection.SampleMinimalValidatorsServiceCollectionExtensions.AddSampleMinimalValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.Minimal.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

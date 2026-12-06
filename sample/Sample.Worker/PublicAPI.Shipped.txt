@@ -1,0 +1,8 @@
+#nullable enable
+Microsoft.Extensions.DependencyInjection.SampleWorkerValidatorsServiceCollectionExtensions
+override Sample.Worker.BackgroundWorker.ExecuteAsync(System.Threading.CancellationToken stoppingToken) -> System.Threading.Tasks.Task!
+Sample.Worker.BackgroundWorker
+Sample.Worker.BackgroundWorker.BackgroundWorker(Microsoft.Extensions.Logging.ILogger<Sample.Worker.BackgroundWorker!>! logger, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory) -> void
+Sample.Worker.Rivets.Exports
+static Microsoft.Extensions.DependencyInjection.SampleWorkerValidatorsServiceCollectionExtensions.AddSampleWorkerValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.Worker.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

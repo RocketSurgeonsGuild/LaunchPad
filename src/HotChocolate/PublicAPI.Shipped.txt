@@ -1,0 +1,51 @@
+#nullable enable
+abstract Rocket.Surgery.LaunchPad.HotChocolate.Helpers.IntToStructBaseType<TRuntimeType>.TryDeserialize(int val, out TRuntimeType? output) -> bool
+abstract Rocket.Surgery.LaunchPad.HotChocolate.Helpers.IntToStructBaseType<TRuntimeType>.TrySerialize(TRuntimeType baseValue, out int? output) -> bool
+abstract Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToClassBaseType<TRuntimeType>.Serialize(TRuntimeType! baseValue) -> string!
+abstract Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToClassBaseType<TRuntimeType>.TryDeserialize(string! str, out TRuntimeType? output) -> bool
+abstract Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToStructBaseType<TRuntimeType>.Serialize(TRuntimeType baseValue) -> string!
+abstract Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToStructBaseType<TRuntimeType>.TryDeserialize(string! str, out TRuntimeType? output) -> bool
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.IntToStructBaseType<TRuntimeType>.OnCoerceInputLiteral(HotChocolate.Language.IntValueNode! valueLiteral) -> TRuntimeType
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.IntToStructBaseType<TRuntimeType>.OnCoerceInputValue(System.Text.Json.JsonElement inputValue, HotChocolate.Features.IFeatureProvider! context) -> TRuntimeType
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.IntToStructBaseType<TRuntimeType>.OnCoerceOutputValue(TRuntimeType runtimeValue, HotChocolate.Text.Json.ResultElement resultValue) -> void
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.IntToStructBaseType<TRuntimeType>.OnValueToLiteral(TRuntimeType runtimeValue) -> HotChocolate.Language.IntValueNode!
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToClassBaseType<TRuntimeType>.OnCoerceInputLiteral(HotChocolate.Language.StringValueNode! valueLiteral) -> TRuntimeType!
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToClassBaseType<TRuntimeType>.OnCoerceInputValue(System.Text.Json.JsonElement inputValue, HotChocolate.Features.IFeatureProvider! context) -> TRuntimeType!
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToClassBaseType<TRuntimeType>.OnCoerceOutputValue(TRuntimeType! runtimeValue, HotChocolate.Text.Json.ResultElement resultValue) -> void
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToClassBaseType<TRuntimeType>.OnValueToLiteral(TRuntimeType! runtimeValue) -> HotChocolate.Language.StringValueNode!
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToStructBaseType<TRuntimeType>.OnCoerceInputLiteral(HotChocolate.Language.StringValueNode! valueLiteral) -> TRuntimeType
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToStructBaseType<TRuntimeType>.OnCoerceInputValue(System.Text.Json.JsonElement inputValue, HotChocolate.Features.IFeatureProvider! context) -> TRuntimeType
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToStructBaseType<TRuntimeType>.OnCoerceOutputValue(TRuntimeType runtimeValue, HotChocolate.Text.Json.ResultElement resultValue) -> void
+override Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToStructBaseType<TRuntimeType>.OnValueToLiteral(TRuntimeType runtimeValue) -> HotChocolate.Language.StringValueNode!
+override Rocket.Surgery.LaunchPad.HotChocolate.NestedTypeNameTypeInterceptor.OnBeforeCompleteName(HotChocolate.Configuration.ITypeCompletionContext! completionContext, HotChocolate.Types.Descriptors.Configurations.TypeSystemConfiguration! configuration) -> void
+override Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType.CoerceInputLiteral(HotChocolate.Language.IValueNode! valueLiteral) -> object!
+override Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType.CoerceInputValue(System.Text.Json.JsonElement inputValue, HotChocolate.Features.IFeatureProvider! context) -> object!
+override Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType.CoerceOutputValue(object! runtimeValue, HotChocolate.Text.Json.ResultElement resultValue) -> void
+override Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType.IsValueCompatible(HotChocolate.Language.IValueNode! valueLiteral) -> bool
+override Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType.IsValueCompatible(System.Text.Json.JsonElement inputValue) -> bool
+override Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType.RuntimeType.get -> System.Type!
+override Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType.SerializationType.get -> HotChocolate.Types.ScalarSerializationType
+override Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType.ValueToLiteral(object! runtimeValue) -> HotChocolate.Language.IValueNode!
+Rocket.Surgery.LaunchPad.HotChocolate.GraphqlExtensions
+Rocket.Surgery.LaunchPad.HotChocolate.Helpers.IntToStructBaseType<TRuntimeType>
+Rocket.Surgery.LaunchPad.HotChocolate.Helpers.IntToStructBaseType<TRuntimeType>.IntToStructBaseType(string! name) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToClassBaseType<TRuntimeType>
+Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToClassBaseType<TRuntimeType>.StringToClassBaseType(string! name) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToStructBaseType<TRuntimeType>
+Rocket.Surgery.LaunchPad.HotChocolate.Helpers.StringToStructBaseType<TRuntimeType>.StringToStructBaseType(string! name) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.IOptionalTracking<T>
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.GraphqlJoint
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.GraphqlJoint.GraphqlJoint() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.GraphqlJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.HotChocolateJoint
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.HotChocolateJoint.HotChocolateJoint() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.HotChocolateJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.NestedTypeNameTypeInterceptor
+Rocket.Surgery.LaunchPad.HotChocolate.NestedTypeNameTypeInterceptor.NestedTypeNameTypeInterceptor() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Rivets.Exports
+Rocket.Surgery.LaunchPad.HotChocolate.RocketChocolateOptions
+Rocket.Surgery.LaunchPad.HotChocolate.RocketChocolateOptions.RocketChocolateOptions() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType
+Rocket.Surgery.LaunchPad.HotChocolate.Types.VoidType.VoidType() -> void
+static Rocket.Surgery.LaunchPad.HotChocolate.GraphqlExtensions.WithProblemDetails(this HotChocolate.ErrorBuilder! error, Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData! data) -> HotChocolate.ErrorBuilder!
+static Rocket.Surgery.LaunchPad.HotChocolate.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

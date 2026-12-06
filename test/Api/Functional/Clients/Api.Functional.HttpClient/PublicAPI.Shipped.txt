@@ -1,0 +1,134 @@
+#nullable enable
+Api.Functional.Clients.Http.Api.ApiRequestBuilder
+Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder
+Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder.DeleteAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Api.Functional.Clients.Http.Models.RocketModel?>!
+Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder.PutAsync(Api.Functional.Clients.Http.Models.EditRocketRequest! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Api.Functional.Clients.Http.Models.RocketModel?>!
+Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder.ToDeleteRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder.ToPutRequestInformation(Api.Functional.Clients.Http.Models.EditRocketRequest! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder.WithUrl(string! rawUrl) -> Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder!
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.RocketsRequestBuilderGetQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream?>!
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.PostAsync(Api.Functional.Clients.Http.Models.CreateRocketRequest! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Api.Functional.Clients.Http.Models.CreateRocketResponse?>!
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.RocketsRequestBuilderGetQueryParameters
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.RocketsRequestBuilderGetQueryParameters.Name.get -> string?
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.RocketsRequestBuilderGetQueryParameters.Name.set -> void
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.RocketsRequestBuilderGetQueryParameters.RocketsRequestBuilderGetQueryParameters() -> void
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.RocketsRequestBuilderGetQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.ToPostRequestInformation(Api.Functional.Clients.Http.Models.CreateRocketRequest! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.WithUrl(string! rawUrl) -> Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder!
+Api.Functional.Clients.Http.Models.CreateRocketRequest
+Api.Functional.Clients.Http.Models.CreateRocketRequest.CreateRocketRequest() -> void
+Api.Functional.Clients.Http.Models.CreateRocketRequest.Name.get -> string?
+Api.Functional.Clients.Http.Models.CreateRocketRequest.Name.set -> void
+Api.Functional.Clients.Http.Models.CreateRocketResponse
+Api.Functional.Clients.Http.Models.CreateRocketResponse.CreateRocketResponse() -> void
+Api.Functional.Clients.Http.Models.CreateRocketResponse.Id.get -> System.Guid?
+Api.Functional.Clients.Http.Models.CreateRocketResponse.Id.set -> void
+Api.Functional.Clients.Http.Models.EditRocketRequest
+Api.Functional.Clients.Http.Models.EditRocketRequest.EditRocketRequest() -> void
+Api.Functional.Clients.Http.Models.EditRocketRequest.Id.get -> System.Guid?
+Api.Functional.Clients.Http.Models.EditRocketRequest.Id.set -> void
+Api.Functional.Clients.Http.Models.EditRocketRequest.Name.get -> string?
+Api.Functional.Clients.Http.Models.EditRocketRequest.Name.set -> void
+Api.Functional.Clients.Http.Models.ProblemDetails
+Api.Functional.Clients.Http.Models.ProblemDetails.Detail.get -> string?
+Api.Functional.Clients.Http.Models.ProblemDetails.Detail.set -> void
+Api.Functional.Clients.Http.Models.ProblemDetails.Instance.get -> string?
+Api.Functional.Clients.Http.Models.ProblemDetails.Instance.set -> void
+Api.Functional.Clients.Http.Models.ProblemDetails.ProblemDetails() -> void
+Api.Functional.Clients.Http.Models.ProblemDetails.Status.get -> int?
+Api.Functional.Clients.Http.Models.ProblemDetails.Status.set -> void
+Api.Functional.Clients.Http.Models.ProblemDetails.Title.get -> string?
+Api.Functional.Clients.Http.Models.ProblemDetails.Title.set -> void
+Api.Functional.Clients.Http.Models.ProblemDetails.Type.get -> string?
+Api.Functional.Clients.Http.Models.ProblemDetails.Type.set -> void
+Api.Functional.Clients.Http.Models.RocketModel
+Api.Functional.Clients.Http.Models.RocketModel.Id.get -> System.Guid?
+Api.Functional.Clients.Http.Models.RocketModel.Id.set -> void
+Api.Functional.Clients.Http.Models.RocketModel.Name.get -> string?
+Api.Functional.Clients.Http.Models.RocketModel.Name.set -> void
+Api.Functional.Clients.Http.Models.RocketModel.RocketModel() -> void
+Api.Functional.Clients.Http.RocketsClient
+Api.Functional.Clients.Http.RocketsClientAuthentication
+Api.Functional.Clients.Http.RocketsClientAuthentication.ApiKey = 1 -> Api.Functional.Clients.Http.RocketsClientAuthentication
+Api.Functional.Clients.Http.RocketsClientAuthentication.Basic = 3 -> Api.Functional.Clients.Http.RocketsClientAuthentication
+Api.Functional.Clients.Http.RocketsClientAuthentication.Bearer = 2 -> Api.Functional.Clients.Http.RocketsClientAuthentication
+Api.Functional.Clients.Http.RocketsClientAuthentication.None = 0 -> Api.Functional.Clients.Http.RocketsClientAuthentication
+Api.Functional.Clients.Http.RocketsClientOptions
+Api.Functional.Clients.Http.RocketsClientOptions.AllowedHosts.get -> System.Collections.Generic.IList<string!>!
+Api.Functional.Clients.Http.RocketsClientOptions.ApiKey.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.ApiKey.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.ApiKeyHeader.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.ApiKeyHeader.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.ApiKeyQuery.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.ApiKeyQuery.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.Authentication.get -> Api.Functional.Clients.Http.RocketsClientAuthentication
+Api.Functional.Clients.Http.RocketsClientOptions.Authentication.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.BaseAddress.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.BaseAddress.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.CertificateKeyPath.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.CertificateKeyPath.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.CertificatePassword.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.CertificatePassword.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.CertificatePath.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.CertificatePath.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.CertificateStore.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.CertificateStore.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.CertificateThumbprint.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.CertificateThumbprint.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.ConfigureRequestAdapter.get -> System.Func<System.IServiceProvider!, Microsoft.Kiota.Http.HttpClientLibrary.HttpClientRequestAdapter!, Microsoft.Kiota.Abstractions.IRequestAdapter!>?
+Api.Functional.Clients.Http.RocketsClientOptions.ConfigureRequestAdapter.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.DefaultRequestHeaders.get -> System.Collections.Generic.IDictionary<string!, string!>!
+Api.Functional.Clients.Http.RocketsClientOptions.Password.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.Password.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.Resilience.get -> bool
+Api.Functional.Clients.Http.RocketsClientOptions.Resilience.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.RocketsClientOptions() -> void
+Api.Functional.Clients.Http.RocketsClientOptions.Timeout.get -> System.TimeSpan?
+Api.Functional.Clients.Http.RocketsClientOptions.Timeout.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.Token.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.Token.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.TokenProvider.get -> System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<string!>>?
+Api.Functional.Clients.Http.RocketsClientOptions.TokenProvider.set -> void
+Api.Functional.Clients.Http.RocketsClientOptions.Username.get -> string?
+Api.Functional.Clients.Http.RocketsClientOptions.Username.set -> void
+Api.Functional.Clients.Http.RocketsClientServiceCollectionExtensions
+override Api.Functional.Clients.Http.Models.ProblemDetails.Message.get -> string!
+static Api.Functional.Clients.Http.Models.CreateRocketRequest.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Api.Functional.Clients.Http.Models.CreateRocketRequest!
+static Api.Functional.Clients.Http.Models.EditRocketRequest.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Api.Functional.Clients.Http.Models.EditRocketRequest!
+static Api.Functional.Clients.Http.Models.ProblemDetails.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Api.Functional.Clients.Http.Models.ProblemDetails!
+static Api.Functional.Clients.Http.Models.RocketModel.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Api.Functional.Clients.Http.Models.RocketModel!
+static Api.Functional.Clients.Http.RocketsClientServiceCollectionExtensions.AddRocketsClient(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Api.Functional.Clients.Http.RocketsClientOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!
+virtual Api.Functional.Clients.Http.Models.CreateRocketRequest.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Api.Functional.Clients.Http.Models.CreateRocketRequest.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Api.Functional.Clients.Http.Models.EditRocketRequest.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Api.Functional.Clients.Http.Models.EditRocketRequest.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Api.Functional.Clients.Http.Models.ProblemDetails.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Api.Functional.Clients.Http.Models.ProblemDetails.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Api.Functional.Clients.Http.Models.RocketModel.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Api.Functional.Clients.Http.Models.RocketModel.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+~Api.Functional.Clients.Http.Api.ApiRequestBuilder.ApiRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Api.Functional.Clients.Http.Api.ApiRequestBuilder.ApiRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Api.Functional.Clients.Http.Api.ApiRequestBuilder.Rockets.get -> Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder
+~Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder.RocketsItemRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder.RocketsItemRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.RocketsRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.RocketsRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Api.Functional.Clients.Http.Api.Rockets.RocketsRequestBuilder.this[System.Guid position].get -> Api.Functional.Clients.Http.Api.Rockets.Item.RocketsItemRequestBuilder
+~Api.Functional.Clients.Http.Models.CreateRocketRequest.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Api.Functional.Clients.Http.Models.CreateRocketRequest.AdditionalData.set -> void
+~Api.Functional.Clients.Http.Models.CreateRocketResponse.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Api.Functional.Clients.Http.Models.CreateRocketResponse.AdditionalData.set -> void
+~Api.Functional.Clients.Http.Models.EditRocketRequest.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Api.Functional.Clients.Http.Models.EditRocketRequest.AdditionalData.set -> void
+~Api.Functional.Clients.Http.Models.ProblemDetails.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Api.Functional.Clients.Http.Models.ProblemDetails.AdditionalData.set -> void
+~Api.Functional.Clients.Http.Models.RocketModel.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Api.Functional.Clients.Http.Models.RocketModel.AdditionalData.set -> void
+~Api.Functional.Clients.Http.RocketsClient.Api.get -> Api.Functional.Clients.Http.Api.ApiRequestBuilder
+~Api.Functional.Clients.Http.RocketsClient.RocketsClient(Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~static Api.Functional.Clients.Http.Models.CreateRocketResponse.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode parseNode) -> Api.Functional.Clients.Http.Models.CreateRocketResponse
+~virtual Api.Functional.Clients.Http.Models.CreateRocketResponse.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode>>
+~virtual Api.Functional.Clients.Http.Models.CreateRocketResponse.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter writer) -> void

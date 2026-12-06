@@ -1,0 +1,39 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.ILaunchPadWebAppFixture
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.ILaunchPadWebAppFixture.AlbaHost.get -> Alba.IAlbaHost!
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.ILaunchPadWebAppFixture.Reset() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.ILaunchPadWebAppFixture.ResetAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.ILaunchPadWebAppFixture.SetLoggerFactory(Microsoft.Extensions.Logging.ILoggerFactory! loggerFactory) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.IResettableAlbaExtension
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.IResettableAlbaExtension.Reset(System.IServiceProvider! serviceProvider) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.IResettableAlbaExtension.ResetAsync(System.IServiceProvider! serviceProvider) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadExtension
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadExtension.LaunchPadExtension(Microsoft.Extensions.Logging.ILoggerFactory! loggerFactory) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadExtension<TTestAssembly>
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadExtension<TTestAssembly>.LaunchPadExtension(Microsoft.Extensions.Logging.ILoggerFactory! loggerFactory) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.AlbaHost.get -> Alba.IAlbaHost!
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.Dispose() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.DisposeAsync() -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.InitializeAsync() -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.LaunchPadWebAppFixture(params Alba.IAlbaExtension![]! extensions) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.LaunchPadWebAppFixture(Rocket.Surgery.LaunchPad.AspNetCore.Testing.IResettableAlbaExtension! resettableAlbaExtension, params Alba.IAlbaExtension![]! extensions) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.Reset() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.ResetAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.SetLoggerFactory(Microsoft.Extensions.Logging.ILoggerFactory! loggerFactory) -> void
+Rocket.Surgery.LaunchPad.Testing.FakeTimeJoint
+Rocket.Surgery.LaunchPad.Testing.FakeTimeJoint.FakeTimeJoint(Rocket.Surgery.LaunchPad.Testing.FakeTimeOptions? options = null) -> void
+Rocket.Surgery.LaunchPad.Testing.FakeTimeJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Testing.FakeTimeOptions
+Rocket.Surgery.LaunchPad.Testing.FakeTimeOptions.AdvanceBy.get -> NodaTime.Duration
+Rocket.Surgery.LaunchPad.Testing.FakeTimeOptions.AdvanceBy.set -> void
+Rocket.Surgery.LaunchPad.Testing.FakeTimeOptions.FakeTimeOptions() -> void
+Rocket.Surgery.LaunchPad.Testing.FakeTimeOptions.UnixTimeSeconds.get -> int
+Rocket.Surgery.LaunchPad.Testing.FakeTimeOptions.UnixTimeSeconds.set -> void
+static TestSupport.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+TestSupport.Rivets.Exports
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadExtension.Configure(Alba.IAlbaHostBuilder! builder) -> void
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadExtension.Dispose() -> void
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadExtension.DisposeAsync() -> System.Threading.Tasks.ValueTask
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadExtension.Start(Alba.IAlbaHost! host) -> System.Threading.Tasks.Task!
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Testing.LaunchPadWebAppFixture<TEntryPoint>.Dispose(bool disposing) -> void

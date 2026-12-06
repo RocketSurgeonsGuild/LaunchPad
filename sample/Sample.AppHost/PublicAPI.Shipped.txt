@@ -1,0 +1,5 @@
+#nullable enable
+Program
+Program.Program() -> void
+Projects.Sample_AppHost
+~static Projects.Sample_AppHost.ProjectPath.get -> string

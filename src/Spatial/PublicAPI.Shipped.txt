@@ -1,0 +1,21 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.Spatial.WktConverterFactory.CreateConverter(System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.JsonConverter!
+Rocket.Surgery.LaunchPad.Spatial.Joints.SpatialJoint
+Rocket.Surgery.LaunchPad.Spatial.Joints.SpatialJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Spatial.Joints.SpatialJoint.SpatialJoint() -> void
+Rocket.Surgery.LaunchPad.Spatial.Joints.SpatialSerilogJoint
+Rocket.Surgery.LaunchPad.Spatial.Joints.SpatialSerilogJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.Spatial.Joints.SpatialSerilogJoint.SpatialSerilogJoint() -> void
+Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteLoggerConfigurationExtensions
+Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteSystemTextJsonSerializationExtensions
+Rocket.Surgery.LaunchPad.Spatial.Rivets.Exports
+Rocket.Surgery.LaunchPad.Spatial.WktConverterFactory
+Rocket.Surgery.LaunchPad.Spatial.WktConverterFactory.WktConverterFactory() -> void
+Rocket.Surgery.LaunchPad.Spatial.WktConverterFactory.WktConverterFactory(NetTopologySuite.Geometries.GeometryFactory! factory) -> void
+Rocket.Surgery.LaunchPad.Spatial.WktConverterFactory.WktConverterFactory(NetTopologySuite.Geometries.GeometryFactory! factory, bool writeGeometryBBox) -> void
+Rocket.Surgery.LaunchPad.Spatial.WktConverterFactory.WktConverterFactory(NetTopologySuite.Geometries.GeometryFactory! factory, bool writeGeometryBBox, string! idPropertyName) -> void
+static Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteLoggerConfigurationExtensions.NetTopologySuiteTypes(this Serilog.Configuration.LoggerDestructuringConfiguration! configuration) -> Serilog.LoggerConfiguration!
+static Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteSystemTextJsonSerializationExtensions.ConfigureGeoJsonForLaunchPad(this System.Text.Json.JsonSerializerOptions! options, NetTopologySuite.Geometries.GeometryFactory? factory) -> System.Text.Json.JsonSerializerOptions!
+static Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteSystemTextJsonSerializationExtensions.ConfigureWellKnownTextForLaunchPad(this System.Text.Json.JsonSerializerOptions! options, NetTopologySuite.Geometries.GeometryFactory? factory) -> System.Text.Json.JsonSerializerOptions!
+static Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteSystemTextJsonSerializationExtensions.TypeInfoResolver.get -> System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver!
+static Rocket.Surgery.LaunchPad.Spatial.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

@@ -1,0 +1,23 @@
+#nullable enable
+Microsoft.Extensions.DependencyInjection.SampleCommandValidatorsServiceCollectionExtensions
+override Sample.Command.CommandOutput.Equals(object? obj) -> bool
+override Sample.Command.CommandOutput.GetHashCode() -> int
+override Sample.Command.CommandOutput.ToString() -> string!
+Sample.Command.CommandOutput
+Sample.Command.CommandOutput.<Clone>$() -> Sample.Command.CommandOutput!
+Sample.Command.CommandOutput.CommandOutput(System.IO.TextWriter! Writer) -> void
+Sample.Command.CommandOutput.Deconstruct(out System.IO.TextWriter! Writer) -> void
+Sample.Command.CommandOutput.Equals(Sample.Command.CommandOutput? other) -> bool
+Sample.Command.CommandOutput.Writer.get -> System.IO.TextWriter!
+Sample.Command.CommandOutput.Writer.init -> void
+Sample.Command.InstanceThing
+Sample.Command.InstanceThing.From.get -> string!
+Sample.Command.InstanceThing.InstanceThing() -> void
+Sample.Command.Program
+Sample.Command.Rivets.Exports
+static Microsoft.Extensions.DependencyInjection.SampleCommandValidatorsServiceCollectionExtensions.AddSampleCommandValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.Command.CommandOutput.operator !=(Sample.Command.CommandOutput? left, Sample.Command.CommandOutput? right) -> bool
+static Sample.Command.CommandOutput.operator ==(Sample.Command.CommandOutput? left, Sample.Command.CommandOutput? right) -> bool
+static Sample.Command.Program.Main(string![]! args) -> System.Threading.Tasks.Task<int>!
+static Sample.Command.Program.RunAsync(string![]! args, System.IO.TextWriter? output = null, System.Action<Microsoft.Extensions.Hosting.HostApplicationBuilder!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Sample.Command.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

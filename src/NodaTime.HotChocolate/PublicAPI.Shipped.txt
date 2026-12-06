@@ -1,0 +1,8 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.ISchemaBuilderExtensions
+Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.Joints.NodaTimeHotChocolateJoint
+Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.Joints.NodaTimeHotChocolateJoint.NodaTimeHotChocolateJoint() -> void
+Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.Joints.NodaTimeHotChocolateJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.Rivets.NodaTimeHotChocolateExports
+static Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.ISchemaBuilderExtensions.AddNodaTimeFilters(this HotChocolate.ISchemaBuilder! schemaBuilder) -> HotChocolate.ISchemaBuilder!
+static Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.Rivets.NodaTimeHotChocolateExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

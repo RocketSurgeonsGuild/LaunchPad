@@ -1,0 +1,355 @@
+#nullable enable
+Microsoft.Extensions.DependencyInjection.SampleBlazorWasmValidatorsServiceCollectionExtensions
+override Sample.BlazorWasm.Forms.RocketRequest.GetHashCode() -> int
+override Sample.BlazorWasm.Pages.FetchData.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Sample.BlazorWasm.Pages.Rockets.Delete.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Sample.BlazorWasm.Pages.Rockets.Edit.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Sample.BlazorWasm.Pages.Rockets.Index.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Sample.BlazorWasm.Pages.Rockets.View.OnInitializedAsync() -> System.Threading.Tasks.Task!
+Sample.BlazorWasm.App
+Sample.BlazorWasm.App.App() -> void
+Sample.BlazorWasm.Client.ConflictProblem
+Sample.BlazorWasm.Client.ConflictProblem.Case.get -> Sample.BlazorWasm.Client.ConflictProblemCase
+Sample.BlazorWasm.Client.ConflictProblem.Case.set -> void
+Sample.BlazorWasm.Client.ConflictProblem.ConflictProblem() -> void
+Sample.BlazorWasm.Client.ConflictProblemCase
+Sample.BlazorWasm.Client.ConflictProblemCase.Conflict = 0 -> Sample.BlazorWasm.Client.ConflictProblemCase
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.ActualLaunchDate.get -> System.DateTimeOffset?
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.ActualLaunchDate.set -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.CreateLaunchRecordRequest() -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.Partner.get -> string!
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.Partner.set -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.Payload.get -> string!
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.Payload.set -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.PayloadWeightKg.get -> double
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.PayloadWeightKg.set -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.RocketId.get -> System.Guid
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.RocketId.set -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.ScheduledLaunchDate.get -> System.DateTimeOffset
+Sample.BlazorWasm.Client.CreateLaunchRecordRequest.ScheduledLaunchDate.set -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordResponse
+Sample.BlazorWasm.Client.CreateLaunchRecordResponse.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.CreateLaunchRecordResponse.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordResponse.CreateLaunchRecordResponse() -> void
+Sample.BlazorWasm.Client.CreateLaunchRecordResponse.Id.get -> System.Guid
+Sample.BlazorWasm.Client.CreateLaunchRecordResponse.Id.set -> void
+Sample.BlazorWasm.Client.CreateRocketRequest
+Sample.BlazorWasm.Client.CreateRocketRequest.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.CreateRocketRequest.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.CreateRocketRequest.CreateRocketRequest() -> void
+Sample.BlazorWasm.Client.CreateRocketRequest.SerialNumber.get -> string!
+Sample.BlazorWasm.Client.CreateRocketRequest.SerialNumber.set -> void
+Sample.BlazorWasm.Client.CreateRocketRequest.Type.get -> Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Client.CreateRocketRequest.Type.set -> void
+Sample.BlazorWasm.Client.CreateRocketResponse
+Sample.BlazorWasm.Client.CreateRocketResponse.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.CreateRocketResponse.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.CreateRocketResponse.CreateRocketResponse() -> void
+Sample.BlazorWasm.Client.CreateRocketResponse.Id.get -> System.Guid
+Sample.BlazorWasm.Client.CreateRocketResponse.Id.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.ActualLaunchDate.get -> System.DateTimeOffset?
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.ActualLaunchDate.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.EditLaunchRecordPatchRequest() -> void
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.Id.get -> System.Guid
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.Id.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.Partner.get -> string!
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.Partner.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.Payload.get -> string!
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.Payload.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.PayloadWeightKg.get -> double?
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.PayloadWeightKg.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.RocketId.get -> System.Guid?
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.RocketId.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.ScheduledLaunchDate.get -> System.DateTimeOffset?
+Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest.ScheduledLaunchDate.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordRequest
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.ActualLaunchDate.get -> System.DateTimeOffset?
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.ActualLaunchDate.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.EditLaunchRecordRequest() -> void
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.Id.get -> System.Guid
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.Id.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.Partner.get -> string!
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.Partner.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.Payload.get -> string!
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.Payload.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.PayloadWeightKg.get -> double
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.PayloadWeightKg.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.RocketId.get -> System.Guid
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.RocketId.set -> void
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.ScheduledLaunchDate.get -> System.DateTimeOffset
+Sample.BlazorWasm.Client.EditLaunchRecordRequest.ScheduledLaunchDate.set -> void
+Sample.BlazorWasm.Client.EditRocketPatchRequest
+Sample.BlazorWasm.Client.EditRocketPatchRequest.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.EditRocketPatchRequest.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.EditRocketPatchRequest.EditRocketPatchRequest() -> void
+Sample.BlazorWasm.Client.EditRocketPatchRequest.Id.get -> System.Guid
+Sample.BlazorWasm.Client.EditRocketPatchRequest.Id.set -> void
+Sample.BlazorWasm.Client.EditRocketPatchRequest.SerialNumber.get -> string!
+Sample.BlazorWasm.Client.EditRocketPatchRequest.SerialNumber.set -> void
+Sample.BlazorWasm.Client.EditRocketPatchRequest.Type.get -> Sample.BlazorWasm.Client.RocketType?
+Sample.BlazorWasm.Client.EditRocketPatchRequest.Type.set -> void
+Sample.BlazorWasm.Client.EditRocketRequest
+Sample.BlazorWasm.Client.EditRocketRequest.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.EditRocketRequest.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.EditRocketRequest.EditRocketRequest() -> void
+Sample.BlazorWasm.Client.EditRocketRequest.Id.get -> System.Guid
+Sample.BlazorWasm.Client.EditRocketRequest.Id.set -> void
+Sample.BlazorWasm.Client.EditRocketRequest.SerialNumber.get -> string!
+Sample.BlazorWasm.Client.EditRocketRequest.SerialNumber.set -> void
+Sample.BlazorWasm.Client.EditRocketRequest.Type.get -> Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Client.EditRocketRequest.Type.set -> void
+Sample.BlazorWasm.Client.ForbiddenProblem
+Sample.BlazorWasm.Client.ForbiddenProblem.Case.get -> Sample.BlazorWasm.Client.ForbiddenProblemCase
+Sample.BlazorWasm.Client.ForbiddenProblem.Case.set -> void
+Sample.BlazorWasm.Client.ForbiddenProblem.ForbiddenProblem() -> void
+Sample.BlazorWasm.Client.ForbiddenProblemCase
+Sample.BlazorWasm.Client.ForbiddenProblemCase.Forbidden = 0 -> Sample.BlazorWasm.Client.ForbiddenProblemCase
+Sample.BlazorWasm.Client.IRocketsClient
+Sample.BlazorWasm.Client.IRocketsClient.CreateLaunchRecord(Sample.BlazorWasm.Client.CreateLaunchRecordRequest! body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Sample.BlazorWasm.Client.CreateLaunchRecordResponse!>!
+Sample.BlazorWasm.Client.IRocketsClient.CreateRocket(Sample.BlazorWasm.Client.CreateRocketRequest! body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Sample.BlazorWasm.Client.CreateRocketResponse!>!
+Sample.BlazorWasm.Client.IRocketsClient.DeleteLaunchRecord(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Sample.BlazorWasm.Client.IRocketsClient.DeleteRocket(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Sample.BlazorWasm.Client.IRocketsClient.EditLaunchRecord(System.Guid id, Sample.BlazorWasm.Client.EditLaunchRecordRequest! body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Sample.BlazorWasm.Client.LaunchRecordModel!>!
+Sample.BlazorWasm.Client.IRocketsClient.EditRocket(System.Guid id, Sample.BlazorWasm.Client.EditRocketRequest! body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Sample.BlazorWasm.Client.RocketModel!>!
+Sample.BlazorWasm.Client.IRocketsClient.GetLaunchRecord(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Sample.BlazorWasm.Client.LaunchRecordModel!>!
+Sample.BlazorWasm.Client.IRocketsClient.GetRocket(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Sample.BlazorWasm.Client.RocketModel!>!
+Sample.BlazorWasm.Client.IRocketsClient.ListLaunchRecords(Sample.BlazorWasm.Client.RocketType? rocketType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Sample.BlazorWasm.Client.LaunchRecordModel!>!
+Sample.BlazorWasm.Client.IRocketsClient.ListRockets(Sample.BlazorWasm.Client.RocketType? rocketType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Sample.BlazorWasm.Client.RocketModel!>!
+Sample.BlazorWasm.Client.IRocketsClient.PatchLaunchRecord(System.Guid id, Sample.BlazorWasm.Client.EditLaunchRecordPatchRequest! body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Sample.BlazorWasm.Client.LaunchRecordModel!>!
+Sample.BlazorWasm.Client.IRocketsClient.PatchRocket(System.Guid id, Sample.BlazorWasm.Client.EditRocketPatchRequest! body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Sample.BlazorWasm.Client.RocketModel!>!
+Sample.BlazorWasm.Client.LaunchRecordModel
+Sample.BlazorWasm.Client.LaunchRecordModel.ActualLaunchDate.get -> System.DateTimeOffset?
+Sample.BlazorWasm.Client.LaunchRecordModel.ActualLaunchDate.set -> void
+Sample.BlazorWasm.Client.LaunchRecordModel.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.LaunchRecordModel.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.LaunchRecordModel.Id.get -> System.Guid
+Sample.BlazorWasm.Client.LaunchRecordModel.Id.set -> void
+Sample.BlazorWasm.Client.LaunchRecordModel.LaunchRecordModel() -> void
+Sample.BlazorWasm.Client.LaunchRecordModel.Partner.get -> string!
+Sample.BlazorWasm.Client.LaunchRecordModel.Partner.set -> void
+Sample.BlazorWasm.Client.LaunchRecordModel.Payload.get -> string!
+Sample.BlazorWasm.Client.LaunchRecordModel.Payload.set -> void
+Sample.BlazorWasm.Client.LaunchRecordModel.PayloadWeightKg.get -> long
+Sample.BlazorWasm.Client.LaunchRecordModel.PayloadWeightKg.set -> void
+Sample.BlazorWasm.Client.LaunchRecordModel.RocketSerialNumber.get -> string!
+Sample.BlazorWasm.Client.LaunchRecordModel.RocketSerialNumber.set -> void
+Sample.BlazorWasm.Client.LaunchRecordModel.RocketType.get -> Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Client.LaunchRecordModel.RocketType.set -> void
+Sample.BlazorWasm.Client.LaunchRecordModel.ScheduledLaunchDate.get -> System.DateTimeOffset
+Sample.BlazorWasm.Client.LaunchRecordModel.ScheduledLaunchDate.set -> void
+Sample.BlazorWasm.Client.NotFoundProblem
+Sample.BlazorWasm.Client.NotFoundProblem.Case.get -> Sample.BlazorWasm.Client.NotFoundProblemCase
+Sample.BlazorWasm.Client.NotFoundProblem.Case.set -> void
+Sample.BlazorWasm.Client.NotFoundProblem.NotFoundProblem() -> void
+Sample.BlazorWasm.Client.NotFoundProblemCase
+Sample.BlazorWasm.Client.NotFoundProblemCase.NotFound = 0 -> Sample.BlazorWasm.Client.NotFoundProblemCase
+Sample.BlazorWasm.Client.ProblemDetails
+Sample.BlazorWasm.Client.ProblemDetails.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.ProblemDetails.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.ProblemDetails.Detail.get -> string!
+Sample.BlazorWasm.Client.ProblemDetails.Detail.set -> void
+Sample.BlazorWasm.Client.ProblemDetails.Instance.get -> string!
+Sample.BlazorWasm.Client.ProblemDetails.Instance.set -> void
+Sample.BlazorWasm.Client.ProblemDetails.ProblemDetails() -> void
+Sample.BlazorWasm.Client.ProblemDetails.Status.get -> int?
+Sample.BlazorWasm.Client.ProblemDetails.Status.set -> void
+Sample.BlazorWasm.Client.ProblemDetails.Title.get -> string!
+Sample.BlazorWasm.Client.ProblemDetails.Title.set -> void
+Sample.BlazorWasm.Client.ProblemDetails.Type.get -> string!
+Sample.BlazorWasm.Client.ProblemDetails.Type.set -> void
+Sample.BlazorWasm.Client.RocketModel
+Sample.BlazorWasm.Client.RocketModel.AdditionalProperties.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Sample.BlazorWasm.Client.RocketModel.AdditionalProperties.set -> void
+Sample.BlazorWasm.Client.RocketModel.Id.get -> System.Guid
+Sample.BlazorWasm.Client.RocketModel.Id.set -> void
+Sample.BlazorWasm.Client.RocketModel.RocketModel() -> void
+Sample.BlazorWasm.Client.RocketModel.Sn.get -> string!
+Sample.BlazorWasm.Client.RocketModel.Sn.set -> void
+Sample.BlazorWasm.Client.RocketModel.Type.get -> Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Client.RocketModel.Type.set -> void
+Sample.BlazorWasm.Client.RocketsClientAuthentication
+Sample.BlazorWasm.Client.RocketsClientAuthentication.ApiKey = 1 -> Sample.BlazorWasm.Client.RocketsClientAuthentication
+Sample.BlazorWasm.Client.RocketsClientAuthentication.Basic = 3 -> Sample.BlazorWasm.Client.RocketsClientAuthentication
+Sample.BlazorWasm.Client.RocketsClientAuthentication.Bearer = 2 -> Sample.BlazorWasm.Client.RocketsClientAuthentication
+Sample.BlazorWasm.Client.RocketsClientAuthentication.None = 0 -> Sample.BlazorWasm.Client.RocketsClientAuthentication
+Sample.BlazorWasm.Client.RocketsClientOptions
+Sample.BlazorWasm.Client.RocketsClientOptions.AllowedHosts.get -> System.Collections.Generic.IList<string!>!
+Sample.BlazorWasm.Client.RocketsClientOptions.ApiKey.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.ApiKey.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.ApiKeyHeader.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.ApiKeyHeader.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.ApiKeyQuery.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.ApiKeyQuery.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.Authentication.get -> Sample.BlazorWasm.Client.RocketsClientAuthentication
+Sample.BlazorWasm.Client.RocketsClientOptions.Authentication.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.BaseAddress.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.BaseAddress.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificateKeyPath.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificateKeyPath.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificatePassword.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificatePassword.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificatePath.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificatePath.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificateStore.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificateStore.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificateThumbprint.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.CertificateThumbprint.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.ConfigureRefitSettings.get -> System.Func<System.IServiceProvider!, Refit.RefitSettings?, Refit.RefitSettings?>?
+Sample.BlazorWasm.Client.RocketsClientOptions.ConfigureRefitSettings.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.DefaultRequestHeaders.get -> System.Collections.Generic.IDictionary<string!, string!>!
+Sample.BlazorWasm.Client.RocketsClientOptions.Password.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.Password.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.Resilience.get -> bool
+Sample.BlazorWasm.Client.RocketsClientOptions.Resilience.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.ResilienceOptions.get -> Microsoft.Extensions.Http.Resilience.HttpStandardResilienceOptions!
+Sample.BlazorWasm.Client.RocketsClientOptions.RocketsClientOptions() -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.Timeout.get -> System.TimeSpan?
+Sample.BlazorWasm.Client.RocketsClientOptions.Timeout.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.Token.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.Token.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.TokenProvider.get -> System.Func<System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<string!>>?
+Sample.BlazorWasm.Client.RocketsClientOptions.TokenProvider.set -> void
+Sample.BlazorWasm.Client.RocketsClientOptions.Username.get -> string?
+Sample.BlazorWasm.Client.RocketsClientOptions.Username.set -> void
+Sample.BlazorWasm.Client.RocketsClientServiceCollectionExtensions
+Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Client.RocketType.AtlasV = 2 -> Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Client.RocketType.Falcon9 = 0 -> Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Client.RocketType.FalconHeavy = 1 -> Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Client.UnprocessableEntityProblem
+Sample.BlazorWasm.Client.UnprocessableEntityProblem.Case.get -> Sample.BlazorWasm.Client.UnprocessableEntityProblemCase
+Sample.BlazorWasm.Client.UnprocessableEntityProblem.Case.set -> void
+Sample.BlazorWasm.Client.UnprocessableEntityProblem.Errors.get -> System.Collections.Generic.IDictionary<string!, System.Collections.Generic.ICollection<string!>!>!
+Sample.BlazorWasm.Client.UnprocessableEntityProblem.Errors.set -> void
+Sample.BlazorWasm.Client.UnprocessableEntityProblem.UnprocessableEntityProblem() -> void
+Sample.BlazorWasm.Client.UnprocessableEntityProblemCase
+Sample.BlazorWasm.Client.UnprocessableEntityProblemCase.UnprocessableEntity = 0 -> Sample.BlazorWasm.Client.UnprocessableEntityProblemCase
+Sample.BlazorWasm.Forms.RocketForm
+Sample.BlazorWasm.Forms.RocketForm.RocketForm() -> void
+Sample.BlazorWasm.Forms.RocketForm.SerialNumber.get -> string!
+Sample.BlazorWasm.Forms.RocketForm.SerialNumber.set -> void
+Sample.BlazorWasm.Forms.RocketForm.ToImmutable() -> Sample.BlazorWasm.Forms.RocketRequest
+Sample.BlazorWasm.Forms.RocketForm.Type.get -> Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Forms.RocketForm.Type.set -> void
+Sample.BlazorWasm.Forms.RocketFormGeneratedValidator
+Sample.BlazorWasm.Forms.RocketFormGeneratedValidator.RocketFormGeneratedValidator(Rocket.Surgery.LaunchPad.Validation.IValidator<Sample.BlazorWasm.Forms.RocketRequest>! mutableTargetValidator, Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null) -> void
+Sample.BlazorWasm.Forms.RocketFormGeneratedValidator.TryValidateMember(Sample.BlazorWasm.Forms.RocketForm! value, string! member, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
+Sample.BlazorWasm.Forms.RocketFormGeneratedValidator.ValidateAsync(Sample.BlazorWasm.Forms.RocketForm! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+Sample.BlazorWasm.Forms.RocketFormGeneratedValidator.ValidateMemberAsync(Sample.BlazorWasm.Forms.RocketForm! value, string! member, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+Sample.BlazorWasm.Forms.RocketRequest
+Sample.BlazorWasm.Forms.RocketRequest.Equals(Sample.BlazorWasm.Forms.RocketRequest other) -> bool
+Sample.BlazorWasm.Forms.RocketRequest.RocketRequest() -> void
+Sample.BlazorWasm.Forms.RocketRequest.SerialNumber.get -> string!
+Sample.BlazorWasm.Forms.RocketRequest.SerialNumber.init -> void
+Sample.BlazorWasm.Forms.RocketRequest.ToCreateRequest() -> Sample.BlazorWasm.Client.CreateRocketRequest!
+Sample.BlazorWasm.Forms.RocketRequest.ToEditRequest(System.Guid id) -> Sample.BlazorWasm.Client.EditRocketRequest!
+Sample.BlazorWasm.Forms.RocketRequest.Type.get -> Sample.BlazorWasm.Client.RocketType
+Sample.BlazorWasm.Forms.RocketRequest.Type.init -> void
+Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator
+Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator.RocketRequestGeneratedValidator(Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null) -> void
+Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator.TryValidateMember(Sample.BlazorWasm.Forms.RocketRequest value, string! member, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
+Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator.Validate(Sample.BlazorWasm.Forms.RocketRequest value) -> Rocket.Surgery.LaunchPad.Validation.ValidationResult
+Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator.ValidateAsync(Sample.BlazorWasm.Forms.RocketRequest value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator.ValidateMemberAsync(Sample.BlazorWasm.Forms.RocketRequest value, string! member, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+Sample.BlazorWasm.Pages.Counter
+Sample.BlazorWasm.Pages.Counter.Counter() -> void
+Sample.BlazorWasm.Pages.FetchData
+Sample.BlazorWasm.Pages.FetchData.FetchData() -> void
+Sample.BlazorWasm.Pages.FetchData.WeatherForecast
+Sample.BlazorWasm.Pages.FetchData.WeatherForecast.Date.get -> System.DateTime
+Sample.BlazorWasm.Pages.FetchData.WeatherForecast.Date.set -> void
+Sample.BlazorWasm.Pages.FetchData.WeatherForecast.Summary.get -> string!
+Sample.BlazorWasm.Pages.FetchData.WeatherForecast.Summary.set -> void
+Sample.BlazorWasm.Pages.FetchData.WeatherForecast.TemperatureC.get -> int
+Sample.BlazorWasm.Pages.FetchData.WeatherForecast.TemperatureC.set -> void
+Sample.BlazorWasm.Pages.FetchData.WeatherForecast.TemperatureF.get -> int
+Sample.BlazorWasm.Pages.FetchData.WeatherForecast.WeatherForecast() -> void
+Sample.BlazorWasm.Pages.Index
+Sample.BlazorWasm.Pages.Index.Index() -> void
+Sample.BlazorWasm.Pages.Rockets.Create
+Sample.BlazorWasm.Pages.Rockets.Create.Create() -> void
+Sample.BlazorWasm.Pages.Rockets.Create.Model.get -> Sample.BlazorWasm.Forms.RocketForm!
+Sample.BlazorWasm.Pages.Rockets.Create.Model.set -> void
+Sample.BlazorWasm.Pages.Rockets.Create.Problem.get -> Sample.BlazorWasm.Client.ProblemDetails?
+Sample.BlazorWasm.Pages.Rockets.Create.Save() -> System.Threading.Tasks.Task!
+Sample.BlazorWasm.Pages.Rockets.Delete
+Sample.BlazorWasm.Pages.Rockets.Delete.Delete() -> void
+Sample.BlazorWasm.Pages.Rockets.Delete.Id.get -> System.Guid
+Sample.BlazorWasm.Pages.Rockets.Delete.Id.set -> void
+Sample.BlazorWasm.Pages.Rockets.Delete.Model.get -> Sample.BlazorWasm.Client.RocketModel?
+Sample.BlazorWasm.Pages.Rockets.Delete.Model.set -> void
+Sample.BlazorWasm.Pages.Rockets.Delete.Problem.get -> Sample.BlazorWasm.Client.ProblemDetails?
+Sample.BlazorWasm.Pages.Rockets.Delete.Save() -> System.Threading.Tasks.Task!
+Sample.BlazorWasm.Pages.Rockets.Edit
+Sample.BlazorWasm.Pages.Rockets.Edit.Edit() -> void
+Sample.BlazorWasm.Pages.Rockets.Edit.Id.get -> System.Guid
+Sample.BlazorWasm.Pages.Rockets.Edit.Id.set -> void
+Sample.BlazorWasm.Pages.Rockets.Edit.Model.get -> Sample.BlazorWasm.Forms.RocketForm!
+Sample.BlazorWasm.Pages.Rockets.Edit.Model.set -> void
+Sample.BlazorWasm.Pages.Rockets.Edit.Problem.get -> Sample.BlazorWasm.Client.ProblemDetails?
+Sample.BlazorWasm.Pages.Rockets.Edit.Save() -> System.Threading.Tasks.Task!
+Sample.BlazorWasm.Pages.Rockets.Index
+Sample.BlazorWasm.Pages.Rockets.Index.Index() -> void
+Sample.BlazorWasm.Pages.Rockets.Index.Problem.get -> Sample.BlazorWasm.Client.ProblemDetails?
+Sample.BlazorWasm.Pages.Rockets.Index.Rockets.get -> System.Collections.Generic.IEnumerable<Sample.BlazorWasm.Client.RocketModel!>!
+Sample.BlazorWasm.Pages.Rockets.Index.Rockets.set -> void
+Sample.BlazorWasm.Pages.Rockets.View
+Sample.BlazorWasm.Pages.Rockets.View.Id.get -> System.Guid
+Sample.BlazorWasm.Pages.Rockets.View.Id.set -> void
+Sample.BlazorWasm.Pages.Rockets.View.Model.get -> Sample.BlazorWasm.Client.RocketModel?
+Sample.BlazorWasm.Pages.Rockets.View.Model.set -> void
+Sample.BlazorWasm.Pages.Rockets.View.Problem.get -> Sample.BlazorWasm.Client.ProblemDetails?
+Sample.BlazorWasm.Pages.Rockets.View.View() -> void
+Sample.BlazorWasm.Rivets.Exports
+Sample.BlazorWasm.Shared.MainLayout
+Sample.BlazorWasm.Shared.MainLayout.MainLayout() -> void
+Sample.BlazorWasm.Shared.NavMenu
+Sample.BlazorWasm.Shared.NavMenu.NavMenu() -> void
+Sample.BlazorWasm.Shared.ProblemMessage
+Sample.BlazorWasm.Shared.ProblemMessage.Problem.get -> Sample.BlazorWasm.Client.ProblemDetails?
+Sample.BlazorWasm.Shared.ProblemMessage.Problem.set -> void
+Sample.BlazorWasm.Shared.ProblemMessage.ProblemMessage() -> void
+Sample.BlazorWasm.Shared.SurveyPrompt
+Sample.BlazorWasm.Shared.SurveyPrompt.SurveyPrompt() -> void
+Sample.BlazorWasm.Shared.SurveyPrompt.Title.get -> string?
+Sample.BlazorWasm.Shared.SurveyPrompt.Title.set -> void
+Sample.BlazorWasm._Imports
+Sample.BlazorWasm._Imports.Execute() -> void
+Sample.BlazorWasm._Imports._Imports() -> void
+static Microsoft.Extensions.DependencyInjection.SampleBlazorWasmValidatorsServiceCollectionExtensions.AddSampleBlazorWasmValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Sample.BlazorWasm.Client.RocketsClientServiceCollectionExtensions.AddRocketsClient(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Sample.BlazorWasm.Client.RocketsClientOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!
+static Sample.BlazorWasm.Forms.RocketForm.From(Sample.BlazorWasm.Forms.RocketRequest value) -> Sample.BlazorWasm.Forms.RocketForm!
+static Sample.BlazorWasm.Forms.RocketForm.implicit operator Sample.BlazorWasm.Forms.RocketForm!(Sample.BlazorWasm.Forms.RocketRequest value) -> Sample.BlazorWasm.Forms.RocketForm!
+static Sample.BlazorWasm.Forms.RocketForm.implicit operator Sample.BlazorWasm.Forms.RocketRequest(Sample.BlazorWasm.Forms.RocketForm! viewModel) -> Sample.BlazorWasm.Forms.RocketRequest
+static Sample.BlazorWasm.Forms.RocketFormGeneratedValidator.Manifest.get -> Rocket.Surgery.LaunchPad.Validation.ValidationManifest!
+static Sample.BlazorWasm.Forms.RocketRequest.From(Sample.BlazorWasm.Client.RocketModel! model) -> Sample.BlazorWasm.Forms.RocketRequest
+static Sample.BlazorWasm.Forms.RocketRequest.operator !=(Sample.BlazorWasm.Forms.RocketRequest left, Sample.BlazorWasm.Forms.RocketRequest right) -> bool
+static Sample.BlazorWasm.Forms.RocketRequest.operator ==(Sample.BlazorWasm.Forms.RocketRequest left, Sample.BlazorWasm.Forms.RocketRequest right) -> bool
+static Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator.EnsureSerialNumber(string! value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void
+static Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator.EnsureType(Sample.BlazorWasm.Client.RocketType value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void
+static Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator.Manifest.get -> Rocket.Surgery.LaunchPad.Validation.ValidationManifest!
+static Sample.BlazorWasm.Forms.RocketRequestGeneratedValidator.ValidateDeclared(Sample.BlazorWasm.Forms.RocketRequest value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void
+static Sample.BlazorWasm.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+~override Sample.BlazorWasm.App.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Forms.RocketRequest.Equals(object obj) -> bool
+~override Sample.BlazorWasm.Forms.RocketRequest.ToString() -> string
+~override Sample.BlazorWasm.Pages.Counter.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Pages.FetchData.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Pages.Index.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Pages.Rockets.Create.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Pages.Rockets.Delete.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Pages.Rockets.Edit.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Pages.Rockets.Index.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Pages.Rockets.View.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Shared.MainLayout.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Shared.NavMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Shared.ProblemMessage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Sample.BlazorWasm.Shared.SurveyPrompt.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

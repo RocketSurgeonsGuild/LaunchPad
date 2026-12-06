@@ -1,0 +1,42 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.SectionName = "LaunchPad:HealthChecks" -> string!
+const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter.ContentType = "application/json; charset=utf-8" -> string!
+const Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint.KeepReflectionSwitch = "Rocket.Surgery.LaunchPad.AspNetCore.KeepJsonReflection" -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.LaunchPadHealthCheckOptions() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.LivePath.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.LivePath.set -> void
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.Path.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.Path.set -> void
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.Port.get -> int?
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.Port.set -> void
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.ReadyPath.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.ReadyPath.set -> void
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.ResultStatusCodes.get -> System.Collections.Generic.IDictionary<Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus, int>!
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint.HealthChecksJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint.OpenApiJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ProblemDetailsJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ProblemDetailsJoint.ProblemDetailsJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ProblemDetailsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.SerilogRequestLoggingJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.SerilogRequestLoggingJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.SerilogRequestLoggingJoint.SerilogRequestLoggingJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint.SystemJsonTextJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadHealthCheckExtensions
+Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging
+Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingExtensions
+Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports
+static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter.Write(System.Text.Json.Utf8JsonWriter! writer, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport! report, System.Text.Json.JsonSerializerOptions? serializerOptions = null) -> void
+static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter.WriteAsync(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport! report) -> System.Threading.Tasks.Task!
+static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadHealthCheckExtensions.MapLaunchPadHealthChecks(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging.DefaultEnrichDiagnosticContext(Serilog.IDiagnosticContext! diagnosticContext, Microsoft.AspNetCore.Http.HttpContext! httpContext) -> void
+static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging.DefaultGetLevel(Microsoft.AspNetCore.Http.HttpContext! ctx, double _, System.Exception? ex) -> Serilog.Events.LogEventLevel
+static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingExtensions.UseLaunchPadRequestLogging(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+static Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

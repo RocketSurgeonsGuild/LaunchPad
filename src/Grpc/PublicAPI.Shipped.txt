@@ -1,0 +1,13 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.Grpc.ProblemDetailsInterceptor<T>.AsyncUnaryCall<TRequest, TResponse>(TRequest! request, Grpc.Core.Interceptors.ClientInterceptorContext<TRequest!, TResponse!> context, Grpc.Core.Interceptors.Interceptor.AsyncUnaryCallContinuation<TRequest!, TResponse!>! continuation) -> Grpc.Core.AsyncUnaryCall<TResponse!>!
+override Rocket.Surgery.LaunchPad.Grpc.ProblemDetailsInterceptor<T>.BlockingUnaryCall<TRequest, TResponse>(TRequest! request, Grpc.Core.Interceptors.ClientInterceptorContext<TRequest!, TResponse!> context, Grpc.Core.Interceptors.Interceptor.BlockingUnaryCallContinuation<TRequest!, TResponse!>! continuation) -> TResponse!
+override Rocket.Surgery.LaunchPad.Grpc.ProblemDetailsInterceptor<T>.ServerStreamingServerHandler<TRequest, TResponse>(TRequest! request, Grpc.Core.IServerStreamWriter<TResponse!>! responseStream, Grpc.Core.ServerCallContext! context, Grpc.Core.ServerStreamingServerMethod<TRequest!, TResponse!>! continuation) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Grpc.ProblemDetailsInterceptor<T>.UnaryServerHandler<TRequest, TResponse>(TRequest! request, Grpc.Core.ServerCallContext! context, Grpc.Core.UnaryServerMethod<TRequest!, TResponse!>! continuation) -> System.Threading.Tasks.Task<TResponse!>!
+Rocket.Surgery.LaunchPad.Grpc.Joints.GrpcJoint
+Rocket.Surgery.LaunchPad.Grpc.Joints.GrpcJoint.GrpcJoint() -> void
+Rocket.Surgery.LaunchPad.Grpc.Joints.GrpcJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Grpc.ProblemDetailsInterceptor<T>
+Rocket.Surgery.LaunchPad.Grpc.ProblemDetailsInterceptor<T>.ProblemDetailsInterceptor(Grpc.Core.StatusCode statusCode, System.Text.Json.JsonSerializerOptions! options) -> void
+Rocket.Surgery.LaunchPad.Grpc.Rivets.Exports
+static Rocket.Surgery.LaunchPad.Grpc.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+virtual Rocket.Surgery.LaunchPad.Grpc.ProblemDetailsInterceptor<T>.CustomizeMetadata(Grpc.Core.Metadata! metadata) -> Grpc.Core.Metadata!

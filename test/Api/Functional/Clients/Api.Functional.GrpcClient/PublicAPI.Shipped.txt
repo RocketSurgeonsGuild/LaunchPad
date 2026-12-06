@@ -1,0 +1,154 @@
+#nullable enable
+const Rockets.CreateRocketRequest.NameFieldNumber = 1 -> int
+const Rockets.CreateRocketResponse.IdFieldNumber = 1 -> int
+const Rockets.DeleteRocketRequest.IdFieldNumber = 1 -> int
+const Rockets.EditRocketRequest.IdFieldNumber = 1 -> int
+const Rockets.EditRocketRequest.NameFieldNumber = 2 -> int
+const Rockets.GetRocketRequest.IdFieldNumber = 1 -> int
+const Rockets.ListRocketsRequest.NameFieldNumber = 1 -> int
+const Rockets.RocketModel.IdFieldNumber = 1 -> int
+const Rockets.RocketModel.NameFieldNumber = 2 -> int
+override Rockets.CreateRocketRequest.GetHashCode() -> int
+override Rockets.CreateRocketResponse.GetHashCode() -> int
+override Rockets.DeleteRocketRequest.GetHashCode() -> int
+override Rockets.EditRocketRequest.GetHashCode() -> int
+override Rockets.GetRocketRequest.GetHashCode() -> int
+override Rockets.ListRocketsRequest.GetHashCode() -> int
+override Rockets.RocketModel.GetHashCode() -> int
+Rockets.CreateRocketRequest
+Rockets.CreateRocketRequest.CalculateSize() -> int
+Rockets.CreateRocketRequest.CreateRocketRequest() -> void
+Rockets.CreateRocketResponse
+Rockets.CreateRocketResponse.CalculateSize() -> int
+Rockets.CreateRocketResponse.CreateRocketResponse() -> void
+Rockets.DeleteRocketRequest
+Rockets.DeleteRocketRequest.CalculateSize() -> int
+Rockets.DeleteRocketRequest.DeleteRocketRequest() -> void
+Rockets.EditRocketRequest
+Rockets.EditRocketRequest.CalculateSize() -> int
+Rockets.EditRocketRequest.EditRocketRequest() -> void
+Rockets.GetRocketRequest
+Rockets.GetRocketRequest.CalculateSize() -> int
+Rockets.GetRocketRequest.GetRocketRequest() -> void
+Rockets.ListRocketsRequest
+Rockets.ListRocketsRequest.CalculateSize() -> int
+Rockets.ListRocketsRequest.ListRocketsRequest() -> void
+Rockets.RocketModel
+Rockets.RocketModel.CalculateSize() -> int
+Rockets.RocketModel.RocketModel() -> void
+Rockets.Rockets
+Rockets.Rockets.RocketsClient
+Rockets.Rockets.RocketsClient.RocketsClient() -> void
+Rockets.RocketsReflection
+~override Rockets.CreateRocketRequest.Equals(object other) -> bool
+~override Rockets.CreateRocketRequest.ToString() -> string
+~override Rockets.CreateRocketResponse.Equals(object other) -> bool
+~override Rockets.CreateRocketResponse.ToString() -> string
+~override Rockets.DeleteRocketRequest.Equals(object other) -> bool
+~override Rockets.DeleteRocketRequest.ToString() -> string
+~override Rockets.EditRocketRequest.Equals(object other) -> bool
+~override Rockets.EditRocketRequest.ToString() -> string
+~override Rockets.GetRocketRequest.Equals(object other) -> bool
+~override Rockets.GetRocketRequest.ToString() -> string
+~override Rockets.ListRocketsRequest.Equals(object other) -> bool
+~override Rockets.ListRocketsRequest.ToString() -> string
+~override Rockets.RocketModel.Equals(object other) -> bool
+~override Rockets.RocketModel.ToString() -> string
+~override Rockets.Rockets.RocketsClient.NewInstance(Grpc.Core.ClientBase.ClientBaseConfiguration configuration) -> Rockets.Rockets.RocketsClient
+~Rockets.CreateRocketRequest.Clone() -> Rockets.CreateRocketRequest
+~Rockets.CreateRocketRequest.CreateRocketRequest(Rockets.CreateRocketRequest other) -> void
+~Rockets.CreateRocketRequest.Equals(Rockets.CreateRocketRequest other) -> bool
+~Rockets.CreateRocketRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Rockets.CreateRocketRequest.MergeFrom(Rockets.CreateRocketRequest other) -> void
+~Rockets.CreateRocketRequest.Name.get -> string
+~Rockets.CreateRocketRequest.Name.set -> void
+~Rockets.CreateRocketRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Rockets.CreateRocketResponse.Clone() -> Rockets.CreateRocketResponse
+~Rockets.CreateRocketResponse.CreateRocketResponse(Rockets.CreateRocketResponse other) -> void
+~Rockets.CreateRocketResponse.Equals(Rockets.CreateRocketResponse other) -> bool
+~Rockets.CreateRocketResponse.Id.get -> string
+~Rockets.CreateRocketResponse.Id.set -> void
+~Rockets.CreateRocketResponse.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Rockets.CreateRocketResponse.MergeFrom(Rockets.CreateRocketResponse other) -> void
+~Rockets.CreateRocketResponse.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Rockets.DeleteRocketRequest.Clone() -> Rockets.DeleteRocketRequest
+~Rockets.DeleteRocketRequest.DeleteRocketRequest(Rockets.DeleteRocketRequest other) -> void
+~Rockets.DeleteRocketRequest.Equals(Rockets.DeleteRocketRequest other) -> bool
+~Rockets.DeleteRocketRequest.Id.get -> string
+~Rockets.DeleteRocketRequest.Id.set -> void
+~Rockets.DeleteRocketRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Rockets.DeleteRocketRequest.MergeFrom(Rockets.DeleteRocketRequest other) -> void
+~Rockets.DeleteRocketRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Rockets.EditRocketRequest.Clone() -> Rockets.EditRocketRequest
+~Rockets.EditRocketRequest.EditRocketRequest(Rockets.EditRocketRequest other) -> void
+~Rockets.EditRocketRequest.Equals(Rockets.EditRocketRequest other) -> bool
+~Rockets.EditRocketRequest.Id.get -> string
+~Rockets.EditRocketRequest.Id.set -> void
+~Rockets.EditRocketRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Rockets.EditRocketRequest.MergeFrom(Rockets.EditRocketRequest other) -> void
+~Rockets.EditRocketRequest.Name.get -> string
+~Rockets.EditRocketRequest.Name.set -> void
+~Rockets.EditRocketRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Rockets.GetRocketRequest.Clone() -> Rockets.GetRocketRequest
+~Rockets.GetRocketRequest.Equals(Rockets.GetRocketRequest other) -> bool
+~Rockets.GetRocketRequest.GetRocketRequest(Rockets.GetRocketRequest other) -> void
+~Rockets.GetRocketRequest.Id.get -> string
+~Rockets.GetRocketRequest.Id.set -> void
+~Rockets.GetRocketRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Rockets.GetRocketRequest.MergeFrom(Rockets.GetRocketRequest other) -> void
+~Rockets.GetRocketRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Rockets.ListRocketsRequest.Clone() -> Rockets.ListRocketsRequest
+~Rockets.ListRocketsRequest.Equals(Rockets.ListRocketsRequest other) -> bool
+~Rockets.ListRocketsRequest.ListRocketsRequest(Rockets.ListRocketsRequest other) -> void
+~Rockets.ListRocketsRequest.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Rockets.ListRocketsRequest.MergeFrom(Rockets.ListRocketsRequest other) -> void
+~Rockets.ListRocketsRequest.Name.get -> string
+~Rockets.ListRocketsRequest.Name.set -> void
+~Rockets.ListRocketsRequest.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Rockets.RocketModel.Clone() -> Rockets.RocketModel
+~Rockets.RocketModel.Equals(Rockets.RocketModel other) -> bool
+~Rockets.RocketModel.Id.get -> string
+~Rockets.RocketModel.Id.set -> void
+~Rockets.RocketModel.MergeFrom(Google.Protobuf.CodedInputStream input) -> void
+~Rockets.RocketModel.MergeFrom(Rockets.RocketModel other) -> void
+~Rockets.RocketModel.Name.get -> string
+~Rockets.RocketModel.Name.set -> void
+~Rockets.RocketModel.RocketModel(Rockets.RocketModel other) -> void
+~Rockets.RocketModel.WriteTo(Google.Protobuf.CodedOutputStream output) -> void
+~Rockets.Rockets.RocketsClient.RocketsClient(Grpc.Core.CallInvoker callInvoker) -> void
+~Rockets.Rockets.RocketsClient.RocketsClient(Grpc.Core.ChannelBase channel) -> void
+~Rockets.Rockets.RocketsClient.RocketsClient(Grpc.Core.ClientBase.ClientBaseConfiguration configuration) -> void
+~static Rockets.CreateRocketRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Rockets.CreateRocketRequest.Parser.get -> Google.Protobuf.MessageParser<Rockets.CreateRocketRequest>
+~static Rockets.CreateRocketResponse.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Rockets.CreateRocketResponse.Parser.get -> Google.Protobuf.MessageParser<Rockets.CreateRocketResponse>
+~static Rockets.DeleteRocketRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Rockets.DeleteRocketRequest.Parser.get -> Google.Protobuf.MessageParser<Rockets.DeleteRocketRequest>
+~static Rockets.EditRocketRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Rockets.EditRocketRequest.Parser.get -> Google.Protobuf.MessageParser<Rockets.EditRocketRequest>
+~static Rockets.GetRocketRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Rockets.GetRocketRequest.Parser.get -> Google.Protobuf.MessageParser<Rockets.GetRocketRequest>
+~static Rockets.ListRocketsRequest.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Rockets.ListRocketsRequest.Parser.get -> Google.Protobuf.MessageParser<Rockets.ListRocketsRequest>
+~static Rockets.RocketModel.Descriptor.get -> Google.Protobuf.Reflection.MessageDescriptor
+~static Rockets.RocketModel.Parser.get -> Google.Protobuf.MessageParser<Rockets.RocketModel>
+~static Rockets.Rockets.Descriptor.get -> Google.Protobuf.Reflection.ServiceDescriptor
+~static Rockets.RocketsReflection.Descriptor.get -> Google.Protobuf.Reflection.FileDescriptor
+~virtual Rockets.Rockets.RocketsClient.CreateRocket(Rockets.CreateRocketRequest request, Grpc.Core.CallOptions options) -> Rockets.CreateRocketResponse
+~virtual Rockets.Rockets.RocketsClient.CreateRocket(Rockets.CreateRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rockets.CreateRocketResponse
+~virtual Rockets.Rockets.RocketsClient.CreateRocketAsync(Rockets.CreateRocketRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Rockets.CreateRocketResponse>
+~virtual Rockets.Rockets.RocketsClient.CreateRocketAsync(Rockets.CreateRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Rockets.CreateRocketResponse>
+~virtual Rockets.Rockets.RocketsClient.DeleteRocket(Rockets.DeleteRocketRequest request, Grpc.Core.CallOptions options) -> Google.Protobuf.WellKnownTypes.Empty
+~virtual Rockets.Rockets.RocketsClient.DeleteRocket(Rockets.DeleteRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Google.Protobuf.WellKnownTypes.Empty
+~virtual Rockets.Rockets.RocketsClient.DeleteRocketAsync(Rockets.DeleteRocketRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Google.Protobuf.WellKnownTypes.Empty>
+~virtual Rockets.Rockets.RocketsClient.DeleteRocketAsync(Rockets.DeleteRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Google.Protobuf.WellKnownTypes.Empty>
+~virtual Rockets.Rockets.RocketsClient.EditRocket(Rockets.EditRocketRequest request, Grpc.Core.CallOptions options) -> Rockets.RocketModel
+~virtual Rockets.Rockets.RocketsClient.EditRocket(Rockets.EditRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rockets.RocketModel
+~virtual Rockets.Rockets.RocketsClient.EditRocketAsync(Rockets.EditRocketRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Rockets.RocketModel>
+~virtual Rockets.Rockets.RocketsClient.EditRocketAsync(Rockets.EditRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Rockets.RocketModel>
+~virtual Rockets.Rockets.RocketsClient.GetRocket(Rockets.GetRocketRequest request, Grpc.Core.CallOptions options) -> Rockets.RocketModel
+~virtual Rockets.Rockets.RocketsClient.GetRocket(Rockets.GetRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rockets.RocketModel
+~virtual Rockets.Rockets.RocketsClient.GetRocketAsync(Rockets.GetRocketRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncUnaryCall<Rockets.RocketModel>
+~virtual Rockets.Rockets.RocketsClient.GetRocketAsync(Rockets.GetRocketRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncUnaryCall<Rockets.RocketModel>
+~virtual Rockets.Rockets.RocketsClient.ListRockets(Rockets.ListRocketsRequest request, Grpc.Core.CallOptions options) -> Grpc.Core.AsyncServerStreamingCall<Rockets.RocketModel>
+~virtual Rockets.Rockets.RocketsClient.ListRockets(Rockets.ListRocketsRequest request, Grpc.Core.Metadata headers = null, System.DateTime? deadline = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Grpc.Core.AsyncServerStreamingCall<Rockets.RocketModel>

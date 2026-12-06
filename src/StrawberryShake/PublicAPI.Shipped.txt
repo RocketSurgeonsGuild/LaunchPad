@@ -1,0 +1,9 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.StrawberryShake.EnumScalarSerializer<TRuntime>.Format(TRuntime runtimeValue) -> int
+override Rocket.Surgery.LaunchPad.StrawberryShake.EnumScalarSerializer<TRuntime>.Parse(int serializedValue) -> TRuntime
+override Rocket.Surgery.LaunchPad.StrawberryShake.JsonElementScalarSerializer<TRuntime>.Format(TRuntime runtimeValue) -> System.Text.Json.JsonElement
+override Rocket.Surgery.LaunchPad.StrawberryShake.JsonElementScalarSerializer<TRuntime>.Parse(System.Text.Json.JsonElement serializedValue) -> TRuntime
+Rocket.Surgery.LaunchPad.StrawberryShake.EnumScalarSerializer<TRuntime>
+Rocket.Surgery.LaunchPad.StrawberryShake.EnumScalarSerializer<TRuntime>.EnumScalarSerializer(string! typeName) -> void
+Rocket.Surgery.LaunchPad.StrawberryShake.JsonElementScalarSerializer<TRuntime>
+Rocket.Surgery.LaunchPad.StrawberryShake.JsonElementScalarSerializer<TRuntime>.JsonElementScalarSerializer(string! typeName, Microsoft.Extensions.Options.IOptions<System.Text.Json.JsonSerializerOptions!>! options) -> void

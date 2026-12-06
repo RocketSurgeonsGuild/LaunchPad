@@ -1,0 +1,253 @@
+#nullable enable
+Api.Functional.GraphQLClient.CreateRocketMutation
+Api.Functional.GraphQLClient.CreateRocketMutation.CreateRocketMutation(StrawberryShake.IOperationExecutor<Api.Functional.GraphQLClient.ICreateRocketResult!>! operationExecutor, StrawberryShake.Serialization.ISerializerResolver! serializerResolver) -> void
+Api.Functional.GraphQLClient.CreateRocketMutation.ExecuteAsync(Api.Functional.GraphQLClient.CreateRocketRequest! rocket, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.ICreateRocketResult!>!>!
+Api.Functional.GraphQLClient.CreateRocketMutation.Watch(Api.Functional.GraphQLClient.CreateRocketRequest! rocket, StrawberryShake.ExecutionStrategy? strategy = null) -> System.IObservable<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.ICreateRocketResult!>!>!
+Api.Functional.GraphQLClient.CreateRocketMutation.With(System.Action<StrawberryShake.OperationRequest!>! configure) -> Api.Functional.GraphQLClient.ICreateRocketMutation!
+Api.Functional.GraphQLClient.CreateRocketMutation.WithHttpClient(System.Net.Http.HttpClient! httpClient) -> Api.Functional.GraphQLClient.ICreateRocketMutation!
+Api.Functional.GraphQLClient.CreateRocketMutation.WithRequestUri(System.Uri! requestUri) -> Api.Functional.GraphQLClient.ICreateRocketMutation!
+Api.Functional.GraphQLClient.CreateRocketMutationDocument
+Api.Functional.GraphQLClient.CreateRocketMutationDocument.Body.get -> System.ReadOnlySpan<byte>
+Api.Functional.GraphQLClient.CreateRocketMutationDocument.Hash.get -> StrawberryShake.DocumentHash
+Api.Functional.GraphQLClient.CreateRocketMutationDocument.Kind.get -> StrawberryShake.OperationKind
+Api.Functional.GraphQLClient.CreateRocketRequest
+Api.Functional.GraphQLClient.CreateRocketRequest.CreateRocketRequest() -> void
+Api.Functional.GraphQLClient.CreateRocketRequest.CreateRocketRequest(Api.Functional.GraphQLClient.CreateRocketRequest! original) -> void
+Api.Functional.GraphQLClient.CreateRocketRequest.Name.get -> string!
+Api.Functional.GraphQLClient.CreateRocketRequest.Name.init -> void
+Api.Functional.GraphQLClient.CreateRocketRequestInputValueFormatter
+Api.Functional.GraphQLClient.CreateRocketRequestInputValueFormatter.CreateRocketRequestInputValueFormatter() -> void
+Api.Functional.GraphQLClient.CreateRocketRequestInputValueFormatter.Format(object? runtimeValue) -> object?
+Api.Functional.GraphQLClient.CreateRocketRequestInputValueFormatter.Initialize(StrawberryShake.Serialization.ISerializerResolver! serializerResolver) -> void
+Api.Functional.GraphQLClient.CreateRocketRequestInputValueFormatter.TypeName.get -> string!
+Api.Functional.GraphQLClient.CreateRocketResult
+Api.Functional.GraphQLClient.CreateRocketResult.CreateRocket.get -> Api.Functional.GraphQLClient.ICreateRocket_CreateRocket!
+Api.Functional.GraphQLClient.CreateRocketResult.CreateRocketResult(Api.Functional.GraphQLClient.ICreateRocket_CreateRocket! createRocket) -> void
+Api.Functional.GraphQLClient.CreateRocket_CreateRocket_CreateRocketResponse
+Api.Functional.GraphQLClient.CreateRocket_CreateRocket_CreateRocketResponse.CreateRocket_CreateRocket_CreateRocketResponse(System.Guid id) -> void
+Api.Functional.GraphQLClient.CreateRocket_CreateRocket_CreateRocketResponse.Id.get -> System.Guid
+Api.Functional.GraphQLClient.DeleteRocketMutation
+Api.Functional.GraphQLClient.DeleteRocketMutation.DeleteRocketMutation(StrawberryShake.IOperationExecutor<Api.Functional.GraphQLClient.IDeleteRocketResult!>! operationExecutor, StrawberryShake.Serialization.ISerializerResolver! serializerResolver) -> void
+Api.Functional.GraphQLClient.DeleteRocketMutation.ExecuteAsync(Api.Functional.GraphQLClient.DeleteRocketRequest! rocket, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.IDeleteRocketResult!>!>!
+Api.Functional.GraphQLClient.DeleteRocketMutation.Watch(Api.Functional.GraphQLClient.DeleteRocketRequest! rocket, StrawberryShake.ExecutionStrategy? strategy = null) -> System.IObservable<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.IDeleteRocketResult!>!>!
+Api.Functional.GraphQLClient.DeleteRocketMutation.With(System.Action<StrawberryShake.OperationRequest!>! configure) -> Api.Functional.GraphQLClient.IDeleteRocketMutation!
+Api.Functional.GraphQLClient.DeleteRocketMutation.WithHttpClient(System.Net.Http.HttpClient! httpClient) -> Api.Functional.GraphQLClient.IDeleteRocketMutation!
+Api.Functional.GraphQLClient.DeleteRocketMutation.WithRequestUri(System.Uri! requestUri) -> Api.Functional.GraphQLClient.IDeleteRocketMutation!
+Api.Functional.GraphQLClient.DeleteRocketMutationDocument
+Api.Functional.GraphQLClient.DeleteRocketMutationDocument.Body.get -> System.ReadOnlySpan<byte>
+Api.Functional.GraphQLClient.DeleteRocketMutationDocument.Hash.get -> StrawberryShake.DocumentHash
+Api.Functional.GraphQLClient.DeleteRocketMutationDocument.Kind.get -> StrawberryShake.OperationKind
+Api.Functional.GraphQLClient.DeleteRocketRequest
+Api.Functional.GraphQLClient.DeleteRocketRequest.DeleteRocketRequest() -> void
+Api.Functional.GraphQLClient.DeleteRocketRequest.DeleteRocketRequest(Api.Functional.GraphQLClient.DeleteRocketRequest! original) -> void
+Api.Functional.GraphQLClient.DeleteRocketRequest.Id.get -> System.Guid
+Api.Functional.GraphQLClient.DeleteRocketRequest.Id.init -> void
+Api.Functional.GraphQLClient.DeleteRocketRequestInputValueFormatter
+Api.Functional.GraphQLClient.DeleteRocketRequestInputValueFormatter.DeleteRocketRequestInputValueFormatter() -> void
+Api.Functional.GraphQLClient.DeleteRocketRequestInputValueFormatter.Format(object? runtimeValue) -> object?
+Api.Functional.GraphQLClient.DeleteRocketRequestInputValueFormatter.Initialize(StrawberryShake.Serialization.ISerializerResolver! serializerResolver) -> void
+Api.Functional.GraphQLClient.DeleteRocketRequestInputValueFormatter.TypeName.get -> string!
+Api.Functional.GraphQLClient.DeleteRocketResult
+Api.Functional.GraphQLClient.DeleteRocketResult.DeleteRocket.get -> bool
+Api.Functional.GraphQLClient.DeleteRocketResult.DeleteRocketResult(bool deleteRocket) -> void
+Api.Functional.GraphQLClient.EditRocketMutation
+Api.Functional.GraphQLClient.EditRocketMutation.EditRocketMutation(StrawberryShake.IOperationExecutor<Api.Functional.GraphQLClient.IEditRocketResult!>! operationExecutor, StrawberryShake.Serialization.ISerializerResolver! serializerResolver) -> void
+Api.Functional.GraphQLClient.EditRocketMutation.ExecuteAsync(Api.Functional.GraphQLClient.EditRocketRequest! rocket, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.IEditRocketResult!>!>!
+Api.Functional.GraphQLClient.EditRocketMutation.Watch(Api.Functional.GraphQLClient.EditRocketRequest! rocket, StrawberryShake.ExecutionStrategy? strategy = null) -> System.IObservable<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.IEditRocketResult!>!>!
+Api.Functional.GraphQLClient.EditRocketMutation.With(System.Action<StrawberryShake.OperationRequest!>! configure) -> Api.Functional.GraphQLClient.IEditRocketMutation!
+Api.Functional.GraphQLClient.EditRocketMutation.WithHttpClient(System.Net.Http.HttpClient! httpClient) -> Api.Functional.GraphQLClient.IEditRocketMutation!
+Api.Functional.GraphQLClient.EditRocketMutation.WithRequestUri(System.Uri! requestUri) -> Api.Functional.GraphQLClient.IEditRocketMutation!
+Api.Functional.GraphQLClient.EditRocketMutationDocument
+Api.Functional.GraphQLClient.EditRocketMutationDocument.Body.get -> System.ReadOnlySpan<byte>
+Api.Functional.GraphQLClient.EditRocketMutationDocument.Hash.get -> StrawberryShake.DocumentHash
+Api.Functional.GraphQLClient.EditRocketMutationDocument.Kind.get -> StrawberryShake.OperationKind
+Api.Functional.GraphQLClient.EditRocketRequest
+Api.Functional.GraphQLClient.EditRocketRequest.EditRocketRequest() -> void
+Api.Functional.GraphQLClient.EditRocketRequest.EditRocketRequest(Api.Functional.GraphQLClient.EditRocketRequest! original) -> void
+Api.Functional.GraphQLClient.EditRocketRequest.Id.get -> System.Guid
+Api.Functional.GraphQLClient.EditRocketRequest.Id.init -> void
+Api.Functional.GraphQLClient.EditRocketRequest.Name.get -> string!
+Api.Functional.GraphQLClient.EditRocketRequest.Name.init -> void
+Api.Functional.GraphQLClient.EditRocketRequestInputValueFormatter
+Api.Functional.GraphQLClient.EditRocketRequestInputValueFormatter.EditRocketRequestInputValueFormatter() -> void
+Api.Functional.GraphQLClient.EditRocketRequestInputValueFormatter.Format(object? runtimeValue) -> object?
+Api.Functional.GraphQLClient.EditRocketRequestInputValueFormatter.Initialize(StrawberryShake.Serialization.ISerializerResolver! serializerResolver) -> void
+Api.Functional.GraphQLClient.EditRocketRequestInputValueFormatter.TypeName.get -> string!
+Api.Functional.GraphQLClient.EditRocketResult
+Api.Functional.GraphQLClient.EditRocketResult.EditRocket.get -> Api.Functional.GraphQLClient.IEditRocket_EditRocket!
+Api.Functional.GraphQLClient.EditRocketResult.EditRocketResult(Api.Functional.GraphQLClient.IEditRocket_EditRocket! editRocket) -> void
+Api.Functional.GraphQLClient.EditRocket_EditRocket_RocketModel
+Api.Functional.GraphQLClient.EditRocket_EditRocket_RocketModel.EditRocket_EditRocket_RocketModel(System.Guid id, string! name) -> void
+Api.Functional.GraphQLClient.EditRocket_EditRocket_RocketModel.Id.get -> System.Guid
+Api.Functional.GraphQLClient.EditRocket_EditRocket_RocketModel.Name.get -> string!
+Api.Functional.GraphQLClient.ICreateRocketMutation
+Api.Functional.GraphQLClient.ICreateRocketMutation.ExecuteAsync(Api.Functional.GraphQLClient.CreateRocketRequest! rocket, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.ICreateRocketResult!>!>!
+Api.Functional.GraphQLClient.ICreateRocketMutation.Watch(Api.Functional.GraphQLClient.CreateRocketRequest! rocket, StrawberryShake.ExecutionStrategy? strategy = null) -> System.IObservable<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.ICreateRocketResult!>!>!
+Api.Functional.GraphQLClient.ICreateRocketMutation.With(System.Action<StrawberryShake.OperationRequest!>! configure) -> Api.Functional.GraphQLClient.ICreateRocketMutation!
+Api.Functional.GraphQLClient.ICreateRocketMutation.WithHttpClient(System.Net.Http.HttpClient! httpClient) -> Api.Functional.GraphQLClient.ICreateRocketMutation!
+Api.Functional.GraphQLClient.ICreateRocketMutation.WithRequestUri(System.Uri! requestUri) -> Api.Functional.GraphQLClient.ICreateRocketMutation!
+Api.Functional.GraphQLClient.ICreateRocketResult
+Api.Functional.GraphQLClient.ICreateRocketResult.CreateRocket.get -> Api.Functional.GraphQLClient.ICreateRocket_CreateRocket!
+Api.Functional.GraphQLClient.ICreateRocket_CreateRocket
+Api.Functional.GraphQLClient.ICreateRocket_CreateRocket.Id.get -> System.Guid
+Api.Functional.GraphQLClient.ICreateRocket_CreateRocket_CreateRocketResponse
+Api.Functional.GraphQLClient.IDeleteRocketMutation
+Api.Functional.GraphQLClient.IDeleteRocketMutation.ExecuteAsync(Api.Functional.GraphQLClient.DeleteRocketRequest! rocket, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.IDeleteRocketResult!>!>!
+Api.Functional.GraphQLClient.IDeleteRocketMutation.Watch(Api.Functional.GraphQLClient.DeleteRocketRequest! rocket, StrawberryShake.ExecutionStrategy? strategy = null) -> System.IObservable<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.IDeleteRocketResult!>!>!
+Api.Functional.GraphQLClient.IDeleteRocketMutation.With(System.Action<StrawberryShake.OperationRequest!>! configure) -> Api.Functional.GraphQLClient.IDeleteRocketMutation!
+Api.Functional.GraphQLClient.IDeleteRocketMutation.WithHttpClient(System.Net.Http.HttpClient! httpClient) -> Api.Functional.GraphQLClient.IDeleteRocketMutation!
+Api.Functional.GraphQLClient.IDeleteRocketMutation.WithRequestUri(System.Uri! requestUri) -> Api.Functional.GraphQLClient.IDeleteRocketMutation!
+Api.Functional.GraphQLClient.IDeleteRocketResult
+Api.Functional.GraphQLClient.IDeleteRocketResult.DeleteRocket.get -> bool
+Api.Functional.GraphQLClient.IEditRocketMutation
+Api.Functional.GraphQLClient.IEditRocketMutation.ExecuteAsync(Api.Functional.GraphQLClient.EditRocketRequest! rocket, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.IEditRocketResult!>!>!
+Api.Functional.GraphQLClient.IEditRocketMutation.Watch(Api.Functional.GraphQLClient.EditRocketRequest! rocket, StrawberryShake.ExecutionStrategy? strategy = null) -> System.IObservable<StrawberryShake.IOperationResult<Api.Functional.GraphQLClient.IEditRocketResult!>!>!
+Api.Functional.GraphQLClient.IEditRocketMutation.With(System.Action<StrawberryShake.OperationRequest!>! configure) -> Api.Functional.GraphQLClient.IEditRocketMutation!
+Api.Functional.GraphQLClient.IEditRocketMutation.WithHttpClient(System.Net.Http.HttpClient! httpClient) -> Api.Functional.GraphQLClient.IEditRocketMutation!
+Api.Functional.GraphQLClient.IEditRocketMutation.WithRequestUri(System.Uri! requestUri) -> Api.Functional.GraphQLClient.IEditRocketMutation!
+Api.Functional.GraphQLClient.IEditRocketResult
+Api.Functional.GraphQLClient.IEditRocketResult.EditRocket.get -> Api.Functional.GraphQLClient.IEditRocket_EditRocket!
+Api.Functional.GraphQLClient.IEditRocket_EditRocket
+Api.Functional.GraphQLClient.IEditRocket_EditRocket.Id.get -> System.Guid
+Api.Functional.GraphQLClient.IEditRocket_EditRocket.Name.get -> string!
+Api.Functional.GraphQLClient.IEditRocket_EditRocket_RocketModel
+Api.Functional.GraphQLClient.IRocketsGraphQLClient
+Api.Functional.GraphQLClient.IRocketsGraphQLClient.CreateRocket.get -> Api.Functional.GraphQLClient.ICreateRocketMutation!
+Api.Functional.GraphQLClient.IRocketsGraphQLClient.DeleteRocket.get -> Api.Functional.GraphQLClient.IDeleteRocketMutation!
+Api.Functional.GraphQLClient.IRocketsGraphQLClient.EditRocket.get -> Api.Functional.GraphQLClient.IEditRocketMutation!
+Api.Functional.GraphQLClient.RocketsGraphQLClient
+Api.Functional.GraphQLClient.RocketsGraphQLClient.CreateRocket.get -> Api.Functional.GraphQLClient.ICreateRocketMutation!
+Api.Functional.GraphQLClient.RocketsGraphQLClient.DeleteRocket.get -> Api.Functional.GraphQLClient.IDeleteRocketMutation!
+Api.Functional.GraphQLClient.RocketsGraphQLClient.EditRocket.get -> Api.Functional.GraphQLClient.IEditRocketMutation!
+Api.Functional.GraphQLClient.RocketsGraphQLClient.RocketsGraphQLClient(Api.Functional.GraphQLClient.ICreateRocketMutation! createRocket, Api.Functional.GraphQLClient.IEditRocketMutation! editRocket, Api.Functional.GraphQLClient.IDeleteRocketMutation! deleteRocket) -> void
+Api.Functional.GraphQLClient.State.CreateRocketBuilder
+Api.Functional.GraphQLClient.State.CreateRocketBuilder.CreateRocketBuilder(StrawberryShake.IOperationResultDataFactory<Api.Functional.GraphQLClient.ICreateRocketResult!>! resultDataFactory, StrawberryShake.Serialization.ISerializerResolver! serializerResolver) -> void
+Api.Functional.GraphQLClient.State.CreateRocketResponseData
+Api.Functional.GraphQLClient.State.CreateRocketResponseData.CreateRocketResponseData(Api.Functional.GraphQLClient.State.CreateRocketResponseData! original) -> void
+Api.Functional.GraphQLClient.State.CreateRocketResponseData.CreateRocketResponseData(string! __typename, System.Guid? id = null) -> void
+Api.Functional.GraphQLClient.State.CreateRocketResponseData.Id.get -> System.Guid?
+Api.Functional.GraphQLClient.State.CreateRocketResponseData.Id.init -> void
+Api.Functional.GraphQLClient.State.CreateRocketResponseData.__typename.get -> string!
+Api.Functional.GraphQLClient.State.CreateRocketResponseData.__typename.init -> void
+Api.Functional.GraphQLClient.State.CreateRocketResultFactory
+Api.Functional.GraphQLClient.State.CreateRocketResultFactory.Create(StrawberryShake.IOperationResultDataInfo! dataInfo, StrawberryShake.IEntityStoreSnapshot? snapshot = null) -> Api.Functional.GraphQLClient.CreateRocketResult!
+Api.Functional.GraphQLClient.State.CreateRocketResultFactory.CreateRocketResultFactory() -> void
+Api.Functional.GraphQLClient.State.CreateRocketResultInfo
+Api.Functional.GraphQLClient.State.CreateRocketResultInfo.CreateRocket.get -> Api.Functional.GraphQLClient.State.CreateRocketResponseData!
+Api.Functional.GraphQLClient.State.CreateRocketResultInfo.CreateRocketResultInfo(Api.Functional.GraphQLClient.State.CreateRocketResponseData! createRocket) -> void
+Api.Functional.GraphQLClient.State.CreateRocketResultInfo.EntityIds.get -> System.Collections.Generic.IReadOnlyCollection<StrawberryShake.EntityId>!
+Api.Functional.GraphQLClient.State.CreateRocketResultInfo.Version.get -> ulong
+Api.Functional.GraphQLClient.State.CreateRocketResultInfo.WithVersion(ulong version) -> StrawberryShake.IOperationResultDataInfo!
+Api.Functional.GraphQLClient.State.DeleteRocketBuilder
+Api.Functional.GraphQLClient.State.DeleteRocketBuilder.DeleteRocketBuilder(StrawberryShake.IOperationResultDataFactory<Api.Functional.GraphQLClient.IDeleteRocketResult!>! resultDataFactory, StrawberryShake.Serialization.ISerializerResolver! serializerResolver) -> void
+Api.Functional.GraphQLClient.State.DeleteRocketResultFactory
+Api.Functional.GraphQLClient.State.DeleteRocketResultFactory.Create(StrawberryShake.IOperationResultDataInfo! dataInfo, StrawberryShake.IEntityStoreSnapshot? snapshot = null) -> Api.Functional.GraphQLClient.DeleteRocketResult!
+Api.Functional.GraphQLClient.State.DeleteRocketResultFactory.DeleteRocketResultFactory() -> void
+Api.Functional.GraphQLClient.State.DeleteRocketResultInfo
+Api.Functional.GraphQLClient.State.DeleteRocketResultInfo.DeleteRocket.get -> bool
+Api.Functional.GraphQLClient.State.DeleteRocketResultInfo.DeleteRocketResultInfo(bool deleteRocket) -> void
+Api.Functional.GraphQLClient.State.DeleteRocketResultInfo.EntityIds.get -> System.Collections.Generic.IReadOnlyCollection<StrawberryShake.EntityId>!
+Api.Functional.GraphQLClient.State.DeleteRocketResultInfo.Version.get -> ulong
+Api.Functional.GraphQLClient.State.DeleteRocketResultInfo.WithVersion(ulong version) -> StrawberryShake.IOperationResultDataInfo!
+Api.Functional.GraphQLClient.State.EditRocketBuilder
+Api.Functional.GraphQLClient.State.EditRocketBuilder.EditRocketBuilder(StrawberryShake.IOperationResultDataFactory<Api.Functional.GraphQLClient.IEditRocketResult!>! resultDataFactory, StrawberryShake.Serialization.ISerializerResolver! serializerResolver) -> void
+Api.Functional.GraphQLClient.State.EditRocketResultFactory
+Api.Functional.GraphQLClient.State.EditRocketResultFactory.Create(StrawberryShake.IOperationResultDataInfo! dataInfo, StrawberryShake.IEntityStoreSnapshot? snapshot = null) -> Api.Functional.GraphQLClient.EditRocketResult!
+Api.Functional.GraphQLClient.State.EditRocketResultFactory.EditRocketResultFactory() -> void
+Api.Functional.GraphQLClient.State.EditRocketResultInfo
+Api.Functional.GraphQLClient.State.EditRocketResultInfo.EditRocket.get -> Api.Functional.GraphQLClient.State.RocketModelData!
+Api.Functional.GraphQLClient.State.EditRocketResultInfo.EditRocketResultInfo(Api.Functional.GraphQLClient.State.RocketModelData! editRocket) -> void
+Api.Functional.GraphQLClient.State.EditRocketResultInfo.EntityIds.get -> System.Collections.Generic.IReadOnlyCollection<StrawberryShake.EntityId>!
+Api.Functional.GraphQLClient.State.EditRocketResultInfo.Version.get -> ulong
+Api.Functional.GraphQLClient.State.EditRocketResultInfo.WithVersion(ulong version) -> StrawberryShake.IOperationResultDataInfo!
+Api.Functional.GraphQLClient.State.RocketModelData
+Api.Functional.GraphQLClient.State.RocketModelData.Id.get -> System.Guid?
+Api.Functional.GraphQLClient.State.RocketModelData.Id.init -> void
+Api.Functional.GraphQLClient.State.RocketModelData.Name.get -> string?
+Api.Functional.GraphQLClient.State.RocketModelData.Name.init -> void
+Api.Functional.GraphQLClient.State.RocketModelData.RocketModelData(Api.Functional.GraphQLClient.State.RocketModelData! original) -> void
+Api.Functional.GraphQLClient.State.RocketModelData.RocketModelData(string! __typename, System.Guid? id = null, string? name = null) -> void
+Api.Functional.GraphQLClient.State.RocketModelData.__typename.get -> string!
+Api.Functional.GraphQLClient.State.RocketModelData.__typename.init -> void
+Api.Functional.GraphQLClient.State.RocketsGraphQLClientStoreAccessor
+Api.Functional.GraphQLClient.State.RocketsGraphQLClientStoreAccessor.EntityIdSerializer.get -> StrawberryShake.IEntityIdSerializer!
+Api.Functional.GraphQLClient.State.RocketsGraphQLClientStoreAccessor.EntityStore.get -> StrawberryShake.IEntityStore!
+Api.Functional.GraphQLClient.State.RocketsGraphQLClientStoreAccessor.GetOperationRequestFactory(System.Type! resultType) -> StrawberryShake.IOperationRequestFactory!
+Api.Functional.GraphQLClient.State.RocketsGraphQLClientStoreAccessor.GetOperationResultDataFactory(System.Type! resultType) -> StrawberryShake.IOperationResultDataFactory!
+Api.Functional.GraphQLClient.State.RocketsGraphQLClientStoreAccessor.OperationStore.get -> StrawberryShake.IOperationStore!
+Api.Functional.GraphQLClient.State.RocketsGraphQLClientStoreAccessor.RocketsGraphQLClientStoreAccessor() -> void
+Microsoft.Extensions.DependencyInjection.RocketsGraphQLClientServiceCollectionExtensions
+override Api.Functional.GraphQLClient.CreateRocketMutationDocument.ToString() -> string!
+override Api.Functional.GraphQLClient.CreateRocketRequest.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.CreateRocketRequest.GetHashCode() -> int
+override Api.Functional.GraphQLClient.CreateRocketRequest.ToString() -> string!
+override Api.Functional.GraphQLClient.CreateRocketResult.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.CreateRocketResult.GetHashCode() -> int
+override Api.Functional.GraphQLClient.CreateRocket_CreateRocket_CreateRocketResponse.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.CreateRocket_CreateRocket_CreateRocketResponse.GetHashCode() -> int
+override Api.Functional.GraphQLClient.DeleteRocketMutationDocument.ToString() -> string!
+override Api.Functional.GraphQLClient.DeleteRocketRequest.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.DeleteRocketRequest.GetHashCode() -> int
+override Api.Functional.GraphQLClient.DeleteRocketRequest.ToString() -> string!
+override Api.Functional.GraphQLClient.DeleteRocketResult.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.DeleteRocketResult.GetHashCode() -> int
+override Api.Functional.GraphQLClient.EditRocketMutationDocument.ToString() -> string!
+override Api.Functional.GraphQLClient.EditRocketRequest.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.EditRocketRequest.GetHashCode() -> int
+override Api.Functional.GraphQLClient.EditRocketRequest.ToString() -> string!
+override Api.Functional.GraphQLClient.EditRocketResult.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.EditRocketResult.GetHashCode() -> int
+override Api.Functional.GraphQLClient.EditRocket_EditRocket_RocketModel.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.EditRocket_EditRocket_RocketModel.GetHashCode() -> int
+override Api.Functional.GraphQLClient.State.CreateRocketBuilder.BuildData(System.Text.Json.JsonElement obj) -> StrawberryShake.IOperationResultDataInfo!
+override Api.Functional.GraphQLClient.State.CreateRocketBuilder.ResultDataFactory.get -> StrawberryShake.IOperationResultDataFactory<Api.Functional.GraphQLClient.ICreateRocketResult!>!
+override Api.Functional.GraphQLClient.State.CreateRocketResponseData.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.State.CreateRocketResponseData.GetHashCode() -> int
+override Api.Functional.GraphQLClient.State.CreateRocketResponseData.ToString() -> string!
+override Api.Functional.GraphQLClient.State.DeleteRocketBuilder.BuildData(System.Text.Json.JsonElement obj) -> StrawberryShake.IOperationResultDataInfo!
+override Api.Functional.GraphQLClient.State.DeleteRocketBuilder.ResultDataFactory.get -> StrawberryShake.IOperationResultDataFactory<Api.Functional.GraphQLClient.IDeleteRocketResult!>!
+override Api.Functional.GraphQLClient.State.EditRocketBuilder.BuildData(System.Text.Json.JsonElement obj) -> StrawberryShake.IOperationResultDataInfo!
+override Api.Functional.GraphQLClient.State.EditRocketBuilder.ResultDataFactory.get -> StrawberryShake.IOperationResultDataFactory<Api.Functional.GraphQLClient.IEditRocketResult!>!
+override Api.Functional.GraphQLClient.State.RocketModelData.Equals(object? obj) -> bool
+override Api.Functional.GraphQLClient.State.RocketModelData.GetHashCode() -> int
+override Api.Functional.GraphQLClient.State.RocketModelData.ToString() -> string!
+static Api.Functional.GraphQLClient.CreateRocketMutationDocument.Instance.get -> Api.Functional.GraphQLClient.CreateRocketMutationDocument!
+static Api.Functional.GraphQLClient.CreateRocketRequest.operator !=(Api.Functional.GraphQLClient.CreateRocketRequest? left, Api.Functional.GraphQLClient.CreateRocketRequest? right) -> bool
+static Api.Functional.GraphQLClient.CreateRocketRequest.operator ==(Api.Functional.GraphQLClient.CreateRocketRequest? left, Api.Functional.GraphQLClient.CreateRocketRequest? right) -> bool
+static Api.Functional.GraphQLClient.DeleteRocketMutationDocument.Instance.get -> Api.Functional.GraphQLClient.DeleteRocketMutationDocument!
+static Api.Functional.GraphQLClient.DeleteRocketRequest.operator !=(Api.Functional.GraphQLClient.DeleteRocketRequest? left, Api.Functional.GraphQLClient.DeleteRocketRequest? right) -> bool
+static Api.Functional.GraphQLClient.DeleteRocketRequest.operator ==(Api.Functional.GraphQLClient.DeleteRocketRequest? left, Api.Functional.GraphQLClient.DeleteRocketRequest? right) -> bool
+static Api.Functional.GraphQLClient.EditRocketMutationDocument.Instance.get -> Api.Functional.GraphQLClient.EditRocketMutationDocument!
+static Api.Functional.GraphQLClient.EditRocketRequest.operator !=(Api.Functional.GraphQLClient.EditRocketRequest? left, Api.Functional.GraphQLClient.EditRocketRequest? right) -> bool
+static Api.Functional.GraphQLClient.EditRocketRequest.operator ==(Api.Functional.GraphQLClient.EditRocketRequest? left, Api.Functional.GraphQLClient.EditRocketRequest? right) -> bool
+static Api.Functional.GraphQLClient.RocketsGraphQLClient.ClientName.get -> string!
+static Api.Functional.GraphQLClient.State.CreateRocketResponseData.operator !=(Api.Functional.GraphQLClient.State.CreateRocketResponseData? left, Api.Functional.GraphQLClient.State.CreateRocketResponseData? right) -> bool
+static Api.Functional.GraphQLClient.State.CreateRocketResponseData.operator ==(Api.Functional.GraphQLClient.State.CreateRocketResponseData? left, Api.Functional.GraphQLClient.State.CreateRocketResponseData? right) -> bool
+static Api.Functional.GraphQLClient.State.RocketModelData.operator !=(Api.Functional.GraphQLClient.State.RocketModelData? left, Api.Functional.GraphQLClient.State.RocketModelData? right) -> bool
+static Api.Functional.GraphQLClient.State.RocketModelData.operator ==(Api.Functional.GraphQLClient.State.RocketModelData? left, Api.Functional.GraphQLClient.State.RocketModelData? right) -> bool
+static Microsoft.Extensions.DependencyInjection.RocketsGraphQLClientServiceCollectionExtensions.AddRocketsGraphQLClient(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, StrawberryShake.ExecutionStrategy strategy = StrawberryShake.ExecutionStrategy.NetworkOnly) -> StrawberryShake.IClientBuilder<Api.Functional.GraphQLClient.State.RocketsGraphQLClientStoreAccessor!>!
+virtual Api.Functional.GraphQLClient.CreateRocketRequest.<Clone>$() -> Api.Functional.GraphQLClient.CreateRocketRequest!
+virtual Api.Functional.GraphQLClient.CreateRocketRequest.EqualityContract.get -> System.Type!
+virtual Api.Functional.GraphQLClient.CreateRocketRequest.Equals(Api.Functional.GraphQLClient.CreateRocketRequest? other) -> bool
+virtual Api.Functional.GraphQLClient.CreateRocketRequest.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Api.Functional.GraphQLClient.CreateRocketResult.Equals(Api.Functional.GraphQLClient.CreateRocketResult? other) -> bool
+virtual Api.Functional.GraphQLClient.CreateRocket_CreateRocket_CreateRocketResponse.Equals(Api.Functional.GraphQLClient.CreateRocket_CreateRocket_CreateRocketResponse? other) -> bool
+virtual Api.Functional.GraphQLClient.DeleteRocketRequest.<Clone>$() -> Api.Functional.GraphQLClient.DeleteRocketRequest!
+virtual Api.Functional.GraphQLClient.DeleteRocketRequest.EqualityContract.get -> System.Type!
+virtual Api.Functional.GraphQLClient.DeleteRocketRequest.Equals(Api.Functional.GraphQLClient.DeleteRocketRequest? other) -> bool
+virtual Api.Functional.GraphQLClient.DeleteRocketRequest.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Api.Functional.GraphQLClient.DeleteRocketResult.Equals(Api.Functional.GraphQLClient.DeleteRocketResult? other) -> bool
+virtual Api.Functional.GraphQLClient.EditRocketRequest.<Clone>$() -> Api.Functional.GraphQLClient.EditRocketRequest!
+virtual Api.Functional.GraphQLClient.EditRocketRequest.EqualityContract.get -> System.Type!
+virtual Api.Functional.GraphQLClient.EditRocketRequest.Equals(Api.Functional.GraphQLClient.EditRocketRequest? other) -> bool
+virtual Api.Functional.GraphQLClient.EditRocketRequest.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Api.Functional.GraphQLClient.EditRocketResult.Equals(Api.Functional.GraphQLClient.EditRocketResult? other) -> bool
+virtual Api.Functional.GraphQLClient.EditRocket_EditRocket_RocketModel.Equals(Api.Functional.GraphQLClient.EditRocket_EditRocket_RocketModel? other) -> bool
+virtual Api.Functional.GraphQLClient.State.CreateRocketResponseData.<Clone>$() -> Api.Functional.GraphQLClient.State.CreateRocketResponseData!
+virtual Api.Functional.GraphQLClient.State.CreateRocketResponseData.EqualityContract.get -> System.Type!
+virtual Api.Functional.GraphQLClient.State.CreateRocketResponseData.Equals(Api.Functional.GraphQLClient.State.CreateRocketResponseData? other) -> bool
+virtual Api.Functional.GraphQLClient.State.CreateRocketResponseData.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Api.Functional.GraphQLClient.State.RocketModelData.<Clone>$() -> Api.Functional.GraphQLClient.State.RocketModelData!
+virtual Api.Functional.GraphQLClient.State.RocketModelData.EqualityContract.get -> System.Type!
+virtual Api.Functional.GraphQLClient.State.RocketModelData.Equals(Api.Functional.GraphQLClient.State.RocketModelData? other) -> bool
+virtual Api.Functional.GraphQLClient.State.RocketModelData.PrintMembers(System.Text.StringBuilder! builder) -> bool
