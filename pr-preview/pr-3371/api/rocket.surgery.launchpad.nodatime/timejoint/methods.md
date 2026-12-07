@@ -13,7 +13,7 @@ A joint that registers the clock, time provider and time zone provider. Implemen
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3371-merge.Sha.3b111fdc48785fb8221a42c9b64eff4430ab2239/src/NodaTime/Joints/TimeJoint.cs#L24-L31)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3371-merge.Sha.d45549aae7a061f4c5aa91d4d44e129b3c6f037d/src/NodaTime/Joints/TimeJoint.cs#L24-L31)
 
 Register the Service part.
 

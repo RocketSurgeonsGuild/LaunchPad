@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.AspNetCore.Mvc
 
 - Package: `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`
-- Version: `2.0.1-pr.1316`
+- Version: `2.0.1-pr.1336`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3371-merge.Sha.3b111fdc48785fb8221a42c9b64eff4430ab2239/src/AspNetCore.Mvc)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3371-merge.Sha.d45549aae7a061f4c5aa91d4d44e129b3c6f037d/src/AspNetCore.Mvc)
 - NuGet: [Rocket.Surgery.LaunchPad.AspNetCore.Mvc](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AspNetCore.Mvc)
 
 ## Namespaces
@@ -12,6 +12,10 @@
 
 - [AspNetCoreMvcOptions](/LaunchPad/pr-preview/pr-3371/api/rocket.surgery.launchpad.aspnetcore.mvc/aspnetcoremvcoptions.md) -- `class` -- Options for launchpad and aspnet core.
 - [RocketSurgeryMvcCoreExtensions](/LaunchPad/pr-preview/pr-3371/api/rocket.surgery.launchpad.aspnetcore.mvc/rocketsurgerymvccoreextensions.md) -- `class` `static` -- Helper methods for getting an mvc builder if you're not sure that mvc has been added to the application yet.
+
+### Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters
+
+- [ProblemDetailsExceptionFilter<T>](/LaunchPad/pr-preview/pr-3371/api/rocket.surgery.launchpad.aspnetcore.mvc/problemdetailsexceptionfilter-1.md) -- `class` `abstract` -- An exception filter that catches the given problem details exception and uses the given status code to return the result
 
 ### Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints
 

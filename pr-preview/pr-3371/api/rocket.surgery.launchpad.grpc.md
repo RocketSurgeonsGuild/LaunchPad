@@ -1,13 +1,17 @@
 # Rocket.Surgery.LaunchPad.Grpc
 
 - Package: `Rocket.Surgery.LaunchPad.Grpc`
-- Version: `2.0.1-pr.1316`
+- Version: `2.0.1-pr.1336`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3371-merge.Sha.3b111fdc48785fb8221a42c9b64eff4430ab2239/src/Grpc/Joints)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3371-merge.Sha.d45549aae7a061f4c5aa91d4d44e129b3c6f037d/src/Grpc)
 - NuGet: [Rocket.Surgery.LaunchPad.Grpc](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Grpc)
 
 ## Namespaces
 
+### Rocket.Surgery.LaunchPad.Grpc
+
+- [ProblemDetailsInterceptor<T>](/LaunchPad/pr-preview/pr-3371/api/rocket.surgery.launchpad.grpc/problemdetailsinterceptor-1.md) -- `class` `abstract` -- A shared interceptor for handling problem details exceptions
+
 ### Rocket.Surgery.LaunchPad.Grpc.Joints
 
-- [GrpcJoint](/LaunchPad/pr-preview/pr-3371/api/rocket.surgery.launchpad.grpc/grpcjoint.md) -- `class` -- Registers gRPC. An operation reports a failure with a union response, which the generated gRPC servers answer with its status. Implements the `Joints.IServiceJoint`
+- [GrpcJoint](/LaunchPad/pr-preview/pr-3371/api/rocket.surgery.launchpad.grpc/grpcjoint.md) -- `class` -- Registers gRPC with the LaunchPad exception interceptors. Implements the `Joints.IServiceJoint`
