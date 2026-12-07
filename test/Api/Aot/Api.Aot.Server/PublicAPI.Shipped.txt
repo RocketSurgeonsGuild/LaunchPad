@@ -1,5 +1,0 @@
-#nullable enable
-Api.Aot.Server.RocketsEndpoints
-Program
-Program.Program() -> void
-static Api.Aot.Server.RocketsEndpoints.MapRocketsEndpoints(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!

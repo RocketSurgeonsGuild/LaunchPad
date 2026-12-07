@@ -1,5 +1,0 @@
-#nullable enable
-Packages.Aot.Rivets.Exports
-Program
-Program.Program() -> void
-static Packages.Aot.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

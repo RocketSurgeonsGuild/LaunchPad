@@ -12,6 +12,8 @@
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
         <!-- Sample code: the analyzers that matter here are the trimming and AOT ones. -->
         <AnalysisMode>Default</AnalysisMode>
+        <!-- Not a published API: no PublicAPI/InternalAPI files and no public API analyzer (test/Directory.Build.props isn't imported here). -->
+        <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

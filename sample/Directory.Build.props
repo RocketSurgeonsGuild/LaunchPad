@@ -3,6 +3,8 @@
     <PropertyGroup>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <IsPackable>false</IsPackable>
+        <!-- Rocket.Surgery.Sdk: no PublicAPI/InternalAPI tracking files for the samples, and the public API analyzer is silenced. -->
+        <IsSampleProject>true</IsSampleProject>
         <NoWarn>$(NoWarn);1591</NoWarn>
         <IsTrimmable>false</IsTrimmable>
     </PropertyGroup>
