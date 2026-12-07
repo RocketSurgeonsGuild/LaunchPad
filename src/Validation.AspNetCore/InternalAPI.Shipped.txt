@@ -1,8 +1,5 @@
 #nullable enable
 const Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationNoticesStartupFilter.HeaderName = "Validation-Notices" -> string!
-Joinery.Dovetail.DovetailHostingContextExtensions
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!)
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!).Environment.get -> Microsoft.Extensions.Hosting.IHostEnvironment!
 override Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationFailedExceptionFilter
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationFailedExceptionFilter.OnException(Microsoft.AspNetCore.Mvc.Filters.ExceptionContext! context) -> void
@@ -21,13 +18,8 @@ Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationNoticesStartupFilter.Va
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Strings
-SpecularProvider
-SpecularScanReport
-SpecularScanReport.SpecularScanReport() -> void
-static Joinery.Dovetail.DovetailHostingContextExtensions.get_Environment(Joinery.Dovetail.IDovetailContext! context) -> Microsoft.Extensions.Hosting.IHostEnvironment!
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.Default.get -> Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext!
-static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
 ~Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.IDictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, object>>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.IDictionaryStringString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, string>>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.IDictionaryStringValidationFailureDetailArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail[]>>
@@ -38,4 +30,3 @@ static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
 ~Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.ValidationFailedProblemDetails.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.ValidationFailureDetail.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.ValidationFailureDetailArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail[]>
-~static SpecularScanReport.GetScanResults() -> Specular.Diagnostics.ScanResults

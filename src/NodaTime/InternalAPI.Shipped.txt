@@ -1,7 +1,4 @@
 #nullable enable
-Joinery.Dovetail.DovetailHostingContextExtensions
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!)
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!).Environment.get -> Microsoft.Extensions.Hosting.IHostEnvironment!
 override Rocket.Surgery.LaunchPad.NodaTime.NodaTimeDateIntervalJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> NodaTime.DateInterval!
 override Rocket.Surgery.LaunchPad.NodaTime.NodaTimeDateIntervalJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, NodaTime.DateInterval! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Rocket.Surgery.LaunchPad.NodaTime.NodaTimeDateTimeZoneJsonConverter.CanConvert(System.Type! typeToConvert) -> bool
@@ -28,7 +25,6 @@ Rocket.Surgery.LaunchPad.NodaTime.NodaTimeJsonObject.ReadPart
 Rocket.Surgery.LaunchPad.NodaTime.NodaTimeJsonTypeInfoResolver
 Rocket.Surgery.LaunchPad.NodaTime.NodaTimeJsonTypeInfoResolver.GetTypeInfo(System.Type! type, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
 Rocket.Surgery.LaunchPad.NodaTime.NodaTimeJsonTypeInfoResolver.NodaTimeJsonTypeInfoResolver() -> void
-static Joinery.Dovetail.DovetailHostingContextExtensions.get_Environment(Joinery.Dovetail.IDovetailContext! context) -> Microsoft.Extensions.Hosting.IHostEnvironment!
 static Rocket.Surgery.LaunchPad.NodaTime.NodaTimeJsonObject.End(System.Text.Json.JsonSerializerOptions! options) -> string!
 static Rocket.Surgery.LaunchPad.NodaTime.NodaTimeJsonObject.ReadProperties(ref System.Text.Json.Utf8JsonReader reader, System.Text.Json.JsonSerializerOptions! options, Rocket.Surgery.LaunchPad.NodaTime.NodaTimeJsonObject.ReadPart! read) -> void
 static Rocket.Surgery.LaunchPad.NodaTime.NodaTimeJsonObject.Start(System.Text.Json.JsonSerializerOptions! options) -> string!

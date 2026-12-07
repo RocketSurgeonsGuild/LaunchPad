@@ -1,7 +1,4 @@
 #nullable enable
-Joinery.Dovetail.DovetailHostingContextExtensions
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!)
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!).Environment.get -> Microsoft.Extensions.Hosting.IHostEnvironment!
 override Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.AssemblyInfo() -> void
@@ -25,15 +22,10 @@ Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.MvcJsonSerializerContext() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.MvcJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.OptionaryConfigurationOptions
-SpecularProvider
-SpecularScanReport
-SpecularScanReport.SpecularScanReport() -> void
-static Joinery.Dovetail.DovetailHostingContextExtensions.get_Environment(Joinery.Dovetail.IDovetailContext! context) -> Microsoft.Extensions.Hosting.IHostEnvironment!
 static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcJoint.PopulateDefaultParts(Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPartManager! manager, System.Collections.Generic.IEnumerable<System.Reflection.Assembly!>! assemblies) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcProblemDetailsJoint.ApplyClientErrorMapping(Microsoft.AspNetCore.Mvc.ApiBehaviorOptions! apiBehaviorOptions, Microsoft.AspNetCore.Mvc.ProblemDetails! problemDetails) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.Default.get -> Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext!
 static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
 ~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.IDictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, object>>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.IDictionaryStringStringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, string[]>>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.Int32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int>
@@ -42,4 +34,3 @@ static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
 ~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.String.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.StringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string[]>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.ValidationProblemDetails.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Microsoft.AspNetCore.Mvc.ValidationProblemDetails>
-~static SpecularScanReport.GetScanResults() -> Specular.Diagnostics.ScanResults

@@ -1,8 +1,5 @@
 #nullable enable
 const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.DefaultAddress = "http://localhost:5000" -> string!
-Joinery.Dovetail.DovetailHostingContextExtensions
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!)
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!).Environment.get -> Microsoft.Extensions.Hosting.IHostEnvironment!
 override Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsValidator.Validate(Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! instance) -> ZeroAlloc.Validation.ValidationResult
 Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo
 Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.AssemblyInfo() -> void
@@ -36,10 +33,6 @@ Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.StatusCode201Filter.StatusCode201Fil
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.StatusCode201Filter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
-SpecularProvider
-SpecularScanReport
-SpecularScanReport.SpecularScanReport() -> void
-static Joinery.Dovetail.DovetailHostingContextExtensions.get_Environment(Joinery.Dovetail.IDovetailContext! context) -> Microsoft.Extensions.Hosting.IHostEnvironment!
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.AppendAddress(Microsoft.Extensions.Configuration.IConfiguration! configuration, int port) -> string!
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter.IsBound(Microsoft.AspNetCore.Http.Features.IFeatureCollection! serverFeatures, int port) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint.ErrorAddingXMLComments(Microsoft.Extensions.Logging.ILogger! logger, System.Exception! exception, string! xmlFile) -> void
@@ -53,7 +46,5 @@ static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.ParseEnum<T>(string! 
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.ParseInt(string! value, string? path) -> int
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.TryGetConfigurationValue(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! key, out string? value) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
 static ZeroAlloc.Validation.Options.InternalZeroAllocOptionsValidationExtensions.ValidateWithZeroAlloc(this Microsoft.Extensions.Options.OptionsBuilder<Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions!>! builder) -> Microsoft.Extensions.Options.OptionsBuilder<Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions!>!
 ZeroAlloc.Validation.Options.InternalZeroAllocOptionsValidationExtensions
-~static SpecularScanReport.GetScanResults() -> Specular.Diagnostics.ScanResults

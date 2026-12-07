@@ -1,14 +1,5 @@
 #nullable enable
-Joinery.Dovetail.DovetailHostingContextExtensions
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!)
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!).Environment.get -> Microsoft.Extensions.Hosting.IHostEnvironment!
 Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.AssemblyInfo
 Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.AssemblyInfo.Strings
-SpecularProvider
-SpecularScanReport
-SpecularScanReport.SpecularScanReport() -> void
-static Joinery.Dovetail.DovetailHostingContextExtensions.get_Environment(Joinery.Dovetail.IDovetailContext! context) -> Microsoft.Extensions.Hosting.IHostEnvironment!
 static Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.PositionSerializer.WritePosition(System.Text.Json.Utf8JsonWriter! writer, NetTopologySuite.Geometries.Coordinate! coordinate) -> void
-static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
-~static SpecularScanReport.GetScanResults() -> Specular.Diagnostics.ScanResults

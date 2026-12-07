@@ -1,8 +1,4 @@
 #nullable enable
-Joinery.Dovetail.DovetailHostingContextExtensions
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!)
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!).Environment.get -> Microsoft.Extensions.Hosting.IHostEnvironment!
 Rocket.Surgery.LaunchPad.Hosting.AssemblyInfo
 Rocket.Surgery.LaunchPad.Hosting.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Hosting.AssemblyInfo.Strings
-static Joinery.Dovetail.DovetailHostingContextExtensions.get_Environment(Joinery.Dovetail.IDovetailContext! context) -> Microsoft.Extensions.Hosting.IHostEnvironment!

@@ -1,9 +1,6 @@
 #nullable enable
 const Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.FailuresTrailer = "validation-failures-bin" -> string!
 const Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.NoticesTrailer = "validation-notices-bin" -> string!
-Joinery.Dovetail.DovetailHostingContextExtensions
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!)
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!).Environment.get -> Microsoft.Extensions.Hosting.IHostEnvironment!
 override Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.ServerStreamingServerHandler<TRequest, TResponse>(TRequest! request, Grpc.Core.IServerStreamWriter<TResponse!>! responseStream, Grpc.Core.ServerCallContext! context, Grpc.Core.ServerStreamingServerMethod<TRequest!, TResponse!>! continuation) -> System.Threading.Tasks.Task!
 override Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.UnaryServerHandler<TRequest, TResponse>(TRequest! request, Grpc.Core.ServerCallContext! context, Grpc.Core.UnaryServerMethod<TRequest!, TResponse!>! continuation) -> System.Threading.Tasks.Task<TResponse!>!
 Rocket.Surgery.LaunchPad.Grpc.OptionaryConfigurationOptions
@@ -12,11 +9,5 @@ Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.ValidationInterce
 Rocket.Surgery.LaunchPad.Validation.Grpc.AssemblyInfo
 Rocket.Surgery.LaunchPad.Validation.Grpc.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Validation.Grpc.AssemblyInfo.Strings
-SpecularProvider
-SpecularScanReport
-SpecularScanReport.SpecularScanReport() -> void
-static Joinery.Dovetail.DovetailHostingContextExtensions.get_Environment(Joinery.Dovetail.IDovetailContext! context) -> Microsoft.Extensions.Hosting.IHostEnvironment!
 static Rocket.Surgery.LaunchPad.Grpc.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.ToRpcException(Rocket.Surgery.LaunchPad.Validation.ValidationFailedException! exception) -> Grpc.Core.RpcException!
-static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
-~static SpecularScanReport.GetScanResults() -> Specular.Diagnostics.ScanResults

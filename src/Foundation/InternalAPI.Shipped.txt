@@ -1,7 +1,4 @@
 #nullable enable
-Joinery.Dovetail.DovetailHostingContextExtensions
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!)
-Joinery.Dovetail.DovetailHostingContextExtensions.extension(Joinery.Dovetail.IDovetailContext!).Environment.get -> Microsoft.Extensions.Hosting.IHostEnvironment!
 override Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.AssemblyInfo() -> void
@@ -9,12 +6,7 @@ Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Strings
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext() -> void
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
-SpecularProvider
-SpecularScanReport
-SpecularScanReport.SpecularScanReport() -> void
-static Joinery.Dovetail.DovetailHostingContextExtensions.get_Environment(Joinery.Dovetail.IDovetailContext! context) -> Microsoft.Extensions.Hosting.IHostEnvironment!
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Default.get -> Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext!
-static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Boolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<bool>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Byte.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<byte>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Char.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<char>
@@ -50,4 +42,3 @@ static SpecularProvider.Instance.get -> Specular.ISpecularProvider!
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.TimeOnly.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.TimeOnly>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.TimeSpan.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.TimeSpan>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Uri.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Uri>
-~static SpecularScanReport.GetScanResults() -> Specular.Diagnostics.ScanResults
