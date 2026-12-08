@@ -13,7 +13,7 @@ Applies the existing System.Text.Json options to the HTTP JSON options, which Mi
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3392-merge.Sha.fee559d2723d71eeb8b735b27ac2e23e247ceb56/src/AspNetCore/Joints/SystemJsonTextJoint.cs#L38-L50)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3392-merge.Sha.cdf7b38a8a5268222af9d9133cfcf0fd08e96fd0/src/AspNetCore/Joints/SystemJsonTextJoint.cs#L38-L50)
 
 Registers the specified context.
 

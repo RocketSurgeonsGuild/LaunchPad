@@ -13,29 +13,31 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 
 ## The packages the SDK chooses
 
-| The project references                | The SDK adds                                                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| a [host model](../host-models/)       | `Rocket.Surgery.LaunchPad.Hosting`                                                                    |
-| the `WebApplication` host model       | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
-| `NodaTime`                            | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
-| `NetTopologySuite`                    | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
-| `ZeroAlloc.Validation`                | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
-| `Rocket.Surgery.LaunchPad.Validation` | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
-| `HotChocolate`                        | `.HotChocolate`                                                                                       |
-| `StrawberryShake`                     | `.StrawberryShake`                                                                                    |
-| `Grpc.AspNetCore`                     | `.Grpc`                                                                                               |
+| The project references          | The SDK adds                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| a [host model](../host-models/) | `Rocket.Surgery.LaunchPad.Hosting`                                                                    |
+| the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
+| `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
+| `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
+| `ZeroAlloc.Validation`          | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
+| LaunchPad's validation (always) | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
+| `HotChocolate`                  | `.HotChocolate`                                                                                       |
+| `StrawberryShake`               | `.StrawberryShake`                                                                                    |
+| `Grpc.AspNetCore`               | `.Grpc`                                                                                               |
 
-LaunchPad has [validation of its own](../validation/), which is being built: the SDK adds its integration packages to a project that
-references it, and it will replace ZeroAlloc.Validation. Until then, validation is ZeroAlloc.Validation's, and a validation failure is an error case, not an exception. `Rocket.Surgery.LaunchPad.Foundation`
-writes a validation behavior into each application that uses Keryx, LaunchPad's mediator, and references ZeroAlloc.Validation. The
-behavior checks each `[Validate]` request against its rules before the handler runs and answers a request that fails with the
-`UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case
-in its own error shape, as it does any error case, so no transport needs a package to report validation failures:
-`Rocket.Surgery.LaunchPad.ZeroAlloc.Grpc` and `Rocket.Surgery.LaunchPad.ZeroAlloc.HotChocolate`, which mapped an exception, no longer
-exist. `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` writes the validation rules into the OpenAPI schemas, and
-`Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` validates forms. The SDK adds the Blazor package to a Blazor WebAssembly application
-and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor
-from the shared framework, which is no package reference for the SDK to detect.
+LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
+case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The
+behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of
+its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it
+does any error case, so no transport needs a package to report those failures. The Validation packages do the rest:
+`Rocket.Surgery.LaunchPad.Validation.AspNetCore` writes the rules into the OpenAPI schemas, `Rocket.Surgery.LaunchPad.Validation.Blazor`
+validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its
+transport's error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references
+`Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework,
+which is no package reference for the SDK to detect.
+
+ZeroAlloc.Validation still works beside it, with `[Validate]` on a request, `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` for the
+OpenAPI schemas and `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` for forms, until it is removed.
 
 ### NodaTime with HotChocolate and StrawberryShake
 

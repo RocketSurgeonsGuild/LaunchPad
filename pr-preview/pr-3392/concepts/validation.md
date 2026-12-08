@@ -1,14 +1,15 @@
 # Validation
 
-`Rocket.Surgery.LaunchPad.Validation` is LaunchPad's own validation. You declare **rules** for a type, and a source generator writes
-one **validator** for it at build time: straight-line code, with no reflection and no expression trees, so it works under trimming
-and native AOT. It is optional: an application opts in by referencing the package, and the [LaunchPad SDK](../launchpad-sdk/) never
-adds it.
+LaunchPad has its own validation, in `Rocket.Surgery.LaunchPad.Foundation` (namespace `Rocket.Surgery.LaunchPad.Validation`). You
+declare **rules** for a type, and a source generator writes one **validator** for it at build time: straight-line code, with no
+reflection and no expression trees, so it works under trimming and native AOT. Every project that references Foundation has it. Set
+`LaunchPadEnableValidation` to `false` in a project to turn it off there: no validator is written, and the
+`System.ComponentModel.DataAnnotations` attributes of its types are left alone.
 
 :::caution[In progress]
-LaunchPad's validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples and the
-mediator still validate with ZeroAlloc.Validation, and nothing validates a request before its handler for you yet: you call the
-validator yourself.
+LaunchPad's validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples validate
+with it, and a request sent through Keryx is validated before its handler runs (see
+[validating requests](../../guides/api-generators/#validation)). ZeroAlloc.Validation still works beside it until it is removed.
 :::
 
 ## Declaring rules
@@ -99,8 +100,8 @@ warning (`Severity = ValidationSeverity.Warning`) is reported and does not rejec
 
 ## Transports
 
-Each transport has an integration package, which the SDK adds to a project that references `Rocket.Surgery.LaunchPad.Validation`
-and that transport. Each turns a `ValidationFailedException` into the transport's error shape, and sends the warnings of a request
+Each transport has an integration package, which the [LaunchPad SDK](../launchpad-sdk/) adds to a project that has that transport,
+unless `LaunchPadEnableValidation` is `false`. Each turns a `ValidationFailedException` into the transport's error shape, and sends the warnings of a request
 that was accepted with its response.
 
 | Package                                            | A rejected request                                        | Warnings of an accepted request   |
@@ -118,4 +119,4 @@ In a Blazor form, put `<LaunchPadValidator />` inside the `EditForm`. A field is
 
 The design and the decisions behind it are in
 [`docs/design/validation.md`](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/validation.md) and
-[ADR 0012](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0012-launchpad-owns-validation.md).
+[ADR-0013](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0013-launchpad-owns-validation.md).

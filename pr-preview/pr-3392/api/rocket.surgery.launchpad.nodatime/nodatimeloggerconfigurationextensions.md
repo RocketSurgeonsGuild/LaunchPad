@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.NodaTime](/LaunchPad/pr-preview/pr-3392/api/rocket.surgery.launchpad.nodatime.md)
-- Version: `2.0.1-pr.1329`
+- Version: `2.0.1-pr.1337`
 - Namespace: `Rocket.Surgery.LaunchPad.NodaTime`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3392-merge.Sha.fee559d2723d71eeb8b735b27ac2e23e247ceb56/src/NodaTime/NodaTimeLoggerConfigurationExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3392-merge.Sha.cdf7b38a8a5268222af9d9133cfcf0fd08e96fd0/src/NodaTime/NodaTimeLoggerConfigurationExtensions.cs)
 
 Adds the Destructure.NodaTimeTypes() extension to `LoggerConfiguration`.
 
