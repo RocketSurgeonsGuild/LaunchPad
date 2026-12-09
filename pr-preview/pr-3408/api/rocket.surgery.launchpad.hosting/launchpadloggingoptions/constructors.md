@@ -1,0 +1,25 @@
+# LaunchPadLoggingOptions Constructors
+
+- Package: [Rocket.Surgery.LaunchPad.Hosting](/LaunchPad/pr-preview/pr-3408/api/rocket.surgery.launchpad.hosting.md)
+- Type: [LaunchPadLoggingOptions](/LaunchPad/pr-preview/pr-3408/api/rocket.surgery.launchpad.hosting/launchpadloggingoptions.md)
+- Kind: `Constructors`
+- Members: `1`
+
+RocketSerilogOptions.
+
+<a id="constructor"></a>
+
+## LaunchPadLoggingOptions
+
+- Name: `Constructor`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3408-merge.Sha.66ffdee4cad08bf684e91d96077f224584fc74d5/src/Hosting/LaunchPadLoggingOptions.cs#L13-L40)
+
+```csharp
+public class LaunchPadLoggingOptions
+{
+    public LaunchPadLoggingOptions()
+    {
+        // ...
+    }
+}
+```
