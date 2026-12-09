@@ -71,7 +71,7 @@
         <PackageVersion Include="StrawberryShake.Core" Version="16.8.1" />
         <PackageVersion Include="StrawberryShake.Server" Version="16.8.1" />
         <!-- StrawberryShake.Transport.Http 16.7.6 depends on Microsoft.AspNetCore.WebUtilities 11.0.0-rc.1, which has a known vulnerability (NU1903, GHSA-x33c-w48q-qrgc): the client lifts it to the release. -->
-        <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.1" />
 
 
         <!-- Code-first gRPC for the API generators' gRPC transport; used by their tests. -->
@@ -88,7 +88,7 @@
 
         <!-- Compiled against only: the JSON context task (src/Foundation.Tasks) runs inside MSBuild, which brings both. -->
         <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
-        <PackageVersion Include="System.Reflection.Metadata" Version="11.0.0" />
+        <PackageVersion Include="System.Reflection.Metadata" Version="11.0.1" />
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
         <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.12.0" />
@@ -98,7 +98,7 @@
             The version Microsoft.CodeAnalysis.Workspaces.Common 5.12.0 depends on for netstandard2.0, which LaunchPad's analyzer assembly compiles
             against. The tests that reference that assembly take it too, or an older one a dependency brings wins (MSB3277).
         -->
-        <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.1" />
         <PackageVersion Include="NetTopologySuite" Version="2.6.0" />
         <PackageVersion Include="NetTopologySuite.Features" Version="2.2.0" />
 
@@ -194,24 +194,24 @@
         never with an equality (CONTRIBUTING.md, "Adding a target framework").
     -->
     <ItemGroup>
-        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
     </ItemGroup>
 </Project>
