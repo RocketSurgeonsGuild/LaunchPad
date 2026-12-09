@@ -12,7 +12,7 @@ NotFoundException.
 ## NotFoundException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.368c248e124f8665e0b410667e71e6633bc3fb10/src/Foundation/NotFoundException.cs#L14)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb16e8a5b5288ce1f598b73597e111208a8c49e4/src/Foundation/NotFoundException.cs#L14)
 
 Initializes a new instance of the [NotFoundException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notfoundexception.md) class.
 
@@ -37,7 +37,7 @@ public class NotFoundException
 ## NotFoundException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.368c248e124f8665e0b410667e71e6633bc3fb10/src/Foundation/NotFoundException.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb16e8a5b5288ce1f598b73597e111208a8c49e4/src/Foundation/NotFoundException.cs#L24)
 
 Initializes a new instance of the [NotFoundException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notfoundexception.md) class.
 
@@ -65,7 +65,7 @@ public class NotFoundException
 ## NotFoundException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.368c248e124f8665e0b410667e71e6633bc3fb10/src/Foundation/NotFoundException.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb16e8a5b5288ce1f598b73597e111208a8c49e4/src/Foundation/NotFoundException.cs#L29)
 
 Initializes a new instance of the [NotFoundException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notfoundexception.md) class.
 
