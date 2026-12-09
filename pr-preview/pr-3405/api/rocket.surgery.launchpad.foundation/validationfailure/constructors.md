@@ -13,7 +13,7 @@ One rule a value did not meet.
 ## ValidationFailure(string, string, string, ValidationSeverity, ImmutableArray<KeyValuePair<string, object?>>)
 
 - Name: `Constructor(string, string, string, ValidationSeverity, ImmutableArray<KeyValuePair<string, object?>>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3405-merge.Sha.b990127a118c889064ccc48e8f43b2fa079225c1/src/Foundation/Validation/ValidationFailure.cs#L14-L20)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3405-merge.Sha.a5110329792464299fcd0258c29c5255583a4a77/src/Foundation/Validation/ValidationFailure.cs#L14-L20)
 
 One rule a value did not meet.
 
@@ -50,7 +50,7 @@ public record ValidationFailure
 ## ValidationFailure(string, string, string, ValidationSeverity)
 
 - Name: `Constructor(string, string, string, ValidationSeverity)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3405-merge.Sha.b990127a118c889064ccc48e8f43b2fa079225c1/src/Foundation/Validation/ValidationFailure.cs#L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3405-merge.Sha.a5110329792464299fcd0258c29c5255583a4a77/src/Foundation/Validation/ValidationFailure.cs#L30)
 
 Creates a failure with no placeholder values.
 

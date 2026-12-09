@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Validation.HotChocolate
 
 - Package: `Rocket.Surgery.LaunchPad.Validation.HotChocolate`
-- Version: `2.0.1-pr.1337`
+- Version: `2.0.1-pr.1339`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3405-merge.Sha.b990127a118c889064ccc48e8f43b2fa079225c1/src/Validation.HotChocolate)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3405-merge.Sha.a5110329792464299fcd0258c29c5255583a4a77/src/Validation.HotChocolate)
 - NuGet: [Rocket.Surgery.LaunchPad.Validation.HotChocolate](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Validation.HotChocolate)
 
 ## Namespaces
