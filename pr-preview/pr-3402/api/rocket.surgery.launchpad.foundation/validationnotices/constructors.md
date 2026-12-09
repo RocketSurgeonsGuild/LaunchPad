@@ -12,7 +12,7 @@ What the validations of one request had to say that did not reject it: the warni
 ## ValidationNotices
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.4b0c57269f73830e95aeb34600ca4a8d72800fbe/src/Foundation/Validation/ValidationNotices.cs#L17)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.06f322b9a377244abef554b2a467e0f8710ffda4/src/Foundation/Validation/ValidationNotices.cs#L17)
 
 ```csharp
 public sealed class ValidationNotices

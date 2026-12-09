@@ -15,7 +15,7 @@ A shared interceptor for handling problem details exceptions
 - Name: `AsyncUnaryCall(TRequest, ClientInterceptorContext<TRequest, TResponse>, AsyncUnaryCallContinuation<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `AsyncUnaryCall<TResponse>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.4b0c57269f73830e95aeb34600ca4a8d72800fbe/src/Grpc/ProblemDetailsInterceptor.cs#L74-L80)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.06f322b9a377244abef554b2a467e0f8710ffda4/src/Grpc/ProblemDetailsInterceptor.cs#L74-L80)
 
 Intercepts an asynchronous invocation of a simple remote call.
 
@@ -53,7 +53,7 @@ public abstract class ProblemDetailsInterceptor<T>
 - Name: `BlockingUnaryCall(TRequest, ClientInterceptorContext<TRequest, TResponse>, BlockingUnaryCallContinuation<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `TResponse`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.4b0c57269f73830e95aeb34600ca4a8d72800fbe/src/Grpc/ProblemDetailsInterceptor.cs#L91-L97)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.06f322b9a377244abef554b2a467e0f8710ffda4/src/Grpc/ProblemDetailsInterceptor.cs#L91-L97)
 
 Intercepts a blocking invocation of a simple remote call.
 
@@ -91,7 +91,7 @@ public abstract class ProblemDetailsInterceptor<T>
 - Name: `ServerStreamingServerHandler(TRequest, IServerStreamWriter<TResponse>, ServerCallContext, ServerStreamingServerMethod<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.4b0c57269f73830e95aeb34600ca4a8d72800fbe/src/Grpc/ProblemDetailsInterceptor.cs#L57-L63)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.06f322b9a377244abef554b2a467e0f8710ffda4/src/Grpc/ProblemDetailsInterceptor.cs#L57-L63)
 
 Server-side handler for intercepting server streaming call.
 
@@ -132,7 +132,7 @@ A stream has no response to answer with, so a stream request reports a failure b
 - Name: `UnaryServerHandler(TRequest, ServerCallContext, UnaryServerMethod<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `Task<TResponse>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.4b0c57269f73830e95aeb34600ca4a8d72800fbe/src/Grpc/ProblemDetailsInterceptor.cs#L36-L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.06f322b9a377244abef554b2a467e0f8710ffda4/src/Grpc/ProblemDetailsInterceptor.cs#L36-L42)
 
 Server-side handler for intercepting an incoming unary call.
 
