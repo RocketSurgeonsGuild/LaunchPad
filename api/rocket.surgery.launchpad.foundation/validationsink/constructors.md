@@ -13,7 +13,7 @@ Collects the failures of one validation. The generated validators and their rule
 ## ValidationSink(IValidationMessageProvider?)
 
 - Name: `Constructor(IValidationMessageProvider?)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.f5bf2c839c7238cb649f8585d16d7dd495274edf/src/Foundation/Validation/ValidationSink.cs#L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1dc4bd63729aa9f1075d83b738ec2c0cf6fc74f8/src/Foundation/Validation/ValidationSink.cs#L22)
 
 Collects the failures of one validation. The generated validators and their rule methods write to it; an application has no use for it unless it writes a validator by hand.
 
