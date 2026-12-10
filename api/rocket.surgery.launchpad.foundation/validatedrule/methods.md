@@ -196,7 +196,7 @@ public record ValidatedRule
 - Name: `Parse(string)`
 - Modifiers: `static`
 - Returns: [ValidatedRule](/LaunchPad/api/rocket.surgery.launchpad.foundation/validatedrule.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1dc4bd63729aa9f1075d83b738ec2c0cf6fc74f8/src/Foundation/Validation/ValidationManifest.cs#L65-L127)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.88be21e943a6c045988b9448194c0d49b5b84198/src/Foundation/Validation/ValidationManifest.cs#L65-L127)
 
 Reads a rule as the manifest states it.
 
@@ -251,7 +251,7 @@ public record ValidatedRule
 
 - Name: `TryGetNumber(int, double)`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1dc4bd63729aa9f1075d83b738ec2c0cf6fc74f8/src/Foundation/Validation/ValidationManifest.cs#L138-L140)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.88be21e943a6c045988b9448194c0d49b5b84198/src/Foundation/Validation/ValidationManifest.cs#L138-L140)
 
 Reads an argument that is a number.
 
@@ -285,7 +285,7 @@ public record ValidatedRule
 
 - Name: `TryGetText(int, string)`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1dc4bd63729aa9f1075d83b738ec2c0cf6fc74f8/src/Foundation/Validation/ValidationManifest.cs#L151-L189)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.88be21e943a6c045988b9448194c0d49b5b84198/src/Foundation/Validation/ValidationManifest.cs#L151-L189)
 
 Reads an argument that is text in quotes.
 

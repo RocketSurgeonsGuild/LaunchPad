@@ -14,7 +14,7 @@ Creates a domain primitive with rules of the caller's own on top of its rules.
 
 - Name: `Build(TPrimitive?)`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1dc4bd63729aa9f1075d83b738ec2c0cf6fc74f8/src/Primitives/PrimitiveBuilder.cs#L71-L79)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.88be21e943a6c045988b9448194c0d49b5b84198/src/Primitives/PrimitiveBuilder.cs#L71-L79)
 
 Creates the domain primitive, unless a rule rejects the value.
 
@@ -43,7 +43,7 @@ public sealed class PrimitiveBuilder<TPrimitive, TValue>
 
 - Name: `BuildOrThrow`
 - Returns: `TPrimitive`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1dc4bd63729aa9f1075d83b738ec2c0cf6fc74f8/src/Primitives/PrimitiveBuilder.cs#L55-L61)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.88be21e943a6c045988b9448194c0d49b5b84198/src/Primitives/PrimitiveBuilder.cs#L55-L61)
 
 Creates the domain primitive, or throws when a rule rejects the value.
 
@@ -68,7 +68,7 @@ public sealed class PrimitiveBuilder<TPrimitive, TValue>
 - Name: `For`
 - Modifiers: `static`
 - Returns: [PrimitiveBuilder<TPrimitive, TValue>](/LaunchPad/api/rocket.surgery.launchpad.primitives/primitivebuilder-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1dc4bd63729aa9f1075d83b738ec2c0cf6fc74f8/src/Primitives/PrimitiveBuilder.cs#L20)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.88be21e943a6c045988b9448194c0d49b5b84198/src/Primitives/PrimitiveBuilder.cs#L20)
 
 Starts a builder.
 
@@ -93,7 +93,7 @@ public sealed class PrimitiveBuilder<TPrimitive, TValue>
 
 - Name: `Must(Func<TValue, bool>, string, string)`
 - Returns: [PrimitiveBuilder<TPrimitive, TValue>](/LaunchPad/api/rocket.surgery.launchpad.primitives/primitivebuilder-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1dc4bd63729aa9f1075d83b738ec2c0cf6fc74f8/src/Primitives/PrimitiveBuilder.cs#L44-L46)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.88be21e943a6c045988b9448194c0d49b5b84198/src/Primitives/PrimitiveBuilder.cs#L44-L46)
 
 Adds a rule.
 
@@ -127,7 +127,7 @@ public sealed class PrimitiveBuilder<TPrimitive, TValue>
 
 - Name: `WithValue(TValue)`
 - Returns: [PrimitiveBuilder<TPrimitive, TValue>](/LaunchPad/api/rocket.surgery.launchpad.primitives/primitivebuilder-2.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1dc4bd63729aa9f1075d83b738ec2c0cf6fc74f8/src/Primitives/PrimitiveBuilder.cs#L31-L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.88be21e943a6c045988b9448194c0d49b5b84198/src/Primitives/PrimitiveBuilder.cs#L31-L32)
 
 Sets the value.
 
