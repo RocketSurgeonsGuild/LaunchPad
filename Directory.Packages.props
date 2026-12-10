@@ -31,7 +31,7 @@
         <PackageVersion Include="Serilog.Enrichers.AssemblyName" Version="2.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Demystifier" Version="1.0.3" />
         <PackageVersion Include="Serilog.Sinks.ApplicationInsights" Version="5.0.1" />
-        <PackageVersion Include="Serilog.Sinks.BrowserConsole" Version="8.0.0" />
+        <PackageVersion Include="Serilog.Sinks.BrowserConsole" Version="11.0.0" />
         <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
 
         <PackageVersion Include="Serilog.Sinks.Trace" Version="4.0.0" />
