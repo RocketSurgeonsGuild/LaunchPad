@@ -1,0 +1,4 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.AspNetCore.Blazor.LaunchPadValidator
+Rocket.Surgery.LaunchPad.AspNetCore.Blazor.LaunchPadValidator.Dispose() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Blazor.LaunchPadValidator.LaunchPadValidator() -> void

@@ -1,0 +1,44 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.ToString() -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationOpenApiJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationOpenApiJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationOpenApiJoint.ValidationOpenApiJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationProblemDetailsJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ValidationOpenApiSchemaTransformer
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ValidationOpenApiSchemaTransformer.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ValidationOpenApiSchemaTransformer.ValidationOpenApiSchemaTransformer(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Validation.ValidationManifest!>! manifests) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Rivets.ValidationExports
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails.Errors.get -> System.Collections.Generic.IDictionary<string!, Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail![]!>!
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails.Errors.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails.Notices.get -> Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail![]!
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails.Notices.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails.ValidationFailedProblemDetails() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Arguments.get -> System.Collections.Generic.IDictionary<string!, string?>!
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Arguments.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Code.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Code.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Deconstruct(out string! Path, out string! Code, out string! Message, out string! Severity, out System.Collections.Generic.IDictionary<string!, string?>! Arguments) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Message.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Message.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Path.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Path.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Severity.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Severity.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.ValidationFailureDetail(Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail! original) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.ValidationFailureDetail(string! Path, string! Code, string! Message, string! Severity, System.Collections.Generic.IDictionary<string!, string?>! Arguments) -> void
+static Rocket.Surgery.LaunchPad.AspNetCore.Rivets.ValidationExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+static Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails.From(Rocket.Surgery.LaunchPad.Validation.ValidationFailedException! exception) -> Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails!
+static Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails.From(Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails!
+static Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.From(Rocket.Surgery.LaunchPad.Validation.ValidationFailure! failure) -> Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail!
+static Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.operator !=(Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail? left, Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail? right) -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.operator ==(Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail? left, Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail? right) -> bool
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.<Clone>$() -> Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail!
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.EqualityContract.get -> System.Type!
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Equals(Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail? other) -> bool
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.PrintMembers(System.Text.StringBuilder! builder) -> bool

@@ -1,0 +1,13 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.HotChocolate.Validation.ValidationErrorFilter.ValidationCode = "VALIDATION" -> string!
+const Rocket.Surgery.LaunchPad.HotChocolate.Validation.ValidationNoticesMiddleware.ExtensionName = "validationNotices" -> string!
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.ValidationHotChocolateJoint
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.ValidationHotChocolateJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.ValidationHotChocolateJoint.ValidationHotChocolateJoint() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Rivets.ValidationExports
+Rocket.Surgery.LaunchPad.HotChocolate.Validation.ValidationErrorFilter
+Rocket.Surgery.LaunchPad.HotChocolate.Validation.ValidationErrorFilter.OnError(HotChocolate.IError! error) -> HotChocolate.IError!
+Rocket.Surgery.LaunchPad.HotChocolate.Validation.ValidationErrorFilter.ValidationErrorFilter() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Validation.ValidationNoticesMiddleware
+static Rocket.Surgery.LaunchPad.HotChocolate.Rivets.ValidationExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+static Rocket.Surgery.LaunchPad.HotChocolate.Validation.ValidationNoticesMiddleware.UseValidationNotices(this HotChocolate.Execution.Configuration.IRequestExecutorBuilder! builder) -> HotChocolate.Execution.Configuration.IRequestExecutorBuilder!

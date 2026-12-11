@@ -1,0 +1,20 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteDestructuringPolicy.defaultIdPropertyName = "_NetTopologySuite_id" -> string!
+override Rocket.Surgery.LaunchPad.Spatial.WktGeometryConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> NetTopologySuite.Geometries.Geometry?
+override Rocket.Surgery.LaunchPad.Spatial.WktGeometryConverter.Write(System.Text.Json.Utf8JsonWriter! writer, NetTopologySuite.Geometries.Geometry? value, System.Text.Json.JsonSerializerOptions! options) -> void
+Rocket.Surgery.LaunchPad.Spatial.AssemblyInfo
+Rocket.Surgery.LaunchPad.Spatial.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Spatial.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteDestructuringPolicy
+Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteDestructuringPolicy.NetTopologySuiteDestructuringPolicy() -> void
+Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteDestructuringPolicy.NetTopologySuiteDestructuringPolicy(string? idPropertyName) -> void
+Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteDestructuringPolicy.TryDestructure(object! value, Serilog.Core.ILogEventPropertyValueFactory! propertyValueFactory, out Serilog.Events.LogEventPropertyValue? result) -> bool
+Rocket.Surgery.LaunchPad.Spatial.SpatialJsonTypeInfoResolver
+Rocket.Surgery.LaunchPad.Spatial.SpatialJsonTypeInfoResolver.GetTypeInfo(System.Type! type, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.Spatial.SpatialJsonTypeInfoResolver.SpatialJsonTypeInfoResolver() -> void
+Rocket.Surgery.LaunchPad.Spatial.WktGeometryConverter
+Rocket.Surgery.LaunchPad.Spatial.WktGeometryConverter.WktGeometryConverter(NetTopologySuite.Geometries.GeometryFactory? geometryFactory) -> void
+static Rocket.Surgery.LaunchPad.Spatial.NetTopologySuiteDestructuringPolicy.WriteGeometry(NetTopologySuite.Geometries.Geometry! value) -> Serilog.Events.LogEventPropertyValue!
+static Rocket.Surgery.LaunchPad.Spatial.SpatialJsonTypeInfoResolver.AddTo(System.Text.Json.JsonSerializerOptions! options) -> void
+static Rocket.Surgery.LaunchPad.Spatial.SpatialJsonTypeInfoResolver.Instance.get -> System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver!
+static Rocket.Surgery.LaunchPad.Spatial.WktGeometryConverter.DefaultGeometryFactory.get -> NetTopologySuite.Geometries.GeometryFactory!

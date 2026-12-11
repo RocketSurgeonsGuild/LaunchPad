@@ -1,0 +1,4 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.EntityFramework.LpContext<TContext>.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.LpContext<TContext>
+Rocket.Surgery.LaunchPad.EntityFramework.LpContext<TContext>.LpContext(Microsoft.EntityFrameworkCore.DbContextOptions<TContext!>! options) -> void

@@ -15,6 +15,11 @@ exclude_paths:
     - '**/*.verified.*'
     - '**/*.received.*'
     - '**/*.g.cs'
+    # API and analyzer release tracking files: written by the api-tracking hk step (Rocket.Surgery.ApiTracking.Tool) in the format the
+    # analyzers read, not hand-written Markdown or text.
+    - '**/PublicAPI.*.txt'
+    - '**/InternalAPI.*.txt'
+    - '**/AnalyzerReleases.*.md'
     # The documentation site, its design notes and ADRs, and the guidance for coding agents.
     - 'docs/**'
     - 'AGENTS.md'

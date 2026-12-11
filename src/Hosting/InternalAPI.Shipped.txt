@@ -1,0 +1,4 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.Hosting.AssemblyInfo
+Rocket.Surgery.LaunchPad.Hosting.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Hosting.AssemblyInfo.Strings

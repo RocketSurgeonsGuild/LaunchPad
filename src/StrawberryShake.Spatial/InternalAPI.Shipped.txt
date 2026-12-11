@@ -1,0 +1,5 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.AssemblyInfo
+Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.AssemblyInfo.Strings
+static Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.PositionSerializer.WritePosition(System.Text.Json.Utf8JsonWriter! writer, NetTopologySuite.Geometries.Coordinate! coordinate) -> void

@@ -1,0 +1,15 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.ConsoleMessageTemplate.get -> string!
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.ConsoleMessageTemplate.set -> void
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.DebugMessageTemplate.get -> string!
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.DebugMessageTemplate.set -> void
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.EnableConsoleLogging.get -> bool
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.EnableConsoleLogging.set -> void
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.EnableDebugLogging.get -> bool
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.EnableDebugLogging.set -> void
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.EnableTraceLogging.get -> bool
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.EnableTraceLogging.set -> void
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.LaunchPadLoggingOptions() -> void
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.TraceMessageTemplate.get -> string!
+Rocket.Surgery.LaunchPad.Hosting.LaunchPadLoggingOptions.TraceMessageTemplate.set -> void

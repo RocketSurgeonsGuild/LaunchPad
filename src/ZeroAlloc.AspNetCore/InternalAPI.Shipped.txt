@@ -1,0 +1,6 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
+Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore.AssemblyInfo
+Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore.AssemblyInfo.Strings
+static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

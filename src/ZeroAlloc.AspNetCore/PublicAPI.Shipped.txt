@@ -1,0 +1,9 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ZeroAllocOpenApiJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ZeroAllocOpenApiJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ZeroAllocOpenApiJoint.ZeroAllocOpenApiJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ZeroAllocOpenApiSchemaTransformer
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ZeroAllocOpenApiSchemaTransformer.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ZeroAllocOpenApiSchemaTransformer.ZeroAllocOpenApiSchemaTransformer() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Rivets.ZeroAllocExports
+static Rocket.Surgery.LaunchPad.AspNetCore.Rivets.ZeroAllocExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

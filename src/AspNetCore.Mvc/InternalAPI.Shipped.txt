@@ -1,0 +1,36 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthorizedExceptionFilter
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthorizedExceptionFilter.NotAuthorizedExceptionFilter(Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory! problemDetailsFactory) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotFoundExceptionFilter
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotFoundExceptionFilter.NotFoundExceptionFilter(Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory! problemDetailsFactory) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.RequestFailedExceptionFilter
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.RequestFailedExceptionFilter.RequestFailedExceptionFilter(Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory! problemDetailsFactory) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.SerilogLoggingActionFilter
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.SerilogLoggingActionFilter.OnActionExecuted(Microsoft.AspNetCore.Mvc.Filters.ActionExecutedContext! context) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.SerilogLoggingActionFilter.OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext! context) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.SerilogLoggingActionFilter.SerilogLoggingActionFilter(Serilog.IDiagnosticContext! diagnosticContext) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.SerilogLoggingPageFilter
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.SerilogLoggingPageFilter.OnPageHandlerExecuted(Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutedContext! context) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.SerilogLoggingPageFilter.OnPageHandlerExecuting(Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutingContext! context) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.SerilogLoggingPageFilter.OnPageHandlerSelected(Microsoft.AspNetCore.Mvc.Filters.PageHandlerSelectedContext! context) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.SerilogLoggingPageFilter.SerilogLoggingPageFilter(Serilog.IDiagnosticContext! diagnosticContext) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.MvcJsonSerializerContext() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.MvcJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.OptionaryConfigurationOptions
+static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcJoint.PopulateDefaultParts(Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPartManager! manager, System.Collections.Generic.IEnumerable<System.Reflection.Assembly!>! assemblies) -> void
+static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcProblemDetailsJoint.ApplyClientErrorMapping(Microsoft.AspNetCore.Mvc.ApiBehaviorOptions! apiBehaviorOptions, Microsoft.AspNetCore.Mvc.ProblemDetails! problemDetails) -> void
+static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.Default.get -> Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext!
+static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.IDictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, object>>
+~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.IDictionaryStringStringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, string[]>>
+~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.Int32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int>
+~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.NullableInt32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int?>
+~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.Object.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<object>
+~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.String.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string>
+~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.StringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string[]>
+~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.ValidationProblemDetails.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Microsoft.AspNetCore.Mvc.ValidationProblemDetails>
