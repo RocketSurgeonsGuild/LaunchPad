@@ -14,7 +14,7 @@ The base of the attributes that put a rule on a member. Each has the name of the
 - Name: `Code`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.249e70b95b5f89023bc8d69867ef991570f784c7/src/Foundation/Validation/Rules/RuleAttributes.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c372c41c31727c30f36b9036e9c3125f7bbf566b/src/Foundation/Validation/Rules/RuleAttributes.cs)
 
 The code of the rule's failures, in place of the rule's own.
 
@@ -29,7 +29,7 @@ public string? Code { get; init; }
 - Name: `Message`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.249e70b95b5f89023bc8d69867ef991570f784c7/src/Foundation/Validation/Rules/RuleAttributes.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c372c41c31727c30f36b9036e9c3125f7bbf566b/src/Foundation/Validation/Rules/RuleAttributes.cs)
 
 The message template of the rule's failures, in place of the rule's own.
 
@@ -44,7 +44,7 @@ public string? Message { get; init; }
 - Name: `Severity`
 - Modifiers: `get; init`
 - Returns: [ValidationSeverity](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationseverity.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.249e70b95b5f89023bc8d69867ef991570f784c7/src/Foundation/Validation/Rules/RuleAttributes.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c372c41c31727c30f36b9036e9c3125f7bbf566b/src/Foundation/Validation/Rules/RuleAttributes.cs)
 
 How serious the rule's failures are.
 
