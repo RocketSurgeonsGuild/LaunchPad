@@ -13,7 +13,7 @@ The member, a string or a collection, must have a number of characters or items 
 ## LengthAttribute(int, int)
 
 - Name: `Constructor(int, int)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.06f322b9a377244abef554b2a467e0f8710ffda4/src/Foundation/Validation/Rules/RuleAttributes.cs#L243-L253)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.22e159cafb7c52ea7f9a510a4411dfaa5508083a/src/Foundation/Validation/Rules/RuleAttributes.cs#L243-L253)
 
 The member, a string or a collection, must have a number of characters or items between two bounds.
 

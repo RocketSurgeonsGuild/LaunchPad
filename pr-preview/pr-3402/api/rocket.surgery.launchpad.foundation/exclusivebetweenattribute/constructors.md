@@ -13,7 +13,7 @@ The member must be between two constants, neither of which it may equal.
 ## ExclusiveBetweenAttribute(object, object)
 
 - Name: `Constructor(object, object)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.06f322b9a377244abef554b2a467e0f8710ffda4/src/Foundation/Validation/Rules/RuleAttributes.cs#L283-L293)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3402-merge.Sha.22e159cafb7c52ea7f9a510a4411dfaa5508083a/src/Foundation/Validation/Rules/RuleAttributes.cs#L283-L293)
 
 The member must be between two constants, neither of which it may equal.
 
