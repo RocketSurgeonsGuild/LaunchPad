@@ -14,7 +14,7 @@ Resolves the metadata of value types written by a converter in `JsonSerializerOp
 - Name: `Types`
 - Modifiers: `get`
 - Returns: `IEnumerable<Type>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3400-merge.Sha.4c9ec7db4586a6937f42cccd416ed8af5966c816/src/Foundation/JsonConverterTypeInfoResolver.cs#L47)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3400-merge.Sha.6e056557dcf5ce02b27ae055ed9a6d0afc36f069/src/Foundation/JsonConverterTypeInfoResolver.cs#L47)
 
 The types this resolver knows.
 
