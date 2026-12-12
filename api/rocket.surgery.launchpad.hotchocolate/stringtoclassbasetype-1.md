@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.hotchocolate.md)
-- Version: `2.0.1-beta.513`
+- Version: `2.0.1-beta.514`
 - Namespace: `Rocket.Surgery.LaunchPad.HotChocolate.Helpers`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4a276ee21442efa00daabc94be3325e9ac8153a/src/HotChocolate/Helpers/StringToClassBaseType.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.48d2c3596b1a390875a2d99df013ca80bec778a2/src/HotChocolate/Helpers/StringToClassBaseType.cs)
 - Inherits: `ScalarType<TRuntimeType, StringValueNode>`
 
 String class base type
