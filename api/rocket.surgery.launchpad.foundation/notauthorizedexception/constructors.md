@@ -12,7 +12,7 @@ NotAuthorizedException.
 ## NotAuthorizedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8708d425d641786b61ad1a436b7bafde9f32ecf3/src/Foundation/NotAuthorizedException.cs#L14)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4a276ee21442efa00daabc94be3325e9ac8153a/src/Foundation/NotAuthorizedException.cs#L14)
 
 Initializes a new instance of the [NotAuthorizedException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) class.
 
@@ -37,7 +37,7 @@ public class NotAuthorizedException
 ## NotAuthorizedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8708d425d641786b61ad1a436b7bafde9f32ecf3/src/Foundation/NotAuthorizedException.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4a276ee21442efa00daabc94be3325e9ac8153a/src/Foundation/NotAuthorizedException.cs#L24)
 
 Initializes a new instance of the [NotAuthorizedException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) class.
 
@@ -65,7 +65,7 @@ public class NotAuthorizedException
 ## NotAuthorizedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8708d425d641786b61ad1a436b7bafde9f32ecf3/src/Foundation/NotAuthorizedException.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4a276ee21442efa00daabc94be3325e9ac8153a/src/Foundation/NotAuthorizedException.cs#L29)
 
 Initializes a new instance of the [NotAuthorizedException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) class.
 
