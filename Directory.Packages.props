@@ -159,9 +159,9 @@
             references carry a version, which central package management rejects for a package that also has a PackageVersion (NU1009).
         -->
         <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
-        <PackageVersion Include="Refit.HttpClientFactory" Version="17.0.0" />
+        <PackageVersion Include="Refit.HttpClientFactory" Version="18.2.1" />
         <!-- Refit 17 no longer carries reflection based JSON; the tests that send the generated client's requests opt back in -->
-        <PackageVersion Include="Refit.Reflection" Version="17.0.0" />
+        <PackageVersion Include="Refit.Reflection" Version="18.2.1" />
 
         <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
 
