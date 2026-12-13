@@ -13,7 +13,7 @@ The member, a string or a collection, must have at least this many characters or
 ## MinLengthAttribute(int)
 
 - Name: `Constructor(int)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fb1b925b5f7b6792bf1ec89e03d825719b877edf/src/Foundation/Validation/Rules/RuleAttributes.cs#L214-L219)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b6cf20c63007cbace54bcec0fd2451ce59f82c33/src/Foundation/Validation/Rules/RuleAttributes.cs#L214-L219)
 
 The member, a string or a collection, must have at least this many characters or items.
 
