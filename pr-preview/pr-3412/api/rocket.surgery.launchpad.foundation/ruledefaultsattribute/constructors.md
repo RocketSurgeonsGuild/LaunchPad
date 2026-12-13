@@ -13,7 +13,7 @@ The code and message of a rule, on the method that checks it. The message's plac
 ## RuleDefaultsAttribute(string, string)
 
 - Name: `Constructor(string, string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3412-merge.Sha.589b399b5538bc459a0392e203bb0798c2370fea/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L38-L48)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3412-merge.Sha.cc8e0fecc7bf5821c43bd613d8b77614716cb373/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L38-L48)
 
 The code and message of a rule, on the method that checks it. The message's placeholders are `{Name}`, `{Value}` and the method's parameters after the value, with a capital: a `max` parameter is `{Max}`.
 

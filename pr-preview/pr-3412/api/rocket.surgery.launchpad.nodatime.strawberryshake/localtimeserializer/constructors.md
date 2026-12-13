@@ -12,7 +12,7 @@ General purpose LocalTime Serializer
 ## LocalTimeSerializer
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3412-merge.Sha.589b399b5538bc459a0392e203bb0798c2370fea/src/NodaTime.StrawberryShake/LocalTimeSerializer.cs#L14-L16)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3412-merge.Sha.cc8e0fecc7bf5821c43bd613d8b77614716cb373/src/NodaTime.StrawberryShake/LocalTimeSerializer.cs#L14-L16)
 
 Create a new LocalTimeSerializer
 

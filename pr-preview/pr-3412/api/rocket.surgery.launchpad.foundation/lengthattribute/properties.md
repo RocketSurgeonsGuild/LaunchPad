@@ -14,7 +14,7 @@ The member, a string or a collection, must have a number of characters or items 
 - Name: `Max`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3412-merge.Sha.589b399b5538bc459a0392e203bb0798c2370fea/src/Foundation/Validation/Rules/RuleAttributes.cs#L253)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3412-merge.Sha.cc8e0fecc7bf5821c43bd613d8b77614716cb373/src/Foundation/Validation/Rules/RuleAttributes.cs#L253)
 
 The most it may have.
 
@@ -29,7 +29,7 @@ public int Max { get; }
 - Name: `Min`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3412-merge.Sha.589b399b5538bc459a0392e203bb0798c2370fea/src/Foundation/Validation/Rules/RuleAttributes.cs#L248)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3412-merge.Sha.cc8e0fecc7bf5821c43bd613d8b77614716cb373/src/Foundation/Validation/Rules/RuleAttributes.cs#L248)
 
 The least it may have.
 
