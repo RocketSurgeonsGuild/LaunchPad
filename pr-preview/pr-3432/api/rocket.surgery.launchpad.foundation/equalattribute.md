@@ -1,0 +1,28 @@
+# EqualAttribute
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3432/api/rocket.surgery.launchpad.foundation.md)
+- Version: `2.0.1-pr.1363`
+- Namespace: `Rocket.Surgery.LaunchPad.Validation.Rules`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3432-merge.Sha.69ef2bb5f73e057c065ab2c5127da95410dd1877/src/Foundation/Validation/Rules/RuleAttributes.cs)
+- Inherits: [ComparisonRuleAttribute](/LaunchPad/pr-preview/pr-3432/api/rocket.surgery.launchpad.foundation/comparisonruleattribute.md)
+
+The member must equal a constant, or another member.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Validation.Rules;
+
+public sealed class EqualAttribute
+    : Rocket.Surgery.LaunchPad.Validation.Rules.ComparisonRuleAttribute
+{
+    // ...
+}
+```
+
+## Constructors
+
+- [EqualAttribute](/LaunchPad/pr-preview/pr-3432/api/rocket.surgery.launchpad.foundation/equalattribute/constructors.md#constructor) -- Compares with the member named by [ComparisonRuleAttribute.Member](/LaunchPad/pr-preview/pr-3432/api/rocket.surgery.launchpad.foundation/comparisonruleattribute/properties.md#member).
+- [EqualAttribute(object)](/LaunchPad/pr-preview/pr-3432/api/rocket.surgery.launchpad.foundation/equalattribute/constructors.md#constructor-object)

@@ -1,0 +1,25 @@
+# RocketChocolateOptions
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.HotChocolate](/LaunchPad/pr-preview/pr-3432/api/rocket.surgery.launchpad.hotchocolate.md)
+- Version: `2.0.1-pr.1363`
+- Namespace: `Rocket.Surgery.LaunchPad.HotChocolate`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3432-merge.Sha.69ef2bb5f73e057c065ab2c5127da95410dd1877/src/HotChocolate/RocketChocolateOptions.cs)
+
+HotChocolate options
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.HotChocolate;
+
+public class RocketChocolateOptions
+{
+    // ...
+}
+```
+
+## Constructors
+
+- [RocketChocolateOptions](/LaunchPad/pr-preview/pr-3432/api/rocket.surgery.launchpad.hotchocolate/rocketchocolateoptions/constructors.md#constructor)
