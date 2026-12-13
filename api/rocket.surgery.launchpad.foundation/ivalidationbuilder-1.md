@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.514`
+- Version: `2.0.1-beta.523`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.48d2c3596b1a390875a2d99df013ca80bec778a2/src/Foundation/Validation/IValidationBuilder.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fcae7f588b0ccac035bf93a789389b9625335bab/src/Foundation/Validation/IValidationBuilder.cs)
 
 Declares the rules of `T` in a `Validate` function or an `Validation.IValidatorDefinition`1`. Nothing implements it: the generator reads the calls made on it and writes the checks they describe.
 
