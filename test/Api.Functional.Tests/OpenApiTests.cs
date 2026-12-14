@@ -7,7 +7,7 @@ namespace Api.Functional.Tests;
 
 /// <summary>
 ///     The OpenAPI document a running server builds with the generated operation transformers: a schema per union error case keyed on
-///     <c>case</c>, the 201 <c>Location</c> header, 401 and 403 for an operation with a policy, and the request's ZeroAlloc.Validation rules.
+///     <c>case</c>, the 201 <c>Location</c> header, 401 and 403 for an operation with a policy, and the request's validation rules.
 ///     The application registers no transformer: each endpoint carries its own.
 /// </summary>
 public class OpenApiTests

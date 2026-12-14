@@ -151,6 +151,7 @@ public partial class LaunchPadValidatorTests
         return renderer;
     }
 
+    [Validate]
     public class Person
     {
         [NotEmpty(Message = "{Name} is required")]
@@ -165,6 +166,7 @@ public partial class LaunchPadValidatorTests
         public string Name { get; set; } = "";
     }
 
+    [Validate]
     public readonly record struct PersonRequest([property: NotEmpty] string Name, [property: NotEmpty] string Nickname);
 
     [Mutable<PersonRequest>]
@@ -176,6 +178,7 @@ public partial class LaunchPadValidatorTests
         public TaskCompletionSource<bool> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
+    [Validate]
     public sealed partial class Account
     {
         public string UserName { get; set; } = "";

@@ -5,8 +5,6 @@
         <PackageDescription>Dovetail joints for ASP.NET Core: MVC with application parts found by Specular, OpenAPI documents with LaunchPad's transformers, problem details, Serilog request logging, health check endpoints on a port of their own and the application's System.Text.Json options.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;aspnetcore;web-api;openapi;problem-details;serilog;request-logging;health-checks;opentelemetry;system-text-json</PackageTags>
         <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
-        <!-- The validator ZeroAlloc.Validation generates for LaunchPadHealthCheckOptions is an implementation detail, not public API. -->
-        <ZeroAllocGeneratedAccessibility>Internal</ZeroAllocGeneratedAccessibility>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -20,12 +18,17 @@
         <ProjectReference Include="..\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj" />
         <PackageReference Include="Joinery.Dovetail" />
         <!--
-            LaunchPadHealthCheckOptions declares its section with [Optionary] and is validated with ZeroAlloc.Validation: with
-            ZeroAlloc.Validation.Options referenced, Optionary registers the generated validator as the options' IValidateOptions.
+            LaunchPadHealthCheckOptions declares its section with [Optionary] and says [Validate]: the validator LaunchPad's analyzer
+            writes for it is the options' IValidateOptions.
         -->
         <PackageReference Include="Optionary" />
-        <PackageReference Include="ZeroAlloc.Validation" />
-        <PackageReference Include="ZeroAlloc.Validation.Options" />
+        <!-- A project reference carries no analyzer: LaunchPad's analyzer writes the validator, here as in a project that gets Foundation as a package. -->
+        <ProjectReference
+            Include="..\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj"
+            PrivateAssets="all"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="false"
+        />
         <PackageReference Include="Rocket.Surgery.Build.Information" />
         <PackageReference Include="Specular" />
         <PackageReference Include="Serilog.AspNetCore" />

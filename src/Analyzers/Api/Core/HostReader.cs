@@ -496,7 +496,7 @@ internal static class HostReader
     // A class protobuf-net.Grpc can use as a message as it is; anything else (structs, primitives, strings) is wrapped by the generator.
     private static bool IsMessage(ITypeSymbol type) => type is INamedTypeSymbol { TypeKind: TypeKind.Class, SpecialType: SpecialType.None, IsAbstract: false };
 
-    // A user struct (ZeroAlloc's requests): wrapped in Message<T> for protobuf-net.Grpc, but on the wire as the struct itself (a surrogate).
+    // A user struct: wrapped in Message<T> for protobuf-net.Grpc, but on the wire as the struct itself (a surrogate).
     private static bool IsStructMessage(ITypeSymbol type) =>
         type is INamedTypeSymbol { TypeKind: TypeKind.Struct, SpecialType: SpecialType.None, IsGenericType: false } named
      && named.ContainingNamespace?.ToDisplayString() is not "System" && !named.ContainingNamespace!.ToDisplayString().StartsWith("System.", StringComparison.Ordinal);

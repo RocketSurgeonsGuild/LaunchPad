@@ -20,8 +20,6 @@
         <PackageReference Include="Verify.SourceGenerators" />
         <!-- the request interfaces the test sources implement; its generators do not run here -->
         <PackageReference Include="Keryx" ExcludeAssets="analyzers;build;buildTransitive" />
-        <!-- ValidatorFor<T>, for the validator the Mutable generator writes; its generator doesn't run here -->
-        <PackageReference Include="ZeroAlloc.Validation" IncludeAssets="compile;runtime" />
         <ProjectReference
             Include="..\..\src\HotChocolate\Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
     </ItemGroup>

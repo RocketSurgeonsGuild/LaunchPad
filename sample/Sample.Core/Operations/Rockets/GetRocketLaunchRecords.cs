@@ -14,6 +14,7 @@ namespace Sample.Core.Operations.Rockets;
 [UseStaticMapper(typeof(NodaTimeMapper))]
 public static partial class GetRocketLaunchRecords
 {
+    [Validate]
     public sealed record Request : IStreamRequest<LaunchRecordModel>
     {
         /// <summary>
@@ -25,9 +26,6 @@ public static partial class GetRocketLaunchRecords
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;
     }
 
-    // A stream has no response to answer with, so it reports a failure by throwing, when its first item is asked for: a missing rocket is a
-    // NotFoundException, and a request that does not meet its rules a ValidationFailedException. Each transport answers them in its own
-    // error shape.
     public sealed partial class GetRocketLaunchRecordsHandler(RocketDbContext dbContext)
     {
         private async IAsyncEnumerable<LaunchRecordModel> Handle(Request request, [EnumeratorCancellation] CancellationToken cancellationToken)

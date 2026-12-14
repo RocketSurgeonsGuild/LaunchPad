@@ -15,8 +15,7 @@ public class LaunchRecord // : ILaunchRecord
     public DateTimeOffset ScheduledLaunchDate { get; set; }
 
     public RocketId RocketId { get; set; }
-    // [StringLength] is a rule of LaunchPad's validation too: the navigation to the other entity is not validated with it.
-    [Rocket.Surgery.LaunchPad.Validation.Rules.SkipValidation] public ReadyRocket Rocket { get; set; } = null!;
+    public ReadyRocket Rocket { get; set; } = null!;
 
     private class EntityConfiguration : IEntityTypeConfiguration<LaunchRecord>
     {

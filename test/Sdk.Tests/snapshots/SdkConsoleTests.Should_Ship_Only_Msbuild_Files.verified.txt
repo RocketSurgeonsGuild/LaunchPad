@@ -10,7 +10,6 @@
   Sdk/Rocket.Surgery.LaunchPad.Detection.NodaTime.targets,
   Sdk/Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets,
   Sdk/Rocket.Surgery.LaunchPad.Detection.Validation.targets,
-  Sdk/Rocket.Surgery.LaunchPad.Detection.ZeroAlloc.targets,
   Sdk/Rocket.Surgery.LaunchPad.Detection.targets,
   Sdk/Rocket.Surgery.LaunchPad.Sdk.props,
   Sdk/Rocket.Surgery.LaunchPad.TargetFramework.targets,

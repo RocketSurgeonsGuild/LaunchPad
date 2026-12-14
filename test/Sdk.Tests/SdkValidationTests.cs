@@ -107,6 +107,7 @@ public class SdkValidationTests(string targetFramework)
 
         namespace Throwaway.Contracts;
 
+        [Validate]
         public interface IHasName
         {
             [NotEmpty]
@@ -118,6 +119,7 @@ public class SdkValidationTests(string targetFramework)
             bool Exists(string code);
         }
 
+        [Validate]
         public abstract partial class Vehicle
         {
             [GreaterThan(0)]
@@ -128,6 +130,7 @@ public class SdkValidationTests(string targetFramework)
             private static void Validate(IValidationBuilder<Vehicle> v) => v.Ensure(x => x.Plate).NotEmpty().MaxLength(7);
         }
 
+        [Validate]
         public sealed partial class Address
         {
             [NotEmpty]
@@ -140,6 +143,7 @@ public class SdkValidationTests(string targetFramework)
                 v.Ensure(x => x.PostCode).Must(code => code is null || postCodes.Exists(code)).WithCode("UnknownPostCode");
         }
 
+        [Validate]
         public sealed class Parcel
         {
             [GreaterThan(0)]
@@ -186,6 +190,7 @@ public class SdkValidationTests(string targetFramework)
         }
 
         [InheritFrom<Address>]
+        [Validate]
         public sealed partial class ShippingAddress
         {
             [NotEmpty]

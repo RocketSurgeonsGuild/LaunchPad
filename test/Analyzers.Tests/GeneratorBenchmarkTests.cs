@@ -60,7 +60,6 @@ public class GeneratorBenchmarkTests
                                  typeof(IPropertyTracking<>).Assembly,
                                  typeof(IOptionalTracking<>).Assembly,
                                  typeof(Keryx.IRequest<>).Assembly,
-                                 typeof(ZeroAlloc.Validation.ValidatorFor<>).Assembly,
                                  typeof(ActivatorUtilities).Assembly,
                                  typeof(HotChocolate.Types.ErrorAttribute<>).Assembly,
                              ]

@@ -144,8 +144,9 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[0], false, false));
                 endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[1], true, false));
                 endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, true));
-                endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[3], false, false));
+                endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[3], true, false));
                 endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[4], false, false));
+                endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[5], false, false));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("GetLaunchPlan");
                 endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
@@ -401,9 +402,9 @@ namespace Sample.Server
         /// <summary>Customises the generated <c>ScheduleLaunch</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
         static partial void ConfigureScheduleLaunch(IEndpointConventionBuilder endpoint);
         /// <summary>Handles <c>GET /api/rockets/plan</c>.</summary>
-        private static async Task<Ok<global::Sample.Contracts.Rockets.RocketModel>> __GetLaunchPlan([FromQuery(Name = "name")] string @name, [FromQuery(Name = "take")] int @take, [FromQuery(Name = "site")] string? @site, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
+        private static async Task<Ok<global::Sample.Contracts.Rockets.RocketModel>> __GetLaunchPlan([FromQuery(Name = "name")] string @name, [FromQuery(Name = "take")] int @take, [FromQuery(Name = "site")] string? @site, [FromQuery(Name = "limit")] int @limit, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
         {
-            var __wire = new global::Sample.Contracts.Rockets.GetLaunchPlan.Request(@name, @take, @site);
+            var __wire = new global::Sample.Contracts.Rockets.GetLaunchPlan.Request(@name, @take, @site, @limit);
             var __request = __wire;
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
             return TypedResults.Ok(__response);
@@ -440,8 +441,26 @@ namespace Sample.Server
 
             string? __raw_Site = httpContext.Request.Query["site"];
             var @site = string.IsNullOrEmpty(__raw_Site) ? null : __raw_Site;
+            string? __raw_Limit = httpContext.Request.Query["limit"];
+            int @limit = default;
+            if (!string.IsNullOrEmpty(__raw_Limit))
+            {
+                if (!int.TryParse(__raw_Limit, CultureInfo.InvariantCulture, out var __parsed_Limit))
+                {
+                    await ApiBinding.BadRequestAsync(httpContext, "limit", "query string value").ConfigureAwait(false);
+                    return;
+                }
+
+                @limit = __parsed_Limit;
+            }
+            else
+            {
+                await ApiBinding.BadRequestAsync(httpContext, "limit", "query string value").ConfigureAwait(false);
+                return;
+            }
+
             var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
-            var __result = await __GetLaunchPlan(@name, @take, @site, __sender, __cancellationToken).ConfigureAwait(false);
+            var __result = await __GetLaunchPlan(@name, @take, @site, @limit, __sender, __cancellationToken).ConfigureAwait(false);
             await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
         }
 
@@ -450,7 +469,7 @@ namespace Sample.Server
         {
             ApiSchemaRule.Parameter(operation, "name").MinLength(2).MaxLength(20);
             ApiSchemaRule.Parameter(operation, "take").ExclusiveMinimum("0").Maximum("100");
-            ApiSchemaRule.Parameter(operation, "site").Enum("Canaveral", "Vandenberg");
+            ApiSchemaRule.Parameter(operation, "site").Format("uri");
             return Task.CompletedTask;
         }
 

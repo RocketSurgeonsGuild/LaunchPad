@@ -6,12 +6,12 @@ using Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
 /// <summary>
-///     Writes a validator for every type whose members carry rule attributes (LaunchPad's, and the
+///     Writes a validator for every type that says <c>[Validate]</c> and whose members carry rule attributes (LaunchPad's, and the
 ///     <c>System.ComponentModel.DataAnnotations</c> ones it compiles), and the method that registers the assembly's validators.
 /// </summary>
 /// <remarks>
-///     A type needs no marker: the generator looks at every class, struct and record that has an attribute on a member. The validator is a
-///     class of its own beside the type, named after it, with one static rule method per member.
+///     The attributes of a type that doesn't say <c>[Validate]</c> are not read. The validator is a class of its own beside the type, named
+///     after it, with one static rule method per member.
 /// </remarks>
 [Generator]
 public sealed class ValidatorGenerator : IIncrementalGenerator
@@ -130,9 +130,6 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
         var declaration = (TypeDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol { IsStatic: false } type) return null;
 
-        // The attributes of generated code are not rules.
-        if (ValidationSymbols.IsGenerated(type)) return null;
-
         // A partial type is read once, from the first of its declarations that could have rules.
         var first = type.DeclaringSyntaxReferences.Select(static z => z.GetSyntax()).OfType<TypeDeclarationSyntax>().FirstOrDefault(MayHaveRules);
         if (first != declaration) return null;
@@ -150,6 +147,8 @@ internal sealed record CompilationModel(string AssemblyName, bool HasServiceColl
         var registrations = ImmutableArray.CreateBuilder<string>();
         foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols)
         {
+            // A reference under an alias can't be named with global::, which is how the registration names what it calls.
+            if (compilation.GetMetadataReference(assembly)?.Properties.Aliases is { IsDefaultOrEmpty: false } aliases && !aliases.Contains("global")) continue;
             foreach (var attribute in assembly.GetAttributes())
             {
                 if (ValidationSymbols.Is(attribute.AttributeClass, ValidationSymbols.RuntimeNamespace, "ValidatorAssemblyAttribute")

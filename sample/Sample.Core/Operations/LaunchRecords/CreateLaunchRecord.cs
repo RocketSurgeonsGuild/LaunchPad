@@ -20,6 +20,7 @@ public static partial class CreateLaunchRecord
     /// <summary>
     ///     Create a launch record
     /// </summary>
+    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>

@@ -30,6 +30,8 @@ public class HealthChecksJoint : IServiceJoint
         services.AddHealthChecks();
         // Optionary binds LaunchPadHealthCheckOptions from its section without reflection, and describes it in appsettings.schema.json.
         services.AddOptionaryConfigurationOptions();
+        // The validator LaunchPad's analyzer writes for the options is their IValidateOptions: a port out of range stops the host.
+        services.AddRocketSurgeryLaunchPadAspNetCoreValidators();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<KestrelServerOptions>, HealthCheckKestrelSetup>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, HealthCheckPortStartupFilter>());
     }

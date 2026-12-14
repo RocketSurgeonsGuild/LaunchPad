@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Runtime.Serialization;
 using Keryx;
 using Rocket.Surgery.LaunchPad.Api;
-using Rules = ZeroAlloc.Validation;
+using Rules = Rocket.Surgery.LaunchPad.Validation.Rules;
 namespace Api.Functional.Keryx.Contracts;
 
 // The requests are structs. System.Text.Json builds a struct through its parameterless constructor, so the OpenAPI document doesn't mark a
@@ -137,7 +137,21 @@ public static partial class ListLaunches
 }
 
 // Schedules a launch: served only by the Launches* Minimal API and controller hosts, with a policy, so their OpenAPI document shows the
-// ZeroAlloc.Validation rules of its body (read by the generators at compile time) and the 401 and 403 it can answer.
+// validation rules of its body (read by the generators at compile time) and the 401 and 403 it can answer. The request says [Validate], so
+// LaunchPad's validation checks it before the handler, and answers one that fails with the UnprocessableEntity case of its response.
+[System.Runtime.CompilerServices.Union]
+public readonly struct ScheduleLaunchResult : System.Runtime.CompilerServices.IUnion
+{
+    public ScheduleLaunchResult(RocketModel value) => Value = value;
+    public ScheduleLaunchResult(RocketNotFound value) => Value = value;
+    public ScheduleLaunchResult(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity value) => Value = value;
+    public object? Value { get; }
+
+    public static implicit operator ScheduleLaunchResult(RocketModel value) => new(value);
+    public static implicit operator ScheduleLaunchResult(RocketNotFound value) => new(value);
+    public static implicit operator ScheduleLaunchResult(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity value) => new(value);
+}
+
 public static partial class ScheduleLaunch
 {
     /// <summary>Books a launch window for a rocket.</summary>
@@ -146,16 +160,17 @@ public static partial class ScheduleLaunch
     /// <param name="Crew">How many crew fly.</param>
     /// <param name="Contact">Who to tell about changes.</param>
     [DataContract]
+    [Rules.Validate]
     public readonly record struct Request(
         [property: DataMember(Order = 1)] Guid Id,
         [property: DataMember(Order = 2), Rules.NotEmpty, Rules.MaxLength(40), Rules.Matches("^[A-Za-z ]+$")] string Window,
         [property: DataMember(Order = 3), Rules.InclusiveBetween(1, 10)] int Crew,
         [property: DataMember(Order = 4), Rules.EmailAddress] string? Contact
-    ) : IRequest<LaunchRocketResult>;
+    ) : IRequest<ScheduleLaunchResult>;
 
     public sealed partial class Handler(RocketStore store)
     {
-        private ValueTask<LaunchRocketResult> Handle(Request request, CancellationToken cancellationToken) =>
+        private ValueTask<ScheduleLaunchResult> Handle(Request request, CancellationToken cancellationToken) =>
             new(store.Find(request.Id) is { } name ? new RocketModel(request.Id, name) : new RocketNotFound(request.Id));
     }
 }

@@ -6,15 +6,13 @@
         <!-- The launch types' XML documentation describes their schemas in the OpenAPI document (the generators read the XML file). -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
-        <!-- This server validates with ZeroAlloc.Validation: [Required] here marks a member required in the OpenAPI document, and is no rule of LaunchPad's validation. -->
-        <LaunchPadEnableValidation>false</LaunchPadEnableValidation>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Keryx" />
+        <!-- ScheduleLaunch's rules and the UnprocessableEntity case a request that fails them is answered with. -->
+        <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../../src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- The handlers' store: Keryx handles a request in the assembly that declares it. -->
         <Compile Include="$(MSBuildThisFileDirectory)../../Shared/RocketStore.cs" Link="RocketStore.cs" />
-        <!-- ScheduleLaunch's rules, which the generators state in the OpenAPI document. -->
-        <PackageReference Include="ZeroAlloc.Validation" />
         <PackageReference Include="Polyfill" PrivateAssets="all" />
     </ItemGroup>
 </Project>

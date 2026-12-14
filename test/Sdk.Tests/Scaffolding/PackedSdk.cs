@@ -80,8 +80,6 @@ internal sealed record PackedSdk(
         Path.Combine("src", "Validation.Blazor", "Rocket.Surgery.LaunchPad.Validation.Blazor.csproj"),
         Path.Combine("src", "Validation.Grpc", "Rocket.Surgery.LaunchPad.Validation.Grpc.csproj"),
         Path.Combine("src", "Validation.HotChocolate", "Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj"),
-        Path.Combine("src", "ZeroAlloc.AspNetCore", "Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore.csproj"),
-        Path.Combine("src", "ZeroAlloc.Blazor", "Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor.csproj"),
     ];
 
     /// <summary>

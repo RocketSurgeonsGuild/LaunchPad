@@ -69,7 +69,7 @@ internal sealed record MemberModel(
 internal sealed record DescriptionModel(string WireName, string Summary);
 
 /// <summary>
-///     One ZeroAlloc.Validation rule of a member as the OpenAPI schema states it, read at compile time: the <c>ApiSchemaRule</c> method the
+///     One validation rule of a member as the OpenAPI schema states it, read at compile time: the <c>ApiSchemaRule</c> method the
 ///     generated transformer calls (<c>Required</c>, <c>MinLength</c>, <c>Minimum</c>, …) and its arguments, already formatted.
 /// </summary>
 internal sealed record SchemaRuleModel(string Method, EquatableArray<string> Arguments);

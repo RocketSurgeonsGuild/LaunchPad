@@ -44,8 +44,6 @@
     <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Validation.Blazor\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
     <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Validation.Grpc\Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" />
     <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Validation.HotChocolate\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\ZeroAlloc.AspNetCore\Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\ZeroAlloc.Blazor\Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor.csproj" />
   </ItemGroup>
 
   <Target Name="Pack">

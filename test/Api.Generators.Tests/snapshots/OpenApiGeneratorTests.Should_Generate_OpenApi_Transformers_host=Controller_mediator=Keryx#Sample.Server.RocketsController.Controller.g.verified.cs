@@ -244,9 +244,9 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
         [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
         [ApiOpenApi<__GetLaunchPlanOpenApi>]
-        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> GetLaunchPlan([FromQuery(Name = "name")] string @name, [FromQuery(Name = "take")] int @take, [FromQuery(Name = "site")] string? @site, CancellationToken __cancellationToken)
+        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> GetLaunchPlan([FromQuery(Name = "name")] string @name, [FromQuery(Name = "take")] int @take, [FromQuery(Name = "site")] string? @site, [FromQuery(Name = "limit")] int @limit, CancellationToken __cancellationToken)
         {
-            var __wire = new global::Sample.Contracts.Rockets.GetLaunchPlan.Request(@name, @take, @site);
+            var __wire = new global::Sample.Contracts.Rockets.GetLaunchPlan.Request(@name, @take, @site, @limit);
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
@@ -260,7 +260,7 @@ namespace Sample.Server
             {
                 ApiSchemaRule.Parameter(operation, "name").MinLength(2).MaxLength(20);
                 ApiSchemaRule.Parameter(operation, "take").ExclusiveMinimum("0").Maximum("100");
-                ApiSchemaRule.Parameter(operation, "site").Enum("Canaveral", "Vandenberg");
+                ApiSchemaRule.Parameter(operation, "site").Format("uri");
                 return Task.CompletedTask;
             }
         }

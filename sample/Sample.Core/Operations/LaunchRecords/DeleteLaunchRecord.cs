@@ -18,6 +18,7 @@ public static partial class DeleteLaunchRecord
     ///     The request to delete a launch record
     /// </summary>
     /// <param name="Id">The id of the record to delete</param>
+    [Validate]
     public readonly record struct Request([property: JsonRequired, Must(nameof(Request.IsAssigned))] LaunchRecordId Id) : IRequest<Result>
     {
         internal bool IsAssigned(LaunchRecordId id) => !id.IsDefault && id.Value != Guid.Empty;

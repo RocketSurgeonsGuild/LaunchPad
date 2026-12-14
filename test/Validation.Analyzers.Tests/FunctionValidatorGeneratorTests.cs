@@ -23,6 +23,7 @@ public class FunctionValidatorGeneratorTests
 
                 public static partial class BuildLauncher
                 {
+                    [Validate]
                     public sealed record Request
                     {
                         [NotEmpty]
@@ -120,6 +121,7 @@ public class FunctionValidatorGeneratorTests
             }
 
             // Validated by attributes, and asynchronous because a member of it is.
+            [Validate]
             public sealed record Manifest([NotEmpty] string Name, [ValidateNested] Booking Booking, [ValidateNested] Booking[] Others);
 
             public sealed class Schedule

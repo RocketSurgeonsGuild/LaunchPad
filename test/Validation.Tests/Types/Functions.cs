@@ -28,6 +28,7 @@ public sealed record Engine(string Name, double Thrust);
 /// <summary>An operation in the shape the samples use: the request and the function that validates it in one static class.</summary>
 public static partial class BuildLauncher
 {
+    [Validate]
     public sealed record Request
     {
         [NotEmpty]
@@ -100,4 +101,5 @@ internal sealed partial class BookingValidator(ICatalog catalog) : IValidatorDef
 }
 
 /// <summary>Validated by attributes only, but a member of it is validated asynchronously, so it is too.</summary>
+[Validate]
 public sealed record Manifest([NotEmpty] string Name, [ValidateNested] Booking Booking);

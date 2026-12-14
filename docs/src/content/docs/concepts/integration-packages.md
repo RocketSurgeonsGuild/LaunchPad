@@ -22,7 +22,6 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
 | `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
 | `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
-| `ZeroAlloc.Validation`          | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
 | LaunchPad's validation (always) | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
 | `HotChocolate`                  | `.HotChocolate`                                                                                       |
 | `StrawberryShake`               | `.StrawberryShake`                                                                                    |
@@ -38,9 +37,6 @@ validates forms, and each of the four answers a `ValidationFailedException` an a
 transport's error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references
 `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework,
 which is no package reference for the SDK to detect.
-
-ZeroAlloc.Validation still works beside it, with `[Validate]` on a request, `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` for the
-OpenAPI schemas and `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` for forms, until it is removed.
 
 ### NodaTime with HotChocolate and StrawberryShake
 
@@ -104,7 +100,7 @@ integration package it is part of:
 
 The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to
 `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableNodaTime`,
-`LaunchPadEnableNetTopologySuite`, `LaunchPadEnableZeroAlloc`, `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
+`LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
 `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 
 ## Direct references
