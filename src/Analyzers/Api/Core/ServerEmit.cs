@@ -60,27 +60,35 @@ internal static class ServerEmit
     ///     The statements that build <c>__request</c> from the bound parameters: constructor arguments and initializers for GET/DELETE, the body
     ///     with route, header and service values applied on top for POST/PUT/PATCH.
     /// </summary>
-    public static IEnumerable<CodeStatement> BuildRequest(OperationModel operation)
+    public static IEnumerable<CodeStatement> BuildRequest(OperationModel operation, string? generatedNamespace = null)
     {
+        // An [IfMatch] member arrives as the header's text: the request gets the entity tag without its quotes.
+        CodeExpression Bound(MemberModel member) =>
+            member.IsEntityTag && generatedNamespace is { }
+                ? member.IsNullable
+                    ? Invoke(Member(generatedNamespace + ".ApiFormat", "EntityTag"), Id(Parameter(member)))
+                    : NullForgiving(Invoke(Member(generatedNamespace + ".ApiFormat", "EntityTag"), Id(Parameter(member))))
+                : Id(Parameter(member));
+
         var bound = operation.Members.Where(m => m.Source is BindingSource.Route or BindingSource.Header or BindingSource.Service || !operation.HasBody && m.Source == BindingSource.Query).ToArray();
         if (operation.HasBody)
         {
             yield return Var("__wire", Id("__body"));
             if (bound.Length > 0 && operation.RequestSupportsWith)
             {
-                yield return Statement(Assign(Id("__wire"), With(Id("__wire"), bound.Select(m => (m.Name, (CodeExpression)Id(Parameter(m)))))));
+                yield return Statement(Assign(Id("__wire"), With(Id("__wire"), bound.Select(m => (m.Name, Bound(m))))));
             }
             else
             {
-                foreach (var member in bound) yield return Statement(Assign(Member(Id("__wire"), member.Name), Id(Parameter(member))));
+                foreach (var member in bound) yield return Statement(Assign(Member(Id("__wire"), member.Name), Bound(member)));
             }
         }
         else
         {
             var arguments = operation.Members.Where(m => m.ConstructorIndex >= 0)
                                      .OrderBy(m => m.ConstructorIndex)
-                                     .Select(m => bound.Contains(m) ? Id(Parameter(m)) : NullForgiving(Default));
-            var initializers = bound.Where(m => m.ConstructorIndex < 0).Select(m => (m.Name, (CodeExpression)Id(Parameter(m))));
+                                     .Select(m => bound.Contains(m) ? Bound(m) : NullForgiving(Default));
+            var initializers = bound.Where(m => m.ConstructorIndex < 0).Select(m => (m.Name, Bound(m)));
             yield return Var("__wire", New(Type(operation.WireType), arguments, initializers));
         }
 
@@ -169,6 +177,33 @@ internal static class ServerEmit
             output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.VersionNotMapped, operation.Location, operation.Name, Version(host, operation)!).ToDiagnostic());
         }
     }
+
+    /// <summary>
+    ///     The entity tag helpers every HTTP transport's <c>ApiFormat</c> has: reading an <c>If-Match</c> header and writing an <c>ETag</c> one.
+    /// </summary>
+    public const string EntityTagHelpers = """
+        /// <summary>
+        ///     The opaque value of an <c>If-Match</c> header: its first entity tag, without its quotes and weak prefix. <c>*</c>, and a value
+        ///     that isn't quoted, are returned as they are.
+        /// </summary>
+        public static string? EntityTag(string? header)
+        {
+            if (header is null) return null;
+            var value = header.Trim();
+            if (value.StartsWith("W/", global::System.StringComparison.Ordinal)) value = value.Substring(2);
+            if (value.Length == 0 || value[0] != '"') return value;
+            var end = value.IndexOf('"', 1);
+            return end < 0 ? value.Substring(1) : value.Substring(1, end - 1);
+        }
+
+        /// <summary>Sends an opaque value as the <c>ETag</c> header, quoted unless it already is an entity tag; none for null or empty.</summary>
+        public static void SetETag(global::Microsoft.AspNetCore.Http.HttpResponse response, string? value)
+        {
+            if (string.IsNullOrEmpty(value)) return;
+            var quoted = value[0] == '"' || value.StartsWith("W/", global::System.StringComparison.Ordinal) && value.Length > 2 && value[2] == '"';
+            response.Headers["ETag"] = quoted ? value : string.Concat("\"", value, "\"");
+        }
+""";
 
     /// <summary><c>global::Asp.Versioning.ApiVersionParser.Default.Parse("1.0")</c>.</summary>
     public static CodeExpression ApiVersion(string version) => Invoke(Member(Member("global::Asp.Versioning.ApiVersionParser", "Default"), "Parse"), Literal(version));

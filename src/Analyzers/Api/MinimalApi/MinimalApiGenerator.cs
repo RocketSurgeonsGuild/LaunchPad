@@ -42,7 +42,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
-        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ServerHelpers.g.cs", ServerHelpers);
+        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ServerHelpers.g.cs", ServerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.EntityTagHelpers.TrimEnd()));
         if (hosts.Any(h => h.HasOpenApi)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiOpenApi.g.cs", OpenApiEmit.Helpers(Generated.Replace("global::", ""), false));
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
@@ -270,7 +270,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                             isAsync ? Task(result) : result,
                             $"__{operation.Name}",
                             Parameters(ServerEmit.Parameters(operation, service, Ct).Select(p => p.Parameter)),
-                            ServerEmit.BuildRequest(operation).Concat(DispatchAndResult(profile, operation))
+                            ServerEmit.BuildRequest(operation, Generated).Concat(DispatchAndResult(profile, operation))
                         )
                        .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(RouteText.Join(host.BaseRoute, operation.Route))}</c>.");
     }
@@ -315,6 +315,17 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var (_, isAsync) = ReturnType(profile, operation);
         var call = Invoke(Id($"__{operation.Name}"), ServerEmit.Parameters(operation, service, Ct).Select(p => (CodeExpression)Id(p.Parameter.Name)));
         body.Add(Var("__result", isAsync ? Await(call) : call));
+        // The typed handler has no HttpContext: the ETag of a successful answer is read from the value its result carries.
+        if (operation.ETagMember is { } etag)
+        {
+            body.Add(
+                If(
+                    Invoke(GenericMember(Name($"{Generated}.ApiBinding"), "TryGetValue", Type(operation.ResponseTypeNotNull!)), [Argument(Id("__result")), OutVar("__value")]),
+                    Block(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("httpContext"), "Response"), Member(Id("__value"), etag))))
+                )
+            );
+        }
+
         body.Add(Statement(Await(Invoke(Member(Id("__result"), "ExecuteAsync"), Id("httpContext")))));
         return Method(
             Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword, SyntaxKind.AsyncKeyword),
@@ -527,12 +538,27 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi
             global::System.IFormattable f => f.ToString(null, global::System.Globalization.CultureInfo.InvariantCulture),
             _ => value.ToString() ?? "",
         };
-    }
+
+/*EntityTagHelpers*/    }
 
     /// <summary>Binding helpers for the generated request delegates.</summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     internal static class ApiBinding
     {
+        /// <summary>The value a typed result answers with: its own, or that of the result a <c>Results&lt;…&gt;</c> holds.</summary>
+        public static bool TryGetValue<T>(global::Microsoft.AspNetCore.Http.IResult result, out T value)
+        {
+            if (result is global::Microsoft.AspNetCore.Http.INestedHttpResult nested) result = nested.Result;
+            if (result is global::Microsoft.AspNetCore.Http.IValueHttpResult<T> { Value: { } found })
+            {
+                value = found;
+                return true;
+            }
+
+            value = default!;
+            return false;
+        }
+
         /// <summary>
         ///     Parses an enum route, query or header value by its C# name or its JSON name, ignoring case: the camel-cased name the JSON
         ///     options write, or a <c>JsonStringEnumMemberName</c>. The OpenAPI document lists the JSON names.

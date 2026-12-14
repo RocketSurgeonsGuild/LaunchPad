@@ -251,6 +251,21 @@ internal static class HostReader
         var responseNotNull = response is INamedTypeSymbol nullableValue && responseIsNullableValueType
             ? nullableValue.TypeArguments[0]
             : response?.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        // [ETag] on a member of the response: the HTTP servers send it as the ETag header. A stream or a void answer has no single value.
+        string? etagMember = null;
+        if (responseNotNull is INamedTypeSymbol taggedResponse && requestKind == RequestKind.Unary && ETagMember(taggedResponse) is { } tagged)
+        {
+            if (tagged.Type.SpecialType == SpecialType.System_String)
+            {
+                etagMember = tagged.Name;
+            }
+            else
+            {
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagNotString, location, taggedResponse.Name, tagged.Name, "ETag", tagged.Type.ToDisplayString()));
+                return null;
+            }
+        }
+
         var responseMembers = ( responseNotNull as INamedTypeSymbol )?.GetMembers()
                                                                    .OfType<IPropertySymbol>()
                                                                    .Where(p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } })
@@ -306,7 +321,8 @@ internal static class HostReader
             responseNotNull is INamedTypeSymbol describedResponse && requestKind != RequestKind.Void && !isUnit ? Documentation.Summary(describedResponse, documentation) : null,
             responseNotNull is INamedTypeSymbol documentedResponse && requestKind != RequestKind.Void && !isUnit
                 ? ResponseDescriptions(documentedResponse, documentation)
-                : EquatableArray<DescriptionModel>.Empty
+                : EquatableArray<DescriptionModel>.Empty,
+            ETagMember: etagMember
         );
     }
 
@@ -334,6 +350,10 @@ internal static class HostReader
             .OfType<IPropertySymbol>()
             .Where(p => p is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } } && p.Name != "EqualityContract")
             .Where(p => properties.All(existing => existing.Name != p.Name));
+
+    // The first public property of a response, its base types included, that carries [ETag].
+    private static IPropertySymbol? ETagMember(INamedTypeSymbol response) =>
+        ReadMembers(response).Select(m => m.Symbol).FirstOrDefault(p => p.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.ETagAttribute)));
 
     private static string?[] AttributeNames(RawMember member) => [.. member.Attributes.Select(a => a.AttributeClass?.ToDisplayString())];
 
@@ -408,11 +428,19 @@ internal static class HostReader
             var attribute = AttributeNames(member);
             var named = NamedArguments(member);
             var token = RouteToken(tokens, member.Name);
-            var wireName = WireName(named) ?? Naming.CamelCase(member.Name);
+            // [IfMatch] is the If-Match header, read as an entity tag.
+            var isEntityTag = Has(attribute, KnownNames.IfMatchAttribute);
+            if (isEntityTag && member.Type.SpecialType != SpecialType.System_String)
+            {
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagNotString, location, wireType.Name, member.Name, "IfMatch", member.Type.ToDisplayString()));
+                failed = true;
+            }
+
+            var wireName = isEntityTag ? "If-Match" : WireName(named) ?? Naming.CamelCase(member.Name);
             // An explicit attribute wins; then a route token; then the verb decides between body and query.
             var source = Has(attribute, KnownNames.ApiIgnoreAttribute) ? BindingSource.Ignored
                 : Has(attribute, KnownNames.ApiServiceAttribute, "Microsoft.AspNetCore.Mvc.FromServicesAttribute") ? BindingSource.Service
-                : Has(attribute, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header
+                : isEntityTag || Has(attribute, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header
                 : Has(attribute, KnownNames.ApiBodyAttribute, "Microsoft.AspNetCore.Mvc.FromBodyAttribute") ? BindingSource.Body
                 : Has(attribute, KnownNames.ApiRouteAttribute, "Microsoft.AspNetCore.Mvc.FromRouteAttribute") || token is { } ? BindingSource.Route
                 : Has(attribute, KnownNames.ApiQueryAttribute, "Microsoft.AspNetCore.Mvc.FromQueryAttribute") ? BindingSource.Query
@@ -448,7 +476,8 @@ internal static class HostReader
                     source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? ParseKindOf(Element(member.Type)) : ParseKind.None,
                     source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? Element(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
                     source is BindingSource.Service or BindingSource.Ignored ? EquatableArray<SchemaRuleModel>.Empty : SchemaRules.Read(member.Attributes),
-                    source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation)
+                    source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation),
+                    isEntityTag
                 )
             );
         }

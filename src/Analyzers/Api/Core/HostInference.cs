@@ -30,6 +30,8 @@ internal static class KnownNames
     public const string ApiServiceAttribute = Namespace + ".ApiServiceAttribute";
     public const string ApiIgnoreAttribute = Namespace + ".ApiIgnoreAttribute";
     public const string ApiErrorAttribute = Namespace + ".ApiErrorAttribute";
+    public const string IfMatchAttribute = Namespace + ".IfMatchAttribute";
+    public const string ETagAttribute = Namespace + ".ETagAttribute";
 
     public const string ControllerBase = "Microsoft.AspNetCore.Mvc.ControllerBase";
     public const string EndpointRouteBuilder = "Microsoft.AspNetCore.Routing.IEndpointRouteBuilder";

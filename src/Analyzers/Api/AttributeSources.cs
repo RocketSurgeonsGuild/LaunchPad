@@ -53,7 +53,7 @@ namespace Rocket.Surgery.LaunchPad.Api
 
     /// <summary>
     ///     On an error case of a union response: the status every transport answers for it, overriding the one its name implies (NotFound,
-    ///     Invalid, Validation, Unauthorized, Forbidden, Conflict). Without either, the case is LPAD1028.
+    ///     Invalid, Validation, Unauthorized, Forbidden, Conflict, PreconditionFailed). Without either, the case is LPAD1028.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
@@ -95,6 +95,23 @@ namespace Rocket.Surgery.LaunchPad.Api
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class ApiHeaderAttribute : global::System.Attribute { public string Name { get; set; } }
+
+    /// <summary>
+    ///     On a string member of a request: the entity tag the caller read, bound from the <c>If-Match</c> header over HTTP without its quotes
+    ///     (the first one, when the header lists several; <c>*</c> as it is). gRPC and GraphQL carry the member as any other. The handler
+    ///     compares it with the current tag and answers <c>PreconditionFailed</c> (412) when they differ.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class IfMatchAttribute : global::System.Attribute { }
+
+    /// <summary>
+    ///     On a string member of a response: its entity tag, an opaque version of what the response describes. Over HTTP the servers also send
+    ///     it, quoted, as the <c>ETag</c> header of a successful answer; a null or empty one sends no header.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class ETagAttribute : global::System.Attribute { }
 
     /// <summary>Binds a request member from the body.</summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]

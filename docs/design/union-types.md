@@ -96,14 +96,15 @@ a portable union becomes `union X(A, B);` by rewriting its declaration, and noth
 
 `Rocket.Surgery.LaunchPad.Foundation` ships the error cases a handler returns instead of throwing. Each is a `sealed record` deriving from the abstract record `Problem`, which implements `IProblemDetailsData`, so every transport writes detail, title, link, instance and extensions the same way. A union may list the cases it returns, or `Problem` to return any of them.
 
-| Case                  | Replaces                 | HTTP | gRPC                 | GraphQL code      |
-| --------------------- | ------------------------ | ---- | -------------------- | ----------------- |
-| `NotFound`            | `NotFoundException`      | 404  | `NotFound`           | `NOT_FOUND`       |
-| `Invalid`             | `RequestFailedException` | 400  | `InvalidArgument`    | `BAD_USER_INPUT`  |
-| `UnprocessableEntity` | validation failures      | 422  | `InvalidArgument`    | `BAD_USER_INPUT`  |
-| `Unauthorized`        | —                        | 401  | `Unauthenticated`    | `UNAUTHENTICATED` |
-| `Forbidden`           | `NotAuthorizedException` | 403  | `PermissionDenied`   | `FORBIDDEN`       |
-| `Conflict`            | `RequestFailedException` | 409  | `FailedPrecondition` | `CONFLICT`        |
+| Case                  | Replaces                 | HTTP | gRPC                 | GraphQL code          |
+| --------------------- | ------------------------ | ---- | -------------------- | --------------------- |
+| `NotFound`            | `NotFoundException`      | 404  | `NotFound`           | `NOT_FOUND`           |
+| `Invalid`             | `RequestFailedException` | 400  | `InvalidArgument`    | `BAD_USER_INPUT`      |
+| `UnprocessableEntity` | validation failures      | 422  | `InvalidArgument`    | `BAD_USER_INPUT`      |
+| `Unauthorized`        | —                        | 401  | `Unauthenticated`    | `UNAUTHENTICATED`     |
+| `Forbidden`           | `NotAuthorizedException` | 403  | `PermissionDenied`   | `FORBIDDEN`           |
+| `Conflict`            | `RequestFailedException` | 409  | `FailedPrecondition` | `CONFLICT`            |
+| `PreconditionFailed`  | —                        | 412  | `Aborted`            | `PRECONDITION_FAILED` |
 
 - The names are the ones phase 4 of the API generators maps by convention (api-generators-plan, section 5). `NotFound` and `Conflict` share their names with `Microsoft.AspNetCore.Http.HttpResults` types; hand-written code that imports both namespaces uses an alias. Generated code always writes `global::` names.
 - The GraphQL codes follow the convention most GraphQL servers and clients use (Apollo's `UNAUTHENTICATED`, `FORBIDDEN`, `BAD_USER_INPUT`, plus `NOT_FOUND` and `CONFLICT`). They replace `GraphqlErrorFilter`'s `NOTFOUND`, `NOTAUTHORIZED` and `FAILED`, a break #3148 lists.
@@ -152,7 +153,7 @@ Decided 2026-11-09 with the user (AskUserQuestion, then a grilling session); the
 2. **Storage**: one `object?` field, as in a native union.
 3. _(Superseded by ADR-0010, #3239.)_ **Polyfill**: from the Polyfill package with `PolyUseEmbeddedAttribute`, added by the LaunchPad SDK to .NET 10 projects that get Foundation (opt out with `LaunchPadEnablePolyfill=false`). Replaced the generator's own embedded copy, which was built first.
 4. _(Superseded by ADR-0010, #3239: the generator is gone.)_ **Packaging**: the union generator and analyzers are in LaunchPad's one analyzer assembly (`src/Analyzers`), carried by Foundation. (First their own assembly packed in Primitives; moved when Primitives became the optional strong types package, #3166.)
-5. **Standard cases**: `Problem` plus `NotFound`, `Invalid`, `UnprocessableEntity`, `Unauthorized`, `Forbidden`, `Conflict`, short names kept despite the `HttpResults` clash. `Invalid.Errors` is a `string[]` dictionary. No generic `Result<T>`.
+5. **Standard cases**: `Problem` plus `NotFound`, `Invalid`, `UnprocessableEntity`, `Unauthorized`, `Forbidden`, `Conflict`, `PreconditionFailed`, short names kept despite the `HttpResults` clash. `Invalid.Errors` is a `string[]` dictionary. No generic `Result<T>`.
 6. **Value cases**: a union response has exactly one value case; any other non-error case is LPAD1028. (First decided as "several", revised once #3148 showed each transport has one response type: gRPC would need a generated `oneof` message and GraphQL a union output type.)
 7. **GraphQL codes**: the common convention (`NOT_FOUND`, `BAD_USER_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`, `CONFLICT`).
 8. _(Superseded by ADR-0010, #3239.)_ **Analyzers in this change**: the CS9327 code fix (C# 14), LPAD0013 as a warning and LPAD0014 as info (C# 15).

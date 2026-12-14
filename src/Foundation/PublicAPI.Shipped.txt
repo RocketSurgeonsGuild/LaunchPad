@@ -31,6 +31,10 @@ override Rocket.Surgery.LaunchPad.Foundation.NotFound.<Clone>$() -> Rocket.Surge
 override Rocket.Surgery.LaunchPad.Foundation.NotFound.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.NotFound.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.NotFound.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed!
+override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Foundation.Problem.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.Problem.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.Problem.ToString() -> string!
@@ -57,6 +61,7 @@ override sealed Rocket.Surgery.LaunchPad.Foundation.Conflict.Equals(Rocket.Surge
 override sealed Rocket.Surgery.LaunchPad.Foundation.Forbidden.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 override sealed Rocket.Surgery.LaunchPad.Foundation.Invalid.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 override sealed Rocket.Surgery.LaunchPad.Foundation.NotFound.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
+override sealed Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 override sealed Rocket.Surgery.LaunchPad.Foundation.Unauthorized.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 override sealed Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 Rocket.Surgery.LaunchPad.Foundation.Assigned<T>
@@ -167,6 +172,10 @@ Rocket.Surgery.LaunchPad.Foundation.NotFoundException
 Rocket.Surgery.LaunchPad.Foundation.NotFoundException.NotFoundException() -> void
 Rocket.Surgery.LaunchPad.Foundation.NotFoundException.NotFoundException(string! message) -> void
 Rocket.Surgery.LaunchPad.Foundation.NotFoundException.NotFoundException(string! message, System.Exception! innerException) -> void
+Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed
+Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Deconstruct(out string? Detail) -> void
+Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Equals(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.PreconditionFailed(string? Detail = null) -> void
 Rocket.Surgery.LaunchPad.Foundation.Problem
 Rocket.Surgery.LaunchPad.Foundation.Problem.Detail.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.Problem.Detail.init -> void
@@ -459,6 +468,8 @@ static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerOptionsExtensi
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonServiceCollectionExtensions.AddJsonTypeInfoResolver(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver! resolver, int order = 0) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Foundation.NotFound.operator !=(Rocket.Surgery.LaunchPad.Foundation.NotFound? left, Rocket.Surgery.LaunchPad.Foundation.NotFound? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.NotFound.operator ==(Rocket.Surgery.LaunchPad.Foundation.NotFound? left, Rocket.Surgery.LaunchPad.Foundation.NotFound? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.operator !=(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? left, Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.operator ==(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? left, Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Problem.operator !=(Rocket.Surgery.LaunchPad.Foundation.Problem? left, Rocket.Surgery.LaunchPad.Foundation.Problem? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Problem.operator ==(Rocket.Surgery.LaunchPad.Foundation.Problem? left, Rocket.Surgery.LaunchPad.Foundation.Problem? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

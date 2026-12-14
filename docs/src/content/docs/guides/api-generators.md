@@ -344,7 +344,7 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
 - Route, query and header values must be parsable: primitives, enums, `Guid`, date and time types, or anything with `IParsable<T>` or a
   static `TryParse` (LPAD1007). [Domain primitives](../../concepts/domain-primitives/) of one value, strong IDs among them, and smart
   enums implement `IParsable<T>`, so they bind.
-- `[ApiQuery]`, `[ApiHeader]`, `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core's `[FromRoute]`
+- `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core's `[FromRoute]`
   and friends are honoured too.
 
 | Response              | Server answers                                                                       |
@@ -366,7 +366,7 @@ are the parameter types of its public one-parameter constructors. An error case 
 the first case that is neither, and a union has exactly one.
 
 LaunchPad's standard problem cases in `Rocket.Surgery.LaunchPad.Foundation` (`NotFound`, `Invalid`, `UnprocessableEntity`, `Unauthorized`, `Forbidden`,
-`Conflict`) match the name rules below. A union may list `Problem` itself as a case: it answers each standard case by its runtime type, and
+`Conflict`, `PreconditionFailed`) match the name rules below. A union may list `Problem` itself as a case: it answers each standard case by its runtime type, and
 any other problem as 500. A problem's detail, title, link, instance and properties fill the transport's error shape (below).
 
 ```csharp
@@ -381,14 +381,15 @@ The value case answers like a plain response: 200, 201 with `[Creates]`, 204 for
 (`LaunchRocketResult?`) is nullable and null. An error case's status comes from `[ApiError]` on its type, or else from its name, ignoring an `Error`, `Exception`, `Problem`,
 `Failure` or `Result` ending:
 
-| Name starts or ends with            | HTTP | gRPC                 | GraphQL code      |
-| ----------------------------------- | ---- | -------------------- | ----------------- |
-| `NotFound`                          | 404  | `NotFound`           | `NOT_FOUND`       |
-| `Unauthorized`, `Unauthenticated`   | 401  | `Unauthenticated`    | `UNAUTHENTICATED` |
-| `Forbidden`                         | 403  | `PermissionDenied`   | `FORBIDDEN`       |
-| `Conflict`                          | 409  | `FailedPrecondition` | `CONFLICT`        |
-| `Validation`, `UnprocessableEntity` | 422  | `InvalidArgument`    | `BAD_USER_INPUT`  |
-| `Invalid`                           | 400  | `InvalidArgument`    | `BAD_USER_INPUT`  |
+| Name starts or ends with            | HTTP | gRPC                 | GraphQL code          |
+| ----------------------------------- | ---- | -------------------- | --------------------- |
+| `NotFound`                          | 404  | `NotFound`           | `NOT_FOUND`           |
+| `Unauthorized`, `Unauthenticated`   | 401  | `Unauthenticated`    | `UNAUTHENTICATED`     |
+| `Forbidden`                         | 403  | `PermissionDenied`   | `FORBIDDEN`           |
+| `Conflict`                          | 409  | `FailedPrecondition` | `CONFLICT`            |
+| `PreconditionFailed`                | 412  | `Aborted`            | `PRECONDITION_FAILED` |
+| `Validation`, `UnprocessableEntity` | 422  | `InvalidArgument`    | `BAD_USER_INPUT`      |
+| `Invalid`                           | 400  | `InvalidArgument`    | `BAD_USER_INPUT`      |
 
 `[ApiError(statusCode)]` sets the HTTP status; its gRPC status and GraphQL code default to the ones for that status. A second case that
 matches no name and has no `[ApiError]` is LPAD1028. Each transport carries the case name, so cases that share a status stay distinct:
@@ -415,6 +416,53 @@ LaunchPad's interceptors answer it.
 
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
 by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP).
+
+### Optimistic concurrency
+
+To keep one caller from overwriting another's change, a response carries a version of what it describes, and a request that changes it
+sends back the version it read. Over HTTP those are the `ETag` and `If-Match` headers, and a version that is no longer current answers 412. Mark a string member of the response `[ETag]` and a string member of the request `[IfMatch]`, and give the response a
+`PreconditionFailed` case:
+
+```csharp
+public sealed record RocketModel(Guid Id, string Name)
+{
+    [ETag] public string? Version { get; init; }
+}
+
+public static partial class EditRocket
+{
+    public sealed record Request(Guid Id, string Name) : IRequest<Result>
+    {
+        [IfMatch] public string? IfMatch { get; init; }
+    }
+
+    public union Result(RocketModel, NotFound, PreconditionFailed);
+
+    public sealed partial class Handler(RocketDbContext dbContext)
+    {
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
+        {
+            if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound();
+            if (request.IfMatch is { } version && version != rocket.Version.ToString()) return new PreconditionFailed("The rocket changed since it was read.");
+            // ... change and save the rocket
+        }
+    }
+}
+```
+
+- **`[ETag]`** on a response member: the Minimal API and controller servers send it as the `ETag` header of a successful answer, in
+  quotes (a value that already is an entity tag, `"abc"` or `W/"abc"`, is sent as it is). A null or empty one sends no header. The
+  member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.
+- **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix. A
+  header that lists several entity tags gives the first, and `*` arrives as `*`. A member that isn't nullable makes the header required
+  (400 without it). gRPC and GraphQL carry the member as any other.
+- **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
+  `PRECONDITION_FAILED`. It is for a stale version; `Conflict` (409) is for a request that clashes with data the caller couldn't have
+  known about, such as a name that is already taken.
+
+An entity tag is opaque to the caller, so both members are strings (LPAD1046 otherwise) and the handler decides what a version is: a
+counter, a row version in base 64, a timestamp. The servers compare nothing themselves, and they don't answer `If-None-Match` with 304.
+The OpenAPI document lists the `If-Match` header, the `ETag` header of the answer and the 412.
 
 ### Validation
 
@@ -774,6 +822,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.         |
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.            |
 | LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.    |
+| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member isn't a string.                                                     |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

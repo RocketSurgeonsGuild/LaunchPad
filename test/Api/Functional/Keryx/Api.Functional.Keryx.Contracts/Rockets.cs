@@ -117,6 +117,49 @@ public static partial class LaunchRocket
     }
 }
 
+// Optimistic concurrency, served only by the Launches* Minimal API and controller hosts: the response's [ETag] member is its ETag header, the
+// request's [IfMatch] member is read from If-Match, and a tag that is no longer current answers 412 from the case's name.
+[DataContract]
+public sealed record TaggedRocket(
+    [property: DataMember(Order = 1)] Guid Id,
+    [property: DataMember(Order = 2)] string Name,
+    [property: DataMember(Order = 3), ETag] string Version
+);
+
+/// <summary>The rocket changed since the caller read it.</summary>
+[DataContract] public sealed record RocketPreconditionFailed;
+
+[System.Runtime.CompilerServices.Union]
+public readonly struct RenameRocketResult : System.Runtime.CompilerServices.IUnion
+{
+    public RenameRocketResult(TaggedRocket value) => Value = value;
+    public RenameRocketResult(RocketNotFound value) => Value = value;
+    public RenameRocketResult(RocketPreconditionFailed value) => Value = value;
+    public object? Value { get; }
+}
+
+public static partial class RenameRocket
+{
+    [DataContract]
+    public readonly record struct Request(
+        [property: DataMember(Order = 1)] Guid Id,
+        [property: DataMember(Order = 2), Required] string Name,
+        [property: DataMember(Order = 3), IfMatch] string? IfMatch
+    ) : IRequest<RenameRocketResult>;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        // The entity tag of a rocket is its name, which the caller treats as opaque. A request without one renames whatever is there.
+        private ValueTask<RenameRocketResult> Handle(Request request, CancellationToken cancellationToken)
+        {
+            if (store.Find(request.Id) is not { } current) return new(new RenameRocketResult(new RocketNotFound(request.Id)));
+            if (request.IfMatch is { } tag && tag != current) return new(new RenameRocketResult(new RocketPreconditionFailed()));
+            store.Set(request.Id, request.Name);
+            return new(new RenameRocketResult(new TaggedRocket(request.Id, request.Name, request.Name)));
+        }
+    }
+}
+
 // A stream of unions: launches every rocket in order, and ends with NotReady at the first grounded one.
 public static partial class ListLaunches
 {

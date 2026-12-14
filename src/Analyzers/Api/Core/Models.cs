@@ -62,7 +62,9 @@ internal sealed record MemberModel(
     ParseKind ParseKind,
     string? ParseType,
     EquatableArray<SchemaRuleModel> Rules,
-    string? Summary
+    string? Summary,
+    // [IfMatch]: the member is read from the If-Match header as an entity tag, without its quotes.
+    bool IsEntityTag = false
 );
 
 /// <summary>A property's camel-cased name on the wire and its XML documentation summary, the description of its schema.</summary>
@@ -119,7 +121,9 @@ internal sealed record OperationModel(
     string? WireSummary = null,
     string? ResponseSummary = null,
     EquatableArray<DescriptionModel> ResponseDescriptions = default,
-    RpcModel? Rpc = null
+    RpcModel? Rpc = null,
+    // The [ETag] member of the response, which the HTTP servers send as the ETag header of a successful answer.
+    string? ETagMember = null
 )
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;

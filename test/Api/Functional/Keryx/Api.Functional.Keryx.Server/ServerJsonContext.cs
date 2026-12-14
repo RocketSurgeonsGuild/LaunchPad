@@ -10,4 +10,6 @@ namespace Api.Functional.Keryx.Server;
 [JsonSerializable(typeof(EditRocket.Request), TypeInfoPropertyName = "EditRocketRequest")]
 [JsonSerializable(typeof(LaunchRocket.Request), TypeInfoPropertyName = "LaunchRocketRequest")]
 [JsonSerializable(typeof(ScheduleLaunch.Request), TypeInfoPropertyName = "ScheduleLaunchRequest")]
+[JsonSerializable(typeof(TaggedRocket))]
+[JsonSerializable(typeof(RenameRocket.Request), TypeInfoPropertyName = "RenameRocketRequest")]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

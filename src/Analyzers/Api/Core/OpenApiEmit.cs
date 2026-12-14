@@ -11,7 +11,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// <remarks>
 ///     <para>
 ///         What ASP.NET Core can't learn from endpoint metadata is written into the operation when the document is built: each union error
-///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201, the
+///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, the
 ///         <c>WWW-Authenticate</c> header of a 401, and the ZeroAlloc.Validation rules of the request, read at compile time. Everything else
 ///         (operation id, summary, remarks, tags, statuses) is endpoint metadata the generators already add.
 ///     </para>
@@ -45,6 +45,7 @@ internal static class OpenApiEmit
     public static bool NeedsTransformer(HostModel host, OperationModel operation) =>
         host.HasOpenApi
      && ( operation.CreatedLocationRoute is { }
+         || operation.ETagMember is { }
          || operation.RequiresAuthorization
          || CaseStatuses(operation).Any()
          || operation.Members.Any(m => !m.Rules.IsEmpty)
@@ -84,6 +85,7 @@ internal static class OpenApiEmit
         var statements = new List<CodeStatement>();
         var openApi = $"{helpers}.ApiOpenApi";
         if (operation.CreatedLocationRoute is { }) statements.Add(Statement(Invoke(Member(openApi, "Location"), Id(Operation))));
+        if (operation.ETagMember is { }) statements.Add(Statement(Invoke(Member(openApi, "ETag"), Id(Operation), Literal(operation.SuccessStatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture)))));
         if (operation.RequiresAuthorization) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
 
         foreach (var status in CaseStatuses(operation))
@@ -313,6 +315,10 @@ namespace __NAMESPACE__
         /// <summary>The <c>Location</c> header of the 201 a create operation answers.</summary>
         public static void Location(global::Microsoft.OpenApi.OpenApiOperation operation) =>
             Header(operation, "201", "Location", "The location of the created resource.", "uri");
+
+        /// <summary>The <c>ETag</c> header of a successful answer whose response has an <c>[ETag]</c> member.</summary>
+        public static void ETag(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
+            Header(operation, status, "ETag", "The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.", null);
 
         /// <summary>The <c>WWW-Authenticate</c> header of the 401 an operation that requires authorization answers.</summary>
         public static void Authenticate(global::Microsoft.OpenApi.OpenApiOperation operation) =>
