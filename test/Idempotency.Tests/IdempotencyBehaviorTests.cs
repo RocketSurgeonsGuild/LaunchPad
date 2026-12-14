@@ -1,11 +1,10 @@
+using System.Text.Json;
 using Joinery.Dovetail;
 using Joinery.Dovetail.Joints;
-
 using Keryx;
-
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-
+using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Idempotency.Tests;
@@ -27,6 +26,7 @@ public class IdempotencyBehaviorTests
         services.AddSingleton<IConfiguration>(configuration);
         await services.ApplyService(context);
         services.AddSingleton<Handled>();
+        services.AddSingleton<Gate>();
         services.AddJsonTypeInfoResolver(IdempotencyJsonContext.Default);
         configure?.Invoke(services);
         return services.BuildServiceProvider(true);
@@ -151,6 +151,74 @@ public class IdempotencyBehaviorTests
         await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-6" });
 
         await store.Entries.Values.Select(e => e.Expiration).Should().BeEquivalentTo([TimeSpan.FromMinutes(5),]);
+    }
+
+    [Test]
+    public async Task Should_Answer_Unprocessable_Entity_To_A_Key_Reused_With_A_Different_Request()
+    {
+        await using var services = await Services();
+
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+        var reused = await Send(services, new LaunchRocket.Request("Starship") { Key = "launch-7" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( reused.Value as UnprocessableEntity ).Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Should_Answer_The_Problem_Case_To_A_Key_Reused_With_A_Different_Request()
+    {
+        await using var services = await Services();
+
+        await Send(services, new ScrubLaunch.Request("Falcon") { Key = "scrub-2" });
+        var reused = await Send(services, new ScrubLaunch.Request("Starship") { Key = "scrub-2" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( reused.Value as UnprocessableEntity ).Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Should_Compare_Requests_Without_Their_Key()
+    {
+        await using var services = await Services();
+        var idempotent = services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>();
+        var json = services.GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
+
+        var first = idempotent.Hash(new LaunchRocket.Request("Falcon") { Key = "one" }, json);
+        var second = idempotent.Hash(new LaunchRocket.Request("Falcon") { Key = "two" }, json);
+        var other = idempotent.Hash(new LaunchRocket.Request("Starship") { Key = "one" }, json);
+
+        await second.Should().BeEqualTo(first);
+        await other.Should().NotBeEqualTo(first);
+    }
+
+    [Test]
+    public async Task Should_Answer_Conflict_While_The_First_Request_With_The_Key_Runs_And_Replay_It_After()
+    {
+        await using var services = await Services();
+        var gate = services.GetRequiredService<Gate>();
+
+        var first = Send(services, new HoldLaunch.Request("Falcon") { Key = "hold-1" });
+        await gate.Entered.Task;
+        var during = await Send(services, new HoldLaunch.Request("Falcon") { Key = "hold-1" });
+        gate.Released.SetResult();
+        var finished = await first;
+        var after = await Send(services, new HoldLaunch.Request("Falcon") { Key = "hold-1" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( during.Value as Conflict ).Should().NotBeNull();
+        await ( after.Value as Launch ).Should().BeEqualTo(finished.Value as Launch);
+    }
+
+    [Test]
+    public async Task Should_Release_The_Key_Of_A_Request_That_Throws()
+    {
+        await using var services = await Services();
+
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-9" })).Throws<InvalidOperationException>();
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-9" })).Throws<InvalidOperationException>();
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
     }
 
     [Test]

@@ -1621,6 +1621,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.HostMustBePart
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.HostSettingNotApplicable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.HostTransportUnknown.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.IdempotencyKeyNotString.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.IdempotentRequestWithoutCases.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.InputWithoutCreate.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.JsonMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.MappingNotDeclared.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!

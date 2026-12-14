@@ -15,33 +15,52 @@ internal static class LaunchPadIdempotentRequests
     /// <returns>The services.</returns>
     internal static global::Microsoft.Extensions.DependencyInjection.IServiceCollection AddLaunchPadIdempotentRequests(this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
     {
-        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<global::Sample.Contracts.CreateRocket.Request, global::Sample.Contracts.RocketModel>, Request0>(services);
+        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<global::Sample.Contracts.CreateRocket.Request, global::Sample.Contracts.CreateRocketResult>, Request0>(services);
         global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<global::Sample.Contracts.LaunchRocket.Request, global::Sample.Contracts.LaunchRocketResult>, Request1>(services);
+        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<global::Sample.Contracts.NameRocket.Request, global::Sample.Contracts.LaunchRocketResult>, Request2>(services);
         return services;
     }
 
-    private sealed class Request0 : global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<global::Sample.Contracts.CreateRocket.Request, global::Sample.Contracts.RocketModel>
+    private sealed class Request0 : global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<global::Sample.Contracts.CreateRocket.Request, global::Sample.Contracts.CreateRocketResult>
     {
         public string Operation => "Sample.Contracts.CreateRocket.Request";
 
         public string? GetKey(global::Sample.Contracts.CreateRocket.Request request) => request.IdempotencyKey;
 
-        public byte[]? Write(global::Sample.Contracts.RocketModel response, global::System.Text.Json.JsonSerializerOptions options)
+        public string Hash(global::Sample.Contracts.CreateRocket.Request request, global::System.Text.Json.JsonSerializerOptions options) =>
+            global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.HashOf(request, options.PropertyNamingPolicy?.ConvertName("IdempotencyKey") ?? "IdempotencyKey", options);
+
+        public global::Sample.Contracts.CreateRocketResult KeyReused(global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity problem) =>
+            new global::Sample.Contracts.CreateRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity)problem);
+
+        public global::Sample.Contracts.CreateRocketResult KeyInUse(global::Rocket.Surgery.LaunchPad.Foundation.Conflict problem) =>
+            new global::Sample.Contracts.CreateRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Conflict)problem);
+
+        public byte[]? Write(global::Sample.Contracts.CreateRocketResult response, global::System.Text.Json.JsonSerializerOptions options)
         {
-            if (response is not { } value) return global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("null");
-            return global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Sample.Contracts.RocketModel", value, options);
+            var value = response;
+            return value.Value switch
+            {
+                global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity", found, options),
+                global::Rocket.Surgery.LaunchPad.Foundation.Conflict found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Rocket.Surgery.LaunchPad.Foundation.Conflict", found, options),
+                global::Sample.Contracts.RocketModel found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Sample.Contracts.RocketModel", found, options),
+                _ => null,
+            };
         }
 
-        public bool TryRead(global::System.ReadOnlyMemory<byte> entry, global::System.Text.Json.JsonSerializerOptions options, [global::System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out global::Sample.Contracts.RocketModel response)
+        public bool TryRead(global::System.ReadOnlyMemory<byte> entry, global::System.Text.Json.JsonSerializerOptions options, [global::System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out global::Sample.Contracts.CreateRocketResult response)
         {
             var stored = global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Open(entry);
             switch (stored.Case)
             {
-                case "null":
-                    response = default!;
+                case "Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity":
+                    response = new global::Sample.Contracts.CreateRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity)stored.Read<global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity>(options));
+                    return true;
+                case "Rocket.Surgery.LaunchPad.Foundation.Conflict":
+                    response = new global::Sample.Contracts.CreateRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Conflict)stored.Read<global::Rocket.Surgery.LaunchPad.Foundation.Conflict>(options));
                     return true;
                 case "Sample.Contracts.RocketModel":
-                    response = stored.Read<global::Sample.Contracts.RocketModel>(options);
+                    response = new global::Sample.Contracts.CreateRocketResult((global::Sample.Contracts.RocketModel)stored.Read<global::Sample.Contracts.RocketModel>(options));
                     return true;
                 default:
                     response = default!;
@@ -55,6 +74,83 @@ internal static class LaunchPadIdempotentRequests
         public string Operation => "Sample.Contracts.LaunchRocket.Request";
 
         public string? GetKey(global::Sample.Contracts.LaunchRocket.Request request) => request.Key;
+
+        public string Hash(global::Sample.Contracts.LaunchRocket.Request request, global::System.Text.Json.JsonSerializerOptions options) =>
+            global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.HashOf(request, options.PropertyNamingPolicy?.ConvertName("Key") ?? "Key", options);
+
+        public global::Sample.Contracts.LaunchRocketResult KeyReused(global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity problem) =>
+            new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)problem);
+
+        public global::Sample.Contracts.LaunchRocketResult KeyInUse(global::Rocket.Surgery.LaunchPad.Foundation.Conflict problem) =>
+            new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)problem);
+
+        public byte[]? Write(global::Sample.Contracts.LaunchRocketResult response, global::System.Text.Json.JsonSerializerOptions options)
+        {
+            var value = response;
+            return value.Value switch
+            {
+                global::Rocket.Surgery.LaunchPad.Foundation.NotFound found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Rocket.Surgery.LaunchPad.Foundation.NotFound", found, options),
+                global::Rocket.Surgery.LaunchPad.Foundation.Invalid found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Rocket.Surgery.LaunchPad.Foundation.Invalid", found, options),
+                global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity", found, options),
+                global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Rocket.Surgery.LaunchPad.Foundation.Unauthorized", found, options),
+                global::Rocket.Surgery.LaunchPad.Foundation.Forbidden found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Rocket.Surgery.LaunchPad.Foundation.Forbidden", found, options),
+                global::Rocket.Surgery.LaunchPad.Foundation.Conflict found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Rocket.Surgery.LaunchPad.Foundation.Conflict", found, options),
+                global::Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed", found, options),
+                global::Sample.Contracts.RocketModel found => global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write("Sample.Contracts.RocketModel", found, options),
+                _ => null,
+            };
+        }
+
+        public bool TryRead(global::System.ReadOnlyMemory<byte> entry, global::System.Text.Json.JsonSerializerOptions options, [global::System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out global::Sample.Contracts.LaunchRocketResult response)
+        {
+            var stored = global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Open(entry);
+            switch (stored.Case)
+            {
+                case "Rocket.Surgery.LaunchPad.Foundation.NotFound":
+                    response = new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.NotFound)stored.Read<global::Rocket.Surgery.LaunchPad.Foundation.NotFound>(options));
+                    return true;
+                case "Rocket.Surgery.LaunchPad.Foundation.Invalid":
+                    response = new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)stored.Read<global::Rocket.Surgery.LaunchPad.Foundation.Invalid>(options));
+                    return true;
+                case "Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity":
+                    response = new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)stored.Read<global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity>(options));
+                    return true;
+                case "Rocket.Surgery.LaunchPad.Foundation.Unauthorized":
+                    response = new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)stored.Read<global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized>(options));
+                    return true;
+                case "Rocket.Surgery.LaunchPad.Foundation.Forbidden":
+                    response = new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)stored.Read<global::Rocket.Surgery.LaunchPad.Foundation.Forbidden>(options));
+                    return true;
+                case "Rocket.Surgery.LaunchPad.Foundation.Conflict":
+                    response = new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)stored.Read<global::Rocket.Surgery.LaunchPad.Foundation.Conflict>(options));
+                    return true;
+                case "Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed":
+                    response = new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)stored.Read<global::Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed>(options));
+                    return true;
+                case "Sample.Contracts.RocketModel":
+                    response = new global::Sample.Contracts.LaunchRocketResult((global::Sample.Contracts.RocketModel)stored.Read<global::Sample.Contracts.RocketModel>(options));
+                    return true;
+                default:
+                    response = default!;
+                    return false;
+            }
+        }
+    }
+
+    private sealed class Request2 : global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<global::Sample.Contracts.NameRocket.Request, global::Sample.Contracts.LaunchRocketResult>
+    {
+        public string Operation => "Sample.Contracts.NameRocket.Request";
+
+        public string? GetKey(global::Sample.Contracts.NameRocket.Request request) => request.Key;
+
+        public string Hash(global::Sample.Contracts.NameRocket.Request request, global::System.Text.Json.JsonSerializerOptions options) =>
+            global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.HashOf(request, "key", options);
+
+        public global::Sample.Contracts.LaunchRocketResult KeyReused(global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity problem) =>
+            new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)problem);
+
+        public global::Sample.Contracts.LaunchRocketResult KeyInUse(global::Rocket.Surgery.LaunchPad.Foundation.Conflict problem) =>
+            new global::Sample.Contracts.LaunchRocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)problem);
 
         public byte[]? Write(global::Sample.Contracts.LaunchRocketResult response, global::System.Text.Json.JsonSerializerOptions options)
         {

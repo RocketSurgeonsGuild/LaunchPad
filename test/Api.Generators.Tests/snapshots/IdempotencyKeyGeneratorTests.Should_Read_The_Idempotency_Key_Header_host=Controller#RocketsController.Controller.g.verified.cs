@@ -39,6 +39,8 @@ public partial class RocketsController : ControllerBase
     [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.RocketModel), 201, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), 422, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), 409, "application/problem+json")]
     public async Task<ActionResult<global::Sample.Contracts.RocketModel>> CreateRocket([FromHeader(Name = "Idempotency-Key")] string? @idempotencyKey, [FromBody] global::Sample.Contracts.CreateRocket.Request __body, CancellationToken __cancellationToken)
     {
         var __wire = __body;
@@ -49,10 +51,26 @@ public partial class RocketsController : ControllerBase
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
-        return new ObjectResult(__response)
+        var __case = __response.Value;
+        if (__case is global::Sample.Contracts.RocketModel __value)
         {
-            StatusCode = 201
-        };
+            return new ObjectResult(__value)
+            {
+                StatusCode = 201
+            };
+        }
+
+        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity __error0)
+        {
+            return ApiProblems.Problem(422, "UnprocessableEntity", "$detail", __error0.Detail, "$title", __error0.Title, "$type", __error0.Link, "$instance", __error0.Instance, "$properties", __error0.Properties, "errors", __error0.Errors);
+        }
+
+        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Conflict __error1)
+        {
+            return ApiProblems.Problem(409, "Conflict", "$detail", __error1.Detail, "$title", __error1.Title, "$type", __error1.Link, "$instance", __error1.Instance, "$properties", __error1.Properties);
+        }
+
+        throw new InvalidOperationException("Sample.Contracts.CreateRocket.Request returned a Sample.Contracts.CreateRocketResult that holds none of its cases.");
     }
 
     /// <summary>Handles <c>POST /api/rockets/{id}/launch</c> by sending <see cref="Sample.Contracts.LaunchRocket.Request" />.</summary>

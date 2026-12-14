@@ -629,7 +629,7 @@ public static partial class LaunchRocket
         [IdempotencyKey] public string? IdempotencyKey { get; init; }
     }
 
-    public union Result(LaunchRecordModel, NotFound);
+    public union Result(LaunchRecordModel, NotFound, UnprocessableEntity, Conflict);
 }
 ```
 
@@ -642,7 +642,7 @@ The first request with a key runs, and what its handler returned is stored, a va
 
 - A request without a key (a null member) runs as usual and stores nothing.
 - Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
-  throws stores nothing either.
+  throws stores nothing either, and releases the key, so a retry runs.
 - A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
   callers. See the next section.
 - Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
@@ -655,6 +655,19 @@ narrows the window for a double run and does not close it: an entry can be evict
 that runs the handler again. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
 writes the key in the same transaction as its data, and it replaces the default. Without HybridCache and without a store of its own, a
 host runs every request.
+
+Two misuses of a key are answered through the response's cases, as the IETF draft for the header says, and the handler does not run:
+
+- A key sent again with a different request is answered with the `UnprocessableEntity` case (422). Requests are compared by a hash of
+  their JSON, written through the application's JSON options without the key member, so a request with an `[IdempotencyKey]` member must
+  be in a JSON context even where only gRPC carries it.
+- A key whose first request is still running is answered with the `Conflict` case (409). Once the first is answered, the same key
+  replays its response.
+
+The response needs both cases, or a `Problem` case, which carries either: a request with an `[IdempotencyKey]` member whose response
+has neither is LPAD1051. A key is marked in use when its first request begins, and the mark is kept as long as a stored response. A
+request whose process stops before it is answered leaves the key in use until then. The default store marks a key in use once in each
+process; a store of an application's own that adds an entry only where there is none (`TryAddAsync`) does it across processes.
 
 A key that is not a string is LPAD1049.
 
@@ -1251,6 +1264,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
 | LPAD1049 | Error    | An `[IdempotencyKey]` member isn't a string.                                                               |
 | LPAD1050 | Error    | A patch request's `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches.      |
+| LPAD1051 | Error    | An `[IdempotencyKey]` request's response can't carry `UnprocessableEntity` and `Conflict`.                 |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

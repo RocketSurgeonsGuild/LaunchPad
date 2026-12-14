@@ -50,8 +50,42 @@ internal sealed class LaunchPadHybridCacheIdempotencyStore(global::Microsoft.Ext
             cancellationToken: cancellationToken
         );
 
+    // HybridCache has no add-if-absent: the entry is created through GetOrCreateAsync, whose factory runs once for concurrent callers of a
+    // key in this process, and only when the cache has no entry. Across processes two requests can still both begin.
+    public async global::System.Threading.Tasks.ValueTask<bool> TryAddAsync(
+        string key,
+        global::System.ReadOnlyMemory<byte> entry,
+        global::System.TimeSpan expiration,
+        global::System.Threading.CancellationToken cancellationToken = default
+    )
+    {
+        var adding = new Adding(entry.ToArray());
+        await cache.GetOrCreateAsync(
+                        Key(key),
+                        adding,
+                        static (state, _) =>
+                        {
+                            state.Added = true;
+                            return global::System.Threading.Tasks.ValueTask.FromResult(state.Entry);
+                        },
+                        new global::Microsoft.Extensions.Caching.Hybrid.HybridCacheEntryOptions { Expiration = expiration, LocalCacheExpiration = expiration },
+                        cancellationToken: cancellationToken
+                    )
+                   .ConfigureAwait(false);
+        return adding.Added;
+    }
+
+    public global::System.Threading.Tasks.ValueTask RemoveAsync(string key, global::System.Threading.CancellationToken cancellationToken = default) =>
+        cache.RemoveAsync(Key(key), cancellationToken);
+
     // The application's own entries share the cache: LaunchPad's are kept apart by a prefix.
     private static string Key(string key) => string.Concat("launchpad-idempotency:", key);
+
+    private sealed class Adding(byte[] entry)
+    {
+        public byte[] Entry { get; } = entry;
+        public bool Added { get; set; }
+    }
 }
 
 /// <summary>Registers HybridCache, and <see cref="LaunchPadHybridCacheIdempotencyStore" /> unless the application registered a store of its own.</summary>
