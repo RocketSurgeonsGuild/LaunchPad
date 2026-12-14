@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 ///         What ASP.NET Core can't learn from endpoint metadata is written into the operation when the document is built: each union error
 ///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201 or of the 202 of a <c>[Starts&lt;T&gt;]</c> response, the <c>Retry-After</c> header of a
 ///         response with a <c>[RetryAfter]</c> member, the <c>Link</c> header of a page, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, <c>deprecated</c> for an <c>[Obsolete]</c> request, the
-///         <c>WWW-Authenticate</c> header of a 401, and the ZeroAlloc.Validation rules of the request, read at compile time. Everything else
+///         <c>WWW-Authenticate</c> header of a 401, and the validation rules of the request, read at compile time. Everything else
 ///         (operation id, summary, remarks, tags, statuses) is endpoint metadata the generators already add.
 ///     </para>
 ///     <para>
@@ -640,7 +640,7 @@ namespace __NAMESPACE__
     }
 
     /// <summary>
-    ///     States a ZeroAlloc.Validation rule in the schema of a request member: a property of the request body's schema, or a route, query or
+    ///     States a validation rule in the schema of a request member: a property of the request body's schema, or a route, query or
     ///     header parameter. A member the operation doesn't describe, or whose schema is a shared reference (a domain primitive), is left alone.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]

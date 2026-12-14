@@ -20,6 +20,7 @@ public static partial class CreateRocket
     /// <summary>
     ///     The operation to create a new rocket record
     /// </summary>
+    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>

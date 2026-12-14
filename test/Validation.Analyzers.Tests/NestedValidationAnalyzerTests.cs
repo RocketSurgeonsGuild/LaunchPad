@@ -14,10 +14,13 @@ public class NestedValidationAnalyzerTests
 
             namespace Sample;
 
+            [Validate]
             public sealed record Crew([NotEmpty] string Captain);
 
+            [Validate]
             public readonly record struct Stage([GreaterThan(0d)] double Thrust);
 
+            [Validate]
             public sealed class Launcher
             {
                 [NotEmpty]
@@ -40,6 +43,7 @@ public class NestedValidationAnalyzerTests
                 public string? Plain { get; set; }
             }
 
+            [Validate]
             public sealed record Mission([NotEmpty] string Name, Crew Crew);
 
             // Has no rules of its own: nothing here is validated, so nothing is reported.

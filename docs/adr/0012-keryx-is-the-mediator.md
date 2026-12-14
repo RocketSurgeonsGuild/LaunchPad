@@ -47,3 +47,7 @@ The patch handler generator no longer writes `Handle`. Keryx's generator finds a
 - Foundation's JSON context declares `Dictionary<string, string[]>` and `IReadOnlyDictionary<string, string[]>`, the `Errors` of `Invalid` and `UnprocessableEntity`.
 - A patch handler written for the generated `Handle` adds a `Handle` method that calls `HandlePatch`. LPAD1025, LPAD1026, LPAD1027 and LPAD1029 report a handler the helper can't be written for.
 - LaunchPad's `GLOSSARY.md` entries for mediator and mediator profile change with this decision.
+
+## Amended
+
+Amended 2026-12-04: ZeroAlloc.Validation is removed ([ADR-0013](0013-launchpad-owns-validation.md)). The validator is LaunchPad's own: Foundation's `LaunchPadValidatorBehavior` template runs the request's `IValidator<TRequest>` in `Phase.Validation`, in every Keryx host, and the analyzer writes the `IUnprocessableEntityResult<TResult>` of the response union of every request, since any request may have a validator. `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` and `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` are gone; `Rocket.Surgery.LaunchPad.Validation.AspNetCore` and `Rocket.Surgery.LaunchPad.Validation.Blazor` do what they did. The rest of this decision stands.

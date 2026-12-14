@@ -61,18 +61,21 @@ public partial class ValidationOpenApiSchemaTransformerTests
         return app;
     }
 
+    [Validate]
     public interface IHasContact
     {
         [EmailAddress]
         string Contact { get; }
     }
 
+    [Validate]
     public abstract class Vehicle
     {
         [InclusiveBetween(1, 10)]
         public int Stages { get; set; }
     }
 
+    [Validate]
     public sealed partial class Launcher : Vehicle, IHasContact
     {
         [NotEmpty]

@@ -24,6 +24,7 @@ public static partial class ListRocketPages
     /// <param name="RocketType">The type of the rocket</param>
     /// <param name="Page">The number of the page, from 1; the first page when it is null</param>
     /// <param name="PageSize">How many rockets a page holds, from 1 to 100; 10 when it is null</param>
+    [Validate]
     public sealed record Request(
         RocketType? RocketType,
         [property: InclusiveBetween(1, int.MaxValue)] int? Page,

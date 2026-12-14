@@ -92,6 +92,13 @@ public class GeneratedValidatorTests
     }
 
     [Test]
+    public async Task Should_Not_Validate_A_Type_That_Does_Not_Say_Validate()
+    {
+        await using var services = Services();
+        await Assert.That(services.GetService<IValidator<Ledger>>()).IsNull();
+    }
+
+    [Test]
     public async Task Should_Compile_The_DataAnnotations_Attributes()
     {
         var account = new Account

@@ -3,6 +3,8 @@
         <ApiFunctionalRole>Server</ApiFunctionalRole>
         <!-- A class library that hosts the mediator: Keryx writes KeryxMediator and AddKeryx() here. -->
         <KeryxHost>true</KeryxHost>
+        <!-- The tests reference this server under an alias, which the joints Dovetail would import from it can't be named through. -->
+        <ExportDovetailAssembly>false</ExportDovetailAssembly>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../Api.Functional.Keryx.Contracts/Api.Functional.Keryx.Contracts.csproj" />
@@ -13,8 +15,8 @@
         <Protobuf Include="ProtoFirst/proto_first.proto" GrpcServices="Both" />
     </ItemGroup>
     <!--
-        The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation of the contracts and Foundation (see
-        src/Directory.Build.targets). LaunchPad's generators describe the operations from the contracts' XML file themselves.
+        Microsoft.AspNetCore.OpenApi's XML comment generator fails on the JetBrains.Annotations documentation that both Foundation and the
+        contracts carry (src/Directory.Build.targets). LaunchPad's generators read the contracts' XML documentation themselves.
     -->
     <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
         <ItemGroup>

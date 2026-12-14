@@ -18,6 +18,7 @@ public class CompositionGeneratorTests
 
             namespace Sample;
 
+            [Validate]
             public interface IHasName
             {
                 [NotEmpty]
@@ -29,6 +30,7 @@ public class CompositionGeneratorTests
                 decimal Price { get; }
             }
 
+            [Validate]
             public abstract class Shape
             {
                 [GreaterThan(0d)]
@@ -41,6 +43,7 @@ public class CompositionGeneratorTests
                 public int Sides { get; init; }
             }
 
+            [Validate]
             public sealed class Square : Polygon, IHasName, IPriced
             {
                 public string? Name { get; init; }
@@ -97,6 +100,7 @@ public class CompositionGeneratorTests
                 ValueTask<bool> IsServed(string code);
             }
 
+            [Validate]
             public sealed partial class Address
             {
                 [NotEmpty]
@@ -124,6 +128,7 @@ public class CompositionGeneratorTests
 
             // Street's rule reads the whole Address, and Region's compares with Notes, which is left out: neither is carried (LPAD3112).
             [InheritFrom<Address>(Exclude = new[] { "Notes" })]
+            [Validate]
             public sealed partial class ShippingAddress
             {
                 [NotEmpty]
@@ -173,12 +178,14 @@ public class CompositionGeneratorTests
 
             namespace Sample;
 
+            [Validate]
             public abstract record Body
             {
                 [GreaterThan(0d)]
                 public double Mass { get; init; }
             }
 
+            [Validate]
             public sealed partial record Planet([property: NotEmpty] string Name, [property: GreaterThanOrEqualTo(0)] int Moons, string? Star = null) : Body
             {
                 private static void Validate(IValidationBuilder<Planet> v)
@@ -189,6 +196,7 @@ public class CompositionGeneratorTests
             }
 
             [Mutable<Planet>]
+            [Validate]
             public sealed partial class PlanetModel
             {
                 [MaxLength(20)]
@@ -228,6 +236,7 @@ public class CompositionGeneratorTests
 
                                   namespace Contracts;
 
+                                  [Validate]
                                   public interface IHasName
                                   {
                                       [NotEmpty]
@@ -239,12 +248,14 @@ public class CompositionGeneratorTests
                                       bool Exists(string code);
                                   }
 
+                                  [Validate]
                                   public abstract class Vehicle
                                   {
                                       [GreaterThan(0)]
                                       public int Wheels { get; set; }
                                   }
 
+                                  [Validate]
                                   public sealed partial class Address
                                   {
                                       [NotEmpty]
@@ -256,6 +267,7 @@ public class CompositionGeneratorTests
                                           v.Ensure(x => x.PostCode).Must(code => code is null || postCodes.Exists(code));
                                   }
 
+                                  [Validate]
                                   public sealed class Parcel
                                   {
                                       [GreaterThan(0)]
@@ -292,6 +304,7 @@ public class CompositionGeneratorTests
 
                                namespace Sample;
 
+                               [Validate]
                                public sealed class Car : Vehicle, IHasName
                                {
                                    public string? Name { get; set; }

@@ -214,6 +214,7 @@ public class RequestWithoutResponseBehaviorTests
 /// <summary>A request with no response and rule attributes, none of which waits.</summary>
 public static partial class RetireEngine
 {
+    [Validate]
     public sealed record Request([property: NotEmpty] string Name) : IRequest;
 
     private static void Handle(Request request, Deliveries deliveries) => deliveries.Add();
@@ -233,6 +234,7 @@ public static partial class ReleasePad
 /// <summary>A stream request with rule attributes; its items are no union.</summary>
 public static partial class ListEngines
 {
+    [Validate]
     public sealed record Request([property: NotEmpty] string Name, int Count) : IStreamRequest<string>;
 
     private static async IAsyncEnumerable<string> Handle(Request request, Deliveries deliveries)
@@ -271,6 +273,7 @@ public sealed class Deliveries
 }
 
 /// <summary>A notification with rule attributes, none of which waits, and two handlers.</summary>
+[Validate]
 public sealed record LaunchScheduled(
     [property: NotEmpty] string Name,
     [property: InclusiveBetween(1, 33, Severity = ValidationSeverity.Warning)]

@@ -4,8 +4,7 @@ using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 
 using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 using Rocket.Surgery.LaunchPad.Foundation;
-
-using ZeroAlloc.Validation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Analyzers.Tests;
 
@@ -34,7 +33,7 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
         using System.Collections.Generic;
         using Keryx;
         using Rocket.Surgery.LaunchPad.Foundation;
-        using ZeroAlloc.Validation;
+        using Rocket.Surgery.LaunchPad.Validation.Rules;
 
         namespace Sample.Core
         {
@@ -61,7 +60,7 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
             public static class GetRocket { [Validate] public sealed record Request([property: NotEmpty] string Name) : IRequest<RocketResult>; }
             public static class EditRocket { [Validate] public sealed record Request([property: NotEmpty] string Name) : IRequest<RocketResult>; }
             public static class ListRockets { [Validate] public sealed record Request([property: NotEmpty] string Name) : IStreamRequest<AnyResult>; }
-            // Not validated: nothing is written for it.
+            // No response: nothing is written for it.
             public static class DeleteRocket { public sealed record Request(System.Guid Id) : IRequest; }
             // Validated, but not a request: only its validator is written.
             [Validate] public sealed record Options([property: NotEmpty] string Name);
@@ -98,7 +97,7 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
                                #nullable enable
                                using Keryx;
                                using Rocket.Surgery.LaunchPad.Foundation;
-                               using ZeroAlloc.Validation;
+                               using Rocket.Surgery.LaunchPad.Validation.Rules;
 
                                namespace Sample.Core
                                {

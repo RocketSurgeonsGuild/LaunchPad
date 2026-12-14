@@ -18,6 +18,7 @@ public static partial class DeleteRocket
     ///     The request to remove a rocket from the system
     /// </summary>
     /// <param name="Id">The id of the rocket to remove</param>
+    [Validate]
     public readonly record struct Request([property: JsonRequired, Must(nameof(Request.IsAssigned))] RocketId Id) : IRequest<Result>
     {
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;

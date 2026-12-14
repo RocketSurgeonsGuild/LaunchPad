@@ -19,6 +19,15 @@ internal static class Diagnostics
         true
     );
 
+    public static readonly DiagnosticDescriptor ValidateMissing = new(
+        "LPAD3002",
+        "A rule on a member of a type that is not validated",
+        "'{0}' has a rule on '{1}', but it does not say [Validate], so the rule is not checked: add [Validate] to the type",
+        Category,
+        DiagnosticSeverity.Warning,
+        true
+    );
+
     public static readonly DiagnosticDescriptor GenericType = new(
         "LPAD3101",
         "A generic type can't be validated yet",

@@ -420,6 +420,8 @@ Rocket.Surgery.LaunchPad.Validation.Rules.SkipValidationAttribute
 Rocket.Surgery.LaunchPad.Validation.Rules.SkipValidationAttribute.SkipValidationAttribute() -> void
 Rocket.Surgery.LaunchPad.Validation.Rules.UrlAttribute
 Rocket.Surgery.LaunchPad.Validation.Rules.UrlAttribute.UrlAttribute() -> void
+Rocket.Surgery.LaunchPad.Validation.Rules.ValidateAttribute
+Rocket.Surgery.LaunchPad.Validation.Rules.ValidateAttribute.ValidateAttribute() -> void
 Rocket.Surgery.LaunchPad.Validation.Rules.ValidateNestedAttribute
 Rocket.Surgery.LaunchPad.Validation.Rules.ValidateNestedAttribute.ValidateNestedAttribute() -> void
 Rocket.Surgery.LaunchPad.Validation.Rules.ValidateWithAttribute<TValidator>

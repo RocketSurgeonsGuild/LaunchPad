@@ -14,6 +14,7 @@ public enum LauncherKind
 }
 
 /// <summary>A type validated by LaunchPad's rule attributes: every shape of rule an attribute declares.</summary>
+[Validate]
 public sealed record Launcher
 {
     [NotEmpty]
@@ -63,11 +64,14 @@ public sealed record Launcher
     internal bool IsShort(string? value) => value is null || value.Length < ( Name?.Length ?? 0 );
 }
 
+[Validate]
 public readonly record struct Stage([property: GreaterThan(0d)] double Thrust);
 
+[Validate]
 public sealed record Crew([NotEmpty] string Captain, [property: ValidateNested] Crew? Backup = null);
 
 /// <summary>A type validated by the System.ComponentModel.DataAnnotations attributes the generator compiles.</summary>
+[Validate]
 public sealed class Account
 {
     [DataAnnotations.Required]
@@ -102,7 +106,16 @@ public sealed class Account
     public string? Confirmation { get; set; }
 }
 
+/// <summary>An entity: it doesn't say [Validate], so its System.ComponentModel.DataAnnotations attributes are not rules.</summary>
+public sealed class Ledger
+{
+    [DataAnnotations.Required]
+    [DataAnnotations.StringLength(5)]
+    public string? Owner { get; set; }
+}
+
 /// <summary>An options class: validated when the options are made.</summary>
+[Validate]
 internal sealed class RetryOptions
 {
     [InclusiveBetween(1, 10)]

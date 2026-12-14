@@ -5,8 +5,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 using Optionary;
 
-using ZeroAlloc.Validation;
-
 namespace Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks;
 
 /// <summary>
@@ -15,12 +13,12 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks;
 /// <remarks>
 ///     Optionary binds these options from the <see cref="SectionName" /> configuration section without reflection, for example
 ///     <c>LaunchPad__HealthChecks__Port=8081</c>, and describes them in the application's <c>appsettings.schema.json</c>. The
-///     <see cref="Joints.HealthChecksJoint" /> registers them, and ZeroAlloc.Validation validates them when the host starts. Code can change them with
+///     <see cref="Joints.HealthChecksJoint" /> registers them, and LaunchPad's validation validates them when the host starts. Code can change them with
 ///     <c>services.Configure&lt;LaunchPadHealthCheckOptions&gt;</c>.
 /// </remarks>
 [PublicAPI]
 [Optionary(SectionName, ValidateOnStart = true)]
-[Validate]
+[Validation.Rules.Validate]
 public sealed class LaunchPadHealthCheckOptions
 {
     /// <summary>The configuration section the options are bound from.</summary>
@@ -36,9 +34,7 @@ public sealed class LaunchPadHealthCheckOptions
     ///     the server doesn't listen on the port after all (a <c>Listen</c> in code, IIS, HTTP.sys or the in-memory test server), the health
     ///     check endpoints answer on the application's own addresses, as they do with no port.
     /// </remarks>
-    // InclusiveBetween validates the port (ZeroAlloc.Validation); Range gives the configuration schema its minimum and maximum, until Optionary
-    // reads ZeroAlloc.Validation's rules itself (RocketSurgeonsGuild/Optionary#77).
-    [InclusiveBetween(1, 65535)]
+    // Range is the rule LaunchPad's validation checks, and gives the configuration schema its minimum and maximum.
     [Range(1, 65535)]
     public int? Port { get; set; }
 

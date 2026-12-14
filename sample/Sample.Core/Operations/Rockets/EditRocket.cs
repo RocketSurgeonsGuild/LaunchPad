@@ -25,6 +25,7 @@ public static partial class EditRocket
     /// <summary>
     ///     The edit operation to update a rocket
     /// </summary>
+    [Validate]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>

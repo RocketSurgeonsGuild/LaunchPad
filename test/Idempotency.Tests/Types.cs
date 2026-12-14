@@ -15,6 +15,7 @@ public sealed record Launch(Guid Id, string Rocket);
 /// <summary>A request that must not run twice: its key is an <c>[IdempotencyKey]</c> member.</summary>
 public static partial class LaunchRocket
 {
+    [Validate]
     public sealed record Request([property: NotEmpty] string Rocket) : IRequest<Result>
     {
         [IdempotencyKey]

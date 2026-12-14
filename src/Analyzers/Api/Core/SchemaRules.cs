@@ -6,24 +6,20 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 /// <summary>
 ///     Reads a member's validation rules at compile time and says how its OpenAPI schema states them: the rule attributes of LaunchPad's
-///     validation (<c>Rocket.Surgery.LaunchPad.Validation.Rules</c>) and, until that library goes, of ZeroAlloc.Validation. The rules are
-///     attributes with constant arguments, so no validator is looked up when the document is built.
+///     validation (<c>Rocket.Surgery.LaunchPad.Validation.Rules</c>). The rules are attributes with constant arguments, so no validator is
+///     looked up when the document is built.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         <c>[NotNull]</c> makes the member required; <c>[NotEmpty]</c> required and at least one character or item; <c>[MinLength]</c>,
 ///         <c>[MaxLength]</c> and <c>[Length]</c> lengths (items for a collection); <c>[InclusiveBetween]</c>, <c>[ExclusiveBetween]</c>,
 ///         <c>[GreaterThan]</c>, <c>[GreaterThanOrEqualTo]</c>, <c>[LessThan]</c> and <c>[LessThanOrEqualTo]</c> bounds;
-///         <c>[Matches]</c> a pattern; <c>[EmailAddress]</c> the <c>email</c> format; <c>[IsEnumName]</c> the enum's names.
+///         <c>[Matches]</c> a pattern; <c>[EmailAddress]</c> the <c>email</c> format; <c>[Url]</c> the <c>uri</c> format.
 ///     </para>
 ///     <para>
-///         Left out: rules a schema can't state (<c>[Must]</c>, <c>[ValidateWith]</c>, custom and async rules, <c>[PrecisionScale]</c>,
-///         <c>[Equal]</c>, <c>[NotEqual]</c>, <c>[Null]</c>, <c>[Empty]</c>), and any rule with <c>When</c> or <c>Unless</c>, which holds only
-///         sometimes.
-///     </para>
-///     <para>
-///         LaunchPad's attributes say the same, by the same names, and <c>[Url]</c> the <c>uri</c> format. Left out of those: a rule that is
-///         a warning or information (<c>Severity</c>), which does not reject the value, and a comparison with another member
+///         Left out: rules a schema can't state (<c>[Must]</c>, <c>[ValidateWith]</c>, <c>[IsEnumName]</c>, <c>[PrecisionScale]</c>,
+///         <c>[Equal]</c>, <c>[NotEqual]</c>, <c>[Null]</c>, <c>[Empty]</c>), a bound that is not a number (a date), a rule that is a
+///         warning or information (<c>Severity</c>), which does not reject the value, and a comparison with another member
 ///         (<c>Member</c>). The rules a <c>Validate</c> function declares are not attributes: this generator can't see the validator
 ///         another generator writes, so they reach a document only through the schema transformer of
 ///         Rocket.Surgery.LaunchPad.Validation.AspNetCore, which reads the rule manifest at run time.
@@ -31,7 +27,6 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// </remarks>
 internal static class SchemaRules
 {
-    private const string Namespace = "ZeroAlloc.Validation";
     private const string LaunchPadNamespace = "Rocket.Surgery.LaunchPad.Validation.Rules";
 
     public static EquatableArray<SchemaRuleModel> Read(ImmutableArray<AttributeData> attributes)
@@ -39,20 +34,12 @@ internal static class SchemaRules
         var rules = new List<SchemaRuleModel>();
         foreach (var attribute in attributes)
         {
-            if (attribute.AttributeClass is { } rule && rule.ContainingNamespace?.ToDisplayString() == LaunchPadNamespace)
-            {
-                if (attribute.AttributeConstructor is null) continue;
-                // A warning doesn't reject the value, and a comparison with another member has no constant to state.
-                if (attribute.NamedArguments.Any(a => ( a.Key == "Severity" && a.Value.Value is int and not 0 ) || ( a.Key == "Member" && a.Value.Value is string ))) continue;
-                rules.AddRange(LaunchPadRules(rule.Name, attribute.ConstructorArguments));
-                continue;
-            }
-
-            if (attribute.AttributeClass is not { } type || type.ContainingNamespace?.ToDisplayString() != Namespace) continue;
-            // An attribute whose constructor didn't bind (ZeroAlloc.Validation not referenced) has no arguments to read.
+            if (attribute.AttributeClass is not { } rule || rule.ContainingNamespace?.ToDisplayString() != LaunchPadNamespace) continue;
+            // An attribute whose constructor didn't bind has no arguments to read.
             if (attribute.AttributeConstructor is null) continue;
-            if (attribute.NamedArguments.Any(a => a.Key is "When" or "Unless" && a.Value.Value is string { Length: > 0 })) continue;
-            rules.AddRange(Rules(type.Name, attribute.ConstructorArguments));
+            // A warning doesn't reject the value, and a comparison with another member has no constant to state.
+            if (attribute.NamedArguments.Any(a => ( a.Key == "Severity" && a.Value.Value is int and not 0 ) || ( a.Key == "Member" && a.Value.Value is string ))) continue;
+            rules.AddRange(LaunchPadRules(rule.Name, attribute.ConstructorArguments));
         }
 
         return rules.ToEquatableArray();
@@ -105,15 +92,12 @@ internal static class SchemaRules
             case "EmailAddressAttribute":
                 yield return Rule("Format", "email");
                 break;
-            case "IsEnumNameAttribute" when arguments is [{ Value: INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType }]:
-                yield return Rule("Enum", [.. enumType.GetMembers().OfType<IFieldSymbol>().Where(f => f.HasConstantValue).Select(f => f.Name)]);
-                break;
             default:
                 break;
         }
     }
 
-    // LaunchPad's attributes take their bounds as objects (a number, or text for a date): only a number is something a schema states.
+    // The attributes take their bounds as objects (a number, or text for a date): only a number is something a schema states.
     private static IEnumerable<SchemaRuleModel> LaunchPadRules(string name, ImmutableArray<TypedConstant> arguments)
     {
         switch (name)
@@ -123,7 +107,6 @@ internal static class SchemaRules
                 break;
             case "InclusiveBetweenAttribute" or "ExclusiveBetweenAttribute" when !IsNumber(arguments, 0) || !IsNumber(arguments, 1):
             case "GreaterThanOrEqualToAttribute" or "GreaterThanAttribute" or "LessThanOrEqualToAttribute" or "LessThanAttribute" when !IsNumber(arguments, 0):
-            case "IsEnumNameAttribute":
                 break;
             default:
                 foreach (var rule in Rules(name, arguments))
