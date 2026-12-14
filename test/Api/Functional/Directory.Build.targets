@@ -2,4 +2,13 @@
     <Import Project="$(MSBuildThisFileDirectory)../../../Directory.Build.targets" />
     <!-- What Foundation's package adds through NuGet for the operation host generators; a project reference doesn't import it. -->
     <Import Project="$(MSBuildThisFileDirectory)../../../src/Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets" />
+    <!--
+        The contracts reference Foundation for the patch operation's IPropertyTracking. The fixtures wire their services by hand, so they take none
+        of Foundation's joints: in the server they would be imported by the tests, which reference it under an alias the joints can't name.
+    -->
+    <Target Name="_ApiFunctionalRemoveFoundationTemplates" AfterTargets="_LaunchPadFoundationTemplatesRequireAnalyzer" BeforeTargets="DovetailResolveTemplates">
+        <ItemGroup>
+            <DovetailTemplate Remove="@(_LaunchPadFoundationTemplate)" />
+        </ItemGroup>
+    </Target>
 </Project>

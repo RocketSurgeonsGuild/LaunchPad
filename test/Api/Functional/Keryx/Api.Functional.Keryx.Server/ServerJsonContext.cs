@@ -15,4 +15,6 @@ namespace Api.Functional.Keryx.Server;
 [JsonSerializable(typeof(Countdown))]
 [JsonSerializable(typeof(StartCountdown.Request), TypeInfoPropertyName = "StartCountdownRequest")]
 [JsonSerializable(typeof(StartCountdown.Response), TypeInfoPropertyName = "StartCountdownResponse")]
+[JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>))]
+[JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>))]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

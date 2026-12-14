@@ -255,7 +255,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         yield return Var("__response", Await(send.Call));
         var value = operation.ResponseIsNullableValueType ? Member(Id("__response"), "Value") : Id("__response");
         var success = Success(operation, value, Id("__response"));
-        if (operation is { ResponseNullable: true } && ( operation.ETagMember is { } || operation.RetryAfterMember is { } ))
+        if (operation is { ResponseNullable: true } && ( operation.ETagMember is { } || operation.RetryAfterMember is { } || operation.Paging != PageKind.None ))
         {
             yield return If(IsNull(Id("__response")), Block(Return(New(Type($"{Mvc}.NotFoundResult")))));
             foreach (var statement in SetHeaders(operation, value)) yield return statement;
@@ -267,11 +267,12 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         yield return Return(operation.ResponseNullable ? Conditional(IsNull(Id("__response")), New(Type($"{Mvc}.NotFoundResult")), success) : success);
     }
 
-    // Sends the response's [ETag] member as the ETag header and its [RetryAfter] member as the Retry-After header.
+    // Sends the response's [ETag] member as the ETag header, its [RetryAfter] member as the Retry-After header and a page's Link header.
     private static IEnumerable<CodeStatement> SetHeaders(OperationModel operation, CodeExpression value)
     {
         if (operation.ETagMember is { } etag) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("HttpContext"), "Response"), Member(value, etag)));
         if (operation.RetryAfterMember is { } retryAfter) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("HttpContext"), "Response"), Member(value, retryAfter)));
+        foreach (var link in ServerEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("HttpContext"), value)) yield return link;
     }
 
     private static CodeExpression Success(OperationModel operation, CodeExpression value, CodeExpression response) => operation.SuccessStatusCode switch

@@ -16,5 +16,7 @@
         <!-- ScheduleLaunch's rules, which the generators state in the OpenAPI document. -->
         <PackageReference Include="ZeroAlloc.Validation" />
         <PackageReference Include="Polyfill" PrivateAssets="all" />
+        <!-- CursorPage<T> and OffsetPage<T>: the paged operations PageRockets and NumberRockets. -->
+        <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../../src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     </ItemGroup>
 </Project>

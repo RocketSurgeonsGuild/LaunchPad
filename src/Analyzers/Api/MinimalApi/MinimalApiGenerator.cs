@@ -315,10 +315,11 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var (_, isAsync) = ReturnType(profile, operation);
         var call = Invoke(Id($"__{operation.Name}"), ServerEmit.Parameters(operation, service, Ct).Select(p => (CodeExpression)Id(p.Parameter.Name)));
         body.Add(Var("__result", isAsync ? Await(call) : call));
-        // The typed handler has no HttpContext: the ETag and Retry-After of a successful answer are read from the value its result carries.
+        // The typed handler has no HttpContext: the ETag, Retry-After and Link of a successful answer are read from the value its result carries.
         var headers = new List<CodeStatement>();
         if (operation.ETagMember is { } etag) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("httpContext"), "Response"), Member(Id("__value"), etag))));
         if (operation.RetryAfterMember is { } retryAfter) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("httpContext"), "Response"), Member(Id("__value"), retryAfter))));
+        headers.AddRange(ServerEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("httpContext"), Id("__value")));
         if (headers.Count > 0)
         {
             body.Add(

@@ -12,7 +12,7 @@ namespace Sample.Core.Operations.Rockets;
 [UseStaticMapper(typeof(NodaTimeMapper))]
 public static partial class ListRockets
 {
-    // TODO: Paging model!
+    // ListRocketPages answers the same rockets one page at a time.
     /// <summary>
     ///     The request to search for different rockets
     /// </summary>

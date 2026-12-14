@@ -124,6 +124,8 @@ public partial class RocketsMutations;
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
 [Operation<GetCountdown.Request>(Route = "{id}/countdown")]
 [Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+[Operation<PageRockets.Request>(Route = "paged", Verb = "GET")]
+[Operation<NumberRockets.Request>(Route = "numbered", Verb = "GET")]
 public static partial class LaunchesEndpoints;
 
 [Operation<LaunchRocket.Request>(Route = "{id}")]
@@ -132,13 +134,18 @@ public static partial class LaunchesEndpoints;
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
 [Operation<GetCountdown.Request>(Route = "{id}/countdown")]
 [Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+[Operation<PageRockets.Request>(Route = "paged", Verb = "GET")]
+[Operation<NumberRockets.Request>(Route = "numbered", Verb = "GET")]
 public partial class LaunchesController;
 
 [Operation<LaunchRocket.Request>]
 [Operation<ListLaunches.Request>]
+[Operation<PageRockets.Request>]
+[Operation<NumberRockets.Request>]
 public partial class LaunchesService;
 
 [Operation<LaunchRocket.Request>]
+[Operation<PageRockets.Request>]
 public partial class LaunchesMutations;
 
 // Versions mapped with Asp.Versioning: GetRocket is only in 2.0, CreateRocket in the host's 1.0. Their own names keep the main hosts' endpoint

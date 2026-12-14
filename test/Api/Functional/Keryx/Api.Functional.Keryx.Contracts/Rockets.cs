@@ -235,3 +235,59 @@ public static partial class ScheduleLaunch
             new(store.Find(request.Id) is { } name ? new RocketModel(request.Id, name) : new RocketNotFound(request.Id));
     }
 }
+
+// Paged lists, served only by the Launches* hosts: PageRockets reads the rockets whose name starts with a prefix by cursor, NumberRockets by
+// page number, both in name order. The HTTP servers send the Link header of each page. GraphQL serves PageRockets as a mutation, since the
+// generators write no queries.
+public static partial class PageRockets
+{
+    [ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]
+    [DataContract]
+    public readonly record struct Request(
+        [property: DataMember(Order = 1)] string? Prefix,
+        [property: DataMember(Order = 2)] string? After,
+        [property: DataMember(Order = 3)] int? Limit
+    ) : IRequest<Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>>, Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        // The cursor is the position of the page's first rocket.
+        private ValueTask<Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        {
+            var rockets = Paging.Rockets(store, request.Prefix);
+            var start = int.TryParse(request.After, System.Globalization.CultureInfo.InvariantCulture, out var after) ? after : 0;
+            var limit = request.Limit ?? 2;
+            var items = rockets.Skip(start).Take(limit).ToArray();
+            var next = start + limit < rockets.Length ? ( start + limit ).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+            return new(new Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>(items, next));
+        }
+    }
+}
+
+public static partial class NumberRockets
+{
+    [DataContract]
+    public readonly record struct Request(
+        [property: DataMember(Order = 1)] string? Prefix,
+        [property: DataMember(Order = 2)] int? Page,
+        [property: DataMember(Order = 3)] int? PageSize
+    ) : IRequest<Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>>, Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        {
+            var rockets = Paging.Rockets(store, request.Prefix);
+            var page = request.Page ?? 1;
+            var size = request.PageSize ?? 2;
+            var items = rockets.Skip(( page - 1 ) * size).Take(size).ToArray();
+            return new(new Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>(items, page, size, rockets.Length));
+        }
+    }
+}
+
+internal static class Paging
+{
+    public static RocketModel[] Rockets(RocketStore store, string? prefix) =>
+        [.. store.All(null).Where(r => prefix is null || r.Name.StartsWith(prefix, StringComparison.Ordinal)).OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new RocketModel(r.Id, r.Name))];
+}
