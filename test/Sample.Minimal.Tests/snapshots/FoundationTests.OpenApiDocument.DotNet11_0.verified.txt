@@ -454,26 +454,6 @@
               }
             }
           },
-          404: {
-            description: Not Found,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/NotFoundProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      NotFound: #/components/schemas/NotFoundProblem
-                    }
-                  }
-                }
-              }
-            }
-          },
           422: {
             description: Unprocessable Entity,
             content: {
@@ -917,26 +897,6 @@
               application/problem+json: {
                 schema: {
                   $ref: #/components/schemas/ProblemDetails
-                }
-              }
-            }
-          },
-          404: {
-            description: Not Found,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/NotFoundProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      NotFound: #/components/schemas/NotFoundProblem
-                    }
-                  }
                 }
               }
             }

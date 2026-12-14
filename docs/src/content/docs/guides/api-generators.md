@@ -136,6 +136,36 @@ Verbs come from the name's prefix: `Get`/`Find`/`List`/`Search`… are GET, `Cre
 PUT, `Patch` is PATCH, `Delete`/`Remove`/`Cancel`… are DELETE (204), and anything else is POST. Two operations with the same verb and
 route are LPAD1008.
 
+A delete is idempotent, so a client that retries one, or deletes what is already gone, should get the same answer as the first time. The
+samples' delete operations answer 204 when there is nothing to delete, and their responses have no `NotFound` case
+(`union Result(Unit, Forbidden, UnprocessableEntity)`), so their OpenAPI documents list no 404, gRPC answers `OK` and GraphQL `true`.
+
+### Route style
+
+This is advice. LaunchPad checks none of it and reports no diagnostic about the style of a route: a `Route`, `Group` or `RoutePrefix` you
+write is used as written, and you decide what your API looks like.
+
+| Advice                                | Good                               | Poor                                                  |
+| ------------------------------------- | ---------------------------------- | ----------------------------------------------------- |
+| Lowercase segments, words joined by - | `/api/rockets/{id}/launch-records` | `/api/Rockets/{id}/LaunchRecords`                     |
+| Plural nouns for collections          | `GET /api/rockets`                 | `GET /api/rocket`                                     |
+| No verbs; the HTTP verb is the action | `POST /api/rockets/{id}/launches`  | `POST /api/rockets/launch-rocket`                     |
+| At most two levels of resources       | `GET /api/launches/{id}/telemetry` | `GET /api/rockets/{id}/launches/{launchId}/telemetry` |
+
+The routes LaunchPad infers from operation names follow the same advice when the names and hosts do:
+
+- Every inferred segment is kebab-cased, so it's lowercase: `GetRocketLaunchRecords` is `{id}/launch-records`. A `Group`, `RoutePrefix`
+  or `Route` you write keeps its case.
+- The group is the host's name, so a plural host gives a plural collection: `RocketsEndpoints` is `rockets`, `RocketEndpoints` is
+  `rocket`. Name hosts after the collection, or set `Group`.
+- A name that starts with a known verb (`Get`, `Create`, `Edit`, `Patch`, `Delete` and the others above) loses it, and the group noun
+  after it, in singular or plural, so `GetRocket` and `ListRockets` are both under `/api/rockets`. A name with no known verb is a POST that
+  keeps its whole name: `LaunchRocket` is `POST /api/rockets/launch-rocket`. Name the operation after what it creates (`CreateLaunch` on
+  a `LaunchesEndpoints` host is `POST /api/launches`), or give it a route (`[Operation<LaunchRocket.Request>(Route = "{id}/launches")]`).
+- An inferred route has one level of resources, or two when the rest of the name is a sub-collection (`GetRocketLaunchRecords`). A
+  deeper route comes only from a `Route` you write; put the inner resource on its own host instead (`LaunchesEndpoints` for
+  `/api/launches/{id}/telemetry`).
+
 ### Customising an operation
 
 Named arguments on `[Operation<T>]` win over `[ApiOperation]` on the request, which wins over the rules above:
@@ -611,6 +641,53 @@ The case's `Errors` holds the failure messages by the path of the member (`Stage
 The OpenAPI document describes `errors` in the 422 response. A handler that finds a problem validation can't state as a rule returns the
 same case itself.
 
+### Deprecating an operation
+
+Mark the request `[Obsolete]` to deprecate its operation on every transport that exposes it. C# callers that name the request get the
+compiler's warning, and callers over the wire are told too:
+
+```csharp
+public static class RenameRocket
+{
+    [Obsolete("Use EditRocket instead.")]
+    public sealed record Request(Guid Id, string Name) : IRequest<RocketModel>;
+}
+```
+
+| Transport | The deprecated operation                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| HTTP      | `deprecated: true` in the OpenAPI document, and `Deprecated: Use EditRocket instead.` after the operation's description |
+| GraphQL   | the field carries `@deprecated(reason: "Use EditRocket instead.")`, or `No longer supported.` without a message         |
+| gRPC      | the rpc carries `option deprecated = true` in the `.proto` that `GetProto()` exports                                    |
+
+`[Obsolete]` on a type the request is nested in (`RenameRocket`) deprecates it as well. The generated servers name the request without the
+compiler's obsolete warnings. The host's `[Operation<T>]` names it too, and warns there like any other code of the application: suppress it
+with `#pragma warning disable CS0618` around the attribute when the operation stays on purpose. The handler is the application's code as
+well.
+
+A deprecated operation keeps answering. When it stops is the application's decision, and LaunchPad sets no date. A versioned API states it
+with Asp.Versioning's sunset policies: an application that references `Asp.Versioning.Http` and `Rocket.Surgery.LaunchPad.Hosting` gets
+`LaunchPadApiVersioningJoint`, which turns on `ReportApiVersions`. Every versioned endpoint then answers with the `api-supported-versions`
+and `api-deprecated-versions` headers, and with the `Sunset` and `Link` headers of each policy the application declares:
+
+```csharp
+builder.Services.AddApiVersioning(
+    options => options.Policies.Sunset(1.0)
+                      .Effective(new DateTimeOffset(2027, 6, 30, 0, 0, 0, TimeSpan.Zero))
+                      .Link("https://example.com/api/sunset")
+);
+```
+
+```http
+HTTP/1.1 200 OK
+api-supported-versions: 1.0, 2.0
+Sunset: Wed, 30 Jun 2027 00:00:00 GMT
+Link: <https://example.com/api/sunset>; rel="sunset"
+```
+
+A deprecation policy (`options.Policies.Deprecate(1.0)`) sends the `Deprecation` header the same way, and a version an endpoint declares
+deprecated is listed in `api-deprecated-versions`.
+
 ### OpenAPI documents
 
 Generated endpoints describe themselves to ApiExplorer, so `AddOpenApi()` documents them like hand-written ones: the endpoint name is the
@@ -641,6 +718,7 @@ document is built.
 - **Created.** A `[Creates]` response's 201 has a `Location` header.
 - **Accepted.** A `[Starts<T>]` response's 202 has a `Location` header, and a response with a `[RetryAfter]` member has a `Retry-After`
   header.
+- **Deprecated.** The operation of an `[Obsolete]` request is `deprecated: true` (see [deprecating an operation](#deprecating-an-operation)).
 - **Authorization.** The 401 has a `WWW-Authenticate` header.
 - **XML documentation.** The summaries of the request type, its response type and each union error case describe their schemas, and
   their properties' summaries describe the properties and the route, query and header parameters. A positional record's property without

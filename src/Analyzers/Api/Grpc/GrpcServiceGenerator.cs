@@ -81,7 +81,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
            .Summary($"Maps <see cref=\"{host.Name}\" />. Register code-first gRPC with <c>services.AddCodeFirstGrpc()</c>.");
         var extensions = Class($"{host.Name}EndpointRouteBuilderExtensions", Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword), [map])
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Grpc", version));
-        return Render(host.Namespace, [contract, implementation, extensions]);
+        return Render(host.Namespace, [contract, implementation, extensions]).AllowObsolete(host);
     }
 
     // The service's .proto, for generating clients in any language: protobuf-net's schema of the generated contract, plus the messages of the
@@ -91,14 +91,18 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
         var generator = Type("global::ProtoBuf.Grpc.Reflection.SchemaGenerator");
         var contract = Id(GrpcEmit.ContractName(host));
         var cases = GrpcEmit.ErrorCaseMessages(host.Operations).ToArray();
+        // protobuf-net writes no options on an rpc: the rpcs of deprecated operations get option deprecated = true afterwards.
+        var deprecated = host.Operations.Where(o => o.IsDeprecated).Select(o => (CodeExpression)Literal(o.Name)).ToArray();
+        CodeExpression Schema(CodeExpression schema) =>
+            deprecated.Length == 0 ? schema : Invoke(Member($"{Generated}.ApiGrpcProto", "Deprecate"), new[] { schema }.Concat(deprecated));
         IEnumerable<CodeStatement> body = cases.Length == 0
-            ? [Statement(Invoke(Id("ConfigureGrpcModel"))), Return(Invoke(GenericMember(New(generator), "GetSchema", contract)))]
+            ? [Statement(Invoke(Id("ConfigureGrpcModel"))), Return(Schema(Invoke(GenericMember(New(generator), "GetSchema", contract))))]
             :
             [
                 Statement(Invoke(Id("ConfigureGrpcModel"))),
                 Var("__generator", New(generator)),
                 .. cases.Select(c => Statement(Invoke(Member(Member(Member(Id("__generator"), "Options"), "Types"), "Add"), TypeOf(Type(c.Type))))),
-                Return(Invoke(GenericMember(Id("__generator"), "GetSchema", contract))),
+                Return(Schema(Invoke(GenericMember(Id("__generator"), "GetSchema", contract)))),
             ];
         return Method(Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword), Type("string"), "GetProto", Parameters(), body)
            .Summary($"The <c>.proto</c> of service <c>{GrpcEmit.PackageName(host)}.{GrpcEmit.ServiceName(host)}</c>, to generate clients from (protobuf-net.Grpc.Reflection).");
@@ -229,6 +233,28 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.Grpc
             }
 
             return new global::Grpc.Core.RpcException(new global::Grpc.Core.Status(status, detail ?? caseName), trailers, detail ?? caseName);
+        }
+    }
+
+    /// <summary>Marks rpcs of a <c>.proto</c> protobuf-net wrote as deprecated: <c>rpc Name (Request) returns (Response) { option deprecated = true; }</c>.</summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    internal static class ApiGrpcProto
+    {
+        public static string Deprecate(string proto, params string[] methods)
+        {
+            var lines = proto.Split('\n');
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var line = lines[i].TrimEnd('\r');
+                var rpc = line.TrimStart();
+                if (!rpc.StartsWith("rpc ", global::System.StringComparison.Ordinal) || !rpc.EndsWith(";", global::System.StringComparison.Ordinal)) continue;
+                var name = rpc.Substring(4).TrimStart();
+                var end = name.IndexOfAny(new[] { ' ', '(' });
+                if (end < 0 || global::System.Array.IndexOf(methods, name.Substring(0, end)) < 0) continue;
+                lines[i] = line.Substring(0, line.Length - 1) + " { option deprecated = true; }" + lines[i].Substring(line.Length);
+            }
+
+            return string.Join("\n", lines);
         }
     }
 }

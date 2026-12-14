@@ -149,6 +149,9 @@ internal sealed record OperationModel(
     RpcModel? Rpc = null,
     // The [ETag] member of the response, which the HTTP servers send as the ETag header of a successful answer.
     string? ETagMember = null,
+    // The request is [Obsolete]: the operation is deprecated on every transport, with the attribute's message (null when it has none).
+    bool IsDeprecated = false,
+    string? DeprecationMessage = null,
     // [Starts<T>] on the response: the work is accepted and finishes later, so the HTTP servers answer 202 with a Location for T's operation,
     // which CreatedLocationRequest names, as it names the target of [Creates].
     bool StartsWork = false,
@@ -166,6 +169,17 @@ internal sealed record OperationModel(
 
     /// <summary>The operation names a policy, roles or authentication schemes and doesn't allow anonymous callers: it can answer 401 and 403.</summary>
     public bool RequiresAuthorization => !AllowAnonymous && ( !Policies.IsEmpty || !Roles.IsEmpty || !AuthenticationSchemes.IsEmpty );
+
+    /// <summary>
+    ///     The operation's description in the OpenAPI document: the request's remarks (or its <c>Description</c>), and the <c>[Obsolete]</c>
+    ///     message of a deprecated request after them.
+    /// </summary>
+    public string? HttpDescription => IsDeprecated && DeprecationMessage is { Length: > 0 } message
+        ? Description is { } description ? $"{description}\n\nDeprecated: {message}" : $"Deprecated: {message}"
+        : Description;
+
+    /// <summary>The reason a deprecated operation gives on GraphQL and in its description: the <c>[Obsolete]</c> message, or the GraphQL default.</summary>
+    public string DeprecationReason => DeprecationMessage is { Length: > 0 } message ? message : "No longer supported.";
 
     /// <summary>The type the transport carries: the input type when one is declared, otherwise the request.</summary>
     public string WireType => InputType ?? RequestType;

@@ -23,14 +23,14 @@ public static partial class DeleteRocket
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;
     }
 
-    /// <summary>What the operation answers: nothing, or not found.</summary>
-    public readonly union Result(Unit, NotFound, UnprocessableEntity);
+    /// <summary>What the operation answers: nothing, also when the rocket is already gone, since a delete is idempotent.</summary>
+    public readonly union Result(Unit, UnprocessableEntity);
 
     public sealed partial class DeleteRocketHandler(RocketDbContext dbContext)
     {
         private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
-            if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound($"Rocket {request.Id} was not found");
+            if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return Unit.Value;
             dbContext.Remove(rocket);
             await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return Unit.Value;

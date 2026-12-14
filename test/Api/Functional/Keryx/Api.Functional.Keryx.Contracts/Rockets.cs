@@ -294,3 +294,19 @@ public static partial class ScheduleLaunch
             new(store.Find(request.Id) is { } name ? new RocketModel(request.Id, name) : new RocketNotFound(request.Id));
     }
 }
+
+// A deprecated operation, served only by the Launches* hosts: [Obsolete] on the request deprecates it in the OpenAPI document, the GraphQL
+// schema and the .proto, with the message as the reason.
+public static partial class ScrubLaunch
+{
+    [Obsolete("Use LaunchRocket instead.")]
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<LaunchRocketResult>;
+
+#pragma warning disable CS0618 // the handler of a deprecated request names it
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<LaunchRocketResult> Handle(Request request, CancellationToken cancellationToken) =>
+            new(store.Find(request.Id) is { } name ? new RocketModel(request.Id, name) : new RocketNotFound(request.Id));
+    }
+#pragma warning restore CS0618
+}

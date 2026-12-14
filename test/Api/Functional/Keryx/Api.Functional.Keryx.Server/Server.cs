@@ -146,6 +146,9 @@ public partial class RocketsMutations;
 [Operation<EchoDatedTag.Request>(Route = "tags/dated", Verb = "PUT")]
 [Operation<EchoRowTag.Request>(Route = "tags/row", Verb = "PUT")]
 [Operation<EchoRevisionTag.Request>(Route = "tags/revision", Verb = "PUT")]
+#pragma warning disable CS0618 // ScrubLaunch is deprecated, and exposed as a deprecated operation
+[Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
+#pragma warning restore CS0618
 public static partial class LaunchesEndpoints;
 
 [Operation<LaunchRocket.Request>(Route = "{id}")]
@@ -163,13 +166,22 @@ public static partial class LaunchesEndpoints;
 [Operation<EchoDatedTag.Request>(Route = "tags/dated", Verb = "PUT")]
 [Operation<EchoRowTag.Request>(Route = "tags/row", Verb = "PUT")]
 [Operation<EchoRevisionTag.Request>(Route = "tags/revision", Verb = "PUT")]
+#pragma warning disable CS0618
+[Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
+#pragma warning restore CS0618
 public partial class LaunchesController;
 
 [Operation<LaunchRocket.Request>]
 [Operation<ListLaunches.Request>]
+#pragma warning disable CS0618
+[Operation<ScrubLaunch.Request>]
+#pragma warning restore CS0618
 public partial class LaunchesService;
 
 [Operation<LaunchRocket.Request>]
+#pragma warning disable CS0618
+[Operation<ScrubLaunch.Request>]
+#pragma warning restore CS0618
 public partial class LaunchesMutations;
 
 // Versions mapped with Asp.Versioning: GetRocket is only in 2.0, CreateRocket in the host's 1.0. Their own names keep the main hosts' endpoint

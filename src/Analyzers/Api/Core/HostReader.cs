@@ -279,6 +279,7 @@ internal static class HostReader
             }
         }
 
+        var obsolete = Obsolete(request);
         // [RetryAfter] on a member of the response: the HTTP servers send it as the Retry-After header, in seconds.
         string? retryAfterMember = null;
         if (responseNotNull is INamedTypeSymbol retryingResponse && requestKind == RequestKind.Unary && RetryAfterMember(retryingResponse) is { } retrying)
@@ -351,9 +352,23 @@ internal static class HostReader
                 ? ResponseDescriptions(documentedResponse, documentation)
                 : EquatableArray<DescriptionModel>.Empty,
             ETagMember: etagMember,
+            IsDeprecated: obsolete is { },
+            DeprecationMessage: obsolete?.ConstructorArguments.FirstOrDefault().Value as string,
             StartsWork: startsAttribute is { },
             RetryAfterMember: retryAfterMember
         );
+    }
+
+    // [Obsolete] on the request, or on a type it is nested in (GetRocket.Request in an obsolete GetRocket warns as well): the operation is
+    // deprecated.
+    private static AttributeData? Obsolete(INamedTypeSymbol request)
+    {
+        for (ITypeSymbol? type = request; type is { }; type = type.ContainingType)
+        {
+            if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute)) is { } obsolete) return obsolete;
+        }
+
+        return null;
     }
 
     private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request, ProfileModel profile)
