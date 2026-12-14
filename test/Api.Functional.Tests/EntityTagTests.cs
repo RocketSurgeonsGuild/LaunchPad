@@ -125,10 +125,12 @@ public class EntityTagTests
     {
         foreach (var controllers in new[] { false, true })
         {
-            foreach (var route in new[] { "required/counted", "required/text" })
+            foreach (var route in new[] { "required/counted", "required/text", "required/edit" })
             {
                 yield return () => (controllers, route, null);
                 yield return () => (controllers, route, "*");
+                // An empty header has no entity tag either.
+                yield return () => (controllers, route, " ");
             }
         }
     }
@@ -155,6 +157,7 @@ public class EntityTagTests
         {
             yield return () => (controllers, "required/counted", "\"42\"");
             yield return () => (controllers, "required/text", "\"v7\"");
+            yield return () => (controllers, "required/edit", "\"v7\"");
         }
     }
 
@@ -211,10 +214,13 @@ public class EntityTagTests
 
     private static async Task<HttpResponseMessage> Echo(System.Net.Http.HttpClient http, string route, string? ifMatch, CancellationToken cancellationToken)
     {
-        // The required entity tags are DELETE operations, without a body.
-        using var request = route.StartsWith("required/", StringComparison.Ordinal)
+        // The required entity tags are DELETE operations, without a body, except required/edit, a PUT whose body has a required string.
+        using var request = route.StartsWith("required/", StringComparison.Ordinal) && route != "required/edit"
             ? new HttpRequestMessage(HttpMethod.Delete, $"api/launches/tags/{route}")
-            : new HttpRequestMessage(HttpMethod.Put, $"api/launches/tags/{route}") { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+            : new HttpRequestMessage(HttpMethod.Put, $"api/launches/tags/{route}")
+            {
+                Content = new StringContent(route == "required/edit" ? "{\"name\":\"Falcon\"}" : "{}", Encoding.UTF8, "application/json"),
+            };
         if (ifMatch is { }) request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
         return await http.SendAsync(request, cancellationToken);
     }

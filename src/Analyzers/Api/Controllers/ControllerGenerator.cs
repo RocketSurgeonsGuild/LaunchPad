@@ -186,6 +186,16 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         }
 
         if (operation.AllowAnonymous) yield return Attribute("global::Microsoft.AspNetCore.Authorization.AllowAnonymous");
+        // A required entity tag of a request with a body is a non-nullable member MVC would validate as missing from the body: its key is the
+        // member's name, or its JSON name when the application validates with System.Text.Json's names.
+        if (operation.HasBody && operation.Members.Where(m => m.IsRequiredEntityTag).ToArray() is { Length: > 0 } required)
+        {
+            yield return Attribute(
+                $"{Generated}.IfMatchHeader",
+                [.. required.SelectMany(m => new[] { m.Name, Naming.CamelCase(m.Name) }).Distinct(StringComparer.Ordinal).Select(key => Arg(Literal(key)))]
+            );
+        }
+
         if (host.UsesAspVersioning && ServerEmit.Version(host, operation) is { } version) yield return Attribute("global::Asp.Versioning.MapToApiVersion", Arg(Literal(version)));
         foreach (var produces in Produces(operation)) yield return produces;
         if (!host.HasOpenApi) yield break;
@@ -378,6 +388,27 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.Mvc
         };
 
 /*EntityTagHelpers*/    }
+
+    /// <summary>
+    ///     Keeps the <c>[IfMatch]</c> members of a request's body out of MVC's validation of the body: they come from the <c>If-Match</c>
+    ///     header, which the action applies after binding, so a required one would otherwise be answered 400 before the action answers 428.
+    ///     It runs before <c>[ApiController]</c>'s check of the model state.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Method)]
+    internal sealed class IfMatchHeaderAttribute(params string[] keys)
+        : global::System.Attribute, global::Microsoft.AspNetCore.Mvc.Filters.IActionFilter, global::Microsoft.AspNetCore.Mvc.Filters.IOrderedFilter
+    {
+        // ModelStateInvalidFilter's order is -2000.
+        public int Order => -3000;
+
+        public void OnActionExecuting(global::Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
+        {
+            foreach (var key in keys) context.ModelState.Remove(key);
+        }
+
+        public void OnActionExecuted(global::Microsoft.AspNetCore.Mvc.Filters.ActionExecutedContext context) { }
+    }
 
     /// <summary>
     ///     Answers an error case of a union response: ProblemDetails with the case's status, its name in the <c>case</c> extension and its members

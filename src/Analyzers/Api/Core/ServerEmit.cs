@@ -238,14 +238,14 @@ internal static class ServerEmit
     /// </summary>
     public const string EntityTagHelpers = """
         /// <summary>
-        ///     The opaque value of an <c>If-Match</c> header: its first entity tag, without its quotes and weak prefix. None for no header and
-        ///     for <c>*</c>, which matches any current value; a value that isn't quoted is returned as it is.
+        ///     The opaque value of an <c>If-Match</c> header: its first entity tag, without its quotes and weak prefix. None for no header, an
+        ///     empty one and <c>*</c>, which matches any current value; a value that isn't quoted is returned as it is.
         /// </summary>
         public static string? EntityTag(string? header)
         {
             if (header is null) return null;
             var value = header.Trim();
-            if (value == "*") return null;
+            if (value.Length == 0 || value == "*") return null;
             if (value.StartsWith("W/", global::System.StringComparison.Ordinal)) value = value.Substring(2);
             if (value.Length == 0 || value[0] != '"') return value;
             var end = value.IndexOf('"', 1);
@@ -284,19 +284,19 @@ internal static class ServerEmit
             response.Headers["ETag"] = quoted ? value : string.Concat("\"", value, "\"");
         }
 
-        /// <summary>Sends a version as the <c>ETag</c> header, in base 64; none for null or empty.</summary>
+        /// <summary>Sends the entity tag of a value the application keeps as bytes (a row version) as the <c>ETag</c> header, in base 64; none for null or empty.</summary>
         public static void SetETag(global::Microsoft.AspNetCore.Http.HttpResponse response, byte[]? value)
         {
             if (value is { Length: > 0 }) SetETag(response, global::System.Convert.ToBase64String(value));
         }
 
-        /// <summary>Sends a version as the <c>ETag</c> header, formatted with the invariant culture.</summary>
+        /// <summary>Sends the entity tag of a value the application keeps (a counter, a timestamp) as the <c>ETag</c> header, formatted with the invariant culture.</summary>
         public static void SetETag<T>(global::Microsoft.AspNetCore.Http.HttpResponse response, T value) where T : global::System.ISpanFormattable
         {
             if (value is not null) SetETag(response, EntityTagText(value));
         }
 
-        /// <summary>Sends a version as the <c>ETag</c> header, formatted with the invariant culture; none for null.</summary>
+        /// <summary>Sends the entity tag of a value the application keeps (a counter, a timestamp) as the <c>ETag</c> header, formatted with the invariant culture; none for null.</summary>
         public static void SetETag<T>(global::Microsoft.AspNetCore.Http.HttpResponse response, T? value) where T : struct, global::System.ISpanFormattable
         {
             if (value is { } found) SetETag(response, EntityTagText(found));

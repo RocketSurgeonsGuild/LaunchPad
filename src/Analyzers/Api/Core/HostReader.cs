@@ -526,7 +526,7 @@ internal static class HostReader
                 continue;
             }
 
-            // [IdempotencyKey] is the Idempotency-Key header. A key that isn't a string is LPAD1048, reported where the request is declared
+            // [IdempotencyKey] is the Idempotency-Key header. A key that isn't a string is LPAD1049, reported where the request is declared
             // (src/Analyzers/Idempotency): over HTTP it binds as any other header.
             var isIdempotencyKey = Has(attribute, KnownNames.IdempotencyKeyAttribute);
             var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(named) ?? Naming.CamelCase(member.Name);
@@ -554,7 +554,10 @@ internal static class HostReader
                 failed = true;
             }
 
-            var isNullable = member.Type.NullableAnnotation == NullableAnnotation.Annotated || member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+            // A reference type whose nullability is unknown (#nullable disable) may be null, so its entity tag is optional, not required.
+            var isNullable = member.Type.NullableAnnotation == NullableAnnotation.Annotated
+             || member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
+             || isEntityTag && member.Type.IsReferenceType && member.Type.NullableAnnotation == NullableAnnotation.None;
             // An entity tag's header is bound as text whatever the member's type, so the OpenAPI document describes it as a string. It is bound
             // as optional text even for a member that isn't nullable: the server answers 428, not the binder's 400, when it is missing.
             result.Add(

@@ -23,6 +23,7 @@ using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttr
 using Guid = global::System.Guid;
 using HttpPutAttribute = global::Microsoft.AspNetCore.Mvc.HttpPutAttribute;
 using IApiOpenApiTransformer = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.IApiOpenApiTransformer;
+using IfMatchHeaderAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.IfMatchHeaderAttribute;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
@@ -80,6 +81,7 @@ public partial class RocketsController : ControllerBase
     [HttpPut("stamped/{id}")]
     [EndpointName("EditStamped")]
     [ApiExplorerSettings(GroupName = "internal")]
+    [IfMatchHeader("Version", "version")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Stamped), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), 428, "application/problem+json")]
@@ -282,6 +284,7 @@ public partial class RocketsController : ControllerBase
     [HttpPut("edited/{id}")]
     [EndpointName("EditEdited")]
     [ApiExplorerSettings(GroupName = "internal")]
+    [IfMatchHeader("Version", "version")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Edited), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), 428, "application/problem+json")]

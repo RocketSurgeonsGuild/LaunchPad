@@ -118,7 +118,8 @@ public static partial class EchoRevisionTag
 }
 
 // An [IfMatch] member that isn't nullable makes the header required: without it, or with *, the HTTP servers answer 428 before the handler runs.
-// They are DELETE operations, which have no body: MVC validates a body's non-nullable string as required before the header is applied.
+// EditRequiredTextTag has a body too: MVC would validate its non-nullable string as required before the header is applied, and the generated
+// controller keeps it out of that validation.
 
 [DataContract] public sealed record TextTag([property: DataMember(Order = 1), ETag] string? Version);
 
@@ -135,6 +136,21 @@ public static partial class EchoRequiredCountedTag
 public static partial class EchoRequiredTextTag
 {
     [DataContract] public sealed record Request([property: DataMember(Order = 1), IfMatch] string Version) : IRequest<TextTag>;
+
+    public sealed partial class Handler
+    {
+        private ValueTask<TextTag> Handle(Request request, CancellationToken cancellationToken) => new(new TextTag(request.Version));
+    }
+}
+
+public static partial class EditRequiredTextTag
+{
+    [DataContract]
+    public sealed record Request([property: DataMember(Order = 1)] string Name) : IRequest<TextTag>
+    {
+        [DataMember(Order = 2), IfMatch]
+        public string Version { get; init; } = null!;
+    }
 
     public sealed partial class Handler
     {

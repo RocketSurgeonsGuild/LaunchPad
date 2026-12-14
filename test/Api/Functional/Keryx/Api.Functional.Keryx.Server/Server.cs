@@ -159,6 +159,7 @@ public partial class RocketsMutations;
 [Operation<EchoRevisionTag.Request>(Route = "tags/revision", Verb = "PUT")]
 [Operation<EchoRequiredCountedTag.Request>(Route = "tags/required/counted", Verb = "DELETE")]
 [Operation<EchoRequiredTextTag.Request>(Route = "tags/required/text", Verb = "DELETE")]
+[Operation<EditRequiredTextTag.Request>(Route = "tags/required/edit", Verb = "PUT")]
 #pragma warning disable CS0618 // ScrubLaunch is deprecated, and exposed as a deprecated operation
 [Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
 #pragma warning restore CS0618
@@ -184,6 +185,7 @@ public static partial class LaunchesEndpoints;
 [Operation<EchoRevisionTag.Request>(Route = "tags/revision", Verb = "PUT")]
 [Operation<EchoRequiredCountedTag.Request>(Route = "tags/required/counted", Verb = "DELETE")]
 [Operation<EchoRequiredTextTag.Request>(Route = "tags/required/text", Verb = "DELETE")]
+[Operation<EditRequiredTextTag.Request>(Route = "tags/required/edit", Verb = "PUT")]
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
 #pragma warning restore CS0618

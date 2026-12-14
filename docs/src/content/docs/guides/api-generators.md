@@ -479,8 +479,8 @@ by throwing: its failures are cases of its response, and any other exception ans
 
 ### Optimistic concurrency
 
-To keep one caller from overwriting another's change, a response carries a version of what it describes, and a request that changes it
-sends back the version it read. Over HTTP those are the `ETag` and `If-Match` headers, and a version that is no longer current answers 412. Mark a member of the response `[ETag]` and a member of the request `[IfMatch]`, of the type the handler keeps its version in, and give the response a
+To keep one caller from overwriting another's change, a response carries an entity tag of what it describes, and a request that changes
+it sends back the entity tag it read. Over HTTP those travel in the `ETag` and `If-Match` headers, and an entity tag that is no longer current answers 412. Mark a member of the response `[ETag]` and a member of the request `[IfMatch]`, of the type the handler makes its entity tag from, and give the response a
 `PreconditionFailed` case:
 
 ```csharp
@@ -512,7 +512,8 @@ public static partial class EditRocket
 
 An entity tag member is a `string`, a `byte[]` or any type that implements both `ISpanParsable<T>` and `ISpanFormattable`: an `int` or
 `long` counter, a `Guid`, a `DateTimeOffset`, or a domain primitive such as a strong ID of a referenced library. Any other type is
-LPAD1046. The handler decides what a version is; the caller treats it as opaque whatever its type.
+LPAD1046. The handler decides what the entity tag is made from (a counter, a row version, a timestamp); the caller treats it as opaque
+whatever its type.
 
 - **`[ETag]`** on a response member: the Minimal API and controller servers send it as the `ETag` header of a successful answer, in
   quotes. A string is sent as it is (a value that already is an entity tag, `"abc"` or `W/"abc"`, keeps its quotes), a `byte[]` in base
@@ -520,16 +521,18 @@ LPAD1046. The handler decides what a version is; the caller treats it as opaque 
   or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.
 - **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix, and
   parse it as the member's type with the invariant culture (a `byte[]` from base 64). A header that lists several entity tags gives the
-  first. `*` matches any current value, so it reads as no entity tag. An entity tag that doesn't parse answers 400 as problem details,
+  first. `*` matches any current value, so it reads as no entity tag, and so does an empty header. An entity tag that doesn't parse answers 400 as problem details,
   and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
   check. A member that isn't nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as
-  problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn't run. gRPC and GraphQL
-  carry the member as an ordinary member of its type.
+  problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn't run. That holds for a
+  request with a body too: a generated controller keeps the member out of MVC's validation of the body, which would otherwise answer 400
+  for a required string missing from it. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
+  header is optional. gRPC and GraphQL carry the member as an ordinary member of its type.
 - **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
-  `PRECONDITION_FAILED`. It is for a stale version; `Conflict` (409) is for a request that clashes with data the caller couldn't have
+  `PRECONDITION_FAILED`. It is for a stale entity tag; `Conflict` (409) is for a request that clashes with data the caller couldn't have
   known about, such as a name that is already taken.
 
-The servers compare nothing on a write: only the handler holds the current version in the same transaction as the change. The OpenAPI
+The servers compare nothing on a write: only the handler holds the current entity tag in the same transaction as the change. The OpenAPI
 document lists the `If-Match` header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the
 members' type. For a member that isn't nullable it marks `If-Match` required and lists the 428. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
 
@@ -542,7 +545,7 @@ with the `ETag` and `Cache-Control` headers and no body.
 
 The handler still runs. The server compares after it, with the entity tag of the response it returned, and drops the body: a conditional
 GET saves the transfer, and costs the server as much as any other GET. There is no `[IfNoneMatch]` member and no `NotModified` case
-([ADR-0015](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0015-entity-tags-are-explicit-members.md)), so a handler can't skip its work for a current version, and gRPC and GraphQL,
+([ADR-0015](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0015-entity-tags-are-explicit-members.md)), so a handler can't skip its work for a current entity tag, and gRPC and GraphQL,
 which have no 304, are unchanged.
 
 - The comparison is weak: a `W/` prefix on either side is ignored. `If-None-Match` may list several entity tags, and matches when any of

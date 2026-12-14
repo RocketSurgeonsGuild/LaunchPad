@@ -211,6 +211,47 @@ public class EntityTagGeneratorTests() : GeneratorTest()
         await result.FinalDiagnostics.Where(d => d.Id == "LPAD1046").Should().BeEmpty();
     }
 
+    // Without nullable annotations a reference type says nothing about null, so its entity tag is optional, as it was before entity tags
+    // could be required: a missing If-Match isn't answered 428.
+    [Test]
+    [Arguments(HostCase.MinimalApi)]
+    [Arguments(HostCase.Controller)]
+    public async Task Should_Not_Require_An_Entity_Tag_Whose_Nullability_Is_Unknown(HostCase host)
+    {
+        var contracts = await CompileContracts(
+            Mediator.Keryx,
+            """
+            #nullable disable
+            using Keryx;
+            using Rocket.Surgery.LaunchPad.Api;
+
+            namespace Sample.Contracts
+            {
+                public static class DeleteRocket
+                {
+                    public sealed record Request(System.Guid Id, [property: IfMatch] string IfMatch) : IRequest;
+                }
+            }
+            """
+        );
+        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
+                                  .AddSources(
+                                       $$"""
+                                       using Rocket.Surgery.LaunchPad.Api;
+                                       using Sample.Contracts;
+
+                                       [Operation<DeleteRocket.Request>]
+                                       {{( host == HostCase.Controller ? "public partial class RocketsController;" : "public static partial class RocketsEndpoints;" )}}
+                                       """
+                                   )
+                                  .Build()
+                                  .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await result.FinalCompilation.SyntaxTrees.Any(t => t.ToString().Contains("Precondition required", StringComparison.Ordinal)).Should().BeFalse();
+    }
+
     // An entity tag is a string, a byte[] or a type that is parsable and formattable: anything else is LPAD1046, on the request and on the
     // response.
     [Test]
