@@ -913,6 +913,10 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter.Type.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter.Type.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo
 Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Attributes
+Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Git
+Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata
+Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Project
 Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Strings
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame!
@@ -943,11 +947,11 @@ Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Containers.get -> Rocket.Surgery
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Containers.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Declaration.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Declaration.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Deconstruct(out string? Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, out string! Declaration, out string! Name, out string! Target, out string! Hint, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!> Properties, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ConstructorArguments, out string? NonPartialType, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? NonPartialLocation, out bool WritesValidator, out string? Registration) -> void
+Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Deconstruct(out string? Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, out string! Declaration, out string! Name, out string! Target, out string! Hint, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!> Properties, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ConstructorArguments, out string? NonPartialType, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? NonPartialLocation) -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.MutableModel? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Hint.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Hint.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.MutableModel(string? Namespace, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, string! Declaration, string! Name, string! Target, string! Hint, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!> Properties, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ConstructorArguments, string? NonPartialType, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? NonPartialLocation, bool WritesValidator, string? Registration) -> void
+Rocket.Surgery.LaunchPad.Analyzers.MutableModel.MutableModel(string? Namespace, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, string! Declaration, string! Name, string! Target, string! Hint, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!> Properties, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ConstructorArguments, string? NonPartialType, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? NonPartialLocation) -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Name.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Namespace.get -> string?
@@ -958,12 +962,8 @@ Rocket.Surgery.LaunchPad.Analyzers.MutableModel.NonPartialType.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.NonPartialType.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Properties.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!>
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Properties.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Registration.get -> string?
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Registration.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Target.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Target.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.WritesValidator.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.WritesValidator.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableProperty
 Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!
 Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Declared.get -> bool
@@ -1520,6 +1520,7 @@ static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Diagnostics.RulesN
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Diagnostics.StatementNotAllowed -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Diagnostics.TargetNotSupported -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Diagnostics.UnsupportedDataAnnotation -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Diagnostics.ValidateMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleReader.first -> string![]!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Annotated -> Microsoft.CodeAnalysis.SymbolDisplayFormat!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeMemberExtensions.AddAttributeLists<T>(this T! member, params Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeAttribute![]! attributes) -> T!
@@ -1909,16 +1910,18 @@ static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Can
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.DecidesNestedValidation(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.DecidesNestedValidation(Microsoft.CodeAnalysis.ISymbol! member) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.DeclaredMembers(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.ISymbol!>!
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.HasLaunchPadRule(Microsoft.CodeAnalysis.ISymbol! member) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.HasRules(Microsoft.CodeAnalysis.ITypeSymbol? type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.HasRuntime(Microsoft.CodeAnalysis.Compilation! compilation) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Inherits(Microsoft.CodeAnalysis.INamedTypeSymbol? type, string! namespace, string! name) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Is(Microsoft.CodeAnalysis.INamedTypeSymbol? type, string! namespace, string! name) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsDataAnnotation(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsEnabled(Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions! options) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsGenerated(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsRelevant(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsRuleAttribute(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsSkipValidation(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsValidate(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsValidated(Microsoft.CodeAnalysis.INamedTypeSymbol? type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsValidateNested(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsValidateWith(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.ItemType(Microsoft.CodeAnalysis.ITypeSymbol! type) -> Microsoft.CodeAnalysis.ITypeSymbol?
@@ -1953,3 +1956,43 @@ static Rocket.Surgery.LaunchPad.Mediators.MediatorLibrary.operator !=(Rocket.Sur
 static Rocket.Surgery.LaunchPad.Mediators.MediatorLibrary.operator ==(Rocket.Surgery.LaunchPad.Mediators.MediatorLibrary? left, Rocket.Surgery.LaunchPad.Mediators.MediatorLibrary? right) -> bool
 static Rocket.Surgery.LaunchPad.Mediators.MediatorRequestInterface.operator !=(Rocket.Surgery.LaunchPad.Mediators.MediatorRequestInterface? left, Rocket.Surgery.LaunchPad.Mediators.MediatorRequestInterface? right) -> bool
 static Rocket.Surgery.LaunchPad.Mediators.MediatorRequestInterface.operator ==(Rocket.Surgery.LaunchPad.Mediators.MediatorRequestInterface? left, Rocket.Surgery.LaunchPad.Mediators.MediatorRequestInterface? right) -> bool
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Attributes.Company = "Rocket Surgeons Guild" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Attributes.Configuration = "Debug" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Attributes.Copyright = "Copyright Rocket Surgeons Guild © 2026" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Attributes.FileVersion = "1.0.0.0" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Attributes.InformationalVersion = "1.0.0+d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Attributes.Product = "Rocket.Surgery.LaunchPad.Analyzers" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Attributes.Title = "Rocket.Surgery.LaunchPad.Analyzers" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Attributes.Version = "1.0.0.0" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Git.Branch = "pr3394" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Git.Commit = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Git.Root = "/home/runner/work/LaunchPad/LaunchPad/" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Git.Sha = "d7f857a09" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Git.Url = "https://github.com/RocketSurgeonsGuild/LaunchPad" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.Commit_Before_Sha = "main" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.Commit_Ref_Name = "3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.Commit_Sha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_Action = "__run_4" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_ActionPath = "" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_ActionRepository = "" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_Actor = "david-driscoll" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_EventName = "pull_request" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_Job = "lint" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_Owner = "RocketSurgeonsGuild" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_Ref = "refs/pull/3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_RefName = "3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_Repository = "RocketSurgeonsGuild/LaunchPad" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_RunnerArch = "X64" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_RunnerDebug = "" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_RunnerName = "GitHub Actions 1002216122" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_RunnerOS = "Linux" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_Workflow = "autofix.ci" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_WorkflowRef = "RocketSurgeonsGuild/LaunchPad/.github/workflows/lint.yml@refs/pull/3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Metadata.GitHub_WorkflowSha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Project.AssemblyName = "Rocket.Surgery.LaunchPad.Analyzers" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Project.RootNamespace = "Rocket.Surgery.LaunchPad.Analyzers" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Project.RuntimeIdentifier = "" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Project.RuntimeIdentifiers = "" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Project.TargetFrameworkIdentifier = ".NETStandard" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Project.TargetFrameworkMoniker = ".NETStandard,Version=v2.0" -> string
+~const Rocket.Surgery.LaunchPad.Analyzers.AssemblyInfo.Project.TargetFrameworkVersion = "v2.0" -> string

@@ -14,6 +14,11 @@ override Rocket.Surgery.LaunchPad.Analyzers.Validation.NestedValidationAnalyzer.
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.NestedValidationCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.NestedValidationCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.NestedValidationCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidateAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidateAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidateCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidateCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidateCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Analyzers.Api.AttributesGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Api.AttributesGenerator.AttributesGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.AttributesGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
@@ -65,6 +70,10 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.NestedValidationAnalyzer
 Rocket.Surgery.LaunchPad.Analyzers.Validation.NestedValidationAnalyzer.NestedValidationAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.NestedValidationCodeFix
 Rocket.Surgery.LaunchPad.Analyzers.Validation.NestedValidationCodeFix.NestedValidationCodeFix() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidateAnalyzer
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidateAnalyzer.ValidateAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidateCodeFix
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidateCodeFix.ValidateCodeFix() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidationResultGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidationResultGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidationResultGenerator.ValidationResultGenerator() -> void

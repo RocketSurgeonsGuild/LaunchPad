@@ -17,9 +17,53 @@ Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationNoticesStartupFilter.Co
 Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationNoticesStartupFilter.ValidationNoticesStartupFilter() -> void
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Attributes
+Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Git
+Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata
+Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Project
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Strings
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.Default.get -> Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext!
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Attributes.Company = "Rocket Surgeons Guild" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Attributes.Configuration = "Debug" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Attributes.Copyright = "Copyright Rocket Surgeons Guild © 2026" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Attributes.FileVersion = "1.0.0.0" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Attributes.InformationalVersion = "1.0.0+d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Attributes.Product = "Rocket.Surgery.LaunchPad.Validation.AspNetCore" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Attributes.Title = "Rocket.Surgery.LaunchPad.Validation.AspNetCore" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Attributes.Version = "1.0.0.0" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Git.Branch = "pr3394" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Git.Commit = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Git.Root = "/home/runner/work/LaunchPad/LaunchPad/" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Git.Sha = "d7f857a09" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Git.Url = "https://github.com/RocketSurgeonsGuild/LaunchPad" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.Commit_Before_Sha = "main" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.Commit_Ref_Name = "3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.Commit_Sha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_Action = "__run_4" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_ActionPath = "" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_ActionRepository = "" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_Actor = "david-driscoll" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_EventName = "pull_request" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_Job = "lint" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_Owner = "RocketSurgeonsGuild" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_Ref = "refs/pull/3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_RefName = "3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_Repository = "RocketSurgeonsGuild/LaunchPad" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_RunnerArch = "X64" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_RunnerDebug = "" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_RunnerName = "GitHub Actions 1002216122" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_RunnerOS = "Linux" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_Workflow = "autofix.ci" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_WorkflowRef = "RocketSurgeonsGuild/LaunchPad/.github/workflows/lint.yml@refs/pull/3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Metadata.GitHub_WorkflowSha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Project.AssemblyName = "Rocket.Surgery.LaunchPad.Validation.AspNetCore" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Project.RootNamespace = "Rocket.Surgery.LaunchPad.AspNetCore" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Project.RuntimeIdentifier = "" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Project.RuntimeIdentifiers = "" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Project.TargetFrameworkIdentifier = ".NETCoreApp" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Project.TargetFrameworkMoniker = ".NETCoreApp,Version=v11.0" -> string
+~const Rocket.Surgery.LaunchPad.Validation.AspNetCore.AssemblyInfo.Project.TargetFrameworkVersion = "v11.0" -> string
 ~Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.IDictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, object>>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.IDictionaryStringString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, string>>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedJsonContext.IDictionaryStringValidationFailureDetailArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail[]>>

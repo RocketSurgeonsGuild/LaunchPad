@@ -1,8 +1,11 @@
 #nullable enable
 const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.DefaultAddress = "http://localhost:5000" -> string!
-override Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsValidator.Validate(Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! instance) -> ZeroAlloc.Validation.ValidationResult
 Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo
 Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Attributes
+Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Git
+Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata
+Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Project
 Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Strings
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.Configure(Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions! kestrel) -> void
@@ -10,8 +13,6 @@ Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.HealthC
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter.Configure(System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>! next) -> System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>!
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter.HealthCheckPortStartupFilter(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions!>! options) -> void
-Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsValidator
-Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsValidator.LaunchPadHealthCheckOptionsValidator() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.AssignedSchemaFilter
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.AssignedSchemaFilter.AssignedSchemaFilter() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.AssignedSchemaFilter.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
@@ -46,5 +47,43 @@ static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.ParseEnum<T>(string! 
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.ParseInt(string! value, string? path) -> int
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.TryGetConfigurationValue(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! key, out string? value) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static ZeroAlloc.Validation.Options.InternalZeroAllocOptionsValidationExtensions.ValidateWithZeroAlloc(this Microsoft.Extensions.Options.OptionsBuilder<Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions!>! builder) -> Microsoft.Extensions.Options.OptionsBuilder<Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions!>!
-ZeroAlloc.Validation.Options.InternalZeroAllocOptionsValidationExtensions
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Attributes.Company = "Rocket Surgeons Guild" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Attributes.Configuration = "Debug" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Attributes.Copyright = "Copyright Rocket Surgeons Guild © 2026" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Attributes.FileVersion = "1.0.0.0" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Attributes.InformationalVersion = "1.0.0+d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Attributes.Product = "Rocket.Surgery.LaunchPad.AspNetCore" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Attributes.Title = "Rocket.Surgery.LaunchPad.AspNetCore" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Attributes.Version = "1.0.0.0" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Git.Branch = "pr3394" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Git.Commit = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Git.Root = "/home/runner/work/LaunchPad/LaunchPad/" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Git.Sha = "d7f857a09" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Git.Url = "https://github.com/RocketSurgeonsGuild/LaunchPad" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.Commit_Before_Sha = "main" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.Commit_Ref_Name = "3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.Commit_Sha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_Action = "__run_4" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_ActionPath = "" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_ActionRepository = "" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_Actor = "david-driscoll" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_EventName = "pull_request" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_Job = "lint" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_Owner = "RocketSurgeonsGuild" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_Ref = "refs/pull/3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_RefName = "3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_Repository = "RocketSurgeonsGuild/LaunchPad" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_RunnerArch = "X64" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_RunnerDebug = "" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_RunnerName = "GitHub Actions 1002216122" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_RunnerOS = "Linux" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_Workflow = "autofix.ci" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_WorkflowRef = "RocketSurgeonsGuild/LaunchPad/.github/workflows/lint.yml@refs/pull/3394/merge" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Metadata.GitHub_WorkflowSha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Project.AssemblyName = "Rocket.Surgery.LaunchPad.AspNetCore" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Project.RootNamespace = "Rocket.Surgery.LaunchPad.AspNetCore" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Project.RuntimeIdentifier = "" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Project.RuntimeIdentifiers = "" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Project.TargetFrameworkIdentifier = ".NETCoreApp" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Project.TargetFrameworkMoniker = ".NETCoreApp,Version=v11.0" -> string
+~const Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Project.TargetFrameworkVersion = "v11.0" -> string

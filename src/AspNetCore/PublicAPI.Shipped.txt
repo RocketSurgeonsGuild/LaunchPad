@@ -2,6 +2,7 @@
 const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.SectionName = "LaunchPad:HealthChecks" -> string!
 const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter.ContentType = "application/json; charset=utf-8" -> string!
 const Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint.KeepReflectionSwitch = "Rocket.Surgery.LaunchPad.AspNetCore.KeepJsonReflection" -> string!
+Microsoft.Extensions.DependencyInjection.RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.LaunchPadHealthCheckOptions() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.LivePath.get -> string!
@@ -13,6 +14,12 @@ Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.Por
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.ReadyPath.get -> string!
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.ReadyPath.set -> void
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.ResultStatusCodes.get -> System.Collections.Generic.IDictionary<Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus, int>!
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.LaunchPadHealthCheckOptionsGeneratedValidator(Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? messages = null) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.TryValidateMember(Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! value, string! member, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.Validate(Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! value) -> Rocket.Surgery.LaunchPad.Validation.ValidationResult
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.ValidateAsync(Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.ValidateMemberAsync(Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! value, string! member, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint.HealthChecksJoint() -> void
@@ -33,6 +40,10 @@ Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadHealthCheckExtensions
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingExtensions
 Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports
+static Microsoft.Extensions.DependencyInjection.RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions.AddRocketSurgeryLaunchPadAspNetCoreValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.EnsurePort(int? value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void
+static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.Manifest.get -> Rocket.Surgery.LaunchPad.Validation.ValidationManifest!
+static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.ValidateDeclared(Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter.Write(System.Text.Json.Utf8JsonWriter! writer, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport! report, System.Text.Json.JsonSerializerOptions? serializerOptions = null) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter.WriteAsync(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport! report) -> System.Threading.Tasks.Task!
 static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadHealthCheckExtensions.MapLaunchPadHealthChecks(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
