@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Idempotency keys in the mediator: Foundation's idempotency behavior and HybridCache store templates, applied through the host's joints. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <!-- Makes this test project a Keryx host: it gets the mediator and Foundation's behaviors. -->
+        <PackageReference Include="Keryx" />
+        <!-- Writes the HybridCache store template into the host. -->
+        <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+    </ItemGroup>
+</Project>
