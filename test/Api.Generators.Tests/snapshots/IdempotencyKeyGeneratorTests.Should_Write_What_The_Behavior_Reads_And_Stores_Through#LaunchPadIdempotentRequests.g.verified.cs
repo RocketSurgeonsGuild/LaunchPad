@@ -7,7 +7,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Generated;
 ///     Registers what the idempotency behavior reads the key of each request of this assembly with an <c>[IdempotencyKey]</c> member
 ///     through, and stores its response with.
 /// </summary>
-[global::System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Analyzers", "1.0.0.0"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+[global::System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Analyzers", "version"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 internal static class LaunchPadIdempotentRequests
 {
     /// <summary>Registers each request's <c>IIdempotentRequest</c>, unless one is registered already.</summary>
