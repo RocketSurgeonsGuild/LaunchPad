@@ -35,5 +35,17 @@ document now lists only the hand-written endpoints.
 
 - A client generated from `/openapi/v1.json` is generated from the document of its audience instead: `/openapi/internal-v1.json`, or with
   Chirograph `DocumentName="internal-v1"` on its `OpenApiClient`.
+- A viewer the application set up by hand, such as Swagger UI pointed at `/openapi/v1.json`, no longer shows the generated operations.
+  Point it at the document of each audience and version, or reference `Rocket.Surgery.LaunchPad.Scalar`, whose viewer lists every document.
 - Set `Audience = ApiAudience.Public` or `ApiAudience.Private` on an `[Operation<T>]` to move it to that audience's document. See
   [audiences](../api-generators/#audiences).
+
+## A precondition failure is Aborted over gRPC
+
+An error case marked `[ApiError(412)]` with no gRPC status of its own, `PreconditionFailed` among them, answers `Aborted` where it
+answered `FailedPrecondition` in 1.x
+([ADR-0015](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0015-entity-tags-are-explicit-members.md)). `Aborted`
+tells a gRPC caller to retry from a fresh read, which is what a stale entity tag needs. `Conflict` still answers `FailedPrecondition`.
+
+- A gRPC client that checks for `FailedPrecondition` after a write with an entity tag checks for `Aborted` instead.
+- To keep the old status for a case, give it one: `[ApiError(412, GrpcStatus = 9)]`, 9 being `FailedPrecondition`.
