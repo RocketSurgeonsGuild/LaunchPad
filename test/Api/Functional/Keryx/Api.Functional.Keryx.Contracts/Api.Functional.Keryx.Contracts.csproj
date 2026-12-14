@@ -17,6 +17,7 @@
         <PackageReference Include="ZeroAlloc.Validation" />
         <PackageReference Include="Polyfill" PrivateAssets="all" />
         <!-- IPropertyTracking and Assigned<T>: RenameRocket's patch operation, which the patch handler generator completes. -->
+        <!-- CursorPage<T> and OffsetPage<T>: the paged operations PageRockets and NumberRockets, from the same reference. -->
         <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../../src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     </ItemGroup>
 </Project>

@@ -634,6 +634,64 @@ host runs every request.
 
 A key that is not a string is LPAD1049.
 
+### Paged responses
+
+An operation that lists things can answer one page at a time. Foundation has two page shapes, plain types an operation uses as its
+response, and two interfaces that name the request members which pick the page:
+
+| Shape       | Request members (interface)               | Response                                                          |
+| ----------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| Cursor page | `After`, `Limit` (`ICursorPageRequest`)   | `CursorPage<T>`: `Items`, and `Next`, the cursor of the next page |
+| Offset page | `Page`, `PageSize` (`IOffsetPageRequest`) | `OffsetPage<T>`: `Items`, `Page`, `PageSize` and `TotalCount`     |
+
+```csharp
+using Rocket.Surgery.LaunchPad.Foundation;
+
+public static partial class ListRocketPages
+{
+    public sealed record Request(RocketType? RocketType, int? Page, int? PageSize) : IRequest<OffsetPage<RocketModel>>, IOffsetPageRequest;
+
+    public sealed partial class Handler(RocketDbContext dbContext)
+    {
+        private async ValueTask<OffsetPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        {
+            var (page, size) = (request.Page ?? 1, request.PageSize ?? 10);
+            var query = dbContext.Rockets.Where(r => request.RocketType == null || r.Type == request.RocketType);
+            var total = await query.LongCountAsync(cancellationToken);
+            var items = await query.OrderBy(r => r.SerialNumber).Skip((page - 1) * size).Take(size).Select(r => r.ToModel()).ToListAsync(cancellationToken);
+            return new OffsetPage<RocketModel>(items, page, size, total);
+        }
+    }
+}
+```
+
+The Minimal API and controller servers send an [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288) `Link` header with each page. For
+`GET /rockets/pages?page=2&pageSize=3` of 7 rockets:
+
+```http
+Link: </rockets/pages?page=1&pageSize=3>; rel="first", </rockets/pages?page=1&pageSize=3>; rel="prev", </rockets/pages?page=3&pageSize=3>; rel="next", </rockets/pages?page=3&pageSize=3>; rel="last"
+```
+
+- A cursor page links `rel="next"` with the request's `after` set to `Next`, and sends no `Link` on the last page, whose `Next` is null.
+  The cursor is whatever the handler can resume from, such as the key of the last item; the caller treats it as opaque.
+- An offset page links `first` and `last`, and `prev` and `next` where there is one.
+- A link is the request's own path and query string with the page member set, so it keeps the request's other query parameters and its
+  API version. The member is the one that implements `ICursorPageRequest.After` or `IOffsetPageRequest.Page`, or failing that the member
+  named `After` or `Page`, by its query string name.
+- gRPC and GraphQL carry the page as it is: their callers read `Next`, or `Page` and `TotalCount`, from it. The page types are protobuf-net
+  contracts, and every item type needs one too.
+- The JSON context manifest lists the page type and its item type, so the application's JSON context declares both.
+- The OpenAPI document describes the page schema (`CursorPageOfRocketModel`, `OffsetPageOfRocketModel`) and the `Link` header of the
+  answer.
+- A page can be the value case of a union response: the `Link` header is sent for the value case only.
+
+Page or stream? A stream (`IStreamRequest<T>`) writes every item as it is read, which suits a caller that wants all of them, such as an
+export, a worker or a server talking to another, and holds no state between items. A page suits a caller that shows a few items at a
+time and asks for more, such as a user interface or a public API, and lets the server bound the work of one request. Prefer a cursor page
+when the list changes while it is read or is large, since an offset skips or repeats items when rows are added before it and costs more
+the further it reads; use an offset page when the caller needs page numbers or a total. `sample/Sample.Core` has both:
+`ListRockets` streams the rockets, and `ListRocketPages` answers them a page at a time.
+
 ### Validation
 
 A request is validated by [LaunchPad's validation](../../concepts/validation/): put rule attributes on its members, or declare its

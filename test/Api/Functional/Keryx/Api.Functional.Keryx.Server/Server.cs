@@ -142,6 +142,8 @@ public partial class RocketsMutations;
 #pragma warning disable CS0618 // ScrubLaunch is deprecated, and exposed as a deprecated operation
 [Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
 #pragma warning restore CS0618
+[Operation<PageRockets.Request>(Route = "paged", Verb = "GET")]
+[Operation<NumberRockets.Request>(Route = "numbered", Verb = "GET")]
 public static partial class LaunchesEndpoints;
 
 [Operation<LaunchRocket.Request>(Route = "{id}")]
@@ -160,16 +162,21 @@ public static partial class LaunchesEndpoints;
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
 #pragma warning restore CS0618
+[Operation<PageRockets.Request>(Route = "paged", Verb = "GET")]
+[Operation<NumberRockets.Request>(Route = "numbered", Verb = "GET")]
 public partial class LaunchesController;
 
 [Operation<LaunchRocket.Request>]
 [Operation<ListLaunches.Request>]
+[Operation<PageRockets.Request>]
+[Operation<NumberRockets.Request>]
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>]
 #pragma warning restore CS0618
 public partial class LaunchesService;
 
 [Operation<LaunchRocket.Request>]
+[Operation<PageRockets.Request>]
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>]
 #pragma warning restore CS0618

@@ -14,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Json;
 ///         Listed: every mediator request (a Keryx <c>IRequest&lt;T&gt;</c>, <c>IRequest</c> or <c>IStreamRequest&lt;T&gt;</c>) and its
 ///         response or stream item type (the cases of a union response, without LaunchPad's standard problems; a stream's
 ///         <c>IAsyncEnumerable&lt;T&gt;</c> too), every <c>IPropertyTracking&lt;T&gt;</c> type with its target, and every type marked
-///         <c>[IncludeInJsonContext]</c>. Only public types are listed, since the application's context names them.
+///         <c>[IncludeInJsonContext]</c>. A response that is a page (<c>CursorPage&lt;T&gt;</c>, <c>OffsetPage&lt;T&gt;</c>) lists its item type too. Only public types are listed, since the application's context names them.
 ///     </para>
 ///     <para>Nothing is written when the compilation doesn't reference Rocket.Surgery.LaunchPad.Foundation.</para>
 /// </remarks>
@@ -28,6 +28,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
     private const string UnionInterface = "System.Runtime.CompilerServices.IUnion";
     private const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
     private const string ProblemDetailsData = "Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData";
+    private static readonly HashSet<string> PageTypes = [with(StringComparer.Ordinal), "Rocket.Surgery.LaunchPad.Foundation.CursorPage`1", "Rocket.Surgery.LaunchPad.Foundation.OffsetPage`1"];
 
     private static readonly SymbolDisplayFormat FullyQualified = SymbolDisplayFormat.FullyQualifiedFormat;
 
@@ -73,6 +74,8 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
         {
             var unwrapped = Unwrap(candidate);
             if (IsListable(unwrapped)) listed.Add(unwrapped.ToDisplayString(FullyQualified));
+            // A page of Foundation's (CursorPage<T>, OffsetPage<T>) lists its item type too, as a response of its own would be.
+            if (unwrapped is INamedTypeSymbol { TypeArguments: [var item] } page && PageTypes.Contains(MetadataName(page.OriginalDefinition))) Add(item);
         }
 
         if (type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == IncludeAttribute)) Add(type);
