@@ -85,22 +85,24 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         if (request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration) return null;
         if (request.IsAbstract || request.IsGenericType) return null;
         if (KeyMember(request) is not { } key) return null;
-        return  key.Type.SpecialType != SpecialType.System_String 
-            ?   new(
+        if (key.Type.SpecialType != SpecialType.System_String)
+        {
+            return new(
                 null,
                 DiagnosticInfo.Create(ApiDiagnostics.IdempotencyKeyNotString, LocationInfo.From(key.Locations.FirstOrDefault()), request.Name, key.Name, key.Type.ToDisplayString())
-            )  
-            :  ResponseOf(request) is not { } response
-            ? null
-            : MisuseCases(response) is not var (reused, inUse)
-            ? new(
+            );
+        }
+
+        if (ResponseOf(request) is not { } response) return null;
+        return  MisuseCases(response) is not var (reused, inUse) 
+            ?   new(
                 null,
                 DiagnosticInfo.Create(ApiDiagnostics.IdempotentRequestWithoutCases, LocationInfo.From(request), request.ToDisplayString(), response.ToDisplayString())
-            )
-            : new(
+            )  
+            :   new(
             new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, JsonName(key), CanBeNull(response), Cases(response), reused, inUse),
             null
-        ) ;
+        );
     }
 
     // The cases a misused key is answered with: UnprocessableEntity for a key reused with a different request and Conflict for one still in
@@ -357,9 +359,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
 
     private sealed record ReadModel(IdempotentRequestModel? Request, DiagnosticInfo? Diagnostic);
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>An idempotent request: what its <c>IIdempotentRequest</c> implementation is written from.</summary>
     /// <param name="Request">The request, fully qualified.</param>
     /// <param name="Response">The response the request is answered with, fully qualified, as the request declares it.</param>
     /// <param name="Operation">The operation's name, which its keys are stored under.</param>
@@ -381,18 +381,14 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         string KeyInUse
     );
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>The response of an idempotent request, and the cases its answer can be stored as.</summary>
     /// <param name="Type">The union, or the response's type when it isn't one.</param>
     /// <param name="IsUnion">Whether the response is a union.</param>
     /// <param name="ValueInterface">The <c>IUnion</c> to read the union's <c>Value</c> through, when it isn't public.</param>
     /// <param name="Cases">The cases, the most derived first.</param>
     private sealed record ResponseModel(string Type, bool IsUnion, string? ValueInterface, EquatableArray<CaseModel> Cases);
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>A case of the response that can be stored and replayed.</summary>
     /// <param name="Name">The name the case is stored under: its type's full name.</param>
     /// <param name="Type">The case's concrete type.</param>
     /// <param name="Case">The case of the union it is made as (<c>Problem</c> for a standard problem it stands for).</param>
