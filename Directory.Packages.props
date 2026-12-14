@@ -110,7 +110,7 @@
 
         <PackageVersion Include="Rocket.Surgery.Build.Information" Version="3.3.11" />
         <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.9.0" />
-        <PackageVersion Include="Specular" Version="0.5.0" />
+        <PackageVersion Include="Specular" Version="0.5.1" />
         <PackageVersion Include="Joinery.Dovetail" Version="0.9.0" />
         <PackageVersion Include="Joinery.Dovetail.DryIoc" Version="0.9.0" />
         <PackageVersion Include="Joinery.Dovetail.Hosting" Version="0.9.0" />
