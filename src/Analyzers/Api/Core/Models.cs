@@ -8,6 +8,14 @@ internal enum RequestKind
     Stream = 3,
 }
 
+/// <summary>The page shape of a response: none, Foundation's <c>CursorPage&lt;T&gt;</c> or its <c>OffsetPage&lt;T&gt;</c>.</summary>
+internal enum PageKind
+{
+    None,
+    Cursor,
+    Offset,
+}
+
 internal enum BindingSource
 {
     Route,
@@ -156,7 +164,11 @@ internal sealed record OperationModel(
     // which CreatedLocationRequest names, as it names the target of [Creates].
     bool StartsWork = false,
     // The [RetryAfter] member of the response, which the HTTP servers send as the Retry-After header of a successful answer.
-    string? RetryAfterMember = null
+    string? RetryAfterMember = null,
+    // A response that is one of Foundation's pages: the HTTP servers send its Link header, which sets PageParameter (the query string name of
+    // the request's After or Page member) and keeps the request's other query parameters.
+    PageKind Paging = PageKind.None,
+    string? PageParameter = null
 )
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
