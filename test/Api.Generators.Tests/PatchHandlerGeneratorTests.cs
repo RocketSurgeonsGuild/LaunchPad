@@ -203,10 +203,13 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Copy_The_Entity_Tag_To_The_Patched_Request()
     {
-        // The full request's member has another name and isn't nullable; a null on the patch still replaces what GetRequest loaded.
+        // The full request's member has another name; neither is nullable, so PATCH requires If-Match as PUT does.
         var result = await Generate(
             Mediator.Keryx,
-            TaggedOperations("public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] string Version) : IRequest<RocketModel>;"),
+            TaggedOperations(
+                "public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] string Version) : IRequest<RocketModel>;",
+                "[Rocket.Surgery.LaunchPad.Api.IfMatch] public string IfMatch { get; init; } = \"\";"
+            ),
             IfMatch
         );
 
@@ -244,6 +247,20 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
         var result = await Generate(
             Mediator.Keryx,
             TaggedOperations("public record Request(string Id, string SerialNumber, string Version) : IRequest<RocketModel>;"),
+            IfMatch
+        );
+
+        await VerifyDiagnostics(result);
+    }
+
+    // An optional entity tag on the patch would let PATCH change the resource without one where PUT requires it: the full request's handler
+    // would get null in a member declared non-nullable. The patch's member must be required too.
+    [Test]
+    public async Task Should_Report_An_Optional_Entity_Tag_Copied_To_A_Required_One()
+    {
+        var result = await Generate(
+            Mediator.Keryx,
+            TaggedOperations("public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] string Version) : IRequest<RocketModel>;"),
             IfMatch
         );
 

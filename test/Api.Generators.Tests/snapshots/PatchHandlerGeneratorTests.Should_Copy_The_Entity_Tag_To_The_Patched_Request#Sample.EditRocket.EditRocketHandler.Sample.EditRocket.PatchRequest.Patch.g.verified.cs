@@ -22,7 +22,7 @@ static partial class EditRocket
         {
             var current = await GetRequest(request, cancellationToken).ConfigureAwait(false);
             // The patch's entity tag, so the patched request's handler checks it; a null one asks for no check.
-            var patched = request.ApplyChanges(current) with { Version = request.IfMatch! };
+            var patched = request.ApplyChanges(current) with { Version = request.IfMatch };
             return await mediator.Send(patched, cancellationToken).ConfigureAwait(false);
         }
     }

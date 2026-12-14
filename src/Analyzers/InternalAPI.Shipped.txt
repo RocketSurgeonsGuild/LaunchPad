@@ -930,11 +930,9 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.Types.init -> voi
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag!
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Deconstruct(out string! PatchMember, out string! RequestMember, out bool With, out bool Forgive) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Deconstruct(out string! PatchMember, out string! RequestMember, out bool With) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? other) -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Forgive.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Forgive.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.PatchEntityTag(string! PatchMember, string! RequestMember, bool With, bool Forgive) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.PatchEntityTag(string! PatchMember, string! RequestMember, bool With) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.PatchMember.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.PatchMember.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.RequestMember.get -> string!

@@ -1144,14 +1144,17 @@ public static partial class RenameRocket
 ```
 
 Give the two members the same name: the property tracking generator then leaves the full request's member out of the patch's tracked
-members, so the body doesn't carry an entity tag besides the header. Their nullability may differ. The patch's value always replaces the
-one `GetRequest` loaded, so a patch sent without `If-Match` sends the full request with a null entity tag, and its handler skips the check.
+members, so the body doesn't carry an entity tag besides the header. The patch's value always replaces the one `GetRequest` loaded, so
+the two follow one rule, for value and reference types alike: a full request whose member isn't nullable requires If-Match, and the
+patch's member must not be nullable either, so PATCH answers 428 without the header as PUT does. A nullable patch member copied to one
+that isn't is LPAD1050. Where both are nullable, a patch sent without `If-Match` sends the full request with a null entity tag, and its
+handler skips the check. A full request whose member is nullable may take the entity tag from a patch whose member isn't.
 The full request's member is set with `with` on a record or a struct, and assigned on a class, which then needs a setter that isn't `init`
 only.
 
-| ID       | The patch request                                                                                                           |
-| -------- | --------------------------------------------------------------------------------------------------------------------------- |
-| LPAD1050 | has an `[IfMatch]` member, but the request it patches has no `[IfMatch]` member of the same type that `HandlePatch` can set |
+| ID       | The patch request                                                                                                                                                                |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LPAD1050 | has an `[IfMatch]` member, but the request it patches has no `[IfMatch]` member of the same type that `HandlePatch` can set, or has one that isn't nullable where the patch's is |
 
 `GetRequest` returns a request, so it can't answer an error case. When the entity can be missing and the operation answers a union, leave
 `GetRequest` out and write the whole handler; the generator writes nothing for a class without a `GetRequest`:
