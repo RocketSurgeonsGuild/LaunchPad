@@ -29,7 +29,7 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
                                    public static class GetRocket { public record Request(System.Guid Id) : IRequest<RocketModel?>; }
                                    public static class ListRockets { public record Request(string? Name) : IStreamRequest<RocketModel>; }
                                    public static class ListLaunches { public record Request : IRequest<IEnumerable<LaunchModel>>; }
-                                   public static class DeleteRocket { public record Request(System.Guid Id) : IRequest<Unit>; }
+                                   public static class DeleteRocket { public record Request(System.Guid Id) : IRequest; }
                                    public static class CountRockets { public record Request : IRequest<int>; }
                                    public static partial class EditRocket
                                    {

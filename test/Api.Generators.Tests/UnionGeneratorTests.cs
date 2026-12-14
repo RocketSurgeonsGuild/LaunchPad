@@ -304,6 +304,12 @@ internal static class UnionContracts
             using System.Runtime.Serialization;
             using Rocket.Surgery.LaunchPad.Api;
 
+            // Foundation's value case that answers with nothing, which the generators know by name: these compilations don't reference Foundation.
+            namespace Rocket.Surgery.LaunchPad.Foundation
+            {
+                public readonly record struct NoContent;
+            }
+
             namespace Sample.Contracts.Rockets
             {
                 [DataContract] public sealed record RocketModel([property: DataMember(Order = 1)] System.Guid Id, [property: DataMember(Order = 2)] string Name);
@@ -317,7 +323,7 @@ internal static class UnionContracts
 
                 {{Union("GetRocketResult", "RocketModel", "RocketNotFound", "Forbidden")}}
                 {{Union("CreateRocketResult", "CreateRocket.Response", "ValidationFailed", "NameConflict")}}
-                {{Union("DeleteRocketResult", "Keryx.Unit", "RocketNotFound")}}
+                {{Union("DeleteRocketResult", "Rocket.Surgery.LaunchPad.Foundation.NoContent", "RocketNotFound")}}
                 {{Union("LaunchRocketResult", "RocketModel", "NotReady", "RocketNotFound")}}
 
                 {{Request("GetRocket", "[property: DataMember(Order = 1)] System.Guid Id", "GetRocketResult")}}

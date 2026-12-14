@@ -21,12 +21,13 @@ internal sealed record MediatorLibrary(string Name, string[] DetectedBy, Mediato
 /// <summary>The mediator LaunchPad dispatches through: Keryx.</summary>
 internal static class MediatorLibraries
 {
-    // A request with no response is an IRequest, which is an IRequest<Unit>: the unit type makes it void.
+    // A request with no response is an IRequest, an interface of its own: Keryx has no unit type, and sending one answers a plain ValueTask.
     public static MediatorLibrary Keryx { get; } = new(
         "Keryx",
         ["Keryx.ISender"],
         [
             new("Keryx.IRequest`1", MediatorRequestShape.Unary, 0),
+            new("Keryx.IRequest", MediatorRequestShape.Void, 0),
             new("Keryx.IStreamRequest`1", MediatorRequestShape.Stream, 0),
         ]
     );
@@ -37,8 +38,11 @@ internal static class MediatorLibraries
     public const string SendMethod = "Send";
     public const string StreamMethod = "Stream";
 
-    /// <summary>The metadata name of the unit type the mediator answers a void request with; it carries no JSON.</summary>
-    public const string UnitType = "Keryx.Unit";
+    /// <summary>
+    ///     The metadata name of the value case of a union response that answers with nothing (LaunchPad's own: Keryx has no unit type); it
+    ///     makes the operation void and carries no JSON.
+    /// </summary>
+    public const string UnitType = "Rocket.Surgery.LaunchPad.Foundation.NoContent";
 
     public static IReadOnlyList<string> UnitTypes { get; } = [UnitType];
 }

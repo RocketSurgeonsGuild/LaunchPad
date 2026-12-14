@@ -24,7 +24,7 @@ public static partial class DeleteRocket
     }
 
     /// <summary>What the operation answers: nothing, or not found.</summary>
-    public readonly union Result(Unit, NotFound, UnprocessableEntity);
+    public readonly union Result(NoContent, NotFound, UnprocessableEntity);
 
     public sealed partial class DeleteRocketHandler(RocketDbContext dbContext)
     {
@@ -33,7 +33,7 @@ public static partial class DeleteRocket
             if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound($"Rocket {request.Id} was not found");
             dbContext.Remove(rocket);
             await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return Unit.Value;
+            return NoContent.Value;
         }
     }
 }
