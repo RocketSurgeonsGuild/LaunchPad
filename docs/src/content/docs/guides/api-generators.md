@@ -869,7 +869,8 @@ public static partial class RocketsEndpoints;
 There is one document for each audience and version that has operations. Its name is the audience, with `-v` and the version after it when
 the operation is versioned (the same version text as its path segment, see [API versions](#api-versions)): `private`, `internal` and `public`,
 or `private-v2`, `internal-v2` and `public-v2.1`. The host above has `public-v2`, `internal-v2` and `private-v2`, served at
-`/openapi/public-v2.json` and so on by `MapOpenApi()`. A document lists only its own operations, so a client generated from one sees only
+`/openapi/public-v2.json` and so on by `MapOpenApi()`, which `Rocket.Surgery.LaunchPad.Scalar` calls for you (see
+[viewing the documents](#viewing-the-documents)). A document lists only its own operations, so a client generated from one sees only
 that audience's operations, and a front end that calls private and public operations reads two documents.
 
 The generated endpoint carries the document's name as its group name (`WithGroupName` on a Minimal API endpoint, `[ApiExplorerSettings]` on
@@ -943,6 +944,22 @@ document is built.
 Domain primitives are described by the Primitives package's own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad's
 OpenAPI filters for hand-written endpoints (`OpenApiJoint`: operation ids, parameter names, the 201 header, the 401/403 header, media types)
 skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
+
+### Viewing the documents
+
+`Rocket.Surgery.LaunchPad.Scalar` serves the documents and the [Scalar](https://scalar.com) viewer for them, with no code of your own. Its
+`ScalarJoint` runs after LaunchPad's `OpenApiJoint` and, once `ConfigureDovetail()` has built the `WebApplication`, maps
+`/openapi/{documentName}.json` and the viewer at `/scalar`. The viewer offers every document the application registered: `v1`, and one for
+each audience and version of its operations (`private`, `internal-v2`, `public-v2`, ...), whoever registered it.
+
+Both are served in every environment (ADR-0018): an API's description is no secret, its authorization is what protects it, and a front end
+team needs the private document of the deployed application. An application that calls `app.MapOpenApi()` itself keeps its own mapping,
+since the joint maps its endpoints after the application's.
+
+The LaunchPad SDK adds the package to every ASP.NET Core application, as `Rocket.Surgery.LaunchPad.AspNetCore` gives each one OpenAPI. An
+application that doesn't want its documents published sets `LaunchPadEnableScalar` to `false` in its project and maps the documents it
+chooses. Without the SDK, reference the package. It is native AOT compatible: it builds with `IsAotCompatible`, as Scalar.AspNetCore does,
+so the trim and AOT analyzers check it, and `Sample.Minimal` references it.
 
 ## Generating clients
 
