@@ -1,0 +1,40 @@
+# NoContent
+
+- Kind: `struct`
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
+- Version: `2.0.1-beta.539`
+- Namespace: `Rocket.Surgery.LaunchPad.Foundation`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fe219fdaee5db373276f8c389219e5e7030d1c41/src/Foundation/Problems.cs)
+- Implements: `IEquatable<NoContent>`
+
+The value case of a union response that answers with nothing: `union DeleteRocketResult(NoContent, NotFound)`. HTTP 204, gRPC `Empty`, GraphQL `true`.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Foundation;
+
+public sealed readonly struct NoContent
+    : System.IEquatable<Rocket.Surgery.LaunchPad.Foundation.NoContent>
+{
+    // ...
+}
+```
+
+## Remarks
+
+An operation that cannot fail needs no union: its request is an `IRequest`, which has no response.
+
+## Properties
+
+- [Value](/LaunchPad/api/rocket.surgery.launchpad.foundation/nocontent/properties.md#value) : [NoContent](/LaunchPad/api/rocket.surgery.launchpad.foundation/nocontent.md) `static` `get` -- The value.
+
+## Methods
+
+- [Equals(object)](/LaunchPad/api/rocket.surgery.launchpad.foundation/nocontent/methods.md#equals-object) : `bool` -- Indicates whether this instance and a specified object are equal.
+- [Equals(NoContent)](/LaunchPad/api/rocket.surgery.launchpad.foundation/nocontent/methods.md#equals-nocontent) : `bool` -- Indicates whether the current object is equal to another object of the same type.
+- [GetHashCode](/LaunchPad/api/rocket.surgery.launchpad.foundation/nocontent/methods.md#gethashcode) : `int` -- Returns the hash code for this instance.
+- [op_Equality(NoContent, NoContent)](/LaunchPad/api/rocket.surgery.launchpad.foundation/nocontent/methods.md#op-equality-nocontent-nocontent) : `bool` `static`
+- [op_Inequality(NoContent, NoContent)](/LaunchPad/api/rocket.surgery.launchpad.foundation/nocontent/methods.md#op-inequality-nocontent-nocontent) : `bool` `static`
+- [ToString](/LaunchPad/api/rocket.surgery.launchpad.foundation/nocontent/methods.md#tostring) : `string` -- Returns the fully qualified type name of this instance.

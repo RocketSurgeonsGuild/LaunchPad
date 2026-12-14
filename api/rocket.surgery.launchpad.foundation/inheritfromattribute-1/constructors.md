@@ -12,7 +12,7 @@ Allows you copy the properties of the another class or interface, and include a 
 ## InheritFromAttribute
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4ad5184e0c7835b9555fa4afc3518fed958f12dc/src/Foundation/InheritFromAttribute.cs#L17-L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fe219fdaee5db373276f8c389219e5e7030d1c41/src/Foundation/InheritFromAttribute.cs#L17-L22)
 
 Create the inherit from attribute
 

@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake](/LaunchPad/api/rocket.surgery.launchpad.nodatime.strawberryshake.md)
-- Version: `2.0.1-beta.537`
+- Version: `2.0.1-beta.539`
 - Namespace: `Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4ad5184e0c7835b9555fa4afc3518fed958f12dc/src/NodaTime.StrawberryShake/OffsetDateTimeSerializer.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fe219fdaee5db373276f8c389219e5e7030d1c41/src/NodaTime.StrawberryShake/OffsetDateTimeSerializer.cs)
 - Inherits: `NodaTimeStringScalarSerializer<OffsetDateTime>`
 
 Serializes `OffsetDateTime` as the `DateTime` scalar of HotChocolate 16
