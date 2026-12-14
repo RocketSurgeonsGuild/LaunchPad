@@ -93,13 +93,14 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
             );
         }
 
-        if (ResponseOf(request) is not { } response) return null;
-        return  MisuseCases(response) is not var (reused, inUse) 
-            ?   new(
+        return  ResponseOf(request) is not { } response 
+            ?   null  
+            :   MisuseCases(response) is not var (reused, inUse)
+            ? new(
                 null,
                 DiagnosticInfo.Create(ApiDiagnostics.IdempotentRequestWithoutCases, LocationInfo.From(request), request.ToDisplayString(), response.ToDisplayString())
-            )  
-            :   new(
+            )
+            : new(
             new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, JsonName(key), CanBeNull(response), Cases(response), reused, inUse),
             null
         );
