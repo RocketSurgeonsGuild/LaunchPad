@@ -119,8 +119,8 @@ internal static class ApiDiagnostics
 
     public static DiagnosticDescriptor CreatedLocationInvalid { get; } = Warning(
         "LPAD1023",
-        "A created resource has no Location",
-        "{0} answers 201 Created without a Location: {1}"
+        "A created resource or accepted work has no Location",
+        "{0} answers {1} without a Location: {2}"
     );
 
     public static DiagnosticDescriptor VersionNotMapped { get; } = Warning(
@@ -171,6 +171,18 @@ internal static class ApiDiagnostics
         "{0}.{1} is marked [{2}], but it is a {3}: an entity tag is an opaque string, so declare the member as a string and convert the version to and from it in the handler"
     );
 
+    public static DiagnosticDescriptor StartsAndCreates { get; } = Error(
+        "LPAD1047",
+        "Response both starts work and creates a resource",
+        "{0} is marked both [Starts] and [Creates]: a response either identifies a resource that exists now (201 Created) or work that finishes later (202 Accepted), so keep one"
+    );
+
+    public static DiagnosticDescriptor RetryAfterNotSeconds { get; } = Error(
+        "LPAD1048",
+        "Retry-After member is not a number of seconds",
+        "{0}.{1} is marked [RetryAfter], but it is a {2}: Retry-After is a number of seconds, so declare the member as a whole number of seconds (int or long) or a TimeSpan"
+    );
+
     public static DiagnosticDescriptor PatchEntityTagWithoutTarget { get; } = Error(
         "LPAD1050",
         "Patch request's entity tag has nowhere to go",
@@ -219,7 +231,7 @@ internal static class ApiDiagnostics
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
         MemberNotParsable, DuplicateRoute, DuplicateGraphQLField, HostMustBePartial, GrpcSerialization, StreamOnGraphQL, FeatureSkipped, HostTransportUnknown, WrongGraphQLHostKind, InputWithoutCreate, HostSettingNotApplicable, CreatedLocationInvalid, VersionNotMapped,
-        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagNotString, PatchEntityTagWithoutTarget,
+        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagNotString, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
     ];
 

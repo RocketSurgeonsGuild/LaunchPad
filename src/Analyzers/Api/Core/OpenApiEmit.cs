@@ -11,7 +11,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// <remarks>
 ///     <para>
 ///         What ASP.NET Core can't learn from endpoint metadata is written into the operation when the document is built: each union error
-///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, the
+///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201 or of the 202 of a <c>[Starts&lt;T&gt;]</c> response, the <c>Retry-After</c> header of a
+///         response with a <c>[RetryAfter]</c> member, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, the
 ///         <c>WWW-Authenticate</c> header of a 401, and the ZeroAlloc.Validation rules of the request, read at compile time. Everything else
 ///         (operation id, summary, remarks, tags, statuses) is endpoint metadata the generators already add.
 ///     </para>
@@ -46,6 +47,7 @@ internal static class OpenApiEmit
         host.HasOpenApi
      && ( operation.CreatedLocationRoute is { }
          || operation.ETagMember is { }
+         || operation.RetryAfterMember is { }
          || operation.RequiresAuthorization
          || CaseStatuses(operation).Any()
          || operation.Members.Any(m => !m.Rules.IsEmpty)
@@ -84,8 +86,10 @@ internal static class OpenApiEmit
     {
         var statements = new List<CodeStatement>();
         var openApi = $"{helpers}.ApiOpenApi";
-        if (operation.CreatedLocationRoute is { }) statements.Add(Statement(Invoke(Member(openApi, "Location"), Id(Operation))));
-        if (operation.ETagMember is { }) statements.Add(Statement(Invoke(Member(openApi, "ETag"), Id(Operation), Literal(operation.SuccessStatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture)))));
+        var success = Literal(operation.SuccessStatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (operation.CreatedLocationRoute is { }) statements.Add(Statement(operation.StartsWork ? Invoke(Member(openApi, "Progress"), Id(Operation), success) : Invoke(Member(openApi, "Location"), Id(Operation))));
+        if (operation.ETagMember is { }) statements.Add(Statement(Invoke(Member(openApi, "ETag"), Id(Operation), success)));
+        if (operation.RetryAfterMember is { }) statements.Add(Statement(Invoke(Member(openApi, "RetryAfter"), Id(Operation), success)));
         if (operation.RequiresAuthorization) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
 
         foreach (var status in CaseStatuses(operation))
@@ -315,6 +319,14 @@ namespace __NAMESPACE__
         /// <summary>The <c>Location</c> header of the 201 a create operation answers.</summary>
         public static void Location(global::Microsoft.OpenApi.OpenApiOperation operation) =>
             Header(operation, "201", "Location", "The location of the created resource.", "uri");
+
+        /// <summary>The <c>Location</c> header of the 202 an operation answers when its response is marked <c>[Starts&lt;T&gt;]</c>.</summary>
+        public static void Progress(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
+            Header(operation, status, "Location", "Where to follow the progress of the accepted work.", "uri");
+
+        /// <summary>The <c>Retry-After</c> header of a successful answer whose response has a <c>[RetryAfter]</c> member.</summary>
+        public static void RetryAfter(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
+            Header(operation, status, "Retry-After", "How many seconds to wait before asking again.", null, global::Microsoft.OpenApi.JsonSchemaType.Integer);
 
         /// <summary>The <c>ETag</c> header of a successful answer whose response has an <c>[ETag]</c> member.</summary>
         public static void ETag(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
@@ -558,7 +570,14 @@ namespace __NAMESPACE__
             }
         }
 
-        private static void Header(global::Microsoft.OpenApi.OpenApiOperation operation, string status, string name, string description, string? format)
+        private static void Header(
+            global::Microsoft.OpenApi.OpenApiOperation operation,
+            string status,
+            string name,
+            string description,
+            string? format,
+            global::Microsoft.OpenApi.JsonSchemaType type = global::Microsoft.OpenApi.JsonSchemaType.String
+        )
         {
             if (operation.Responses?.TryGetValue(status, out var value) is not true || value is not global::Microsoft.OpenApi.OpenApiResponse response) return;
             // Microsoft.OpenApi leaves the headers null until one is added.
@@ -566,7 +585,7 @@ namespace __NAMESPACE__
             response.Headers[name] = new global::Microsoft.OpenApi.OpenApiHeader
             {
                 Description = description,
-                Schema = new global::Microsoft.OpenApi.OpenApiSchema { Type = global::Microsoft.OpenApi.JsonSchemaType.String, Format = format },
+                Schema = new global::Microsoft.OpenApi.OpenApiSchema { Type = type, Format = format },
             };
         }
     }

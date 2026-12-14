@@ -183,6 +183,39 @@ public static partial class PatchRocketName
     }
 }
 
+// Work accepted and finished later, served only by the Launches* Minimal API and controller hosts: StartCountdown answers 202 with a Location
+// for GetCountdown's operation, and its [RetryAfter] member is sent as Retry-After. The countdown is done as soon as it starts.
+[DataContract] public sealed record Countdown([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2)] bool Done);
+
+public static partial class GetCountdown
+{
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<Countdown>;
+
+    public sealed partial class Handler
+    {
+        private ValueTask<Countdown> Handle(Request request, CancellationToken cancellationToken) => new(new Countdown(request.Id, true));
+    }
+}
+
+public static partial class StartCountdown
+{
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="Seconds">How long the caller waits before it asks how the countdown is going; none when it is null.</param>
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2)] double? Seconds) : IRequest<Response>;
+
+    [Starts<GetCountdown.Request>]
+    [DataContract]
+    public sealed record Response([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2), RetryAfter] TimeSpan? RetryAfter);
+
+    public sealed partial class Handler
+    {
+        private ValueTask<Response> Handle(Request request, CancellationToken cancellationToken) =>
+            new(new Response(request.Id, request.Seconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null));
+    }
+}
+
 // A stream of unions: launches every rocket in order, and ends with NotReady at the first grounded one.
 public static partial class ListLaunches
 {
