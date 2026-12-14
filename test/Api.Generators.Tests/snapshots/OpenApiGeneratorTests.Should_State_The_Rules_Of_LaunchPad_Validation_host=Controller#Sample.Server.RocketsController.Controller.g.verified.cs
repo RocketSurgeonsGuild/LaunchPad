@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Api.Generated.Mvc;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
 using ApiOpenApi = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApi;
 using ApiOpenApiCase = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApiCase;
@@ -48,6 +49,7 @@ namespace Sample.Server
         /// <summary>Handles <c>GET /api/rockets/{id:guid}</c> by sending <see cref="Sample.Contracts.Rockets.GetRocket.Request" />.</summary>
         [HttpGet("{id:guid}")]
         [EndpointName("GetRocket")]
+        [ApiExplorerSettings(GroupName = "internal")]
         [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.RocketModel), 200, "application/json")]
         [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
         [ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]
@@ -92,6 +94,7 @@ namespace Sample.Server
         /// <summary>Handles <c>POST /api/rockets</c> by sending <see cref="Sample.Contracts.Rockets.CreateRocket.Request" />.</summary>
         [HttpPost("")]
         [EndpointName("CreateRocket")]
+        [ApiExplorerSettings(GroupName = "internal")]
         [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.CreateRocket.Response), 201, "application/json")]
         [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
         [ProducesResponseType(typeof(ProblemDetails), 422, "application/problem+json")]
@@ -137,6 +140,7 @@ namespace Sample.Server
         /// <summary>Handles <c>POST /api/rockets/{id}/launch</c> by sending <see cref="Sample.Contracts.Rockets.LaunchRocket.Request" />.</summary>
         [HttpPost("{id}/launch")]
         [EndpointName("LaunchRocket")]
+        [ApiExplorerSettings(GroupName = "internal")]
         [Authorize(Policy = "launch")]
         [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.RocketModel), 200, "application/json")]
         [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
@@ -189,6 +193,7 @@ namespace Sample.Server
         /// <summary>Handles <c>POST /api/rockets/{id}/schedule</c> by sending <see cref="Sample.Contracts.Rockets.ScheduleLaunch.Request" />.</summary>
         [HttpPost("{id}/schedule")]
         [EndpointName("ScheduleLaunch")]
+        [ApiExplorerSettings(GroupName = "internal")]
         [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.RocketModel), 200, "application/json")]
         [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
         [ProducesResponseType(typeof(ProblemDetails), 422, "application/problem+json")]
@@ -240,6 +245,7 @@ namespace Sample.Server
         /// <summary>Handles <c>GET /api/rockets/plan</c> by sending <see cref="Sample.Contracts.Rockets.GetLaunchPlan.Request" />.</summary>
         [HttpGet("plan")]
         [EndpointName("GetLaunchPlan")]
+        [ApiExplorerSettings(GroupName = "internal")]
         [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.RocketModel), 200, "application/json")]
         [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
         [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]

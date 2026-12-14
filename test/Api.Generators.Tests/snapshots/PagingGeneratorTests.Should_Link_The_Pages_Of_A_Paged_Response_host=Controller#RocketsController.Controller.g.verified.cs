@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Api.Generated.Mvc;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
 using ApiOpenApi = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApi;
 using CancellationToken = global::System.Threading.CancellationToken;
@@ -34,6 +35,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>GET /api/rockets/paged</c> by sending <see cref="Sample.Contracts.ListRocketPage.Request" />.</summary>
     [HttpGet("paged")]
     [EndpointName("ListRocketPage")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Rocket.Surgery.LaunchPad.Foundation.CursorPage<global::Sample.Contracts.RocketModel>), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -61,6 +63,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>GET /api/rockets/numbered</c> by sending <see cref="Sample.Contracts.ListNumberedRockets.Request" />.</summary>
     [HttpGet("numbered")]
     [EndpointName("ListNumberedRockets")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Rocket.Surgery.LaunchPad.Foundation.OffsetPage<global::Sample.Contracts.RocketModel>), 200, "application/json")]
     [ProducesResponseType(404)]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]

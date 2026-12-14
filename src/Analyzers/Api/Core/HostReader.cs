@@ -362,7 +362,8 @@ internal static class HostReader
             StartsWork: startsAttribute is { },
             RetryAfterMember: retryAfterMember,
             Paging: paging,
-            PageParameter: pageParameter
+            PageParameter: pageParameter,
+            Audience: Int(args, "Audience") is { } audience && Enum.IsDefined(typeof(OperationAudience), audience) ? (OperationAudience)audience : OperationAudience.Internal
         );
     }
 

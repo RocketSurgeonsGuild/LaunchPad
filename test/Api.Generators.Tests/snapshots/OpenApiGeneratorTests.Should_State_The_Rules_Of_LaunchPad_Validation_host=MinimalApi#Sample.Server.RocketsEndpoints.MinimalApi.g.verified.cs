@@ -68,6 +68,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("GetRocket");
+                endpoint.WithGroupName("internal");
                 endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
                 endpoint.AddOpenApiOperationTransformer(__GetRocketOpenApi);
                 ConfigureGetRocket(endpoint);
@@ -87,6 +88,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(422, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(409, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("CreateRocket");
+                endpoint.WithGroupName("internal");
                 endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
                 endpoint.AddOpenApiOperationTransformer(__CreateRocketOpenApi);
                 ConfigureCreateRocket(endpoint);
@@ -109,6 +111,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(401, typeof(void)));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(void)));
                 endpoint.WithName("LaunchRocket");
+                endpoint.WithGroupName("internal");
                 endpoint.RequireAuthorization("launch");
                 endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
                 endpoint.AddOpenApiOperationTransformer(__LaunchRocketOpenApi);
@@ -130,6 +133,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(422, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("ScheduleLaunch");
+                endpoint.WithGroupName("internal");
                 endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
                 endpoint.AddOpenApiOperationTransformer(__ScheduleLaunchOpenApi);
                 ConfigureScheduleLaunch(endpoint);
@@ -149,6 +153,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[5], false, false));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("GetLaunchPlan");
+                endpoint.WithGroupName("internal");
                 endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
                 endpoint.AddOpenApiOperationTransformer(__GetLaunchPlanOpenApi);
                 ConfigureGetLaunchPlan(endpoint);

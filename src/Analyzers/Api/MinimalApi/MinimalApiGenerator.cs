@@ -213,6 +213,8 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
         statements.Add(Statement(Invoke(Member(Endpoints, "WithName"), endpoint, Literal(name))));
+        // The OpenAPI document of the operation's audience and version lists it by its group name.
+        statements.Add(Statement(Invoke(Member(Endpoints, "WithGroupName"), endpoint, Literal(host.DocumentName(operation)))));
         if (operation.Summary is { } summary) statements.Add(Statement(Invoke(Member(OpenApi, "WithSummary"), endpoint, Literal(summary))));
         if (operation.HttpDescription is { } description) statements.Add(Statement(Invoke(Member(OpenApi, "WithDescription"), endpoint, Literal(description))));
         if (!operation.Tags.IsEmpty) statements.Add(Statement(Invoke(Member(OpenApi, "WithTags"), new[] { (CodeExpression)endpoint }.Concat(operation.Tags.Select(t => (CodeExpression)Literal(t))))));

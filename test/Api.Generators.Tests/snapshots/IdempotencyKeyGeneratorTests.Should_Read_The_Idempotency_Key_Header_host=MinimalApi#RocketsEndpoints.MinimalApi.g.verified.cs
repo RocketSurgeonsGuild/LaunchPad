@@ -60,6 +60,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.CreateRocket.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("CreateRocket");
+            endpoint.WithGroupName("internal");
             ConfigureCreateRocket(endpoint);
         }
 
@@ -84,6 +85,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(412, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(500, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("LaunchRocket");
+            endpoint.WithGroupName("internal");
             ConfigureLaunchRocket(endpoint);
         }
 

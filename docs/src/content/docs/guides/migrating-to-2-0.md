@@ -25,3 +25,15 @@ To keep a host on the query string for now, set `VersionInQueryString` on it:
 ```
 
 It is mapped with Asp.Versioning as before. See [API versions](../api-generators/#api-versions).
+
+## Each audience has its own OpenAPI document
+
+A generated HTTP operation is described by the OpenAPI document of its audience and version, `internal-v1` for an operation with no
+audience on a host of version `1.0`, and no longer by the default `v1` document
+([ADR-0018](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0018-an-operation-declares-its-audience.md)). The `v1`
+document now lists only the hand-written endpoints.
+
+- A client generated from `/openapi/v1.json` is generated from the document of its audience instead: `/openapi/internal-v1.json`, or with
+  Chirograph `DocumentName="internal-v1"` on its `OpenApiClient`.
+- Set `Audience = ApiAudience.Public` or `ApiAudience.Private` on an `[Operation<T>]` to move it to that audience's document. See
+  [audiences](../api-generators/#audiences).

@@ -61,6 +61,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.EditCounted.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditCounted");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditCountedOpenApi);
             ConfigureEditCounted(endpoint);
@@ -80,6 +81,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.EditStamped.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditStamped");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditStampedOpenApi);
             ConfigureEditStamped(endpoint);
@@ -99,6 +101,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.EditKeyed.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditKeyed");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditKeyedOpenApi);
             ConfigureEditKeyed(endpoint);
@@ -118,6 +121,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.EditDated.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditDated");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditDatedOpenApi);
             ConfigureEditDated(endpoint);
@@ -137,6 +141,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.EditRowed.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditRowed");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditRowedOpenApi);
             ConfigureEditRowed(endpoint);
@@ -156,6 +161,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.EditRevised.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditRevised");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditRevisedOpenApi);
             ConfigureEditRevised(endpoint);
@@ -175,6 +181,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.EditEdited.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditEdited");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditEditedOpenApi);
             ConfigureEditEdited(endpoint);

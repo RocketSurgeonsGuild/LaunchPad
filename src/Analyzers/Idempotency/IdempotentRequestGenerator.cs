@@ -72,10 +72,11 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         var declaration = (TypeDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol request) return null;
         if (request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration) return null;
-        if (request.IsAbstract || request.IsGenericType) return null;
-        return  KeyMember(request) is not { } key 
+        return  request.IsAbstract || request.IsGenericType 
             ?   null  
-            :  key.Type.SpecialType != SpecialType.System_String
+            :  KeyMember(request) is not { } key
+            ? null
+            : key.Type.SpecialType != SpecialType.System_String
             ? new(
                 null,
                 DiagnosticInfo.Create(ApiDiagnostics.IdempotencyKeyNotString, LocationInfo.From(key.Locations.FirstOrDefault()), request.Name, key.Name, key.Type.ToDisplayString())

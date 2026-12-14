@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Api.Generated.Mvc;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
 using ApiOpenApi = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApi;
 using ApiOpenApiCase = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApiCase;
@@ -49,6 +50,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>GET /api/rockets/{id:guid}</c> by sending <see cref="Sample.Contracts.GetRocket.Request" />.</summary>
     [HttpGet("{id:guid}")]
     [EndpointName("GetRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.RocketModel), 200, "application/json")]
     [ProducesResponseType(404)]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
@@ -89,6 +91,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>POST /api/rockets</c> by sending <see cref="Sample.Contracts.CreateRocket.Request" />.</summary>
     [HttpPost("")]
     [EndpointName("CreateRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.RocketModel), 201, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -119,6 +122,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>PUT /api/rockets/{id:guid}</c> by sending <see cref="Sample.Contracts.EditRocket.Request" />.</summary>
     [HttpPut("{id:guid}")]
     [EndpointName("EditRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.RocketModel), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]
@@ -170,6 +174,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>DELETE /api/rockets/{id:guid}</c> by sending <see cref="Sample.Contracts.DeleteRocket.Request" />.</summary>
     [HttpDelete("{id:guid}")]
     [EndpointName("DeleteRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(204)]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
