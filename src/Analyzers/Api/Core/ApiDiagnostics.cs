@@ -195,6 +195,12 @@ internal static class ApiDiagnostics
         "{0}.{1} is marked [IdempotencyKey], but it is a {2}: an idempotency key is the opaque string the caller sends, so declare the member as a string"
     );
 
+    public static DiagnosticDescriptor IdempotentRequestWithoutCases { get; } = Error(
+        "LPAD1051",
+        "Request with an idempotency key cannot answer a misused key",
+        "{0} has an idempotency key, but its response {1} cannot answer a key sent again with a different request (UnprocessableEntity) or a key whose first request is still running (Conflict): make it a union with both cases, or with a Problem case"
+    );
+
     // LPAD1030 and up: JSON metadata.
     public static DiagnosticDescriptor JsonMetadataMissing { get; } = Warning(
         "LPAD1030",
@@ -237,7 +243,7 @@ internal static class ApiDiagnostics
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
         MemberNotParsable, DuplicateRoute, DuplicateGraphQLField, HostMustBePartial, GrpcSerialization, StreamOnGraphQL, FeatureSkipped, HostTransportUnknown, WrongGraphQLHostKind, InputWithoutCreate, HostSettingNotApplicable, CreatedLocationInvalid, VersionNotMapped,
-        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString,
+        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString, IdempotentRequestWithoutCases,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
     ];
 

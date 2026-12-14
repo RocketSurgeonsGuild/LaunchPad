@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Mediators;
@@ -22,7 +23,12 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Idempotency;
 ///         A response is stored as the name of its case and the case's value, written through the application's JSON options, so it is read
 ///         back without reflection. A <c>Problem</c> case is stored as the standard problem it is; a problem of another kind is not stored.
 ///     </para>
-///     <para>An <c>[IdempotencyKey]</c> member that isn't a string is LPAD1049.</para>
+///     <para>
+///         A misused key is answered through the response's cases: a key sent again with a different request (compared by a hash of the
+///         request's JSON without the key member) with <c>UnprocessableEntity</c>, and a key whose first request is still running with
+///         <c>Conflict</c>. The generator writes what makes each case, or the <c>Problem</c> case where the union has none.
+///     </para>
+///     <para>An <c>[IdempotencyKey]</c> member that isn't a string is LPAD1049; a response that can't carry both answers is LPAD1051.</para>
 /// </remarks>
 [Generator]
 public sealed class IdempotentRequestGenerator : IIncrementalGenerator
@@ -32,6 +38,11 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     private const string DescriptorInterface = "global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest";
     private const string Response = "global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse";
     private const string Options = "global::System.Text.Json.JsonSerializerOptions";
+    private const string Entry = "global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry";
+    private const string ProblemName = "Rocket.Surgery.LaunchPad.Foundation.Problem";
+    private const string UnprocessableEntityName = "Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity";
+    private const string ConflictName = "Rocket.Surgery.LaunchPad.Foundation.Conflict";
+    private const string JsonPropertyNameName = "System.Text.Json.Serialization.JsonPropertyNameAttribute";
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -73,16 +84,56 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         if (context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol request) return null;
         if (request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration) return null;
         if (request.IsAbstract || request.IsGenericType) return null;
-        return  KeyMember(request) is not { } key 
-            ?   null  
-            :  key.Type.SpecialType != SpecialType.System_String
-            ? new(
+        if (KeyMember(request) is not { } key) return null;
+        if (key.Type.SpecialType != SpecialType.System_String)
+        {
+            return new(
                 null,
                 DiagnosticInfo.Create(ApiDiagnostics.IdempotencyKeyNotString, LocationInfo.From(key.Locations.FirstOrDefault()), request.Name, key.Name, key.Type.ToDisplayString())
-            )
-            : ResponseOf(request) is not { } response
-            ? null
-            : new(new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, CanBeNull(response), Cases(response)), null) ;
+            );
+        }
+
+        if (ResponseOf(request) is not { } response) return null;
+        return  MisuseCases(response) is not var (reused, inUse) 
+            ?   new(
+                null,
+                DiagnosticInfo.Create(ApiDiagnostics.IdempotentRequestWithoutCases, LocationInfo.From(request), request.ToDisplayString(), response.ToDisplayString())
+            )  
+            :   new(
+            new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, JsonName(key), CanBeNull(response), Cases(response), reused, inUse),
+            null
+        );
+    }
+
+    // The cases a misused key is answered with: UnprocessableEntity for a key reused with a different request and Conflict for one still in
+    // use, each made as that case or, where the union has none, as its Problem case. Null when the response can't carry both (LPAD1051).
+    private static (string Reused, string InUse)? MisuseCases(ITypeSymbol response)
+    {
+        var underlying = response is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments: [var inner] } ? inner : response;
+        var type = underlying.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        if (!UnionResults.TryRead(type, out var union, out var cases, out _)) return null;
+        var problem = cases.Any(c => c.Is(ProblemName));
+        var reused = cases.Any(c => c.Is(UnprocessableEntityName)) ? "global::" + UnprocessableEntityName : problem ? "global::" + ProblemName : null;
+        var inUse = cases.Any(c => c.Is(ConflictName)) ? "global::" + ConflictName : problem ? "global::" + ProblemName : null;
+        if (reused is null || inUse is null) return null;
+        var made = union.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified();
+        return ($"new {made}(({reused})problem)", $"new {made}(({inUse})problem)");
+    }
+
+    // The key member's name in the request's JSON, which the hash leaves out: its [JsonPropertyName], or its name as the application's naming
+    // policy writes it.
+    private static string JsonName(IPropertySymbol key)
+    {
+        foreach (var attribute in key.GetAttributes())
+        {
+            if (attribute.AttributeClass.Is(JsonPropertyNameName) && attribute.ConstructorArguments is [{ Value: string name }])
+            {
+                return SymbolDisplay.FormatLiteral(name, true);
+            }
+        }
+
+        var literal = SymbolDisplay.FormatLiteral(key.Name, true);
+        return $"options.PropertyNamingPolicy?.ConvertName({literal}) ?? {literal}";
     }
 
     // The first public property of the request, its base types included, that carries [IdempotencyKey].
@@ -228,6 +279,15 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         sb.AppendLine();
         sb.Append("        public string? GetKey(").Append(model.Request).Append(" request) => request.").Append(model.KeyMember).AppendLine(";");
         sb.AppendLine();
+        sb.Append("        public string Hash(").Append(model.Request).Append(" request, ").Append(Options).AppendLine(" options) =>");
+        sb.Append("            ").Append(Entry).Append(".HashOf(request, ").Append(model.KeyJsonName).AppendLine(", options);");
+        sb.AppendLine();
+        sb.Append("        public ").Append(model.Response).AppendLine(" KeyReused(global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity problem) =>");
+        sb.Append("            ").Append(model.KeyReused).AppendLine(";");
+        sb.AppendLine();
+        sb.Append("        public ").Append(model.Response).AppendLine(" KeyInUse(global::Rocket.Surgery.LaunchPad.Foundation.Conflict problem) =>");
+        sb.Append("            ").Append(model.KeyInUse).AppendLine(";");
+        sb.AppendLine();
         sb.Append("        public byte[]? Write(").Append(model.Response).Append(" response, ").Append(Options).AppendLine(" options)");
         sb.AppendLine("        {");
         sb.AppendLine(
@@ -306,9 +366,22 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     /// <param name="Response">The response the request is answered with, fully qualified, as the request declares it.</param>
     /// <param name="Operation">The operation's name, which its keys are stored under.</param>
     /// <param name="KeyMember">The <c>[IdempotencyKey]</c> member.</param>
+    /// <param name="KeyJsonName">The expression of the key member's name in the request's JSON, which the hash leaves out.</param>
     /// <param name="CanBeNull">The response can be null.</param>
     /// <param name="Cases">What is stored.</param>
-    private sealed record IdempotentRequestModel(string Request, string Response, string Operation, string KeyMember, bool CanBeNull, ResponseModel Cases);
+    /// <param name="KeyReused">The expression that makes the response to a key reused with a different request, from <c>problem</c>.</param>
+    /// <param name="KeyInUse">The expression that makes the response to a key whose first request is still running, from <c>problem</c>.</param>
+    private sealed record IdempotentRequestModel(
+        string Request,
+        string Response,
+        string Operation,
+        string KeyMember,
+        string KeyJsonName,
+        bool CanBeNull,
+        ResponseModel Cases,
+        string KeyReused,
+        string KeyInUse
+    );
 
     /// <summary>
     /// 

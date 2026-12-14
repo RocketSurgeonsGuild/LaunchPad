@@ -1,0 +1,24 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1051,
+      Title: Request with an idempotency key cannot answer a misused key,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input2.cs: (17,29)-(17,36),
+      MessageFormat: {0} has an idempotency key, but its response {1} cannot answer a key sent again with a different request (UnprocessableEntity) or a key whose first request is still running (Conflict): make it a union with both cases, or with a Problem case,
+      Message: Sample.Contracts.ScrubLaunch.Request has an idempotency key, but its response Sample.Contracts.ScrubLaunchResult cannot answer a key sent again with a different request (UnprocessableEntity) or a key whose first request is still running (Conflict): make it a union with both cases, or with a Problem case,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1051,
+      Title: Request with an idempotency key cannot answer a misused key,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input2.cs: (22,29)-(22,36),
+      MessageFormat: {0} has an idempotency key, but its response {1} cannot answer a key sent again with a different request (UnprocessableEntity) or a key whose first request is still running (Conflict): make it a union with both cases, or with a Problem case,
+      Message: Sample.Contracts.RenameRocket.Request has an idempotency key, but its response Sample.Contracts.RocketModel cannot answer a key sent again with a different request (UnprocessableEntity) or a key whose first request is still running (Conflict): make it a union with both cases, or with a Problem case,
+      Category: LaunchPad.Api
+    }
+  ]
+}

@@ -51,7 +51,7 @@ public static partial class RocketsEndpoints
             var endpoint = group.MapMethods("", new string[] { "POST" }, new RequestDelegate(__CreateRocketRequestDelegate));
             var method = typeof(RocketsEndpoints).GetMethod(nameof(__CreateRocket), BindingFlags.NonPublic | BindingFlags.Static)!;
             endpoint.WithMetadata(method);
-            endpoint.Add(builder => ApiEndpointMetadata.Populate<Created<global::Sample.Contracts.RocketModel>>(method, builder));
+            endpoint.Add(builder => ApiEndpointMetadata.Populate<Results<Created<global::Sample.Contracts.RocketModel>, ProblemHttpResult>>(method, builder));
             var parameters = method.GetParameters();
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[0], false, true));
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[1], false, false));
@@ -59,6 +59,8 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[3], false, false));
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.CreateRocket.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
+            endpoint.WithMetadata(new ProducesResponseTypeMetadata(422, typeof(ProblemDetails), new string[] { "application/problem+json" }));
+            endpoint.WithMetadata(new ProducesResponseTypeMetadata(409, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("CreateRocket");
             ConfigureCreateRocket(endpoint);
         }
@@ -91,7 +93,7 @@ public static partial class RocketsEndpoints
     }
 
     /// <summary>Handles <c>POST /api/rockets</c>.</summary>
-    private static async Task<Created<global::Sample.Contracts.RocketModel>> __CreateRocket([FromHeader(Name = "Idempotency-Key")] string? @idempotencyKey, [FromBody] global::Sample.Contracts.CreateRocket.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Results<Created<global::Sample.Contracts.RocketModel>, ProblemHttpResult>> __CreateRocket([FromHeader(Name = "Idempotency-Key")] string? @idempotencyKey, [FromBody] global::Sample.Contracts.CreateRocket.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = __body;
         __wire = __wire with
@@ -100,7 +102,23 @@ public static partial class RocketsEndpoints
         };
         var __request = __wire;
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
-        return TypedResults.Created((string? )null, __response);
+        var __case = __response.Value;
+        if (__case is global::Sample.Contracts.RocketModel __value)
+        {
+            return TypedResults.Created((string? )null, __value);
+        }
+
+        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity __error0)
+        {
+            return ApiProblems.Problem(422, "UnprocessableEntity", "$detail", __error0.Detail, "$title", __error0.Title, "$type", __error0.Link, "$instance", __error0.Instance, "$properties", __error0.Properties, "errors", __error0.Errors);
+        }
+
+        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Conflict __error1)
+        {
+            return ApiProblems.Problem(409, "Conflict", "$detail", __error1.Detail, "$title", __error1.Title, "$type", __error1.Link, "$instance", __error1.Instance, "$properties", __error1.Properties);
+        }
+
+        throw new InvalidOperationException("Sample.Contracts.CreateRocket.Request returned a Sample.Contracts.CreateRocketResult that holds none of its cases.");
     }
 
     private static async Task __CreateRocketRequestDelegate(HttpContext httpContext)

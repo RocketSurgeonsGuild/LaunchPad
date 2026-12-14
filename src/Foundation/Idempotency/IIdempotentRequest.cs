@@ -19,6 +19,25 @@ public interface IIdempotentRequest<in TRequest, TResponse>
     /// <returns>The key.</returns>
     string? GetKey(TRequest request);
 
+    /// <summary>
+    ///     A hash of the request's JSON, written through the application's JSON options without the key member: a key sent again with a
+    ///     request whose hash differs was reused for a different request.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <param name="options">The application's JSON options, which must have the request's metadata.</param>
+    /// <returns>The hash, as base 64.</returns>
+    string Hash(TRequest request, JsonSerializerOptions options);
+
+    /// <summary>The response to a key sent again with a different request: the response's <c>UnprocessableEntity</c> case, or its <c>Problem</c> case.</summary>
+    /// <param name="problem">The problem.</param>
+    /// <returns>The response.</returns>
+    TResponse KeyReused(UnprocessableEntity problem);
+
+    /// <summary>The response to a key whose first request is still running: the response's <c>Conflict</c> case, or its <c>Problem</c> case.</summary>
+    /// <param name="problem">The problem.</param>
+    /// <returns>The response.</returns>
+    TResponse KeyInUse(Conflict problem);
+
     /// <summary>Writes the response as JSON, with the metadata of <paramref name="options" />.</summary>
     /// <param name="response">The response.</param>
     /// <param name="options">The application's JSON options.</param>
