@@ -356,7 +356,8 @@ internal static class HostReader
             IsDeprecated: obsolete is { },
             DeprecationMessage: obsolete?.ConstructorArguments.FirstOrDefault().Value as string,
             StartsWork: startsAttribute is { },
-            RetryAfterMember: retryAfterMember
+            RetryAfterMember: retryAfterMember,
+            Audience: Int(args, "Audience") is { } audience && Enum.IsDefined(typeof(OperationAudience), audience) ? (OperationAudience)audience : OperationAudience.Internal
         );
     }
 

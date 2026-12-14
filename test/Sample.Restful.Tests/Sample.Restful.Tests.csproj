@@ -12,8 +12,8 @@
       Include="..\TestSupport\TestSupport.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- the Refit client Chirograph generates from the document the sample writes when it builds -->
-    <OpenApiClient Include="..\..\sample\Sample.Restful\Sample.Restful.csproj" Generator="Refitter" ClientName="SampleClient" Namespace="Sample.Restful.Tests.Client" />
+    <!-- the Refit client Chirograph generates from the internal document the sample writes when it builds, which has the operations the tests call -->
+    <OpenApiClient Include="..\..\sample\Sample.Restful\Sample.Restful.csproj" DocumentName="internal-v1" Generator="Refitter" ClientName="SampleClient" Namespace="Sample.Restful.Tests.Client" />
     <!-- what Chirograph adds for a Refitter client, referenced here so central package management gives the version (NU1009) -->
     <PackageReference Include="Refit.HttpClientFactory" />
     <PackageReference Include="Refit.Reflection" />

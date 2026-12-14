@@ -23,6 +23,8 @@ public static class ServerApp
         builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, ServerJsonContext.Default));
         builder.Services.AddProblemDetails();
         builder.Services.AddFixtureOpenApi();
+        // The document of each audience and version, as Foundation's LaunchPadOpenApiDocumentsJoint registers them in an application.
+        Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadOpenApiDocumentsRegistration.AddLaunchPadOpenApiDocuments(builder.Services);
         builder.Services.AddKeryx();
         // ScheduleLaunch requires the "launch" policy.
         if (unions) builder.Services.AddAuthorization(options => options.AddPolicy("launch", policy => policy.RequireAuthenticatedUser()));
@@ -131,8 +133,9 @@ public partial class RocketsMutations;
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
 [Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
-[Operation<GetCountdown.Request>(Route = "{id}/countdown")]
-[Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+// The countdown is public to read and private to start: the documents of those audiences describe them, and the internal one neither.
+[Operation<GetCountdown.Request>(Route = "{id}/countdown", Audience = ApiAudience.Public)]
+[Operation<StartCountdown.Request>(Route = "{id}/countdown", Audience = ApiAudience.Private)]
 [Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]
 [Operation<EchoStampedTag.Request>(Route = "tags/stamped", Verb = "PUT")]
 [Operation<EchoKeyedTag.Request>(Route = "tags/keyed", Verb = "PUT")]
@@ -149,8 +152,9 @@ public static partial class LaunchesEndpoints;
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
 [Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
-[Operation<GetCountdown.Request>(Route = "{id}/countdown")]
-[Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+// The countdown is public to read and private to start: the documents of those audiences describe them, and the internal one neither.
+[Operation<GetCountdown.Request>(Route = "{id}/countdown", Audience = ApiAudience.Public)]
+[Operation<StartCountdown.Request>(Route = "{id}/countdown", Audience = ApiAudience.Private)]
 [Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]
 [Operation<EchoStampedTag.Request>(Route = "tags/stamped", Verb = "PUT")]
 [Operation<EchoKeyedTag.Request>(Route = "tags/keyed", Verb = "PUT")]

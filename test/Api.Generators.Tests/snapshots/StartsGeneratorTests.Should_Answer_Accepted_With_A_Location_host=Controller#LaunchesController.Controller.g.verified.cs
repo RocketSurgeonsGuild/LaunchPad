@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Api.Generated.Mvc;
 using AcceptedResult = global::Microsoft.AspNetCore.Mvc.AcceptedResult;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
 using ApiOpenApi = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApi;
 using CancellationToken = global::System.Threading.CancellationToken;
@@ -39,6 +40,7 @@ public partial class LaunchesController : ControllerBase
     /// <summary>Handles <c>GET /api/launches/{id}/status</c> by sending <see cref="Sample.Contracts.GetLaunchStatus.Request" />.</summary>
     [HttpGet("{id}/status")]
     [EndpointName("GetLaunchStatus")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.LaunchStatus), 200, "application/json")]
     [ProducesResponseType(404)]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
@@ -55,6 +57,7 @@ public partial class LaunchesController : ControllerBase
     /// <summary>Handles <c>POST /api/launches/start-launch</c> by sending <see cref="Sample.Contracts.StartLaunch.Request" />.</summary>
     [HttpPost("start-launch")]
     [EndpointName("StartLaunch")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.StartLaunch.Response), 202, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -83,6 +86,7 @@ public partial class LaunchesController : ControllerBase
     /// <summary>Handles <c>POST /api/launches/{id}/countdown</c> by sending <see cref="Sample.Contracts.StartCountdown.Request" />.</summary>
     [HttpPost("{id}/countdown")]
     [EndpointName("StartCountdown")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.StartCountdown.Response), 202, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]

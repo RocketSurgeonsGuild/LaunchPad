@@ -66,6 +66,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("GetRocket");
+                endpoint.WithGroupName("internal");
                 ConfigureGetRocket(endpoint);
             }
 
@@ -82,6 +83,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(422, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("ListLaunches");
+                endpoint.WithGroupName("internal");
                 ConfigureListLaunches(endpoint);
             }
 
@@ -99,6 +101,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(422, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(409, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("CreateRocket");
+                endpoint.WithGroupName("internal");
                 ConfigureCreateRocket(endpoint);
             }
 
@@ -114,6 +117,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("DeleteRocket");
+                endpoint.WithGroupName("internal");
                 ConfigureDeleteRocket(endpoint);
             }
 
@@ -131,6 +135,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(422, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("LaunchRocket");
+                endpoint.WithGroupName("internal");
                 ConfigureLaunchRocket(endpoint);
             }
 

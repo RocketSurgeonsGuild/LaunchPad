@@ -84,7 +84,7 @@ public static partial class RocketsEndpoints;
 
 // Program.cs
 builder.Services.AddOpenApi();
-app.MapOpenApi();            // /openapi/v1.json, for the clients
+app.MapOpenApi();            // /openapi/internal.json, the document of the operations' audience, for the clients
 app.MapRocketsEndpoints();   // returns the RouteGroupBuilder for /api/rockets
 ```
 
@@ -182,13 +182,14 @@ public static partial class FleetEndpoints
 }
 ```
 
-| On `[Operation<T>]`                                          | Effect                                                                              |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `Route`, `Verb`, `Name`                                      | Override the path, verb and endpoint name.                                          |
-| `Summary`, `Description`, `Tags`                             | OpenAPI metadata.                                                                   |
-| `Policy`, `Roles`, `AuthenticationSchemes`, `AllowAnonymous` | Authorization on the endpoint.                                                      |
-| `Input`                                                      | Bind a transport-specific input type and convert it with its `Create()` (LPAD1020). |
-| `Version`                                                    | The API version of the operation, overriding the host's (see below).                |
+| On `[Operation<T>]`                                          | Effect                                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `Route`, `Verb`, `Name`                                      | Override the path, verb and endpoint name.                                                  |
+| `Summary`, `Description`, `Tags`                             | OpenAPI metadata.                                                                           |
+| `Policy`, `Roles`, `AuthenticationSchemes`, `AllowAnonymous` | Authorization on the endpoint.                                                              |
+| `Input`                                                      | Bind a transport-specific input type and convert it with its `Create()` (LPAD1020).         |
+| `Version`                                                    | The API version of the operation, overriding the host's (see below).                        |
+| `Audience`                                                   | Who the operation is for, which decides its OpenAPI document (see [audiences](#audiences)). |
 
 `[Creates(typeof(TRequest))]` (or `[Creates<TRequest>]` where generic attributes are available) on a response type makes every operation that
 returns it answer `201 Created`, with a `Location` header for `TRequest`'s GET operation, filled from the response's members
@@ -694,6 +695,45 @@ Link: <https://example.com/api/sunset>; rel="sunset"
 A deprecation policy (`options.Policies.Deprecate(1.0)`) sends the `Deprecation` header the same way, and a version an endpoint declares
 deprecated is listed in `api-deprecated-versions`.
 
+### Audiences
+
+Each operation of an HTTP host says who it is for with `Audience` on `[Operation<T>]`:
+
+| `ApiAudience` | Who the operation is for                                                     |
+| ------------- | ---------------------------------------------------------------------------- |
+| `Private`     | The application's own front end, which is changed together with it.          |
+| `Internal`    | Other teams of the same organization. An operation with no audience is this. |
+| `Public`      | Partners and customers.                                                      |
+
+The audience says how freely the operation can change, and it decides the OpenAPI document that describes the operation. One host can mix
+audiences, so a public read and an internal write of the same resource sit side by side:
+
+```csharp
+[OperationHost(Version = "2.0")]
+[Operation<GetRocket.Request>(Audience = ApiAudience.Public)]
+[Operation<ListRockets.Request>(Audience = ApiAudience.Public)]
+[Operation<EditRocket.Request>]
+[Operation<RetireRocket.Request>(Audience = ApiAudience.Private)]
+public static partial class RocketsEndpoints;
+```
+
+There is one document for each audience and version that has operations. Its name is the audience, with `-v` and the version after it when
+the operation is versioned (the same version text as its path segment, see [API versions](#api-versions)): `private`, `internal` and `public`,
+or `private-v2`, `internal-v2` and `public-v2.1`. The host above has `public-v2`, `internal-v2` and `private-v2`, served at
+`/openapi/public-v2.json` and so on by `MapOpenApi()`. A document lists only its own operations, so a client generated from one sees only
+that audience's operations, and a front end that calls private and public operations reads two documents.
+
+The generated endpoint carries the document's name as its group name (`WithGroupName` on a Minimal API endpoint, `[ApiExplorerSettings]` on
+an action). Foundation's `LaunchPadOpenApiDocumentsJoint` template, written into each project that references Microsoft.AspNetCore.OpenApi,
+registers the documents of that project's operations (an application that doesn't build its host with `ConfigureDovetail()` calls
+`AddLaunchPadOpenApiDocuments()` itself); a document the application registered itself with the same name is left as it is.
+LaunchPad's OpenAPI transformers apply to every document. The default `v1` document stays, and lists the hand-written endpoints with no
+group name, which are in no audience's document.
+
+Every document is served in every environment. An audience is documentation: it authorizes nothing, and a private operation is exactly as
+reachable as a public one. Nothing about it is checked: a public operation without a version builds without a warning, and an audience on a
+gRPC or GraphQL host does nothing.
+
 ### OpenAPI documents
 
 Generated endpoints describe themselves to ApiExplorer, so `AddOpenApi()` documents them like hand-written ones: the endpoint name is the
@@ -768,7 +808,7 @@ The generators don't write clients. Each server describes itself in a standard f
 | GraphQL     | SDL: HotChocolate serves it at `/graphql?sdl`                             | StrawberryShake, graphql-codegen, …                                  |
 
 Write the spec at build or in CI, for example from a small console app or test that starts the server with `TestServer` and saves
-`/openapi/v1.json`, `/graphql?sdl` and `GetProto()`, then point the client generator at the files. LaunchPad's own functional tests do that
+the OpenAPI document of each [audience](#audiences) the client calls (`/openapi/public-v2.json`), `/graphql?sdl` and `GetProto()`, then point the client generator at the files. LaunchPad's own functional tests do that
 (`test/Api/Functional/Clients`): a Kiota client (through [Chirograph][chirograph]), Grpc.Tools and StrawberryShake clients, generated
 from the specs on every build. The sample tests generate Refitter clients through Chirograph straight from the sample servers' projects.
 
@@ -782,10 +822,13 @@ and a joint that calls it, so a host built with `ConfigureDovetail()` resolves t
 ```xml
 <Project Sdk="Rocket.Surgery.LaunchPad.Sdk">
   <ItemGroup>
-    <OpenApiClient Include="../Rockets.Api/Rockets.Api.csproj" Generator="Refitter" ClientName="RocketsClient" />
+    <OpenApiClient Include="../Rockets.Api/Rockets.Api.csproj" DocumentName="public-v1" Generator="Refitter" ClientName="RocketsClient" />
   </ItemGroup>
 </Project>
 ```
+
+A server project writes one document for each [audience](#audiences) and version (and the default `v1`), so `DocumentName` names the one
+the client is generated from.
 
 A project without a LaunchPad SDK applies Chirograph itself, with `<Sdk Name="Chirograph" />` and its version pinned under
 `msbuild-sdks` in `global.json`, as LaunchPad's own tests do.

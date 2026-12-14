@@ -41,6 +41,14 @@
             References="Keryx;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
         <!--
+            The OpenAPI documents of the HTTP operations (ADR-0018): the analyzer writes AddLaunchPadOpenApiDocuments, which registers one
+            document for each audience and version the project's operations have, where this joint is.
+        -->
+        <_LaunchPadFoundationTemplate
+            Include="LaunchPadOpenApiDocumentsJoint"
+            References="Microsoft.AspNetCore.OpenApi;Microsoft.Extensions.DependencyInjection.Abstractions"
+        />
+        <!--
             For a Keryx host only (KeryxHost, which Keryx's own targets default: an executable or a test project), removed elsewhere by
             _LaunchPadFoundationTemplatesRequireKeryxHost below. Keryx generates AddKeryx() into the host's root namespace, and composes the
             validation behavior, a global behavior, into every pipeline of the host.

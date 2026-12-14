@@ -17,6 +17,21 @@ namespace Rocket.Surgery.LaunchPad.Api
     internal enum GraphQLOperation { Infer = 0, Query = 1, Mutation = 2 }
 
     /// <summary>
+    ///     Who an operation is for, which decides the OpenAPI document that describes it: <c>internal</c>, <c>private</c> or <c>public</c>, with
+    ///     <c>-v{version}</c> after it for a versioned operation (<c>public-v2</c>). An audience is documentation: it authorizes nothing.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    internal enum ApiAudience
+    {
+        /// <summary>Other teams of the same organization. The default.</summary>
+        Internal = 0,
+        /// <summary>The application's own front end, which changes together with it.</summary>
+        Private = 1,
+        /// <summary>Partners and customers.</summary>
+        Public = 2,
+    }
+
+    /// <summary>
     ///     Optional settings on a request type, used by every host that lists it. Without it the operation uses the name-based defaults.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
@@ -182,6 +197,11 @@ namespace Rocket.Surgery.LaunchPad.Api
         public string[] AuthenticationSchemes { get; set; }
         public bool AllowAnonymous { get; set; }
         public string Version { get; set; }
+        /// <summary>
+        ///     Who the operation is for, <c>Internal</c> when unset. On an HTTP host it decides the OpenAPI document that describes the operation;
+        ///     gRPC and GraphQL hosts ignore it.
+        /// </summary>
+        public ApiAudience Audience { get; set; }
         /// <summary>A transport-specific input with a parameterless Create() method that returns the request.</summary>
         public global::System.Type Input { get; set; }
     }
