@@ -121,10 +121,101 @@ public class EntityTagTests
         await etag.GetProperty("schema").GetProperty("type").ToString().Should().Contain("string");
     }
 
-    private static async Task<HttpResponseMessage> Echo(System.Net.Http.HttpClient http, string route, string ifMatch, CancellationToken cancellationToken)
+    public static IEnumerable<Func<(bool Controllers, string Route, string? IfMatch)>> MissingRequiredTags()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Put, $"api/launches/tags/{route}") { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
-        request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        foreach (var controllers in new[] { false, true })
+        {
+            foreach (var route in new[] { "required/counted", "required/text" })
+            {
+                yield return () => (controllers, route, null);
+                yield return () => (controllers, route, "*");
+            }
+        }
+    }
+
+    // A member that isn't nullable makes If-Match required: without an entity tag, or with *, which reads as none, the answer is 428 as
+    // problem details, and the handler doesn't run.
+    [Test]
+    [MethodDataSource(nameof(MissingRequiredTags))]
+    public async Task Should_Answer_Precondition_Required_Without_A_Required_If_Match(bool controllers, string route, string? ifMatch, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+
+        using var response = await Echo(http, route, ifMatch, cancellationToken);
+        await response.StatusCode.Should().BeEqualTo((HttpStatusCode)428);
+        await response.Content.Headers.ContentType?.MediaType.Should().BeEqualTo("application/problem+json");
+        await ( await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken) ).GetProperty("status").GetInt32().Should().BeEqualTo(428);
+        await response.Headers.ETag.Should().BeNull();
+    }
+
+    public static IEnumerable<Func<(bool Controllers, string Route, string Tag)>> RequiredTags()
+    {
+        foreach (var controllers in new[] { false, true })
+        {
+            yield return () => (controllers, "required/counted", "\"42\"");
+            yield return () => (controllers, "required/text", "\"v7\"");
+        }
+    }
+
+    // With the header, a required member gets its entity tag as an optional one does.
+    [Test]
+    [MethodDataSource(nameof(RequiredTags))]
+    public async Task Should_Read_A_Required_If_Match(bool controllers, string route, string tag, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+
+        using var response = await Echo(http, route, tag, cancellationToken);
+        await response.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        await response.Headers.ETag?.Tag.Should().BeEqualTo(tag);
+    }
+
+    // A nullable member keeps the header optional: without it the handler runs and gets no entity tag.
+    [Test]
+    [MethodDataSource(nameof(Routes))]
+    public async Task Should_Leave_An_Optional_If_Match_Optional(bool controllers, string route, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+
+        using var response = await Echo(http, route, null, cancellationToken);
+        await response.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        await ( await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken) ).GetProperty("version").ValueKind.Should().BeEqualTo(JsonValueKind.Null);
+    }
+
+    // The OpenAPI document marks a required If-Match required and lists the 428; an optional one is neither.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Describe_A_Required_If_Match_In_OpenApi(bool controllers, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+
+        var document = await http.GetFromJsonAsync<JsonElement>("openapi/v1.json", cancellationToken);
+        foreach (var route in new[] { "required/counted", "required/text" })
+        {
+            var operation = document.GetProperty("paths").GetProperty($"/api/launches/tags/{route}").GetProperty("delete");
+            var ifMatch = operation.GetProperty("parameters").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "If-Match");
+            await ifMatch.TryGetProperty("required", out var required).Should().BeTrue();
+            await required.GetBoolean().Should().BeTrue();
+            await operation.GetProperty("responses").TryGetProperty("428", out _).Should().BeTrue();
+        }
+
+        var optional = document.GetProperty("paths").GetProperty("/api/launches/tags/counted").GetProperty("put");
+        var optionalIfMatch = optional.GetProperty("parameters").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "If-Match");
+        await ( optionalIfMatch.TryGetProperty("required", out var optionalRequired) && optionalRequired.GetBoolean() ).Should().BeFalse();
+        await optional.GetProperty("responses").TryGetProperty("428", out _).Should().BeFalse();
+    }
+
+    private static async Task<HttpResponseMessage> Echo(System.Net.Http.HttpClient http, string route, string? ifMatch, CancellationToken cancellationToken)
+    {
+        // The required entity tags are DELETE operations, without a body.
+        using var request = route.StartsWith("required/", StringComparison.Ordinal)
+            ? new HttpRequestMessage(HttpMethod.Delete, $"api/launches/tags/{route}")
+            : new HttpRequestMessage(HttpMethod.Put, $"api/launches/tags/{route}") { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+        if (ifMatch is { }) request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
         return await http.SendAsync(request, cancellationToken);
     }
 }

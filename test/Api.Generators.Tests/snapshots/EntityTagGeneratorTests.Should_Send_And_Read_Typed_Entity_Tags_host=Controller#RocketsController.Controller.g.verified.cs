@@ -10,6 +10,7 @@ using Rocket.Surgery.LaunchPad.Api.Generated.Mvc;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
 using ApiOpenApi = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApi;
+using ApiSchemaRule = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiSchemaRule;
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using DateTimeOffset = global::System.DateTimeOffset;
@@ -22,6 +23,7 @@ using Guid = global::System.Guid;
 using HttpPutAttribute = global::Microsoft.AspNetCore.Mvc.HttpPutAttribute;
 using IApiOpenApiTransformer = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.IApiOpenApiTransformer;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
+using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
@@ -77,10 +79,16 @@ public partial class RocketsController : ControllerBase
     [EndpointName("EditStamped")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Stamped), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), 428, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     [ApiOpenApi<__EditStampedOpenApi>]
-    public async Task<ActionResult<global::Sample.Contracts.Stamped>> EditStamped([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string @version, [FromBody] global::Sample.Contracts.EditStamped.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.Stamped>> EditStamped([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @version, [FromBody] global::Sample.Contracts.EditStamped.Request __body, CancellationToken __cancellationToken)
     {
+        if (ApiFormat.EntityTag(@version) == null)
+        {
+            return Problem("The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match.", null, 428, "Precondition required", null);
+        }
+
         if (!ApiFormat.IsEntityTagOf<long>(@version))
         {
             ModelState.AddModelError("If-Match", "The value of the If-Match header is not an entity tag of this resource.");
@@ -106,6 +114,7 @@ public partial class RocketsController : ControllerBase
         public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
         {
             ApiOpenApi.ETag(operation, "200");
+            ApiSchemaRule.Parameter(operation, "If-Match").Required();
             return Task.CompletedTask;
         }
     }
@@ -267,10 +276,16 @@ public partial class RocketsController : ControllerBase
     [EndpointName("EditEdited")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Edited), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), 428, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     [ApiOpenApi<__EditEditedOpenApi>]
-    public async Task<ActionResult<global::Sample.Contracts.Edited>> EditEdited([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string @version, [FromBody] global::Sample.Contracts.EditEdited.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.Edited>> EditEdited([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @version, [FromBody] global::Sample.Contracts.EditEdited.Request __body, CancellationToken __cancellationToken)
     {
+        if (ApiFormat.EntityTag(@version) == null)
+        {
+            return Problem("The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match.", null, 428, "Precondition required", null);
+        }
+
         if (!ApiFormat.IsEntityTagOf<global::Sample.Contracts.Edition>(@version))
         {
             ModelState.AddModelError("If-Match", "The value of the If-Match header is not an entity tag of this resource.");
@@ -296,6 +311,7 @@ public partial class RocketsController : ControllerBase
         public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
         {
             ApiOpenApi.ETag(operation, "200");
+            ApiSchemaRule.Parameter(operation, "If-Match").Required();
             return Task.CompletedTask;
         }
     }

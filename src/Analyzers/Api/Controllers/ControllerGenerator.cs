@@ -122,11 +122,31 @@ public sealed class ControllerGenerator : IIncrementalGenerator
               .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(RouteText.Join(host.BaseRoute, operation.Route))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
     }
 
-    // An entity tag that doesn't convert to its member's type is a 400 with ValidationProblemDetails, as MVC answers a value it can't bind.
+    // A required entity tag that isn't there (no header, or *) is a 428 Precondition Required, as problem details. An entity tag that doesn't
+    // convert to its member's type is a 400 with ValidationProblemDetails, as MVC answers a value it can't bind.
     private static IEnumerable<CodeStatement> EntityTagChecks(OperationModel operation)
     {
         foreach (var member in operation.Members)
         {
+            if (ServerEmit.EntityTagMissing(member, Generated) is { } missing)
+            {
+                yield return If(
+                    missing,
+                    Block(
+                        Return(
+                            Invoke(
+                                Id("Problem"),
+                                Literal(ServerEmit.EntityTagMissingDetail(member)),
+                                Null,
+                                Literal(ServerEmit.PreconditionRequired),
+                                Literal(ServerEmit.PreconditionRequiredTitle),
+                                Null
+                            )
+                        )
+                    )
+                );
+            }
+
             if (ServerEmit.EntityTagConverts(member, Generated) is not { } converts) continue;
             yield return If(
                 Not(converts),
@@ -192,6 +212,9 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         // [ApiController] answers 400 with ValidationProblemDetails when a value can't be bound.
         var binds = operation.HasBody || operation.Members.Any(m => m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
         if (binds) yield return ProducesResponseType(Type($"{Mvc}.ValidationProblemDetails"), 400, "application/problem+json");
+
+        // A required entity tag that isn't there answers 428.
+        if (ServerEmit.RequiresEntityTag(operation)) yield return ProducesResponseType(Type($"{Mvc}.ProblemDetails"), ServerEmit.PreconditionRequired, "application/problem+json");
 
         // A union's error cases answer ProblemDetails.
         foreach (var status in operation.Union?.Errors.Select(e => e.StatusCode).Distinct().Where(s => s != 400 || !binds) ?? [])

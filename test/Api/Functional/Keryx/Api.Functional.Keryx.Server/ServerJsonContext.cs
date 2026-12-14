@@ -28,4 +28,7 @@ namespace Api.Functional.Keryx.Server;
 [JsonSerializable(typeof(EchoRowTag.Request), TypeInfoPropertyName = "EchoRowTagRequest")]
 [JsonSerializable(typeof(RevisionTag))]
 [JsonSerializable(typeof(EchoRevisionTag.Request), TypeInfoPropertyName = "EchoRevisionTagRequest")]
+[JsonSerializable(typeof(TextTag))]
+[JsonSerializable(typeof(EchoRequiredCountedTag.Request), TypeInfoPropertyName = "EchoRequiredCountedTagRequest")]
+[JsonSerializable(typeof(EchoRequiredTextTag.Request), TypeInfoPropertyName = "EchoRequiredTextTagRequest")]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

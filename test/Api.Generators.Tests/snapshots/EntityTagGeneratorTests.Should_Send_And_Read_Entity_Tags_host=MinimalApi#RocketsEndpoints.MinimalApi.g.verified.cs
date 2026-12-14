@@ -17,6 +17,7 @@ using ApiOpenApiCase = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi
 using ApiOpenApiMember = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiOpenApiMember;
 using ApiParameterBindingMetadata = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiParameterBindingMetadata;
 using ApiProblems = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiProblems;
+using ApiSchemaRule = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiSchemaRule;
 using ArgumentNullException = global::System.ArgumentNullException;
 using BindingFlags = global::System.Reflection.BindingFlags;
 using CancellationToken = global::System.Threading.CancellationToken;
@@ -118,8 +119,10 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, false));
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[3], false, false));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
+            endpoint.WithMetadata(new ProducesResponseTypeMetadata(428, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("DeleteRocket");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
+            endpoint.AddOpenApiOperationTransformer(__DeleteRocketOpenApi);
             ConfigureDeleteRocket(endpoint);
         }
 
@@ -286,7 +289,7 @@ public static partial class RocketsEndpoints
     /// <summary>Customises the generated <c>EditRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
     static partial void ConfigureEditRocket(IEndpointConventionBuilder endpoint);
     /// <summary>Handles <c>DELETE /api/rockets/{id:guid}</c>.</summary>
-    private static async Task<NoContent> __DeleteRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string @ifMatch, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<NoContent> __DeleteRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @ifMatch, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = new global::Sample.Contracts.DeleteRocket.Request(@id, ApiFormat.EntityTag(@ifMatch)!);
         var __request = __wire;
@@ -316,16 +319,23 @@ public static partial class RocketsEndpoints
         }
 
         string? __raw_IfMatch = httpContext.Request.Headers["If-Match"];
-        if (string.IsNullOrEmpty(__raw_IfMatch))
+        var @ifMatch = string.IsNullOrEmpty(__raw_IfMatch) ? null : __raw_IfMatch;
+        if (ApiFormat.EntityTag(@ifMatch) == null)
         {
-            await ApiBinding.BadRequestAsync(httpContext, "If-Match", "header").ConfigureAwait(false);
+            await TypedResults.Problem(new ProblemDetails() { Status = 428, Title = "Precondition required", Detail = "The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match." }).ExecuteAsync(httpContext).ConfigureAwait(false);
             return;
         }
 
-        var @ifMatch = __raw_IfMatch;
         var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __result = await __DeleteRocket(@id, @ifMatch, __sender, __cancellationToken).ConfigureAwait(false);
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
+    }
+
+    /// <summary>Describes <c>DeleteRocket</c> in the OpenAPI document: what its endpoint metadata can't say.</summary>
+    private static Task __DeleteRocketOpenApi(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        ApiSchemaRule.Parameter(operation, "If-Match").Required();
+        return Task.CompletedTask;
     }
 
     /// <summary>Customises the generated <c>DeleteRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
