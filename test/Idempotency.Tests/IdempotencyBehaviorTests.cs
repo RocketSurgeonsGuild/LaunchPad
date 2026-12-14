@@ -152,4 +152,37 @@ public class IdempotencyBehaviorTests
 
         await store.Entries.Values.Select(e => e.Expiration).Should().BeEquivalentTo([TimeSpan.FromMinutes(5),]);
     }
+
+    [Test]
+    public async Task Should_Scope_Keys_With_The_Applications_Own_Scope()
+    {
+        var scope = new SwitchableScope();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyScope>(scope));
+
+        scope.Caller = "tenant-1";
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+        scope.Caller = "tenant-2";
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
+    }
+
+    [Test]
+    public async Task Should_Scope_Keys_To_The_Operation_Alone_Without_A_Scope()
+    {
+        await using var services = await Services();
+
+        await services.GetService<IIdempotencyScope>().Should().BeNull();
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-8" });
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-8" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+    }
+
+    private sealed class SwitchableScope : IIdempotencyScope
+    {
+        public string? Caller { get; set; }
+        public string? GetScope() => Caller;
+    }
 }

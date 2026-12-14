@@ -119,6 +119,8 @@ Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Case.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.IdempotentResponse() -> void
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Read<T>(System.Text.Json.JsonSerializerOptions! options) -> T
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope.GetScope() -> string?
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.SetAsync(string! key, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
