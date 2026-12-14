@@ -22,7 +22,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Idempotency;
 ///         A response is stored as the name of its case and the case's value, written through the application's JSON options, so it is read
 ///         back without reflection. A <c>Problem</c> case is stored as the standard problem it is; a problem of another kind is not stored.
 ///     </para>
-///     <para>An <c>[IdempotencyKey]</c> member that isn't a string is LPAD1048.</para>
+///     <para>An <c>[IdempotencyKey]</c> member that isn't a string is LPAD1049.</para>
 /// </remarks>
 [Generator]
 public sealed class IdempotentRequestGenerator : IIncrementalGenerator
@@ -74,17 +74,14 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         if (request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration) return null;
         if (request.IsAbstract || request.IsGenericType) return null;
         if (KeyMember(request) is not { } key) return null;
-        if (key.Type.SpecialType != SpecialType.System_String)
-        {
-            return new(
+        return  key.Type.SpecialType != SpecialType.System_String 
+            ?   new(
                 null,
                 DiagnosticInfo.Create(ApiDiagnostics.IdempotencyKeyNotString, LocationInfo.From(key.Locations.FirstOrDefault()), request.Name, key.Name, key.Type.ToDisplayString())
-            );
-        }
-
-        return  ResponseOf(request) is not { } response 
-            ?   null  
-            :   new(new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, CanBeNull(response), Cases(response)), null);
+            )  
+            :  ResponseOf(request) is not { } response
+            ? null
+            : new(new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, CanBeNull(response), Cases(response)), null) ;
     }
 
     // The first public property of the request, its base types included, that carries [IdempotencyKey].

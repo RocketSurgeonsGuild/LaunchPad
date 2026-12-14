@@ -86,7 +86,7 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
         await Verify(result);
     }
 
-    // An idempotency key is the opaque string the caller sends: a member that isn't one is LPAD1048.
+    // An idempotency key is the opaque string the caller sends: a member that isn't one is LPAD1049.
     [Test]
     public async Task Should_Report_An_Idempotency_Key_That_Is_Not_A_String()
     {

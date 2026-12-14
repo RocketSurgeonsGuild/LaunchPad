@@ -1,7 +1,7 @@
 ﻿{
   Diagnostics: [
     {
-      Id: LPAD1048,
+      Id: LPAD1049,
       Title: Idempotency key member is not a string,
       Severity: Error,
       WarningLevel: 0,

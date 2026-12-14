@@ -61,7 +61,7 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
                 }
         """;
 
-    private async Task<GeneratorTestResults> Generate(Mediator mediator, string source) =>
+    private async Task<GeneratorTestResults> Generate(Mediator mediator, string source, params string[] sources) =>
         await GeneratorTestContextBuilder
              .Create()
              .WithLogger(Logger)
@@ -73,6 +73,7 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
              .AddReferences(MediatorAssemblies(mediator))
              .AddSources(PropertyTracking)
              .AddSources(source)
+             .AddSources(sources)
              .Build()
              .GenerateAsync(TestContext.CancellationToken);
 
@@ -150,6 +151,115 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
         var result = await Generate(
             Mediator.Keryx,
             Operations(Handler()).Replace("public record Request(string Id, string SerialNumber) : IRequest<RocketModel>;", "public record Request(string Id, string SerialNumber);")
+        );
+
+        await VerifyDiagnostics(result);
+    }
+
+    // LaunchPad's attribute, which the API generators write into a project; declared here because only the patch generator runs.
+    private const string IfMatch = """
+        namespace Rocket.Surgery.LaunchPad.Api
+        {
+            internal sealed class IfMatchAttribute : System.Attribute { }
+        }
+        """;
+
+    private static string TaggedOperations(string request, string patchMember = "[Rocket.Surgery.LaunchPad.Api.IfMatch] public string? IfMatch { get; init; }") => $$"""
+        #nullable enable
+        using Keryx;
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Rocket.Surgery.LaunchPad.Foundation;
+
+        namespace Sample;
+
+        public record RocketModel(string Id, string SerialNumber);
+
+        public static partial class EditRocket
+        {
+            {{request}}
+
+            public record PatchRequest(string Id) : IRequest<RocketModel>, IPropertyTracking<Request>
+            {
+                public string? SerialNumber { get; init; }
+
+                {{patchMember}}
+
+                public Request ApplyChanges(Request state) => SerialNumber is { } serialNumber ? state with { SerialNumber = serialNumber } : state;
+
+                public void ResetChanges() { }
+            }
+
+            internal sealed partial class EditRocketHandler(ISender mediator)
+            {
+                private ValueTask<RocketModel> Handle(PatchRequest request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
+
+                private partial ValueTask<Request> GetRequest(PatchRequest request, CancellationToken cancellationToken) =>
+                    ValueTask.FromResult(new Request(request.Id, "SN12345678", "current"));
+            }
+        }
+        """;
+
+    [Test]
+    public async Task Should_Copy_The_Entity_Tag_To_The_Patched_Request()
+    {
+        // The full request's member has another name and isn't nullable; a null on the patch still replaces what GetRequest loaded.
+        var result = await Generate(
+            Mediator.Keryx,
+            TaggedOperations("public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] string Version) : IRequest<RocketModel>;"),
+            IfMatch
+        );
+
+        AssertCompiles(result);
+        await Verify(result);
+    }
+
+    [Test]
+    public async Task Should_Copy_The_Entity_Tag_To_A_Patched_Class()
+    {
+        // A class isn't a record, so its member is set rather than copied with `with`.
+        var result = await Generate(
+            Mediator.Keryx,
+            TaggedOperations(
+                """
+                public class Request(string id, string serialNumber, string? ifMatch) : IRequest<RocketModel>
+                    {
+                        public string Id { get; set; } = id;
+                        public string SerialNumber { get; set; } = serialNumber;
+                        [Rocket.Surgery.LaunchPad.Api.IfMatch] public string? IfMatch { get; set; } = ifMatch;
+                        public Request With(string serialNumber) => new(Id, serialNumber, IfMatch);
+                    }
+                """
+            ).Replace("state with { SerialNumber = serialNumber }", "state.With(serialNumber)"),
+            IfMatch
+        );
+
+        AssertCompiles(result);
+        await Verify(result);
+    }
+
+    [Test]
+    public async Task Should_Report_An_Entity_Tag_The_Patched_Request_Has_No_Member_For()
+    {
+        var result = await Generate(
+            Mediator.Keryx,
+            TaggedOperations("public record Request(string Id, string SerialNumber, string Version) : IRequest<RocketModel>;"),
+            IfMatch
+        );
+
+        await VerifyDiagnostics(result);
+    }
+
+    [Test]
+    public async Task Should_Report_An_Entity_Tag_Of_Another_Type_Than_The_Patched_Request_Has()
+    {
+        var result = await Generate(
+            Mediator.Keryx,
+            TaggedOperations(
+                "public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] string Version) : IRequest<RocketModel>;",
+                "[Rocket.Surgery.LaunchPad.Api.IfMatch] public int? IfMatch { get; init; }"
+            ),
+            IfMatch
         );
 
         await VerifyDiagnostics(result);

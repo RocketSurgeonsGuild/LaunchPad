@@ -112,6 +112,14 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                 diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotAsync, location, type.Name, getRequest.ReturnType.ToDisplayString(), request.ToDisplayString()));
             }
 
+            var entityTag = EntityTag(patch, request, out var unmatched);
+            if (unmatched is { })
+            {
+                diagnostics.Add(
+                    DiagnosticInfo.Create(ApiDiagnostics.PatchEntityTagWithoutTarget, LocationInfo.From(unmatched) ?? location, patch.Name, unmatched.Name, request.ToDisplayString(), unmatched.Type.ToDisplayString())
+                );
+            }
+
             var parameters = getRequest.Parameters
                                        .Select(p => new PatchParameter(p.Type.FullyQualifiedNullable(), p.Name, p.Type.Is("System.Threading.CancellationToken")))
                                        .ToEquatableArray();
@@ -129,9 +137,60 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                 parameters,
                 sender ?? "",
                 profile.SendMethod,
+                entityTag,
                 diagnostics.ToEquatableArray()
             );
         }
+    }
+
+    // The [IfMatch] member of the patch request and the one of the full request it is copied to, after the patch is applied and before the
+    // full request is sent, so the full request's handler checks the entity tag for PATCH as it does for PUT. A null replaces what GetRequest
+    // loaded: a patch without an entity tag is unconditional.
+    private static PatchEntityTag? EntityTag(INamedTypeSymbol patch, INamedTypeSymbol request, out IPropertySymbol? unmatched)
+    {
+        unmatched = null;
+        if (IfMatchMember(patch) is not { } source) return null;
+
+        var target = IfMatchMember(request);
+        // The member is set with `with` on a record or a struct, and assigned on a class, so a class needs a setter that isn't init only.
+        var copies = request.IsRecord || request.IsValueType;
+        if (target is not { SetMethod: { } setter }
+         || !( copies || !setter.IsInitOnly )
+         || setter.DeclaredAccessibility is not ( Microsoft.CodeAnalysis.Accessibility.Public or Microsoft.CodeAnalysis.Accessibility.Internal or Microsoft.CodeAnalysis.Accessibility.ProtectedOrInternal )
+         || !Assignable(source.Type, target.Type))
+        {
+            unmatched = source;
+            return null;
+        }
+
+        // A nullable reference copied to one that isn't: a null still replaces the loaded value, as the patch asked for no check.
+        var forgive = !source.Type.IsValueType
+         && source.Type.NullableAnnotation == NullableAnnotation.Annotated
+         && target.Type.NullableAnnotation != NullableAnnotation.Annotated;
+        return new(source.Name, target.Name, copies, forgive);
+    }
+
+    // The same type, whatever the nullability of a reference; a value type may become nullable, never the other way.
+    private static bool Assignable(ITypeSymbol source, ITypeSymbol target) =>
+        source.IsValueType || target.IsValueType
+            ? SymbolEqualityComparer.Default.Equals(source, target) || SymbolEqualityComparer.Default.Equals(UnderlyingNullable(target), source)
+            : SymbolEqualityComparer.Default.Equals(source.WithNullableAnnotation(NullableAnnotation.NotAnnotated), target.WithNullableAnnotation(NullableAnnotation.NotAnnotated));
+
+    private static ITypeSymbol? UnderlyingNullable(ITypeSymbol type) =>
+        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments: [var underlying] } ? underlying : null;
+
+    // The first instance property of a type, its base types included, that carries [IfMatch].
+    private static IPropertySymbol? IfMatchMember(INamedTypeSymbol type)
+    {
+        for (var current = type; current is { }; current = current.BaseType)
+        {
+            foreach (var member in current.GetMembers().OfType<IPropertySymbol>())
+            {
+                if (!member.IsStatic && member.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.IfMatchAttribute))) return member;
+            }
+        }
+
+        return null;
     }
 
     private const string GetRequestMethod = "GetRequest";
@@ -330,14 +389,31 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
           .AppendLine(")");
         sb.Append(indent).AppendLine("{");
         sb.Append(indent).Append("    var current = await GetRequest(").Append(arguments).AppendLine(").ConfigureAwait(false);");
+        var sent = patch + ".ApplyChanges(current)";
+        if (handler.EntityTag is { } entityTag)
+        {
+            var value = patch + "." + entityTag.PatchMember + ( entityTag.Forgive ? "!" : "" );
+            sb.Append(indent).AppendLine("    // The patch's entity tag, so the patched request's handler checks it; a null one asks for no check.");
+            if (entityTag.With)
+            {
+                sb.Append(indent).Append("    var patched = ").Append(sent).Append(" with { ").Append(entityTag.RequestMember).Append(" = ").Append(value).AppendLine(" };");
+            }
+            else
+            {
+                sb.Append(indent).Append("    var patched = ").Append(sent).AppendLine(";");
+                sb.Append(indent).Append("    patched.").Append(entityTag.RequestMember).Append(" = ").Append(value).AppendLine(";");
+            }
+
+            sent = "patched";
+        }
+
         sb.Append(indent)
           .Append("    return await ")
           .Append(handler.Sender)
           .Append('.')
           .Append(handler.SendMethod)
           .Append('(')
-          .Append(patch)
-          .Append(".ApplyChanges(current)")
+          .Append(sent)
           .Append(tokenArgument)
           .AppendLine(").ConfigureAwait(false);");
         sb.Append(indent).AppendLine("}");
@@ -352,6 +428,9 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
 }
 
 internal sealed record PatchParameter(string Type, string Name, bool IsCancellationToken);
+
+/// <summary>The <c>[IfMatch]</c> member of a patch request, and the member of the full request <c>HandlePatch</c> copies it to.</summary>
+internal sealed record PatchEntityTag(string PatchMember, string RequestMember, bool With, bool Forgive);
 
 /// <summary>The patch helpers to write.</summary>
 internal sealed record PatchHandlers(EquatableArray<PatchHandlerModel> Handlers)
@@ -372,5 +451,6 @@ internal sealed record PatchHandlerModel(
     EquatableArray<PatchParameter> Parameters,
     string Sender,
     string SendMethod,
+    PatchEntityTag? EntityTag,
     EquatableArray<DiagnosticInfo> Diagnostics
 );
