@@ -89,11 +89,11 @@
         <!-- Compiled against only: the JSON context task (src/Foundation.Tasks) runs inside MSBuild, which brings both. -->
         <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
         <PackageVersion Include="System.Reflection.Metadata" Version="11.0.1" />
-        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
-        <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.12.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.13.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.13.0" />
         <PackageVersion Include="Microsoft.CodeAnalysis.Features" Version="5.12.0" />
-        <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="5.12.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="5.13.0" />
         <!--
             The version Microsoft.CodeAnalysis.Workspaces.Common 5.12.0 depends on for netstandard2.0, which LaunchPad's analyzer assembly compiles
             against. The tests that reference that assembly take it too, or an older one a dependency brings wins (MSB3277).
