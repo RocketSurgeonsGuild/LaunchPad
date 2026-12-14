@@ -12,4 +12,7 @@ namespace Api.Functional.Keryx.Server;
 [JsonSerializable(typeof(ScheduleLaunch.Request), TypeInfoPropertyName = "ScheduleLaunchRequest")]
 [JsonSerializable(typeof(TaggedRocket))]
 [JsonSerializable(typeof(RenameRocket.Request), TypeInfoPropertyName = "RenameRocketRequest")]
+#pragma warning disable CS0618 // ScrubLaunch is deprecated, and exposed as a deprecated operation
+[JsonSerializable(typeof(ScrubLaunch.Request), TypeInfoPropertyName = "ScrubLaunchRequest")]
+#pragma warning restore CS0618
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

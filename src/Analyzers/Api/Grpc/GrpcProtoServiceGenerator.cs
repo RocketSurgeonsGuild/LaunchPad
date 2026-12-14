@@ -148,7 +148,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
            .Summary($"Maps <see cref=\"{host.Name}\" />. Register gRPC with <c>services.AddGrpc()</c>.");
         var extensions = Class($"{host.Name}EndpointRouteBuilderExtensions", Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword), [map])
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Grpc", version));
-        return Render(host.Namespace, [implementation, extensions]);
+        return Render(host.Namespace, [implementation, extensions]).AllowObsolete(host);
     }
 
     private static CodeMethod? Operation(

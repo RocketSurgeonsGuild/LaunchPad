@@ -266,6 +266,7 @@ internal static class HostReader
             }
         }
 
+        var obsolete = Obsolete(request);
         var responseMembers = ( responseNotNull as INamedTypeSymbol )?.GetMembers()
                                                                    .OfType<IPropertySymbol>()
                                                                    .Where(p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } })
@@ -322,8 +323,22 @@ internal static class HostReader
             responseNotNull is INamedTypeSymbol documentedResponse && requestKind != RequestKind.Void && !isUnit
                 ? ResponseDescriptions(documentedResponse, documentation)
                 : EquatableArray<DescriptionModel>.Empty,
-            ETagMember: etagMember
+            ETagMember: etagMember,
+            IsDeprecated: obsolete is { },
+            DeprecationMessage: obsolete?.ConstructorArguments.FirstOrDefault().Value as string
         );
+    }
+
+    // [Obsolete] on the request, or on a type it is nested in (GetRocket.Request in an obsolete GetRocket warns as well): the operation is
+    // deprecated.
+    private static AttributeData? Obsolete(INamedTypeSymbol request)
+    {
+        for (ITypeSymbol? type = request; type is { }; type = type.ContainingType)
+        {
+            if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute)) is { } obsolete) return obsolete;
+        }
+
+        return null;
     }
 
     private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request, ProfileModel profile)
