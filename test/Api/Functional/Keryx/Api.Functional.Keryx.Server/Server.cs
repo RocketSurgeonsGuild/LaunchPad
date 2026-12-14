@@ -122,12 +122,14 @@ public partial class RocketsMutations;
 [Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
+[Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
 public static partial class LaunchesEndpoints;
 
 [Operation<LaunchRocket.Request>(Route = "{id}")]
 [Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
+[Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
 public partial class LaunchesController;
 
 [Operation<LaunchRocket.Request>]

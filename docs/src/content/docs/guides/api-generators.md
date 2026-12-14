@@ -462,7 +462,8 @@ public static partial class EditRocket
 
 An entity tag is opaque to the caller, so both members are strings (LPAD1046 otherwise) and the handler decides what a version is: a
 counter, a row version in base 64, a timestamp. The servers compare nothing themselves, and they don't answer `If-None-Match` with 304.
-The OpenAPI document lists the `If-Match` header, the `ETag` header of the answer and the 412.
+The OpenAPI document lists the `If-Match` header, the `ETag` header of the answer and the 412. A patch operation carries its entity tag
+to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
 
 ### Validation
 
@@ -711,6 +712,43 @@ doesn't write `Handle`: Keryx finds a handler by the `Handle` method in your sou
 | LPAD1027 | has a `GetRequest` that doesn't return `Task<TRequest>` or `ValueTask<TRequest>`                              |
 | LPAD1029 | patches a type that isn't a Keryx request with a response, so there is nothing to send the patched request as |
 
+### Entity tags on a patch
+
+A patch is protected by the same entity tag as the operation it patches. Give the patch request an `[IfMatch]` member, which the HTTP
+servers read from `If-Match` as for any request, and `HandlePatch` copies it to the `[IfMatch]` member of the full request after
+`GetRequest` returns and before sending it. The full request's handler then checks the entity tag and answers `PreconditionFailed` (412)
+for PUT and PATCH alike:
+
+```csharp
+public static partial class RenameRocket
+{
+    public readonly record struct Request(Guid Id, string Name, [property: IfMatch] string? IfMatch) : IRequest<Result>;
+
+    public readonly partial record struct PatchRequest(Guid Id) : IRequest<Result>, IPropertyTracking<Request>
+    {
+        [IfMatch] public string? IfMatch { get; init; }
+    }
+
+    public sealed partial class PatchHandler(RocketDbContext dbContext, ISender sender)
+    {
+        private ValueTask<Result> Handle(PatchRequest request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
+
+        private partial async ValueTask<Request> GetRequest(PatchRequest request, CancellationToken cancellationToken) =>
+            MapRequest(await dbContext.Rockets.SingleAsync(z => z.Id == request.Id, cancellationToken));
+    }
+}
+```
+
+Give the two members the same name: the property tracking generator then leaves the full request's member out of the patch's tracked
+members, so the body doesn't carry an entity tag besides the header. Their nullability may differ. The patch's value always replaces the
+one `GetRequest` loaded, so a patch sent without `If-Match` sends the full request with a null entity tag, and its handler skips the check.
+The full request's member is set with `with` on a record or a struct, and assigned on a class, which then needs a setter that isn't `init`
+only.
+
+| ID       | The patch request                                                                                                           |
+| -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| LPAD1050 | has an `[IfMatch]` member, but the request it patches has no `[IfMatch]` member of the same type that `HandlePatch` can set |
+
 `GetRequest` returns a request, so it can't answer an error case. When the entity can be missing and the operation answers a union, leave
 `GetRequest` out and write the whole handler; the generator writes nothing for a class without a `GetRequest`:
 
@@ -823,6 +861,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.            |
 | LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.    |
 | LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member isn't a string.                                                     |
+| LPAD1050 | Error    | A patch request's `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches. |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

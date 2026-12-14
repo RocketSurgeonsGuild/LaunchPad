@@ -171,6 +171,12 @@ internal static class ApiDiagnostics
         "{0}.{1} is marked [{2}], but it is a {3}: an entity tag is an opaque string, so declare the member as a string and convert the version to and from it in the handler"
     );
 
+    public static DiagnosticDescriptor PatchEntityTagWithoutTarget { get; } = Error(
+        "LPAD1050",
+        "Patch request's entity tag has nowhere to go",
+        "{0}.{1} is marked [IfMatch], but {2}, the request it patches, has no [IfMatch] member of type {3} that HandlePatch can set; add one, so the patched request's handler checks the entity tag"
+    );
+
     // LPAD1030 and up: JSON metadata.
     public static DiagnosticDescriptor JsonMetadataMissing { get; } = Warning(
         "LPAD1030",
@@ -213,7 +219,7 @@ internal static class ApiDiagnostics
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
         MemberNotParsable, DuplicateRoute, DuplicateGraphQLField, HostMustBePartial, GrpcSerialization, StreamOnGraphQL, FeatureSkipped, HostTransportUnknown, WrongGraphQLHostKind, InputWithoutCreate, HostSettingNotApplicable, CreatedLocationInvalid, VersionNotMapped,
-        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagNotString,
+        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagNotString, PatchEntityTagWithoutTarget,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
     ];
 
