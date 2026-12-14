@@ -10,7 +10,7 @@
     }
   ],
   paths: {
-    /launch-records: {
+    /v1/launch-records: {
       get: {
         tags: [
           LaunchRecords
@@ -142,7 +142,7 @@
         }
       }
     },
-    /launch-records/{id}: {
+    /v1/launch-records/{id}: {
       get: {
         tags: [
           LaunchRecords
@@ -477,7 +477,7 @@
         }
       }
     },
-    /rockets: {
+    /v1/rockets: {
       get: {
         tags: [
           Rockets
@@ -609,7 +609,7 @@
         }
       }
     },
-    /rockets/{id}: {
+    /v1/rockets/{id}: {
       get: {
         tags: [
           Rockets

@@ -50,7 +50,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         }
 
         foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))
-                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + RouteText.Join(x.Host.BaseRoute, x.Operation.Route).ToLowerInvariant()))
+                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + x.Host.Route(x.Operation).ToLowerInvariant()))
                                        .Where(g => g.Select(x => x.Host.Name).Distinct().Count() > 1)
                                        .Select(g => (g.Key, Items: g.ToArray())))
         {
@@ -97,7 +97,9 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         if (host.DeclaredRoute is null) attributes.Add(Attribute($"{Mvc}.Route", Arg(Literal(host.BaseRoute))));
         attributes.Add(Attribute("global::Microsoft.AspNetCore.Http.Tags", Arg(Literal(Naming.HostNoun(host.Name)))));
         // Every version the actions are served under; an action with one of its own maps to it (Asp.Versioning.Mvc).
-        if (host.HasApiVersioning) attributes.AddRange(ServerEmit.Versions(host).Select(v => Attribute("global::Asp.Versioning.ApiVersion", Arg(Literal(v)))));
+        if (host.UsesAspVersioning) attributes.AddRange(ServerEmit.Versions(host).Select(v => Attribute("global::Asp.Versioning.ApiVersion", Arg(Literal(v)))));
+        // Asp.Versioning.Mvc gives every controller without a version its default one; a host whose versions are in the path is left to routing.
+        else if (host.HasApiVersioning && host.HasVersionSegments) attributes.Add(Attribute("global::Asp.Versioning.ApiVersionNeutral"));
         attributes.Add(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Controllers", typeof(ControllerGenerator).Assembly.GetName().Version));
         var controller = Class(host.Name, Modifiers(Accessibility(host.Accessibility), SyntaxKind.PartialKeyword), actions, host.DeclaresBaseType ? [] : [Type($"{Mvc}.ControllerBase")])
            .WithAttributeLists(attributes);
@@ -119,7 +121,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
         return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, null, Ct).Select(p => p.Parameter)), body)
               .WithAttributeLists(ActionAttributes(host, operation, name))
-              .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(RouteText.Join(host.BaseRoute, operation.Route))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
+              .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
     }
 
     // An entity tag that doesn't convert to its member's type is a 400 with ValidationProblemDetails, as MVC answers a value it can't bind.
@@ -146,7 +148,8 @@ public sealed class ControllerGenerator : IIncrementalGenerator
 
     private static IEnumerable<CodeAttribute> ActionAttributes(HostModel host, OperationModel operation, string name)
     {
-        yield return Attribute($"{Mvc}.Http{operation.Verb}", Arg(Literal(operation.Route.Trim('/'))));
+        // A version in the path makes the action's route absolute (/api/v2/rockets/{id}), which MVC doesn't combine with the controller's.
+        yield return Attribute($"{Mvc}.Http{operation.Verb}", Arg(Literal(host.VersionSegment(operation) is { } ? "/" + host.Route(operation) : operation.Route.Trim('/'))));
         yield return Attribute("global::Microsoft.AspNetCore.Routing.EndpointName", Arg(Literal(name)));
         if (operation.Summary is { } summary) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointSummary", Arg(Literal(summary)));
         if (operation.HttpDescription is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
@@ -161,7 +164,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         }
 
         if (operation.AllowAnonymous) yield return Attribute("global::Microsoft.AspNetCore.Authorization.AllowAnonymous");
-        if (host.HasApiVersioning && ServerEmit.Version(host, operation) is { } version) yield return Attribute("global::Asp.Versioning.MapToApiVersion", Arg(Literal(version)));
+        if (host.UsesAspVersioning && ServerEmit.Version(host, operation) is { } version) yield return Attribute("global::Asp.Versioning.MapToApiVersion", Arg(Literal(version)));
         foreach (var produces in Produces(operation)) yield return produces;
         if (!host.HasOpenApi) yield break;
         // Marks the action as generated, so LaunchPad's OpenAPI filters for hand-written endpoints leave it to its own transformer.

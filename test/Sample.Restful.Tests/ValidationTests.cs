@@ -13,7 +13,7 @@ public class ValidationTests : WebAppFixtureTest
     public async Task Should_Answer_An_Invalid_Request_With_The_Failures_By_Property()
     {
         var response = await AlbaHost.Server.CreateClient().PostAsJsonAsync(
-            "/rocket",
+            "/v1/rocket",
             new { serialNumber = "short", type = "FalconHeavy" },
             TestContext.CancellationToken
         );
@@ -30,7 +30,7 @@ public class ValidationTests : WebAppFixtureTest
     public async Task Should_Reject_The_Empty_Id()
     {
         var response = await AlbaHost.Server.CreateClient().GetAsync(
-            new Uri($"/rocket/{Guid.Empty}", UriKind.Relative),
+            new Uri($"/v1/rocket/{Guid.Empty}", UriKind.Relative),
             TestContext.CancellationToken
         );
 
@@ -46,7 +46,7 @@ public class ValidationTests : WebAppFixtureTest
     public async Task Should_Reject_The_Empty_Id_Of_A_Stream()
     {
         var response = await AlbaHost.Server.CreateClient().GetAsync(
-            new Uri($"/rocket/{Guid.Empty}/launch-records", UriKind.Relative),
+            new Uri($"/v1/rocket/{Guid.Empty}/launch-records", UriKind.Relative),
             TestContext.CancellationToken
         );
 
@@ -62,7 +62,7 @@ public class ValidationTests : WebAppFixtureTest
     public async Task Should_Create_A_Valid_Request()
     {
         var response = await AlbaHost.Server.CreateClient().PostAsJsonAsync(
-            "/rocket",
+            "/v1/rocket",
             new { serialNumber = "1234567890-valid", type = "FalconHeavy" },
             TestContext.CancellationToken
         );

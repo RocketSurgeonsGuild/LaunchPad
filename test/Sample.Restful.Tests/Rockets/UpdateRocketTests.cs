@@ -61,7 +61,7 @@ public class UpdateRocketTests : WebAppFixtureTest
         var rocket = await SeedRocketAsync(RocketType.AtlasV);
 
         // an explicit null assigns null, which the rocket's serial number can't be: the patched request fails validation
-        var (status, problem) = await PatchJson($"/Rocket/{rocket.Id.Value}", """{"serialNumber":null}""");
+        var (status, problem) = await PatchJson($"/v1/rocket/{rocket.Id.Value}", """{"serialNumber":null}""");
         await status.Should().BeEqualTo(System.Net.HttpStatusCode.UnprocessableEntity);
         await Errors(problem).Should().BeEquivalentTo(expected);
     }
@@ -72,7 +72,7 @@ public class UpdateRocketTests : WebAppFixtureTest
         var rocket = await SeedRocketAsync(RocketType.AtlasV);
 
         // a rocket's type has no null value: an explicit null leaves it unassigned, as if it weren't sent
-        var (status, _) = await PatchJson($"/Rocket/{rocket.Id.Value}", """{"type":null,"serialNumber":"123456789012345"}""");
+        var (status, _) = await PatchJson($"/v1/rocket/{rocket.Id.Value}", """{"type":null,"serialNumber":"123456789012345"}""");
         await status.Should().BeEqualTo(System.Net.HttpStatusCode.OK);
         var response = await Client.GetRocket(rocket.Id.Value);
         await response.Type.Should().BeEqualTo(ClientRocketType.AtlasV);

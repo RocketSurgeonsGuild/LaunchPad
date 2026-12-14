@@ -206,6 +206,7 @@ internal sealed record HostModel(
     string Group,
     string RoutePrefix,
     string? Version,
+    bool VersionInQueryString,
     bool DeclaresBaseType,
     string? DeclaredRoute,
     bool DeclaresApiController,
@@ -226,10 +227,46 @@ internal sealed record HostModel(
     public string BaseRoute => DeclaredRoute is { } declared
         ? declared.Replace("[controller]", Naming.HostNoun(Name)).Trim('/')
         : RouteText.Join(RoutePrefix, Group);
+
+    /// <summary>
+    ///     The full route of one of the host's operations. A versioned operation of an HTTP host is mapped under its version, after the
+    ///     prefix (<c>api/v2/rockets</c>), or in front of a controller's own <c>[Route]</c>; with <see cref="VersionInQueryString" /> the
+    ///     version stays out of the path.
+    /// </summary>
+    public string Route(OperationModel operation) => VersionSegment(operation) is not { } segment
+        ? RouteText.Join(BaseRoute, operation.Route)
+        : DeclaredRoute is { }
+            ? RouteText.Join(segment, BaseRoute, operation.Route)
+            : RouteText.Join(RoutePrefix, segment, Group, operation.Route);
+
+    /// <summary>The <c>v2</c> segment an operation is mapped under, or null when its version (if any) isn't in the path.</summary>
+    public string? VersionSegment(OperationModel operation) =>
+        VersionInQueryString || ( operation.Version ?? Version ) is not { Length: > 0 } version ? null : RouteText.VersionSegment(version);
+
+    /// <summary>Whether the host's versions are read from the query string by Asp.Versioning, which the server references.</summary>
+    public bool UsesAspVersioning => HasApiVersioning && VersionInQueryString;
+
+    /// <summary>Whether any operation of the host is mapped under a version segment.</summary>
+    public bool HasVersionSegments => Operations.Any(o => VersionSegment(o) is { });
 }
 
 internal static class RouteText
 {
+    /// <summary>
+    ///     The path segment of an API version: <c>v</c> and the version, without a minor version of 0, so "2.0" is <c>v2</c> and "2.1" is
+    ///     <c>v2.1</c>. A status ("2.0-beta") stays.
+    /// </summary>
+    public static string VersionSegment(string version)
+    {
+        version = version.Trim().TrimStart('v', 'V');
+        var status = version.IndexOf('-');
+        var number = status < 0 ? version : version[..status];
+        var suffix = status < 0 ? "" : version[status..];
+        var dot = number.IndexOf('.');
+        if (dot > 0 && number[( dot + 1 )..] == "0") number = number[..dot];
+        return "v" + number + suffix;
+    }
+
     public static string Join(params string?[] parts) =>
         string.Join("/", parts.Where(p => p is { Length: > 0 }).Select(p => p!.Trim('/')).Where(p => p.Length > 0));
 

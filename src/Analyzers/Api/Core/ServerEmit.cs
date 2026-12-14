@@ -205,7 +205,8 @@ internal static class ServerEmit
     /// <summary>LPAD1024 for a host whose operations have versions that nothing maps.</summary>
     public static void ReportUnmappedVersions(Microsoft.CodeAnalysis.SourceProductionContext output, HostModel host)
     {
-        if (host.HasApiVersioning) return;
+        // A version in the path needs nothing; one in the query string needs Asp.Versioning.
+        if (host.HasApiVersioning || !host.VersionInQueryString) return;
         foreach (var operation in host.Operations.Where(o => Version(host, o) is { }))
         {
             output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.VersionNotMapped, operation.Location, operation.Name, Version(host, operation)!).ToDiagnostic());

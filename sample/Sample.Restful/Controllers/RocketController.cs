@@ -1,13 +1,11 @@
-using Microsoft.AspNetCore.Mvc;
-
 using Rocket.Surgery.LaunchPad.Api;
 
 using Sample.Core.Operations.Rockets;
 
 namespace Sample.Restful.Controllers;
 
-/// <summary>The rocket operations; the generator writes one action per operation.</summary>
-[Route("[controller]")]
+/// <summary>The rocket operations; the generator writes one action per operation, under /v1/rocket.</summary>
+[OperationHost(RoutePrefix = "", Version = "1.0")]
 [Operation<ListRockets.Request>(Summary = "Search for rockets")]
 [Operation<GetRocket.Request>(Summary = "Load details of a specific rocket")]
 [Operation<CreateRocket.Request>(Summary = "Create a new rocket")]
