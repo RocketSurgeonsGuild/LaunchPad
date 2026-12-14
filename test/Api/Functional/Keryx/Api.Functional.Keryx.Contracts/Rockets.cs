@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Runtime.Serialization;
 using Keryx;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Foundation;
 using Rules = ZeroAlloc.Validation;
 namespace Api.Functional.Keryx.Contracts;
 
@@ -157,6 +158,28 @@ public static partial class RenameRocket
             store.Set(request.Id, request.Name);
             return new(new RenameRocketResult(new TaggedRocket(request.Id, request.Name, request.Name)));
         }
+    }
+}
+
+// RenameRocket as a patch: the generated HandlePatch applies the name to the request GetRequest loads and copies the patch's [IfMatch] member
+// over that request's, so RenameRocket's handler checks the entity tag for PATCH too.
+public static partial class PatchRocketName
+{
+    [DataContract]
+    public readonly partial record struct Request(
+        [property: DataMember(Order = 1)] Guid Id
+    ) : IRequest<RenameRocketResult>, IPropertyTracking<RenameRocket.Request>
+    {
+        [DataMember(Order = 3), IfMatch] public string? IfMatch { get; init; }
+    }
+
+    public sealed partial class Handler(RocketStore store, ISender sender)
+    {
+        private ValueTask<RenameRocketResult> Handle(Request request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
+
+        // The current entity tag is loaded too, so a patch without If-Match proves the copy replaces it with null.
+        private partial ValueTask<RenameRocket.Request> GetRequest(Request request, CancellationToken cancellationToken) =>
+            new(new RenameRocket.Request(request.Id, store.Find(request.Id) ?? "", store.Find(request.Id)));
     }
 }
 

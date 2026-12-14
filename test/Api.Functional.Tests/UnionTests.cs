@@ -109,6 +109,32 @@ public class UnionTests
         await unconditional.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
     }
 
+    // A patch operation carries its If-Match to the request it patches, so RenameRocket's handler checks it for PATCH as it does for PUT.
+    // The patch's GetRequest loads the current entity tag into the full request: a PATCH without If-Match replaces it with null, and renames.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Answer_Precondition_Failed_To_A_Stale_Patch_Over_Http(bool controllers, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+        var rocket = await Create(http, "Falcon", cancellationToken);
+
+        using var patched = await PatchName(http, rocket, "Heavy", "\"Falcon\"", cancellationToken);
+        await patched.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        await patched.Headers.ETag?.Tag.Should().BeEqualTo("\"Heavy\"");
+
+        using var stale = await PatchName(http, rocket, "Starship", "\"Falcon\"", cancellationToken);
+        await stale.StatusCode.Should().BeEqualTo(HttpStatusCode.PreconditionFailed);
+        var problem = await stale.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        await problem.GetProperty("case").GetString().Should().BeEqualTo("RocketPreconditionFailed");
+        await problem.GetProperty("status").GetInt32().Should().BeEqualTo(412);
+
+        using var unconditional = await PatchName(http, rocket, "Starship", null, cancellationToken);
+        await unconditional.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        await unconditional.Headers.ETag?.Tag.Should().BeEqualTo("\"Starship\"");
+    }
+
     // The OpenAPI document describes the If-Match header, the ETag header of the answer and the 412.
     [Test]
     [Arguments(false)]
@@ -242,6 +268,13 @@ public class UnionTests
     private static async Task<HttpResponseMessage> Rename(System.Net.Http.HttpClient http, Guid id, string name, string? ifMatch, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Put, $"api/launches/{id}/name") { Content = new StringContent($$"""{"name":"{{name}}"}""", Encoding.UTF8, "application/json") };
+        if (ifMatch is { }) request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        return await http.SendAsync(request, cancellationToken);
+    }
+
+    private static async Task<HttpResponseMessage> PatchName(System.Net.Http.HttpClient http, Guid id, string name, string? ifMatch, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"api/launches/{id}/name") { Content = new StringContent($$"""{"name":"{{name}}"}""", Encoding.UTF8, "application/json") };
         if (ifMatch is { }) request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
         return await http.SendAsync(request, cancellationToken);
     }

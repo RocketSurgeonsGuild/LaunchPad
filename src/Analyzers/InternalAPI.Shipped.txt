@@ -115,6 +115,9 @@ override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionModel.ToString() -> st
 override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.ToString() -> string!
@@ -877,6 +880,19 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.Required.init -> 
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.Types.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.Types.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag!
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Deconstruct(out string! PatchMember, out string! RequestMember, out bool With, out bool Forgive) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Forgive.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Forgive.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.PatchEntityTag(string! PatchMember, string! RequestMember, bool With, bool Forgive) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.PatchMember.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.PatchMember.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.RequestMember.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.RequestMember.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.With.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.With.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Accessibility.get -> string!
@@ -885,9 +901,11 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.AsyncShape.get ->
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.AsyncShape.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Containers.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Containers.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Deconstruct(out string? Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, out string! MetadataName, out string! Accessibility, out string! GetRequestReturnType, out string! AsyncShape, out string! Patch, out string! Request, out string! Response, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter!> Parameters, out string! Sender, out string! SendMethod, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Deconstruct(out string? Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, out string! MetadataName, out string! Accessibility, out string! GetRequestReturnType, out string! AsyncShape, out string! Patch, out string! Request, out string! Response, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter!> Parameters, out string! Sender, out string! SendMethod, out Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? EntityTag, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Diagnostics.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Diagnostics.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.EntityTag.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag?
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.EntityTag.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.GetRequestReturnType.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.GetRequestReturnType.init -> void
@@ -899,7 +917,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Parameters.get ->
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Parameters.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Patch.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Patch.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.PatchHandlerModel(string? Namespace, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, string! MetadataName, string! Accessibility, string! GetRequestReturnType, string! AsyncShape, string! Patch, string! Request, string! Response, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter!> Parameters, string! Sender, string! SendMethod, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.PatchHandlerModel(string? Namespace, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, string! MetadataName, string! Accessibility, string! GetRequestReturnType, string! AsyncShape, string! Patch, string! Request, string! Response, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter!> Parameters, string! Sender, string! SendMethod, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? EntityTag, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Request.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Request.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Response.get -> string!
@@ -1564,6 +1582,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.MappingNotInPl
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.MappingNotReferenced.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.MemberNotParsable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.NoMediatorProfile.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.PatchEntityTagWithoutTarget.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.PatchHandlerNotAsync.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.PatchHandlerNotPartial.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.PatchHandlerNotSupported.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -1797,6 +1816,8 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.operator =
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Display(string! type) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Provider(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage!>
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Report(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!> hosts, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage! coverage) -> void
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.Empty.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers!
