@@ -113,6 +113,15 @@ namespace Rocket.Surgery.LaunchPad.Api
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class ETagAttribute : global::System.Attribute { }
 
+    /// <summary>
+    ///     On a string member of a request that must not run twice: the key the caller sends with each try, bound from the
+    ///     <c>Idempotency-Key</c> header over HTTP. gRPC and GraphQL carry the member as any other. A request whose key the mediator has seen
+    ///     is answered with the response stored for it, and its handler does not run; a request without a key runs as usual.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class IdempotencyKeyAttribute : global::System.Attribute { }
+
     /// <summary>Binds a request member from the body.</summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]

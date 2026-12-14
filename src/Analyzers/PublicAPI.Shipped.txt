@@ -44,6 +44,9 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.PatchHandlerG
 Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator
 Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator.GraphqlOptionalPropertyTrackingGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Idempotency.IdempotentRequestGenerator
+Rocket.Surgery.LaunchPad.Analyzers.Idempotency.IdempotentRequestGenerator.IdempotentRequestGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Idempotency.IdempotentRequestGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator
 Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator.InheritFromGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void

@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1048,
+      Title: Idempotency key member is not a string,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input2.cs: (7,92)-(7,95),
+      MessageFormat: {0}.{1} is marked [IdempotencyKey], but it is a {2}: an idempotency key is the opaque string the caller sends, so declare the member as a string,
+      Message: Request.Key is marked [IdempotencyKey], but it is a System.Guid: an idempotency key is the opaque string the caller sends, so declare the member as a string,
+      Category: LaunchPad.Api
+    }
+  ]
+}

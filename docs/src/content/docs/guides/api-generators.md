@@ -464,6 +464,48 @@ An entity tag is opaque to the caller, so both members are strings (LPAD1046 oth
 counter, a row version in base 64, a timestamp. The servers compare nothing themselves, and they don't answer `If-None-Match` with 304.
 The OpenAPI document lists the `If-Match` header, the `ETag` header of the answer and the 412.
 
+### Idempotency
+
+A caller that loses the answer to a request doesn't know whether it ran, and sending it again must not do the work twice. The caller
+sends a key it chose with each try, and the request marks the string member that carries it `[IdempotencyKey]`
+([ADR-0016](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0016-idempotency-is-a-mediator-behavior.md)):
+
+```csharp
+public static partial class LaunchRocket
+{
+    public sealed record Request(Guid Id) : IRequest<Result>
+    {
+        [IdempotencyKey] public string? IdempotencyKey { get; init; }
+    }
+
+    public union Result(LaunchRecordModel, NotFound);
+}
+```
+
+The Minimal API and controller servers read the member from the `Idempotency-Key` header, and the OpenAPI document lists it. gRPC and
+GraphQL carry the member as any other.
+
+The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host. It
+looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run.
+The first request with a key runs, and what its handler returned is stored, a value case or an error case alike.
+
+- A request without a key (a null member) runs as usual and stores nothing.
+- Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
+  throws stores nothing either.
+- A key belongs to its operation: the same key sent to two operations runs both.
+- Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
+- The response is stored as JSON through the application's JSON options, with no reflection. Its value case must be in a JSON context,
+  as it is for the HTTP servers, and LaunchPad's standard problems are in Foundation's. A problem of a kind LaunchPad doesn't know is not
+  stored.
+
+A Keryx host that references `Microsoft.Extensions.Caching.Hybrid` gets the default store, which keeps the entries in HybridCache. It
+narrows the window for a double run and does not close it: an entry can be evicted, or lost when the process restarts, and a retry after
+that runs the handler again. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
+writes the key in the same transaction as its data, and it replaces the default. Without HybridCache and without a store of its own, a
+host runs every request.
+
+A key that is not a string is LPAD1048.
+
 ### Validation
 
 A request is validated by [LaunchPad's validation](../../concepts/validation/): put rule attributes on its members, or declare its
@@ -823,6 +865,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.            |
 | LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.    |
 | LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member isn't a string.                                                     |
+| LPAD1048 | Error    | An `[IdempotencyKey]` member isn't a string.                                                          |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

@@ -10,6 +10,7 @@ static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Defaul
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Boolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<bool>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Byte.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<byte>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Char.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<char>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Conflict.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Conflict>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.DateOnly.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.DateOnly>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.DateTime.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.DateTime>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.DateTimeOffset.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.DateTimeOffset>
@@ -18,12 +19,14 @@ static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Defaul
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.DictionaryStringString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.Dictionary<string, string>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.DictionaryStringStringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.Dictionary<string, string[]>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Double.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<double>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Forbidden.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Forbidden>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Guid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Guid>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.IDictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, object>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Int16.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<short>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Int32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Int32Array.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int[]>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Int64.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<long>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Invalid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Invalid>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.IReadOnlyDictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyDictionary<string, object>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.IReadOnlyDictionaryStringStringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyDictionary<string, string[]>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.JsonArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Text.Json.Nodes.JsonArray>
@@ -34,11 +37,15 @@ static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Defaul
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.JsonValue.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Text.Json.Nodes.JsonValue>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.ListObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.List<object>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.ListString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.List<string>>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.NotFound.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.NotFound>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Object.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<object>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.ObjectArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<object[]>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.PreconditionFailed.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Single.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<float>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.String.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.StringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string[]>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.TimeOnly.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.TimeOnly>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.TimeSpan.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.TimeSpan>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Unauthorized.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Unauthorized>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.UnprocessableEntity.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Uri.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Uri>
