@@ -122,7 +122,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var endpoints = Class(host.Name, Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword, SyntaxKind.PartialKeyword), members)
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.MinimalApi", typeof(MinimalApiGenerator).Assembly.GetName().Version));
         // MapGroup and MapMethods are called as extensions: HotChocolate.AspNetCore declares a class with the same full name as theirs.
-        return Render(host.Namespace, [endpoints], ["Microsoft.AspNetCore.Builder"]);
+        return Render(host.Namespace, [endpoints], ["Microsoft.AspNetCore.Builder"]).AllowObsolete(host);
     }
 
     // var __versionSet = endpoints.NewApiVersionSet().HasApiVersion(…)….Build(); for a host with versions, when Asp.Versioning is referenced.
@@ -207,7 +207,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
         statements.Add(Statement(Invoke(Member(Endpoints, "WithName"), endpoint, Literal(name))));
         if (operation.Summary is { } summary) statements.Add(Statement(Invoke(Member(OpenApi, "WithSummary"), endpoint, Literal(summary))));
-        if (operation.Description is { } description) statements.Add(Statement(Invoke(Member(OpenApi, "WithDescription"), endpoint, Literal(description))));
+        if (operation.HttpDescription is { } description) statements.Add(Statement(Invoke(Member(OpenApi, "WithDescription"), endpoint, Literal(description))));
         if (!operation.Tags.IsEmpty) statements.Add(Statement(Invoke(Member(OpenApi, "WithTags"), new[] { (CodeExpression)endpoint }.Concat(operation.Tags.Select(t => (CodeExpression)Literal(t))))));
         foreach (var policy in operation.Policies) statements.Add(Statement(Invoke(Member(Authorization, "RequireAuthorization"), endpoint, Literal(policy))));
         if (!operation.Roles.IsEmpty || !operation.AuthenticationSchemes.IsEmpty)
@@ -292,6 +292,12 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                     break;
                 case BindingSource.Header:
                     body.AddRange(Parse(member, Index(Member(request, "Headers"), Literal(member.WireName)), "header"));
+                    // An entity tag that doesn't convert to its member's type is a 400, before the handler runs.
+                    if (ServerEmit.EntityTagConverts(member, Generated) is { } converts)
+                    {
+                        body.Add(If(Not(converts), Block(Statement(Await(Invoke(Member($"{Generated}.ApiBinding", "BadRequestAsync"), Id("httpContext"), Literal(member.WireName), Literal("header")))), Return())));
+                    }
+
                     break;
                 case BindingSource.Service:
                     body.Add(Var(ServerEmit.Parameter(member), GetRequiredService(Type(member.TypeWithoutNullable), Member(Id("httpContext"), "RequestServices"))));

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Runtime.Serialization;
 using Keryx;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Foundation;
 using Rules = ZeroAlloc.Validation;
 namespace Api.Functional.Keryx.Contracts;
 
@@ -160,6 +161,28 @@ public static partial class RenameRocket
     }
 }
 
+// RenameRocket as a patch: the generated HandlePatch applies the name to the request GetRequest loads and copies the patch's [IfMatch] member
+// over that request's, so RenameRocket's handler checks the entity tag for PATCH too.
+public static partial class PatchRocketName
+{
+    [DataContract]
+    public readonly partial record struct Request(
+        [property: DataMember(Order = 1)] Guid Id
+    ) : IRequest<RenameRocketResult>, IPropertyTracking<RenameRocket.Request>
+    {
+        [DataMember(Order = 3), IfMatch] public string? IfMatch { get; init; }
+    }
+
+    public sealed partial class Handler(RocketStore store, ISender sender)
+    {
+        private ValueTask<RenameRocketResult> Handle(Request request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
+
+        // The current entity tag is loaded too, so a patch without If-Match proves the copy replaces it with null.
+        private partial ValueTask<RenameRocket.Request> GetRequest(Request request, CancellationToken cancellationToken) =>
+            new(new RenameRocket.Request(request.Id, store.Find(request.Id) ?? "", store.Find(request.Id)));
+    }
+}
+
 // Work accepted and finished later, served only by the Launches* Minimal API and controller hosts: StartCountdown answers 202 with a Location
 // for GetCountdown's operation, and its [RetryAfter] member is sent as Retry-After. The countdown is done as soon as it starts.
 [DataContract] public sealed record Countdown([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2)] bool Done);
@@ -236,6 +259,22 @@ public static partial class ScheduleLaunch
     }
 }
 
+// A deprecated operation, served only by the Launches* hosts: [Obsolete] on the request deprecates it in the OpenAPI document, the GraphQL
+// schema and the .proto, with the message as the reason.
+public static partial class ScrubLaunch
+{
+    [Obsolete("Use LaunchRocket instead.")]
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<LaunchRocketResult>;
+
+#pragma warning disable CS0618 // the handler of a deprecated request names it
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<LaunchRocketResult> Handle(Request request, CancellationToken cancellationToken) =>
+            new(store.Find(request.Id) is { } name ? new RocketModel(request.Id, name) : new RocketNotFound(request.Id));
+    }
+#pragma warning restore CS0618
+}
+
 // Paged lists, served only by the Launches* hosts: PageRockets reads the rockets whose name starts with a prefix by cursor, NumberRockets by
 // page number, both in name order. The HTTP servers send the Link header of each page. GraphQL serves PageRockets as a mutation, since the
 // generators write no queries.
@@ -247,19 +286,19 @@ public static partial class PageRockets
         [property: DataMember(Order = 1)] string? Prefix,
         [property: DataMember(Order = 2)] string? After,
         [property: DataMember(Order = 3)] int? Limit
-    ) : IRequest<Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>>, Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest;
+    ) : IRequest<CursorPage<RocketModel>>, ICursorPageRequest;
 
     public sealed partial class Handler(RocketStore store)
     {
         // The cursor is the position of the page's first rocket.
-        private ValueTask<Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        private ValueTask<CursorPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
         {
             var rockets = Paging.Rockets(store, request.Prefix);
             var start = int.TryParse(request.After, System.Globalization.CultureInfo.InvariantCulture, out var after) ? after : 0;
             var limit = request.Limit ?? 2;
             var items = rockets.Skip(start).Take(limit).ToArray();
             var next = start + limit < rockets.Length ? ( start + limit ).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
-            return new(new Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>(items, next));
+            return new(new CursorPage<RocketModel>(items, next));
         }
     }
 }
@@ -271,17 +310,17 @@ public static partial class NumberRockets
         [property: DataMember(Order = 1)] string? Prefix,
         [property: DataMember(Order = 2)] int? Page,
         [property: DataMember(Order = 3)] int? PageSize
-    ) : IRequest<Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>>, Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest;
+    ) : IRequest<OffsetPage<RocketModel>>, IOffsetPageRequest;
 
     public sealed partial class Handler(RocketStore store)
     {
-        private ValueTask<Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        private ValueTask<OffsetPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
         {
             var rockets = Paging.Rockets(store, request.Prefix);
             var page = request.Page ?? 1;
             var size = request.PageSize ?? 2;
             var items = rockets.Skip(( page - 1 ) * size).Take(size).ToArray();
-            return new(new Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>(items, page, size, rockets.Length));
+            return new(new OffsetPage<RocketModel>(items, page, size, rockets.Length));
         }
     }
 }

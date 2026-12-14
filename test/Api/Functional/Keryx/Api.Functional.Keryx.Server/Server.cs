@@ -122,8 +122,18 @@ public partial class RocketsMutations;
 [Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
+[Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
 [Operation<GetCountdown.Request>(Route = "{id}/countdown")]
 [Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+[Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]
+[Operation<EchoStampedTag.Request>(Route = "tags/stamped", Verb = "PUT")]
+[Operation<EchoKeyedTag.Request>(Route = "tags/keyed", Verb = "PUT")]
+[Operation<EchoDatedTag.Request>(Route = "tags/dated", Verb = "PUT")]
+[Operation<EchoRowTag.Request>(Route = "tags/row", Verb = "PUT")]
+[Operation<EchoRevisionTag.Request>(Route = "tags/revision", Verb = "PUT")]
+#pragma warning disable CS0618 // ScrubLaunch is deprecated, and exposed as a deprecated operation
+[Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
+#pragma warning restore CS0618
 [Operation<PageRockets.Request>(Route = "paged", Verb = "GET")]
 [Operation<NumberRockets.Request>(Route = "numbered", Verb = "GET")]
 public static partial class LaunchesEndpoints;
@@ -132,8 +142,18 @@ public static partial class LaunchesEndpoints;
 [Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
+[Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
 [Operation<GetCountdown.Request>(Route = "{id}/countdown")]
 [Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+[Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]
+[Operation<EchoStampedTag.Request>(Route = "tags/stamped", Verb = "PUT")]
+[Operation<EchoKeyedTag.Request>(Route = "tags/keyed", Verb = "PUT")]
+[Operation<EchoDatedTag.Request>(Route = "tags/dated", Verb = "PUT")]
+[Operation<EchoRowTag.Request>(Route = "tags/row", Verb = "PUT")]
+[Operation<EchoRevisionTag.Request>(Route = "tags/revision", Verb = "PUT")]
+#pragma warning disable CS0618
+[Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
+#pragma warning restore CS0618
 [Operation<PageRockets.Request>(Route = "paged", Verb = "GET")]
 [Operation<NumberRockets.Request>(Route = "numbered", Verb = "GET")]
 public partial class LaunchesController;
@@ -142,10 +162,16 @@ public partial class LaunchesController;
 [Operation<ListLaunches.Request>]
 [Operation<PageRockets.Request>]
 [Operation<NumberRockets.Request>]
+#pragma warning disable CS0618
+[Operation<ScrubLaunch.Request>]
+#pragma warning restore CS0618
 public partial class LaunchesService;
 
 [Operation<LaunchRocket.Request>]
 [Operation<PageRockets.Request>]
+#pragma warning disable CS0618
+[Operation<ScrubLaunch.Request>]
+#pragma warning restore CS0618
 public partial class LaunchesMutations;
 
 // Versions mapped with Asp.Versioning: GetRocket is only in 2.0, CreateRocket in the host's 1.0. Their own names keep the main hosts' endpoint

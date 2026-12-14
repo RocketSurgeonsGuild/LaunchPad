@@ -136,6 +136,32 @@ Verbs come from the name's prefix: `Get`/`Find`/`List`/`Search`… are GET, `Cre
 PUT, `Patch` is PATCH, `Delete`/`Remove`/`Cancel`… are DELETE (204), and anything else is POST. Two operations with the same verb and
 route are LPAD1008.
 
+### Route style
+
+This is advice. LaunchPad checks none of it and reports no diagnostic about the style of a route: a `Route`, `Group` or `RoutePrefix` you
+write is used as written, and you decide what your API looks like.
+
+| Advice                                | Good                               | Poor                                                  |
+| ------------------------------------- | ---------------------------------- | ----------------------------------------------------- |
+| Lowercase segments, words joined by - | `/api/rockets/{id}/launch-records` | `/api/Rockets/{id}/LaunchRecords`                     |
+| Plural nouns for collections          | `GET /api/rockets`                 | `GET /api/rocket`                                     |
+| No verbs; the HTTP verb is the action | `POST /api/rockets/{id}/launches`  | `POST /api/rockets/launch-rocket`                     |
+| At most two levels of resources       | `GET /api/launches/{id}/telemetry` | `GET /api/rockets/{id}/launches/{launchId}/telemetry` |
+
+The routes LaunchPad infers from operation names follow the same advice when the names and hosts do:
+
+- Every inferred segment is kebab-cased, so it's lowercase: `GetRocketLaunchRecords` is `{id}/launch-records`. A `Group`, `RoutePrefix`
+  or `Route` you write keeps its case.
+- The group is the host's name, so a plural host gives a plural collection: `RocketsEndpoints` is `rockets`, `RocketEndpoints` is
+  `rocket`. Name hosts after the collection, or set `Group`.
+- A name that starts with a known verb (`Get`, `Create`, `Edit`, `Patch`, `Delete` and the others above) loses it, and the group noun
+  after it, in singular or plural, so `GetRocket` and `ListRockets` are both under `/api/rockets`. A name with no known verb is a POST that
+  keeps its whole name: `LaunchRocket` is `POST /api/rockets/launch-rocket`. Name the operation after what it creates (`CreateLaunch` on
+  a `LaunchesEndpoints` host is `POST /api/launches`), or give it a route (`[Operation<LaunchRocket.Request>(Route = "{id}/launches")]`).
+- An inferred route has one level of resources, or two when the rest of the name is a sub-collection (`GetRocketLaunchRecords`). A
+  deeper route comes only from a `Route` you write; put the inner resource on its own host instead (`LaunchesEndpoints` for
+  `/api/launches/{id}/telemetry`).
+
 ### Customising an operation
 
 Named arguments on `[Operation<T>]` win over `[ApiOperation]` on the request, which wins over the rules above:
@@ -421,20 +447,20 @@ by throwing: its failures are cases of its response, and any other exception ans
 ### Optimistic concurrency
 
 To keep one caller from overwriting another's change, a response carries a version of what it describes, and a request that changes it
-sends back the version it read. Over HTTP those are the `ETag` and `If-Match` headers, and a version that is no longer current answers 412. Mark a string member of the response `[ETag]` and a string member of the request `[IfMatch]`, and give the response a
+sends back the version it read. Over HTTP those are the `ETag` and `If-Match` headers, and a version that is no longer current answers 412. Mark a member of the response `[ETag]` and a member of the request `[IfMatch]`, of the type the handler keeps its version in, and give the response a
 `PreconditionFailed` case:
 
 ```csharp
 public sealed record RocketModel(Guid Id, string Name)
 {
-    [ETag] public string? Version { get; init; }
+    [ETag] public int Version { get; init; }
 }
 
 public static partial class EditRocket
 {
     public sealed record Request(Guid Id, string Name) : IRequest<Result>
     {
-        [IfMatch] public string? IfMatch { get; init; }
+        [IfMatch] public int? IfMatch { get; init; }
     }
 
     public union Result(RocketModel, NotFound, PreconditionFailed);
@@ -444,26 +470,33 @@ public static partial class EditRocket
         private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound();
-            if (request.IfMatch is { } version && version != rocket.Version.ToString()) return new PreconditionFailed("The rocket changed since it was read.");
-            // ... change and save the rocket
+            if (request.IfMatch is { } version && version != rocket.Version) return new PreconditionFailed("The rocket changed since it was read.");
+            // ... change the rocket, add one to its version and save it
         }
     }
 }
 ```
 
+An entity tag member is a `string`, a `byte[]` or any type that implements both `ISpanParsable<T>` and `ISpanFormattable`: an `int` or
+`long` counter, a `Guid`, a `DateTimeOffset`, or a domain primitive such as a strong ID of a referenced library. Any other type is
+LPAD1046. The handler decides what a version is; the caller treats it as opaque whatever its type.
+
 - **`[ETag]`** on a response member: the Minimal API and controller servers send it as the `ETag` header of a successful answer, in
-  quotes (a value that already is an entity tag, `"abc"` or `W/"abc"`, is sent as it is). A null or empty one sends no header. The
-  member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.
-- **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix. A
-  header that lists several entity tags gives the first, and `*` arrives as `*`. A member that isn't nullable makes the header required
-  (400 without it). gRPC and GraphQL carry the member as any other.
+  quotes. A string is sent as it is (a value that already is an entity tag, `"abc"` or `W/"abc"`, keeps its quotes), a `byte[]` in base
+  64, and any other type formatted with the invariant culture (a date or time in its round-trip format, `O`, which has no spaces). A null
+  or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.
+- **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix, and
+  parse it as the member's type with the invariant culture (a `byte[]` from base 64). A header that lists several entity tags gives the
+  first. `*` matches any current value, so it reads as no entity tag: null, or the default of a member that isn't nullable. An entity tag
+  that doesn't parse answers 400 as problem details, and the handler doesn't run. A member that isn't nullable makes the header required
+  (400 without it). gRPC and GraphQL carry the member as an ordinary member of its type.
 - **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
   `PRECONDITION_FAILED`. It is for a stale version; `Conflict` (409) is for a request that clashes with data the caller couldn't have
   known about, such as a name that is already taken.
 
-An entity tag is opaque to the caller, so both members are strings (LPAD1046 otherwise) and the handler decides what a version is: a
-counter, a row version in base 64, a timestamp. The servers compare nothing themselves, and they don't answer `If-None-Match` with 304.
-The OpenAPI document lists the `If-Match` header, the `ETag` header of the answer and the 412.
+The servers compare nothing themselves, and they don't answer `If-None-Match` with 304. The OpenAPI document lists the `If-Match`
+header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the members' type. A patch operation
+carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
 
 ### Long-running work
 
@@ -640,6 +673,53 @@ The case's `Errors` holds the failure messages by the path of the member (`Stage
 The OpenAPI document describes `errors` in the 422 response. A handler that finds a problem validation can't state as a rule returns the
 same case itself.
 
+### Deprecating an operation
+
+Mark the request `[Obsolete]` to deprecate its operation on every transport that exposes it. C# callers that name the request get the
+compiler's warning, and callers over the wire are told too:
+
+```csharp
+public static class RenameRocket
+{
+    [Obsolete("Use EditRocket instead.")]
+    public sealed record Request(Guid Id, string Name) : IRequest<RocketModel>;
+}
+```
+
+| Transport | The deprecated operation                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| HTTP      | `deprecated: true` in the OpenAPI document, and `Deprecated: Use EditRocket instead.` after the operation's description |
+| GraphQL   | the field carries `@deprecated(reason: "Use EditRocket instead.")`, or `No longer supported.` without a message         |
+| gRPC      | the rpc carries `option deprecated = true` in the `.proto` that `GetProto()` exports                                    |
+
+`[Obsolete]` on a type the request is nested in (`RenameRocket`) deprecates it as well. The generated servers name the request without the
+compiler's obsolete warnings. The host's `[Operation<T>]` names it too, and warns there like any other code of the application: suppress it
+with `#pragma warning disable CS0618` around the attribute when the operation stays on purpose. The handler is the application's code as
+well.
+
+A deprecated operation keeps answering. When it stops is the application's decision, and LaunchPad sets no date. A versioned API states it
+with Asp.Versioning's sunset policies: an application that references `Asp.Versioning.Http` and `Rocket.Surgery.LaunchPad.Hosting` gets
+`LaunchPadApiVersioningJoint`, which turns on `ReportApiVersions`. Every versioned endpoint then answers with the `api-supported-versions`
+and `api-deprecated-versions` headers, and with the `Sunset` and `Link` headers of each policy the application declares:
+
+```csharp
+builder.Services.AddApiVersioning(
+    options => options.Policies.Sunset(1.0)
+                      .Effective(new DateTimeOffset(2027, 6, 30, 0, 0, 0, TimeSpan.Zero))
+                      .Link("https://example.com/api/sunset")
+);
+```
+
+```http
+HTTP/1.1 200 OK
+api-supported-versions: 1.0, 2.0
+Sunset: Wed, 30 Jun 2027 00:00:00 GMT
+Link: <https://example.com/api/sunset>; rel="sunset"
+```
+
+A deprecation policy (`options.Policies.Deprecate(1.0)`) sends the `Deprecation` header the same way, and a version an endpoint declares
+deprecated is listed in `api-deprecated-versions`.
+
 ### OpenAPI documents
 
 Generated endpoints describe themselves to ApiExplorer, so `AddOpenApi()` documents them like hand-written ones: the endpoint name is the
@@ -670,6 +750,7 @@ document is built.
 - **Created.** A `[Creates]` response's 201 has a `Location` header.
 - **Accepted.** A `[Starts<T>]` response's 202 has a `Location` header, and a response with a `[RetryAfter]` member has a `Retry-After`
   header.
+- **Deprecated.** The operation of an `[Obsolete]` request is `deprecated: true` (see [deprecating an operation](#deprecating-an-operation)).
 - **Authorization.** The 401 has a `WWW-Authenticate` header.
 - **XML documentation.** The summaries of the request type, its response type and each union error case describe their schemas, and
   their properties' summaries describe the properties and the route, query and header parameters. A positional record's property without
@@ -834,6 +915,43 @@ doesn't write `Handle`: Keryx finds a handler by the `Handle` method in your sou
 | LPAD1027 | has a `GetRequest` that doesn't return `Task<TRequest>` or `ValueTask<TRequest>`                              |
 | LPAD1029 | patches a type that isn't a Keryx request with a response, so there is nothing to send the patched request as |
 
+### Entity tags on a patch
+
+A patch is protected by the same entity tag as the operation it patches. Give the patch request an `[IfMatch]` member, which the HTTP
+servers read from `If-Match` as for any request, and `HandlePatch` copies it to the `[IfMatch]` member of the full request after
+`GetRequest` returns and before sending it. The full request's handler then checks the entity tag and answers `PreconditionFailed` (412)
+for PUT and PATCH alike:
+
+```csharp
+public static partial class RenameRocket
+{
+    public readonly record struct Request(Guid Id, string Name, [property: IfMatch] string? IfMatch) : IRequest<Result>;
+
+    public readonly partial record struct PatchRequest(Guid Id) : IRequest<Result>, IPropertyTracking<Request>
+    {
+        [IfMatch] public string? IfMatch { get; init; }
+    }
+
+    public sealed partial class PatchHandler(RocketDbContext dbContext, ISender sender)
+    {
+        private ValueTask<Result> Handle(PatchRequest request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
+
+        private partial async ValueTask<Request> GetRequest(PatchRequest request, CancellationToken cancellationToken) =>
+            MapRequest(await dbContext.Rockets.SingleAsync(z => z.Id == request.Id, cancellationToken));
+    }
+}
+```
+
+Give the two members the same name: the property tracking generator then leaves the full request's member out of the patch's tracked
+members, so the body doesn't carry an entity tag besides the header. Their nullability may differ. The patch's value always replaces the
+one `GetRequest` loaded, so a patch sent without `If-Match` sends the full request with a null entity tag, and its handler skips the check.
+The full request's member is set with `with` on a record or a struct, and assigned on a class, which then needs a setter that isn't `init`
+only.
+
+| ID       | The patch request                                                                                                           |
+| -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| LPAD1050 | has an `[IfMatch]` member, but the request it patches has no `[IfMatch]` member of the same type that `HandlePatch` can set |
+
 `GetRequest` returns a request, so it can't answer an error case. When the entity can be missing and the operation answers a union, leave
 `GetRequest` out and write the whole handler; the generator writes nothing for a class without a `GetRequest`:
 
@@ -945,9 +1063,10 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.              |
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
 | LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.         |
-| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member isn't a string.                                                          |
+| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
 | LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
 | LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
+| LPAD1050 | Error    | A patch request's `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches.      |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

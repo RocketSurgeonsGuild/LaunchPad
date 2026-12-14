@@ -101,7 +101,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         attributes.Add(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Controllers", typeof(ControllerGenerator).Assembly.GetName().Version));
         var controller = Class(host.Name, Modifiers(Accessibility(host.Accessibility), SyntaxKind.PartialKeyword), actions, host.DeclaresBaseType ? [] : [Type($"{Mvc}.ControllerBase")])
            .WithAttributeLists(attributes);
-        return Render(host.Namespace, [controller]);
+        return Render(host.Namespace, [controller]).AllowObsolete(host);
     }
 
     private static CodeMethod Action(HostModel host, ProfileModel profile, OperationModel operation, string service, bool prefixName)
@@ -112,7 +112,8 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var result = operation.Kind is RequestKind.Unary or RequestKind.Infer ? Generic($"{Mvc}.ActionResult", Type(operation.ResponseTypeNotNull!)) : Type($"{Mvc}.IActionResult");
         var modifiers = isAsync ? Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PublicKeyword);
 
-        var body = ServerEmit.BuildRequest(operation, Generated)
+        var body = EntityTagChecks(operation)
+                  .Concat(ServerEmit.BuildRequest(operation, Generated))
                              .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(service), Member(Id("HttpContext"), "RequestServices"))))
                              .Concat(DispatchAndResult(profile, operation, send));
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
@@ -121,12 +122,34 @@ public sealed class ControllerGenerator : IIncrementalGenerator
               .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(RouteText.Join(host.BaseRoute, operation.Route))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
     }
 
+    // An entity tag that doesn't convert to its member's type is a 400 with ValidationProblemDetails, as MVC answers a value it can't bind.
+    private static IEnumerable<CodeStatement> EntityTagChecks(OperationModel operation)
+    {
+        foreach (var member in operation.Members)
+        {
+            if (ServerEmit.EntityTagConverts(member, Generated) is not { } converts) continue;
+            yield return If(
+                Not(converts),
+                Block(
+                    Statement(
+                        Invoke(
+                            Member(Id("ModelState"), "AddModelError"),
+                            Literal(member.WireName),
+                            Literal($"The value of the {member.WireName} header is not an entity tag of this resource.")
+                        )
+                    ),
+                    Return(Invoke(Id("ValidationProblem"), Id("ModelState")))
+                )
+            );
+        }
+    }
+
     private static IEnumerable<CodeAttribute> ActionAttributes(HostModel host, OperationModel operation, string name)
     {
         yield return Attribute($"{Mvc}.Http{operation.Verb}", Arg(Literal(operation.Route.Trim('/'))));
         yield return Attribute("global::Microsoft.AspNetCore.Routing.EndpointName", Arg(Literal(name)));
         if (operation.Summary is { } summary) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointSummary", Arg(Literal(summary)));
-        if (operation.Description is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
+        if (operation.HttpDescription is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
         if (operation.Tags.Length > 0) yield return Attribute("global::Microsoft.AspNetCore.Http.Tags", [.. operation.Tags.Select(t => Arg(Literal(t)))]);
         foreach (var policy in operation.Policies) yield return Attribute(Authorize, Arg("Policy", Literal(policy)));
         if (operation.Roles.Length > 0 || operation.AuthenticationSchemes.Length > 0)

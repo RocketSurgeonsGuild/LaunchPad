@@ -12,7 +12,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 ///     <para>
 ///         What ASP.NET Core can't learn from endpoint metadata is written into the operation when the document is built: each union error
 ///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201 or of the 202 of a <c>[Starts&lt;T&gt;]</c> response, the <c>Retry-After</c> header of a
-///         response with a <c>[RetryAfter]</c> member, the <c>Link</c> header of a page, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, the
+///         response with a <c>[RetryAfter]</c> member, the <c>Link</c> header of a page, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, <c>deprecated</c> for an <c>[Obsolete]</c> request, the
 ///         <c>WWW-Authenticate</c> header of a 401, and the ZeroAlloc.Validation rules of the request, read at compile time. Everything else
 ///         (operation id, summary, remarks, tags, statuses) is endpoint metadata the generators already add.
 ///     </para>
@@ -47,6 +47,7 @@ internal static class OpenApiEmit
         host.HasOpenApi
      && ( operation.CreatedLocationRoute is { }
          || operation.ETagMember is { }
+         || operation.IsDeprecated
          || operation.RetryAfterMember is { }
          || operation.Paging != PageKind.None
          || operation.RequiresAuthorization
@@ -87,6 +88,8 @@ internal static class OpenApiEmit
     {
         var statements = new List<CodeStatement>();
         var openApi = $"{helpers}.ApiOpenApi";
+        // An [Obsolete] request: the operation is deprecated. Its message is in the description, which the endpoint metadata carries.
+        if (operation.IsDeprecated) statements.Add(Statement(Assign(Member(Id(Operation), "Deprecated"), True)));
         var success = Literal(operation.SuccessStatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (operation.CreatedLocationRoute is { }) statements.Add(Statement(operation.StartsWork ? Invoke(Member(openApi, "Progress"), Id(Operation), success) : Invoke(Member(openApi, "Location"), Id(Operation))));
         if (operation.ETagMember is { }) statements.Add(Statement(Invoke(Member(openApi, "ETag"), Id(Operation), success)));
