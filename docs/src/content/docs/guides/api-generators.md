@@ -734,10 +734,10 @@ public static partial class ListRocketPages
 ```
 
 The Minimal API and controller servers send an [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288) `Link` header with each page. For
-`GET /rockets/pages?page=2&pageSize=3` of 7 rockets:
+`GET /v1/rockets/pages?page=2&pageSize=3` of 7 rockets:
 
 ```http
-Link: </rockets/pages?page=1&pageSize=3>; rel="first", </rockets/pages?page=1&pageSize=3>; rel="prev", </rockets/pages?page=3&pageSize=3>; rel="next", </rockets/pages?page=3&pageSize=3>; rel="last"
+Link: </v1/rockets/pages?page=1&pageSize=3>; rel="first", </v1/rockets/pages?page=1&pageSize=3>; rel="prev", </v1/rockets/pages?page=3&pageSize=3>; rel="next", </v1/rockets/pages?page=3&pageSize=3>; rel="last"
 ```
 
 - A cursor page links `rel="next"` with the request's `after` set to `Next`, and sends no `Link` on the last page, whose `Next` is null.
@@ -841,8 +841,13 @@ well.
 
 A deprecated operation keeps answering. When it stops is the application's decision, and LaunchPad sets no date. A versioned API states it
 with Asp.Versioning's sunset policies: an application that references `Asp.Versioning.Http` and `Rocket.Surgery.LaunchPad.Hosting` gets
-`LaunchPadApiVersioningJoint`, which turns on `ReportApiVersions`. Every versioned endpoint then answers with the `api-supported-versions`
-and `api-deprecated-versions` headers, and with the `Sunset` and `Link` headers of each policy the application declares:
+`LaunchPadApiVersioningJoint`, which turns on `ReportApiVersions`. Every endpoint Asp.Versioning maps then answers with the
+`api-supported-versions` and `api-deprecated-versions` headers, and with the `Sunset` and `Link` headers of each policy the application
+declares. Those are the endpoints the application maps with a version set itself and the operations of a host with
+`VersionInQueryString`. A host whose versions are in the path, the default, is mapped by routing alone, without Asp.Versioning, so its
+operations send none of these headers; their deprecation is in the OpenAPI document and on the other transports.
+
+For a host with `VersionInQueryString`, or an endpoint of your own:
 
 ```csharp
 builder.Services.AddApiVersioning(
