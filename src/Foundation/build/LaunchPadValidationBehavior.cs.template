@@ -12,9 +12,9 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Generated;
 /// <summary>
 ///     Validates a request before its handler runs, in every pipeline of this host: a request with a registered <c>ValidatorFor</c> that
 ///     fails validation is answered with the <c>UnprocessableEntity</c> case of its response, listing the failures by property, and never
-///     reaches the handler. A stream has no response to answer with: one of a request that fails validation throws a
-///     <c>ValidationFailedException</c> that carries the failures, when its first item is asked for, and each transport answers that in
-///     its own error shape. A request without a validator passes through.
+///     reaches the handler. A request with no response (an <c>IRequest</c>) and a stream have none to answer with: one that fails
+///     validation throws a <c>ValidationFailedException</c> that carries the failures (a stream when its first item is asked for), and
+///     each transport answers that in its own error shape. A request without a validator passes through.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 [global::Keryx.RequestBehavior, global::Keryx.StreamBehavior, global::Keryx.GlobalBehavior, global::Keryx.BehaviorOrder(global::Keryx.Phase.Validation)]
@@ -35,6 +35,21 @@ internal static class LaunchPadValidationBehavior
         return validation.IsValid ? next.InvokeAsync(cancellationToken) : new global::System.Threading.Tasks.ValueTask<TResponse>(result.Create(Problem(validation)));
     }
 
+    // A request with no response: Keryx runs this method for an IRequest, which has no response to carry the failures.
+    public static global::System.Threading.Tasks.ValueTask Handle<TRequest, TNext>(
+        TRequest request,
+        TNext next,
+        global::System.Threading.CancellationToken cancellationToken,
+        global::ZeroAlloc.Validation.ValidatorFor<TRequest>? validator = null
+    )
+        where TRequest : global::Keryx.IRequest
+        where TNext : struct, global::Keryx.INext
+    {
+        if (validator is null) return next.InvokeAsync(cancellationToken);
+        var validation = validator.Validate(request);
+        return validation.IsValid ? next.InvokeAsync(cancellationToken) : throw Failed(validation);
+    }
+
     public static global::System.Collections.Generic.IAsyncEnumerable<TItem> HandleAsync<TRequest, TItem, TNext>(
         TRequest request,
         TNext next,
@@ -53,16 +68,21 @@ internal static class LaunchPadValidationBehavior
     private static async global::System.Collections.Generic.IAsyncEnumerable<TItem> Rejected<TItem>(global::ZeroAlloc.Validation.ValidationResult validation)
     {
         await global::System.Threading.Tasks.Task.CompletedTask.ConfigureAwait(false);
+        throw Failed(validation);
+#pragma warning disable CS0162 // an iterator needs a yield
+        yield break;
+#pragma warning restore CS0162
+    }
+
+    private static global::Rocket.Surgery.LaunchPad.Validation.ValidationFailedException Failed(global::ZeroAlloc.Validation.ValidationResult validation)
+    {
         var failures = global::System.Collections.Immutable.ImmutableArray.CreateBuilder<global::Rocket.Surgery.LaunchPad.Validation.ValidationFailure>();
         foreach (var failure in validation.Failures)
         {
             failures.Add(new global::Rocket.Surgery.LaunchPad.Validation.ValidationFailure(failure.PropertyName, failure.ErrorCode ?? "", failure.ErrorMessage));
         }
 
-        throw new global::Rocket.Surgery.LaunchPad.Validation.ValidationFailedException(new global::Rocket.Surgery.LaunchPad.Validation.ValidationResult(failures.ToImmutable()));
-#pragma warning disable CS0162 // an iterator needs a yield
-        yield break;
-#pragma warning restore CS0162
+        return new global::Rocket.Surgery.LaunchPad.Validation.ValidationFailedException(new global::Rocket.Surgery.LaunchPad.Validation.ValidationResult(failures.ToImmutable()));
     }
 
     private static global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity Problem(global::ZeroAlloc.Validation.ValidationResult validation)

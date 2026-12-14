@@ -51,7 +51,7 @@ const Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Runt
 const Rocket.Surgery.LaunchPad.Mediators.MediatorLibraries.SenderType = "Keryx.ISender" -> string!
 const Rocket.Surgery.LaunchPad.Mediators.MediatorLibraries.SendMethod = "Send" -> string!
 const Rocket.Surgery.LaunchPad.Mediators.MediatorLibraries.StreamMethod = "Stream" -> string!
-const Rocket.Surgery.LaunchPad.Mediators.MediatorLibraries.UnitType = "Keryx.Unit" -> string!
+const Rocket.Surgery.LaunchPad.Mediators.MediatorLibraries.UnitType = "Rocket.Surgery.LaunchPad.Foundation.NoContent" -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeConstructor.With(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeAttribute!>! attributes, Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeModifiers modifiers, string? documentation) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeMember!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeConversionOperator.With(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeAttribute!>! attributes, Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeModifiers modifiers, string? documentation) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeMember!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeField.With(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeAttribute!>! attributes, Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeModifiers modifiers, string? documentation) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeMember!

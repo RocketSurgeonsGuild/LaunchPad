@@ -1,5 +1,6 @@
 using Keryx;
 using Microsoft.Extensions.DependencyInjection;
+using Rocket.Surgery.LaunchPad.Foundation;
 using Sample.Core.Domain;
 using Sample.Core.Models;
 using Sample.Core.Operations.Rockets;
@@ -27,7 +28,7 @@ public class RemoveRocketsTests() : HandleTestHostBase(LogEventLevel.Verbose)
         await using (var scope = ServiceProvider.CreateAsyncScope())
         {
             var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-            await ( await mediator.Send(new DeleteRocket.Request(id), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(Unit));
+            await ( await mediator.Send(new DeleteRocket.Request(id), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(NoContent));
         }
 
         await using var assertScope = ServiceProvider.CreateAsyncScope();

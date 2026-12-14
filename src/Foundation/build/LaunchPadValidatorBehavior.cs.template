@@ -11,9 +11,9 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Generated;
 /// <summary>
 ///     Validates a request with LaunchPad's validation before its handler runs, in every pipeline of this host: a request that has a
 ///     registered <c>IValidator</c> and does not meet its rules is answered with the <c>UnprocessableEntity</c> case of its response, listing
-///     the errors by the path of the member, and never reaches the handler. A stream has no response to answer with: one of a request
-///     that has errors throws a <c>ValidationFailedException</c> that carries the result, when its first item is asked for, and each
-///     transport answers that in its own error shape. A request without a validator passes through, and so does one that only has warnings.
+///     the errors by the path of the member, and never reaches the handler. A request with no response (an <c>IRequest</c>) and a stream
+///     have none to answer with: one that has errors throws a <c>ValidationFailedException</c> that carries the result (a stream when its
+///     first item is asked for), and each transport answers that in its own error shape. A request without a validator passes through, and so does one that only has warnings.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 [global::Keryx.RequestBehavior, global::Keryx.StreamBehavior, global::Keryx.GlobalBehavior, global::Keryx.BehaviorOrder(global::Keryx.Phase.Validation)]
@@ -48,6 +48,36 @@ internal static class LaunchPadValidatorBehavior
     {
         var answer = await validation.ConfigureAwait(false);
         return answer.IsValid ? await next.InvokeAsync(cancellationToken).ConfigureAwait(false) : result.Create(Problem(answer));
+    }
+
+    // A request with no response: Keryx runs this method for an IRequest, which has no response to carry the failures.
+    public static global::System.Threading.Tasks.ValueTask Handle<TRequest, TNext>(
+        TRequest request,
+        TNext next,
+        global::System.Threading.CancellationToken cancellationToken,
+        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null
+    )
+        where TRequest : global::Keryx.IRequest
+        where TNext : struct, global::Keryx.INext
+    {
+        if (validator is null) return next.InvokeAsync(cancellationToken);
+        var validation = validator.ValidateAsync(request, cancellationToken);
+
+        // The validator of a request none of whose rules waits has answered already.
+        if (!validation.IsCompletedSuccessfully) return AwaitedWithoutResponse(validation, next, cancellationToken);
+        validation.Result.ThrowIfInvalid();
+        return next.InvokeAsync(cancellationToken);
+    }
+
+    private static async global::System.Threading.Tasks.ValueTask AwaitedWithoutResponse<TNext>(
+        global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationResult> validation,
+        TNext next,
+        global::System.Threading.CancellationToken cancellationToken
+    )
+        where TNext : struct, global::Keryx.INext
+    {
+        ( await validation.ConfigureAwait(false) ).ThrowIfInvalid();
+        await next.InvokeAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public static global::System.Collections.Generic.IAsyncEnumerable<TItem> HandleAsync<TRequest, TItem, TNext>(
