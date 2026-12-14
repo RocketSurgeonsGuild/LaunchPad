@@ -136,6 +136,10 @@ Verbs come from the name's prefix: `Get`/`Find`/`List`/`Search`… are GET, `Cre
 PUT, `Patch` is PATCH, `Delete`/`Remove`/`Cancel`… are DELETE (204), and anything else is POST. Two operations with the same verb and
 route are LPAD1008.
 
+A delete is idempotent, so a client that retries one, or deletes what is already gone, should get the same answer as the first time. The
+samples' delete operations answer 204 when there is nothing to delete, and their responses have no `NotFound` case
+(`union Result(Unit, Forbidden, UnprocessableEntity)`), so their OpenAPI documents list no 404, gRPC answers `OK` and GraphQL `true`.
+
 ### Customising an operation
 
 Named arguments on `[Operation<T>]` win over `[ApiOperation]` on the request, which wins over the rules above:

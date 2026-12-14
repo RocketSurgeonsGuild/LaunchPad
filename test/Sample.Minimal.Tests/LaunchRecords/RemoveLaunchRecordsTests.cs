@@ -32,6 +32,28 @@ public class RemoveLaunchRecordsTests : WebAppFixtureTest
     }
 
     [Test]
+    public async Task Should_Answer_No_Content_For_A_LaunchRecord_That_Is_Already_Gone()
+    {
+        var rocket = new RocketFaker().Generate();
+        var record = new LaunchRecordFaker(new[] { rocket }.ToList()).Generate();
+        await using (var scope = ServiceProvider.CreateAsyncScope())
+        {
+            var z = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
+            z.Add(rocket);
+            z.Add(record);
+            await z.SaveChangesAsync(TestContext.CancellationToken);
+        }
+
+        // a delete is idempotent: deleting again, or deleting what never was, answers as the first delete did
+        await Client.DeleteLaunchRecord(record.Id.Value);
+        await Client.DeleteLaunchRecord(record.Id.Value);
+        await Client.DeleteLaunchRecord(Guid.NewGuid());
+
+        await using var assertScope = ServiceProvider.CreateAsyncScope();
+        await assertScope.ServiceProvider.GetRequiredService<RocketDbContext>().LaunchRecords.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task Should_Not_Be_Authorized_On_Given_Record()
     {
         var id = LaunchRecordId.Create(new Guid("bad361de-a6d5-425a-9cf6-f9b2dd236be6"));
