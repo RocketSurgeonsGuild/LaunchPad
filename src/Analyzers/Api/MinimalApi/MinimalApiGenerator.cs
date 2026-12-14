@@ -333,6 +333,19 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         if (operation.ETagMember is { } etag) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("httpContext"), "Response"), Member(Id("__value"), etag))));
         if (operation.RetryAfterMember is { } retryAfter) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("httpContext"), "Response"), Member(Id("__value"), retryAfter))));
         headers.AddRange(ServerEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("httpContext"), Id("__value")));
+        // A conditional GET: the client may keep the answer, and gets a 304 without the body when its If-None-Match is current. An error case
+        // carries no value of the response, so it never answers 304.
+        if (operation.IsConditionalGet)
+        {
+            var response = Member(Id("httpContext"), "Response");
+            headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRevalidate"), response)));
+            headers.Add(
+                If(
+                    Invoke(Member($"{Generated}.ApiFormat", "IsNotModified"), Member(Id("httpContext"), "Request"), response),
+                    Block(Statement(Assign(Member(response, "StatusCode"), Literal(304))), Return())
+                )
+            );
+        }
         if (headers.Count > 0)
         {
             body.Add(

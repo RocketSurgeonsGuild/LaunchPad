@@ -173,6 +173,12 @@ internal sealed record OperationModel(
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
 
+    /// <summary>
+    ///     A GET whose response has an <c>[ETag]</c> member: the HTTP servers send <c>Cache-Control: private, no-cache</c> with its answer, and
+    ///     answer 304 without the body when <c>If-None-Match</c> matches the entity tag (ADR-0015).
+    /// </summary>
+    public bool IsConditionalGet => Verb == HttpVerb.Get && ETagMember is { };
+
     /// <summary>The operation names a policy, roles or authentication schemes and doesn't allow anonymous callers: it can answer 401 and 403.</summary>
     public bool RequiresAuthorization => !AllowAnonymous && ( !Policies.IsEmpty || !Roles.IsEmpty || !AuthenticationSchemes.IsEmpty );
 
