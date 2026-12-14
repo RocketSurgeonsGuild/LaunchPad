@@ -85,17 +85,14 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         if (request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration) return null;
         if (request.IsAbstract || request.IsGenericType) return null;
         if (KeyMember(request) is not { } key) return null;
-        if (key.Type.SpecialType != SpecialType.System_String)
-        {
-            return new(
+        return  key.Type.SpecialType != SpecialType.System_String 
+            ?   new(
                 null,
                 DiagnosticInfo.Create(ApiDiagnostics.IdempotencyKeyNotString, LocationInfo.From(key.Locations.FirstOrDefault()), request.Name, key.Name, key.Type.ToDisplayString())
-            );
-        }
-
-        return  ResponseOf(request) is not { } response 
-            ?   null  
-            :   MisuseCases(response) is not var (reused, inUse)
+            )  
+            :  ResponseOf(request) is not { } response
+            ? null
+            : MisuseCases(response) is not var (reused, inUse)
             ? new(
                 null,
                 DiagnosticInfo.Create(ApiDiagnostics.IdempotentRequestWithoutCases, LocationInfo.From(request), request.ToDisplayString(), response.ToDisplayString())
@@ -103,7 +100,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
             : new(
             new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, JsonName(key), CanBeNull(response), Cases(response), reused, inUse),
             null
-        );
+        ) ;
     }
 
     // The cases a misused key is answered with: UnprocessableEntity for a key reused with a different request and Conflict for one still in
