@@ -42,7 +42,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
-        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ServerHelpers.g.cs", ServerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.EntityTagHelpers.TrimEnd()));
+        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ServerHelpers.g.cs", ServerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.ResponseHeaderHelpers));
         if (hosts.Any(h => h.HasOpenApi)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiOpenApi.g.cs", OpenApiEmit.Helpers(Generated.Replace("global::", ""), false));
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
@@ -321,13 +321,16 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var (_, isAsync) = ReturnType(profile, operation);
         var call = Invoke(Id($"__{operation.Name}"), ServerEmit.Parameters(operation, service, Ct).Select(p => (CodeExpression)Id(p.Parameter.Name)));
         body.Add(Var("__result", isAsync ? Await(call) : call));
-        // The typed handler has no HttpContext: the ETag of a successful answer is read from the value its result carries.
-        if (operation.ETagMember is { } etag)
+        // The typed handler has no HttpContext: the ETag and Retry-After of a successful answer are read from the value its result carries.
+        var headers = new List<CodeStatement>();
+        if (operation.ETagMember is { } etag) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("httpContext"), "Response"), Member(Id("__value"), etag))));
+        if (operation.RetryAfterMember is { } retryAfter) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("httpContext"), "Response"), Member(Id("__value"), retryAfter))));
+        if (headers.Count > 0)
         {
             body.Add(
                 If(
                     Invoke(GenericMember(Name($"{Generated}.ApiBinding"), "TryGetValue", Type(operation.ResponseTypeNotNull!)), [Argument(Id("__result")), OutVar("__value")]),
-                    Block(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("httpContext"), "Response"), Member(Id("__value"), etag))))
+                    Block([.. headers])
                 )
             );
         }
@@ -470,12 +473,14 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         yield return Return(operation.ResponseNullable ? Conditional(IsNull(Id("__response")), Invoke(Member(typedResults, "NotFound")), success) : success);
     }
 
-    // The success result: 200, 201 (with a Location when the created resource's GET is known) or 202, carrying the value.
+    // The success result: 200, 201 (with a Location when the created resource's GET is known) or 202 (with a Location when the operation that
+    // reports the work's progress is known), carrying the value.
     private static CodeExpression Success(OperationModel operation, CodeName typedResults, CodeExpression value, CodeExpression? response = null) =>
         operation.SuccessStatusCode switch
         {
             201 when operation.CreatedLocationRoute is { } route => Invoke(Member(typedResults, "Created"), ServerEmit.LocationSyntax(route, operation, Generated, response ?? value), value),
             201 => Invoke(Member(typedResults, "Created"), Cast(Type("string?"), Null), value),
+            202 when operation.CreatedLocationRoute is { } route => Invoke(Member(typedResults, "Accepted"), ServerEmit.LocationSyntax(route, operation, Generated, response ?? value), value),
             202 => Invoke(Member(typedResults, "Accepted"), Cast(Type("string?"), Null), value),
             _ => Invoke(Member(typedResults, "Ok"), value),
         };

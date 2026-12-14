@@ -52,6 +52,28 @@ namespace Rocket.Surgery.LaunchPad.Api
     }
 
     /// <summary>
+    ///     On a response type: the response stands for work that was accepted and finishes later, whose progress <paramref name="request" />'s
+    ///     type reports, e.g. <c>[Starts(typeof(GetLaunchStatus.Request))]</c> on <c>StartLaunch.Response</c>. Every HTTP operation that returns
+    ///     it answers 202 Accepted with the response as its body and a Location for that request's operation, whose route values come from
+    ///     the response's members. gRPC and GraphQL return the response as it is. A response can't also carry <c>[Creates]</c>.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
+    internal sealed class StartsAttribute : global::System.Attribute
+    {
+        public StartsAttribute(global::System.Type request) { Request = request; }
+        public global::System.Type Request { get; }
+    }
+
+    /// <summary>
+    ///     On a member of a response that is a whole number of seconds or a <c>TimeSpan</c>: how long the caller waits before it asks again.
+    ///     Over HTTP the servers send it as the <c>Retry-After</c> header of a successful answer, in seconds; a null one sends no header.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class RetryAfterAttribute : global::System.Attribute { }
+
+    /// <summary>
     ///     On an error case of a union response: the status every transport answers for it, overriding the one its name implies (NotFound,
     ///     Invalid, Validation, Unauthorized, Forbidden, Conflict, PreconditionFailed). Without either, the case is LPAD1028.
     /// </summary>
@@ -162,6 +184,14 @@ namespace Rocket.Surgery.LaunchPad.Api
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
     internal sealed class CreatesAttribute<TRequest> : global::System.Attribute { }
+
+    /// <summary>
+    ///     On a response type: the response stands for work that was accepted and finishes later, whose progress <typeparamref name="TRequest" />
+    ///     reports. Every HTTP operation that returns it answers 202 Accepted with a Location for <typeparamref name="TRequest" />'s operation.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
+    internal sealed class StartsAttribute<TRequest> : global::System.Attribute { }
 }
 #endif
 """;

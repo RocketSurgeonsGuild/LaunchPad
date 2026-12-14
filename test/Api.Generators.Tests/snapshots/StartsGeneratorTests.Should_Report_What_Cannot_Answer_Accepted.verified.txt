@@ -1,0 +1,44 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1023,
+      Title: A created resource or accepted work has no Location,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input1.cs: (4,1)-(4,31),
+      MessageFormat: {0} answers {1} without a Location: {2},
+      Message: StartLaunch answers 202 Accepted without a Location: its response has no member for GetLaunchStatus's route value 'id',
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1023,
+      Title: A created resource or accepted work has no Location,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input1.cs: (5,1)-(5,33),
+      MessageFormat: {0} answers {1} without a Location: {2},
+      Message: StartUnlisted answers 202 Accepted without a Location: no Minimal API host exposes Sample.Contracts.GetUnlistedStatus.Request as a GET,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1047,
+      Title: Response both starts work and creates a resource,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (6,1)-(6,30),
+      MessageFormat: {0} is marked both [Starts] and [Creates]: a response either identifies a resource that exists now (201 Created) or work that finishes later (202 Accepted), so keep one,
+      Message: Sample.Contracts.StartTwice.Response is marked both [Starts] and [Creates]: a response either identifies a resource that exists now (201 Created) or work that finishes later (202 Accepted), so keep one,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1048,
+      Title: Retry-After member is not a number of seconds,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,1)-(7,30),
+      MessageFormat: {0}.{1} is marked [RetryAfter], but it is a {2}: Retry-After is a number of seconds, so declare the member as a whole number of seconds (int or long) or a TimeSpan,
+      Message: Response.RetryAfter is marked [RetryAfter], but it is a string: Retry-After is a number of seconds, so declare the member as a whole number of seconds (int or long) or a TimeSpan,
+      Category: LaunchPad.Api
+    }
+  ]
+}

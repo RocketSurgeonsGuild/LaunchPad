@@ -229,8 +229,21 @@ internal static class HostReader
         // [Creates(typeof(GetRocket.Request))] on the response: 201 Created, with a Location once the target's operation is found.
         var responseType = response is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } wrapped ? wrapped.TypeArguments[0] : response;
         var createsAttribute = responseType?.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.CreatesAttribute) || a.AttributeClass.Is(KnownNames.CreatesGenericAttribute));
-        var createdTarget = createsAttribute?.AttributeClass is { IsGenericType: true } generic ? generic.TypeArguments[0] : createsAttribute?.ConstructorArguments.FirstOrDefault().Value as ITypeSymbol;
+        var createdTarget = AttributeTarget(createsAttribute);
         if (createdTarget is { } && Int(apiOperation, "SuccessStatusCode") is not > 0) successStatus = 201;
+        // [Starts<GetLaunchStatus.Request>] on the response: 202 Accepted, with a Location for the operation that reports the work's progress.
+        var startsAttribute = responseType?.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.StartsAttribute) || a.AttributeClass.Is(KnownNames.StartsGenericAttribute));
+        if (startsAttribute is { } && createsAttribute is { })
+        {
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.StartsAndCreates, location, responseType!.ToDisplayString()));
+            return null;
+        }
+
+        if (AttributeTarget(startsAttribute) is { } startedTarget)
+        {
+            createdTarget = startedTarget;
+            if (Int(apiOperation, "SuccessStatusCode") is not > 0) successStatus = 202;
+        }
 
         if (hostKind == HostKind.GrpcService)
         {
@@ -262,6 +275,21 @@ internal static class HostReader
             else
             {
                 diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagTypeNotSupported, location, taggedResponse.Name, tagged.Name, "ETag", tagged.Type.ToDisplayString()));
+                return null;
+            }
+        }
+
+        // [RetryAfter] on a member of the response: the HTTP servers send it as the Retry-After header, in seconds.
+        string? retryAfterMember = null;
+        if (responseNotNull is INamedTypeSymbol retryingResponse && requestKind == RequestKind.Unary && RetryAfterMember(retryingResponse) is { } retrying)
+        {
+            if (IsSeconds(retrying.Type))
+            {
+                retryAfterMember = retrying.Name;
+            }
+            else
+            {
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RetryAfterNotSeconds, location, retryingResponse.Name, retrying.Name, retrying.Type.ToDisplayString()));
                 return null;
             }
         }
@@ -322,7 +350,9 @@ internal static class HostReader
             responseNotNull is INamedTypeSymbol documentedResponse && requestKind != RequestKind.Void && !isUnit
                 ? ResponseDescriptions(documentedResponse, documentation)
                 : EquatableArray<DescriptionModel>.Empty,
-            ETagMember: etagMember
+            ETagMember: etagMember,
+            StartsWork: startsAttribute is { },
+            RetryAfterMember: retryAfterMember
         );
     }
 
@@ -354,6 +384,22 @@ internal static class HostReader
     // The first public property of a response, its base types included, that carries [ETag].
     private static IPropertySymbol? ETagMember(INamedTypeSymbol response) =>
         ReadMembers(response).Select(m => m.Symbol).FirstOrDefault(p => p.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.ETagAttribute)));
+
+    // The first public property of a response, its base types included, that carries [RetryAfter].
+    private static IPropertySymbol? RetryAfterMember(INamedTypeSymbol response) =>
+        ReadMembers(response).Select(m => m.Symbol).FirstOrDefault(p => p.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.RetryAfterAttribute)));
+
+    // A whole number of seconds the servers send as a long, or a TimeSpan, either of them nullable.
+    private static bool IsSeconds(ITypeSymbol type)
+    {
+        var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+        return value.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_UInt32 or SpecialType.System_Byte or SpecialType.System_SByte
+            || value.ToDisplayString() == "System.TimeSpan";
+    }
+
+    // The request type of [Creates]/[Starts]: the generic attribute's type argument, or the Type the other one is given.
+    private static ITypeSymbol? AttributeTarget(AttributeData? attribute) =>
+        attribute?.AttributeClass is { IsGenericType: true } generic ? generic.TypeArguments[0] : attribute?.ConstructorArguments.FirstOrDefault().Value as ITypeSymbol;
 
     private static string?[] AttributeNames(RawMember member) => [.. member.Attributes.Select(a => a.AttributeClass?.ToDisplayString())];
 
@@ -566,9 +612,9 @@ internal static class HostReader
         var parsable = type.AllInterfaces.Any(
             i => i.Is("System.ISpanParsable`1") && SymbolEqualityComparer.Default.Equals(i.TypeArguments[0].WithNullableAnnotation(NullableAnnotation.NotAnnotated), type.WithNullableAnnotation(NullableAnnotation.NotAnnotated))
         );
-        return  !parsable || !type.AllInterfaces.Any(i => i.Is("System.ISpanFormattable")) 
-            ?  EntityTagKind.None 
-            :  type.IsValueType ? EntityTagKind.Value : EntityTagKind.Object;
+        return !parsable || !type.AllInterfaces.Any(i => i.Is("System.ISpanFormattable"))
+            ? EntityTagKind.None
+            : type.IsValueType ? EntityTagKind.Value : EntityTagKind.Object;
     }
 
     private static ParseKind ParseKindOf(ITypeSymbol type) => type switch

@@ -37,7 +37,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
-        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerHelpers.g.cs", ControllerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.EntityTagHelpers.TrimEnd()));
+        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerHelpers.g.cs", ControllerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.ResponseHeaderHelpers));
         if (hosts.Any(h => h.HasOpenApi)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerOpenApi.g.cs", OpenApiEmit.Helpers(Generated.Replace("global::", ""), true));
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
@@ -249,7 +249,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
             yield return Var("__response", Await(send.Call));
             foreach (var statement in ServerEmit.UnionResult(
                          operation,
-                         value => value is null ? [Return(New(Type($"{Mvc}.NoContentResult")))] : [.. SetETag(operation, value), Return(Success(operation, value, value))],
+                         value => value is null ? [Return(New(Type($"{Mvc}.NoContentResult")))] : [.. SetHeaders(operation, value), Return(Success(operation, value, value))],
                          (error, value) => [Return(Invoke(Member($"{Generated}.ApiProblems", "Problem"), new CodeExpression[] { Literal(error.StatusCode), Literal(error.Name) }.Concat(ServerEmit.ErrorMembers(error, value))))],
                          operation.ResponseNullable ? () => [Return(New(Type($"{Mvc}.NotFoundResult")))] : null
                      ))
@@ -278,28 +278,30 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         yield return Var("__response", Await(send.Call));
         var value = operation.ResponseIsNullableValueType ? Member(Id("__response"), "Value") : Id("__response");
         var success = Success(operation, value, Id("__response"));
-        if (operation is { ETagMember: { }, ResponseNullable: true })
+        if (operation is { ResponseNullable: true } && ( operation.ETagMember is { } || operation.RetryAfterMember is { } ))
         {
             yield return If(IsNull(Id("__response")), Block(Return(New(Type($"{Mvc}.NotFoundResult")))));
-            foreach (var statement in SetETag(operation, value)) yield return statement;
+            foreach (var statement in SetHeaders(operation, value)) yield return statement;
             yield return Return(success);
             yield break;
         }
 
-        foreach (var statement in SetETag(operation, value)) yield return statement;
+        foreach (var statement in SetHeaders(operation, value)) yield return statement;
         yield return Return(operation.ResponseNullable ? Conditional(IsNull(Id("__response")), New(Type($"{Mvc}.NotFoundResult")), success) : success);
     }
 
-    // Sends the response's [ETag] member as the ETag header.
-    private static IEnumerable<CodeStatement> SetETag(OperationModel operation, CodeExpression value) =>
-        operation.ETagMember is { } etag
-            ? [Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("HttpContext"), "Response"), Member(value, etag)))]
-            : [];
+    // Sends the response's [ETag] member as the ETag header and its [RetryAfter] member as the Retry-After header.
+    private static IEnumerable<CodeStatement> SetHeaders(OperationModel operation, CodeExpression value)
+    {
+        if (operation.ETagMember is { } etag) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("HttpContext"), "Response"), Member(value, etag)));
+        if (operation.RetryAfterMember is { } retryAfter) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("HttpContext"), "Response"), Member(value, retryAfter)));
+    }
 
     private static CodeExpression Success(OperationModel operation, CodeExpression value, CodeExpression response) => operation.SuccessStatusCode switch
     {
         201 when operation.CreatedLocationRoute is { } route => New(Type($"{Mvc}.CreatedResult"), ServerEmit.LocationSyntax(route, operation, Generated, response), value),
         201 => New(Type($"{Mvc}.ObjectResult"), [value], [("StatusCode", Literal(201))]),
+        202 when operation.CreatedLocationRoute is { } route => New(Type($"{Mvc}.AcceptedResult"), ServerEmit.LocationSyntax(route, operation, Generated, response), value),
         202 => New(Type($"{Mvc}.AcceptedResult"), Cast(Type("string?"), Null), value),
         _ => New(Type($"{Mvc}.OkObjectResult"), value),
     };

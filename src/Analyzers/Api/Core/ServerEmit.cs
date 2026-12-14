@@ -107,9 +107,9 @@ internal static class ServerEmit
             EntityTagKind.String or EntityTagKind.None => Invoke(Member(format, "EntityTag"), header),
             _ => Invoke(Member(format, "EntityTag"), header),
         };
-        return  member.IsNullable 
-            ?  value 
-            :  member.EntityTag == EntityTagKind.Value ? Invoke(Member(value, "GetValueOrDefault")) : NullForgiving(value);
+        return member.IsNullable
+            ? value
+            : member.EntityTag == EntityTagKind.Value ? Invoke(Member(value, "GetValueOrDefault")) : NullForgiving(value);
     }
 
     /// <summary>
@@ -288,6 +288,26 @@ internal static class ServerEmit
                 global::System.Globalization.CultureInfo.InvariantCulture
             );
 """;
+
+    /// <summary>
+    ///     The <c>Retry-After</c> helpers every HTTP transport's <c>ApiFormat</c> has: a <c>[RetryAfter]</c> member, a whole number of seconds or a
+    ///     <c>TimeSpan</c>, sent in seconds.
+    /// </summary>
+    public const string RetryAfterHelpers = """
+        /// <summary>Sends a number of seconds as the <c>Retry-After</c> header; none for null, and 0 for a negative one.</summary>
+        public static void SetRetryAfter(global::Microsoft.AspNetCore.Http.HttpResponse response, long? seconds)
+        {
+            if (seconds is not { } value) return;
+            response.Headers["Retry-After"] = (value < 0 ? 0 : value).ToString(global::System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Sends a <c>TimeSpan</c> as the <c>Retry-After</c> header, in whole seconds rounded up; none for null.</summary>
+        public static void SetRetryAfter(global::Microsoft.AspNetCore.Http.HttpResponse response, global::System.TimeSpan? delay) =>
+            SetRetryAfter(response, delay is { } value ? (long)global::System.Math.Ceiling(value.TotalSeconds) : null);
+""";
+
+    /// <summary>The helpers each HTTP transport's <c>ApiFormat</c> gets in place of its <c>/*EntityTagHelpers*/</c> marker.</summary>
+    public static string ResponseHeaderHelpers => EntityTagHelpers.TrimEnd() + "\n\n" + RetryAfterHelpers.TrimEnd();
 
     /// <summary><c>global::Asp.Versioning.ApiVersionParser.Default.Parse("1.0")</c>.</summary>
     public static CodeExpression ApiVersion(string version) => Invoke(Member(Member("global::Asp.Versioning.ApiVersionParser", "Default"), "Parse"), Literal(version));
