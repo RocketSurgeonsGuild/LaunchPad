@@ -12,8 +12,8 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Generated;
 ///     Answers a request whose idempotency key it has seen with the response stored for it, in every pipeline of this host, and the handler
 ///     does not run (docs/adr/0016-idempotency-is-a-mediator-behavior.md). A request with an <c>[IdempotencyKey]</c> member has an
 ///     <c>IIdempotentRequest</c>, which LaunchPad's analyzer writes: the first request with a key runs, and what its handler returned, a
-///     value case or an error case, is stored in the <c>IIdempotencyStore</c> under the operation's name and the key for
-///     <c>IdempotencyOptions.Expiration</c>. A request without a key runs as usual and stores nothing. It runs after validation, so a request
+///     value case or an error case, is stored in the <c>IIdempotencyStore</c> under the operation's name, the caller the
+///     <c>IIdempotencyScope</c> names (none without one) and the key for <c>IdempotencyOptions.Expiration</c>. A request without a key runs as usual and stores nothing. It runs after validation, so a request
 ///     that fails it stores nothing and can be corrected and sent again with the same key; a handler that throws stores nothing either.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
@@ -27,15 +27,23 @@ internal static class LaunchPadIdempotencyBehavior
         global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>? idempotent = null,
         global::Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore? store = null,
         global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions>? options = null,
-        global::Microsoft.Extensions.Options.IOptions<global::System.Text.Json.JsonSerializerOptions>? json = null
+        global::Microsoft.Extensions.Options.IOptions<global::System.Text.Json.JsonSerializerOptions>? json = null,
+        global::Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope? scope = null
     )
         where TRequest : global::Keryx.IRequest<TResponse>
         where TNext : struct, global::Keryx.INext<TResponse>
     {
         if (idempotent is null || store is null || json is null || idempotent.GetKey(request) is not { } key) return next.InvokeAsync(cancellationToken);
         var expiration = options?.Value.Expiration ?? global::System.TimeSpan.FromHours(24);
-        return Replayed(idempotent, store, json.Value, string.Concat(idempotent.Operation, ":", key), expiration, next, cancellationToken);
+        return Replayed(idempotent, store, json.Value, StoreKey(idempotent.Operation, scope?.GetScope(), key), expiration, next, cancellationToken);
     }
+
+    // "{operation}:{key}" for a request with no caller, "{operation}@{caller}:{key}" for one with a caller. The caller is escaped, so the first
+    // ':' after the '@' ends it and no caller and key can make the key of another.
+    private static string StoreKey(string operation, string? caller, string key) =>
+        string.IsNullOrEmpty(caller)
+            ? string.Concat(operation, ":", key)
+            : string.Concat(operation, "@", global::System.Uri.EscapeDataString(caller), ":", key);
 
     private static async global::System.Threading.Tasks.ValueTask<TResponse> Replayed<TRequest, TResponse, TNext>(
         global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse> idempotent,

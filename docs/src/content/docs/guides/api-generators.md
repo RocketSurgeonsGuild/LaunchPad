@@ -620,7 +620,8 @@ The first request with a key runs, and what its handler returned is stored, a va
 - A request without a key (a null member) runs as usual and stores nothing.
 - Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
   throws stores nothing either.
-- A key belongs to its operation: the same key sent to two operations runs both.
+- A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
+  callers. See the next section.
 - Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
 - The response is stored as JSON through the application's JSON options, with no reflection. Its value case must be in a JSON context,
   as it is for the HTTP servers, and LaunchPad's standard problems are in Foundation's. A problem of a kind LaunchPad doesn't know is not
@@ -633,6 +634,32 @@ writes the key in the same transaction as its data, and it replaces the default.
 host runs every request.
 
 A key that is not a string is LPAD1049.
+
+#### Whose key it is
+
+A key is scoped to the caller that sent it, so two callers who happen to choose the same key don't see each other's responses. The
+caller is named by the `IIdempotencyScope` registered in the container:
+
+- In an ASP.NET Core application, `Rocket.Surgery.LaunchPad.AspNetCore` registers `UserIdempotencyScope`, which names the authenticated
+  user by the `NameIdentifier` claim, or else the `sub` claim. Two users who send the same key each run the handler, and a user who sends
+  a key twice gets the stored response.
+- An anonymous request, a user with neither claim, and a host without the ASP.NET Core package have no caller: the key belongs to the
+  operation alone, and every caller without one shares it.
+
+To scope keys otherwise, by tenant or by API client, register your own `IIdempotencyScope`. It replaces the default whether it is
+registered before or after LaunchPad's joints:
+
+```csharp
+public sealed class TenantIdempotencyScope(IHttpContextAccessor accessor) : IIdempotencyScope
+{
+    public string? GetScope() => accessor.HttpContext?.User.FindFirst("tenant")?.Value;
+}
+
+services.AddSingleton<IIdempotencyScope, TenantIdempotencyScope>();
+```
+
+The store sees the scope in the key it is given: `{operation}:{key}` without a caller, `{operation}@{caller}:{key}` with one, the caller
+escaped so that no caller and key can make the key of another.
 
 ### Validation
 
