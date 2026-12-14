@@ -527,9 +527,31 @@ LPAD1046. The handler decides what a version is; the caller treats it as opaque 
   `PRECONDITION_FAILED`. It is for a stale version; `Conflict` (409) is for a request that clashes with data the caller couldn't have
   known about, such as a name that is already taken.
 
-The servers compare nothing themselves, and they don't answer `If-None-Match` with 304. The OpenAPI document lists the `If-Match`
-header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the members' type. A patch operation
-carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
+The servers compare nothing on a write: only the handler holds the current version in the same transaction as the change. The OpenAPI
+document lists the `If-Match` header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the
+members' type. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
+
+#### Conditional GET
+
+A client that already holds a response can ask for it again cheaply. A GET whose response has an `[ETag]` member sends
+`Cache-Control: private, no-cache` with its answer, so the client keeps the response and asks again with `If-None-Match` before it uses it.
+When the request's `If-None-Match` matches the entity tag of the answer, the Minimal API and controller servers answer 304 Not Modified
+with the `ETag` and `Cache-Control` headers and no body.
+
+The handler still runs. The server compares after it, with the entity tag of the response it returned, and drops the body: a conditional
+GET saves the transfer, and costs the server as much as any other GET. There is no `[IfNoneMatch]` member and no `NotModified` case
+([ADR-0015](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0015-entity-tags-are-explicit-members.md)), so a handler can't skip its work for a current version, and gRPC and GraphQL,
+which have no 304, are unchanged.
+
+- The comparison is weak: a `W/` prefix on either side is ignored. `If-None-Match` may list several entity tags, and matches when any of
+  them does; `*` matches any response.
+- Only the value case of the response answers 304. An error case, or a null response that answers 404, answers as it always does, without
+  `Cache-Control`.
+- A `Cache-Control` the application sets before the endpoint answers (a middleware, `[ResponseCache]` on a controller, or a handler
+  through `IHttpContextAccessor`) is kept, on the 200 and on the 304.
+- Other verbs, and responses without an `[ETag]` member, are unchanged.
+
+The OpenAPI document lists the `If-None-Match` header and the 304 of such a GET, and the `Cache-Control` header of both answers.
 
 ### Long-running work
 
@@ -592,6 +614,133 @@ public static partial class LaunchesEndpoints;
 
 LaunchPad runs nothing in the background: the handler starts the work however the application likes, on a queue, a hosted service or
 another process, and the status operation's handler reads how far it got.
+
+### Idempotency
+
+A caller that loses the answer to a request doesn't know whether it ran, and sending it again must not do the work twice. The caller
+sends a key it chose with each try, and the request marks the string member that carries it `[IdempotencyKey]`
+([ADR-0016](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0016-idempotency-is-a-mediator-behavior.md)):
+
+```csharp
+public static partial class LaunchRocket
+{
+    public sealed record Request(Guid Id) : IRequest<Result>
+    {
+        [IdempotencyKey] public string? IdempotencyKey { get; init; }
+    }
+
+    public union Result(LaunchRecordModel, NotFound);
+}
+```
+
+The Minimal API and controller servers read the member from the `Idempotency-Key` header, and the OpenAPI document lists it. gRPC and
+GraphQL carry the member as any other.
+
+The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host. It
+looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run.
+The first request with a key runs, and what its handler returned is stored, a value case or an error case alike.
+
+- A request without a key (a null member) runs as usual and stores nothing.
+- Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
+  throws stores nothing either.
+- A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
+  callers. See the next section.
+- Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
+- The response is stored as JSON through the application's JSON options, with no reflection. Its value case must be in a JSON context,
+  as it is for the HTTP servers, and LaunchPad's standard problems are in Foundation's. A problem of a kind LaunchPad doesn't know is not
+  stored.
+
+A Keryx host that references `Microsoft.Extensions.Caching.Hybrid` gets the default store, which keeps the entries in HybridCache. It
+narrows the window for a double run and does not close it: an entry can be evicted, or lost when the process restarts, and a retry after
+that runs the handler again. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
+writes the key in the same transaction as its data, and it replaces the default. Without HybridCache and without a store of its own, a
+host runs every request.
+
+A key that is not a string is LPAD1049.
+
+#### Whose key it is
+
+A key is scoped to the caller that sent it, so two callers who happen to choose the same key don't see each other's responses. The
+caller is named by the `IIdempotencyScope` registered in the container:
+
+- In an ASP.NET Core application, `Rocket.Surgery.LaunchPad.AspNetCore` registers `UserIdempotencyScope`, which names the authenticated
+  user by the `NameIdentifier` claim, or else the `sub` claim. Two users who send the same key each run the handler, and a user who sends
+  a key twice gets the stored response.
+- An anonymous request, a user with neither claim, and a host without the ASP.NET Core package have no caller: the key belongs to the
+  operation alone, and every caller without one shares it.
+
+To scope keys otherwise, by tenant or by API client, register your own `IIdempotencyScope`. It replaces the default whether it is
+registered before or after LaunchPad's joints:
+
+```csharp
+public sealed class TenantIdempotencyScope(IHttpContextAccessor accessor) : IIdempotencyScope
+{
+    public string? GetScope() => accessor.HttpContext?.User.FindFirst("tenant")?.Value;
+}
+
+services.AddSingleton<IIdempotencyScope, TenantIdempotencyScope>();
+```
+
+The store sees the scope in the key it is given: `{operation}:{key}` without a caller, `{operation}@{caller}:{key}` with one, the caller
+escaped so that no caller and key can make the key of another.
+
+### Paged responses
+
+An operation that lists things can answer one page at a time. Foundation has two page shapes, plain types an operation uses as its
+response, and two interfaces that name the request members which pick the page:
+
+| Shape       | Request members (interface)               | Response                                                          |
+| ----------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| Cursor page | `After`, `Limit` (`ICursorPageRequest`)   | `CursorPage<T>`: `Items`, and `Next`, the cursor of the next page |
+| Offset page | `Page`, `PageSize` (`IOffsetPageRequest`) | `OffsetPage<T>`: `Items`, `Page`, `PageSize` and `TotalCount`     |
+
+```csharp
+using Rocket.Surgery.LaunchPad.Foundation;
+
+public static partial class ListRocketPages
+{
+    public sealed record Request(RocketType? RocketType, int? Page, int? PageSize) : IRequest<OffsetPage<RocketModel>>, IOffsetPageRequest;
+
+    public sealed partial class Handler(RocketDbContext dbContext)
+    {
+        private async ValueTask<OffsetPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        {
+            var (page, size) = (request.Page ?? 1, request.PageSize ?? 10);
+            var query = dbContext.Rockets.Where(r => request.RocketType == null || r.Type == request.RocketType);
+            var total = await query.LongCountAsync(cancellationToken);
+            var items = await query.OrderBy(r => r.SerialNumber).Skip((page - 1) * size).Take(size).Select(r => r.ToModel()).ToListAsync(cancellationToken);
+            return new OffsetPage<RocketModel>(items, page, size, total);
+        }
+    }
+}
+```
+
+The Minimal API and controller servers send an [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288) `Link` header with each page. For
+`GET /rockets/pages?page=2&pageSize=3` of 7 rockets:
+
+```http
+Link: </rockets/pages?page=1&pageSize=3>; rel="first", </rockets/pages?page=1&pageSize=3>; rel="prev", </rockets/pages?page=3&pageSize=3>; rel="next", </rockets/pages?page=3&pageSize=3>; rel="last"
+```
+
+- A cursor page links `rel="next"` with the request's `after` set to `Next`, and sends no `Link` on the last page, whose `Next` is null.
+  The cursor is whatever the handler can resume from, such as the key of the last item; the caller treats it as opaque.
+- An offset page links `first` and `last`, and `prev` and `next` where there is one.
+- A link is the request's own path and query string with the page member set, so it keeps the request's other query parameters and its
+  API version. The member is the one that implements `ICursorPageRequest.After` or `IOffsetPageRequest.Page`, or failing that the member
+  named `After` or `Page`, by its query string name.
+- gRPC and GraphQL carry the page as it is: their callers read `Next`, or `Page` and `TotalCount`, from it. The page types are protobuf-net
+  contracts, and every item type needs one too.
+- The JSON context manifest lists the page type and its item type, so the application's JSON context declares both.
+- The OpenAPI document describes the page schema (`CursorPageOfRocketModel`, `OffsetPageOfRocketModel`) and the `Link` header of the
+  answer.
+- A page can be the value case of a union response: the `Link` header is sent for the value case only.
+
+Page or stream? A stream (`IStreamRequest<T>`) writes every item as it is read, which suits a caller that wants all of them, such as an
+export, a worker or a server talking to another, and holds no state between items. A page suits a caller that shows a few items at a
+time and asks for more, such as a user interface or a public API, and lets the server bound the work of one request. Prefer a cursor page
+when the list changes while it is read or is large, since an offset skips or repeats items when rows are added before it and costs more
+the further it reads; use an offset page when the caller needs page numbers or a total. `sample/Sample.Core` has both:
+`ListRockets` streams the rockets, and `ListRocketPages` answers them a page at a time.
 
 ### Validation
 
@@ -1083,6 +1232,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
 | LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
 | LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
+| LPAD1049 | Error    | An `[IdempotencyKey]` member isn't a string.                                                               |
 | LPAD1050 | Error    | A patch request's `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches.      |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.

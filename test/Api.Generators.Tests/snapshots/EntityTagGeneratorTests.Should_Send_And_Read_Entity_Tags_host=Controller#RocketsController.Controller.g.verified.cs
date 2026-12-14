@@ -36,6 +36,7 @@ using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
+using StatusCodeResult = global::Microsoft.AspNetCore.Mvc.StatusCodeResult;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
 using Task = global::System.Threading.Tasks.Task;
 using ValidationProblemDetails = global::Microsoft.AspNetCore.Mvc.ValidationProblemDetails;
@@ -67,6 +68,12 @@ public partial class RocketsController : ControllerBase
         }
 
         ApiFormat.SetETag(HttpContext.Response, __response.Version);
+        ApiFormat.SetRevalidate(HttpContext.Response);
+        if (ApiFormat.IsNotModified(HttpContext.Request, HttpContext.Response))
+        {
+            return new StatusCodeResult(304);
+        }
+
         return new OkObjectResult(__response);
     }
 
@@ -76,6 +83,7 @@ public partial class RocketsController : ControllerBase
         public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
         {
             ApiOpenApi.ETag(operation, "200");
+            ApiOpenApi.NotModified(operation, "200");
             return Task.CompletedTask;
         }
     }

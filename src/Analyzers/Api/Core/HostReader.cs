@@ -296,6 +296,10 @@ internal static class HostReader
             }
         }
 
+        // CursorPage<T> or OffsetPage<T>: the HTTP servers link the pages around it, through the request's After or Page member.
+        var paging = requestKind == RequestKind.Unary ? PageKindOf(responseNotNull) : PageKind.None;
+        var pageParameter = paging == PageKind.None ? null : PageParameter(wireType, boundMembers, paging);
+
         var responseMembers = ( responseNotNull as INamedTypeSymbol )?.GetMembers()
                                                                    .OfType<IPropertySymbol>()
                                                                    .Where(p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } })
@@ -357,6 +361,8 @@ internal static class HostReader
             DeprecationMessage: obsolete?.ConstructorArguments.FirstOrDefault().Value as string,
             StartsWork: startsAttribute is { },
             RetryAfterMember: retryAfterMember,
+            Paging: paging,
+            PageParameter: pageParameter,
             Audience: Int(args, "Audience") is { } audience && Enum.IsDefined(typeof(OperationAudience), audience) ? (OperationAudience)audience : OperationAudience.Internal
         );
     }
@@ -413,6 +419,24 @@ internal static class HostReader
         var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
         return value.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_UInt32 or SpecialType.System_Byte or SpecialType.System_SByte
             || value.ToDisplayString() == "System.TimeSpan";
+    }
+
+    private static PageKind PageKindOf(ITypeSymbol? response) =>
+        response is INamedTypeSymbol { IsGenericType: true } page
+            ? page.OriginalDefinition.Is(KnownNames.CursorPage) ? PageKind.Cursor : page.OriginalDefinition.Is(KnownNames.OffsetPage) ? PageKind.Offset : PageKind.None
+            : PageKind.None;
+
+    // The query string name of the member that says which page to answer: the one that implements ICursorPageRequest.After or
+    // IOffsetPageRequest.Page, else the member of that name; "after" or "page" when the request has neither.
+    private static string PageParameter(INamedTypeSymbol request, List<MemberModel> members, PageKind paging)
+    {
+        var (contract, name) = paging == PageKind.Cursor ? (KnownNames.CursorPageRequest, "After") : (KnownNames.OffsetPageRequest, "Page");
+        var implemented = request.AllInterfaces.FirstOrDefault(i => i.Is(contract))?.GetMembers(name).FirstOrDefault() is { } declared
+            ? request.FindImplementationForInterfaceMember(declared)?.Name
+            : null;
+        var member = members.FirstOrDefault(m => m.Source == BindingSource.Query && m.Name == implemented)
+                  ?? members.FirstOrDefault(m => m.Source == BindingSource.Query && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
+        return member?.WireName ?? Naming.CamelCase(name);
     }
 
     // The request type of [Creates]/[Starts]: the generic attribute's type argument, or the Type the other one is given.
@@ -502,11 +526,14 @@ internal static class HostReader
                 continue;
             }
 
-            var wireName = isEntityTag ? "If-Match" : WireName(named) ?? Naming.CamelCase(member.Name);
+            // [IdempotencyKey] is the Idempotency-Key header. A key that isn't a string is LPAD1048, reported where the request is declared
+            // (src/Analyzers/Idempotency): over HTTP it binds as any other header.
+            var isIdempotencyKey = Has(attribute, KnownNames.IdempotencyKeyAttribute);
+            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(named) ?? Naming.CamelCase(member.Name);
             // An explicit attribute wins; then a route token; then the verb decides between body and query.
             var source = Has(attribute, KnownNames.ApiIgnoreAttribute) ? BindingSource.Ignored
                 : Has(attribute, KnownNames.ApiServiceAttribute, "Microsoft.AspNetCore.Mvc.FromServicesAttribute") ? BindingSource.Service
-                : isEntityTag || Has(attribute, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header
+                : isEntityTag || isIdempotencyKey || Has(attribute, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header
                 : Has(attribute, KnownNames.ApiBodyAttribute, "Microsoft.AspNetCore.Mvc.FromBodyAttribute") ? BindingSource.Body
                 : Has(attribute, KnownNames.ApiRouteAttribute, "Microsoft.AspNetCore.Mvc.FromRouteAttribute") || token is { } ? BindingSource.Route
                 : Has(attribute, KnownNames.ApiQueryAttribute, "Microsoft.AspNetCore.Mvc.FromQueryAttribute") ? BindingSource.Query

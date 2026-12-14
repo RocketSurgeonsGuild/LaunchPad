@@ -16,6 +16,14 @@ internal enum RequestKind
     Stream = 3,
 }
 
+/// <summary>The page shape of a response: none, Foundation's <c>CursorPage&lt;T&gt;</c> or its <c>OffsetPage&lt;T&gt;</c>.</summary>
+internal enum PageKind
+{
+    None,
+    Cursor,
+    Offset,
+}
+
 internal enum BindingSource
 {
     Route,
@@ -165,11 +173,21 @@ internal sealed record OperationModel(
     bool StartsWork = false,
     // The [RetryAfter] member of the response, which the HTTP servers send as the Retry-After header of a successful answer.
     string? RetryAfterMember = null,
+    // A response that is one of Foundation's pages: the HTTP servers send its Link header, which sets PageParameter (the query string name of
+    // the request's After or Page member) and keeps the request's other query parameters.
+    PageKind Paging = PageKind.None,
+    string? PageParameter = null,
     // Who the operation is for: on an HTTP host, the OpenAPI document that describes it.
     OperationAudience Audience = OperationAudience.Internal
 )
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
+
+    /// <summary>
+    ///     A GET whose response has an <c>[ETag]</c> member: the HTTP servers send <c>Cache-Control: private, no-cache</c> with its answer, and
+    ///     answer 304 without the body when <c>If-None-Match</c> matches the entity tag (ADR-0015).
+    /// </summary>
+    public bool IsConditionalGet => Verb == HttpVerb.Get && ETagMember is { };
 
     /// <summary>The operation names a policy, roles or authentication schemes and doesn't allow anonymous callers: it can answer 401 and 403.</summary>
     public bool RequiresAuthorization => !AllowAnonymous && ( !Policies.IsEmpty || !Roles.IsEmpty || !AuthenticationSchemes.IsEmpty );

@@ -254,7 +254,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
             yield return Var("__response", Await(send.Call));
             foreach (var statement in ServerEmit.UnionResult(
                          operation,
-                         value => value is null ? [Return(New(Type($"{Mvc}.NoContentResult")))] : [.. SetHeaders(operation, value), Return(Success(operation, value, value))],
+                         value => value is null ? [Return(New(Type($"{Mvc}.NoContentResult")))] : [.. Answer(operation, value, Success(operation, value, value))],
                          (error, value) => [Return(Invoke(Member($"{Generated}.ApiProblems", "Problem"), new CodeExpression[] { Literal(error.StatusCode), Literal(error.Name) }.Concat(ServerEmit.ErrorMembers(error, value))))],
                          operation.ResponseNullable ? () => [Return(New(Type($"{Mvc}.NotFoundResult")))] : null
                      ))
@@ -283,23 +283,45 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         yield return Var("__response", Await(send.Call));
         var value = operation.ResponseIsNullableValueType ? Member(Id("__response"), "Value") : Id("__response");
         var success = Success(operation, value, Id("__response"));
-        if (operation is { ResponseNullable: true } && ( operation.ETagMember is { } || operation.RetryAfterMember is { } ))
+        if (operation is { ResponseNullable: true } && ( operation.ETagMember is { } || operation.RetryAfterMember is { } || operation.Paging != PageKind.None ))
         {
             yield return If(IsNull(Id("__response")), Block(Return(New(Type($"{Mvc}.NotFoundResult")))));
-            foreach (var statement in SetHeaders(operation, value)) yield return statement;
-            yield return Return(success);
+            foreach (var statement in Answer(operation, value, success)) yield return statement;
             yield break;
         }
 
-        foreach (var statement in SetHeaders(operation, value)) yield return statement;
-        yield return Return(operation.ResponseNullable ? Conditional(IsNull(Id("__response")), New(Type($"{Mvc}.NotFoundResult")), success) : success);
+        if (operation.ResponseNullable)
+        {
+            yield return Return(Conditional(IsNull(Id("__response")), New(Type($"{Mvc}.NotFoundResult")), success));
+            yield break;
+        }
+
+        foreach (var statement in Answer(operation, value, success)) yield return statement;
     }
 
-    // Sends the response's [ETag] member as the ETag header and its [RetryAfter] member as the Retry-After header.
+    // A successful answer: the response's headers, a 304 for a conditional GET whose If-None-Match is current, else the success result.
+    private static IEnumerable<CodeStatement> Answer(OperationModel operation, CodeExpression value, CodeExpression success)
+    {
+        foreach (var statement in SetHeaders(operation, value)) yield return statement;
+        if (operation.IsConditionalGet)
+        {
+            var response = Member(Id("HttpContext"), "Response");
+            yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRevalidate"), response));
+            yield return If(
+                Invoke(Member($"{Generated}.ApiFormat", "IsNotModified"), Member(Id("HttpContext"), "Request"), response),
+                Block(Return(New(Type($"{Mvc}.StatusCodeResult"), Literal(304))))
+            );
+        }
+
+        yield return Return(success);
+    }
+
+    // Sends the response's [ETag] member as the ETag header, its [RetryAfter] member as the Retry-After header and a page's Link header.
     private static IEnumerable<CodeStatement> SetHeaders(OperationModel operation, CodeExpression value)
     {
         if (operation.ETagMember is { } etag) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("HttpContext"), "Response"), Member(value, etag)));
         if (operation.RetryAfterMember is { } retryAfter) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("HttpContext"), "Response"), Member(value, retryAfter)));
+        foreach (var link in ServerEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("HttpContext"), value)) yield return link;
     }
 
     private static CodeExpression Success(OperationModel operation, CodeExpression value, CodeExpression response) => operation.SuccessStatusCode switch

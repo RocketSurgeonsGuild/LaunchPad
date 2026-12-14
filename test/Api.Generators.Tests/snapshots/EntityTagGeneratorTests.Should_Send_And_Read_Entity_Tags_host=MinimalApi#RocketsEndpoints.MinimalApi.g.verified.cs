@@ -165,6 +165,12 @@ public static partial class RocketsEndpoints
         if (ApiBinding.TryGetValue<global::Sample.Contracts.RocketModel>(__result, out var __value))
         {
             ApiFormat.SetETag(httpContext.Response, __value.Version);
+            ApiFormat.SetRevalidate(httpContext.Response);
+            if (ApiFormat.IsNotModified(httpContext.Request, httpContext.Response))
+            {
+                httpContext.Response.StatusCode = 304;
+                return;
+            }
         }
 
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
@@ -174,6 +180,7 @@ public static partial class RocketsEndpoints
     private static Task __GetRocketOpenApi(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         ApiOpenApi.ETag(operation, "200");
+        ApiOpenApi.NotModified(operation, "200");
         return Task.CompletedTask;
     }
 
