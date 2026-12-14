@@ -13,6 +13,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" IncludeAssets="all" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <!-- The generated Minimal API endpoints and controllers answer over a test server. -->
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <!-- Makes this test project a Keryx host: it gets the mediator and Foundation's behaviors. -->
         <PackageReference Include="Keryx" />
         <!-- Writes the HybridCache store template into the host. -->
