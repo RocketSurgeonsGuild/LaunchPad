@@ -101,7 +101,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         attributes.Add(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Controllers", typeof(ControllerGenerator).Assembly.GetName().Version));
         var controller = Class(host.Name, Modifiers(Accessibility(host.Accessibility), SyntaxKind.PartialKeyword), actions, host.DeclaresBaseType ? [] : [Type($"{Mvc}.ControllerBase")])
            .WithAttributeLists(attributes);
-        return Render(host.Namespace, [controller]);
+        return Render(host.Namespace, [controller]).AllowObsolete(host);
     }
 
     private static CodeMethod Action(HostModel host, ProfileModel profile, OperationModel operation, string service, bool prefixName)
@@ -149,7 +149,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         yield return Attribute($"{Mvc}.Http{operation.Verb}", Arg(Literal(operation.Route.Trim('/'))));
         yield return Attribute("global::Microsoft.AspNetCore.Routing.EndpointName", Arg(Literal(name)));
         if (operation.Summary is { } summary) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointSummary", Arg(Literal(summary)));
-        if (operation.Description is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
+        if (operation.HttpDescription is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
         if (operation.Tags.Length > 0) yield return Attribute("global::Microsoft.AspNetCore.Http.Tags", [.. operation.Tags.Select(t => Arg(Literal(t)))]);
         foreach (var policy in operation.Policies) yield return Attribute(Authorize, Arg("Policy", Literal(policy)));
         if (operation.Roles.Length > 0 || operation.AuthenticationSchemes.Length > 0)
