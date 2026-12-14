@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
@@ -36,6 +37,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>GET /api/v2/rockets/{id:guid}</c> by sending <see cref="Sample.Contracts.Rockets.GetRocket.Request" />.</summary>
     [HttpGet("/api/v2/rockets/{id:guid}")]
     [EndpointName("GetRocket")]
+    [ApiExplorerSettings(GroupName = "internal-v2")]
     [EndpointSummary("Load a rocket")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.RocketModel), 200, "application/json")]
     [ProducesResponseType(404)]
@@ -52,6 +54,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>POST /api/v1/rockets</c> by sending <see cref="Sample.Contracts.Rockets.CreateRocket.Request" />.</summary>
     [HttpPost("/api/v1/rockets")]
     [EndpointName("CreateRocket")]
+    [ApiExplorerSettings(GroupName = "internal-v1")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.CreateRocket.Response), 201, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     public async Task<ActionResult<global::Sample.Contracts.Rockets.CreateRocket.Response>> CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)

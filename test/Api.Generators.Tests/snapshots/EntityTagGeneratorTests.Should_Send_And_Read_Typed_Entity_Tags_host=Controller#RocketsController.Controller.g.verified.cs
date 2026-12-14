@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Api.Generated.Mvc;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
 using ApiOpenApi = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApi;
 using CancellationToken = global::System.Threading.CancellationToken;
@@ -37,6 +38,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>PUT /api/rockets/counted/{id}</c> by sending <see cref="Sample.Contracts.EditCounted.Request" />.</summary>
     [HttpPut("counted/{id}")]
     [EndpointName("EditCounted")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Counted), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -75,6 +77,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>PUT /api/rockets/stamped/{id}</c> by sending <see cref="Sample.Contracts.EditStamped.Request" />.</summary>
     [HttpPut("stamped/{id}")]
     [EndpointName("EditStamped")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Stamped), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -113,6 +116,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>PUT /api/rockets/keyed/{id}</c> by sending <see cref="Sample.Contracts.EditKeyed.Request" />.</summary>
     [HttpPut("keyed/{id}")]
     [EndpointName("EditKeyed")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Keyed), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -151,6 +155,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>PUT /api/rockets/dated/{id}</c> by sending <see cref="Sample.Contracts.EditDated.Request" />.</summary>
     [HttpPut("dated/{id}")]
     [EndpointName("EditDated")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Dated), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -189,6 +194,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>PUT /api/rockets/rowed/{id}</c> by sending <see cref="Sample.Contracts.EditRowed.Request" />.</summary>
     [HttpPut("rowed/{id}")]
     [EndpointName("EditRowed")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Rowed), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -227,6 +233,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>PUT /api/rockets/revised/{id}</c> by sending <see cref="Sample.Contracts.EditRevised.Request" />.</summary>
     [HttpPut("revised/{id}")]
     [EndpointName("EditRevised")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Revised), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -265,6 +272,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>PUT /api/rockets/edited/{id}</c> by sending <see cref="Sample.Contracts.EditEdited.Request" />.</summary>
     [HttpPut("edited/{id}")]
     [EndpointName("EditEdited")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Edited), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]

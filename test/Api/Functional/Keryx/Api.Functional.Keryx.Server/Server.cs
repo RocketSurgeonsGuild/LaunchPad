@@ -14,8 +14,9 @@ public static class ServerApp
     ///     With <paramref name="unions" />, the Launches* hosts of the same transport answer too: their operation returns a union, and the other
     ///     servers' specs (which have no such hosts) must match this one's without them.
     ///     With <paramref name="protoFirst" />, the proto-first gRPC services (ProtoFirst/) answer instead.
+    ///     With <paramref name="cacheControl" />, a middleware sends that Cache-Control on every response before the endpoint runs.
     /// </summary>
-    public static async Task<WebApplication> StartAsync(bool controllers = false, bool grpc = false, bool graphql = false, bool versioned = false, bool unions = false, bool protoFirst = false)
+    public static async Task<WebApplication> StartAsync(bool controllers = false, bool grpc = false, bool graphql = false, bool versioned = false, bool unions = false, bool protoFirst = false, string? cacheControl = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -23,6 +24,8 @@ public static class ServerApp
         builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, ServerJsonContext.Default));
         builder.Services.AddProblemDetails();
         builder.Services.AddFixtureOpenApi();
+        // The document of each audience and version, as Foundation's LaunchPadOpenApiDocumentsJoint registers them in an application.
+        Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadOpenApiDocumentsRegistration.AddLaunchPadOpenApiDocuments(builder.Services);
         builder.Services.AddKeryx();
         // ScheduleLaunch requires the "launch" policy.
         if (unions) builder.Services.AddAuthorization(options => options.AddPolicy("launch", policy => policy.RequireAuthenticatedUser()));
@@ -47,6 +50,18 @@ public static class ServerApp
         }
 
         var app = builder.Build();
+        // An application that sets Cache-Control itself, before the endpoint answers.
+        if (cacheControl is { })
+        {
+            app.Use(
+                (context, next) =>
+                {
+                    context.Response.Headers.CacheControl = cacheControl;
+                    return next(context);
+                }
+            );
+        }
+
         app.MapOpenApi();
         // With controllers, VersionedRocketsController answers the same routes instead.
         if (versioned && !controllers)
@@ -131,8 +146,11 @@ public partial class RocketsMutations;
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
 [Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
-[Operation<GetCountdown.Request>(Route = "{id}/countdown")]
-[Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+[Operation<GetTaggedRocket.Request>(Route = "{id}/tagged")]
+[Operation<FindTaggedRocket.Request>(Route = "{id}/found")]
+// The countdown is public to read and private to start: the documents of those audiences describe them, and the internal one neither.
+[Operation<GetCountdown.Request>(Route = "{id}/countdown", Audience = ApiAudience.Public)]
+[Operation<StartCountdown.Request>(Route = "{id}/countdown", Audience = ApiAudience.Private)]
 [Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]
 [Operation<EchoStampedTag.Request>(Route = "tags/stamped", Verb = "PUT")]
 [Operation<EchoKeyedTag.Request>(Route = "tags/keyed", Verb = "PUT")]
@@ -142,6 +160,8 @@ public partial class RocketsMutations;
 #pragma warning disable CS0618 // ScrubLaunch is deprecated, and exposed as a deprecated operation
 [Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
 #pragma warning restore CS0618
+[Operation<PageRockets.Request>(Route = "paged", Verb = "GET")]
+[Operation<NumberRockets.Request>(Route = "numbered", Verb = "GET")]
 public static partial class LaunchesEndpoints;
 
 [Operation<LaunchRocket.Request>(Route = "{id}")]
@@ -149,8 +169,11 @@ public static partial class LaunchesEndpoints;
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
 [Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
-[Operation<GetCountdown.Request>(Route = "{id}/countdown")]
-[Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+[Operation<GetTaggedRocket.Request>(Route = "{id}/tagged")]
+[Operation<FindTaggedRocket.Request>(Route = "{id}/found")]
+// The countdown is public to read and private to start: the documents of those audiences describe them, and the internal one neither.
+[Operation<GetCountdown.Request>(Route = "{id}/countdown", Audience = ApiAudience.Public)]
+[Operation<StartCountdown.Request>(Route = "{id}/countdown", Audience = ApiAudience.Private)]
 [Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]
 [Operation<EchoStampedTag.Request>(Route = "tags/stamped", Verb = "PUT")]
 [Operation<EchoKeyedTag.Request>(Route = "tags/keyed", Verb = "PUT")]
@@ -160,16 +183,21 @@ public static partial class LaunchesEndpoints;
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
 #pragma warning restore CS0618
+[Operation<PageRockets.Request>(Route = "paged", Verb = "GET")]
+[Operation<NumberRockets.Request>(Route = "numbered", Verb = "GET")]
 public partial class LaunchesController;
 
 [Operation<LaunchRocket.Request>]
 [Operation<ListLaunches.Request>]
+[Operation<PageRockets.Request>]
+[Operation<NumberRockets.Request>]
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>]
 #pragma warning restore CS0618
 public partial class LaunchesService;
 
 [Operation<LaunchRocket.Request>]
+[Operation<PageRockets.Request>]
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>]
 #pragma warning restore CS0618

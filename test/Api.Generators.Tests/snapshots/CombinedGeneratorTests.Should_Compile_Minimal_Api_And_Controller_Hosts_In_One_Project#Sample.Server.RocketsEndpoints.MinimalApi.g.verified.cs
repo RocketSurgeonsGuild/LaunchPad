@@ -62,6 +62,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, false));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("GetRocket");
+                endpoint.WithGroupName("internal");
                 endpoint.WithSummary("Load a rocket");
                 ConfigureGetRocket(endpoint);
             }
@@ -77,6 +78,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, false));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("ListRockets");
+                endpoint.WithGroupName("internal");
                 ConfigureListRockets(endpoint);
             }
 
@@ -92,6 +94,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.Rockets.CreateRocket.Request)));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("CreateRocket");
+                endpoint.WithGroupName("internal");
                 ConfigureCreateRocket(endpoint);
             }
 
@@ -108,6 +111,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.Rockets.EditRocket.Request)));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("EditRocket");
+                endpoint.WithGroupName("internal");
                 ConfigureEditRocket(endpoint);
             }
 
@@ -122,6 +126,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, false));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("DeleteRocket");
+                endpoint.WithGroupName("internal");
                 ConfigureDeleteRocket(endpoint);
             }
 

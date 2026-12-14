@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using AllowAnonymousAttribute = global::Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
 using AuthorizeAttribute = global::Microsoft.AspNetCore.Authorization.AuthorizeAttribute;
 using CancellationToken = global::System.Threading.CancellationToken;
@@ -37,6 +38,7 @@ public partial class FleetController
     /// <summary>Handles <c>GET /v1/Fleet/{id:guid}/rocket</c> by sending <see cref="Sample.Contracts.Rockets.GetRocket.Request" />.</summary>
     [HttpGet("{id:guid}/rocket")]
     [EndpointName("GetRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [EndpointSummary("Load a rocket")]
     [Tags("search")]
     [Authorize(Policy = "rockets.read")]
@@ -57,6 +59,7 @@ public partial class FleetController
     /// <summary>Handles <c>POST /v1/Fleet/rocket</c> by sending <see cref="Sample.Contracts.Rockets.CreateRocket.Request" />.</summary>
     [HttpPost("rocket")]
     [EndpointName("CreateRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [Authorize(Roles = "pilot", AuthenticationSchemes = "Bearer")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.CreateRocket.Response), 201, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
@@ -74,6 +77,7 @@ public partial class FleetController
     /// <summary>Handles <c>DELETE /v1/Fleet/{id:guid}/rocket</c> by sending <see cref="Sample.Contracts.Rockets.DeleteRocket.Request" />.</summary>
     [HttpDelete("{id:guid}/rocket")]
     [EndpointName("DeleteRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [EndpointSummary("Remove a rocket")]
     [EndpointDescription("Gone for good.")]
     [AllowAnonymous]

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Api.Generated.Mvc;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using EndpointDescriptionAttribute = global::Microsoft.AspNetCore.Http.EndpointDescriptionAttribute;
@@ -38,6 +39,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>GET /api/rockets/{id:guid}</c> by sending <see cref="Sample.Contracts.GetRocket.Request" />.</summary>
     [HttpGet("{id:guid}")]
     [EndpointName("GetRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(typeof(global::Sample.Contracts.RocketModel), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
@@ -53,6 +55,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>PUT /api/rockets/{id}/name</c> by sending <see cref="Sample.Contracts.RenameRocket.Request" />.</summary>
     [HttpPut("{id}/name")]
     [EndpointName("RenameRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [EndpointDescription("The new name must be unique.\n\nDeprecated: Use EditRocket instead.")]
     [ProducesResponseType(typeof(global::Sample.Contracts.RocketModel), 200, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
@@ -84,6 +87,7 @@ public partial class RocketsController : ControllerBase
     /// <summary>Handles <c>DELETE /api/rockets/{id}/retirement</c> by sending <see cref="Sample.Contracts.RetireRocket.Request" />.</summary>
     [HttpDelete("{id}/retirement")]
     [EndpointName("RetireRocket")]
+    [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(204)]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using ApiProblems = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiProblems;
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
@@ -34,6 +35,7 @@ namespace Sample.Server
         /// <summary>Handles <c>PUT /api/rockets/{id}</c> by sending <see cref="Sample.Contracts.UpdateRocket.Request" />.</summary>
         [HttpPut("{id}")]
         [EndpointName("UpdateRocket")]
+        [ApiExplorerSettings(GroupName = "internal")]
         [ProducesResponseType(typeof(global::Sample.Contracts.RocketModel), 200, "application/json")]
         [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
         [ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]

@@ -56,6 +56,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.PatchRocketInput)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("PatchRocket");
+            endpoint.WithGroupName("internal");
             ConfigurePatchRocket(endpoint);
         }
 

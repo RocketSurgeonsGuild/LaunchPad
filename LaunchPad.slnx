@@ -123,6 +123,7 @@
     <Project Path="test/Graphql.Tests/Graphql.Tests.csproj" />
     <Project Path="test/Grpc.Tests/Grpc.Tests.csproj" />
     <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />
+    <Project Path="test/Idempotency.AspNetCore.Tests/Idempotency.AspNetCore.Tests.csproj" />
     <Project Path="test/Idempotency.Tests/Idempotency.Tests.csproj" />
     <Project Path="test/NodaTime.Graphql.Tests/NodaTime.Graphql.Tests.csproj" />
     <Project Path="test/NodaTime.Tests/NodaTime.Tests.csproj" />

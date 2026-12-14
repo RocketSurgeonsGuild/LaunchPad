@@ -307,8 +307,146 @@ internal static class ServerEmit
             SetRetryAfter(response, delay is { } value ? (long)global::System.Math.Ceiling(value.TotalSeconds) : null);
 """;
 
+    /// <summary>
+    ///     The <c>Link</c> helpers every HTTP transport's <c>ApiFormat</c> has: the RFC 8288 links of a page of Foundation's, each the request's
+    ///     own path and query string with the parameter that names the page set, so the links keep its other query parameters and its API version.
+    /// </summary>
+    public const string PageLinkHelpers = """
+        /// <summary>Sends the <c>Link</c> header of a cursor page: <c>rel="next"</c> to the page after it; none on the last page.</summary>
+        public static void SetCursorPageLinks(global::Microsoft.AspNetCore.Http.HttpContext context, string parameter, string? next)
+        {
+            if (next is null) return;
+            global::Microsoft.AspNetCore.Http.HeaderDictionaryExtensions.Append(context.Response.Headers, "Link", PageLink(context.Request, parameter, next, "next"));
+        }
+
+        /// <summary>
+        ///     Sends the <c>Link</c> header of an offset page: <c>first</c> and <c>last</c>, <c>prev</c> unless it is the first page and <c>next</c>
+        ///     unless it is the last.
+        /// </summary>
+        public static void SetOffsetPageLinks(global::Microsoft.AspNetCore.Http.HttpContext context, string parameter, int page, int pageSize, long totalCount)
+        {
+            var last = pageSize > 0 && totalCount > 0 ? (totalCount + pageSize - 1) / pageSize : 1;
+            var links = new global::System.Collections.Generic.List<string> { PageLink(context.Request, parameter, "1", "first") };
+            if (page > 1) links.Add(PageLink(context.Request, parameter, global::System.Math.Min(page - 1, last).ToString(global::System.Globalization.CultureInfo.InvariantCulture), "prev"));
+            if (page < last) links.Add(PageLink(context.Request, parameter, (page + 1).ToString(global::System.Globalization.CultureInfo.InvariantCulture), "next"));
+            links.Add(PageLink(context.Request, parameter, last.ToString(global::System.Globalization.CultureInfo.InvariantCulture), "last"));
+            global::Microsoft.AspNetCore.Http.HeaderDictionaryExtensions.Append(context.Response.Headers, "Link", string.Join(", ", links));
+        }
+
+        // <path?query>; rel="relation": the request's path and query string, with the parameter set to the value where it was, or added last.
+        private static string PageLink(global::Microsoft.AspNetCore.Http.HttpRequest request, string parameter, string value, string relation)
+        {
+            var link = new global::System.Text.StringBuilder("<").Append(request.PathBase.Add(request.Path).ToUriComponent());
+            var separator = '?';
+            var set = false;
+            foreach (var pair in request.Query)
+            {
+                var name = global::System.Uri.EscapeDataString(pair.Key);
+                if (string.Equals(pair.Key, parameter, global::System.StringComparison.OrdinalIgnoreCase))
+                {
+                    if (set) continue;
+                    link.Append(separator).Append(name).Append('=').Append(global::System.Uri.EscapeDataString(value));
+                    separator = '&';
+                    set = true;
+                    continue;
+                }
+
+                foreach (var item in pair.Value)
+                {
+                    link.Append(separator).Append(name).Append('=').Append(global::System.Uri.EscapeDataString(item ?? ""));
+                    separator = '&';
+                }
+            }
+
+            if (!set) link.Append(separator).Append(global::System.Uri.EscapeDataString(parameter)).Append('=').Append(global::System.Uri.EscapeDataString(value));
+            return link.Append(">; rel=\"").Append(relation).Append('"').ToString();
+        }
+""";
+
+    /// <summary>
+    ///     The conditional GET helpers every HTTP transport's <c>ApiFormat</c> has: the <c>Cache-Control</c> of a GET whose response has an
+    ///     <c>[ETag]</c> member, and whether its <c>If-None-Match</c> matches the entity tag, so it answers 304.
+    /// </summary>
+    public const string ConditionalGetHelpers = """
+        /// <summary>
+        ///     Sends <c>Cache-Control: private, no-cache</c>, so the client keeps the response and asks again with <c>If-None-Match</c>. A
+        ///     <c>Cache-Control</c> the application or the handler set stays.
+        /// </summary>
+        public static void SetRevalidate(global::Microsoft.AspNetCore.Http.HttpResponse response)
+        {
+            if (string.IsNullOrEmpty(response.Headers.CacheControl.ToString())) response.Headers.CacheControl = "private, no-cache";
+        }
+
+        /// <summary>
+        ///     Whether the request's <c>If-None-Match</c> matches the <c>ETag</c> the response carries, compared weakly (a <c>W/</c> prefix on
+        ///     either side is ignored): <c>*</c>, or any entity tag of its list.
+        /// </summary>
+        public static bool IsNotModified(global::Microsoft.AspNetCore.Http.HttpRequest request, global::Microsoft.AspNetCore.Http.HttpResponse response)
+        {
+            // Several If-None-Match headers are one list, joined with commas.
+            var header = request.Headers.IfNoneMatch.ToString();
+            if (header.Length == 0) return false;
+            var current = EntityTag(response.Headers.ETag.ToString());
+            var position = 0;
+            while (position < header.Length)
+            {
+                var c = header[position];
+                if (c == ',' || char.IsWhiteSpace(c))
+                {
+                    position++;
+                    continue;
+                }
+
+                if (c == '*') return true;
+                if (string.CompareOrdinal(header, position, "W/", 0, 2) == 0) position += 2;
+                string tag;
+                if (position < header.Length && header[position] == '"')
+                {
+                    // A quoted entity tag ends at the next quote; it can hold a comma.
+                    var end = header.IndexOf('"', position + 1);
+                    if (end < 0) end = header.Length;
+                    tag = header.Substring(position + 1, end - position - 1);
+                    position = end + 1;
+                }
+                else
+                {
+                    var end = header.IndexOf(',', position);
+                    if (end < 0) end = header.Length;
+                    tag = header.Substring(position, end - position).Trim();
+                    position = end;
+                }
+
+                if (!string.IsNullOrEmpty(current) && string.Equals(tag, current, global::System.StringComparison.Ordinal)) return true;
+            }
+
+            return false;
+        }
+""";
+
     /// <summary>The helpers each HTTP transport's <c>ApiFormat</c> gets in place of its <c>/*EntityTagHelpers*/</c> marker.</summary>
-    public static string ResponseHeaderHelpers => EntityTagHelpers.TrimEnd() + "\n\n" + RetryAfterHelpers.TrimEnd();
+    public static string ResponseHeaderHelpers => EntityTagHelpers.TrimEnd() + "\n\n" + RetryAfterHelpers.TrimEnd() + "\n\n" + PageLinkHelpers.TrimEnd() + "\n\n" + ConditionalGetHelpers.TrimEnd();
+
+    /// <summary>
+    ///     The statement that sends the <c>Link</c> header of a paged response, or none: <c>ApiFormat.SetCursorPageLinks(context, "after",
+    ///     value.Next)</c> or <c>ApiFormat.SetOffsetPageLinks(context, "page", value.Page, value.PageSize, value.TotalCount)</c>.
+    /// </summary>
+    public static IEnumerable<CodeStatement> SetPageLinks(OperationModel operation, string format, CodeExpression context, CodeExpression value)
+    {
+        switch (operation.Paging)
+        {
+            case PageKind.Cursor:
+                yield return Statement(Invoke(Member(format, "SetCursorPageLinks"), context, Literal(operation.PageParameter!), Member(value, "Next")));
+                break;
+            case PageKind.Offset:
+                yield return Statement(
+                    Invoke(Member(format, "SetOffsetPageLinks"), context, Literal(operation.PageParameter!), Member(value, "Page"), Member(value, "PageSize"), Member(value, "TotalCount"))
+                );
+                break;
+            case PageKind.None:
+            default:
+                break;
+        }
+    }
 
     /// <summary><c>global::Asp.Versioning.ApiVersionParser.Default.Parse("1.0")</c>.</summary>
     public static CodeExpression ApiVersion(string version) => Invoke(Member(Member("global::Asp.Versioning.ApiVersionParser", "Default"), "Parse"), Literal(version));

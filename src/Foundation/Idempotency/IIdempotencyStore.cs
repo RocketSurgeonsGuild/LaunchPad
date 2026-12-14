@@ -9,19 +9,19 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 ///     The behavior adds an entry with <see cref="TryAddAsync" /> when a request with a new key begins, which marks the key in use, replaces it
 ///     with <see cref="SetAsync" /> when the request is answered, and removes it with <see cref="RemoveAsync" /> when the handler throws, so a
 ///     retry runs. The entries are opaque: the behavior writes them through the application's JSON options and reads them back the same way. The key already
-///     names the operation, so the keys of two operations never collide.
+///     names the operation and the caller (<see cref="IIdempotencyScope" />), so the keys of two operations, or of two callers, never collide.
 /// </remarks>
 [PublicAPI]
 public interface IIdempotencyStore
 {
     /// <summary>The entry stored for a key, or null when there is none.</summary>
-    /// <param name="key">The key, the operation's name in front of the caller's.</param>
+    /// <param name="key">The key: the operation's name, then the caller's scope when there is one, then the key the caller sent.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The entry, or null.</returns>
     ValueTask<ReadOnlyMemory<byte>?> GetAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>Stores the entry of a key, for as long as <paramref name="expiration" /> says.</summary>
-    /// <param name="key">The key, the operation's name in front of the caller's.</param>
+    /// <param name="key">The key: the operation's name, then the caller's scope when there is one, then the key the caller sent.</param>
     /// <param name="entry">The entry.</param>
     /// <param name="expiration">How long to keep it: <see cref="IdempotencyOptions.Expiration" />.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

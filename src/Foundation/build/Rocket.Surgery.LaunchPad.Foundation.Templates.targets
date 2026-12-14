@@ -41,6 +41,14 @@
             References="Keryx;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
         <!--
+            The OpenAPI documents of the HTTP operations (ADR-0018): the analyzer writes AddLaunchPadOpenApiDocuments, which registers one
+            document for each audience and version the project's operations have, where this joint is.
+        -->
+        <_LaunchPadFoundationTemplate
+            Include="LaunchPadOpenApiDocumentsJoint"
+            References="Microsoft.AspNetCore.OpenApi;Microsoft.Extensions.DependencyInjection.Abstractions"
+        />
+        <!--
             Idempotency keys (docs/adr/0016-idempotency-is-a-mediator-behavior.md): the analyzer writes AddLaunchPadIdempotentRequests, which
             registers what the idempotency behavior reads the key of each request with an [IdempotencyKey] member through, where the requests
             are declared.

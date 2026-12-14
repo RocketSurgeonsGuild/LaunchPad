@@ -213,6 +213,8 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
         statements.Add(Statement(Invoke(Member(Endpoints, "WithName"), endpoint, Literal(name))));
+        // The OpenAPI document of the operation's audience and version lists it by its group name.
+        statements.Add(Statement(Invoke(Member(Endpoints, "WithGroupName"), endpoint, Literal(host.DocumentName(operation)))));
         if (operation.Summary is { } summary) statements.Add(Statement(Invoke(Member(OpenApi, "WithSummary"), endpoint, Literal(summary))));
         if (operation.HttpDescription is { } description) statements.Add(Statement(Invoke(Member(OpenApi, "WithDescription"), endpoint, Literal(description))));
         if (!operation.Tags.IsEmpty) statements.Add(Statement(Invoke(Member(OpenApi, "WithTags"), new[] { (CodeExpression)endpoint }.Concat(operation.Tags.Select(t => (CodeExpression)Literal(t))))));
@@ -328,10 +330,24 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var (_, isAsync) = ReturnType(profile, operation);
         var call = Invoke(Id($"__{operation.Name}"), ServerEmit.Parameters(operation, service, Ct).Select(p => (CodeExpression)Id(p.Parameter.Name)));
         body.Add(Var("__result", isAsync ? Await(call) : call));
-        // The typed handler has no HttpContext: the ETag and Retry-After of a successful answer are read from the value its result carries.
+        // The typed handler has no HttpContext: the ETag, Retry-After and Link of a successful answer are read from the value its result carries.
         var headers = new List<CodeStatement>();
         if (operation.ETagMember is { } etag) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("httpContext"), "Response"), Member(Id("__value"), etag))));
         if (operation.RetryAfterMember is { } retryAfter) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("httpContext"), "Response"), Member(Id("__value"), retryAfter))));
+        headers.AddRange(ServerEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("httpContext"), Id("__value")));
+        // A conditional GET: the client may keep the answer, and gets a 304 without the body when its If-None-Match is current. An error case
+        // carries no value of the response, so it never answers 304.
+        if (operation.IsConditionalGet)
+        {
+            var response = Member(Id("httpContext"), "Response");
+            headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRevalidate"), response)));
+            headers.Add(
+                If(
+                    Invoke(Member($"{Generated}.ApiFormat", "IsNotModified"), Member(Id("httpContext"), "Request"), response),
+                    Block(Statement(Assign(Member(response, "StatusCode"), Literal(304))), Return())
+                )
+            );
+        }
         if (headers.Count > 0)
         {
             body.Add(
