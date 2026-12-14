@@ -14,7 +14,7 @@ On an assembly that declares rules for a type of another assembly: the validator
 - Name: `Type`
 - Modifiers: `get`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.1c61f52edaef2631a608026e548d37259e5458f8/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L96)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.71abd88f7d3d9734b13ff3844294fe8eb1e3f968/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L96)
 
 The type validated.
 
@@ -29,7 +29,7 @@ public Type Type { get; }
 - Name: `Validator`
 - Modifiers: `get`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.1c61f52edaef2631a608026e548d37259e5458f8/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L101)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.71abd88f7d3d9734b13ff3844294fe8eb1e3f968/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L101)
 
 The validator with the rules this assembly declares for it.
 

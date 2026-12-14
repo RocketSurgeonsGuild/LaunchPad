@@ -14,7 +14,7 @@ The problem details for a request LaunchPad's validators rejected: the errors gr
 - Name: `Errors`
 - Modifiers: `get; init`
 - Returns: `IDictionary<string, ValidationFailureDetail[]>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.1c61f52edaef2631a608026e548d37259e5458f8/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.71abd88f7d3d9734b13ff3844294fe8eb1e3f968/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
 
 The errors, by the path of the member each is about (empty for the request as a whole).
 
@@ -29,7 +29,7 @@ public IDictionary<string, ValidationFailureDetail[]> Errors { get; init; }
 - Name: `Notices`
 - Modifiers: `get; init`
 - Returns: `ValidationFailureDetail[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.1c61f52edaef2631a608026e548d37259e5458f8/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.71abd88f7d3d9734b13ff3844294fe8eb1e3f968/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
 
 The warnings and the information: what the validators had to say that did not reject the request.
 
