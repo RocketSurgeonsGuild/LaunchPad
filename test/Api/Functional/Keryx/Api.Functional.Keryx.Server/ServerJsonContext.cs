@@ -15,4 +15,7 @@ namespace Api.Functional.Keryx.Server;
 #pragma warning disable CS0618 // ScrubLaunch is deprecated, and exposed as a deprecated operation
 [JsonSerializable(typeof(ScrubLaunch.Request), TypeInfoPropertyName = "ScrubLaunchRequest")]
 #pragma warning restore CS0618
+[JsonSerializable(typeof(Countdown))]
+[JsonSerializable(typeof(StartCountdown.Request), TypeInfoPropertyName = "StartCountdownRequest")]
+[JsonSerializable(typeof(StartCountdown.Response), TypeInfoPropertyName = "StartCountdownResponse")]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

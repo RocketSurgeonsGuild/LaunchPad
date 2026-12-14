@@ -163,6 +163,7 @@ public static partial class FleetEndpoints
 returns it answer `201 Created`, with a `Location` header for `TRequest`'s GET operation, filled from the response's members
 (`CreateRocket.Response.Id` → `{id}`). The target is looked for on the same host first, then on any other host of the same transport. When no
 host exposes it, or a route value has no matching member, the operation still answers 201, without a `Location`, and LPAD1023 says why.
+`[Starts<TRequest>]` does the same for work that finishes later, with 202 (see [long-running work](#long-running-work)).
 
 Summaries and descriptions come from, in order: the operation's `Summary`/`Description`, `[ApiOperation]`, and the `<summary>`/`<remarks>` of
 the request type or of the type that contains it (`GetRocket` for `GetRocket.Request`). For a request in a referenced project, the base
@@ -349,7 +350,7 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
 
 | Response              | Server answers                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------ |
-| `T`                   | 200 (201 for creates) with JSON                                                      |
+| `T`                   | 200 (201 for creates, 202 for `[Starts<T>]`) with JSON                               |
 | `T?`                  | the value, or 404 for `null`                                                         |
 | none / `Unit`         | 204                                                                                  |
 | `IAsyncEnumerable<T>` | newline-delimited JSON (`application/x-ndjson`), one item per line, flushed per item |
@@ -463,6 +464,68 @@ public static partial class EditRocket
 An entity tag is opaque to the caller, so both members are strings (LPAD1046 otherwise) and the handler decides what a version is: a
 counter, a row version in base 64, a timestamp. The servers compare nothing themselves, and they don't answer `If-None-Match` with 304.
 The OpenAPI document lists the `If-Match` header, the `ETag` header of the answer and the 412.
+
+### Long-running work
+
+An operation that starts work it doesn't finish before it answers responds 202 Accepted, and tells the caller where to follow the work.
+Mark its response `[Starts<TRequest>]` (or `[Starts(typeof(TRequest))]` where generic attributes aren't available), where `TRequest` is
+the request of the operation that reports the work's progress, and give it a `[RetryAfter]` member for how long the caller waits before it
+asks:
+
+```csharp
+public sealed record LaunchStatus(Guid Id, LaunchState State);
+
+public static partial class GetLaunchStatus
+{
+    public sealed record Request(Guid Id) : IRequest<LaunchStatus?>;
+
+    public sealed partial class Handler(LaunchQueue queue)
+    {
+        private ValueTask<LaunchStatus?> Handle(Request request, CancellationToken cancellationToken) => new(queue.Find(request.Id));
+    }
+}
+
+public static partial class StartLaunch
+{
+    public sealed record Request(Guid RocketId) : IRequest<Response>;
+
+    [Starts<GetLaunchStatus.Request>]
+    public sealed record Response(Guid Id)
+    {
+        [RetryAfter] public TimeSpan? RetryAfter { get; init; }
+    }
+
+    public sealed partial class Handler(LaunchQueue queue)
+    {
+        private async ValueTask<Response> Handle(Request request, CancellationToken cancellationToken)
+        {
+            var id = await queue.EnqueueAsync(request.RocketId, cancellationToken);
+            return new Response(id) { RetryAfter = TimeSpan.FromSeconds(5) };
+        }
+    }
+}
+
+[Operation<GetLaunchStatus.Request>(Route = "{id}/status")]
+[Operation<StartLaunch.Request>]
+public static partial class LaunchesEndpoints;
+```
+
+`POST /api/launches` answers 202 with the response as its body, `Location: /api/launches/{id}/status` filled from the response's `Id`, and
+`Retry-After: 5`. The caller then polls `GET /api/launches/{id}/status` until the work is done.
+
+- The `Location` is resolved from the response's members as it is for `[Creates]`: the status operation is looked for as a GET on the
+  same host first, then on any other host of the same transport. When none is found, or a route value has no matching member, the
+  operation answers 202 without a `Location`, and LPAD1023 says why.
+- `[RetryAfter]` goes on a member that is a whole number of seconds (`int`, `long`) or a `TimeSpan`, either of them nullable (LPAD1048
+  otherwise). The Minimal API and controller servers send it as the `Retry-After` header of a successful answer, in seconds, a
+  `TimeSpan` rounded up. A null one sends no header. It works on any response, not only one marked `[Starts<T>]`.
+- A response either identifies a resource that exists now or work that finishes later, so `[Starts<T>]` and `[Creates]` on the same
+  response is LPAD1047.
+- gRPC and GraphQL return the response as it is, with its members, so their callers read the id and the delay from it.
+- The OpenAPI document lists the 202 with its `Location` and `Retry-After` headers.
+
+LaunchPad runs nothing in the background: the handler starts the work however the application likes, on a queue, a hosted service or
+another process, and the status operation's handler reads how far it got.
 
 ### Validation
 
@@ -594,6 +657,8 @@ document is built.
     A 400 that the endpoint also answers for a value it can't bind keeps its plain ProblemDetails schema, since that problem has no case.
 
 - **Created.** A `[Creates]` response's 201 has a `Location` header.
+- **Accepted.** A `[Starts<T>]` response's 202 has a `Location` header, and a response with a `[RetryAfter]` member has a `Retry-After`
+  header.
 - **Deprecated.** The operation of an `[Obsolete]` request is `deprecated: true` (see [deprecating an operation](#deprecating-an-operation)).
 - **Authorization.** The 401 has a `WWW-Authenticate` header.
 - **XML documentation.** The summaries of the request type, its response type and each union error case describe their schemas, and
@@ -837,40 +902,42 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 
 ## Diagnostics
 
-| ID       | Severity | Meaning                                                                                               |
-| -------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| LPAD1001 | Error    | The type isn't a Keryx request: it implements none of `IRequest<T>`, `IRequest`, `IStreamRequest<T>`. |
-| LPAD1002 | Error    | The host's project doesn't reference Keryx.                                                           |
-| LPAD1003 | Error    | A route token has no matching member.                                                                 |
-| LPAD1004 | Error    | An `[ApiRoute]` member isn't in the route.                                                            |
-| LPAD1005 | Error    | A complex member is bound from the route or query string.                                             |
-| LPAD1006 | Error    | The request can't be built from the bound values.                                                     |
-| LPAD1007 | Error    | A route, query or header member isn't parsable.                                                       |
-| LPAD1008 | Error    | Two operations share a verb and route.                                                                |
-| LPAD1009 | Error    | A GraphQL field is declared on two mutation hosts.                                                    |
-| LPAD1010 | Error    | The host isn't `partial` (Minimal API: `static partial`). Has a code fix.                             |
-| LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                              |
-| LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                      |
-| LPAD1016 | Info     | An operation is skipped because Keryx can't dispatch it on that host.                                 |
-| LPAD1017 | Error    | The host's transport can't be inferred, or its library isn't referenced.                              |
-| LPAD1019 | Error    | A query operation is listed on a mutation host.                                                       |
-| LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                |
-| LPAD1021 | Warning  | An `[OperationHost]` setting doesn't apply to the host's transport.                                   |
-| LPAD1023 | Warning  | A `[Creates]` response has no reachable location target; it answers 201 without a `Location`.         |
-| LPAD1024 | Warning  | An operation has an API version, but the server lacks the Asp.Versioning package for its transport.   |
-| LPAD1025 | Error    | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`.            |
-| LPAD1026 | Error    | A patch handler is nested in a type that isn't `partial`.                                             |
-| LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.              |
-| LPAD1028 | Error    | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`.       |
-| LPAD1029 | Error    | A patch handler patches a type that isn't a Keryx request with a response.                            |
-| LPAD1030 | Warning  | A Minimal API body or response type no `JsonSerializerContext` declares.                              |
-| LPAD1040 | Error    | A proto-first host lists an operation its service base has no rpc for.                                |
-| LPAD1041 | Error    | A proto-first host is in a project that doesn't reference ZeroAlloc.Mapping.                          |
-| LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                         |
-| LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.         |
-| LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.            |
-| LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.    |
-| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member isn't a string.                                                     |
+| ID       | Severity | Meaning                                                                                                    |
+| -------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| LPAD1001 | Error    | The type isn't a Keryx request: it implements none of `IRequest<T>`, `IRequest`, `IStreamRequest<T>`.      |
+| LPAD1002 | Error    | The host's project doesn't reference Keryx.                                                                |
+| LPAD1003 | Error    | A route token has no matching member.                                                                      |
+| LPAD1004 | Error    | An `[ApiRoute]` member isn't in the route.                                                                 |
+| LPAD1005 | Error    | A complex member is bound from the route or query string.                                                  |
+| LPAD1006 | Error    | The request can't be built from the bound values.                                                          |
+| LPAD1007 | Error    | A route, query or header member isn't parsable.                                                            |
+| LPAD1008 | Error    | Two operations share a verb and route.                                                                     |
+| LPAD1009 | Error    | A GraphQL field is declared on two mutation hosts.                                                         |
+| LPAD1010 | Error    | The host isn't `partial` (Minimal API: `static partial`). Has a code fix.                                  |
+| LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                                   |
+| LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                           |
+| LPAD1016 | Info     | An operation is skipped because Keryx can't dispatch it on that host.                                      |
+| LPAD1017 | Error    | The host's transport can't be inferred, or its library isn't referenced.                                   |
+| LPAD1019 | Error    | A query operation is listed on a mutation host.                                                            |
+| LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                     |
+| LPAD1021 | Warning  | An `[OperationHost]` setting doesn't apply to the host's transport.                                        |
+| LPAD1023 | Warning  | A `[Creates]` or `[Starts<T>]` response has no reachable location target; it answers without a `Location`. |
+| LPAD1024 | Warning  | An operation has an API version, but the server lacks the Asp.Versioning package for its transport.        |
+| LPAD1025 | Error    | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`.                 |
+| LPAD1026 | Error    | A patch handler is nested in a type that isn't `partial`.                                                  |
+| LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.                   |
+| LPAD1028 | Error    | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`.            |
+| LPAD1029 | Error    | A patch handler patches a type that isn't a Keryx request with a response.                                 |
+| LPAD1030 | Warning  | A Minimal API body or response type no `JsonSerializerContext` declares.                                   |
+| LPAD1040 | Error    | A proto-first host lists an operation its service base has no rpc for.                                     |
+| LPAD1041 | Error    | A proto-first host is in a project that doesn't reference ZeroAlloc.Mapping.                               |
+| LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                              |
+| LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.              |
+| LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
+| LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.         |
+| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member isn't a string.                                                          |
+| LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
+| LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

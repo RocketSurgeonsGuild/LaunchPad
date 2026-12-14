@@ -122,6 +122,8 @@ public partial class RocketsMutations;
 [Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
+[Operation<GetCountdown.Request>(Route = "{id}/countdown")]
+[Operation<StartCountdown.Request>(Route = "{id}/countdown")]
 #pragma warning disable CS0618 // ScrubLaunch is deprecated, and exposed as a deprecated operation
 [Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
 #pragma warning restore CS0618
@@ -131,6 +133,8 @@ public static partial class LaunchesEndpoints;
 [Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
+[Operation<GetCountdown.Request>(Route = "{id}/countdown")]
+[Operation<StartCountdown.Request>(Route = "{id}/countdown")]
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>(Route = "{id}/scrub", Verb = "POST")]
 #pragma warning restore CS0618

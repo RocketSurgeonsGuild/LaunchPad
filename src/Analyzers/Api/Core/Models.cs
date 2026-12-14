@@ -104,6 +104,7 @@ internal sealed record OperationModel(
     EquatableArray<string> AuthenticationSchemes,
     bool AllowAnonymous,
     string? Version,
+    // The request whose operation the Location points at: the target of [Creates], or of [Starts<T>] when StartsWork is set.
     string? CreatedLocationRequest,
     string? CreatedLocationRoute,
     EquatableArray<string> CreatedLocationTokens,
@@ -126,7 +127,12 @@ internal sealed record OperationModel(
     string? ETagMember = null,
     // The request is [Obsolete]: the operation is deprecated on every transport, with the attribute's message (null when it has none).
     bool IsDeprecated = false,
-    string? DeprecationMessage = null
+    string? DeprecationMessage = null,
+    // [Starts<T>] on the response: the work is accepted and finishes later, so the HTTP servers answer 202 with a Location for T's operation,
+    // which CreatedLocationRequest names, as it names the target of [Creates].
+    bool StartsWork = false,
+    // The [RetryAfter] member of the response, which the HTTP servers send as the Retry-After header of a successful answer.
+    string? RetryAfterMember = null
 )
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
