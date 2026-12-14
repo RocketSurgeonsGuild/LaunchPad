@@ -88,8 +88,8 @@
     <Project Path="src/NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
     <Project Path="src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
     <Project Path="src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
-    <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
     <Project Path="src/Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
+    <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
     <Project Path="src/Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
     <Project Path="src/Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
     <Project Path="src/Validation.Grpc/Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" />
@@ -145,11 +145,11 @@
     <Project Path="test/Sample.Pages.Tests/Sample.Pages.Tests.csproj" />
     <Project Path="test/Sample.Restful.Tests/Sample.Restful.Tests.csproj" />
     <Project Path="test/Sample.Worker.Tests/Sample.Worker.Tests.csproj" />
+    <Project Path="test/Scalar.Tests/Scalar.Tests.csproj" />
     <Project Path="test/Sdk.Tests/Sdk.Tests.csproj" />
     <Project Path="test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
     <Project Path="test/Spatial.Serilog.Tests/Spatial.Serilog.Tests.csproj" />
     <Project Path="test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
-    <Project Path="test/Scalar.Tests/Scalar.Tests.csproj" />
     <Project Path="test/Validation.AspNetCore.Tests/Validation.AspNetCore.Tests.csproj" />
     <Project Path="test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
     <Project Path="test/Validation.Grpc.Tests/Validation.Grpc.Tests.csproj" />
