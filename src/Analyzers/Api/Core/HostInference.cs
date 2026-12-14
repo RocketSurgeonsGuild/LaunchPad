@@ -21,6 +21,9 @@ internal static class KnownNames
     public const string OperationAttribute = Namespace + ".OperationAttribute`1";
     public const string CreatesAttribute = Namespace + ".CreatesAttribute";
     public const string CreatesGenericAttribute = Namespace + ".CreatesAttribute`1";
+    public const string StartsAttribute = Namespace + ".StartsAttribute";
+    public const string StartsGenericAttribute = Namespace + ".StartsAttribute`1";
+    public const string RetryAfterAttribute = Namespace + ".RetryAfterAttribute";
     public const string OperationHostAttribute = Namespace + ".OperationHostAttribute";
     public const string ApiOperationAttribute = Namespace + ".ApiOperationAttribute";
     public const string ApiRouteAttribute = Namespace + ".ApiRouteAttribute";

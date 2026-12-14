@@ -4,7 +4,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 /// <summary>
 ///     Points each operation whose response carries <c>[Creates]</c> at the operation that loads what it created, so the server can answer 201
-///     with a Location. The target is looked for on the same host first, then on every other host of the same transport.
+///     with a Location, and each whose response carries <c>[Starts&lt;T&gt;]</c> at the operation that reports the work's progress, for the
+///     Location of its 202. The target is looked for on the same host first, then on every other host of the same transport.
 /// </summary>
 internal static class CreatedLocations
 {
@@ -29,7 +30,7 @@ internal static class CreatedLocations
                 if (Host is null || Operation is null)
                 {
                     diagnostics.Add(
-                        DiagnosticInfo.Create(ApiDiagnostics.CreatedLocationInvalid, operation.Location, operation.Name, $"no {host.Kind.Describe()} host exposes {request.Replace("global::", "")} as a GET")
+                        DiagnosticInfo.Create(ApiDiagnostics.CreatedLocationInvalid, operation.Location, operation.Name, Answer(operation), $"no {host.Kind.Describe()} host exposes {request.Replace("global::", "")} as a GET")
                     );
                     continue;
                 }
@@ -50,7 +51,7 @@ internal static class CreatedLocations
                 if (missing is { })
                 {
                     diagnostics.Add(
-                        DiagnosticInfo.Create(ApiDiagnostics.CreatedLocationInvalid, operation.Location, operation.Name, $"its response has no member for {Operation.Name}'s route value '{missing}'")
+                        DiagnosticInfo.Create(ApiDiagnostics.CreatedLocationInvalid, operation.Location, operation.Name, Answer(operation), $"its response has no member for {Operation.Name}'s route value '{missing}'")
                     );
                     continue;
                 }
@@ -67,6 +68,8 @@ internal static class CreatedLocations
 
         return hosts;
     }
+
+    private static string Answer(OperationModel operation) => operation.StartsWork ? "202 Accepted" : "201 Created";
 
     private static bool CreatesAnything(EquatableArray<OperationModel> operations)
     {
