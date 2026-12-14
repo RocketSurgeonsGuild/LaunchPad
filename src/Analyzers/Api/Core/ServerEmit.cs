@@ -112,6 +112,26 @@ internal static class ServerEmit
             : member.EntityTag == EntityTagKind.Value ? Invoke(Member(value, "GetValueOrDefault")) : NullForgiving(value);
     }
 
+    /// <summary>428 Precondition Required: the status a server answers for a request without the entity tag its operation requires.</summary>
+    public const int PreconditionRequired = 428;
+
+    /// <summary>The title of the problem a server answers with <see cref="PreconditionRequired" />.</summary>
+    public const string PreconditionRequiredTitle = "Precondition required";
+
+    /// <summary>Whether an operation has an <c>[IfMatch]</c> member that isn't nullable, so a request without an entity tag answers 428.</summary>
+    public static bool RequiresEntityTag(OperationModel operation) => operation.Members.Any(m => m.IsRequiredEntityTag);
+
+    /// <summary>
+    ///     Whether a required <c>[IfMatch]</c> member's header carries no entity tag: no header, an empty one, or <c>*</c>, which names no
+    ///     version. Null for a member that may go without one. A server answers 428 when it is true, before the handler runs.
+    /// </summary>
+    public static CodeExpression? EntityTagMissing(MemberModel member, string generatedNamespace) =>
+        member.IsRequiredEntityTag ? IsNull(Invoke(Member(generatedNamespace + ".ApiFormat", "EntityTag"), Id(Parameter(member)))) : null;
+
+    /// <summary>The detail of the problem a server answers when a required <c>[IfMatch]</c> member's header carries no entity tag.</summary>
+    public static string EntityTagMissingDetail(MemberModel member) =>
+        $"The {member.WireName} header must carry the entity tag of the version this request changes: read the resource and send its ETag as {member.WireName}.";
+
     /// <summary>
     ///     Whether an <c>[IfMatch]</c> member's header converts to its type, for a type that isn't a string; null for a string, which always
     ///     does. A server answers 400 when it doesn't, before the handler runs.

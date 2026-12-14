@@ -44,12 +44,12 @@ public readonly struct IdempotencyEntry
         {
             using var document = JsonDocument.Parse(entry);
             var root = document.RootElement;
-            return  root.ValueKind != JsonValueKind.Object
+            return root.ValueKind != JsonValueKind.Object
              || !root.TryGetProperty("hash", out var hash)
              || hash.ValueKind != JsonValueKind.String
-             || !root.TryGetProperty("response", out var response) 
-                ?   default  
-                :   new(
+             || !root.TryGetProperty("response", out var response)
+                ? default
+                : new(
                 hash.GetString(),
                 response.ValueKind == JsonValueKind.Null ? (ReadOnlyMemory<byte>?)null : Encoding.UTF8.GetBytes(response.GetRawText())
             );

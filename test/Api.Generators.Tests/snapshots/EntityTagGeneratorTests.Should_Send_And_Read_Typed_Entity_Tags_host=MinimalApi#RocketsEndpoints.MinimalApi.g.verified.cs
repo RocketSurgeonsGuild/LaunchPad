@@ -14,6 +14,7 @@ using ApiEndpointMetadata = global::Rocket.Surgery.LaunchPad.Api.Generated.Minim
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiFormat;
 using ApiOpenApi = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiOpenApi;
 using ApiParameterBindingMetadata = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiParameterBindingMetadata;
+using ApiSchemaRule = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiSchemaRule;
 using ArgumentNullException = global::System.ArgumentNullException;
 using BindingFlags = global::System.Reflection.BindingFlags;
 using CancellationToken = global::System.Threading.CancellationToken;
@@ -80,6 +81,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[4], false, false));
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.EditStamped.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
+            endpoint.WithMetadata(new ProducesResponseTypeMetadata(428, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditStamped");
             endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
@@ -180,6 +182,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[4], false, false));
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.EditEdited.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
+            endpoint.WithMetadata(new ProducesResponseTypeMetadata(428, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditEdited");
             endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
@@ -256,7 +259,7 @@ public static partial class RocketsEndpoints
     /// <summary>Customises the generated <c>EditCounted</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
     static partial void ConfigureEditCounted(IEndpointConventionBuilder endpoint);
     /// <summary>Handles <c>PUT /api/rockets/stamped/{id}</c>.</summary>
-    private static async Task<Ok<global::Sample.Contracts.Stamped>> __EditStamped([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string @version, [FromBody] global::Sample.Contracts.EditStamped.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Ok<global::Sample.Contracts.Stamped>> __EditStamped([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @version, [FromBody] global::Sample.Contracts.EditStamped.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = __body;
         __wire = __wire with
@@ -291,13 +294,13 @@ public static partial class RocketsEndpoints
         }
 
         string? __raw_Version = httpContext.Request.Headers["If-Match"];
-        if (string.IsNullOrEmpty(__raw_Version))
+        var @version = string.IsNullOrEmpty(__raw_Version) ? null : __raw_Version;
+        if (ApiFormat.EntityTag(@version) == null)
         {
-            await ApiBinding.BadRequestAsync(httpContext, "If-Match", "header").ConfigureAwait(false);
+            await TypedResults.Problem(new ProblemDetails() { Status = 428, Title = "Precondition required", Detail = "The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match." }).ExecuteAsync(httpContext).ConfigureAwait(false);
             return;
         }
 
-        var @version = __raw_Version;
         if (!ApiFormat.IsEntityTagOf<long>(@version))
         {
             await ApiBinding.BadRequestAsync(httpContext, "If-Match", "header").ConfigureAwait(false);
@@ -321,6 +324,7 @@ public static partial class RocketsEndpoints
     private static Task __EditStampedOpenApi(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         ApiOpenApi.ETag(operation, "200");
+        ApiSchemaRule.Parameter(operation, "If-Match").Required();
         return Task.CompletedTask;
     }
 
@@ -587,7 +591,7 @@ public static partial class RocketsEndpoints
     /// <summary>Customises the generated <c>EditRevised</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
     static partial void ConfigureEditRevised(IEndpointConventionBuilder endpoint);
     /// <summary>Handles <c>PUT /api/rockets/edited/{id}</c>.</summary>
-    private static async Task<Ok<global::Sample.Contracts.Edited>> __EditEdited([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string @version, [FromBody] global::Sample.Contracts.EditEdited.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Ok<global::Sample.Contracts.Edited>> __EditEdited([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @version, [FromBody] global::Sample.Contracts.EditEdited.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = __body;
         __wire = __wire with
@@ -622,13 +626,13 @@ public static partial class RocketsEndpoints
         }
 
         string? __raw_Version = httpContext.Request.Headers["If-Match"];
-        if (string.IsNullOrEmpty(__raw_Version))
+        var @version = string.IsNullOrEmpty(__raw_Version) ? null : __raw_Version;
+        if (ApiFormat.EntityTag(@version) == null)
         {
-            await ApiBinding.BadRequestAsync(httpContext, "If-Match", "header").ConfigureAwait(false);
+            await TypedResults.Problem(new ProblemDetails() { Status = 428, Title = "Precondition required", Detail = "The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match." }).ExecuteAsync(httpContext).ConfigureAwait(false);
             return;
         }
 
-        var @version = __raw_Version;
         if (!ApiFormat.IsEntityTagOf<global::Sample.Contracts.Edition>(@version))
         {
             await ApiBinding.BadRequestAsync(httpContext, "If-Match", "header").ConfigureAwait(false);
@@ -652,6 +656,7 @@ public static partial class RocketsEndpoints
     private static Task __EditEditedOpenApi(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         ApiOpenApi.ETag(operation, "200");
+        ApiSchemaRule.Parameter(operation, "If-Match").Required();
         return Task.CompletedTask;
     }
 

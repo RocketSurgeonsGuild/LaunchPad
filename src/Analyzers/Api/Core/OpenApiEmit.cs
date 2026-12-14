@@ -49,6 +49,7 @@ internal static class OpenApiEmit
          || operation.ETagMember is { }
          || operation.IsDeprecated
          || operation.RetryAfterMember is { }
+         || ServerEmit.RequiresEntityTag(operation)
          || operation.Paging != PageKind.None
          || operation.RequiresAuthorization
          || CaseStatuses(operation).Any()
@@ -97,6 +98,11 @@ internal static class OpenApiEmit
         if (operation.RetryAfterMember is { }) statements.Add(Statement(Invoke(Member(openApi, "RetryAfter"), Id(Operation), success)));
         if (operation.Paging != PageKind.None) statements.Add(Statement(Invoke(Member(openApi, operation.Paging == PageKind.Cursor ? "CursorPageLinks" : "OffsetPageLinks"), Id(Operation), success)));
         if (operation.RequiresAuthorization) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
+        // A required entity tag's header is bound as optional text (the server answers 428 without it), so the document is told it's required.
+        foreach (var member in operation.Members.Where(m => m.IsRequiredEntityTag))
+        {
+            statements.Add(Statement(Invoke(Member(Invoke(Member($"{helpers}.ApiSchemaRule", "Parameter"), Id(Operation), Literal(member.WireName)), "Required"))));
+        }
 
         foreach (var status in CaseStatuses(operation))
         {

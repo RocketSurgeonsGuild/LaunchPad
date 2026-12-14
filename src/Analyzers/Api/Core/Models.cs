@@ -86,6 +86,10 @@ internal sealed record MemberModel(
 )
 {
     public bool IsEntityTag => EntityTag != EntityTagKind.None;
+
+    // An [IfMatch] member that isn't nullable: the request must carry an entity tag, and the server answers 428 Precondition Required when
+    // it has none (no If-Match, or *).
+    public bool IsRequiredEntityTag => IsEntityTag && !IsNullable;
 }
 
 /// <summary>How an entity tag member is read from the <c>If-Match</c> header and written as the <c>ETag</c> header.</summary>

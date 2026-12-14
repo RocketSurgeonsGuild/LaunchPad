@@ -14,6 +14,7 @@ using ApiOpenApi = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApi
 using ApiOpenApiCase = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApiCase;
 using ApiOpenApiMember = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApiMember;
 using ApiProblems = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiProblems;
+using ApiSchemaRule = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiSchemaRule;
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
@@ -177,13 +178,30 @@ public partial class RocketsController : ControllerBase
     [ApiExplorerSettings(GroupName = "internal")]
     [ProducesResponseType(204)]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), 428, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
-    public async Task<IActionResult> DeleteRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string @ifMatch, CancellationToken __cancellationToken)
+    [ApiOpenApi<__DeleteRocketOpenApi>]
+    public async Task<IActionResult> DeleteRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @ifMatch, CancellationToken __cancellationToken)
     {
+        if (ApiFormat.EntityTag(@ifMatch) == null)
+        {
+            return Problem("The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match.", null, 428, "Precondition required", null);
+        }
+
         var __wire = new global::Sample.Contracts.DeleteRocket.Request(@id, ApiFormat.EntityTag(@ifMatch)!);
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
         return new NoContentResult();
+    }
+
+    private sealed class __DeleteRocketOpenApi : IApiOpenApiTransformer
+    {
+        /// <summary>Describes <c>DeleteRocket</c> in the OpenAPI document: what its endpoint metadata can't say.</summary>
+        public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+        {
+            ApiSchemaRule.Parameter(operation, "If-Match").Required();
+            return Task.CompletedTask;
+        }
     }
 }

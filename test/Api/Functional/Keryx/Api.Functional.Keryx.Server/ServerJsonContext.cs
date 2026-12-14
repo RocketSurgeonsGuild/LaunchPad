@@ -31,6 +31,9 @@ namespace Api.Functional.Keryx.Server;
 [JsonSerializable(typeof(EchoRowTag.Request), TypeInfoPropertyName = "EchoRowTagRequest")]
 [JsonSerializable(typeof(RevisionTag))]
 [JsonSerializable(typeof(EchoRevisionTag.Request), TypeInfoPropertyName = "EchoRevisionTagRequest")]
+[JsonSerializable(typeof(TextTag))]
+[JsonSerializable(typeof(EchoRequiredCountedTag.Request), TypeInfoPropertyName = "EchoRequiredCountedTagRequest")]
+[JsonSerializable(typeof(EchoRequiredTextTag.Request), TypeInfoPropertyName = "EchoRequiredTextTagRequest")]
 [JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>))]
 [JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>))]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

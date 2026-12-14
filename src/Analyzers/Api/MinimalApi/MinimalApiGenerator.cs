@@ -198,6 +198,9 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var binds = operation.HasBody || operation.Members.Any(m => m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
         if (binds) statements.Add(Statement(WithMetadata(ProblemMetadata(400))));
 
+        // The request delegate answers 428 when a required entity tag isn't there.
+        if (ServerEmit.RequiresEntityTag(operation)) statements.Add(Statement(WithMetadata(ProblemMetadata(ServerEmit.PreconditionRequired))));
+
         // A union's error cases answer ProblemDetails; ProblemHttpResult describes no status of its own.
         foreach (var status in operation.Union?.Errors.Select(e => e.StatusCode).Distinct().Where(s => s != 400 || !binds) ?? [])
         {
@@ -301,6 +304,22 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                     break;
                 case BindingSource.Header:
                     body.AddRange(Parse(member, Index(Member(request, "Headers"), Literal(member.WireName)), "header"));
+                    // A required entity tag that isn't there (no header, or *) is a 428 Precondition Required, before the handler runs.
+                    if (ServerEmit.EntityTagMissing(member, Generated) is { } missing)
+                    {
+                        var problem = New(
+                            Type("global::Microsoft.AspNetCore.Mvc.ProblemDetails"),
+                            [],
+                            [
+                                ("Status", Literal(ServerEmit.PreconditionRequired)),
+                                ("Title", Literal(ServerEmit.PreconditionRequiredTitle)),
+                                ("Detail", Literal(ServerEmit.EntityTagMissingDetail(member))),
+                            ]
+                        );
+                        var answer = Invoke(Member(Invoke(Member($"{Http}.TypedResults", "Problem"), problem), "ExecuteAsync"), Id("httpContext"));
+                        body.Add(If(missing, Block(Statement(Await(answer)), Return())));
+                    }
+
                     // An entity tag that doesn't convert to its member's type is a 400, before the handler runs.
                     if (ServerEmit.EntityTagConverts(member, Generated) is { } converts)
                     {
@@ -392,7 +411,8 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var isEmpty = Invoke(Member(Type("string"), "IsNullOrEmpty"), Id(raw));
         if (member.ParseKind == ParseKind.String)
         {
-            if (member.IsNullable)
+            // An entity tag is read as optional text even when it is required: a missing one answers 428, not 400 (EntityTagMissing).
+            if (member.IsNullable || member.IsEntityTag)
             {
                 yield return Var(name, Conditional(isEmpty, Null, Id(raw)));
             }

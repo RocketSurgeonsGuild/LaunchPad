@@ -520,16 +520,18 @@ LPAD1046. The handler decides what a version is; the caller treats it as opaque 
   or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.
 - **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix, and
   parse it as the member's type with the invariant culture (a `byte[]` from base 64). A header that lists several entity tags gives the
-  first. `*` matches any current value, so it reads as no entity tag: null, or the default of a member that isn't nullable. An entity tag
-  that doesn't parse answers 400 as problem details, and the handler doesn't run. A member that isn't nullable makes the header required
-  (400 without it). gRPC and GraphQL carry the member as an ordinary member of its type.
+  first. `*` matches any current value, so it reads as no entity tag. An entity tag that doesn't parse answers 400 as problem details,
+  and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
+  check. A member that isn't nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as
+  problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn't run. gRPC and GraphQL
+  carry the member as an ordinary member of its type.
 - **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
   `PRECONDITION_FAILED`. It is for a stale version; `Conflict` (409) is for a request that clashes with data the caller couldn't have
   known about, such as a name that is already taken.
 
 The servers compare nothing on a write: only the handler holds the current version in the same transaction as the change. The OpenAPI
 document lists the `If-Match` header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the
-members' type. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
+members' type. For a member that isn't nullable it marks `If-Match` required and lists the 428. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
 
 #### Conditional GET
 

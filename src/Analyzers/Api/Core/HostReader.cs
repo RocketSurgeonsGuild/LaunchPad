@@ -555,12 +555,13 @@ internal static class HostReader
             }
 
             var isNullable = member.Type.NullableAnnotation == NullableAnnotation.Annotated || member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-            // An entity tag's header is bound as text whatever the member's type, so the OpenAPI document describes it as a string.
+            // An entity tag's header is bound as text whatever the member's type, so the OpenAPI document describes it as a string. It is bound
+            // as optional text even for a member that isn't nullable: the server answers 428, not the binder's 400, when it is missing.
             result.Add(
                 new MemberModel(
                     member.Name,
                     wireName,
-                    isEntityTag ? isNullable ? "string?" : "string" : member.Type.FullyQualifiedNullable(),
+                    isEntityTag ? "string?" : member.Type.FullyQualifiedNullable(),
                     isEntityTag ? "string" : member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
                     source,
                     isNullable,
