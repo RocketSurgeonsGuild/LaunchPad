@@ -2,10 +2,6 @@
 override Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.AssemblyInfo() -> void
-Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Attributes
-Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Git
-Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata
-Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Project
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Strings
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthorizedExceptionFilter
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthorizedExceptionFilter.NotAuthorizedExceptionFilter(Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory! problemDetailsFactory) -> void
@@ -30,46 +26,6 @@ static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcJoint.PopulateDefaultPa
 static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcProblemDetailsJoint.ApplyClientErrorMapping(Microsoft.AspNetCore.Mvc.ApiBehaviorOptions! apiBehaviorOptions, Microsoft.AspNetCore.Mvc.ProblemDetails! problemDetails) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.Default.get -> Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext!
 static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Attributes.Company = "Rocket Surgeons Guild" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Attributes.Configuration = "Debug" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Attributes.Copyright = "Copyright Rocket Surgeons Guild © 2026" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Attributes.FileVersion = "1.0.0.0" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Attributes.InformationalVersion = "1.0.0+d7f857a097d86590c849a293d64e08895cc76f2b" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Attributes.Product = "Rocket.Surgery.LaunchPad.AspNetCore.Mvc" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Attributes.Title = "Rocket.Surgery.LaunchPad.AspNetCore.Mvc" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Attributes.Version = "1.0.0.0" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Git.Branch = "pr3394" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Git.Commit = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Git.Root = "/home/runner/work/LaunchPad/LaunchPad/" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Git.Sha = "d7f857a09" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Git.Url = "https://github.com/RocketSurgeonsGuild/LaunchPad" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.Commit_Before_Sha = "main" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.Commit_Ref_Name = "3394/merge" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.Commit_Sha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_Action = "__run_4" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_ActionPath = "" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_ActionRepository = "" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_Actor = "david-driscoll" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_EventName = "pull_request" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_Job = "lint" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_Owner = "RocketSurgeonsGuild" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_Ref = "refs/pull/3394/merge" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_RefName = "3394/merge" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_Repository = "RocketSurgeonsGuild/LaunchPad" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_RunnerArch = "X64" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_RunnerDebug = "" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_RunnerName = "GitHub Actions 1002216122" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_RunnerOS = "Linux" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_Workflow = "autofix.ci" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_WorkflowRef = "RocketSurgeonsGuild/LaunchPad/.github/workflows/lint.yml@refs/pull/3394/merge" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Metadata.GitHub_WorkflowSha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Project.AssemblyName = "Rocket.Surgery.LaunchPad.AspNetCore.Mvc" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Project.RootNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.Mvc" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Project.RuntimeIdentifier = "" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Project.RuntimeIdentifiers = "" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Project.TargetFrameworkIdentifier = ".NETCoreApp" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Project.TargetFrameworkMoniker = ".NETCoreApp,Version=v11.0" -> string
-~const Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Project.TargetFrameworkVersion = "v11.0" -> string
 ~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.IDictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, object>>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.IDictionaryStringStringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, string[]>>
 ~Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.Int32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int>

@@ -2,55 +2,11 @@
 override Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.AssemblyInfo() -> void
-Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Attributes
-Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Git
-Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata
-Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Project
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Strings
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext() -> void
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Default.get -> Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext!
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Attributes.Company = "Rocket Surgeons Guild" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Attributes.Configuration = "Debug" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Attributes.Copyright = "Copyright Rocket Surgeons Guild © 2026" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Attributes.FileVersion = "1.0.0.0" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Attributes.InformationalVersion = "1.0.0+d7f857a097d86590c849a293d64e08895cc76f2b" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Attributes.Product = "Rocket.Surgery.LaunchPad.Foundation" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Attributes.Title = "Rocket.Surgery.LaunchPad.Foundation" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Attributes.Version = "1.0.0.0" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Git.Branch = "pr3394" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Git.Commit = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Git.Root = "/home/runner/work/LaunchPad/LaunchPad/" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Git.Sha = "d7f857a09" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Git.Url = "https://github.com/RocketSurgeonsGuild/LaunchPad" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.Commit_Before_Sha = "main" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.Commit_Ref_Name = "3394/merge" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.Commit_Sha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_Action = "__run_4" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_ActionPath = "" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_ActionRepository = "" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_Actor = "david-driscoll" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_EventName = "pull_request" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_Job = "lint" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_Owner = "RocketSurgeonsGuild" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_Ref = "refs/pull/3394/merge" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_RefName = "3394/merge" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_Repository = "RocketSurgeonsGuild/LaunchPad" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_RunnerArch = "X64" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_RunnerDebug = "" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_RunnerName = "GitHub Actions 1002216122" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_RunnerOS = "Linux" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_Workflow = "autofix.ci" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_WorkflowRef = "RocketSurgeonsGuild/LaunchPad/.github/workflows/lint.yml@refs/pull/3394/merge" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Metadata.GitHub_WorkflowSha = "d7f857a097d86590c849a293d64e08895cc76f2b" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Project.AssemblyName = "Rocket.Surgery.LaunchPad.Foundation" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Project.RootNamespace = "Rocket.Surgery.LaunchPad.Foundation" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Project.RuntimeIdentifier = "" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Project.RuntimeIdentifiers = "" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Project.TargetFrameworkIdentifier = ".NETCoreApp" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Project.TargetFrameworkMoniker = ".NETCoreApp,Version=v11.0" -> string
-~const Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Project.TargetFrameworkVersion = "v11.0" -> string
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Boolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<bool>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Byte.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<byte>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Char.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<char>
