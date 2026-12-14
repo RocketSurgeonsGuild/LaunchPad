@@ -46,7 +46,7 @@ internal static class HostReader
                 if (operation is { }) operations.Add(operation);
             }
 
-            foreach (var duplicate in DuplicateRoutes(operations, kind))
+            foreach (var duplicate in DuplicateRoutes(operations, kind, String(hostArgs, "Version")))
             {
                 var first = duplicate[0];
                 for (var i = 1; i < duplicate.Length; i++)
@@ -68,6 +68,7 @@ internal static class HostReader
             group,
             String(hostArgs, "RoutePrefix") ?? "api",
             String(hostArgs, "Version"),
+            Bool(hostArgs, "VersionInQueryString") ?? false,
             host.BaseType is { SpecialType: not SpecialType.System_Object },
             host.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.RouteAttribute"))?.ConstructorArguments.FirstOrDefault().Value as string,
             host.GetAttributes().Any(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.ApiControllerAttribute")),
@@ -342,8 +343,9 @@ internal static class HostReader
     private sealed record RawMember(string Name, ITypeSymbol Type, bool CanAssign, bool CanInit, int ConstructorIndex, ImmutableArray<AttributeData> Attributes, IPropertySymbol Symbol);
 
     // Helpers for the loops in this file, so no loop body runs LINQ itself.
-    private static IEnumerable<OperationModel[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind) =>
-        operations.Where(_ => HostInference.IsHttp(kind)).GroupBy(o => (o.Verb, Route: NormalizeRoute(o.Route))).Where(g => g.Count() > 1).Select(g => g.ToArray());
+    // Two operations of different versions are told apart by their version, in the path or the query string.
+    private static IEnumerable<OperationModel[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind, string? hostVersion) =>
+        operations.Where(_ => HostInference.IsHttp(kind)).GroupBy(o => (o.Verb, Route: NormalizeRoute(o.Route), Version: o.Version ?? hostVersion)).Where(g => g.Count() > 1).Select(g => g.ToArray());
 
     private static IEnumerable<IPropertySymbol> NewProperties(INamedTypeSymbol type, List<IPropertySymbol> properties) =>
         type.GetMembers()

@@ -537,7 +537,7 @@
   },
   openapi: 3.2.0,
   paths: {
-    /LaunchRecord: {
+    /v1/launch-record: {
       get: {
         operationId: ListLaunchRecords,
         parameters: [
@@ -679,7 +679,7 @@
         ]
       }
     },
-    /LaunchRecord/{id}: {
+    /v1/launch-record/{id}: {
       delete: {
         operationId: DeleteLaunchRecord,
         parameters: [
@@ -1054,7 +1054,7 @@
         ]
       }
     },
-    /Rocket: {
+    /v1/rocket: {
       get: {
         operationId: ListRockets,
         parameters: [
@@ -1196,7 +1196,7 @@
         ]
       }
     },
-    /Rocket/{id}: {
+    /v1/rocket/{id}: {
       delete: {
         operationId: RemoveRocket,
         parameters: [
@@ -1551,7 +1551,7 @@
         ]
       }
     },
-    /Rocket/{id}/launch-records: {
+    /v1/rocket/{id}/launch-records: {
       get: {
         operationId: GetRocketLaunchRecords,
         parameters: [
@@ -1596,7 +1596,7 @@
         ]
       }
     },
-    /Rocket/{id}/launch-records/{launchRecordId}: {
+    /v1/rocket/{id}/launch-records/{launchRecordId}: {
       get: {
         operationId: GetRocketLaunchRecord,
         parameters: [

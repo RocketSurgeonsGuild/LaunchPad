@@ -49,7 +49,11 @@ public static class ServerApp
         var app = builder.Build();
         app.MapOpenApi();
         // With controllers, VersionedRocketsController answers the same routes instead.
-        if (versioned && !controllers) app.MapVersionedRocketsEndpoints();
+        if (versioned && !controllers)
+        {
+            app.MapVersionedRocketsEndpoints();
+            app.MapQueryVersionedRocketsEndpoints();
+        }
         if (protoFirst)
         {
             app.MapProtoRocketsService();
@@ -86,7 +90,11 @@ internal sealed class WithoutOptionalControllers(bool versioned, bool unions)
 {
     public void PopulateFeature(IEnumerable<Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPart> parts, Microsoft.AspNetCore.Mvc.Controllers.ControllerFeature feature)
     {
-        if (!versioned) feature.Controllers.Remove(typeof(VersionedRocketsController).GetTypeInfo());
+        if (!versioned)
+        {
+            feature.Controllers.Remove(typeof(VersionedRocketsController).GetTypeInfo());
+            feature.Controllers.Remove(typeof(QueryVersionedRocketsController).GetTypeInfo());
+        }
         if (!unions) feature.Controllers.Remove(typeof(LaunchesController).GetTypeInfo());
     }
 }
@@ -137,15 +145,27 @@ public partial class LaunchesService;
 [Operation<LaunchRocket.Request>]
 public partial class LaunchesMutations;
 
-// Versions mapped with Asp.Versioning: GetRocket is only in 2.0, CreateRocket in the host's 1.0. Their own names keep the main hosts' endpoint
-// names (and so the OpenAPI operation ids) free of a host prefix.
+// Versions in the path: GetRocket is only in 2.0 (api/v2/versioned-rockets), CreateRocket in the host's 1.0 (api/v1/versioned-rockets). Their
+// own names keep the main hosts' endpoint names (and so the OpenAPI operation ids) free of a host prefix.
 [OperationHost(Group = "versioned-rockets", Version = "1.0")]
 [Operation<GetRocket.Request>(Version = "2.0", Name = "GetVersionedRocket", Route = "{id}/rocket")]
 [Operation<CreateRocket.Request>(Name = "CreateVersionedRocket", Route = "rocket")]
 public static partial class VersionedRocketsEndpoints;
 
-// The same versions on a controller host, mapped with Asp.Versioning.Mvc.
+// The same versions on a controller host.
 [OperationHost(Group = "versioned-rockets", Version = "1.0")]
 [Operation<GetRocket.Request>(Version = "2.0", Name = "GetVersionedRocket", Route = "{id}/rocket")]
 [Operation<CreateRocket.Request>(Name = "CreateVersionedRocket", Route = "rocket")]
 public partial class VersionedRocketsController;
+
+// The same versions in the api-version query string, mapped with Asp.Versioning.
+[OperationHost(Group = "query-versioned-rockets", Version = "1.0", VersionInQueryString = true)]
+[Operation<GetRocket.Request>(Version = "2.0", Name = "GetQueryVersionedRocket", Route = "{id}/rocket")]
+[Operation<CreateRocket.Request>(Name = "CreateQueryVersionedRocket", Route = "rocket")]
+public static partial class QueryVersionedRocketsEndpoints;
+
+// The same on a controller host, mapped with Asp.Versioning.Mvc.
+[OperationHost(Group = "query-versioned-rockets", Version = "1.0", VersionInQueryString = true)]
+[Operation<GetRocket.Request>(Version = "2.0", Name = "GetQueryVersionedRocket", Route = "{id}/rocket")]
+[Operation<CreateRocket.Request>(Name = "CreateQueryVersionedRocket", Route = "rocket")]
+public partial class QueryVersionedRocketsController;

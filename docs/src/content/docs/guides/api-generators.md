@@ -117,7 +117,8 @@ any other host `partial`; LPAD1010 has a code fix that adds the modifiers.
   gRPC method and (camelCased) the GraphQL field, so it's also the method name in generated clients.
 - The **group** is the host name without its suffix, in kebab-case: `RocketsEndpoints` and `RocketsService` are both `rockets`. Set
   `[OperationHost(Group = "...")]` to choose another.
-- The **route** is `RoutePrefix / group / path`. The prefix defaults to `api`. The path is REST style: the verb prefix and the group noun are
+- The **route** is `RoutePrefix / group / path`, or `RoutePrefix / v{version} / group / path` for an operation with an
+  [API version](#api-versions). The prefix defaults to `api`. The path is REST style: the verb prefix and the group noun are
   dropped from the operation name, and `{id}` comes first when the request has an `Id`. Tokens get the constraint of their member's
   type (`{id:guid}` for a `Guid`, or for a [strong ID](../../concepts/domain-primitives/#strong-ids) or any other type whose `Value` is one); a
   `Route` you write is used as written.
@@ -141,7 +142,7 @@ route are LPAD1008.
 Named arguments on `[Operation<T>]` win over `[ApiOperation]` on the request, which wins over the rules above:
 
 ```csharp
-[OperationHost(Group = "fleet", RoutePrefix = "api/v2")]
+[OperationHost(Group = "fleet", RoutePrefix = "ops")]
 [Operation<SearchRockets.Request>(Policy = new[] { "rockets.read" }, Summary = "Search")]
 [Operation<LaunchRocket.Request>(Route = "{id}/launch", Roles = new[] { "pilot" })]
 public static partial class FleetEndpoints
@@ -172,28 +173,55 @@ contracts package can be added with `<AdditionalFiles Include="path/to/Contracts
 ### API versions
 
 `[OperationHost(Version = "1.0")]` gives every operation of the host an API version, and `[Operation<T>(Version = "2.0")]` overrides it for
-one operation. The server maps them with [Asp.Versioning](https://github.com/dotnet/aspnet-api-versioning); clients send the version in the
-`api-version` query string, Asp.Versioning's default reader.
+one operation. A versioned operation is mapped under its version, between the prefix and the group: `{RoutePrefix}/v{version}/{group}`
+([ADR-0017](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0017-versions-are-in-the-url.md)).
 
 ```csharp
 [OperationHost(Version = "1.0")]
-[Operation<GetRocket.Request>(Version = "2.0")]
-[Operation<CreateRocket.Request>]
+[Operation<GetRocket.Request>(Version = "2.0")]   // GET  /api/v2/rockets/{id}
+[Operation<CreateRocket.Request>]                 // POST /api/v1/rockets
+public static partial class RocketsEndpoints;
+```
+
+- A minor version of 0 is left out of the segment, and any other stays: `1.0` is `v1`, `2.1` is `v2.1`.
+- A host with no version has no version segment. On such a host, only an operation that declares a version of its own gets one.
+- The version is a part of the path and nothing else: the `api-version` query string isn't read, and the same path without the segment
+  isn't mapped (404). The server needs no Asp.Versioning.
+- A `Location` written for `[Creates]` carries the version of the operation it points at: above, `CreateRocket` answers with
+  `Location: /api/v2/rockets/{id}`.
+- The OpenAPI document shows the versioned paths, so a client generated from it calls them.
+- A controller host is routed the same way: an action with a version gets an absolute route (`[HttpGet("/api/v2/rockets/{id:guid}")]`). A
+  controller that declares its own `[Route]` gets the segment in front of it (`[Route("[controller]")]` is `v1/Rocket`). With
+  `Asp.Versioning.Mvc` referenced, the controller is `[ApiVersionNeutral]`, so Asp.Versioning leaves it to routing.
+
+#### Versions in the query string
+
+`[OperationHost(Version = "1.0", VersionInQueryString = true)]` keeps the version out of the path and maps it with
+[Asp.Versioning](https://github.com/dotnet/aspnet-api-versioning) instead, as LaunchPad 1.x did. Clients send it in the `api-version` query
+string, Asp.Versioning's default reader.
+
+```csharp
+[OperationHost(Version = "1.0", VersionInQueryString = true)]
+[Operation<GetRocket.Request>(Version = "2.0")]   // GET  /api/rockets/{id}?api-version=2.0
+[Operation<CreateRocket.Request>]                 // POST /api/rockets?api-version=1.0
 public static partial class RocketsEndpoints;
 
 builder.Services.AddApiVersioning();
 app.MapRocketsEndpoints();
 ```
 
-- **Minimal API** hosts build one version set from the versions of their operations and map each endpoint to its own version
+- Minimal API hosts build one version set from the versions of their operations and map each endpoint to its own version
   (`WithApiVersionSet`, `MapToApiVersion`). Reference `Asp.Versioning.Http` and call `AddApiVersioning()`.
-- **Controller** hosts get an `[ApiVersion]` per version on the class and `[MapToApiVersion]` on each action. Reference `Asp.Versioning.Mvc`
+- Controller hosts get an `[ApiVersion]` per version on the class and `[MapToApiVersion]` on each action. Reference `Asp.Versioning.Mvc`
   and call `AddApiVersioning().AddMvc()`.
 
 A request for a version the endpoint isn't mapped to, or with no version, answers 400 with Asp.Versioning's problem details. To accept
 unversioned requests, set `AssumeDefaultVersionWhenUnspecified` and `DefaultApiVersion` in `AddApiVersioning(options => ...)`. Without
 the package for the host's transport (`Asp.Versioning.Http` for Minimal API, `Asp.Versioning.Mvc` for controllers), versions aren't mapped
-and LPAD1024 warns. gRPC and GraphQL hosts have no API versions; `Version` on them is LPAD1021.
+and LPAD1024 warns.
+
+gRPC and GraphQL hosts have no API versions: a gRPC service is versioned by its package. `Version` and `VersionInQueryString` on them are
+LPAD1021.
 
 ### MVC controllers
 
@@ -809,7 +837,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                |
 | LPAD1021 | Warning  | An `[OperationHost]` setting doesn't apply to the host's transport.                                   |
 | LPAD1023 | Warning  | A `[Creates]` response has no reachable location target; it answers 201 without a `Location`.         |
-| LPAD1024 | Warning  | An operation has an API version, but the server lacks the Asp.Versioning package for its transport.   |
+| LPAD1024 | Warning  | A host with `VersionInQueryString` lacks the Asp.Versioning package for its transport.                |
 | LPAD1025 | Error    | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`.            |
 | LPAD1026 | Error    | A patch handler is nested in a type that isn't `partial`.                                             |
 | LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.              |
@@ -828,5 +856,6 @@ LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated cl
 
 ## Limitations
 
-- The generators don't configure Asp.Versioning's reader: versions are read from the `api-version` query string unless you configure it.
+- The generators don't configure Asp.Versioning's reader: a host with `VersionInQueryString` is read from the `api-version` query string
+  unless you configure it.
 - Keryx is the only mediator. An application on another mediator library moves its requests and handlers to Keryx to use the generators.

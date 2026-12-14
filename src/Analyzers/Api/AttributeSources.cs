@@ -78,7 +78,16 @@ namespace Rocket.Surgery.LaunchPad.Api
         public string Group { get; set; }
         /// <summary>The route prefix in front of the group. Defaults to "api".</summary>
         public string RoutePrefix { get; set; }
+        /// <summary>
+        ///     The API version of the host's operations, e.g. "2.0". An HTTP host maps each versioned operation under its version:
+        ///     <c>{RoutePrefix}/v{Version}/{Group}</c>, so <c>api/v2/rockets</c>, or <c>api/v2.1/rockets</c> for a minor version.
+        /// </summary>
         public string Version { get; set; }
+        /// <summary>
+        ///     Reads the version from the <c>api-version</c> query string with Asp.Versioning, as LaunchPad did before 2.0, instead of putting it
+        ///     in the path.
+        /// </summary>
+        public bool VersionInQueryString { get; set; }
     }
 
     /// <summary>Binds a request member from the route.</summary>

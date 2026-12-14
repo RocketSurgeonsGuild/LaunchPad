@@ -57,7 +57,7 @@ internal static class CreatedLocations
 
                 operations[o] = operation with
                 {
-                    CreatedLocationRoute = RouteText.Join(Host.BaseRoute, Operation.Route),
+                    CreatedLocationRoute = Host.Route(Operation),
                     CreatedLocationTokens = new(tokens.ToImmutable()),
                 };
             }
