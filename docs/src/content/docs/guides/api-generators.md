@@ -136,6 +136,32 @@ Verbs come from the name's prefix: `Get`/`Find`/`List`/`Search`… are GET, `Cre
 PUT, `Patch` is PATCH, `Delete`/`Remove`/`Cancel`… are DELETE (204), and anything else is POST. Two operations with the same verb and
 route are LPAD1008.
 
+### Route style
+
+This is advice. LaunchPad checks none of it and reports no diagnostic about the style of a route: a `Route`, `Group` or `RoutePrefix` you
+write is used as written, and you decide what your API looks like.
+
+| Advice                                | Good                               | Poor                                                  |
+| ------------------------------------- | ---------------------------------- | ----------------------------------------------------- |
+| Lowercase segments, words joined by - | `/api/rockets/{id}/launch-records` | `/api/Rockets/{id}/LaunchRecords`                     |
+| Plural nouns for collections          | `GET /api/rockets`                 | `GET /api/rocket`                                     |
+| No verbs; the HTTP verb is the action | `POST /api/rockets/{id}/launches`  | `POST /api/rockets/launch-rocket`                     |
+| At most two levels of resources       | `GET /api/launches/{id}/telemetry` | `GET /api/rockets/{id}/launches/{launchId}/telemetry` |
+
+The routes LaunchPad infers from operation names follow the same advice when the names and hosts do:
+
+- Every inferred segment is kebab-cased, so it's lowercase: `GetRocketLaunchRecords` is `{id}/launch-records`. A `Group`, `RoutePrefix`
+  or `Route` you write keeps its case.
+- The group is the host's name, so a plural host gives a plural collection: `RocketsEndpoints` is `rockets`, `RocketEndpoints` is
+  `rocket`. Name hosts after the collection, or set `Group`.
+- A name that starts with a known verb (`Get`, `Create`, `Edit`, `Patch`, `Delete` and the others above) loses it, and the group noun
+  after it, in singular or plural, so `GetRocket` and `ListRockets` are both under `/api/rockets`. A name with no known verb is a POST that
+  keeps its whole name: `LaunchRocket` is `POST /api/rockets/launch-rocket`. Name the operation after what it creates (`CreateLaunch` on
+  a `LaunchesEndpoints` host is `POST /api/launches`), or give it a route (`[Operation<LaunchRocket.Request>(Route = "{id}/launches")]`).
+- An inferred route has one level of resources, or two when the rest of the name is a sub-collection (`GetRocketLaunchRecords`). A
+  deeper route comes only from a `Route` you write; put the inner resource on its own host instead (`LaunchesEndpoints` for
+  `/api/launches/{id}/telemetry`).
+
 ### Customising an operation
 
 Named arguments on `[Operation<T>]` win over `[ApiOperation]` on the request, which wins over the rules above:
