@@ -24,13 +24,11 @@
     -->
     <PackageVersion Include="Sourcy.DotNet" Version="1.1.1" />
     <PackageVersion Include="Sourcy.Git" Version="1.1.1" />
-    <PackageVersion Include="Microsoft.VisualStudio.SolutionPersistence" Version="1.0.52" />
 
         <PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.20.1-rc.1" />
 
         <PackageVersion Include="Serilog.Enrichers.AssemblyName" Version="2.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Demystifier" Version="1.0.3" />
-        <PackageVersion Include="Serilog.Sinks.ApplicationInsights" Version="5.0.1" />
         <PackageVersion Include="Serilog.Sinks.BrowserConsole" Version="11.0.0" />
         <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
 
@@ -48,7 +46,6 @@
         <!-- Maps proto messages to and from requests and responses on proto-first gRPC hosts (approved 2026-11-08). -->
         <PackageVersion Include="ZeroAlloc.Mapping" Version="2.0.1" />
         <PackageVersion Include="ZeroAlloc.Validation" Version="3.0.2" />
-        <PackageVersion Include="ZeroAlloc.Validation.Inject" Version="3.0.2" />
         <PackageVersion Include="ZeroAlloc.Validation.Options" Version="3.0.2" />
         <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
         <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
@@ -103,9 +100,7 @@
         <PackageVersion Include="NetTopologySuite.Features" Version="2.2.0" />
 
         <PackageVersion Include="NetTopologySuite.IO.GeoJSON4STJ" Version="4.0.0" />
-        <PackageVersion Include="NetTopologySuite.IO.GeoJSON" Version="4.0.0" />
         <PackageVersion Include="NodaTime" Version="3.3.7" />
-        <PackageVersion Include="NodaTime.Serialization.JsonNet" Version="3.3.0" />
         <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
 
         <PackageVersion Include="Rocket.Surgery.Build.Information" Version="3.3.11" />
@@ -149,7 +144,6 @@
         <PackageVersion Include="Serilog.Sinks.Async" Version="2.2.0" />
         <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
         <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />
-        <PackageVersion Include="Serilog.Sinks.Observable" Version="3.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Span" Version="3.1.0" />
         <PackageVersion Include="Swashbuckle.AspNetCore.ReDoc" Version="11.0.1" />
         <!-- the viewer Rocket.Surgery.LaunchPad.Scalar maps for the OpenAPI documents -->
@@ -199,7 +193,6 @@
         <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
         <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
         <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.1" />
-        <PackageVersion Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.1" />
         <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
         <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
         <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
