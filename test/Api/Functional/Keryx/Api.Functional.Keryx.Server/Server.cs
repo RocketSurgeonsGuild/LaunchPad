@@ -14,8 +14,9 @@ public static class ServerApp
     ///     With <paramref name="unions" />, the Launches* hosts of the same transport answer too: their operation returns a union, and the other
     ///     servers' specs (which have no such hosts) must match this one's without them.
     ///     With <paramref name="protoFirst" />, the proto-first gRPC services (ProtoFirst/) answer instead.
+    ///     With <paramref name="cacheControl" />, a middleware sends that Cache-Control on every response before the endpoint runs.
     /// </summary>
-    public static async Task<WebApplication> StartAsync(bool controllers = false, bool grpc = false, bool graphql = false, bool versioned = false, bool unions = false, bool protoFirst = false)
+    public static async Task<WebApplication> StartAsync(bool controllers = false, bool grpc = false, bool graphql = false, bool versioned = false, bool unions = false, bool protoFirst = false, string? cacheControl = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -47,6 +48,18 @@ public static class ServerApp
         }
 
         var app = builder.Build();
+        // An application that sets Cache-Control itself, before the endpoint answers.
+        if (cacheControl is { })
+        {
+            app.Use(
+                (context, next) =>
+                {
+                    context.Response.Headers.CacheControl = cacheControl;
+                    return next(context);
+                }
+            );
+        }
+
         app.MapOpenApi();
         // With controllers, VersionedRocketsController answers the same routes instead.
         if (versioned && !controllers) app.MapVersionedRocketsEndpoints();
@@ -123,6 +136,8 @@ public partial class RocketsMutations;
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
 [Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
+[Operation<GetTaggedRocket.Request>(Route = "{id}/tagged")]
+[Operation<FindTaggedRocket.Request>(Route = "{id}/found")]
 [Operation<GetCountdown.Request>(Route = "{id}/countdown")]
 [Operation<StartCountdown.Request>(Route = "{id}/countdown")]
 [Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]
@@ -138,6 +153,8 @@ public static partial class LaunchesEndpoints;
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
 [Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
+[Operation<GetTaggedRocket.Request>(Route = "{id}/tagged")]
+[Operation<FindTaggedRocket.Request>(Route = "{id}/found")]
 [Operation<GetCountdown.Request>(Route = "{id}/countdown")]
 [Operation<StartCountdown.Request>(Route = "{id}/countdown")]
 [Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]

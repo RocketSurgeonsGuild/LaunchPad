@@ -161,6 +161,42 @@ public static partial class RenameRocket
     }
 }
 
+// Conditional GET: the response's [ETag] member answers 304 for a matching If-None-Match, after the handler ran. GetTaggedRocket answers a
+// union, FindTaggedRocket a nullable response, so both of a controller's ways to answer are covered.
+[System.Runtime.CompilerServices.Union]
+public readonly struct GetTaggedRocketResult : System.Runtime.CompilerServices.IUnion
+{
+    public GetTaggedRocketResult(TaggedRocket value) => Value = value;
+    public GetTaggedRocketResult(RocketNotFound value) => Value = value;
+    public object? Value { get; }
+}
+
+public static partial class GetTaggedRocket
+{
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<GetTaggedRocketResult>;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<GetTaggedRocketResult> Handle(Request request, CancellationToken cancellationToken) =>
+            new(
+                store.Find(request.Id) is { } name
+                    ? new GetTaggedRocketResult(new TaggedRocket(request.Id, name, name))
+                    : new GetTaggedRocketResult(new RocketNotFound(request.Id))
+            );
+    }
+}
+
+public static partial class FindTaggedRocket
+{
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<TaggedRocket?>;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<TaggedRocket?> Handle(Request request, CancellationToken cancellationToken) =>
+            new(store.Find(request.Id) is { } name ? new TaggedRocket(request.Id, name, name) : null);
+    }
+}
+
 // RenameRocket as a patch: the generated HandlePatch applies the name to the request GetRequest loads and copies the patch's [IfMatch] member
 // over that request's, so RenameRocket's handler checks the entity tag for PATCH too.
 public static partial class PatchRocketName

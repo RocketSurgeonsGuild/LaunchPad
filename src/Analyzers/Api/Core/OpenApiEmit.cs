@@ -89,6 +89,7 @@ internal static class OpenApiEmit
         var success = Literal(operation.SuccessStatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (operation.CreatedLocationRoute is { }) statements.Add(Statement(operation.StartsWork ? Invoke(Member(openApi, "Progress"), Id(Operation), success) : Invoke(Member(openApi, "Location"), Id(Operation))));
         if (operation.ETagMember is { }) statements.Add(Statement(Invoke(Member(openApi, "ETag"), Id(Operation), success)));
+        if (operation.IsConditionalGet) statements.Add(Statement(Invoke(Member(openApi, "NotModified"), Id(Operation), success)));
         if (operation.RetryAfterMember is { }) statements.Add(Statement(Invoke(Member(openApi, "RetryAfter"), Id(Operation), success)));
         if (operation.RequiresAuthorization) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
 
@@ -331,6 +332,35 @@ namespace __NAMESPACE__
         /// <summary>The <c>ETag</c> header of a successful answer whose response has an <c>[ETag]</c> member.</summary>
         public static void ETag(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
             Header(operation, status, "ETag", "The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.", null);
+
+        /// <summary>
+        ///     A conditional GET: the <c>If-None-Match</c> header, the <c>Cache-Control</c> of its answer, and the 304 without a body it answers
+        ///     when <c>If-None-Match</c> matches the entity tag.
+        /// </summary>
+        public static void NotModified(global::Microsoft.OpenApi.OpenApiOperation operation, string status)
+        {
+            if (Parameter(operation, "If-None-Match") is null)
+            {
+                operation.Parameters ??= new global::System.Collections.Generic.List<global::Microsoft.OpenApi.IOpenApiParameter>();
+                operation.Parameters.Add(
+                    new global::Microsoft.OpenApi.OpenApiParameter
+                    {
+                        Name = "If-None-Match",
+                        In = global::Microsoft.OpenApi.ParameterLocation.Header,
+                        Description = "The entity tags of the responses the caller holds: one that is still current answers 304 without the body.",
+                        Schema = new global::Microsoft.OpenApi.OpenApiSchema { Type = global::Microsoft.OpenApi.JsonSchemaType.String },
+                    }
+                );
+            }
+
+            operation.Responses ??= new global::Microsoft.OpenApi.OpenApiResponses();
+            if (!operation.Responses.ContainsKey("304"))
+                operation.Responses["304"] = new global::Microsoft.OpenApi.OpenApiResponse { Description = "Not Modified: the response the caller holds is still current." };
+            const string cacheControl = "private, no-cache: keep the response, and ask again with If-None-Match before using it.";
+            Header(operation, status, "Cache-Control", cacheControl, null);
+            Header(operation, "304", "ETag", "The entity tag of the response the caller holds.", null);
+            Header(operation, "304", "Cache-Control", cacheControl, null);
+        }
 
         /// <summary>The <c>WWW-Authenticate</c> header of the 401 an operation that requires authorization answers.</summary>
         public static void Authenticate(global::Microsoft.OpenApi.OpenApiOperation operation) =>

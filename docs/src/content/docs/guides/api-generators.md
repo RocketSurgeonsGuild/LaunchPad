@@ -468,9 +468,31 @@ LPAD1046. The handler decides what a version is; the caller treats it as opaque 
   `PRECONDITION_FAILED`. It is for a stale version; `Conflict` (409) is for a request that clashes with data the caller couldn't have
   known about, such as a name that is already taken.
 
-The servers compare nothing themselves, and they don't answer `If-None-Match` with 304. The OpenAPI document lists the `If-Match`
-header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the members' type. A patch operation
-carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
+The servers compare nothing on a write: only the handler holds the current version in the same transaction as the change. The OpenAPI
+document lists the `If-Match` header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the
+members' type. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
+
+#### Conditional GET
+
+A client that already holds a response can ask for it again cheaply. A GET whose response has an `[ETag]` member sends
+`Cache-Control: private, no-cache` with its answer, so the client keeps the response and asks again with `If-None-Match` before it uses it.
+When the request's `If-None-Match` matches the entity tag of the answer, the Minimal API and controller servers answer 304 Not Modified
+with the `ETag` and `Cache-Control` headers and no body.
+
+The handler still runs. The server compares after it, with the entity tag of the response it returned, and drops the body: a conditional
+GET saves the transfer, and costs the server as much as any other GET. There is no `[IfNoneMatch]` member and no `NotModified` case
+([ADR-0015](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0015-entity-tags-are-explicit-members.md)), so a handler can't skip its work for a current version, and gRPC and GraphQL,
+which have no 304, are unchanged.
+
+- The comparison is weak: a `W/` prefix on either side is ignored. `If-None-Match` may list several entity tags, and matches when any of
+  them does; `*` matches any response.
+- Only the value case of the response answers 304. An error case, or a null response that answers 404, answers as it always does, without
+  `Cache-Control`.
+- A `Cache-Control` the application sets before the endpoint answers (a middleware, `[ResponseCache]` on a controller, or a handler
+  through `IHttpContextAccessor`) is kept, on the 200 and on the 304.
+- Other verbs, and responses without an `[ETag]` member, are unchanged.
+
+The OpenAPI document lists the `If-None-Match` header and the 304 of such a GET, and the `Cache-Control` header of both answers.
 
 ### Long-running work
 

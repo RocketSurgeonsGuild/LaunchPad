@@ -306,8 +306,68 @@ internal static class ServerEmit
             SetRetryAfter(response, delay is { } value ? (long)global::System.Math.Ceiling(value.TotalSeconds) : null);
 """;
 
+    /// <summary>
+    ///     The conditional GET helpers every HTTP transport's <c>ApiFormat</c> has: the <c>Cache-Control</c> of a GET whose response has an
+    ///     <c>[ETag]</c> member, and whether its <c>If-None-Match</c> matches the entity tag, so it answers 304.
+    /// </summary>
+    public const string ConditionalGetHelpers = """
+        /// <summary>
+        ///     Sends <c>Cache-Control: private, no-cache</c>, so the client keeps the response and asks again with <c>If-None-Match</c>. A
+        ///     <c>Cache-Control</c> the application or the handler set stays.
+        /// </summary>
+        public static void SetRevalidate(global::Microsoft.AspNetCore.Http.HttpResponse response)
+        {
+            if (string.IsNullOrEmpty(response.Headers.CacheControl.ToString())) response.Headers.CacheControl = "private, no-cache";
+        }
+
+        /// <summary>
+        ///     Whether the request's <c>If-None-Match</c> matches the <c>ETag</c> the response carries, compared weakly (a <c>W/</c> prefix on
+        ///     either side is ignored): <c>*</c>, or any entity tag of its list.
+        /// </summary>
+        public static bool IsNotModified(global::Microsoft.AspNetCore.Http.HttpRequest request, global::Microsoft.AspNetCore.Http.HttpResponse response)
+        {
+            // Several If-None-Match headers are one list, joined with commas.
+            var header = request.Headers.IfNoneMatch.ToString();
+            if (header.Length == 0) return false;
+            var current = EntityTag(response.Headers.ETag.ToString());
+            var position = 0;
+            while (position < header.Length)
+            {
+                var c = header[position];
+                if (c == ',' || char.IsWhiteSpace(c))
+                {
+                    position++;
+                    continue;
+                }
+
+                if (c == '*') return true;
+                if (string.CompareOrdinal(header, position, "W/", 0, 2) == 0) position += 2;
+                string tag;
+                if (position < header.Length && header[position] == '"')
+                {
+                    // A quoted entity tag ends at the next quote; it can hold a comma.
+                    var end = header.IndexOf('"', position + 1);
+                    if (end < 0) end = header.Length;
+                    tag = header.Substring(position + 1, end - position - 1);
+                    position = end + 1;
+                }
+                else
+                {
+                    var end = header.IndexOf(',', position);
+                    if (end < 0) end = header.Length;
+                    tag = header.Substring(position, end - position).Trim();
+                    position = end;
+                }
+
+                if (!string.IsNullOrEmpty(current) && string.Equals(tag, current, global::System.StringComparison.Ordinal)) return true;
+            }
+
+            return false;
+        }
+""";
+
     /// <summary>The helpers each HTTP transport's <c>ApiFormat</c> gets in place of its <c>/*EntityTagHelpers*/</c> marker.</summary>
-    public static string ResponseHeaderHelpers => EntityTagHelpers.TrimEnd() + "\n\n" + RetryAfterHelpers.TrimEnd();
+    public static string ResponseHeaderHelpers => EntityTagHelpers.TrimEnd() + "\n\n" + RetryAfterHelpers.TrimEnd() + "\n\n" + ConditionalGetHelpers.TrimEnd();
 
     /// <summary><c>global::Asp.Versioning.ApiVersionParser.Default.Parse("1.0")</c>.</summary>
     public static CodeExpression ApiVersion(string version) => Invoke(Member(Member("global::Asp.Versioning.ApiVersionParser", "Default"), "Parse"), Literal(version));
