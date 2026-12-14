@@ -125,6 +125,12 @@ public partial class RocketsMutations;
 [Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
 [Operation<GetCountdown.Request>(Route = "{id}/countdown")]
 [Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+[Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]
+[Operation<EchoStampedTag.Request>(Route = "tags/stamped", Verb = "PUT")]
+[Operation<EchoKeyedTag.Request>(Route = "tags/keyed", Verb = "PUT")]
+[Operation<EchoDatedTag.Request>(Route = "tags/dated", Verb = "PUT")]
+[Operation<EchoRowTag.Request>(Route = "tags/row", Verb = "PUT")]
+[Operation<EchoRevisionTag.Request>(Route = "tags/revision", Verb = "PUT")]
 public static partial class LaunchesEndpoints;
 
 [Operation<LaunchRocket.Request>(Route = "{id}")]
@@ -134,6 +140,12 @@ public static partial class LaunchesEndpoints;
 [Operation<PatchRocketName.Request>(Route = "{id}/name", Verb = "PATCH")]
 [Operation<GetCountdown.Request>(Route = "{id}/countdown")]
 [Operation<StartCountdown.Request>(Route = "{id}/countdown")]
+[Operation<EchoCountedTag.Request>(Route = "tags/counted", Verb = "PUT")]
+[Operation<EchoStampedTag.Request>(Route = "tags/stamped", Verb = "PUT")]
+[Operation<EchoKeyedTag.Request>(Route = "tags/keyed", Verb = "PUT")]
+[Operation<EchoDatedTag.Request>(Route = "tags/dated", Verb = "PUT")]
+[Operation<EchoRowTag.Request>(Route = "tags/row", Verb = "PUT")]
+[Operation<EchoRevisionTag.Request>(Route = "tags/revision", Verb = "PUT")]
 public partial class LaunchesController;
 
 [Operation<LaunchRocket.Request>]

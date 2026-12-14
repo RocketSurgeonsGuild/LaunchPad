@@ -268,13 +268,13 @@ internal static class HostReader
         string? etagMember = null;
         if (responseNotNull is INamedTypeSymbol taggedResponse && requestKind == RequestKind.Unary && ETagMember(taggedResponse) is { } tagged)
         {
-            if (tagged.Type.SpecialType == SpecialType.System_String)
+            if (EntityTagKindOf(tagged.Type) != EntityTagKind.None)
             {
                 etagMember = tagged.Name;
             }
             else
             {
-                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagNotString, location, taggedResponse.Name, tagged.Name, "ETag", tagged.Type.ToDisplayString()));
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagTypeNotSupported, location, taggedResponse.Name, tagged.Name, "ETag", tagged.Type.ToDisplayString()));
                 return null;
             }
         }
@@ -474,12 +474,14 @@ internal static class HostReader
             var attribute = AttributeNames(member);
             var named = NamedArguments(member);
             var token = RouteToken(tokens, member.Name);
-            // [IfMatch] is the If-Match header, read as an entity tag.
+            // [IfMatch] is the If-Match header, read as an entity tag: its text is bound as a string, then converted to the member's type.
             var isEntityTag = Has(attribute, KnownNames.IfMatchAttribute);
-            if (isEntityTag && member.Type.SpecialType != SpecialType.System_String)
+            var entityTag = isEntityTag ? EntityTagKindOf(member.Type) : EntityTagKind.None;
+            if (isEntityTag && entityTag == EntityTagKind.None)
             {
-                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagNotString, location, wireType.Name, member.Name, "IfMatch", member.Type.ToDisplayString()));
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagTypeNotSupported, location, wireType.Name, member.Name, "IfMatch", member.Type.ToDisplayString()));
                 failed = true;
+                continue;
             }
 
             var wireName = isEntityTag ? "If-Match" : WireName(named) ?? Naming.CamelCase(member.Name);
@@ -498,7 +500,7 @@ internal static class HostReader
             }
 
             if (source == BindingSource.Route && token is { }) wireName = token;
-            var (isSimple, isCollection) = Classify(member.Type, source == BindingSource.Query);
+            var (isSimple, isCollection) = isEntityTag ? (true, false) : Classify(member.Type, source == BindingSource.Query);
             if (source is BindingSource.Route or BindingSource.Query or BindingSource.Header && !isSimple)
             {
                 var where = source == BindingSource.Route ? "route" : source == BindingSource.Header ? "headers" : "query string";
@@ -507,23 +509,30 @@ internal static class HostReader
                 failed = true;
             }
 
+            var isNullable = member.Type.NullableAnnotation == NullableAnnotation.Annotated || member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+            // An entity tag's header is bound as text whatever the member's type, so the OpenAPI document describes it as a string.
             result.Add(
                 new MemberModel(
                     member.Name,
                     wireName,
-                    member.Type.FullyQualifiedNullable(),
-                    member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
+                    isEntityTag ? isNullable ? "string?" : "string" : member.Type.FullyQualifiedNullable(),
+                    isEntityTag ? "string" : member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
                     source,
-                    member.Type.NullableAnnotation == NullableAnnotation.Annotated || member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T,
+                    isNullable,
                     isCollection,
                     member.CanAssign,
                     member.CanInit,
                     member.ConstructorIndex,
-                    source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? ParseKindOf(Element(member.Type)) : ParseKind.None,
-                    source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? Element(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
+                    isEntityTag ? ParseKind.String
+                    : source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? ParseKindOf(Element(member.Type))
+                    : ParseKind.None,
+                    isEntityTag ? "string"
+                    : source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? Element(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified()
+                    : null,
                     source is BindingSource.Service or BindingSource.Ignored ? EquatableArray<SchemaRuleModel>.Empty : SchemaRules.Read(member.Attributes),
                     source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation),
-                    isEntityTag
+                    entityTag,
+                    isEntityTag ? EntityTagType(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null
                 )
             );
         }
@@ -588,6 +597,24 @@ internal static class HostReader
     {
         if (type is IArrayTypeSymbol array) type = array.ElementType;
         return type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+    }
+
+    // The type an entity tag member converts to: the underlying type of a Nullable<T>, a byte[] as it is.
+    private static ITypeSymbol EntityTagType(ITypeSymbol type) =>
+        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+
+    // An entity tag member is a string, a byte[] (base 64) or a type that is both ISpanParsable<T> and ISpanFormattable (invariant culture).
+    private static EntityTagKind EntityTagKindOf(ITypeSymbol type)
+    {
+        type = EntityTagType(type);
+        if (type.SpecialType == SpecialType.System_String) return EntityTagKind.String;
+        if (type is IArrayTypeSymbol { Rank: 1, ElementType.SpecialType: SpecialType.System_Byte }) return EntityTagKind.Bytes;
+        var parsable = type.AllInterfaces.Any(
+            i => i.Is("System.ISpanParsable`1") && SymbolEqualityComparer.Default.Equals(i.TypeArguments[0].WithNullableAnnotation(NullableAnnotation.NotAnnotated), type.WithNullableAnnotation(NullableAnnotation.NotAnnotated))
+        );
+        return !parsable || !type.AllInterfaces.Any(i => i.Is("System.ISpanFormattable"))
+            ? EntityTagKind.None
+            : type.IsValueType ? EntityTagKind.Value : EntityTagKind.Object;
     }
 
     private static ParseKind ParseKindOf(ITypeSymbol type) => type switch

@@ -292,6 +292,12 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                     break;
                 case BindingSource.Header:
                     body.AddRange(Parse(member, Index(Member(request, "Headers"), Literal(member.WireName)), "header"));
+                    // An entity tag that doesn't convert to its member's type is a 400, before the handler runs.
+                    if (ServerEmit.EntityTagConverts(member, Generated) is { } converts)
+                    {
+                        body.Add(If(Not(converts), Block(Statement(Await(Invoke(Member($"{Generated}.ApiBinding", "BadRequestAsync"), Id("httpContext"), Literal(member.WireName), Literal("header")))), Return())));
+                    }
+
                     break;
                 case BindingSource.Service:
                     body.Add(Var(ServerEmit.Parameter(member), GetRequiredService(Type(member.TypeWithoutNullable), Member(Id("httpContext"), "RequestServices"))));

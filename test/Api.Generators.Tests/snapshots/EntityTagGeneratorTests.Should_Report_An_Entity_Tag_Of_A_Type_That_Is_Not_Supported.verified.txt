@@ -1,0 +1,51 @@
+﻿{
+  AnalyzerDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer: []
+  },
+  FinalDiagnostics: [
+    {
+      Id: LPAD1046,
+      Title: Entity tag member has a type that cannot be an entity tag,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (3,1)-(3,29),
+      MessageFormat: {0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable,
+      Message: RocketModel.Version is marked [ETag], but its type object cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1046,
+      Title: Entity tag member has a type that cannot be an entity tag,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,1)-(4,32),
+      MessageFormat: {0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable,
+      Message: Request.Version is marked [IfMatch], but its type Sample.Contracts.Stamp cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable,
+      Category: LaunchPad.Api
+    }
+  ],
+  GeneratorDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.MinimalApiGenerator: [
+      {
+        Id: LPAD1046,
+        Title: Entity tag member has a type that cannot be an entity tag,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input1.cs: (3,1)-(3,29),
+        MessageFormat: {0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable,
+        Message: RocketModel.Version is marked [ETag], but its type object cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable,
+        Category: LaunchPad.Api
+      },
+      {
+        Id: LPAD1046,
+        Title: Entity tag member has a type that cannot be an entity tag,
+        Severity: Error,
+        WarningLevel: 0,
+        Location: Input1.cs: (4,1)-(4,32),
+        MessageFormat: {0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable,
+        Message: Request.Version is marked [IfMatch], but its type Sample.Contracts.Stamp cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable,
+        Category: LaunchPad.Api
+      }
+    ]
+  }
+}

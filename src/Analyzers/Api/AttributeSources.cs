@@ -119,17 +119,19 @@ namespace Rocket.Surgery.LaunchPad.Api
     internal sealed class ApiHeaderAttribute : global::System.Attribute { public string Name { get; set; } }
 
     /// <summary>
-    ///     On a string member of a request: the entity tag the caller read, bound from the <c>If-Match</c> header over HTTP without its quotes
-    ///     (the first one, when the header lists several; <c>*</c> as it is). gRPC and GraphQL carry the member as any other. The handler
-    ///     compares it with the current tag and answers <c>PreconditionFailed</c> (412) when they differ.
+    ///     On a member of a request: the entity tag the caller read, bound from the <c>If-Match</c> header over HTTP without its quotes (the
+    ///     first one, when the header lists several; none for <c>*</c>) and parsed as the member's type: a string, a byte[] (base 64) or a
+    ///     type that is ISpanParsable and ISpanFormattable (invariant culture). One that doesn't parse answers 400. gRPC and GraphQL carry the
+    ///     member as any other. The handler compares it with the current tag and answers <c>PreconditionFailed</c> (412) when they differ.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class IfMatchAttribute : global::System.Attribute { }
 
     /// <summary>
-    ///     On a string member of a response: its entity tag, an opaque version of what the response describes. Over HTTP the servers also send
-    ///     it, quoted, as the <c>ETag</c> header of a successful answer; a null or empty one sends no header.
+    ///     On a member of a response: its entity tag, an opaque version of what the response describes, of a type an <c>[IfMatch]</c> member
+    ///     can have. Over HTTP the servers also send it, quoted, as the <c>ETag</c> header of a successful answer (a byte[] in base 64, any
+    ///     other type but a string formatted with the invariant culture); a null or empty one sends no header.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
