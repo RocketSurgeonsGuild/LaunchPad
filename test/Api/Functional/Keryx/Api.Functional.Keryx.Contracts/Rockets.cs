@@ -236,8 +236,9 @@ public static partial class GetCountdown
 public static partial class StartCountdown
 {
     /// <summary>
-    /// 
+    /// Starts the countdown of a rocket.
     /// </summary>
+    /// <param name="Id">The id of the countdown.</param>
     /// <param name="Seconds">How long the caller waits before it asks how the countdown is going; none when it is null.</param>
     [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2)] double? Seconds) : IRequest<Response>;
 
