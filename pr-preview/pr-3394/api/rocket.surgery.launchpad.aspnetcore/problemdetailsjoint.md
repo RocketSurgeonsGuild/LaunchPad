@@ -2,13 +2,13 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/pr-preview/pr-3394/api/rocket.surgery.launchpad.aspnetcore.md)
-- Version: `2.0.1-pr.1369`
+- Version: `2.0.1-pr.1417`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3394-merge.Sha.a407fec1242ca5947f1951ec8dab911389c760a0/src/AspNetCore/Joints/ProblemDetailsJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3394-merge.Sha.be4f144197b4f1cacbe6e980eb512e753107c3d1/src/AspNetCore/Joints/ProblemDetailsJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
-Registers problem details. Rocket.Surgery.LaunchPad.AspNetCore.Mvc also fills in their title and type from MVC's client error mapping. Implements the `Joints.IServiceJoint`
+Registers problem details, and answers the LaunchPad exceptions the exception handler catches with their status and what they say. Rocket.Surgery.LaunchPad.AspNetCore.Mvc also fills in their title and type from MVC's client error mapping. Implements the `Joints.IServiceJoint`
 
 ## Definition
 
@@ -22,6 +22,10 @@ public class ProblemDetailsJoint
     // ...
 }
 ```
+
+## Remarks
+
+A stream has no response to answer with, so a stream request reports a failure by throwing ( `Foundation.NotFoundException`, `Foundation.NotAuthorizedException`, `Foundation.RequestFailedException`), when its first item is asked for: that is while the result is written, where only the exception handler ( `UseExceptionHandler()`) catches it.
 
 ## Constructors
 

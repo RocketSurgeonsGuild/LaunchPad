@@ -348,7 +348,7 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
 | --------------------- | ------------------------------------------------------------------------------------ |
 | `T`                   | 200 (201 for creates) with JSON                                                      |
 | `T?`                  | the value, or 404 for `null`                                                         |
-| none / `Unit`         | 204                                                                                  |
+| none / `NoContent`    | 204                                                                                  |
 | `IAsyncEnumerable<T>` | newline-delimited JSON (`application/x-ndjson`), one item per line, flushed per item |
 | a union               | its value case as above, each error case as a problem (see below)                    |
 
@@ -374,7 +374,7 @@ public union LaunchRocketResult(RocketModel, RocketNotFound, NotReady);
 public static class LaunchRocket { public sealed record Request(Guid Id) : IRequest<LaunchRocketResult>; }
 ```
 
-The value case answers like a plain response: 200, 201 with `[Creates]`, 204 for a unit (`Unit`, `ValueTuple`), 404 when it or the union
+The value case answers like a plain response: 200, 201 with `[Creates]`, 204 for Foundation's `NoContent`, 404 when it or the union
 (`LaunchRocketResult?`) is nullable and null. An error case's status comes from `[ApiError]` on its type, or else from its name, ignoring an `Error`, `Exception`, `Problem`,
 `Failure` or `Result` ending:
 
@@ -404,9 +404,14 @@ A stream of unions (`IAsyncEnumerable<LaunchRocketResult>`) streams its value ca
 response's ProblemDetails when nothing was written yet, otherwise as a last NDJSON line holding the problem; over gRPC, as the `RpcException`
 above. GraphQL hosts skip streams (LPAD1015).
 
-A `null` response still answers 404 for a nullable response that isn't a union. Throwing is not a way to report a failure: LaunchPad has no
-exceptions, filters or interceptors that turn an exception into a 404 or a 400 any more, so an exception a handler throws answers as an
-unexpected error (500 over HTTP).
+A stream has no response to answer with, so it can also fail by throwing, when its first item is asked for: `NotFoundException` (404,
+gRPC `NotFound`), `NotAuthorizedException` (403, `PermissionDenied`) or `RequestFailedException` (400, `FailedPrecondition`), all in
+`Rocket.Surgery.LaunchPad.Foundation`, and `ValidationFailedException` (422, `InvalidArgument`) for a request that does not meet its
+rules. Over HTTP the exception handler answers it as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
+LaunchPad's interceptors answer it.
+
+A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
+by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP).
 
 ### Validation
 
@@ -431,16 +436,22 @@ public static partial class CreateRocket
 ```
 
 A request whose members carry rules and whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which
-can hold one) is LPAD1045, an error: nothing could carry its failures. A stream request answers the case as the only item of its
-stream, so its item type is the union. Only errors reject a request: one that only has warnings reaches its handler.
+can hold one) is LPAD1045, an error: nothing could carry its failures. A stream request has no response to answer with: its stream
+throws `ValidationFailedException` when its first item is asked for, whatever its items are. A request with no response (an
+`IRequest`) has none either, and sending one that has errors throws the same; give it a union response with `NoContent` as its value
+case (`union Result(NoContent, UnprocessableEntity)`) to answer the failures as a case instead. Only errors reject a request: one that only
+has warnings reaches its handler.
 
 Nothing is registered by hand. Foundation writes these into the projects that need them, as [templates](../../concepts/templates/):
 
 - `LaunchPadValidatorsJoint`, into each project that references the dependency injection abstractions. It registers the validators
   LaunchPad's analyzer wrote for the project's types, and those of the assemblies it references.
 - `LaunchPadValidatorBehavior`, a Keryx behavior for every request and stream request, into each Keryx host. In Keryx's validation
-  phase it runs the request's `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler. A
-  request without a validator passes through.
+  phase it runs the request's `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler,
+  or throws `ValidationFailedException` for a stream. A request without a validator passes through.
+- `LaunchPadNotificationValidatorBehavior`, a Keryx behavior for every notification, into each Keryx host. It runs the notification's
+  `IValidator<TNotification>` before any handler. A publish has no response to carry the failures, so one of a notification that has
+  errors throws `ValidationFailedException` and reaches no handler. A notification without a validator passes through.
 - `LaunchPadValidationResultsJoint`, into each project that references Keryx. The behavior is generic and can't build a response union
   it doesn't know, so LaunchPad's analyzer writes an `IUnprocessableEntityResult<TResult>` for the response union of each request and
   registers them in `AddLaunchPadValidationResults()`, which this Joint calls.
@@ -581,7 +592,7 @@ through Keryx. A host in a project that doesn't reference it is LPAD1002.
 | A request implements    | It answers                                | The server calls |
 | ----------------------- | ----------------------------------------- | ---------------- |
 | `IRequest<TResponse>`   | one response                              | `ISender.Send`   |
-| `IRequest`              | nothing (it is an `IRequest<Unit>`)       | `ISender.Send`   |
+| `IRequest`              | nothing                                   | `ISender.Send`   |
 | `IStreamRequest<TItem>` | a stream, as an `IAsyncEnumerable<TItem>` | `ISender.Stream` |
 
 A type listed on a host that implements none of them is LPAD1001. The response always comes from the interface: `[ApiOperation]` has no
