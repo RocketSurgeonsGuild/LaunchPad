@@ -1,12 +1,16 @@
 # Rocket.Surgery.LaunchPad.AspNetCore
 
 - Package: `Rocket.Surgery.LaunchPad.AspNetCore`
-- Version: `2.0.1-beta.540`
+- Version: `2.0.1-beta.542`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.7df52e8faa9dee21ae87102cffc43f87d3406bcd/src/AspNetCore)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.cd1647ca5e3300097aa5d4b71f103a0e1f102714/src/AspNetCore)
 - NuGet: [Rocket.Surgery.LaunchPad.AspNetCore](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AspNetCore)
 
 ## Namespaces
+
+### Microsoft.Extensions.DependencyInjection
+
+- [RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore/rocketsurgerylaunchpadaspnetcorevalidatorsservicecollectionextensions.md) -- `class` `static` -- Registers the validators of Rocket.Surgery.LaunchPad.AspNetCore.
 
 ### Rocket.Surgery.LaunchPad.AspNetCore
 
@@ -17,6 +21,7 @@
 ### Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks
 
 - [LaunchPadHealthCheckOptions](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions.md) -- `class` `sealed` -- Where LaunchPad maps the health check endpoints ( `MapLaunchPadHealthChecks`), and on which port.
+- [LaunchPadHealthCheckOptionsGeneratedValidator](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptionsgeneratedvalidator.md) -- `class` `sealed` -- Validates a [LaunchPadHealthCheckOptions](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions.md): every rule declared for it, by the attributes of its members and by the functions and classes that validate it, and the rules of what it derives from.
 - [LaunchPadHealthCheckResponseWriter](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckresponsewriter.md) -- `class` `static` -- Writes a `HealthChecks.HealthReport` as JSON in the shape the HealthChecks.UI dashboard reads ( `UIResponseWriter`).
 
 ### Rocket.Surgery.LaunchPad.AspNetCore.Joints
