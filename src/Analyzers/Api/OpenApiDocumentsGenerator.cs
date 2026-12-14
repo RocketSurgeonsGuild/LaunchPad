@@ -78,9 +78,12 @@ public sealed class OpenApiDocumentsGenerator : IIncrementalGenerator
             sb.AppendLine("        // A document lists only the operations whose group name is its own: hand-written endpoints with no group are in none of them.");
             sb.AppendLine($"        private static void AddDocument({services} services, string name)");
             sb.AppendLine("        {");
+            sb.AppendLine("            // AddOpenApi(name) registers its document services for any key: the named configuration of its options is what names it.");
             sb.AppendLine("            foreach (var service in services)");
             sb.AppendLine("            {");
-            sb.AppendLine("                if (service.IsKeyedService && service.ServiceType == typeof(global::Microsoft.AspNetCore.OpenApi.IOpenApiDocumentProvider) && Equals(service.ServiceKey, name)) return;");
+            sb.AppendLine("                if (!service.IsKeyedService");
+            sb.AppendLine("                 && service.ImplementationInstance is global::Microsoft.Extensions.Options.ConfigureNamedOptions<global::Microsoft.AspNetCore.OpenApi.OpenApiOptions> configure");
+            sb.AppendLine("                 && string.Equals(configure.Name, name, global::System.StringComparison.Ordinal)) return;");
             sb.AppendLine("            }");
             sb.AppendLine();
             sb.AppendLine("            global::Microsoft.Extensions.DependencyInjection.OpenApiServiceCollectionExtensions.AddOpenApi(");

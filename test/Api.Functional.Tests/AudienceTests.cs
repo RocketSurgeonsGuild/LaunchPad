@@ -64,6 +64,24 @@ public class AudienceTests
         await response.StatusCode.Should().BeEqualTo(HttpStatusCode.NotFound);
     }
 
+    // An application that registers a document of the same name keeps its own: the joint adds nothing to it.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Leave_A_Document_The_Application_Registered_Itself(bool controllers, CancellationToken cancellationToken)
+    {
+        await using var server = await Launches.ServerApp.StartAsync(
+            controllers,
+            unions: true,
+            services: services => Launches.ServerApp.AddOwnOpenApiDocument(services, "public", "private")
+        );
+        using var http = server.GetTestClient();
+
+        var @public = await Operations(http, "public", cancellationToken);
+
+        await @public.Should().BeEquivalentTo(["post /api/launches/{id}/countdown"]);
+    }
+
     private static async Task<string[]> Operations(System.Net.Http.HttpClient http, string document, CancellationToken cancellationToken)
     {
         var json = await http.GetFromJsonAsync<JsonElement>($"openapi/{document}.json", cancellationToken);

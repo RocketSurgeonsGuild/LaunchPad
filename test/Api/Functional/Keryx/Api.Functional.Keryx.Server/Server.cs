@@ -10,13 +10,30 @@ namespace Api.Functional.Keryx.Server;
 public static class ServerApp
 {
     /// <summary>
+    ///     A document the application registers itself, by a name LaunchPad would give one of its documents, listing the operations of
+    ///     <paramref name="groupName" />. It is here because <c>AddOpenApi</c> is intercepted where it is called, which only the server sets up.
+    /// </summary>
+    public static IServiceCollection AddOwnOpenApiDocument(this IServiceCollection services, string name, string groupName) =>
+        services.AddOpenApi(name, options => options.ShouldInclude = description => string.Equals(description.GroupName, groupName, StringComparison.Ordinal));
+
+    /// <summary>
     ///     Starts the server with the generated Minimal API endpoints, the generated controllers on the same routes, or the generated gRPC service.
     ///     With <paramref name="unions" />, the Launches* hosts of the same transport answer too: their operation returns a union, and the other
     ///     servers' specs (which have no such hosts) must match this one's without them.
     ///     With <paramref name="protoFirst" />, the proto-first gRPC services (ProtoFirst/) answer instead.
     ///     With <paramref name="cacheControl" />, a middleware sends that Cache-Control on every response before the endpoint runs.
+    ///     <paramref name="services" /> registers what the application would before the joints run.
     /// </summary>
-    public static async Task<WebApplication> StartAsync(bool controllers = false, bool grpc = false, bool graphql = false, bool versioned = false, bool unions = false, bool protoFirst = false, string? cacheControl = null)
+    public static async Task<WebApplication> StartAsync(
+        bool controllers = false,
+        bool grpc = false,
+        bool graphql = false,
+        bool versioned = false,
+        bool unions = false,
+        bool protoFirst = false,
+        string? cacheControl = null,
+        Action<IServiceCollection>? services = null
+    )
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -24,6 +41,7 @@ public static class ServerApp
         builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, ServerJsonContext.Default));
         builder.Services.AddProblemDetails();
         builder.Services.AddFixtureOpenApi();
+        services?.Invoke(builder.Services);
         // The document of each audience and version, as Foundation's LaunchPadOpenApiDocumentsJoint registers them in an application.
         Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadOpenApiDocumentsRegistration.AddLaunchPadOpenApiDocuments(builder.Services);
         builder.Services.AddKeryx();

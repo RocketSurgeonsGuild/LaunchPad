@@ -27,9 +27,12 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Generated
         // A document lists only the operations whose group name is its own: hand-written endpoints with no group are in none of them.
         private static void AddDocument(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services, string name)
         {
+            // AddOpenApi(name) registers its document services for any key: the named configuration of its options is what names it.
             foreach (var service in services)
             {
-                if (service.IsKeyedService && service.ServiceType == typeof(global::Microsoft.AspNetCore.OpenApi.IOpenApiDocumentProvider) && Equals(service.ServiceKey, name)) return;
+                if (!service.IsKeyedService
+                 && service.ImplementationInstance is global::Microsoft.Extensions.Options.ConfigureNamedOptions<global::Microsoft.AspNetCore.OpenApi.OpenApiOptions> configure
+                 && string.Equals(configure.Name, name, global::System.StringComparison.Ordinal)) return;
             }
 
             global::Microsoft.Extensions.DependencyInjection.OpenApiServiceCollectionExtensions.AddOpenApi(
