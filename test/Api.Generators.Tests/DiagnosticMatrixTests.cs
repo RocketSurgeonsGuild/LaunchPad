@@ -107,7 +107,7 @@ public class DiagnosticMatrixTests() : GeneratorTest()
             "LPAD1020" => new($"[Operation<{op}.Request>(Input = typeof(RocketModel))] {Declare(host)}"),
             "LPAD1021" => new($"[OperationHost(RoutePrefix = \"fleet\")] [Operation<{op}.Request>] {Declare(host)}"),
             "LPAD1023" => new($"[Operation<CreateRocket.Request>] {Declare(host)}"),
-            "LPAD1024" => new($"[OperationHost(Version = \"1.0\")] [Operation<GetRocket.Request>] {Declare(host)}"),
+            "LPAD1024" => new($"[OperationHost(Version = \"1.0\", VersionInQueryString = true)] [Operation<GetRocket.Request>] {Declare(host)}"),
             // A union error case whose name implies no status and that has no [ApiError].
             "LPAD1028" => new($"[Operation<LaunchRocket.Request>] {Declare(host)}"),
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),

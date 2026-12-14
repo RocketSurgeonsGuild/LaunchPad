@@ -46,7 +46,7 @@ internal static class HostReader
                 if (operation is { }) operations.Add(operation);
             }
 
-            foreach (var duplicate in DuplicateRoutes(operations, kind))
+            foreach (var duplicate in DuplicateRoutes(operations, kind, String(hostArgs, "Version")))
             {
                 var first = duplicate[0];
                 for (var i = 1; i < duplicate.Length; i++)
@@ -68,6 +68,7 @@ internal static class HostReader
             group,
             String(hostArgs, "RoutePrefix") ?? "api",
             String(hostArgs, "Version"),
+            Bool(hostArgs, "VersionInQueryString") ?? false,
             host.BaseType is { SpecialType: not SpecialType.System_Object },
             host.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.RouteAttribute"))?.ConstructorArguments.FirstOrDefault().Value as string,
             host.GetAttributes().Any(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.ApiControllerAttribute")),
@@ -279,6 +280,7 @@ internal static class HostReader
             }
         }
 
+        var obsolete = Obsolete(request);
         // [RetryAfter] on a member of the response: the HTTP servers send it as the Retry-After header, in seconds.
         string? retryAfterMember = null;
         if (responseNotNull is INamedTypeSymbol retryingResponse && requestKind == RequestKind.Unary && RetryAfterMember(retryingResponse) is { } retrying)
@@ -293,6 +295,10 @@ internal static class HostReader
                 return null;
             }
         }
+
+        // CursorPage<T> or OffsetPage<T>: the HTTP servers link the pages around it, through the request's After or Page member.
+        var paging = requestKind == RequestKind.Unary ? PageKindOf(responseNotNull) : PageKind.None;
+        var pageParameter = paging == PageKind.None ? null : PageParameter(wireType, boundMembers, paging);
 
         var responseMembers = ( responseNotNull as INamedTypeSymbol )?.GetMembers()
                                                                    .OfType<IPropertySymbol>()
@@ -351,9 +357,26 @@ internal static class HostReader
                 ? ResponseDescriptions(documentedResponse, documentation)
                 : EquatableArray<DescriptionModel>.Empty,
             ETagMember: etagMember,
+            IsDeprecated: obsolete is { },
+            DeprecationMessage: obsolete?.ConstructorArguments.FirstOrDefault().Value as string,
             StartsWork: startsAttribute is { },
-            RetryAfterMember: retryAfterMember
+            RetryAfterMember: retryAfterMember,
+            Paging: paging,
+            PageParameter: pageParameter,
+            Audience: Int(args, "Audience") is { } audience && Enum.IsDefined(typeof(OperationAudience), audience) ? (OperationAudience)audience : OperationAudience.Internal
         );
+    }
+
+    // [Obsolete] on the request, or on a type it is nested in (GetRocket.Request in an obsolete GetRocket warns as well): the operation is
+    // deprecated.
+    private static AttributeData? Obsolete(INamedTypeSymbol request)
+    {
+        for (ITypeSymbol? type = request; type is { }; type = type.ContainingType)
+        {
+            if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute)) is { } obsolete) return obsolete;
+        }
+
+        return null;
     }
 
     private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request, ProfileModel profile)
@@ -372,8 +395,9 @@ internal static class HostReader
     private sealed record RawMember(string Name, ITypeSymbol Type, bool CanAssign, bool CanInit, int ConstructorIndex, ImmutableArray<AttributeData> Attributes, IPropertySymbol Symbol);
 
     // Helpers for the loops in this file, so no loop body runs LINQ itself.
-    private static IEnumerable<OperationModel[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind) =>
-        operations.Where(_ => HostInference.IsHttp(kind)).GroupBy(o => (o.Verb, Route: NormalizeRoute(o.Route))).Where(g => g.Count() > 1).Select(g => g.ToArray());
+    // Two operations of different versions are told apart by their version, in the path or the query string.
+    private static IEnumerable<OperationModel[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind, string? hostVersion) =>
+        operations.Where(_ => HostInference.IsHttp(kind)).GroupBy(o => (o.Verb, Route: NormalizeRoute(o.Route), Version: o.Version ?? hostVersion)).Where(g => g.Count() > 1).Select(g => g.ToArray());
 
     private static IEnumerable<IPropertySymbol> NewProperties(INamedTypeSymbol type, List<IPropertySymbol> properties) =>
         type.GetMembers()
@@ -395,6 +419,24 @@ internal static class HostReader
         var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
         return value.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_UInt32 or SpecialType.System_Byte or SpecialType.System_SByte
             || value.ToDisplayString() == "System.TimeSpan";
+    }
+
+    private static PageKind PageKindOf(ITypeSymbol? response) =>
+        response is INamedTypeSymbol { IsGenericType: true } page
+            ? page.OriginalDefinition.Is(KnownNames.CursorPage) ? PageKind.Cursor : page.OriginalDefinition.Is(KnownNames.OffsetPage) ? PageKind.Offset : PageKind.None
+            : PageKind.None;
+
+    // The query string name of the member that says which page to answer: the one that implements ICursorPageRequest.After or
+    // IOffsetPageRequest.Page, else the member of that name; "after" or "page" when the request has neither.
+    private static string PageParameter(INamedTypeSymbol request, List<MemberModel> members, PageKind paging)
+    {
+        var (contract, name) = paging == PageKind.Cursor ? (KnownNames.CursorPageRequest, "After") : (KnownNames.OffsetPageRequest, "Page");
+        var implemented = request.AllInterfaces.FirstOrDefault(i => i.Is(contract))?.GetMembers(name).FirstOrDefault() is { } declared
+            ? request.FindImplementationForInterfaceMember(declared)?.Name
+            : null;
+        var member = members.FirstOrDefault(m => m.Source == BindingSource.Query && m.Name == implemented)
+                  ?? members.FirstOrDefault(m => m.Source == BindingSource.Query && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
+        return member?.WireName ?? Naming.CamelCase(name);
     }
 
     // The request type of [Creates]/[Starts]: the generic attribute's type argument, or the Type the other one is given.
@@ -484,11 +526,14 @@ internal static class HostReader
                 continue;
             }
 
-            var wireName = isEntityTag ? "If-Match" : WireName(named) ?? Naming.CamelCase(member.Name);
+            // [IdempotencyKey] is the Idempotency-Key header. A key that isn't a string is LPAD1048, reported where the request is declared
+            // (src/Analyzers/Idempotency): over HTTP it binds as any other header.
+            var isIdempotencyKey = Has(attribute, KnownNames.IdempotencyKeyAttribute);
+            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(named) ?? Naming.CamelCase(member.Name);
             // An explicit attribute wins; then a route token; then the verb decides between body and query.
             var source = Has(attribute, KnownNames.ApiIgnoreAttribute) ? BindingSource.Ignored
                 : Has(attribute, KnownNames.ApiServiceAttribute, "Microsoft.AspNetCore.Mvc.FromServicesAttribute") ? BindingSource.Service
-                : isEntityTag || Has(attribute, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header
+                : isEntityTag || isIdempotencyKey || Has(attribute, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header
                 : Has(attribute, KnownNames.ApiBodyAttribute, "Microsoft.AspNetCore.Mvc.FromBodyAttribute") ? BindingSource.Body
                 : Has(attribute, KnownNames.ApiRouteAttribute, "Microsoft.AspNetCore.Mvc.FromRouteAttribute") || token is { } ? BindingSource.Route
                 : Has(attribute, KnownNames.ApiQueryAttribute, "Microsoft.AspNetCore.Mvc.FromQueryAttribute") ? BindingSource.Query

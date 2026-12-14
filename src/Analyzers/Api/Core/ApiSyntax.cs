@@ -320,4 +320,15 @@ internal static class ApiSyntax
     /// </summary>
     public static string Render(string? @namespace, IEnumerable<CodeMember> members, IEnumerable<string> usings, params CodeAttribute[] assemblyAttributes) =>
         CodePrinter.Render(@namespace, [.. members], usings, [.. assemblyAttributes.Select(a => a.WithTarget("assembly"))]);
+
+    /// <summary>
+    ///     A host's generated file with the obsolete warnings (CS0612, CS0618) turned off when one of its operations is deprecated: the server
+    ///     names the <c>[Obsolete]</c> request on purpose, to expose it as a deprecated operation.
+    /// </summary>
+    public static string AllowObsolete(this string text, HostModel host)
+    {
+        const string Disabled = "#pragma warning disable CS1591\n";
+        var at = host.Operations.Any(o => o.IsDeprecated) ? text.IndexOf(Disabled, StringComparison.Ordinal) : -1;
+        return at < 0 ? text : text.Insert(at + Disabled.Length - 1, ", CS0612, CS0618");
+    }
 }

@@ -11,6 +11,8 @@
         <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
         <!-- states the validation rules in the OpenAPI document -->
         <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
+        <!-- serves the OpenAPI documents and the Scalar viewer at /scalar -->
+        <ProjectReference Include="..\..\src\Scalar\Rocket.Surgery.LaunchPad.Scalar.csproj" />
         <ProjectReference Include="..\..\src\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj" />
         <ProjectReference Include="..\Sample.Core\Sample.Core.csproj" />
         <!-- a direct reference, so the Primitives joints (the strong IDs in Entity Framework and OpenAPI, and the domain primitive metrics) are written into the application -->

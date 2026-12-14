@@ -64,6 +64,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditRocket");
+            endpoint.WithGroupName("internal");
             endpoint.WithSummary("Renames a rocket.");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditRocketOpenApi);

@@ -15,6 +15,9 @@ override Rocket.Surgery.LaunchPad.Foundation.Conflict.<Clone>$() -> Rocket.Surge
 override Rocket.Surgery.LaunchPad.Foundation.Conflict.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.Conflict.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.Conflict.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Foundation.ExistingValueOptionsFactory<TOptions>.CreateInstance(string! name) -> TOptions!
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.Forbidden!
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.Equals(object? obj) -> bool
@@ -31,6 +34,9 @@ override Rocket.Surgery.LaunchPad.Foundation.NotFound.<Clone>$() -> Rocket.Surge
 override Rocket.Surgery.LaunchPad.Foundation.NotFound.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.NotFound.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.NotFound.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed!
 override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.GetHashCode() -> int
@@ -75,6 +81,15 @@ Rocket.Surgery.LaunchPad.Foundation.Conflict
 Rocket.Surgery.LaunchPad.Foundation.Conflict.Conflict(string? Detail = null) -> void
 Rocket.Surgery.LaunchPad.Foundation.Conflict.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.Conflict.Equals(Rocket.Surgery.LaunchPad.Foundation.Conflict? other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>
+Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>!
+Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.CursorPage() -> void
+Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.CursorPage(System.Collections.Generic.IReadOnlyList<T>! items, string? next) -> void
+Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Equals(Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Items.init -> void
+Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Next.get -> string?
+Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Next.init -> void
 Rocket.Surgery.LaunchPad.Foundation.ExcludeFromGenerationAttribute
 Rocket.Surgery.LaunchPad.Foundation.ExcludeFromGenerationAttribute.ExcludeFromGenerationAttribute() -> void
 Rocket.Surgery.LaunchPad.Foundation.ExistingValueOptions
@@ -93,6 +108,36 @@ Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.ValidatorLifetime.get -> M
 Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.ValidatorLifetime.set -> void
 Rocket.Surgery.LaunchPad.Foundation.GenerationIgnoreAttribute
 Rocket.Surgery.LaunchPad.Foundation.GenerationIgnoreAttribute.GenerationIgnoreAttribute() -> void
+Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest
+Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest.After.get -> string?
+Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest.Limit.get -> int?
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Hash.get -> string?
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.IdempotencyEntry() -> void
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Response.get -> System.ReadOnlyMemory<byte>?
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.Expiration.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.Expiration.set -> void
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.IdempotencyOptions() -> void
+Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse
+Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Case.get -> string?
+Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.IdempotentResponse() -> void
+Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Read<T>(System.Text.Json.JsonSerializerOptions! options) -> T
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope.GetScope() -> string?
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.SetAsync(string! key, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.TryAddAsync(string! key, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>
+Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>.GetKey(TRequest request) -> string?
+Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>.Hash(TRequest request, System.Text.Json.JsonSerializerOptions! options) -> string!
+Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>.KeyInUse(Rocket.Surgery.LaunchPad.Foundation.Conflict! problem) -> TResponse
+Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>.KeyReused(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity! problem) -> TResponse
+Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>.Operation.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>.TryRead(System.ReadOnlyMemory<byte> entry, System.Text.Json.JsonSerializerOptions! options, out TResponse response) -> bool
+Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>.Write(TResponse response, System.Text.Json.JsonSerializerOptions! options) -> byte[]?
 Rocket.Surgery.LaunchPad.Foundation.IncludeInJsonContextAttribute
 Rocket.Surgery.LaunchPad.Foundation.IncludeInJsonContextAttribute.IncludeInJsonContextAttribute() -> void
 Rocket.Surgery.LaunchPad.Foundation.InheritFromAttribute
@@ -109,6 +154,9 @@ Rocket.Surgery.LaunchPad.Foundation.Invalid.Equals(Rocket.Surgery.LaunchPad.Foun
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>!
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Errors.init -> void
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Invalid(string? Detail = null) -> void
+Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest
+Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest.Page.get -> int?
+Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest.PageSize.get -> int?
 Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData
 Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData.Instance.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData.Link.get -> string?
@@ -172,6 +220,19 @@ Rocket.Surgery.LaunchPad.Foundation.NotFoundException
 Rocket.Surgery.LaunchPad.Foundation.NotFoundException.NotFoundException() -> void
 Rocket.Surgery.LaunchPad.Foundation.NotFoundException.NotFoundException(string! message) -> void
 Rocket.Surgery.LaunchPad.Foundation.NotFoundException.NotFoundException(string! message, System.Exception! innerException) -> void
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>!
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.Equals(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.Items.init -> void
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.OffsetPage() -> void
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.OffsetPage(System.Collections.Generic.IReadOnlyList<T>! items, int page, int pageSize, long totalCount) -> void
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.Page.get -> int
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.Page.init -> void
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.PageSize.get -> int
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.PageSize.init -> void
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.TotalCount.get -> long
+Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.TotalCount.init -> void
 Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed
 Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Equals(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? other) -> bool
@@ -452,11 +513,20 @@ static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.operator !=(Rocket.Surger
 static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.operator ==(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>! left, Rocket.Surgery.LaunchPad.Foundation.Assigned<T>! right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Conflict.operator !=(Rocket.Surgery.LaunchPad.Foundation.Conflict? left, Rocket.Surgery.LaunchPad.Foundation.Conflict? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Conflict.operator ==(Rocket.Surgery.LaunchPad.Foundation.Conflict? left, Rocket.Surgery.LaunchPad.Foundation.Conflict? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.operator !=(Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.operator ==(Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.ExistingValueOptions.Apply<TOptions>(System.IServiceProvider! serviceProvider, TOptions! options, string! name) -> void
 static Rocket.Surgery.LaunchPad.Foundation.Extensions.UsefulEnumerableExtensions.GetAsyncEnumerator<T>(this System.Collections.Generic.IAsyncEnumerator<T>! enumerator) -> System.Collections.Generic.IAsyncEnumerator<T>!
 static Rocket.Surgery.LaunchPad.Foundation.Extensions.UsefulEnumerableExtensions.GetEnumerator<T>(this System.Collections.Generic.IEnumerator<T>! enumerator) -> System.Collections.Generic.IEnumerator<T>!
 static Rocket.Surgery.LaunchPad.Foundation.Forbidden.operator !=(Rocket.Surgery.LaunchPad.Foundation.Forbidden? left, Rocket.Surgery.LaunchPad.Foundation.Forbidden? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Forbidden.operator ==(Rocket.Surgery.LaunchPad.Foundation.Forbidden? left, Rocket.Surgery.LaunchPad.Foundation.Forbidden? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Answered(string! hash, System.ReadOnlyMemory<byte> response) -> byte[]!
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.HashOf<T>(T request, string! keyProperty, System.Text.Json.JsonSerializerOptions! options) -> string!
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Open(System.ReadOnlyMemory<byte> entry) -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Running(string! hash) -> byte[]!
+static Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Open(System.ReadOnlyMemory<byte> entry) -> Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse
+static Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write(string! case) -> byte[]!
+static Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write<T>(string! case, T value, System.Text.Json.JsonSerializerOptions! options) -> byte[]!
 static Rocket.Surgery.LaunchPad.Foundation.Invalid.operator !=(Rocket.Surgery.LaunchPad.Foundation.Invalid? left, Rocket.Surgery.LaunchPad.Foundation.Invalid? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Invalid.operator ==(Rocket.Surgery.LaunchPad.Foundation.Invalid? left, Rocket.Surgery.LaunchPad.Foundation.Invalid? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.operator !=(Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration? left, Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration? right) -> bool
@@ -468,6 +538,8 @@ static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerOptionsExtensi
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonServiceCollectionExtensions.AddJsonTypeInfoResolver(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver! resolver, int order = 0) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Foundation.NotFound.operator !=(Rocket.Surgery.LaunchPad.Foundation.NotFound? left, Rocket.Surgery.LaunchPad.Foundation.NotFound? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.NotFound.operator ==(Rocket.Surgery.LaunchPad.Foundation.NotFound? left, Rocket.Surgery.LaunchPad.Foundation.NotFound? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.operator !=(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.operator ==(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.operator !=(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? left, Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.operator ==(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? left, Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Problem.operator !=(Rocket.Surgery.LaunchPad.Foundation.Problem? left, Rocket.Surgery.LaunchPad.Foundation.Problem? right) -> bool

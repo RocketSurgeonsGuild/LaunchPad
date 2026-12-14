@@ -13,14 +13,17 @@ public class FoundationTests : WebAppFixtureTest
         await response.StatusCode.Should().BeEqualTo(HttpStatusCode.NotFound);
     }
 
-    // the document the LaunchPad OpenAPI transformers shape: operation ids, parameter names, status codes, media types and schema ids
+    // the documents the LaunchPad OpenAPI transformers shape: operation ids, parameter names, status codes, media types and schema ids. Each
+    // audience of the version 1 operations has its own, which lists only that audience's operations.
     [Test]
-    public async Task OpenApiDocument()
+    [Arguments("internal-v1")]
+    [Arguments("public-v1")]
+    public async Task OpenApiDocument(string name)
     {
-        var response = await AlbaHost.Server.CreateClient().GetAsync("/openapi/v1.json", TestContext.CancellationToken);
+        var response = await AlbaHost.Server.CreateClient().GetAsync($"/openapi/{name}.json", TestContext.CancellationToken);
         var document = await response.Content.ReadAsStringAsync(TestContext.CancellationToken);
         await response.StatusCode.Should().Because(document).BeEqualTo(HttpStatusCode.OK);
         // one snapshot per target framework: each ASP.NET Core release serves its own OpenAPI version (3.2 on .NET 11)
-        await VerifyJson(document).UniqueForTargetFrameworkAndVersion();
+        await VerifyJson(document).UseParameters(name).UniqueForTargetFrameworkAndVersion();
     }
 }

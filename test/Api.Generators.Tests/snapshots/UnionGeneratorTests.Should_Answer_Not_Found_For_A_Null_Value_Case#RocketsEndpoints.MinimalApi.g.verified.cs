@@ -57,6 +57,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("GetRocket");
+            endpoint.WithGroupName("internal");
             ConfigureGetRocket(endpoint);
         }
 
@@ -72,6 +73,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("FindRocket");
+            endpoint.WithGroupName("internal");
             ConfigureFindRocket(endpoint);
         }
 

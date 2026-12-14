@@ -84,7 +84,7 @@ public static partial class RocketsEndpoints;
 
 // Program.cs
 builder.Services.AddOpenApi();
-app.MapOpenApi();            // /openapi/v1.json, for the clients
+app.MapOpenApi();            // /openapi/internal.json, the document of the operations' audience, for the clients
 app.MapRocketsEndpoints();   // returns the RouteGroupBuilder for /api/rockets
 ```
 
@@ -117,7 +117,8 @@ any other host `partial`; LPAD1010 has a code fix that adds the modifiers.
   gRPC method and (camelCased) the GraphQL field, so it's also the method name in generated clients.
 - The **group** is the host name without its suffix, in kebab-case: `RocketsEndpoints` and `RocketsService` are both `rockets`. Set
   `[OperationHost(Group = "...")]` to choose another.
-- The **route** is `RoutePrefix / group / path`. The prefix defaults to `api`. The path is REST style: the verb prefix and the group noun are
+- The **route** is `RoutePrefix / group / path`, or `RoutePrefix / v{version} / group / path` for an operation with an
+  [API version](#api-versions). The prefix defaults to `api`. The path is REST style: the verb prefix and the group noun are
   dropped from the operation name, and `{id}` comes first when the request has an `Id`. Tokens get the constraint of their member's
   type (`{id:guid}` for a `Guid`, or for a [strong ID](../../concepts/domain-primitives/#strong-ids) or any other type whose `Value` is one); a
   `Route` you write is used as written.
@@ -136,12 +137,42 @@ Verbs come from the name's prefix: `Get`/`Find`/`List`/`Search`… are GET, `Cre
 PUT, `Patch` is PATCH, `Delete`/`Remove`/`Cancel`… are DELETE (204), and anything else is POST. Two operations with the same verb and
 route are LPAD1008.
 
+A delete is idempotent, so a client that retries one, or deletes what is already gone, should get the same answer as the first time. The
+samples' delete operations answer 204 when there is nothing to delete, and their responses have no `NotFound` case
+(`union Result(Unit, Forbidden, UnprocessableEntity)`), so their OpenAPI documents list no 404, gRPC answers `OK` and GraphQL `true`.
+
+### Route style
+
+This is advice. LaunchPad checks none of it and reports no diagnostic about the style of a route: a `Route`, `Group` or `RoutePrefix` you
+write is used as written, and you decide what your API looks like.
+
+| Advice                                | Good                               | Poor                                                  |
+| ------------------------------------- | ---------------------------------- | ----------------------------------------------------- |
+| Lowercase segments, words joined by - | `/api/rockets/{id}/launch-records` | `/api/Rockets/{id}/LaunchRecords`                     |
+| Plural nouns for collections          | `GET /api/rockets`                 | `GET /api/rocket`                                     |
+| No verbs; the HTTP verb is the action | `POST /api/rockets/{id}/launches`  | `POST /api/rockets/launch-rocket`                     |
+| At most two levels of resources       | `GET /api/launches/{id}/telemetry` | `GET /api/rockets/{id}/launches/{launchId}/telemetry` |
+
+The routes LaunchPad infers from operation names follow the same advice when the names and hosts do:
+
+- Every inferred segment is kebab-cased, so it's lowercase: `GetRocketLaunchRecords` is `{id}/launch-records`. A `Group`, `RoutePrefix`
+  or `Route` you write keeps its case.
+- The group is the host's name, so a plural host gives a plural collection: `RocketsEndpoints` is `rockets`, `RocketEndpoints` is
+  `rocket`. Name hosts after the collection, or set `Group`.
+- A name that starts with a known verb (`Get`, `Create`, `Edit`, `Patch`, `Delete` and the others above) loses it, and the group noun
+  after it, in singular or plural, so `GetRocket` and `ListRockets` are both under `/api/rockets`. A name with no known verb is a POST that
+  keeps its whole name: `LaunchRocket` is `POST /api/rockets/launch-rocket`. Name the operation after what it creates (`CreateLaunch` on
+  a `LaunchesEndpoints` host is `POST /api/launches`), or give it a route (`[Operation<LaunchRocket.Request>(Route = "{id}/launches")]`).
+- An inferred route has one level of resources, or two when the rest of the name is a sub-collection (`GetRocketLaunchRecords`). A
+  deeper route comes only from a `Route` you write; put the inner resource on its own host instead (`LaunchesEndpoints` for
+  `/api/launches/{id}/telemetry`).
+
 ### Customising an operation
 
 Named arguments on `[Operation<T>]` win over `[ApiOperation]` on the request, which wins over the rules above:
 
 ```csharp
-[OperationHost(Group = "fleet", RoutePrefix = "api/v2")]
+[OperationHost(Group = "fleet", RoutePrefix = "ops")]
 [Operation<SearchRockets.Request>(Policy = new[] { "rockets.read" }, Summary = "Search")]
 [Operation<LaunchRocket.Request>(Route = "{id}/launch", Roles = new[] { "pilot" })]
 public static partial class FleetEndpoints
@@ -151,13 +182,14 @@ public static partial class FleetEndpoints
 }
 ```
 
-| On `[Operation<T>]`                                          | Effect                                                                              |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `Route`, `Verb`, `Name`                                      | Override the path, verb and endpoint name.                                          |
-| `Summary`, `Description`, `Tags`                             | OpenAPI metadata.                                                                   |
-| `Policy`, `Roles`, `AuthenticationSchemes`, `AllowAnonymous` | Authorization on the endpoint.                                                      |
-| `Input`                                                      | Bind a transport-specific input type and convert it with its `Create()` (LPAD1020). |
-| `Version`                                                    | The API version of the operation, overriding the host's (see below).                |
+| On `[Operation<T>]`                                          | Effect                                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `Route`, `Verb`, `Name`                                      | Override the path, verb and endpoint name.                                                  |
+| `Summary`, `Description`, `Tags`                             | OpenAPI metadata.                                                                           |
+| `Policy`, `Roles`, `AuthenticationSchemes`, `AllowAnonymous` | Authorization on the endpoint.                                                              |
+| `Input`                                                      | Bind a transport-specific input type and convert it with its `Create()` (LPAD1020).         |
+| `Version`                                                    | The API version of the operation, overriding the host's (see below).                        |
+| `Audience`                                                   | Who the operation is for, which decides its OpenAPI document (see [audiences](#audiences)). |
 
 `[Creates(typeof(TRequest))]` (or `[Creates<TRequest>]` where generic attributes are available) on a response type makes every operation that
 returns it answer `201 Created`, with a `Location` header for `TRequest`'s GET operation, filled from the response's members
@@ -173,28 +205,55 @@ contracts package can be added with `<AdditionalFiles Include="path/to/Contracts
 ### API versions
 
 `[OperationHost(Version = "1.0")]` gives every operation of the host an API version, and `[Operation<T>(Version = "2.0")]` overrides it for
-one operation. The server maps them with [Asp.Versioning](https://github.com/dotnet/aspnet-api-versioning); clients send the version in the
-`api-version` query string, Asp.Versioning's default reader.
+one operation. A versioned operation is mapped under its version, between the prefix and the group: `{RoutePrefix}/v{version}/{group}`
+([ADR-0017](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0017-versions-are-in-the-url.md)).
 
 ```csharp
 [OperationHost(Version = "1.0")]
-[Operation<GetRocket.Request>(Version = "2.0")]
-[Operation<CreateRocket.Request>]
+[Operation<GetRocket.Request>(Version = "2.0")]   // GET  /api/v2/rockets/{id}
+[Operation<CreateRocket.Request>]                 // POST /api/v1/rockets
+public static partial class RocketsEndpoints;
+```
+
+- A minor version of 0 is left out of the segment, and any other stays: `1.0` is `v1`, `2.1` is `v2.1`.
+- A host with no version has no version segment. On such a host, only an operation that declares a version of its own gets one.
+- The version is a part of the path and nothing else: the `api-version` query string isn't read, and the same path without the segment
+  isn't mapped (404). The server needs no Asp.Versioning.
+- A `Location` written for `[Creates]` carries the version of the operation it points at: above, `CreateRocket` answers with
+  `Location: /api/v2/rockets/{id}`.
+- The OpenAPI document shows the versioned paths, so a client generated from it calls them.
+- A controller host is routed the same way: an action with a version gets an absolute route (`[HttpGet("/api/v2/rockets/{id:guid}")]`). A
+  controller that declares its own `[Route]` gets the segment in front of it (`[Route("[controller]")]` is `v1/Rocket`). With
+  `Asp.Versioning.Mvc` referenced, the controller is `[ApiVersionNeutral]`, so Asp.Versioning leaves it to routing.
+
+#### Versions in the query string
+
+`[OperationHost(Version = "1.0", VersionInQueryString = true)]` keeps the version out of the path and maps it with
+[Asp.Versioning](https://github.com/dotnet/aspnet-api-versioning) instead, as LaunchPad 1.x did. Clients send it in the `api-version` query
+string, Asp.Versioning's default reader.
+
+```csharp
+[OperationHost(Version = "1.0", VersionInQueryString = true)]
+[Operation<GetRocket.Request>(Version = "2.0")]   // GET  /api/rockets/{id}?api-version=2.0
+[Operation<CreateRocket.Request>]                 // POST /api/rockets?api-version=1.0
 public static partial class RocketsEndpoints;
 
 builder.Services.AddApiVersioning();
 app.MapRocketsEndpoints();
 ```
 
-- **Minimal API** hosts build one version set from the versions of their operations and map each endpoint to its own version
+- Minimal API hosts build one version set from the versions of their operations and map each endpoint to its own version
   (`WithApiVersionSet`, `MapToApiVersion`). Reference `Asp.Versioning.Http` and call `AddApiVersioning()`.
-- **Controller** hosts get an `[ApiVersion]` per version on the class and `[MapToApiVersion]` on each action. Reference `Asp.Versioning.Mvc`
+- Controller hosts get an `[ApiVersion]` per version on the class and `[MapToApiVersion]` on each action. Reference `Asp.Versioning.Mvc`
   and call `AddApiVersioning().AddMvc()`.
 
 A request for a version the endpoint isn't mapped to, or with no version, answers 400 with Asp.Versioning's problem details. To accept
 unversioned requests, set `AssumeDefaultVersionWhenUnspecified` and `DefaultApiVersion` in `AddApiVersioning(options => ...)`. Without
 the package for the host's transport (`Asp.Versioning.Http` for Minimal API, `Asp.Versioning.Mvc` for controllers), versions aren't mapped
-and LPAD1024 warns. gRPC and GraphQL hosts have no API versions; `Version` on them is LPAD1021.
+and LPAD1024 warns.
+
+gRPC and GraphQL hosts have no API versions: a gRPC service is versioned by its package. `Version` and `VersionInQueryString` on them are
+LPAD1021.
 
 ### MVC controllers
 
@@ -470,10 +529,31 @@ LPAD1046. The handler decides what a version is; the caller treats it as opaque 
   `PRECONDITION_FAILED`. It is for a stale version; `Conflict` (409) is for a request that clashes with data the caller couldn't have
   known about, such as a name that is already taken.
 
-The servers compare nothing themselves, and they don't answer `If-None-Match` with 304. The OpenAPI document lists the `If-Match`
-header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the members' type. For a member that
-isn't nullable it marks `If-Match` required and lists the 428. A patch operation
-carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
+The servers compare nothing on a write: only the handler holds the current version in the same transaction as the change. The OpenAPI
+document lists the `If-Match` header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the
+members' type. For a member that isn't nullable it marks `If-Match` required and lists the 428. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
+
+#### Conditional GET
+
+A client that already holds a response can ask for it again cheaply. A GET whose response has an `[ETag]` member sends
+`Cache-Control: private, no-cache` with its answer, so the client keeps the response and asks again with `If-None-Match` before it uses it.
+When the request's `If-None-Match` matches the entity tag of the answer, the Minimal API and controller servers answer 304 Not Modified
+with the `ETag` and `Cache-Control` headers and no body.
+
+The handler still runs. The server compares after it, with the entity tag of the response it returned, and drops the body: a conditional
+GET saves the transfer, and costs the server as much as any other GET. There is no `[IfNoneMatch]` member and no `NotModified` case
+([ADR-0015](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0015-entity-tags-are-explicit-members.md)), so a handler can't skip its work for a current version, and gRPC and GraphQL,
+which have no 304, are unchanged.
+
+- The comparison is weak: a `W/` prefix on either side is ignored. `If-None-Match` may list several entity tags, and matches when any of
+  them does; `*` matches any response.
+- Only the value case of the response answers 304. An error case, or a null response that answers 404, answers as it always does, without
+  `Cache-Control`.
+- A `Cache-Control` the application sets before the endpoint answers (a middleware, `[ResponseCache]` on a controller, or a handler
+  through `IHttpContextAccessor`) is kept, on the 200 and on the 304.
+- Other verbs, and responses without an `[ETag]` member, are unchanged.
+
+The OpenAPI document lists the `If-None-Match` header and the 304 of such a GET, and the `Cache-Control` header of both answers.
 
 ### Long-running work
 
@@ -537,6 +617,146 @@ public static partial class LaunchesEndpoints;
 LaunchPad runs nothing in the background: the handler starts the work however the application likes, on a queue, a hosted service or
 another process, and the status operation's handler reads how far it got.
 
+### Idempotency
+
+A caller that loses the answer to a request doesn't know whether it ran, and sending it again must not do the work twice. The caller
+sends a key it chose with each try, and the request marks the string member that carries it `[IdempotencyKey]`
+([ADR-0016](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0016-idempotency-is-a-mediator-behavior.md)):
+
+```csharp
+public static partial class LaunchRocket
+{
+    public sealed record Request(Guid Id) : IRequest<Result>
+    {
+        [IdempotencyKey] public string? IdempotencyKey { get; init; }
+    }
+
+    public union Result(LaunchRecordModel, NotFound, UnprocessableEntity, Conflict);
+}
+```
+
+The Minimal API and controller servers read the member from the `Idempotency-Key` header, and the OpenAPI document lists it. gRPC and
+GraphQL carry the member as any other.
+
+The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host. It
+looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run.
+The first request with a key runs, and what its handler returned is stored, a value case or an error case alike.
+
+- A request without a key (a null member) runs as usual and stores nothing.
+- Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
+  throws stores nothing either, and releases the key, so a retry runs.
+- A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
+  callers. See the next section.
+- Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
+- The response is stored as JSON through the application's JSON options, with no reflection. Its value case must be in a JSON context,
+  as it is for the HTTP servers, and LaunchPad's standard problems are in Foundation's. A problem of a kind LaunchPad doesn't know is not
+  stored.
+
+A Keryx host that references `Microsoft.Extensions.Caching.Hybrid` gets the default store, which keeps the entries in HybridCache. It
+narrows the window for a double run and does not close it: an entry can be evicted, or lost when the process restarts, and a retry after
+that runs the handler again. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
+writes the key in the same transaction as its data, and it replaces the default. Without HybridCache and without a store of its own, a
+host runs every request.
+
+Two misuses of a key are answered through the response's cases, as the IETF draft for the header says, and the handler does not run:
+
+- A key sent again with a different request is answered with the `UnprocessableEntity` case (422). Requests are compared by a hash of
+  their JSON, written through the application's JSON options without the key member, so a request with an `[IdempotencyKey]` member must
+  be in a JSON context even where only gRPC carries it.
+- A key whose first request is still running is answered with the `Conflict` case (409). Once the first is answered, the same key
+  replays its response.
+
+The response needs both cases, or a `Problem` case, which carries either: a request with an `[IdempotencyKey]` member whose response
+has neither is LPAD1051. A key is marked in use when its first request begins, and the mark is kept as long as a stored response. A
+request whose process stops before it is answered leaves the key in use until then. The default store marks a key in use once in each
+process; a store of an application's own that adds an entry only where there is none (`TryAddAsync`) does it across processes.
+
+A key that is not a string is LPAD1049.
+
+#### Whose key it is
+
+A key is scoped to the caller that sent it, so two callers who happen to choose the same key don't see each other's responses. The
+caller is named by the `IIdempotencyScope` registered in the container:
+
+- In an ASP.NET Core application, `Rocket.Surgery.LaunchPad.AspNetCore` registers `UserIdempotencyScope`, which names the authenticated
+  user by the `NameIdentifier` claim, or else the `sub` claim. Two users who send the same key each run the handler, and a user who sends
+  a key twice gets the stored response.
+- An anonymous request, a user with neither claim, and a host without the ASP.NET Core package have no caller: the key belongs to the
+  operation alone, and every caller without one shares it.
+
+To scope keys otherwise, by tenant or by API client, register your own `IIdempotencyScope`. It replaces the default whether it is
+registered before or after LaunchPad's joints:
+
+```csharp
+public sealed class TenantIdempotencyScope(IHttpContextAccessor accessor) : IIdempotencyScope
+{
+    public string? GetScope() => accessor.HttpContext?.User.FindFirst("tenant")?.Value;
+}
+
+services.AddSingleton<IIdempotencyScope, TenantIdempotencyScope>();
+```
+
+The store sees the scope in the key it is given: `{operation}:{key}` without a caller, `{operation}@{caller}:{key}` with one, the caller
+escaped so that no caller and key can make the key of another.
+
+### Paged responses
+
+An operation that lists things can answer one page at a time. Foundation has two page shapes, plain types an operation uses as its
+response, and two interfaces that name the request members which pick the page:
+
+| Shape       | Request members (interface)               | Response                                                          |
+| ----------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| Cursor page | `After`, `Limit` (`ICursorPageRequest`)   | `CursorPage<T>`: `Items`, and `Next`, the cursor of the next page |
+| Offset page | `Page`, `PageSize` (`IOffsetPageRequest`) | `OffsetPage<T>`: `Items`, `Page`, `PageSize` and `TotalCount`     |
+
+```csharp
+using Rocket.Surgery.LaunchPad.Foundation;
+
+public static partial class ListRocketPages
+{
+    public sealed record Request(RocketType? RocketType, int? Page, int? PageSize) : IRequest<OffsetPage<RocketModel>>, IOffsetPageRequest;
+
+    public sealed partial class Handler(RocketDbContext dbContext)
+    {
+        private async ValueTask<OffsetPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        {
+            var (page, size) = (request.Page ?? 1, request.PageSize ?? 10);
+            var query = dbContext.Rockets.Where(r => request.RocketType == null || r.Type == request.RocketType);
+            var total = await query.LongCountAsync(cancellationToken);
+            var items = await query.OrderBy(r => r.SerialNumber).Skip((page - 1) * size).Take(size).Select(r => r.ToModel()).ToListAsync(cancellationToken);
+            return new OffsetPage<RocketModel>(items, page, size, total);
+        }
+    }
+}
+```
+
+The Minimal API and controller servers send an [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288) `Link` header with each page. For
+`GET /rockets/pages?page=2&pageSize=3` of 7 rockets:
+
+```http
+Link: </rockets/pages?page=1&pageSize=3>; rel="first", </rockets/pages?page=1&pageSize=3>; rel="prev", </rockets/pages?page=3&pageSize=3>; rel="next", </rockets/pages?page=3&pageSize=3>; rel="last"
+```
+
+- A cursor page links `rel="next"` with the request's `after` set to `Next`, and sends no `Link` on the last page, whose `Next` is null.
+  The cursor is whatever the handler can resume from, such as the key of the last item; the caller treats it as opaque.
+- An offset page links `first` and `last`, and `prev` and `next` where there is one.
+- A link is the request's own path and query string with the page member set, so it keeps the request's other query parameters and its
+  API version. The member is the one that implements `ICursorPageRequest.After` or `IOffsetPageRequest.Page`, or failing that the member
+  named `After` or `Page`, by its query string name.
+- gRPC and GraphQL carry the page as it is: their callers read `Next`, or `Page` and `TotalCount`, from it. The page types are protobuf-net
+  contracts, and every item type needs one too.
+- The JSON context manifest lists the page type and its item type, so the application's JSON context declares both.
+- The OpenAPI document describes the page schema (`CursorPageOfRocketModel`, `OffsetPageOfRocketModel`) and the `Link` header of the
+  answer.
+- A page can be the value case of a union response: the `Link` header is sent for the value case only.
+
+Page or stream? A stream (`IStreamRequest<T>`) writes every item as it is read, which suits a caller that wants all of them, such as an
+export, a worker or a server talking to another, and holds no state between items. A page suits a caller that shows a few items at a
+time and asks for more, such as a user interface or a public API, and lets the server bound the work of one request. Prefer a cursor page
+when the list changes while it is read or is large, since an offset skips or repeats items when rows are added before it and costs more
+the further it reads; use an offset page when the caller needs page numbers or a total. `sample/Sample.Core` has both:
+`ListRockets` streams the rockets, and `ListRocketPages` answers them a page at a time.
+
 ### Validation
 
 A request is validated by [LaunchPad's validation](../../concepts/validation/): put rule attributes on its members, or declare its
@@ -592,6 +812,93 @@ The case's `Errors` holds the failure messages by the path of the member (`Stage
 The OpenAPI document describes `errors` in the 422 response. A handler that finds a problem validation can't state as a rule returns the
 same case itself.
 
+### Deprecating an operation
+
+Mark the request `[Obsolete]` to deprecate its operation on every transport that exposes it. C# callers that name the request get the
+compiler's warning, and callers over the wire are told too:
+
+```csharp
+public static class RenameRocket
+{
+    [Obsolete("Use EditRocket instead.")]
+    public sealed record Request(Guid Id, string Name) : IRequest<RocketModel>;
+}
+```
+
+| Transport | The deprecated operation                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| HTTP      | `deprecated: true` in the OpenAPI document, and `Deprecated: Use EditRocket instead.` after the operation's description |
+| GraphQL   | the field carries `@deprecated(reason: "Use EditRocket instead.")`, or `No longer supported.` without a message         |
+| gRPC      | the rpc carries `option deprecated = true` in the `.proto` that `GetProto()` exports                                    |
+
+`[Obsolete]` on a type the request is nested in (`RenameRocket`) deprecates it as well. The generated servers name the request without the
+compiler's obsolete warnings. The host's `[Operation<T>]` names it too, and warns there like any other code of the application: suppress it
+with `#pragma warning disable CS0618` around the attribute when the operation stays on purpose. The handler is the application's code as
+well.
+
+A deprecated operation keeps answering. When it stops is the application's decision, and LaunchPad sets no date. A versioned API states it
+with Asp.Versioning's sunset policies: an application that references `Asp.Versioning.Http` and `Rocket.Surgery.LaunchPad.Hosting` gets
+`LaunchPadApiVersioningJoint`, which turns on `ReportApiVersions`. Every versioned endpoint then answers with the `api-supported-versions`
+and `api-deprecated-versions` headers, and with the `Sunset` and `Link` headers of each policy the application declares:
+
+```csharp
+builder.Services.AddApiVersioning(
+    options => options.Policies.Sunset(1.0)
+                      .Effective(new DateTimeOffset(2027, 6, 30, 0, 0, 0, TimeSpan.Zero))
+                      .Link("https://example.com/api/sunset")
+);
+```
+
+```http
+HTTP/1.1 200 OK
+api-supported-versions: 1.0, 2.0
+Sunset: Wed, 30 Jun 2027 00:00:00 GMT
+Link: <https://example.com/api/sunset>; rel="sunset"
+```
+
+A deprecation policy (`options.Policies.Deprecate(1.0)`) sends the `Deprecation` header the same way, and a version an endpoint declares
+deprecated is listed in `api-deprecated-versions`.
+
+### Audiences
+
+Each operation of an HTTP host says who it is for with `Audience` on `[Operation<T>]`:
+
+| `ApiAudience` | Who the operation is for                                                     |
+| ------------- | ---------------------------------------------------------------------------- |
+| `Private`     | The application's own front end, which is changed together with it.          |
+| `Internal`    | Other teams of the same organization. An operation with no audience is this. |
+| `Public`      | Partners and customers.                                                      |
+
+The audience says how freely the operation can change, and it decides the OpenAPI document that describes the operation. One host can mix
+audiences, so a public read and an internal write of the same resource sit side by side:
+
+```csharp
+[OperationHost(Version = "2.0")]
+[Operation<GetRocket.Request>(Audience = ApiAudience.Public)]
+[Operation<ListRockets.Request>(Audience = ApiAudience.Public)]
+[Operation<EditRocket.Request>]
+[Operation<RetireRocket.Request>(Audience = ApiAudience.Private)]
+public static partial class RocketsEndpoints;
+```
+
+There is one document for each audience and version that has operations. Its name is the audience, with `-v` and the version after it when
+the operation is versioned (the same version text as its path segment, see [API versions](#api-versions)): `private`, `internal` and `public`,
+or `private-v2`, `internal-v2` and `public-v2.1`. The host above has `public-v2`, `internal-v2` and `private-v2`, served at
+`/openapi/public-v2.json` and so on by `MapOpenApi()`, which `Rocket.Surgery.LaunchPad.Scalar` calls for you (see
+[viewing the documents](#viewing-the-documents)). A document lists only its own operations, so a client generated from one sees only
+that audience's operations, and a front end that calls private and public operations reads two documents.
+
+The generated endpoint carries the document's name as its group name (`WithGroupName` on a Minimal API endpoint, `[ApiExplorerSettings]` on
+an action). Foundation's `LaunchPadOpenApiDocumentsJoint` template, written into each project that references Microsoft.AspNetCore.OpenApi,
+registers the documents of that project's operations (an application that doesn't build its host with `ConfigureDovetail()` calls
+`AddLaunchPadOpenApiDocuments()` itself); a document the application registered itself with the same name is left as it is.
+LaunchPad's OpenAPI transformers apply to every document. The default `v1` document stays, and lists the hand-written endpoints with no
+group name, which are in no audience's document.
+
+Every document is served in every environment. An audience is documentation: it authorizes nothing, and a private operation is exactly as
+reachable as a public one. Nothing about it is checked: a public operation without a version builds without a warning, and an audience on a
+gRPC or GraphQL host does nothing.
+
 ### OpenAPI documents
 
 Generated endpoints describe themselves to ApiExplorer, so `AddOpenApi()` documents them like hand-written ones: the endpoint name is the
@@ -622,6 +929,7 @@ document is built.
 - **Created.** A `[Creates]` response's 201 has a `Location` header.
 - **Accepted.** A `[Starts<T>]` response's 202 has a `Location` header, and a response with a `[RetryAfter]` member has a `Retry-After`
   header.
+- **Deprecated.** The operation of an `[Obsolete]` request is `deprecated: true` (see [deprecating an operation](#deprecating-an-operation)).
 - **Authorization.** The 401 has a `WWW-Authenticate` header.
 - **XML documentation.** The summaries of the request type, its response type and each union error case describe their schemas, and
   their properties' summaries describe the properties and the route, query and header parameters. A positional record's property without
@@ -652,6 +960,22 @@ Domain primitives are described by the Primitives package's own transformer (see
 OpenAPI filters for hand-written endpoints (`OpenApiJoint`: operation ids, parameter names, the 201 header, the 401/403 header, media types)
 skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
 
+### Viewing the documents
+
+`Rocket.Surgery.LaunchPad.Scalar` serves the documents and the [Scalar](https://scalar.com) viewer for them, with no code of your own. Its
+`ScalarJoint` runs after LaunchPad's `OpenApiJoint` and, once `ConfigureDovetail()` has built the `WebApplication`, maps
+`/openapi/{documentName}.json` and the viewer at `/scalar`. The viewer offers every document the application registered: `v1`, and one for
+each audience and version of its operations (`private`, `internal-v2`, `public-v2`, ...), whoever registered it.
+
+Both are served in every environment (ADR-0018): an API's description is no secret, its authorization is what protects it, and a front end
+team needs the private document of the deployed application. An application that calls `app.MapOpenApi()` itself keeps its own mapping,
+since the joint maps its endpoints after the application's.
+
+The LaunchPad SDK adds the package to every ASP.NET Core application, as `Rocket.Surgery.LaunchPad.AspNetCore` gives each one OpenAPI. An
+application that doesn't want its documents published sets `LaunchPadEnableScalar` to `false` in its project and maps the documents it
+chooses. Without the SDK, reference the package. It is native AOT compatible: it builds with `IsAotCompatible`, as Scalar.AspNetCore does,
+so the trim and AOT analyzers check it, and `Sample.Minimal` references it.
+
 ## Generating clients
 
 The generators don't write clients. Each server describes itself in a standard format, and any client generator for that format works:
@@ -665,7 +989,7 @@ The generators don't write clients. Each server describes itself in a standard f
 | GraphQL     | SDL: HotChocolate serves it at `/graphql?sdl`                             | StrawberryShake, graphql-codegen, …                                  |
 
 Write the spec at build or in CI, for example from a small console app or test that starts the server with `TestServer` and saves
-`/openapi/v1.json`, `/graphql?sdl` and `GetProto()`, then point the client generator at the files. LaunchPad's own functional tests do that
+the OpenAPI document of each [audience](#audiences) the client calls (`/openapi/public-v2.json`), `/graphql?sdl` and `GetProto()`, then point the client generator at the files. LaunchPad's own functional tests do that
 (`test/Api/Functional/Clients`): a Kiota client (through [Chirograph][chirograph]), Grpc.Tools and StrawberryShake clients, generated
 from the specs on every build. The sample tests generate Refitter clients through Chirograph straight from the sample servers' projects.
 
@@ -679,10 +1003,13 @@ and a joint that calls it, so a host built with `ConfigureDovetail()` resolves t
 ```xml
 <Project Sdk="Rocket.Surgery.LaunchPad.Sdk">
   <ItemGroup>
-    <OpenApiClient Include="../Rockets.Api/Rockets.Api.csproj" Generator="Refitter" ClientName="RocketsClient" />
+    <OpenApiClient Include="../Rockets.Api/Rockets.Api.csproj" DocumentName="public-v1" Generator="Refitter" ClientName="RocketsClient" />
   </ItemGroup>
 </Project>
 ```
+
+A server project writes one document for each [audience](#audiences) and version (and the default `v1`), so `DocumentName` names the one
+the client is generated from.
 
 A project without a LaunchPad SDK applies Chirograph itself, with `<Sdk Name="Chirograph" />` and its version pinned under
 `msbuild-sdks` in `global.json`, as LaunchPad's own tests do.
@@ -921,7 +1248,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                     |
 | LPAD1021 | Warning  | An `[OperationHost]` setting doesn't apply to the host's transport.                                        |
 | LPAD1023 | Warning  | A `[Creates]` or `[Starts<T>]` response has no reachable location target; it answers without a `Location`. |
-| LPAD1024 | Warning  | An operation has an API version, but the server lacks the Asp.Versioning package for its transport.        |
+| LPAD1024 | Warning  | A host with `VersionInQueryString` lacks the Asp.Versioning package for its transport.                     |
 | LPAD1025 | Error    | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`.                 |
 | LPAD1026 | Error    | A patch handler is nested in a type that isn't `partial`.                                                  |
 | LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.                   |
@@ -937,11 +1264,14 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
 | LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
 | LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
+| LPAD1049 | Error    | An `[IdempotencyKey]` member isn't a string.                                                               |
 | LPAD1050 | Error    | A patch request's `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches.      |
+| LPAD1051 | Error    | An `[IdempotencyKey]` request's response can't carry `UnprocessableEntity` and `Conflict`.                 |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 
 ## Limitations
 
-- The generators don't configure Asp.Versioning's reader: versions are read from the `api-version` query string unless you configure it.
+- The generators don't configure Asp.Versioning's reader: a host with `VersionInQueryString` is read from the `api-version` query string
+  unless you configure it.
 - Keryx is the only mediator. An application on another mediator library moves its requests and handlers to Keryx to use the generators.

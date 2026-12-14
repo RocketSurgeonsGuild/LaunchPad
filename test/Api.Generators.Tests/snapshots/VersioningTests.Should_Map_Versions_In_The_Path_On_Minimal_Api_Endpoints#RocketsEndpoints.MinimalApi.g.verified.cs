@@ -13,7 +13,6 @@ using ApiBinding = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.Api
 using ApiEndpointMetadata = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiEndpointMetadata;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiFormat;
 using ApiParameterBindingMetadata = global::Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi.ApiParameterBindingMetadata;
-using ApiVersionParser = global::Asp.Versioning.ApiVersionParser;
 using ArgumentNullException = global::System.ArgumentNullException;
 using BindingFlags = global::System.Reflection.BindingFlags;
 using CancellationToken = global::System.Threading.CancellationToken;
@@ -39,17 +38,16 @@ using Uri = global::System.Uri;
 public static partial class RocketsEndpoints
 {
     /// <summary>
-    ///     Maps the operations of <see cref="RocketsEndpoints" /> under <c>/api/rockets</c>.
+    ///     Maps the operations of <see cref="RocketsEndpoints" /> under <c>/api/v{version}/rockets</c>.
     /// </summary>
     /// <returns>The route group, to add metadata or conventions to every operation.</returns>
     public static RouteGroupBuilder MapRocketsEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
-        var group = endpoints.MapGroup("/api/rockets");
+        var group = endpoints.MapGroup("/api");
         group.WithTags("Rockets");
-        var __versionSet = endpoints.NewApiVersionSet().HasApiVersion(ApiVersionParser.Default.Parse("2.0")).HasApiVersion(ApiVersionParser.Default.Parse("1.0")).Build();
         {
-            var endpoint = group.MapMethods("/{id:guid}", new string[] { "GET" }, new RequestDelegate(__GetRocketRequestDelegate));
+            var endpoint = group.MapMethods("/v2/rockets/{id:guid}", new string[] { "GET" }, new RequestDelegate(__GetRocketRequestDelegate));
             var method = typeof(RocketsEndpoints).GetMethod(nameof(__GetRocket), BindingFlags.NonPublic | BindingFlags.Static)!;
             endpoint.WithMetadata(method);
             endpoint.Add(builder => ApiEndpointMetadata.Populate<Results<Ok<global::Sample.Contracts.Rockets.RocketModel>, NotFound>>(method, builder));
@@ -59,14 +57,13 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, false));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("GetRocket");
+            endpoint.WithGroupName("internal-v2");
             endpoint.WithSummary("Load a rocket");
-            endpoint.WithApiVersionSet(__versionSet);
-            endpoint.MapToApiVersion(ApiVersionParser.Default.Parse("2.0"));
             ConfigureGetRocket(endpoint);
         }
 
         {
-            var endpoint = group.MapMethods("", new string[] { "POST" }, new RequestDelegate(__CreateRocketRequestDelegate));
+            var endpoint = group.MapMethods("/v1/rockets", new string[] { "POST" }, new RequestDelegate(__CreateRocketRequestDelegate));
             var method = typeof(RocketsEndpoints).GetMethod(nameof(__CreateRocket), BindingFlags.NonPublic | BindingFlags.Static)!;
             endpoint.WithMetadata(method);
             endpoint.Add(builder => ApiEndpointMetadata.Populate<Created<global::Sample.Contracts.Rockets.CreateRocket.Response>>(method, builder));
@@ -77,15 +74,14 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.Rockets.CreateRocket.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("CreateRocket");
-            endpoint.WithApiVersionSet(__versionSet);
-            endpoint.MapToApiVersion(ApiVersionParser.Default.Parse("1.0"));
+            endpoint.WithGroupName("internal-v1");
             ConfigureCreateRocket(endpoint);
         }
 
         return group;
     }
 
-    /// <summary>Handles <c>GET /api/rockets/{id:guid}</c>.</summary>
+    /// <summary>Handles <c>GET /api/v2/rockets/{id:guid}</c>.</summary>
     private static async Task<Results<Ok<global::Sample.Contracts.Rockets.RocketModel>, NotFound>> __GetRocket([FromRoute(Name = "id")] Guid @id, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = new global::Sample.Contracts.Rockets.GetRocket.Request(@id);
@@ -122,13 +118,13 @@ public static partial class RocketsEndpoints
 
     /// <summary>Customises the generated <c>GetRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
     static partial void ConfigureGetRocket(IEndpointConventionBuilder endpoint);
-    /// <summary>Handles <c>POST /api/rockets</c>.</summary>
+    /// <summary>Handles <c>POST /api/v1/rockets</c>.</summary>
     private static async Task<Created<global::Sample.Contracts.Rockets.CreateRocket.Response>> __CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = __body;
         var __request = __wire;
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
-        return TypedResults.Created("/api/rockets/" + Uri.EscapeDataString(ApiFormat.Value(__response.Id)), __response);
+        return TypedResults.Created("/api/v2/rockets/" + Uri.EscapeDataString(ApiFormat.Value(__response.Id)), __response);
     }
 
     private static async Task __CreateRocketRequestDelegate(HttpContext httpContext)

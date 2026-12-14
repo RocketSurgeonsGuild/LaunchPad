@@ -65,6 +65,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, false));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("GetRocket");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__GetRocketOpenApi);
             ConfigureGetRocket(endpoint);
@@ -82,6 +83,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiAcceptsMetadata(typeof(global::Sample.Contracts.CreateRocket.Request)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("CreateRocket");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__CreateRocketOpenApi);
             ConfigureCreateRocket(endpoint);
@@ -103,6 +105,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(412, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditRocket");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditRocketOpenApi);
             ConfigureEditRocket(endpoint);
@@ -121,6 +124,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(428, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("DeleteRocket");
+            endpoint.WithGroupName("internal");
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__DeleteRocketOpenApi);
             ConfigureDeleteRocket(endpoint);
@@ -164,6 +168,12 @@ public static partial class RocketsEndpoints
         if (ApiBinding.TryGetValue<global::Sample.Contracts.RocketModel>(__result, out var __value))
         {
             ApiFormat.SetETag(httpContext.Response, __value.Version);
+            ApiFormat.SetRevalidate(httpContext.Response);
+            if (ApiFormat.IsNotModified(httpContext.Request, httpContext.Response))
+            {
+                httpContext.Response.StatusCode = 304;
+                return;
+            }
         }
 
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
@@ -173,6 +183,7 @@ public static partial class RocketsEndpoints
     private static Task __GetRocketOpenApi(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         ApiOpenApi.ETag(operation, "200");
+        ApiOpenApi.NotModified(operation, "200");
         return Task.CompletedTask;
     }
 

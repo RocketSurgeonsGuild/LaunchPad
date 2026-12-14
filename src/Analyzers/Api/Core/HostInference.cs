@@ -24,6 +24,10 @@ internal static class KnownNames
     public const string StartsAttribute = Namespace + ".StartsAttribute";
     public const string StartsGenericAttribute = Namespace + ".StartsAttribute`1";
     public const string RetryAfterAttribute = Namespace + ".RetryAfterAttribute";
+    public const string CursorPage = "Rocket.Surgery.LaunchPad.Foundation.CursorPage`1";
+    public const string OffsetPage = "Rocket.Surgery.LaunchPad.Foundation.OffsetPage`1";
+    public const string CursorPageRequest = "Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest";
+    public const string OffsetPageRequest = "Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest";
     public const string OperationHostAttribute = Namespace + ".OperationHostAttribute";
     public const string ApiOperationAttribute = Namespace + ".ApiOperationAttribute";
     public const string ApiRouteAttribute = Namespace + ".ApiRouteAttribute";
@@ -35,6 +39,8 @@ internal static class KnownNames
     public const string ApiErrorAttribute = Namespace + ".ApiErrorAttribute";
     public const string IfMatchAttribute = Namespace + ".IfMatchAttribute";
     public const string ETagAttribute = Namespace + ".ETagAttribute";
+    public const string ObsoleteAttribute = "System.ObsoleteAttribute";
+    public const string IdempotencyKeyAttribute = Namespace + ".IdempotencyKeyAttribute";
 
     public const string ControllerBase = "Microsoft.AspNetCore.Mvc.ControllerBase";
     public const string EndpointRouteBuilder = "Microsoft.AspNetCore.Routing.IEndpointRouteBuilder";

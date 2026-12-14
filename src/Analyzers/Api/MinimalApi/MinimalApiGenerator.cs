@@ -55,7 +55,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         }
 
         foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))
-                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + RouteText.Join(x.Host.BaseRoute, x.Operation.Route).ToLowerInvariant()))
+                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + x.Host.Route(x.Operation).ToLowerInvariant()))
                                        .Where(g => g.Select(x => x.Host.Name).Distinct().Count() > 1)
                                        .Select(g => (g.Key, Items: g.ToArray())))
         {
@@ -96,7 +96,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                                new[]
                                    {
                                        ThrowIfNull("endpoints"),
-                                       Var("group", Invoke(Member(Id("endpoints"), "MapGroup"), Literal("/" + host.BaseRoute))),
+                                       Var("group", Invoke(Member(Id("endpoints"), "MapGroup"), Literal("/" + GroupRoute(host)))),
                                        Statement(Invoke(Member(OpenApi, "WithTags"), Id("group"), Literal(Naming.HostNoun(host.Name)))),
                                    }
                                   .Concat(VersionSet(host))
@@ -104,7 +104,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                                   .Append(Return(Id("group")))
                            )
                           .Documented(
-                               $"<summary>\n    Maps the operations of <see cref=\"{host.Name}\" /> under <c>/{Xml(host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
+                               $"<summary>\n    Maps the operations of <see cref=\"{host.Name}\" /> under <c>/{Xml(host.HasVersionSegments ? RouteText.Join(host.RoutePrefix, "v{version}", host.Group) : host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
                            );
         var members = new List<CodeMember> { map };
         foreach (var (operation, service) in mapped)
@@ -122,14 +122,21 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var endpoints = Class(host.Name, Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword, SyntaxKind.PartialKeyword), members)
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.MinimalApi", typeof(MinimalApiGenerator).Assembly.GetName().Version));
         // MapGroup and MapMethods are called as extensions: HotChocolate.AspNetCore declares a class with the same full name as theirs.
-        return Render(host.Namespace, [endpoints], ["Microsoft.AspNetCore.Builder"]);
+        return Render(host.Namespace, [endpoints], ["Microsoft.AspNetCore.Builder"]).AllowObsolete(host);
     }
+
+    // The route group: the host's base route, or only its prefix when an operation is mapped under a version segment (api/v2/rockets).
+    private static string GroupRoute(HostModel host) => host.HasVersionSegments ? host.RoutePrefix.Trim('/') : host.BaseRoute;
+
+    // An operation's route within the group.
+    private static string RelativeRoute(HostModel host, OperationModel operation) =>
+        host.HasVersionSegments ? RouteText.Join(host.VersionSegment(operation), host.Group, operation.Route) : operation.Route.Trim('/');
 
     // var __versionSet = endpoints.NewApiVersionSet().HasApiVersion(…)….Build(); for a host with versions, when Asp.Versioning is referenced.
     private static IEnumerable<CodeStatement> VersionSet(HostModel host)
     {
         var versions = ServerEmit.Versions(host);
-        if (!host.HasApiVersioning || versions.Count == 0) yield break;
+        if (!host.UsesAspVersioning || versions.Count == 0) yield break;
         var set = versions.Aggregate((CodeExpression)Invoke(Member(Id("endpoints"), "NewApiVersionSet")), (builder, v) => Invoke(Member(builder, "HasApiVersion"), ServerEmit.ApiVersion(v)));
         yield return Var("__versionSet", Invoke(Member(set, "Build")));
     }
@@ -146,7 +153,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                 "endpoint",
                 Invoke(
                     Member(Id("group"), "MapMethods"),
-                    Literal(operation.Route.Length == 0 ? "" : "/" + operation.Route.Trim('/')),
+                    Literal(RelativeRoute(host, operation) is { Length: > 0 } route ? "/" + route : ""),
                     NewArray(Type("string"), [Literal(ServerEmit.Verb(operation.Verb))]),
                     New(Type($"{Http}.RequestDelegate"), Id($"__{operation.Name}RequestDelegate"))
                 )
@@ -209,8 +216,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
         statements.Add(Statement(Invoke(Member(Endpoints, "WithName"), endpoint, Literal(name))));
+        // The OpenAPI document of the operation's audience and version lists it by its group name.
+        statements.Add(Statement(Invoke(Member(Endpoints, "WithGroupName"), endpoint, Literal(host.DocumentName(operation)))));
         if (operation.Summary is { } summary) statements.Add(Statement(Invoke(Member(OpenApi, "WithSummary"), endpoint, Literal(summary))));
-        if (operation.Description is { } description) statements.Add(Statement(Invoke(Member(OpenApi, "WithDescription"), endpoint, Literal(description))));
+        if (operation.HttpDescription is { } description) statements.Add(Statement(Invoke(Member(OpenApi, "WithDescription"), endpoint, Literal(description))));
         if (!operation.Tags.IsEmpty) statements.Add(Statement(Invoke(Member(OpenApi, "WithTags"), new[] { (CodeExpression)endpoint }.Concat(operation.Tags.Select(t => (CodeExpression)Literal(t))))));
         foreach (var policy in operation.Policies) statements.Add(Statement(Invoke(Member(Authorization, "RequireAuthorization"), endpoint, Literal(policy))));
         if (!operation.Roles.IsEmpty || !operation.AuthenticationSchemes.IsEmpty)
@@ -222,7 +231,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         }
 
         if (operation.AllowAnonymous) statements.Add(Statement(Invoke(Member(Authorization, "AllowAnonymous"), endpoint)));
-        if (host.HasApiVersioning && ServerEmit.Versions(host).Count > 0)
+        if (host.UsesAspVersioning && ServerEmit.Versions(host).Count > 0)
         {
             // Every endpoint of the host belongs to its version set; one without a version of its own serves all of them.
             statements.Add(Statement(Invoke(Member(endpoint, "WithApiVersionSet"), Id("__versionSet"))));
@@ -275,7 +284,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                             Parameters(ServerEmit.Parameters(operation, service, Ct).Select(p => p.Parameter)),
                             ServerEmit.BuildRequest(operation, Generated).Concat(DispatchAndResult(profile, operation))
                         )
-                       .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(RouteText.Join(host.BaseRoute, operation.Route))}</c>.");
+                       .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c>.");
     }
 
     // What the Request Delegate Generator would have written: bind every parameter from the HttpContext, call the handler, execute the result.
@@ -340,10 +349,24 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var (_, isAsync) = ReturnType(profile, operation);
         var call = Invoke(Id($"__{operation.Name}"), ServerEmit.Parameters(operation, service, Ct).Select(p => (CodeExpression)Id(p.Parameter.Name)));
         body.Add(Var("__result", isAsync ? Await(call) : call));
-        // The typed handler has no HttpContext: the ETag and Retry-After of a successful answer are read from the value its result carries.
+        // The typed handler has no HttpContext: the ETag, Retry-After and Link of a successful answer are read from the value its result carries.
         var headers = new List<CodeStatement>();
         if (operation.ETagMember is { } etag) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("httpContext"), "Response"), Member(Id("__value"), etag))));
         if (operation.RetryAfterMember is { } retryAfter) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("httpContext"), "Response"), Member(Id("__value"), retryAfter))));
+        headers.AddRange(ServerEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("httpContext"), Id("__value")));
+        // A conditional GET: the client may keep the answer, and gets a 304 without the body when its If-None-Match is current. An error case
+        // carries no value of the response, so it never answers 304.
+        if (operation.IsConditionalGet)
+        {
+            var response = Member(Id("httpContext"), "Response");
+            headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRevalidate"), response)));
+            headers.Add(
+                If(
+                    Invoke(Member($"{Generated}.ApiFormat", "IsNotModified"), Member(Id("httpContext"), "Request"), response),
+                    Block(Statement(Assign(Member(response, "StatusCode"), Literal(304))), Return())
+                )
+            );
+        }
         if (headers.Count > 0)
         {
             body.Add(

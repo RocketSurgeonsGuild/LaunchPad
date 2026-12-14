@@ -55,6 +55,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, false));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("GetRocket");
+            endpoint.WithGroupName("internal");
             endpoint.WithSummary("Load a RocketModel by its id.");
             endpoint.WithDescription("Answers 404 when the id is unknown; see RocketModel.");
             ConfigureGetRocket(endpoint);
@@ -71,6 +72,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ApiParameterBindingMetadata(parameters[2], false, false));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("ListRockets");
+            endpoint.WithGroupName("internal");
             endpoint.WithSummary("Explicit wins");
             ConfigureListRockets(endpoint);
         }

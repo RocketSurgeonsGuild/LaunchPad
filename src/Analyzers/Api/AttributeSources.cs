@@ -17,6 +17,21 @@ namespace Rocket.Surgery.LaunchPad.Api
     internal enum GraphQLOperation { Infer = 0, Query = 1, Mutation = 2 }
 
     /// <summary>
+    ///     Who an operation is for, which decides the OpenAPI document that describes it: <c>internal</c>, <c>private</c> or <c>public</c>, with
+    ///     <c>-v{version}</c> after it for a versioned operation (<c>public-v2</c>). An audience is documentation: it authorizes nothing.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    internal enum ApiAudience
+    {
+        /// <summary>Other teams of the same organization. The default.</summary>
+        Internal = 0,
+        /// <summary>The application's own front end, which changes together with it.</summary>
+        Private = 1,
+        /// <summary>Partners and customers.</summary>
+        Public = 2,
+    }
+
+    /// <summary>
     ///     Optional settings on a request type, used by every host that lists it. Without it the operation uses the name-based defaults.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
@@ -100,7 +115,16 @@ namespace Rocket.Surgery.LaunchPad.Api
         public string Group { get; set; }
         /// <summary>The route prefix in front of the group. Defaults to "api".</summary>
         public string RoutePrefix { get; set; }
+        /// <summary>
+        ///     The API version of the host's operations, e.g. "2.0". An HTTP host maps each versioned operation under its version:
+        ///     <c>{RoutePrefix}/v{Version}/{Group}</c>, so <c>api/v2/rockets</c>, or <c>api/v2.1/rockets</c> for a minor version.
+        /// </summary>
         public string Version { get; set; }
+        /// <summary>
+        ///     Reads the version from the <c>api-version</c> query string with Asp.Versioning, as LaunchPad did before 2.0, instead of putting it
+        ///     in the path.
+        /// </summary>
+        public bool VersionInQueryString { get; set; }
     }
 
     /// <summary>Binds a request member from the route.</summary>
@@ -136,6 +160,15 @@ namespace Rocket.Surgery.LaunchPad.Api
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class ETagAttribute : global::System.Attribute { }
+
+    /// <summary>
+    ///     On a string member of a request that must not run twice: the key the caller sends with each try, bound from the
+    ///     <c>Idempotency-Key</c> header over HTTP. gRPC and GraphQL carry the member as any other. A request whose key the mediator has seen
+    ///     is answered with the response stored for it, and its handler does not run; a request without a key runs as usual.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class IdempotencyKeyAttribute : global::System.Attribute { }
 
     /// <summary>Binds a request member from the body.</summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
@@ -173,6 +206,11 @@ namespace Rocket.Surgery.LaunchPad.Api
         public string[] AuthenticationSchemes { get; set; }
         public bool AllowAnonymous { get; set; }
         public string Version { get; set; }
+        /// <summary>
+        ///     Who the operation is for, <c>Internal</c> when unset. On an HTTP host it decides the OpenAPI document that describes the operation;
+        ///     gRPC and GraphQL hosts ignore it.
+        /// </summary>
+        public ApiAudience Audience { get; set; }
         /// <summary>A transport-specific input with a parameterless Create() method that returns the request.</summary>
         public global::System.Type Input { get; set; }
     }

@@ -1,5 +1,6 @@
 ﻿[
   build/BannedSymbols.Rocket.Surgery.LaunchPad.Hosting.WebAssembly.txt,
+  build/LaunchPadApiVersioningJoint.cs.template,
   build/LaunchPadAspNetCoreInstrumentationJoint.cs.template,
   build/LaunchPadBrowserConsoleLoggingJoint.cs.template,
   build/LaunchPadComponentsInstrumentationJoint.cs.template,

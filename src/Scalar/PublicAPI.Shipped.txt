@@ -1,0 +1,7 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ScalarJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ScalarJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.AspNetCore.Builder.WebApplication! host) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ScalarJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ScalarJoint.ScalarJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Rivets.ScalarExports
+static Rocket.Surgery.LaunchPad.AspNetCore.Rivets.ScalarExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

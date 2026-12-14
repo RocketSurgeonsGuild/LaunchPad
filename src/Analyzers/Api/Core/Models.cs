@@ -1,11 +1,27 @@
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
+/// <summary>Who an operation is for, as <c>ApiAudience</c> says on <c>[Operation&lt;T&gt;]</c>, in the same order.</summary>
+internal enum OperationAudience
+{
+    Internal = 0,
+    Private = 1,
+    Public = 2,
+}
+
 internal enum RequestKind
 {
     Infer = 0,
     Unary = 1,
     Void = 2,
     Stream = 3,
+}
+
+/// <summary>The page shape of a response: none, Foundation's <c>CursorPage&lt;T&gt;</c> or its <c>OffsetPage&lt;T&gt;</c>.</summary>
+internal enum PageKind
+{
+    None,
+    Cursor,
+    Offset,
 }
 
 internal enum BindingSource
@@ -153,17 +169,43 @@ internal sealed record OperationModel(
     RpcModel? Rpc = null,
     // The [ETag] member of the response, which the HTTP servers send as the ETag header of a successful answer.
     string? ETagMember = null,
+    // The request is [Obsolete]: the operation is deprecated on every transport, with the attribute's message (null when it has none).
+    bool IsDeprecated = false,
+    string? DeprecationMessage = null,
     // [Starts<T>] on the response: the work is accepted and finishes later, so the HTTP servers answer 202 with a Location for T's operation,
     // which CreatedLocationRequest names, as it names the target of [Creates].
     bool StartsWork = false,
     // The [RetryAfter] member of the response, which the HTTP servers send as the Retry-After header of a successful answer.
-    string? RetryAfterMember = null
+    string? RetryAfterMember = null,
+    // A response that is one of Foundation's pages: the HTTP servers send its Link header, which sets PageParameter (the query string name of
+    // the request's After or Page member) and keeps the request's other query parameters.
+    PageKind Paging = PageKind.None,
+    string? PageParameter = null,
+    // Who the operation is for: on an HTTP host, the OpenAPI document that describes it.
+    OperationAudience Audience = OperationAudience.Internal
 )
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
 
+    /// <summary>
+    ///     A GET whose response has an <c>[ETag]</c> member: the HTTP servers send <c>Cache-Control: private, no-cache</c> with its answer, and
+    ///     answer 304 without the body when <c>If-None-Match</c> matches the entity tag (ADR-0015).
+    /// </summary>
+    public bool IsConditionalGet => Verb == HttpVerb.Get && ETagMember is { };
+
     /// <summary>The operation names a policy, roles or authentication schemes and doesn't allow anonymous callers: it can answer 401 and 403.</summary>
     public bool RequiresAuthorization => !AllowAnonymous && ( !Policies.IsEmpty || !Roles.IsEmpty || !AuthenticationSchemes.IsEmpty );
+
+    /// <summary>
+    ///     The operation's description in the OpenAPI document: the request's remarks (or its <c>Description</c>), and the <c>[Obsolete]</c>
+    ///     message of a deprecated request after them.
+    /// </summary>
+    public string? HttpDescription => IsDeprecated && DeprecationMessage is { Length: > 0 } message
+        ? Description is { } description ? $"{description}\n\nDeprecated: {message}" : $"Deprecated: {message}"
+        : Description;
+
+    /// <summary>The reason a deprecated operation gives on GraphQL and in its description: the <c>[Obsolete]</c> message, or the GraphQL default.</summary>
+    public string DeprecationReason => DeprecationMessage is { Length: > 0 } message ? message : "No longer supported.";
 
     /// <summary>The type the transport carries: the input type when one is declared, otherwise the request.</summary>
     public string WireType => InputType ?? RequestType;
@@ -196,6 +238,7 @@ internal sealed record HostModel(
     string Group,
     string RoutePrefix,
     string? Version,
+    bool VersionInQueryString,
     bool DeclaresBaseType,
     string? DeclaredRoute,
     bool DeclaresApiController,
@@ -216,10 +259,62 @@ internal sealed record HostModel(
     public string BaseRoute => DeclaredRoute is { } declared
         ? declared.Replace("[controller]", Naming.HostNoun(Name)).Trim('/')
         : RouteText.Join(RoutePrefix, Group);
+
+    /// <summary>
+    ///     The full route of one of the host's operations. A versioned operation of an HTTP host is mapped under its version, after the
+    ///     prefix (<c>api/v2/rockets</c>), or in front of a controller's own <c>[Route]</c>; with <see cref="VersionInQueryString" /> the
+    ///     version stays out of the path.
+    /// </summary>
+    public string Route(OperationModel operation) => VersionSegment(operation) is not { } segment
+        ? RouteText.Join(BaseRoute, operation.Route)
+        : DeclaredRoute is { }
+            ? RouteText.Join(segment, BaseRoute, operation.Route)
+            : RouteText.Join(RoutePrefix, segment, Group, operation.Route);
+
+    /// <summary>The <c>v2</c> segment an operation is mapped under, or null when its version (if any) isn't in the path.</summary>
+    public string? VersionSegment(OperationModel operation) =>
+        VersionInQueryString || ( operation.Version ?? Version ) is not { Length: > 0 } version ? null : RouteText.VersionSegment(version);
+
+    /// <summary>Whether the host's versions are read from the query string by Asp.Versioning, which the server references.</summary>
+    public bool UsesAspVersioning => HasApiVersioning && VersionInQueryString;
+
+    /// <summary>
+    ///     The OpenAPI document that describes one of the host's operations: its audience, with the version after it when it has one
+    ///     (<c>public-v2</c>, <c>internal</c>), whether the version is in the path or the query string.
+    /// </summary>
+    public string DocumentName(OperationModel operation)
+    {
+        var audience = operation.Audience switch
+        {
+            OperationAudience.Internal => "internal",
+            OperationAudience.Private => "private",
+            OperationAudience.Public => "public",
+            _ => "internal",
+        };
+        return ( operation.Version ?? Version ) is { Length: > 0 } version ? audience + "-" + RouteText.VersionSegment(version) : audience;
+    }
+
+    /// <summary>Whether any operation of the host is mapped under a version segment.</summary>
+    public bool HasVersionSegments => Operations.Any(o => VersionSegment(o) is { });
 }
 
 internal static class RouteText
 {
+    /// <summary>
+    ///     The path segment of an API version: <c>v</c> and the version, without a minor version of 0, so "2.0" is <c>v2</c> and "2.1" is
+    ///     <c>v2.1</c>. A status ("2.0-beta") stays.
+    /// </summary>
+    public static string VersionSegment(string version)
+    {
+        version = version.Trim().TrimStart('v', 'V');
+        var status = version.IndexOf('-');
+        var number = status < 0 ? version : version[..status];
+        var suffix = status < 0 ? "" : version[status..];
+        var dot = number.IndexOf('.');
+        if (dot > 0 && number[( dot + 1 )..] == "0") number = number[..dot];
+        return "v" + number + suffix;
+    }
+
     public static string Join(params string?[] parts) =>
         string.Join("/", parts.Where(p => p is { Length: > 0 }).Select(p => p!.Trim('/')).Where(p => p.Length > 0));
 

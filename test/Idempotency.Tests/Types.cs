@@ -1,0 +1,122 @@
+using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
+
+using Keryx;
+
+using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+namespace Idempotency.Tests;
+
+/// <summary>A launch, the value case of <see cref="LaunchRocket.Result" />.</summary>
+public sealed record Launch(Guid Id, string Rocket);
+
+/// <summary>A request that must not run twice: its key is an <c>[IdempotencyKey]</c> member.</summary>
+public static partial class LaunchRocket
+{
+    public sealed record Request([property: NotEmpty] string Rocket) : IRequest<Result>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public union Result(Launch, NotFound, UnprocessableEntity, Conflict);
+
+    private static Result Handle(Request request, Handled handled)
+    {
+        handled.Add();
+        return request.Rocket switch
+        {
+            "missing" => new NotFound($"There is no rocket {request.Rocket}."),
+            "broken" => throw new InvalidOperationException("The rocket broke."),
+            _ => new Launch(Guid.NewGuid(), request.Rocket),
+        };
+    }
+}
+
+/// <summary>Another operation that takes a key, so the keys of the two can be compared; its error case is any problem.</summary>
+public static partial class ScrubLaunch
+{
+    public sealed record Request(string Rocket) : IRequest<Result>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public union Result(Launch, Problem);
+
+    private static Result Handle(Request request, Handled handled)
+    {
+        handled.Add();
+        return request.Rocket == "missing" ? new NotFound($"There is no launch of {request.Rocket}.") : new Launch(Guid.NewGuid(), request.Rocket);
+    }
+}
+
+/// <summary>An operation whose handler waits until the test lets it finish, so a second request can arrive while the first is running.</summary>
+public static partial class HoldLaunch
+{
+    public sealed record Request(string Rocket) : IRequest<Result>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public union Result(Launch, UnprocessableEntity, Conflict);
+
+    private static async ValueTask<Result> Handle(Request request, Handled handled, Gate gate, CancellationToken cancellationToken)
+    {
+        handled.Add();
+        gate.Entered.TrySetResult();
+        await gate.Released.Task.WaitAsync(cancellationToken);
+        return new Launch(Guid.NewGuid(), request.Rocket);
+    }
+}
+
+/// <summary>Holds <see cref="HoldLaunch" />'s handler until the test releases it.</summary>
+public sealed class Gate
+{
+    public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource Released { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+}
+
+/// <summary>An application's own store, which keeps the entries in memory and records how long each is to be kept.</summary>
+public sealed class RecordingStore : IIdempotencyStore
+{
+    private readonly ConcurrentDictionary<string, (ReadOnlyMemory<byte> Entry, TimeSpan Expiration)> _entries = new(StringComparer.Ordinal);
+
+    public IReadOnlyDictionary<string, (ReadOnlyMemory<byte> Entry, TimeSpan Expiration)> Entries => _entries;
+
+    public ValueTask<ReadOnlyMemory<byte>?> GetAsync(string key, CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(_entries.TryGetValue(key, out var stored) ? stored.Entry : (ReadOnlyMemory<byte>?)null);
+
+    public ValueTask SetAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default)
+    {
+        _entries[key] = (entry, expiration);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<bool> TryAddAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(_entries.TryAdd(key, (entry, expiration)));
+
+    public ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default)
+    {
+        _entries.TryRemove(key, out _);
+        return ValueTask.CompletedTask;
+    }
+}
+
+/// <summary>How many times the handlers ran.</summary>
+public sealed class Handled
+{
+    private int _count;
+    public int Count => _count;
+    public void Add() => Interlocked.Increment(ref _count);
+}
+
+/// <summary>The JSON metadata of the value cases, and of the requests, which are compared by a hash of their JSON.</summary>
+[JsonSerializable(typeof(Launch))]
+[JsonSerializable(typeof(LaunchRocket.Request), TypeInfoPropertyName = "LaunchRocketRequest")]
+[JsonSerializable(typeof(ScrubLaunch.Request), TypeInfoPropertyName = "ScrubLaunchRequest")]
+[JsonSerializable(typeof(HoldLaunch.Request), TypeInfoPropertyName = "HoldLaunchRequest")]
+internal sealed partial class IdempotencyJsonContext : JsonSerializerContext;

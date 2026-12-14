@@ -13,6 +13,9 @@ namespace Api.Functional.Keryx.Server;
 [JsonSerializable(typeof(TaggedRocket))]
 [JsonSerializable(typeof(RenameRocket.Request), TypeInfoPropertyName = "RenameRocketRequest")]
 [JsonSerializable(typeof(PatchRocketName.Request), TypeInfoPropertyName = "PatchRocketNameRequest")]
+#pragma warning disable CS0618 // ScrubLaunch is deprecated, and exposed as a deprecated operation
+[JsonSerializable(typeof(ScrubLaunch.Request), TypeInfoPropertyName = "ScrubLaunchRequest")]
+#pragma warning restore CS0618
 [JsonSerializable(typeof(Countdown))]
 [JsonSerializable(typeof(StartCountdown.Request), TypeInfoPropertyName = "StartCountdownRequest")]
 [JsonSerializable(typeof(StartCountdown.Response), TypeInfoPropertyName = "StartCountdownResponse")]
@@ -31,4 +34,6 @@ namespace Api.Functional.Keryx.Server;
 [JsonSerializable(typeof(TextTag))]
 [JsonSerializable(typeof(EchoRequiredCountedTag.Request), TypeInfoPropertyName = "EchoRequiredCountedTagRequest")]
 [JsonSerializable(typeof(EchoRequiredTextTag.Request), TypeInfoPropertyName = "EchoRequiredTextTagRequest")]
+[JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>))]
+[JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>))]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

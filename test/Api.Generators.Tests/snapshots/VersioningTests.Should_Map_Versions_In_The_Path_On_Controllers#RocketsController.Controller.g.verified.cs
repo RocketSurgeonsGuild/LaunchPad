@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using ApiControllerAttribute = global::Microsoft.AspNetCore.Mvc.ApiControllerAttribute;
+using ApiExplorerSettingsAttribute = global::Microsoft.AspNetCore.Mvc.ApiExplorerSettingsAttribute;
 using ApiFormat = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiFormat;
-using ApiVersionAttribute = global::Asp.Versioning.ApiVersionAttribute;
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using CreatedResult = global::Microsoft.AspNetCore.Mvc.CreatedResult;
@@ -20,7 +20,6 @@ using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttr
 using Guid = global::System.Guid;
 using HttpGetAttribute = global::Microsoft.AspNetCore.Mvc.HttpGetAttribute;
 using HttpPostAttribute = global::Microsoft.AspNetCore.Mvc.HttpPostAttribute;
-using MapToApiVersionAttribute = global::Asp.Versioning.MapToApiVersionAttribute;
 using NotFoundResult = global::Microsoft.AspNetCore.Mvc.NotFoundResult;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
@@ -32,16 +31,14 @@ using ValidationProblemDetails = global::Microsoft.AspNetCore.Mvc.ValidationProb
 [ApiController]
 [Route("api/rockets")]
 [Tags("Rockets")]
-[ApiVersion("2.0")]
-[ApiVersion("1.0")]
 [GeneratedCode("Rocket.Surgery.LaunchPad.Api.Controllers", "version")]
 public partial class RocketsController : ControllerBase
 {
-    /// <summary>Handles <c>GET /api/rockets/{id:guid}</c> by sending <see cref="Sample.Contracts.Rockets.GetRocket.Request" />.</summary>
-    [HttpGet("{id:guid}")]
+    /// <summary>Handles <c>GET /api/v2/rockets/{id:guid}</c> by sending <see cref="Sample.Contracts.Rockets.GetRocket.Request" />.</summary>
+    [HttpGet("/api/v2/rockets/{id:guid}")]
     [EndpointName("GetRocket")]
+    [ApiExplorerSettings(GroupName = "internal-v2")]
     [EndpointSummary("Load a rocket")]
-    [MapToApiVersion("2.0")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.RocketModel), 200, "application/json")]
     [ProducesResponseType(404)]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
@@ -54,10 +51,10 @@ public partial class RocketsController : ControllerBase
         return __response is null ? new NotFoundResult() : new OkObjectResult(__response);
     }
 
-    /// <summary>Handles <c>POST /api/rockets</c> by sending <see cref="Sample.Contracts.Rockets.CreateRocket.Request" />.</summary>
-    [HttpPost("")]
+    /// <summary>Handles <c>POST /api/v1/rockets</c> by sending <see cref="Sample.Contracts.Rockets.CreateRocket.Request" />.</summary>
+    [HttpPost("/api/v1/rockets")]
     [EndpointName("CreateRocket")]
-    [MapToApiVersion("1.0")]
+    [ApiExplorerSettings(GroupName = "internal-v1")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.CreateRocket.Response), 201, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     public async Task<ActionResult<global::Sample.Contracts.Rockets.CreateRocket.Response>> CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)
@@ -66,6 +63,6 @@ public partial class RocketsController : ControllerBase
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
-        return new CreatedResult("/api/rockets/" + Uri.EscapeDataString(ApiFormat.Value(__response.Id)), __response);
+        return new CreatedResult("/api/v2/rockets/" + Uri.EscapeDataString(ApiFormat.Value(__response.Id)), __response);
     }
 }

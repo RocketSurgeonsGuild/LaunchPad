@@ -50,7 +50,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         }
 
         foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))
-                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + RouteText.Join(x.Host.BaseRoute, x.Operation.Route).ToLowerInvariant()))
+                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + x.Host.Route(x.Operation).ToLowerInvariant()))
                                        .Where(g => g.Select(x => x.Host.Name).Distinct().Count() > 1)
                                        .Select(g => (g.Key, Items: g.ToArray())))
         {
@@ -97,11 +97,13 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         if (host.DeclaredRoute is null) attributes.Add(Attribute($"{Mvc}.Route", Arg(Literal(host.BaseRoute))));
         attributes.Add(Attribute("global::Microsoft.AspNetCore.Http.Tags", Arg(Literal(Naming.HostNoun(host.Name)))));
         // Every version the actions are served under; an action with one of its own maps to it (Asp.Versioning.Mvc).
-        if (host.HasApiVersioning) attributes.AddRange(ServerEmit.Versions(host).Select(v => Attribute("global::Asp.Versioning.ApiVersion", Arg(Literal(v)))));
+        if (host.UsesAspVersioning) attributes.AddRange(ServerEmit.Versions(host).Select(v => Attribute("global::Asp.Versioning.ApiVersion", Arg(Literal(v)))));
+        // Asp.Versioning.Mvc gives every controller without a version its default one; a host whose versions are in the path is left to routing.
+        else if (host.HasApiVersioning && host.HasVersionSegments) attributes.Add(Attribute("global::Asp.Versioning.ApiVersionNeutral"));
         attributes.Add(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Controllers", typeof(ControllerGenerator).Assembly.GetName().Version));
         var controller = Class(host.Name, Modifiers(Accessibility(host.Accessibility), SyntaxKind.PartialKeyword), actions, host.DeclaresBaseType ? [] : [Type($"{Mvc}.ControllerBase")])
            .WithAttributeLists(attributes);
-        return Render(host.Namespace, [controller]);
+        return Render(host.Namespace, [controller]).AllowObsolete(host);
     }
 
     private static CodeMethod Action(HostModel host, ProfileModel profile, OperationModel operation, string service, bool prefixName)
@@ -119,7 +121,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
         return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, null, Ct).Select(p => p.Parameter)), body)
               .WithAttributeLists(ActionAttributes(host, operation, name))
-              .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(RouteText.Join(host.BaseRoute, operation.Route))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
+              .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
     }
 
     // A required entity tag that isn't there (no header, or *) is a 428 Precondition Required, as problem details. An entity tag that doesn't
@@ -166,10 +168,13 @@ public sealed class ControllerGenerator : IIncrementalGenerator
 
     private static IEnumerable<CodeAttribute> ActionAttributes(HostModel host, OperationModel operation, string name)
     {
-        yield return Attribute($"{Mvc}.Http{operation.Verb}", Arg(Literal(operation.Route.Trim('/'))));
+        // A version in the path makes the action's route absolute (/api/v2/rockets/{id}), which MVC doesn't combine with the controller's.
+        yield return Attribute($"{Mvc}.Http{operation.Verb}", Arg(Literal(host.VersionSegment(operation) is { } ? "/" + host.Route(operation) : operation.Route.Trim('/'))));
         yield return Attribute("global::Microsoft.AspNetCore.Routing.EndpointName", Arg(Literal(name)));
+        // The OpenAPI document of the operation's audience and version lists it by its group name.
+        yield return Attribute($"{Mvc}.ApiExplorerSettings", Arg("GroupName", Literal(host.DocumentName(operation))));
         if (operation.Summary is { } summary) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointSummary", Arg(Literal(summary)));
-        if (operation.Description is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
+        if (operation.HttpDescription is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
         if (operation.Tags.Length > 0) yield return Attribute("global::Microsoft.AspNetCore.Http.Tags", [.. operation.Tags.Select(t => Arg(Literal(t)))]);
         foreach (var policy in operation.Policies) yield return Attribute(Authorize, Arg("Policy", Literal(policy)));
         if (operation.Roles.Length > 0 || operation.AuthenticationSchemes.Length > 0)
@@ -181,7 +186,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         }
 
         if (operation.AllowAnonymous) yield return Attribute("global::Microsoft.AspNetCore.Authorization.AllowAnonymous");
-        if (host.HasApiVersioning && ServerEmit.Version(host, operation) is { } version) yield return Attribute("global::Asp.Versioning.MapToApiVersion", Arg(Literal(version)));
+        if (host.UsesAspVersioning && ServerEmit.Version(host, operation) is { } version) yield return Attribute("global::Asp.Versioning.MapToApiVersion", Arg(Literal(version)));
         foreach (var produces in Produces(operation)) yield return produces;
         if (!host.HasOpenApi) yield break;
         // Marks the action as generated, so LaunchPad's OpenAPI filters for hand-written endpoints leave it to its own transformer.
@@ -272,7 +277,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
             yield return Var("__response", Await(send.Call));
             foreach (var statement in ServerEmit.UnionResult(
                          operation,
-                         value => value is null ? [Return(New(Type($"{Mvc}.NoContentResult")))] : [.. SetHeaders(operation, value), Return(Success(operation, value, value))],
+                         value => value is null ? [Return(New(Type($"{Mvc}.NoContentResult")))] : [.. Answer(operation, value, Success(operation, value, value))],
                          (error, value) => [Return(Invoke(Member($"{Generated}.ApiProblems", "Problem"), new CodeExpression[] { Literal(error.StatusCode), Literal(error.Name) }.Concat(ServerEmit.ErrorMembers(error, value))))],
                          operation.ResponseNullable ? () => [Return(New(Type($"{Mvc}.NotFoundResult")))] : null
                      ))
@@ -301,23 +306,45 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         yield return Var("__response", Await(send.Call));
         var value = operation.ResponseIsNullableValueType ? Member(Id("__response"), "Value") : Id("__response");
         var success = Success(operation, value, Id("__response"));
-        if (operation is { ResponseNullable: true } && ( operation.ETagMember is { } || operation.RetryAfterMember is { } ))
+        if (operation is { ResponseNullable: true } && ( operation.ETagMember is { } || operation.RetryAfterMember is { } || operation.Paging != PageKind.None ))
         {
             yield return If(IsNull(Id("__response")), Block(Return(New(Type($"{Mvc}.NotFoundResult")))));
-            foreach (var statement in SetHeaders(operation, value)) yield return statement;
-            yield return Return(success);
+            foreach (var statement in Answer(operation, value, success)) yield return statement;
             yield break;
         }
 
-        foreach (var statement in SetHeaders(operation, value)) yield return statement;
-        yield return Return(operation.ResponseNullable ? Conditional(IsNull(Id("__response")), New(Type($"{Mvc}.NotFoundResult")), success) : success);
+        if (operation.ResponseNullable)
+        {
+            yield return Return(Conditional(IsNull(Id("__response")), New(Type($"{Mvc}.NotFoundResult")), success));
+            yield break;
+        }
+
+        foreach (var statement in Answer(operation, value, success)) yield return statement;
     }
 
-    // Sends the response's [ETag] member as the ETag header and its [RetryAfter] member as the Retry-After header.
+    // A successful answer: the response's headers, a 304 for a conditional GET whose If-None-Match is current, else the success result.
+    private static IEnumerable<CodeStatement> Answer(OperationModel operation, CodeExpression value, CodeExpression success)
+    {
+        foreach (var statement in SetHeaders(operation, value)) yield return statement;
+        if (operation.IsConditionalGet)
+        {
+            var response = Member(Id("HttpContext"), "Response");
+            yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRevalidate"), response));
+            yield return If(
+                Invoke(Member($"{Generated}.ApiFormat", "IsNotModified"), Member(Id("HttpContext"), "Request"), response),
+                Block(Return(New(Type($"{Mvc}.StatusCodeResult"), Literal(304))))
+            );
+        }
+
+        yield return Return(success);
+    }
+
+    // Sends the response's [ETag] member as the ETag header, its [RetryAfter] member as the Retry-After header and a page's Link header.
     private static IEnumerable<CodeStatement> SetHeaders(OperationModel operation, CodeExpression value)
     {
         if (operation.ETagMember is { } etag) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("HttpContext"), "Response"), Member(value, etag)));
         if (operation.RetryAfterMember is { } retryAfter) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("HttpContext"), "Response"), Member(value, retryAfter)));
+        foreach (var link in ServerEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("HttpContext"), value)) yield return link;
     }
 
     private static CodeExpression Success(OperationModel operation, CodeExpression value, CodeExpression response) => operation.SuccessStatusCode switch
