@@ -27,7 +27,7 @@ public partial class Delete : ComponentBase
 
     public async Task Save()
     {
-        if (!( await Mediator.Send(new DeleteRocket.Request(Id)) ).Value.TryGetValue<Unit>(out _, out var problem))
+        if (!( await Mediator.Send(new DeleteRocket.Request(Id)) ).Value.TryGetValue<NoContent>(out _, out var problem))
         {
             Problem = problem;
             return;

@@ -2,6 +2,7 @@ using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Keryx;
 using Riok.Mapperly.Abstractions;
+using Rocket.Surgery.LaunchPad.Foundation;
 using Sample.Core.Operations.Rockets;
 using NodaTimeMapper = Sample.Core.Models.NodaTimeMapper;
 
@@ -28,7 +29,7 @@ public partial class RocketsService : Rockets.RocketsBase
 
     public override async Task<Empty> DeleteRocket(DeleteRocketRequest request, ServerCallContext context)
     {
-        ( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<Unit>();
+        ( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<NoContent>();
         return new();
     }
 

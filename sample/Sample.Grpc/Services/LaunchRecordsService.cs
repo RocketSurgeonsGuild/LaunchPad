@@ -2,6 +2,7 @@ using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Keryx;
 using Riok.Mapperly.Abstractions;
+using Rocket.Surgery.LaunchPad.Foundation;
 using Sample.Core.Operations.LaunchRecords;
 using NodaTimeMapper = Sample.Core.Models.NodaTimeMapper;
 
@@ -29,7 +30,7 @@ public partial class LaunchRecordsService : LaunchRecords.LaunchRecordsBase
 
     public override async Task<Empty> DeleteLaunchRecord(DeleteLaunchRecordRequest request, ServerCallContext context)
     {
-        ( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<Unit>();
+        ( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<NoContent>();
         return new();
     }
 

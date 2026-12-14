@@ -30,6 +30,7 @@ override Rocket.Surgery.LaunchPad.Foundation.Invalid.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Foundation.NoContent.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.NotFound.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.NotFound!
 override Rocket.Surgery.LaunchPad.Foundation.NotFound.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.NotFound.GetHashCode() -> int
@@ -208,6 +209,9 @@ Rocket.Surgery.LaunchPad.Foundation.MutableAttribute.MutableAttribute(System.Typ
 Rocket.Surgery.LaunchPad.Foundation.MutableAttribute.Type.get -> System.Type!
 Rocket.Surgery.LaunchPad.Foundation.MutableAttribute<T>
 Rocket.Surgery.LaunchPad.Foundation.MutableAttribute<T>.MutableAttribute() -> void
+Rocket.Surgery.LaunchPad.Foundation.NoContent
+Rocket.Surgery.LaunchPad.Foundation.NoContent.Equals(Rocket.Surgery.LaunchPad.Foundation.NoContent other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.NoContent.NoContent() -> void
 Rocket.Surgery.LaunchPad.Foundation.NotAuthorizedException
 Rocket.Surgery.LaunchPad.Foundation.NotAuthorizedException.NotAuthorizedException() -> void
 Rocket.Surgery.LaunchPad.Foundation.NotAuthorizedException.NotAuthorizedException(string! message) -> void
@@ -536,6 +540,9 @@ static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonEnumConverters.Converter
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonEnumConverters.Register<TEnum>(System.Text.Json.Serialization.JsonStringEnumConverter<TEnum>! converter) -> void
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerOptionsExtensions.AddTypeInfoResolvers(this System.Text.Json.JsonSerializerOptions! options, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration!>! registrations) -> System.Text.Json.JsonSerializerOptions!
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonServiceCollectionExtensions.AddJsonTypeInfoResolver(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver! resolver, int order = 0) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Foundation.NoContent.operator !=(Rocket.Surgery.LaunchPad.Foundation.NoContent left, Rocket.Surgery.LaunchPad.Foundation.NoContent right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.NoContent.operator ==(Rocket.Surgery.LaunchPad.Foundation.NoContent left, Rocket.Surgery.LaunchPad.Foundation.NoContent right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.NoContent.Value.get -> Rocket.Surgery.LaunchPad.Foundation.NoContent
 static Rocket.Surgery.LaunchPad.Foundation.NotFound.operator !=(Rocket.Surgery.LaunchPad.Foundation.NotFound? left, Rocket.Surgery.LaunchPad.Foundation.NotFound? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.NotFound.operator ==(Rocket.Surgery.LaunchPad.Foundation.NotFound? left, Rocket.Surgery.LaunchPad.Foundation.NotFound? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.operator !=(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? right) -> bool
@@ -642,5 +649,7 @@ static Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument(string! name,
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.EqualityContract.get -> System.Type!
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~override Rocket.Surgery.LaunchPad.Foundation.NoContent.Equals(object obj) -> bool
+~override Rocket.Surgery.LaunchPad.Foundation.NoContent.ToString() -> string
 ~override Rocket.Surgery.LaunchPad.Validation.ValidationResult.Equals(object obj) -> bool
 ~override Rocket.Surgery.LaunchPad.Validation.ValidationResult.ToString() -> string

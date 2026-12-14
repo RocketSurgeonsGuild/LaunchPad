@@ -279,7 +279,7 @@ namespace Sample.Server
             var __request = __wire;
             var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
             var __case = __response.Value;
-            if (__case is global::Keryx.Unit __value)
+            if (__case is global::Rocket.Surgery.LaunchPad.Foundation.NoContent __value)
             {
                 return TypedResults.NoContent();
             }

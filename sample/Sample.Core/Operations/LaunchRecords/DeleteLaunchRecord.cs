@@ -24,7 +24,7 @@ public static partial class DeleteLaunchRecord
     }
 
     /// <summary>What the operation answers: nothing, also when the record is already gone, since a delete is idempotent, or forbidden.</summary>
-    public readonly union Result(Unit, Forbidden, UnprocessableEntity);
+    public readonly union Result(NoContent, Forbidden, UnprocessableEntity);
 
     [UsedImplicitly]
     public sealed partial class DeleteLaunchRecordHandler(RocketDbContext dbContext)
@@ -33,7 +33,7 @@ public static partial class DeleteLaunchRecord
         {
             if (await dbContext.LaunchRecords.FindAsync([request.Id], cancellationToken) is not { } rocket)
             {
-                return Unit.Value;
+                return NoContent.Value;
             }
 
             // contrived for testing
@@ -42,7 +42,7 @@ public static partial class DeleteLaunchRecord
 
             dbContext.Remove(rocket);
             await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return Unit.Value;
+            return NoContent.Value;
         }
     }
 }

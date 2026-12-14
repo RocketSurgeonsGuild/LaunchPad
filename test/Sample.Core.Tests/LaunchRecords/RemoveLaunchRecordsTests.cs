@@ -30,7 +30,7 @@ public class RemoveLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Verbo
         await using (var scope = ServiceProvider.CreateAsyncScope())
         {
             var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-            await ( await mediator.Send(new DeleteLaunchRecord.Request(id), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(Unit));
+            await ( await mediator.Send(new DeleteLaunchRecord.Request(id), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(NoContent));
         }
 
         await using var assertScope = ServiceProvider.CreateAsyncScope();
@@ -54,9 +54,9 @@ public class RemoveLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Verbo
 
         await using var scope = ServiceProvider.CreateAsyncScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-        await ( await mediator.Send(new DeleteLaunchRecord.Request(id), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(Unit));
-        await ( await mediator.Send(new DeleteLaunchRecord.Request(id), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(Unit));
-        await ( await mediator.Send(new DeleteLaunchRecord.Request(LaunchRecordId.Create()), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(Unit));
+        await ( await mediator.Send(new DeleteLaunchRecord.Request(id), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(NoContent));
+        await ( await mediator.Send(new DeleteLaunchRecord.Request(id), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(NoContent));
+        await ( await mediator.Send(new DeleteLaunchRecord.Request(LaunchRecordId.Create()), TestContext.CancellationToken) ).Value.Should().BeOfType(typeof(NoContent));
     }
 
     [Test]
