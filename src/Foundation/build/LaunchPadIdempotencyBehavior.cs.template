@@ -92,14 +92,21 @@ internal static class LaunchPadIdempotencyBehavior
             throw;
         }
 
+        // The work is done: the answer is stored, or the key released, even when the caller went away meanwhile (its token cancelled), or the
+        // entry would stay running and every retry with the key would be answered Conflict until it expires.
         if (idempotent.Write(response, json) is { } written)
         {
-            await store.SetAsync(key, global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Answered(hash, written), expiration, cancellationToken)
+            await store.SetAsync(
+                           key,
+                           global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Answered(hash, written),
+                           expiration,
+                           global::System.Threading.CancellationToken.None
+                       )
                        .ConfigureAwait(false);
         }
         else
         {
-            await store.RemoveAsync(key, cancellationToken).ConfigureAwait(false);
+            await store.RemoveAsync(key, global::System.Threading.CancellationToken.None).ConfigureAwait(false);
         }
 
         return response;

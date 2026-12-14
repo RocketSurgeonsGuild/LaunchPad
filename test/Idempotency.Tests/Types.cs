@@ -73,6 +73,34 @@ public static partial class HoldLaunch
     }
 }
 
+/// <summary>An operation whose caller goes away while its handler finishes: the handler cancels the request's token and then answers.</summary>
+public static partial class AbandonLaunch
+{
+    public sealed record Request(string Rocket) : IRequest<Result>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public union Result(Launch, UnprocessableEntity, Conflict);
+
+    private static Result Handle(Request request, Handled handled, Caller caller)
+    {
+        handled.Add();
+        caller.GoAway();
+        return new Launch(Guid.NewGuid(), request.Rocket);
+    }
+}
+
+/// <summary>The caller of <see cref="AbandonLaunch" />, whose token the handler cancels as a client that disconnects would.</summary>
+public sealed class Caller
+{
+    private CancellationTokenSource _source = new();
+    public CancellationToken Token => _source.Token;
+    public void GoAway() => _source.Cancel();
+    public void Return() => _source = new();
+}
+
 /// <summary>Holds <see cref="HoldLaunch" />'s handler until the test releases it.</summary>
 public sealed class Gate
 {
@@ -83,6 +111,10 @@ public sealed class Gate
 /// <summary>An application's own store, which keeps the entries in memory and records how long each is to be kept.</summary>
 public sealed class RecordingStore : IIdempotencyStore
 {
+    /// <summary>Throws for a cancelled token, as a database store does.</summary>
+    public bool HonoursCancellation { get; init; }
+
+
     private readonly ConcurrentDictionary<string, (ReadOnlyMemory<byte> Entry, TimeSpan Expiration)> _entries = new(StringComparer.Ordinal);
 
     public IReadOnlyDictionary<string, (ReadOnlyMemory<byte> Entry, TimeSpan Expiration)> Entries => _entries;
@@ -92,6 +124,7 @@ public sealed class RecordingStore : IIdempotencyStore
 
     public ValueTask SetAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default)
     {
+        if (HonoursCancellation) cancellationToken.ThrowIfCancellationRequested();
         _entries[key] = (entry, expiration);
         return ValueTask.CompletedTask;
     }
@@ -101,6 +134,7 @@ public sealed class RecordingStore : IIdempotencyStore
 
     public ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
+        if (HonoursCancellation) cancellationToken.ThrowIfCancellationRequested();
         _entries.TryRemove(key, out _);
         return ValueTask.CompletedTask;
     }
@@ -119,4 +153,5 @@ public sealed class Handled
 [JsonSerializable(typeof(LaunchRocket.Request), TypeInfoPropertyName = "LaunchRocketRequest")]
 [JsonSerializable(typeof(ScrubLaunch.Request), TypeInfoPropertyName = "ScrubLaunchRequest")]
 [JsonSerializable(typeof(HoldLaunch.Request), TypeInfoPropertyName = "HoldLaunchRequest")]
+[JsonSerializable(typeof(AbandonLaunch.Request), TypeInfoPropertyName = "AbandonLaunchRequest")]
 internal sealed partial class IdempotencyJsonContext : JsonSerializerContext;

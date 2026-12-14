@@ -27,6 +27,7 @@ public class IdempotencyBehaviorTests
         await services.ApplyService(context);
         services.AddSingleton<Handled>();
         services.AddSingleton<Gate>();
+        services.AddSingleton<Caller>();
         services.AddJsonTypeInfoResolver(IdempotencyJsonContext.Default);
         configure?.Invoke(services);
         return services.BuildServiceProvider(true);
@@ -246,6 +247,26 @@ public class IdempotencyBehaviorTests
         await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-8" });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Store_The_Answer_When_The_Caller_Goes_Away_While_The_Handler_Finishes()
+    {
+        var store = new RecordingStore { HonoursCancellation = true, };
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+        var caller = services.GetRequiredService<Caller>();
+
+        AbandonLaunch.Result first;
+        await using (var scope = services.CreateAsyncScope())
+        {
+            first = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new AbandonLaunch.Request("Falcon") { Key = "abandon-1" }, caller.Token);
+        }
+
+        caller.Return();
+        var retried = await Send(services, new AbandonLaunch.Request("Falcon") { Key = "abandon-1" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( retried.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
     }
 
     private sealed class SwitchableScope : IIdempotencyScope
