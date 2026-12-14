@@ -12,4 +12,13 @@
         <PackageReference Include="ZeroAlloc.Mapping" />
         <Protobuf Include="ProtoFirst/proto_first.proto" GrpcServices="Both" />
     </ItemGroup>
+    <!--
+        The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation of the contracts and Foundation (see
+        src/Directory.Build.targets). LaunchPad's generators describe the operations from the contracts' XML file themselves.
+    -->
+    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+        </ItemGroup>
+    </Target>
 </Project>

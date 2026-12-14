@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Runtime.Serialization;
 using Keryx;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Foundation;
 using Rules = ZeroAlloc.Validation;
 namespace Api.Functional.Keryx.Contracts;
 
@@ -157,6 +158,61 @@ public static partial class RenameRocket
             store.Set(request.Id, request.Name);
             return new(new RenameRocketResult(new TaggedRocket(request.Id, request.Name, request.Name)));
         }
+    }
+}
+
+// RenameRocket as a patch: the generated HandlePatch applies the name to the request GetRequest loads and copies the patch's [IfMatch] member
+// over that request's, so RenameRocket's handler checks the entity tag for PATCH too.
+public static partial class PatchRocketName
+{
+    [DataContract]
+    public readonly partial record struct Request(
+        [property: DataMember(Order = 1)] Guid Id
+    ) : IRequest<RenameRocketResult>, IPropertyTracking<RenameRocket.Request>
+    {
+        [DataMember(Order = 3), IfMatch] public string? IfMatch { get; init; }
+    }
+
+    public sealed partial class Handler(RocketStore store, ISender sender)
+    {
+        private ValueTask<RenameRocketResult> Handle(Request request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
+
+        // The current entity tag is loaded too, so a patch without If-Match proves the copy replaces it with null.
+        private partial ValueTask<RenameRocket.Request> GetRequest(Request request, CancellationToken cancellationToken) =>
+            new(new RenameRocket.Request(request.Id, store.Find(request.Id) ?? "", store.Find(request.Id)));
+    }
+}
+
+// Work accepted and finished later, served only by the Launches* Minimal API and controller hosts: StartCountdown answers 202 with a Location
+// for GetCountdown's operation, and its [RetryAfter] member is sent as Retry-After. The countdown is done as soon as it starts.
+[DataContract] public sealed record Countdown([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2)] bool Done);
+
+public static partial class GetCountdown
+{
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<Countdown>;
+
+    public sealed partial class Handler
+    {
+        private ValueTask<Countdown> Handle(Request request, CancellationToken cancellationToken) => new(new Countdown(request.Id, true));
+    }
+}
+
+public static partial class StartCountdown
+{
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="Seconds">How long the caller waits before it asks how the countdown is going; none when it is null.</param>
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2)] double? Seconds) : IRequest<Response>;
+
+    [Starts<GetCountdown.Request>]
+    [DataContract]
+    public sealed record Response([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2), RetryAfter] TimeSpan? RetryAfter);
+
+    public sealed partial class Handler
+    {
+        private ValueTask<Response> Handle(Request request, CancellationToken cancellationToken) =>
+            new(new Response(request.Id, request.Seconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null));
     }
 }
 

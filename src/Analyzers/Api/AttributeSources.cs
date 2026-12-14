@@ -52,6 +52,28 @@ namespace Rocket.Surgery.LaunchPad.Api
     }
 
     /// <summary>
+    ///     On a response type: the response stands for work that was accepted and finishes later, whose progress <paramref name="request" />'s
+    ///     type reports, e.g. <c>[Starts(typeof(GetLaunchStatus.Request))]</c> on <c>StartLaunch.Response</c>. Every HTTP operation that returns
+    ///     it answers 202 Accepted with the response as its body and a Location for that request's operation, whose route values come from
+    ///     the response's members. gRPC and GraphQL return the response as it is. A response can't also carry <c>[Creates]</c>.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
+    internal sealed class StartsAttribute : global::System.Attribute
+    {
+        public StartsAttribute(global::System.Type request) { Request = request; }
+        public global::System.Type Request { get; }
+    }
+
+    /// <summary>
+    ///     On a member of a response that is a whole number of seconds or a <c>TimeSpan</c>: how long the caller waits before it asks again.
+    ///     Over HTTP the servers send it as the <c>Retry-After</c> header of a successful answer, in seconds; a null one sends no header.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class RetryAfterAttribute : global::System.Attribute { }
+
+    /// <summary>
     ///     On an error case of a union response: the status every transport answers for it, overriding the one its name implies (NotFound,
     ///     Invalid, Validation, Unauthorized, Forbidden, Conflict, PreconditionFailed). Without either, the case is LPAD1028.
     /// </summary>
@@ -106,17 +128,19 @@ namespace Rocket.Surgery.LaunchPad.Api
     internal sealed class ApiHeaderAttribute : global::System.Attribute { public string Name { get; set; } }
 
     /// <summary>
-    ///     On a string member of a request: the entity tag the caller read, bound from the <c>If-Match</c> header over HTTP without its quotes
-    ///     (the first one, when the header lists several; <c>*</c> as it is). gRPC and GraphQL carry the member as any other. The handler
-    ///     compares it with the current tag and answers <c>PreconditionFailed</c> (412) when they differ.
+    ///     On a member of a request: the entity tag the caller read, bound from the <c>If-Match</c> header over HTTP without its quotes (the
+    ///     first one, when the header lists several; none for <c>*</c>) and parsed as the member's type: a string, a byte[] (base 64) or a
+    ///     type that is ISpanParsable and ISpanFormattable (invariant culture). One that doesn't parse answers 400. gRPC and GraphQL carry the
+    ///     member as any other. The handler compares it with the current tag and answers <c>PreconditionFailed</c> (412) when they differ.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class IfMatchAttribute : global::System.Attribute { }
 
     /// <summary>
-    ///     On a string member of a response: its entity tag, an opaque version of what the response describes. Over HTTP the servers also send
-    ///     it, quoted, as the <c>ETag</c> header of a successful answer; a null or empty one sends no header.
+    ///     On a member of a response: its entity tag, an opaque version of what the response describes, of a type an <c>[IfMatch]</c> member
+    ///     can have. Over HTTP the servers also send it, quoted, as the <c>ETag</c> header of a successful answer (a byte[] in base 64, any
+    ///     other type but a string formatted with the invariant culture); a null or empty one sends no header.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
@@ -169,6 +193,14 @@ namespace Rocket.Surgery.LaunchPad.Api
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
     internal sealed class CreatesAttribute<TRequest> : global::System.Attribute { }
+
+    /// <summary>
+    ///     On a response type: the response stands for work that was accepted and finishes later, whose progress <typeparamref name="TRequest" />
+    ///     reports. Every HTTP operation that returns it answers 202 Accepted with a Location for <typeparamref name="TRequest" />'s operation.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
+    internal sealed class StartsAttribute<TRequest> : global::System.Attribute { }
 }
 #endif
 """;
