@@ -1,0 +1,85 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ApiReviewAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ApiReviewAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DeclarationAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DeclarationAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DuplicatePrimitiveAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DuplicatePrimitiveAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ExceptionTypeAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ExceptionTypeAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.RulesAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.RulesAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.SmartEnumLayoutSuppressor.ReportSuppressions(Microsoft.CodeAnalysis.Diagnostics.SuppressionAnalysisContext context) -> void
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.SmartEnumLayoutSuppressor.SupportedSuppressions.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.SuppressionDescriptor!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.UsageAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.UsageAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ValueObjectAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ValueObjectAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddDocumentationCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddDocumentationCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddDocumentationCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddNotEmptyCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddNotEmptyCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddNotEmptyCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.DeclarationCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.DeclarationCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.DeclarationCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.MakeConstructorPrivateCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.MakeConstructorPrivateCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.MakeConstructorPrivateCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RemoveNormalizationCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RemoveNormalizationCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RemoveNormalizationCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RenameFactoryCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RenameFactoryCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider?
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RenameFactoryCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseGeneratedRegexCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseGeneratedRegexCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider?
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseGeneratedRegexCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseInitCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseInitCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseInitCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseValueCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseValueCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseValueCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ApiReviewAnalyzer
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ApiReviewAnalyzer.ApiReviewAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DeclarationAnalyzer
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DeclarationAnalyzer.DeclarationAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DuplicatePrimitiveAnalyzer
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DuplicatePrimitiveAnalyzer.DuplicatePrimitiveAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ExceptionTypeAnalyzer
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ExceptionTypeAnalyzer.ExceptionTypeAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.RulesAnalyzer
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.RulesAnalyzer.RulesAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.SmartEnumLayoutSuppressor
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.SmartEnumLayoutSuppressor.SmartEnumLayoutSuppressor() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.UsageAnalyzer
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.UsageAnalyzer.UsageAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ValueObjectAnalyzer
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ValueObjectAnalyzer.ValueObjectAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddDocumentationCodeFix
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddDocumentationCodeFix.AddDocumentationCodeFix() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddNotEmptyCodeFix
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.AddNotEmptyCodeFix.AddNotEmptyCodeFix() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.DeclarationCodeFix
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.DeclarationCodeFix.DeclarationCodeFix() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.MakeConstructorPrivateCodeFix
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.MakeConstructorPrivateCodeFix.MakeConstructorPrivateCodeFix() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RemoveNormalizationCodeFix
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RemoveNormalizationCodeFix.RemoveNormalizationCodeFix() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RenameFactoryCodeFix
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.RenameFactoryCodeFix.RenameFactoryCodeFix() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseGeneratedRegexCodeFix
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseGeneratedRegexCodeFix.UseGeneratedRegexCodeFix() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseInitCodeFix
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseInitCodeFix.UseInitCodeFix() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseValueCodeFix
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes.UseValueCodeFix.UseValueCodeFix() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.DomainPrimitiveGenerator
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.DomainPrimitiveGenerator.DomainPrimitiveGenerator() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.DomainPrimitiveGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Registry.PrimitiveRegistryGenerator
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Registry.PrimitiveRegistryGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Registry.PrimitiveRegistryGenerator.PrimitiveRegistryGenerator() -> void
+static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.SmartEnumLayoutSuppressor.FieldOrder.get -> Microsoft.CodeAnalysis.SuppressionDescriptor!

@@ -3,6 +3,11 @@
     <PropertyGroup>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <IsPackable>false</IsPackable>
+        <!--
+            The samples aren't a published API: no PublicAPI/InternalAPI files and no public API analyzer. (Not IsSampleProject: that
+            profile turns GenerateDocumentationFile off, and the samples' OpenAPI documents are built from their XML docs.)
+        -->
+        <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
         <NoWarn>$(NoWarn);1591</NoWarn>
         <IsTrimmable>false</IsTrimmable>
     </PropertyGroup>

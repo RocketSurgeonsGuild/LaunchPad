@@ -1,0 +1,4 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.AspNetCore.Blazor.ZeroAllocValidator
+Rocket.Surgery.LaunchPad.AspNetCore.Blazor.ZeroAllocValidator.Dispose() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Blazor.ZeroAllocValidator.ZeroAllocValidator() -> void

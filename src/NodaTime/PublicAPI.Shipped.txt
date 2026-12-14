@@ -1,0 +1,33 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.NodaTime.SystemTextJsonCompositeNodaPatternConverter<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> T
+override Rocket.Surgery.LaunchPad.NodaTime.SystemTextJsonCompositeNodaPatternConverter<T>.ReadAsPropertyName(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> T
+override Rocket.Surgery.LaunchPad.NodaTime.SystemTextJsonCompositeNodaPatternConverter<T>.Write(System.Text.Json.Utf8JsonWriter! writer, T value, System.Text.Json.JsonSerializerOptions! options) -> void
+override Rocket.Surgery.LaunchPad.NodaTime.SystemTextJsonCompositeNodaPatternConverter<T>.WriteAsPropertyName(System.Text.Json.Utf8JsonWriter! writer, T value, System.Text.Json.JsonSerializerOptions! options) -> void
+Rocket.Surgery.LaunchPad.NodaTime.InstantDateTimeOffsetPattern
+Rocket.Surgery.LaunchPad.NodaTime.InstantDateTimeOffsetPattern.AppendFormat(NodaTime.Instant value, System.Text.StringBuilder! builder) -> System.Text.StringBuilder!
+Rocket.Surgery.LaunchPad.NodaTime.InstantDateTimeOffsetPattern.Format(NodaTime.Instant value) -> string!
+Rocket.Surgery.LaunchPad.NodaTime.InstantDateTimeOffsetPattern.InstantDateTimeOffsetPattern() -> void
+Rocket.Surgery.LaunchPad.NodaTime.InstantDateTimeOffsetPattern.Parse(string! text) -> NodaTime.Text.ParseResult<NodaTime.Instant>!
+Rocket.Surgery.LaunchPad.NodaTime.Joints.NodaTimeSerilogJoint
+Rocket.Surgery.LaunchPad.NodaTime.Joints.NodaTimeSerilogJoint.NodaTimeSerilogJoint() -> void
+Rocket.Surgery.LaunchPad.NodaTime.Joints.NodaTimeSerilogJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Serilog.LoggerConfiguration! loggerConfiguration) -> void
+Rocket.Surgery.LaunchPad.NodaTime.Joints.NodaTimeSystemTextJsonJoint
+Rocket.Surgery.LaunchPad.NodaTime.Joints.NodaTimeSystemTextJsonJoint.NodaTimeSystemTextJsonJoint() -> void
+Rocket.Surgery.LaunchPad.NodaTime.Joints.NodaTimeSystemTextJsonJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.NodaTime.Joints.TimeJoint
+Rocket.Surgery.LaunchPad.NodaTime.Joints.TimeJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.NodaTime.Joints.TimeJoint.TimeJoint() -> void
+Rocket.Surgery.LaunchPad.NodaTime.NodaTimeLoggerConfigurationExtensions
+Rocket.Surgery.LaunchPad.NodaTime.NodaTimeOptions
+Rocket.Surgery.LaunchPad.NodaTime.NodaTimeOptions.DateTimeZoneSource.get -> NodaTime.TimeZones.IDateTimeZoneSource!
+Rocket.Surgery.LaunchPad.NodaTime.NodaTimeOptions.DateTimeZoneSource.set -> void
+Rocket.Surgery.LaunchPad.NodaTime.NodaTimeOptions.NodaTimeOptions() -> void
+Rocket.Surgery.LaunchPad.NodaTime.NodaTimeSystemTextJsonSerializationExtensions
+Rocket.Surgery.LaunchPad.NodaTime.Rivets.NodaTimeExports
+Rocket.Surgery.LaunchPad.NodaTime.SystemTextJsonCompositeNodaPatternConverter<T>
+Rocket.Surgery.LaunchPad.NodaTime.SystemTextJsonCompositeNodaPatternConverter<T>.SystemTextJsonCompositeNodaPatternConverter(params NodaTime.Text.IPattern<T>![]! patterns) -> void
+Rocket.Surgery.LaunchPad.NodaTime.SystemTextJsonCompositeNodaPatternConverter<T>.SystemTextJsonCompositeNodaPatternConverter(System.Action<T>? validator, params NodaTime.Text.IPattern<T>![]! patterns) -> void
+static Rocket.Surgery.LaunchPad.NodaTime.NodaTimeLoggerConfigurationExtensions.NodaTimeTypes(this Serilog.Configuration.LoggerDestructuringConfiguration! configuration) -> Serilog.LoggerConfiguration!
+static Rocket.Surgery.LaunchPad.NodaTime.NodaTimeSystemTextJsonSerializationExtensions.ConfigureNodaTimeForLaunchPad(this System.Text.Json.JsonSerializerOptions! options, NodaTime.IDateTimeZoneProvider! dateTimeZoneProvider) -> System.Text.Json.JsonSerializerOptions!
+static Rocket.Surgery.LaunchPad.NodaTime.NodaTimeSystemTextJsonSerializationExtensions.TypeInfoResolver.get -> System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver!
+static Rocket.Surgery.LaunchPad.NodaTime.Rivets.NodaTimeExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

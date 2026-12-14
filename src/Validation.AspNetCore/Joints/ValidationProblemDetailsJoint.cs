@@ -14,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 
 /// <summary>
 ///     Turns a <see cref="ValidationFailedException" /> into a 422 with <see cref="ValidationFailedProblemDetails" />, for controllers and
-///     for the exception handler alike, and sends the warnings of a request that was accepted (<see cref="ValidationNotices" />) in a
+///     for the exception handler alike (which is what answers one thrown while a result is written, as by a stream), and sends the warnings of a request that was accepted (<see cref="ValidationNotices" />) in a
 ///     header of its response.
 ///     Implements the <see cref="IServiceJoint" />
 /// </summary>
@@ -43,7 +43,13 @@ public class ValidationProblemDetailsJoint : IServiceJoint
             }
         );
         services.TryAddScoped(static _ => ValidationNotices.Current ?? new ValidationNotices());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IProblemDetailsWriter, ValidationFailedProblemDetailsWriter>());
+        // Ahead of the writers registered so far: the problem details service asks them in order and the first that can write does, and
+        // ASP.NET Core's own writes any problem, so behind it the failures of an exception the exception handler caught (one thrown while
+        // a result is written, as by a stream whose request has errors) would be left out of the 422.
+        if (!services.Any(static z => z.ServiceType == typeof(IProblemDetailsWriter) && z.ImplementationType == typeof(ValidationFailedProblemDetailsWriter)))
+        {
+            services.Insert(0, ServiceDescriptor.Singleton<IProblemDetailsWriter, ValidationFailedProblemDetailsWriter>());
+        }
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, ValidationNoticesStartupFilter>());
         services.Configure<MvcOptions>(options => options.Filters.Insert(0, new ValidationFailedExceptionFilter()));
     }

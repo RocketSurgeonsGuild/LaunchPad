@@ -1,0 +1,34 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.Execute() -> bool
+override Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.ToString() -> string!
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.ContextName.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.ContextName.set -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.Generated.get -> bool
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.Generated.set -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.GenerateLaunchPadJsonContext() -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.Namespace.get -> string?
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.Namespace.set -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.OutputFile.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.OutputFile.set -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.References.get -> Microsoft.Build.Framework.ITaskItem![]!
+Rocket.Surgery.LaunchPad.Foundation.Tasks.GenerateLaunchPadJsonContext.References.set -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry!
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.Deconstruct(out string! TypeName, out string! PropertyName) -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.Equals(Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry? other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.JsonContextEntry(string! TypeName, string! PropertyName) -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.PropertyName.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.PropertyName.init -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.TypeName.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.TypeName.init -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextManifest
+Rocket.Surgery.LaunchPad.Foundation.Tasks.SerializedTypeName
+static Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.operator !=(Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry? left, Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry.operator ==(Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry? left, Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextManifest.Read(System.Collections.Generic.IEnumerable<string!>! assemblyPaths) -> System.Collections.Immutable.ImmutableArray<Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry!>
+static Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextManifest.Write(System.Collections.Immutable.ImmutableArray<Rocket.Surgery.LaunchPad.Foundation.Tasks.JsonContextEntry!> entries, string? rootNamespace, string! contextName) -> string!
+static Rocket.Surgery.LaunchPad.Foundation.Tasks.SerializedTypeName.Parse(string! serialized) -> (string! TypeName, string! PropertyName)?
+static Rocket.Surgery.LaunchPad.Foundation.Tasks.SerializedTypeName.ToCSharp(string! serialized) -> string?

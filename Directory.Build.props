@@ -1,8 +1,6 @@
 <Project>
     <Sdk Name="Rocket.Surgery.Sdk" />
     <PropertyGroup>
-        <!-- No PublicAPI.*.txt tracking in this repository. -->
-        <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
         <Company>Rocket Surgeons Guild</Company>
         <Copyright>Copyright Rocket Surgeons Guild © $([System.DateTime]::Now.ToString('yyyy'))</Copyright>
         <Authors>David Driscoll,Rocket Surgeons Guild contributors</Authors>

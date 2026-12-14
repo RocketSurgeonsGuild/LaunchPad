@@ -1,0 +1,5 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.Primitives.AssemblyInfo
+Rocket.Surgery.LaunchPad.Primitives.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Primitives.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.DomainPrimitiveDescription() -> void

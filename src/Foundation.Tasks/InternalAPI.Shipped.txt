@@ -1,0 +1,6 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.Foundation.Tasks.AssemblyInfo
+Rocket.Surgery.LaunchPad.Foundation.Tasks.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Foundation.Tasks.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Json.JsonTypeInfoPropertyName
+static Rocket.Surgery.LaunchPad.Json.JsonTypeInfoPropertyName.Compose(System.Collections.Generic.IEnumerable<string!>! nesting, System.Collections.Generic.IEnumerable<string!>! typeArguments, int arrays) -> string!

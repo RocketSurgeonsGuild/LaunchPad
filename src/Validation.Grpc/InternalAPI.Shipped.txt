@@ -1,0 +1,13 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.FailuresTrailer = "validation-failures-bin" -> string!
+const Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.NoticesTrailer = "validation-notices-bin" -> string!
+override Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.ServerStreamingServerHandler<TRequest, TResponse>(TRequest! request, Grpc.Core.IServerStreamWriter<TResponse!>! responseStream, Grpc.Core.ServerCallContext! context, Grpc.Core.ServerStreamingServerMethod<TRequest!, TResponse!>! continuation) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.UnaryServerHandler<TRequest, TResponse>(TRequest! request, Grpc.Core.ServerCallContext! context, Grpc.Core.UnaryServerMethod<TRequest!, TResponse!>! continuation) -> System.Threading.Tasks.Task<TResponse!>!
+Rocket.Surgery.LaunchPad.Grpc.OptionaryConfigurationOptions
+Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor
+Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.ValidationInterceptor() -> void
+Rocket.Surgery.LaunchPad.Validation.Grpc.AssemblyInfo
+Rocket.Surgery.LaunchPad.Validation.Grpc.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Validation.Grpc.AssemblyInfo.Strings
+static Rocket.Surgery.LaunchPad.Grpc.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Grpc.Validation.ValidationInterceptor.ToRpcException(Rocket.Surgery.LaunchPad.Validation.ValidationFailedException! exception) -> Grpc.Core.RpcException!

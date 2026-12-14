@@ -1,0 +1,27 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AspNetCoreMvcOptions
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AspNetCoreMvcOptions.AspNetCoreMvcOptions() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AspNetCoreMvcOptions.AssemblyPartFilter.get -> System.Func<System.Reflection.Assembly!, bool>!
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AspNetCoreMvcOptions.AssemblyPartFilter.set -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.ProblemDetailsExceptionFilter<T>
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.ProblemDetailsExceptionFilter<T>.OnException(Microsoft.AspNetCore.Mvc.Filters.ExceptionContext! context) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.ProblemDetailsExceptionFilter<T>.OnExceptionAsync(Microsoft.AspNetCore.Mvc.Filters.ExceptionContext! context) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.ProblemDetailsExceptionFilter<T>.ProblemDetailsExceptionFilter(int statusCode, Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory! problemDetailsFactory) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcJoint.MvcJoint(Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AspNetCoreMvcOptions? options = null) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcProblemDetailsJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcProblemDetailsJoint.MvcProblemDetailsJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcProblemDetailsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcSerilogRequestLoggingJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcSerilogRequestLoggingJoint.MvcSerilogRequestLoggingJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcSerilogRequestLoggingJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcSystemJsonTextJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcSystemJsonTextJoint.MvcSystemJsonTextJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcSystemJsonTextJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Rivets.Exports
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.RocketSurgeryMvcCoreExtensions
+static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.RocketSurgeryMvcCoreExtensions.WithMvc(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IMvcBuilder!
+static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.RocketSurgeryMvcCoreExtensions.WithMvcCore(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder!
+virtual Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.ProblemDetailsExceptionFilter<T>.CustomizeProblemDetails(Microsoft.AspNetCore.Mvc.ProblemDetails! problemDetails) -> Microsoft.AspNetCore.Mvc.ProblemDetails!

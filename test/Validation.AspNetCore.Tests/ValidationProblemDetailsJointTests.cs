@@ -66,6 +66,57 @@ public class ValidationProblemDetailsJointTests
              .BeEqualTo(1);
     }
 
+    // A stream has no response to answer with: its request's failures are thrown when the first item is asked for, while the result is
+    // written, where no filter reaches. The exception handler answers them, with this joint's writer ahead of ASP.NET Core's own.
+    [Test]
+    public async Task Answers_A_Stream_That_Throws_Before_Its_First_Item_With_The_Failures()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddValidationAspNetCoreTestsValidators();
+        var context = await Context();
+        new ProblemDetailsJoint().Register(context, builder.Services);
+        new SystemTextJsonJoint().Register(context, builder.Services);
+        new SystemJsonTextJoint().Register(context, builder.Services);
+        new ValidationProblemDetailsJoint().Register(context, builder.Services);
+        await using var app = builder.Build();
+        app.UseExceptionHandler();
+        app.MapGet("/rockets/{name}", (string name, IValidator<Probe> validator) => new StreamResult(Names(name, validator)));
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+
+        using var accepted = await client.GetAsync(new Uri("/rockets/Falcon", UriKind.Relative));
+        await accepted.IsSuccessStatusCode.Should().BeTrue();
+        await ( await accepted.Content.ReadAsStringAsync() ).Should().BeEqualTo("Falcon\n");
+
+        using var rejected = await client.GetAsync(new Uri("/rockets/x", UriKind.Relative));
+        await rejected.StatusCode.Should().BeEqualTo(System.Net.HttpStatusCode.UnprocessableEntity);
+        await rejected.Content.Headers.ContentType!.MediaType.Should().BeEqualTo("application/problem+json");
+        using var document = JsonDocument.Parse(await rejected.Content.ReadAsStringAsync());
+        await document.RootElement.GetProperty("errors").GetProperty("Name").EnumerateArray().Select(x => x.GetProperty("code").GetString()).Should()
+                      .BeEquivalentTo(["MinLength", "Matches"], CollectionOrdering.Matching);
+
+        static async IAsyncEnumerable<string> Names(string name, IValidator<Probe> validator)
+        {
+            ( await validator.ValidateAsync(new() { Name = name, }) ).ThrowIfInvalid();
+            yield return name;
+        }
+    }
+
+    // Writes a stream as the generated servers do: the content type first, then each item as it comes.
+    private sealed class StreamResult(IAsyncEnumerable<string> items) : IResult
+    {
+        public async Task ExecuteAsync(HttpContext httpContext)
+        {
+            httpContext.Response.ContentType = "application/x-ndjson";
+            await foreach (var item in items)
+            {
+                await httpContext.Response.WriteAsync(item + "\n");
+                await httpContext.Response.Body.FlushAsync();
+            }
+        }
+    }
+
     // The errors by the path of their member, each with its code, its severity and the values of its message's placeholders; the warning apart.
     [Test]
     public async Task Answers_A_Controller_With_The_Failures_Grouped_By_Path()

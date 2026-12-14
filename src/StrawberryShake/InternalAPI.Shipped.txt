@@ -1,0 +1,4 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.StrawberryShake.AssemblyInfo
+Rocket.Surgery.LaunchPad.StrawberryShake.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.StrawberryShake.AssemblyInfo.Strings

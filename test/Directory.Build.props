@@ -10,6 +10,8 @@
         <NoWarn>$(NoWarn);CA1812</NoWarn>
         <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
         <IsTrimmable>false</IsTrimmable>
+        <!-- Nothing under test/ is a published API: no PublicAPI/InternalAPI files for the fixture and support libraries either. -->
+        <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
     </PropertyGroup>
     <!-- Verify 33 and later (Verify.TUnit) fails the build without a sponsorship exemption; this is an open source project. -->
     <PropertyGroup>

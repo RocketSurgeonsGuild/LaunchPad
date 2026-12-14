@@ -1,0 +1,4 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.AssemblyInfo
+Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.AssemblyInfo.Strings

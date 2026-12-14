@@ -1,0 +1,6 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.EntityFramework.AssemblyInfo
+Rocket.Surgery.LaunchPad.EntityFramework.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.EntityFramework.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.EntityFramework.SqliteDateTimeOffsetModelCreating
+static Rocket.Surgery.LaunchPad.EntityFramework.SqliteDateTimeOffsetModelCreating.OnModelCreating(Microsoft.EntityFrameworkCore.DbContext! context, Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void

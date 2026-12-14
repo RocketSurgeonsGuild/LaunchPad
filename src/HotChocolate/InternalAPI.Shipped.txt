@@ -1,0 +1,11 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.HotChocolate.AssemblyInfo
+Rocket.Surgery.LaunchPad.HotChocolate.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.HotChocolate.Configuration.HotChocolateContextDataConfigureOptions
+Rocket.Surgery.LaunchPad.HotChocolate.Configuration.HotChocolateContextDataConfigureOptions.Configure(HotChocolate.Execution.Configuration.RequestExecutorSetup! options) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Configuration.HotChocolateContextDataConfigureOptions.Configure(string? name, HotChocolate.Execution.Configuration.RequestExecutorSetup! options) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Configuration.HotChocolateContextDataConfigureOptions.HotChocolateContextDataConfigureOptions() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.GraphqlErrorFilter
+Rocket.Surgery.LaunchPad.HotChocolate.GraphqlErrorFilter.GraphqlErrorFilter() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.GraphqlErrorFilter.OnError(HotChocolate.IError! error) -> HotChocolate.IError!

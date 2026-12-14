@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.AspNetCore.Mvc;
+using Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters;
 using Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 
 namespace AspNetCore.Tests.Joints;
@@ -25,7 +26,7 @@ public class MvcJointTests
     }
 
     [Test]
-    public async Task Should_Not_Add_Exception_Filters_To_Mvc()
+    public async Task Should_Add_The_Launchpad_Exception_Filters_To_Mvc()
     {
         var services = await JointTestContext.ApplyServicesAsync<MvcJoint>();
         using var provider = JointTestContext.BuildServiceProvider(services);
@@ -38,8 +39,10 @@ public class MvcJointTests
                      .Select(z => z.ImplementationType)
                      .ToArray();
 
-        // an operation reports a failure with a union response, so no filter turns exceptions into problems
-        await filters.Should().BeEmpty();
+        // a stream has no response to answer with, so it reports a failure by throwing: an action that throws answers through these
+        await filters.Should().Contain(typeof(NotFoundExceptionFilter));
+        await filters.Should().Contain(typeof(NotAuthorizedExceptionFilter));
+        await filters.Should().Contain(typeof(RequestFailedExceptionFilter));
     }
 
     [Test]

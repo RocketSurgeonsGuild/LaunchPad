@@ -1,0 +1,142 @@
+#nullable enable
+abstract Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Accept<TResult>(Rocket.Surgery.LaunchPad.Primitives.Descriptions.IDomainPrimitiveVisitor<TResult>! visitor) -> TResult
+abstract Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Type.get -> System.Type!
+abstract Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.ValueType.get -> System.Type!
+const Rocket.Surgery.LaunchPad.Primitives.Diagnostics.DomainPrimitivesInstrumentation.Name = "Rocket.Surgery.LaunchPad.Primitives" -> string!
+override Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription<TPrimitive, TValue>.Accept<TResult>(Rocket.Surgery.LaunchPad.Primitives.Descriptions.IDomainPrimitiveVisitor<TResult>! visitor) -> TResult
+override Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription<TPrimitive, TValue>.Type.get -> System.Type!
+override Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription<TPrimitive, TValue>.ValueType.get -> System.Type!
+override Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.GetHashCode() -> int
+Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>
+Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.Build(out TPrimitive? result) -> bool
+Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.BuildOrThrow() -> TPrimitive
+Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.Must(System.Func<TValue, bool>! predicate, string! errorCode, string! errorMessage) -> Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>!
+Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.WithValue(TValue value) -> Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>!
+Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.AllowedValues.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.AllowedValues.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Format.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Format.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.IsSmartEnum.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.IsSmartEnum.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.IsStrongId.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.IsStrongId.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Maximum.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Maximum.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.MaximumIsExclusive.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.MaximumIsExclusive.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.MaxLength.get -> int?
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.MaxLength.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Minimum.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Minimum.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.MinimumIsExclusive.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.MinimumIsExclusive.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.MinLength.get -> int?
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.MinLength.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Patterns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Patterns.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Scale.get -> int?
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription.Scale.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription<TPrimitive, TValue>
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription<TPrimitive, TValue>.DomainPrimitiveDescription() -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.IDomainPrimitiveVisitor<TResult>
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.IDomainPrimitiveVisitor<TResult>.Visit<TPrimitive, TValue>(Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription<TPrimitive, TValue>! description) -> TResult
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.<Clone>$() -> Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription!
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.Deconstruct(out System.Type! Type, out System.Collections.Generic.IReadOnlyList<string!>! Properties) -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.Equals(Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription? other) -> bool
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.Members.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription!>!
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.Members.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.Properties.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.Properties.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.Type.get -> System.Type!
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.Type.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.ValueObjectDescription(System.Type! Type, System.Collections.Generic.IReadOnlyList<string!>! Properties) -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.<Clone>$() -> Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription!
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.Deconstruct(out string! Name, out System.Type! Type, out bool IsNullable) -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.Equals(Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription? other) -> bool
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.IsNullable.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.IsNullable.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.Name.get -> string!
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.Name.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.Type.get -> System.Type!
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.Type.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.ValueObjectMemberDescription(string! Name, System.Type! Type, bool IsNullable) -> void
+Rocket.Surgery.LaunchPad.Primitives.Diagnostics.DomainPrimitivesInstrumentation
+Rocket.Surgery.LaunchPad.Primitives.DomainPrimitiveValidationException
+Rocket.Surgery.LaunchPad.Primitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(Rocket.Surgery.LaunchPad.Primitives.PrimitiveError error) -> void
+Rocket.Surgery.LaunchPad.Primitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(Rocket.Surgery.LaunchPad.Primitives.PrimitiveError error, string! paramName) -> void
+Rocket.Surgery.LaunchPad.Primitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(Rocket.Surgery.LaunchPad.Primitives.PrimitiveError error, System.Exception? innerException) -> void
+Rocket.Surgery.LaunchPad.Primitives.DomainPrimitiveValidationException.DomainPrimitiveValidationException(Rocket.Surgery.LaunchPad.Primitives.PrimitiveError error, System.Exception? innerException, string! paramName) -> void
+Rocket.Surgery.LaunchPad.Primitives.DomainPrimitiveValidationException.Error.get -> Rocket.Surgery.LaunchPad.Primitives.PrimitiveError
+Rocket.Surgery.LaunchPad.Primitives.ICustomValidator<T>
+Rocket.Surgery.LaunchPad.Primitives.ICustomValidator<T>.Validate(T value) -> Rocket.Surgery.LaunchPad.Primitives.PrimitiveError
+Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<TSelf, TValue>
+Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<TSelf, TValue>.Create(TValue value) -> TSelf
+Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<TSelf, TValue>.Description.get -> Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription<TSelf, TValue>!
+Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<TSelf, TValue>.TryCreate(TValue value, out TSelf? result, out Rocket.Surgery.LaunchPad.Primitives.PrimitiveError validationError) -> bool
+Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<TSelf, TValue>.Value.get -> TValue
+Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<TSelf>
+Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<TSelf>.IsDefault.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<TSelf>.PrimitiveName.get -> string!
+Rocket.Surgery.LaunchPad.Primitives.INormalizer<T>
+Rocket.Surgery.LaunchPad.Primitives.INormalizer<T>.Normalize(T value) -> T
+Rocket.Surgery.LaunchPad.Primitives.IStrongId<TSelf, TValue>
+Rocket.Surgery.LaunchPad.Primitives.IStrongId<TSelf, TValue>.Create() -> TSelf
+Rocket.Surgery.LaunchPad.Primitives.IStrongId<TSelf, TValue>.Empty.get -> TSelf
+Rocket.Surgery.LaunchPad.Primitives.IValueObject<TSelf>
+Rocket.Surgery.LaunchPad.Primitives.IValueObject<TSelf>.Description.get -> Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription!
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveCollectionExtensions
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.Code.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.Code.init -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.Deconstruct(out string? Code, out string? Message) -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.Equals(Rocket.Surgery.LaunchPad.Primitives.PrimitiveError other) -> bool
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.IsError.get -> bool
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.Message.get -> string?
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.Message.init -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.PrimitiveError() -> void
+Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.PrimitiveError(string? Code, string? Message) -> void
+Rocket.Surgery.LaunchPad.Primitives.Registries.Iso3166Countries
+Rocket.Surgery.LaunchPad.Primitives.Registries.Iso4217Currencies
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.For() -> Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.Email.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.HexColor.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.Iban.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.IPAddress.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.Isbn.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.LanguageCode.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.MacAddress.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.Phone.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.Slug.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.Username.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.Vin.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitivePatterns.WhiteSpace.get -> System.Text.RegularExpressions.Regex!
+static Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.operator !=(Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription? left, Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription? right) -> bool
+static Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription.operator ==(Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription? left, Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectDescription? right) -> bool
+static Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.operator !=(Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription? left, Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription? right) -> bool
+static Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.operator ==(Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription? left, Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription? right) -> bool
+static Rocket.Surgery.LaunchPad.Primitives.Diagnostics.DomainPrimitivesInstrumentation.ActivitySource.get -> System.Diagnostics.ActivitySource!
+static Rocket.Surgery.LaunchPad.Primitives.Diagnostics.DomainPrimitivesInstrumentation.Meter.get -> System.Diagnostics.Metrics.Meter!
+static Rocket.Surgery.LaunchPad.Primitives.Diagnostics.DomainPrimitivesInstrumentation.RecordCreation(string! primitiveName) -> void
+static Rocket.Surgery.LaunchPad.Primitives.Diagnostics.DomainPrimitivesInstrumentation.RecordValidationFailure(string! primitiveName, Rocket.Surgery.LaunchPad.Primitives.PrimitiveError error) -> void
+static Rocket.Surgery.LaunchPad.Primitives.Diagnostics.DomainPrimitivesInstrumentation.RecordValidationSuccess(string! primitiveName) -> void
+static Rocket.Surgery.LaunchPad.Primitives.PrimitiveCollectionExtensions.ToDomainPrimitiveArray<TPrimitive, TValue>(this System.Collections.Generic.IEnumerable<TValue>! values) -> TPrimitive[]!
+static Rocket.Surgery.LaunchPad.Primitives.PrimitiveCollectionExtensions.ToDomainPrimitiveArray<TPrimitive, TValue>(this System.ReadOnlySpan<TValue> values) -> TPrimitive[]!
+static Rocket.Surgery.LaunchPad.Primitives.PrimitiveCollectionExtensions.ToDomainPrimitiveList<TPrimitive, TValue>(this System.Collections.Generic.IEnumerable<TValue>! values) -> System.Collections.Generic.List<TPrimitive>!
+static Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.Create(string! code, string! message) -> Rocket.Surgery.LaunchPad.Primitives.PrimitiveError
+static Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.None.get -> Rocket.Surgery.LaunchPad.Primitives.PrimitiveError
+static Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.operator !=(Rocket.Surgery.LaunchPad.Primitives.PrimitiveError left, Rocket.Surgery.LaunchPad.Primitives.PrimitiveError right) -> bool
+static Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.operator ==(Rocket.Surgery.LaunchPad.Primitives.PrimitiveError left, Rocket.Surgery.LaunchPad.Primitives.PrimitiveError right) -> bool
+static Rocket.Surgery.LaunchPad.Primitives.Registries.Iso3166Countries.Codes.get -> System.Collections.Frozen.FrozenSet<string!>!
+static Rocket.Surgery.LaunchPad.Primitives.Registries.Iso4217Currencies.Codes.get -> System.Collections.Frozen.FrozenSet<string!>!
+~override Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.Equals(object obj) -> bool
+~override Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.ToString() -> string

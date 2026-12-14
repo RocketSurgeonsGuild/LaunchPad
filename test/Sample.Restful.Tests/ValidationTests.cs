@@ -40,6 +40,24 @@ public class ValidationTests : WebAppFixtureTest
         await failures.GetArrayLength().Should().BeEqualTo(1);
     }
 
+    // A stream has no response to answer with: the mediator throws ValidationFailedException when the first item is asked for, before
+    // anything is written, and the exception handler answers it as the 422 of LaunchPad's validation, with each failure's code.
+    [Test]
+    public async Task Should_Reject_The_Empty_Id_Of_A_Stream()
+    {
+        var response = await AlbaHost.Server.CreateClient().GetAsync(
+            new Uri($"/rocket/{Guid.Empty}/launch-records", UriKind.Relative),
+            TestContext.CancellationToken
+        );
+
+        await response.StatusCode.Should().Because(await response.Content.ReadAsStringAsync(TestContext.CancellationToken)).BeEqualTo(HttpStatusCode.UnprocessableEntity);
+        await response.Content.Headers.ContentType!.MediaType.Should().BeEqualTo("application/problem+json");
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.CancellationToken));
+        var failures = document.RootElement.GetProperty("errors").GetProperty("Id");
+        await failures.GetArrayLength().Should().BeEqualTo(1);
+        await failures[0].GetProperty("code").GetString().Should().BeEqualTo("Must");
+    }
+
     [Test]
     public async Task Should_Create_A_Valid_Request()
     {

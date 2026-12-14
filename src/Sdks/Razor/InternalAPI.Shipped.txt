@@ -1,0 +1,4 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.Sdk.Razor.AssemblyInfo
+Rocket.Surgery.LaunchPad.Sdk.Razor.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Sdk.Razor.AssemblyInfo.Strings
