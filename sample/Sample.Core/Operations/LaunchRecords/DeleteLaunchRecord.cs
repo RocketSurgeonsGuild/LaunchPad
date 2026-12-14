@@ -23,8 +23,8 @@ public static partial class DeleteLaunchRecord
         internal bool IsAssigned(LaunchRecordId id) => !id.IsDefault && id.Value != Guid.Empty;
     }
 
-    /// <summary>What the operation answers: nothing, not found, or forbidden.</summary>
-    public readonly union Result(Unit, NotFound, Forbidden, UnprocessableEntity);
+    /// <summary>What the operation answers: nothing, also when the record is already gone, since a delete is idempotent, or forbidden.</summary>
+    public readonly union Result(Unit, Forbidden, UnprocessableEntity);
 
     [UsedImplicitly]
     public sealed partial class DeleteLaunchRecordHandler(RocketDbContext dbContext)
@@ -33,7 +33,7 @@ public static partial class DeleteLaunchRecord
         {
             if (await dbContext.LaunchRecords.FindAsync([request.Id], cancellationToken) is not { } rocket)
             {
-                return new NotFound($"Launch record {request.Id} was not found");
+                return Unit.Value;
             }
 
             // contrived for testing
