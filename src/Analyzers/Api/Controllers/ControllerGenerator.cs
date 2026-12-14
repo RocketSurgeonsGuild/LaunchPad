@@ -112,13 +112,36 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var result = operation.Kind is RequestKind.Unary or RequestKind.Infer ? Generic($"{Mvc}.ActionResult", Type(operation.ResponseTypeNotNull!)) : Type($"{Mvc}.IActionResult");
         var modifiers = isAsync ? Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PublicKeyword);
 
-        var body = ServerEmit.BuildRequest(operation, Generated)
+        var body = EntityTagChecks(operation)
+                  .Concat(ServerEmit.BuildRequest(operation, Generated))
                              .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(service), Member(Id("HttpContext"), "RequestServices"))))
                              .Concat(DispatchAndResult(profile, operation, send));
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
         return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, null, Ct).Select(p => p.Parameter)), body)
               .WithAttributeLists(ActionAttributes(host, operation, name))
               .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(RouteText.Join(host.BaseRoute, operation.Route))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
+    }
+
+    // An entity tag that doesn't convert to its member's type is a 400 with ValidationProblemDetails, as MVC answers a value it can't bind.
+    private static IEnumerable<CodeStatement> EntityTagChecks(OperationModel operation)
+    {
+        foreach (var member in operation.Members)
+        {
+            if (ServerEmit.EntityTagConverts(member, Generated) is not { } converts) continue;
+            yield return If(
+                Not(converts),
+                Block(
+                    Statement(
+                        Invoke(
+                            Member(Id("ModelState"), "AddModelError"),
+                            Literal(member.WireName),
+                            Literal($"The value of the {member.WireName} header is not an entity tag of this resource.")
+                        )
+                    ),
+                    Return(Invoke(Id("ValidationProblem"), Id("ModelState")))
+                )
+            );
+        }
     }
 
     private static IEnumerable<CodeAttribute> ActionAttributes(HostModel host, OperationModel operation, string name)

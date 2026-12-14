@@ -62,13 +62,9 @@ internal static class ServerEmit
     /// </summary>
     public static IEnumerable<CodeStatement> BuildRequest(OperationModel operation, string? generatedNamespace = null)
     {
-        // An [IfMatch] member arrives as the header's text: the request gets the entity tag without its quotes.
+        // An [IfMatch] member arrives as the header's text: the request gets the entity tag without its quotes, converted to its type.
         CodeExpression Bound(MemberModel member) =>
-            member.IsEntityTag && generatedNamespace is { }
-                ? member.IsNullable
-                    ? Invoke(Member(generatedNamespace + ".ApiFormat", "EntityTag"), Id(Parameter(member)))
-                    : NullForgiving(Invoke(Member(generatedNamespace + ".ApiFormat", "EntityTag"), Id(Parameter(member))))
-                : Id(Parameter(member));
+            member.IsEntityTag && generatedNamespace is { } ? EntityTagValue(member, generatedNamespace) : Id(Parameter(member));
 
         var bound = operation.Members.Where(m => m.Source is BindingSource.Route or BindingSource.Header or BindingSource.Service || !operation.HasBody && m.Source == BindingSource.Query).ToArray();
         if (operation.HasBody)
@@ -93,6 +89,44 @@ internal static class ServerEmit
         }
 
         yield return Var("__request", operation.InputType is { } ? Invoke(Member(Id("__wire"), "Create")) : Id("__wire"));
+    }
+
+    /// <summary>
+    ///     An <c>[IfMatch]</c> member's value from the header's text: none for no header or <c>*</c>, else the entity tag converted to the
+    ///     member's type. The server has checked that it converts (<see cref="EntityTagConverts" />) before the request is built.
+    /// </summary>
+    private static CodeExpression EntityTagValue(MemberModel member, string generatedNamespace)
+    {
+        var format = generatedNamespace + ".ApiFormat";
+        var header = Id(Parameter(member));
+        var value = member.EntityTag switch
+        {
+            EntityTagKind.Bytes => Invoke(Member(format, "EntityTagBytes"), header),
+            EntityTagKind.Value => Invoke(GenericMember(Name(format), "EntityTagValue", Type(member.EntityTagType!)), header),
+            EntityTagKind.Object => Invoke(GenericMember(Name(format), "EntityTagObject", Type(member.EntityTagType!)), header),
+            EntityTagKind.String or EntityTagKind.None => Invoke(Member(format, "EntityTag"), header),
+            _ => Invoke(Member(format, "EntityTag"), header),
+        };
+        return  member.IsNullable 
+            ?  value 
+            :  member.EntityTag == EntityTagKind.Value ? Invoke(Member(value, "GetValueOrDefault")) : NullForgiving(value);
+    }
+
+    /// <summary>
+    ///     Whether an <c>[IfMatch]</c> member's header converts to its type, for a type that isn't a string; null for a string, which always
+    ///     does. A server answers 400 when it doesn't, before the handler runs.
+    /// </summary>
+    public static CodeExpression? EntityTagConverts(MemberModel member, string generatedNamespace)
+    {
+        var format = generatedNamespace + ".ApiFormat";
+        var header = Id(Parameter(member));
+        return member.EntityTag switch
+        {
+            EntityTagKind.Bytes => Invoke(Member(format, "IsBase64EntityTag"), header),
+            EntityTagKind.Value or EntityTagKind.Object => Invoke(GenericMember(Name(format), "IsEntityTagOf", Type(member.EntityTagType!)), header),
+            EntityTagKind.String or EntityTagKind.None => null,
+            _ => null,
+        };
     }
 
     /// <summary>The Location of a created resource: the target operation's full route, filled from the response's members.</summary>
@@ -183,18 +217,43 @@ internal static class ServerEmit
     /// </summary>
     public const string EntityTagHelpers = """
         /// <summary>
-        ///     The opaque value of an <c>If-Match</c> header: its first entity tag, without its quotes and weak prefix. <c>*</c>, and a value
-        ///     that isn't quoted, are returned as they are.
+        ///     The opaque value of an <c>If-Match</c> header: its first entity tag, without its quotes and weak prefix. None for no header and
+        ///     for <c>*</c>, which matches any current value; a value that isn't quoted is returned as it is.
         /// </summary>
         public static string? EntityTag(string? header)
         {
             if (header is null) return null;
             var value = header.Trim();
+            if (value == "*") return null;
             if (value.StartsWith("W/", global::System.StringComparison.Ordinal)) value = value.Substring(2);
             if (value.Length == 0 || value[0] != '"') return value;
             var end = value.IndexOf('"', 1);
             return end < 0 ? value.Substring(1) : value.Substring(1, end - 1);
         }
+
+        /// <summary>The entity tag of an <c>If-Match</c> header read as base 64; none for no header, <c>*</c> or a value that isn't base 64.</summary>
+        public static byte[]? EntityTagBytes(string? header)
+        {
+            var tag = EntityTag(header);
+            if (tag is null) return null;
+            var bytes = new byte[(tag.Length + 3) / 4 * 3];
+            return global::System.Convert.TryFromBase64String(tag, bytes, out var written) ? global::System.MemoryExtensions.AsSpan(bytes, 0, written).ToArray() : null;
+        }
+
+        /// <summary>The entity tag of an <c>If-Match</c> header parsed with the invariant culture; none for no header, <c>*</c> or a value that doesn't parse.</summary>
+        public static T? EntityTagValue<T>(string? header) where T : struct, global::System.ISpanParsable<T> =>
+            EntityTag(header) is { } tag && T.TryParse(tag, global::System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
+
+        /// <summary>The entity tag of an <c>If-Match</c> header parsed with the invariant culture; none for no header, <c>*</c> or a value that doesn't parse.</summary>
+        public static T? EntityTagObject<T>(string? header) where T : class, global::System.ISpanParsable<T> =>
+            EntityTag(header) is { } tag && T.TryParse(tag, global::System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
+
+        /// <summary>Whether an <c>If-Match</c> header has no entity tag, or one that parses as <typeparamref name="T" /> with the invariant culture.</summary>
+        public static bool IsEntityTagOf<T>(string? header) where T : global::System.ISpanParsable<T> =>
+            EntityTag(header) is not { } tag || T.TryParse(tag, global::System.Globalization.CultureInfo.InvariantCulture, out _);
+
+        /// <summary>Whether an <c>If-Match</c> header has no entity tag, or one that is base 64.</summary>
+        public static bool IsBase64EntityTag(string? header) => EntityTag(header) is null || EntityTagBytes(header) is { };
 
         /// <summary>Sends an opaque value as the <c>ETag</c> header, quoted unless it already is an entity tag; none for null or empty.</summary>
         public static void SetETag(global::Microsoft.AspNetCore.Http.HttpResponse response, string? value)
@@ -203,6 +262,31 @@ internal static class ServerEmit
             var quoted = value[0] == '"' || value.StartsWith("W/", global::System.StringComparison.Ordinal) && value.Length > 2 && value[2] == '"';
             response.Headers["ETag"] = quoted ? value : string.Concat("\"", value, "\"");
         }
+
+        /// <summary>Sends a version as the <c>ETag</c> header, in base 64; none for null or empty.</summary>
+        public static void SetETag(global::Microsoft.AspNetCore.Http.HttpResponse response, byte[]? value)
+        {
+            if (value is { Length: > 0 }) SetETag(response, global::System.Convert.ToBase64String(value));
+        }
+
+        /// <summary>Sends a version as the <c>ETag</c> header, formatted with the invariant culture.</summary>
+        public static void SetETag<T>(global::Microsoft.AspNetCore.Http.HttpResponse response, T value) where T : global::System.ISpanFormattable
+        {
+            if (value is not null) SetETag(response, EntityTagText(value));
+        }
+
+        /// <summary>Sends a version as the <c>ETag</c> header, formatted with the invariant culture; none for null.</summary>
+        public static void SetETag<T>(global::Microsoft.AspNetCore.Http.HttpResponse response, T? value) where T : struct, global::System.ISpanFormattable
+        {
+            if (value is { } found) SetETag(response, EntityTagText(found));
+        }
+
+        // A date or time in its round-trip format, which has no spaces (an entity tag can't hold one) and parses back with the invariant culture.
+        private static string EntityTagText<T>(T value) where T : global::System.ISpanFormattable =>
+            value.ToString(
+                value is global::System.DateTimeOffset or global::System.DateTime or global::System.DateOnly or global::System.TimeOnly ? "O" : null,
+                global::System.Globalization.CultureInfo.InvariantCulture
+            );
 """;
 
     /// <summary><c>global::Asp.Versioning.ApiVersionParser.Default.Parse("1.0")</c>.</summary>

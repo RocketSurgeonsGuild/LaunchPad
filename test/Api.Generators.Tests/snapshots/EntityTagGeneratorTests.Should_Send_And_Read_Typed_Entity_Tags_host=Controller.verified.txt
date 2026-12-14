@@ -1,0 +1,25 @@
+﻿{
+  AnalyzerDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer: []
+  },
+  FinalDiagnostics: [
+    {
+      Id: CS8631,
+      Title: The type cannot be used as type parameter in the generic type or method. Nullability of type argument doesn't match constraint type.,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Rocket.Surgery.LaunchPad.Analyzers/Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerGenerator/RocketsController.Controller.g.cs: (287,8)-(287,25),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS8631),
+      MessageFormat: The type '{3}' cannot be used as type parameter '{2}' in the generic type or method '{0}'. Nullability of type argument '{3}' doesn't match constraint type '{1}'.,
+      Message: The type 'Sample.Contracts.Edition?' cannot be used as type parameter 'T' in the generic type or method 'ApiFormat.SetETag<T>(HttpResponse, T)'. Nullability of type argument 'Sample.Contracts.Edition?' doesn't match constraint type 'System.ISpanFormattable'.,
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry
+      ]
+    }
+  ],
+  GeneratorDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerGenerator: []
+  }
+}
