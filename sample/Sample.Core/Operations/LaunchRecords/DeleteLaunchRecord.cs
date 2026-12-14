@@ -25,7 +25,7 @@ public static partial class DeleteLaunchRecord
     }
 
     /// <summary>What the operation answers: nothing, not found, or forbidden.</summary>
-    public readonly union Result(Unit, NotFound, Forbidden, UnprocessableEntity);
+    public readonly union Result(NoContent, NotFound, Forbidden, UnprocessableEntity);
 
     [UsedImplicitly]
     public sealed partial class DeleteLaunchRecordHandler(RocketDbContext dbContext)
@@ -43,7 +43,7 @@ public static partial class DeleteLaunchRecord
 
             dbContext.Remove(rocket);
             await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return Unit.Value;
+            return NoContent.Value;
         }
     }
 }

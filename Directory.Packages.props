@@ -12,11 +12,11 @@
         <RsgSdk_MicrosoftCodeAnalysisAnalyzers_Version>5.12.0</RsgSdk_MicrosoftCodeAnalysisAnalyzers_Version>
     </PropertyGroup>
     <ItemGroup>
-        <GlobalPackageReference Include="Rocket.Surgery.AssemblyInfo" Version="2026.11.8" />
+        <GlobalPackageReference Include="Rocket.Surgery.AssemblyInfo" Version="2026.12.9" />
     </ItemGroup>
     <ItemGroup>
 
-    <PackageVersion Include="Rocket.Surgery.ModularPipelines.Extensions" Version="0.2.5" />
+    <PackageVersion Include="Rocket.Surgery.ModularPipelines.Extensions" Version="0.3.0" />
     <!--
         build/Build.cs references it directly, so its generator writes ConfigureDovetail(); the version Rocket.Surgery.ModularPipelines.Extensions
         needs. It stays on 0.5.3 while the rest of the repository is on Dovetail 0.7.0: Extensions 0.2.3 is built against Dovetail 0.5.3 and calls
@@ -31,8 +31,8 @@
         <PackageVersion Include="Serilog.Enrichers.AssemblyName" Version="2.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Demystifier" Version="1.0.3" />
         <PackageVersion Include="Serilog.Sinks.ApplicationInsights" Version="5.0.1" />
-        <PackageVersion Include="Serilog.Sinks.BrowserConsole" Version="8.0.0" />
-        <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
+        <PackageVersion Include="Serilog.Sinks.BrowserConsole" Version="11.0.0" />
+        <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
 
         <PackageVersion Include="Serilog.Sinks.Trace" Version="4.0.0" />
         <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
@@ -44,31 +44,31 @@
         <PackageVersion Include="Polyfill" Version="12.0.0" />
 
         <!-- The mediator: the operations of the samples and the API generators dispatch through it. -->
-        <PackageVersion Include="Keryx" Version="0.1.1" />
+        <PackageVersion Include="Keryx" Version="0.2.1" />
         <!-- Maps proto messages to and from requests and responses on proto-first gRPC hosts (approved 2026-11-08). -->
         <PackageVersion Include="ZeroAlloc.Mapping" Version="2.0.1" />
         <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
         <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
-        <PackageVersion Include="Joinery.Dovetail.Serilog" Version="0.9.0" />
-        <PackageVersion Include="HotChocolate" Version="16.8.0" />
+        <PackageVersion Include="Joinery.Dovetail.Serilog" Version="0.9.1" />
+        <PackageVersion Include="HotChocolate" Version="16.8.2" />
 
-        <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.0" />
-        <PackageVersion Include="HotChocolate.Data" Version="16.8.0" />
-        <PackageVersion Include="HotChocolate.Diagnostics" Version="16.8.0" />
-        <PackageVersion Include="HotChocolate.Execution.Abstractions" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.2" />
+        <PackageVersion Include="HotChocolate.Data" Version="16.8.2" />
+        <PackageVersion Include="HotChocolate.Diagnostics" Version="16.8.2" />
+        <PackageVersion Include="HotChocolate.Execution.Abstractions" Version="16.8.2" />
 
-        <PackageVersion Include="HotChocolate.Data.Spatial" Version="16.8.0" />
-        <PackageVersion Include="HotChocolate.Types.Analyzers" Version="16.8.0" />
-        <PackageVersion Include="HotChocolate.Types.CursorPagination" Version="16.8.0" />
-        <PackageVersion Include="HotChocolate.Types.OffsetPagination" Version="16.8.0" />
-        <PackageVersion Include="HotChocolate.Types.NodaTime" Version="16.8.0" />
-        <PackageVersion Include="HotChocolate.Types.Spatial" Version="16.8.0" />
-        <PackageVersion Include="StrawberryShake.Transport.Http" Version="16.8.0" />
+        <PackageVersion Include="HotChocolate.Data.Spatial" Version="16.8.2" />
+        <PackageVersion Include="HotChocolate.Types.Analyzers" Version="16.8.2" />
+        <PackageVersion Include="HotChocolate.Types.CursorPagination" Version="16.8.2" />
+        <PackageVersion Include="HotChocolate.Types.OffsetPagination" Version="16.8.2" />
+        <PackageVersion Include="HotChocolate.Types.NodaTime" Version="16.8.2" />
+        <PackageVersion Include="HotChocolate.Types.Spatial" Version="16.8.2" />
+        <PackageVersion Include="StrawberryShake.Transport.Http" Version="16.8.2" />
 
-        <PackageVersion Include="StrawberryShake.Core" Version="16.8.0" />
-        <PackageVersion Include="StrawberryShake.Server" Version="16.8.0" />
+        <PackageVersion Include="StrawberryShake.Core" Version="16.8.2" />
+        <PackageVersion Include="StrawberryShake.Server" Version="16.8.2" />
         <!-- StrawberryShake.Transport.Http 16.7.6 depends on Microsoft.AspNetCore.WebUtilities 11.0.0-rc.1, which has a known vulnerability (NU1903, GHSA-x33c-w48q-qrgc): the client lifts it to the release. -->
-        <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.1" />
 
 
         <!-- Code-first gRPC for the API generators' gRPC transport; used by their tests. -->
@@ -84,8 +84,8 @@
 
 
         <!-- Compiled against only: the JSON context task (src/Foundation.Tasks) runs inside MSBuild, which brings both. -->
-        <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
-        <PackageVersion Include="System.Reflection.Metadata" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
+        <PackageVersion Include="System.Reflection.Metadata" Version="11.0.1" />
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
         <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.12.0" />
@@ -95,7 +95,7 @@
             The version Microsoft.CodeAnalysis.Workspaces.Common 5.12.0 depends on for netstandard2.0, which LaunchPad's analyzer assembly compiles
             against. The tests that reference that assembly take it too, or an older one a dependency brings wins (MSB3277).
         -->
-        <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.1" />
         <PackageVersion Include="NetTopologySuite" Version="2.6.0" />
         <PackageVersion Include="NetTopologySuite.Features" Version="2.2.0" />
 
@@ -106,46 +106,46 @@
         <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
 
         <PackageVersion Include="Rocket.Surgery.Build.Information" Version="3.3.11" />
-        <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.9.0" />
-        <PackageVersion Include="Specular" Version="0.5.0" />
-        <PackageVersion Include="Joinery.Dovetail" Version="0.9.0" />
-        <PackageVersion Include="Joinery.Dovetail.DryIoc" Version="0.9.0" />
-        <PackageVersion Include="Joinery.Dovetail.Hosting" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.9.1" />
+        <PackageVersion Include="Specular" Version="0.5.1" />
+        <PackageVersion Include="Joinery.Dovetail" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.DryIoc" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Hosting" Version="0.9.1" />
         <!-- binds and describes the configuration a project declares ([Optionary]); Dovetail 0.7.1 leaves the reference to the project -->
-        <PackageVersion Include="Optionary" Version="0.2.1" />
+        <PackageVersion Include="Optionary" Version="0.2.2" />
         <!--
             No project references these: each LaunchPad SDK (src/Sdks) chains the Dovetail SDK of the same name at this version, which
             src/Sdks/Directory.Build.targets writes into its Sdk/Packages.props. Dovetail ships every package at one version.
         -->
-        <PackageVersion Include="Joinery.Dovetail.Sdk" Version="0.9.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Console" Version="0.9.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Web" Version="0.9.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Worker" Version="0.9.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Razor" Version="0.9.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.BlazorWebAssembly" Version="0.9.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.WebAssembly" Version="0.9.0" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.WindowsDesktop" Version="0.9.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Console" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Web" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Worker" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Razor" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.BlazorWebAssembly" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.WebAssembly" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.WindowsDesktop" Version="0.9.1" />
         <!--
             No project references it as a package either: every LaunchPad SDK chains the Chirograph SDK at this version
             (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Chirograph.targets), which src/Sdks/Directory.Build.targets writes into its
             Sdk/Packages.props as LaunchPadChirographVersion. The test projects that apply <Sdk Name="Chirograph" /> themselves resolve it
             from msbuild-sdks in global.json, which pins the same version (test/Sdk.Tests checks they agree).
         -->
-        <PackageVersion Include="Chirograph" Version="0.1.4" />
+        <PackageVersion Include="Chirograph" Version="0.1.5" />
         <!-- the command line of sample/Sample.Command, the version Joinery.Dovetail.Sdk.Console adds to a console application -->
         <PackageVersion Include="ConsoleAppFramework" Version="5.8.1" />
 
 
-        <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
+        <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
 
         <PackageVersion Include="Serilog.Exceptions" Version="8.4.0" />
         <PackageVersion Include="Serilog.Enrichers.Environment" Version="3.0.1" />
         <PackageVersion Include="Serilog.Enrichers.Process" Version="3.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Thread" Version="4.0.0" />
-        <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.0" />
-        <PackageVersion Include="Serilog.Sinks.Async" Version="2.1.0" />
-        <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
-        <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.0" />
+        <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
+        <PackageVersion Include="Serilog.Sinks.Async" Version="2.2.0" />
+        <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
+        <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />
         <PackageVersion Include="Serilog.Sinks.Observable" Version="3.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Span" Version="3.1.0" />
         <PackageVersion Include="Swashbuckle.AspNetCore.ReDoc" Version="11.0.1" />
@@ -156,9 +156,9 @@
             references carry a version, which central package management rejects for a package that also has a PackageVersion (NU1009).
         -->
         <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
-        <PackageVersion Include="Refit.HttpClientFactory" Version="17.0.0" />
+        <PackageVersion Include="Refit.HttpClientFactory" Version="18.2.1" />
         <!-- Refit 17 no longer carries reflection based JSON; the tests that send the generated client's requests opt back in -->
-        <PackageVersion Include="Refit.Reflection" Version="17.0.0" />
+        <PackageVersion Include="Refit.Reflection" Version="18.2.1" />
 
         <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
 
@@ -171,13 +171,13 @@
         <PackageVersion Include="Bogus" Version="35.6.5" />
         <PackageVersion Include="CsCheck" Version="5.0.2" />
         <PackageVersion Include="Dapper" Version="2.1.100" />
-    <PackageVersion Include="Rocket.Surgery.Extensions.Testing.TUnit" Version="11.0.2" />
-    <PackageVersion Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" Version="11.0.2" />
-        <PackageVersion Include="TUnit" Version="1.90.3" />
-        <PackageVersion Include="TUnit.Mocks" Version="1.90.3" />
+    <PackageVersion Include="Rocket.Surgery.Extensions.Testing.TUnit" Version="11.0.3" />
+    <PackageVersion Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" Version="11.0.3" />
+        <PackageVersion Include="TUnit" Version="1.92.1" />
+        <PackageVersion Include="TUnit.Mocks" Version="1.92.1" />
         <!-- the Should syntax ships as a beta beside each TUnit release -->
         <PackageVersion Include="TUnit.Assertions.Should" Version="1.84.0-beta" />
-        <PackageVersion Include="Verify.TUnit" Version="33.8.0" />
+        <PackageVersion Include="Verify.TUnit" Version="33.9.0" />
         <!-- test/Sdk.Tests writes its throwaway projects with it, as Dovetail's SDK tests do -->
         <PackageVersion Include="MSBuild.ProjectCreation" Version="20.0.1" />
         <PackageVersion Include="Verify.NodaTime" Version="2.3.0" />
@@ -191,24 +191,24 @@
         never with an equality (CONTRIBUTING.md, "Adding a target framework").
     -->
     <ItemGroup>
-        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
     </ItemGroup>
 </Project>

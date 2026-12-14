@@ -15,7 +15,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 ///         The validation behavior (Foundation's <c>LaunchPadValidatorBehavior</c> template, in each Keryx host) answers an invalid request
 ///         with its response's <c>UnprocessableEntity</c> case. It is generic, so it can't make that case of a response it doesn't know: it
 ///         resolves an <c>IUnprocessableEntityResult&lt;TResponse&gt;</c>, which this generator writes for the response union of every
-///         request (the item union, for a stream request), since any request may have a validator, and registers in <c>AddLaunchPadValidationResults</c>, the extension
+///         request that answers once, since any request may have a validator, and registers in <c>AddLaunchPadValidationResults</c>, the extension
 ///         Foundation's <c>LaunchPadValidationResultsJoint</c> template calls. The registrations are written only where that joint is.
 ///     </para>
 ///     <para>
@@ -84,6 +84,7 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
         {
             foreach (var kind in MediatorLibraries.Keryx.Requests)
             {
+                if (kind.Shape != MediatorRequestShape.Unary) continue;
                 if (implemented.Is(kind.MetadataName) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
                 {
                     response = implemented.TypeArguments[kind.ResponseTypeArgumentIndex];

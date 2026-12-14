@@ -16,17 +16,11 @@ internal static class LaunchPadValidationResults
     /// <returns>The services.</returns>
     internal static global::Microsoft.Extensions.DependencyInjection.IServiceCollection AddLaunchPadValidationResults(this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
     {
-        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<global::Sample.Core.AnyResult>, Result0>(services);
-        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<global::Sample.Core.RocketResult>, Result1>(services);
+        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<global::Sample.Core.RocketResult>, Result0>(services);
         return services;
     }
 
-    private sealed class Result0 : global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<global::Sample.Core.AnyResult>
-    {
-        public global::Sample.Core.AnyResult Create(global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity problem) => new global::Sample.Core.AnyResult(problem);
-    }
-
-    private sealed class Result1 : global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<global::Sample.Core.RocketResult>
+    private sealed class Result0 : global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<global::Sample.Core.RocketResult>
     {
         public global::Sample.Core.RocketResult Create(global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity problem) => new global::Sample.Core.RocketResult(problem);
     }

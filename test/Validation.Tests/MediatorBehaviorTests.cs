@@ -157,9 +157,84 @@ public class StreamBehaviorTests
     }
 }
 
+/// <summary>
+///     Requests with no response in the mediator: Foundation's <c>LaunchPadValidatorBehavior</c> template validates an <c>IRequest</c> before
+///     its handler runs. It has no response to carry the failures, so one with errors throws.
+/// </summary>
+public class RequestWithoutResponseBehaviorTests
+{
+    private static ServiceProvider Services() =>
+        new ServiceCollection()
+           .AddSingleton<ICatalog, Catalog>()
+           .AddSingleton<IPostCodes, PostCodes>()
+           .AddSingleton(TimeProvider.System)
+           .AddSingleton<Deliveries>()
+           .AddValidationTestsValidators()
+           .AddKeryx()
+           .BuildServiceProvider(true);
+
+    [Test]
+    public async Task Should_Send_A_Valid_Request()
+    {
+        await using var services = Services();
+        await using var scope = services.CreateAsyncScope();
+
+        await scope.ServiceProvider.GetRequiredService<ISender>().Send(new RetireEngine.Request("Merlin"));
+
+        await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Throw_For_A_Request_With_Errors_Before_The_Handler_Runs()
+    {
+        await using var services = Services();
+        await using var scope = services.CreateAsyncScope();
+
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+        var exception = await Assert.That(async () => await sender.Send(new RetireEngine.Request(""))).Throws<ValidationFailedException>();
+
+        await exception!.Result.Failures.Select(z => z.Path).Should().BeEquivalentTo([nameof(RetireEngine.Request.Name),]);
+        await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
+    public async Task Should_Throw_For_A_Request_Whose_Waiting_Rule_Fails()
+    {
+        await using var services = Services();
+        await using var scope = services.CreateAsyncScope();
+
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+        var exception = await Assert.That(async () => await sender.Send(new ReleasePad.Request("TAKEN"))).Throws<ValidationFailedException>();
+
+        await exception!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",]);
+        await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
+    }
+}
+
+/// <summary>A request with no response and rule attributes, none of which waits.</summary>
+public static partial class RetireEngine
+{
+    [Validate]
+    public sealed record Request([property: NotEmpty] string Name) : IRequest;
+
+    private static void Handle(Request request, Deliveries deliveries) => deliveries.Add();
+}
+
+/// <summary>A request with no response whose validator waits, and takes a service.</summary>
+public static partial class ReleasePad
+{
+    public sealed record Request(string Serial) : IRequest;
+
+    private static void Validate(IValidationBuilder<Request> v, ICatalog catalog) =>
+        v.Ensure(x => x.Serial).MustAsync(catalog.IsFree).WithCode("Taken");
+
+    private static void Handle(Request request, Deliveries deliveries) => deliveries.Add();
+}
+
 /// <summary>A stream request with rule attributes; its items are no union.</summary>
 public static partial class ListEngines
 {
+    [Validate]
     public sealed record Request([property: NotEmpty] string Name, int Count) : IStreamRequest<string>;
 
     private static async IAsyncEnumerable<string> Handle(Request request, Deliveries deliveries)
@@ -198,6 +273,7 @@ public sealed class Deliveries
 }
 
 /// <summary>A notification with rule attributes, none of which waits, and two handlers.</summary>
+[Validate]
 public sealed record LaunchScheduled(
     [property: NotEmpty] string Name,
     [property: InclusiveBetween(1, 33, Severity = ValidationSeverity.Warning)]

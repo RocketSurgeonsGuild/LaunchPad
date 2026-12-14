@@ -15,7 +15,7 @@ namespace Sample.Core.Operations.Rockets;
 public static partial class GetRocketLaunchRecords
 {
     [Validate]
-    public sealed record Request : IStreamRequest<Result>
+    public sealed record Request : IStreamRequest<LaunchRecordModel>
     {
         /// <summary>
         ///     The rocket id
@@ -26,21 +26,11 @@ public static partial class GetRocketLaunchRecords
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;
     }
 
-    /// <summary>
-    ///     One item of the stream: a launch record, or not found. A stream of unions ends with its first error case, so a missing rocket answers
-    ///     <see cref="NotFound" /> before any launch record.
-    /// </summary>
-    public readonly union Result(LaunchRecordModel, NotFound, UnprocessableEntity);
-
     public sealed partial class GetRocketLaunchRecordsHandler(RocketDbContext dbContext)
     {
-        private async IAsyncEnumerable<Result> Handle(Request request, [EnumeratorCancellation] CancellationToken cancellationToken)
+        private async IAsyncEnumerable<LaunchRecordModel> Handle(Request request, [EnumeratorCancellation] CancellationToken cancellationToken)
         {
-            if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket)
-            {
-                yield return new NotFound($"Rocket {request.Id} was not found");
-                yield break;
-            }
+            var rocket = await dbContext.Rockets.FindAsync([request.Id], cancellationToken) ?? throw new NotFoundException($"Rocket {request.Id} was not found");
 
             var query = ModelMapper.ProjectTo(dbContext.LaunchRecords.Where(z => z.RocketId == rocket.Id));
             await foreach (var item in query.AsAsyncEnumerable().WithCancellation(cancellationToken))
