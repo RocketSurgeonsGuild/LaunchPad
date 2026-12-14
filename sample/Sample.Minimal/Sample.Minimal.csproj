@@ -22,8 +22,6 @@
         <PackageReference Include="Humanizer.Core" />
         <Compile Include="../Shared/SampleOpenApiSchemas.cs" Link="SampleOpenApiSchemas.cs" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
-        <PackageReference Include="Swashbuckle.AspNetCore.ReDoc" />
-        <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
     </ItemGroup>
     <ItemGroup>
         <!-- ASP.NET Core's entry point: ConfigureDovetail on the WebApplicationBuilder -->

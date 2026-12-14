@@ -15,9 +15,6 @@ app.UseLaunchPadRequestLogging();
 
 app.UseRouting();
 
-app
-   .UseSwaggerUI()
-   .UseReDoc();
 app.MapLaunchRecordsEndpoints();
 app.MapRocketsEndpoints();
 
