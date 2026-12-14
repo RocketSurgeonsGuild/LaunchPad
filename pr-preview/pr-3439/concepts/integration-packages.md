@@ -13,17 +13,16 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 
 ## The packages the SDK chooses
 
-| The project references          | The SDK adds                                                                                          |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| a [host model](../host-models/) | `Rocket.Surgery.LaunchPad.Hosting`                                                                    |
-| the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
-| `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries          |
-| `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                       |
-| `ZeroAlloc.Validation`          | `.ZeroAlloc.AspNetCore` in an ASP.NET Core application, `.ZeroAlloc.Blazor` in a Blazor one           |
-| LaunchPad's validation (always) | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                        |
-| `HotChocolate`                  | `.HotChocolate`                                                                                       |
-| `StrawberryShake`               | `.StrawberryShake`                                                                                    |
-| `Grpc.AspNetCore`               | `.Grpc`                                                                                               |
+| The project references          | The SDK adds                                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| a [host model](../host-models/) | `Rocket.Surgery.LaunchPad.Hosting`                                                                               |
+| the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
+| `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                     |
+| `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                                  |
+| LaunchPad's validation (always) | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                   |
+| `HotChocolate`                  | `.HotChocolate`                                                                                                  |
+| `StrawberryShake`               | `.StrawberryShake`                                                                                               |
+| `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
 case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The
@@ -35,9 +34,6 @@ validates forms, and each of the four answers a `ValidationFailedException` an a
 transport's error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references
 `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework,
 which is no package reference for the SDK to detect.
-
-ZeroAlloc.Validation still works beside it, with `[Validate]` on a request, `Rocket.Surgery.LaunchPad.ZeroAlloc.AspNetCore` for the
-OpenAPI schemas and `Rocket.Surgery.LaunchPad.ZeroAlloc.Blazor` for forms, until it is removed.
 
 ### NodaTime with HotChocolate and StrawberryShake
 
@@ -100,8 +96,8 @@ integration package it is part of:
 ```
 
 The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to
-`false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableNodaTime`,
-`LaunchPadEnableNetTopologySuite`, `LaunchPadEnableZeroAlloc`, `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
+`false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableScalar` (the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`,
+`LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
 `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 
 ## Direct references
