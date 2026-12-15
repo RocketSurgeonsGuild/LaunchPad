@@ -81,10 +81,11 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     private static ReadModel? Read(GeneratorSyntaxContext context)
     {
         var declaration = (TypeDeclarationSyntax)context.Node;
-        if (context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol request) return null;
-        return  request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration 
-            ?   null  
-            :  request.IsAbstract || request.IsGenericType
+        return context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol request
+            ? null
+            : request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration
+            ? null
+            : request.IsAbstract || request.IsGenericType
             ? null
             : KeyMember(request) is not { } key
             ? null
@@ -101,9 +102,9 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
                 DiagnosticInfo.Create(ApiDiagnostics.IdempotentRequestWithoutCases, LocationInfo.From(request), request.ToDisplayString(), response.ToDisplayString())
             )
             : new(
-            new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, JsonName(key), CanBeNull(response), Cases(response), reused, inUse),
-            null
-        ) ;
+                new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, JsonName(key), CanBeNull(response), Cases(response), reused, inUse),
+                null
+            );
     }
 
     // The cases a misused key is answered with: UnprocessableEntity for a key reused with a different request and Conflict for one still in
