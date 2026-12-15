@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Foundation
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation`
-- Version: `2.0.1-beta.548`
+- Version: `2.0.1-beta.553`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.3f7817e5c6a5a001482209b3fd71d69a2b6d71ea/src/Foundation)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.247d0d9c8b009aedf899b80309c6801b2a67464b/src/Foundation)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation)
 
 ## Namespaces
@@ -14,6 +14,7 @@
 - [AssignedJsonConverter<T>](/LaunchPad/api/rocket.surgery.launchpad.foundation/assignedjsonconverter-1.md) -- `class` `sealed` -- Reads and writes an `Foundation.Assigned`1` as the bare `T`: a property that is in the JSON is assigned its value, one that isn't stays unassigned (the property's own `Assigned`1.Empty`).
 - [Conflict](/LaunchPad/api/rocket.surgery.launchpad.foundation/conflict.md) -- `record` `sealed` -- The request conflicts with the current state. HTTP 409, gRPC `FailedPrecondition`, GraphQL `CONFLICT`.
 - [CursorPage<T>](/LaunchPad/api/rocket.surgery.launchpad.foundation/cursorpage-1.md) -- `record` `sealed` -- One page of a list that is read with a cursor: the items, and the cursor of the next page. The HTTP servers send a `Link` header with `rel="next"` when there is a next page.
+- [DeprecatedAttribute](/LaunchPad/api/rocket.surgery.launchpad.foundation/deprecatedattribute.md) -- `class` `sealed` -- The dates of a deprecated operation: on an `[Obsolete]` request, the generated HTTP servers send its `Deprecation` header, and its `Sunset` and `Link` headers when they are given, in place of the policies of its API version. The OpenAPI document states them as `x-deprecation-date`, `x-sunset-date` and the operation's `externalDocs`.
 - [ExcludeFromGenerationAttribute](/LaunchPad/api/rocket.surgery.launchpad.foundation/excludefromgenerationattribute.md) -- `class` `sealed` -- Exclude the given property from the generation via launch pad source generators
 - [ExistingValueOptions](/LaunchPad/api/rocket.surgery.launchpad.foundation/existingvalueoptions.md) -- `class` `static` -- Helper methods for creating `Foundation.ExistingValueOptionsFactory`1` instances.
 - [ExistingValueOptionsFactory<TOptions>](/LaunchPad/api/rocket.surgery.launchpad.foundation/existingvalueoptionsfactory-1.md) -- `class` -- Implementation of `Options.IOptionsFactory`1`.
