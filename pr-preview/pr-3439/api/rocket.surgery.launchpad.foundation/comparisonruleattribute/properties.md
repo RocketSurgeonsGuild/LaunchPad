@@ -14,7 +14,7 @@ The base of the rules that compare the member with a constant, or with another m
 - Name: `Member`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.5b80246978e85fc44dd525752e88c7fdd4e88786/src/Foundation/Validation/Rules/RuleAttributes.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.2fb3a94af91aaea4256189912a7bb1b2f97a9e7c/src/Foundation/Validation/Rules/RuleAttributes.cs)
 
 The name of the member this one is compared with, in place of a constant.
 
@@ -29,7 +29,7 @@ public string? Member { get; init; }
 - Name: `Value`
 - Modifiers: `nullable` `get`
 - Returns: `object?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.5b80246978e85fc44dd525752e88c7fdd4e88786/src/Foundation/Validation/Rules/RuleAttributes.cs#L48)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3439-merge.Sha.2fb3a94af91aaea4256189912a7bb1b2f97a9e7c/src/Foundation/Validation/Rules/RuleAttributes.cs#L48)
 
 The constant the member is compared with.
 
