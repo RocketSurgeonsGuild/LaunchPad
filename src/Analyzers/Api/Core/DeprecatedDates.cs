@@ -45,10 +45,11 @@ internal static class DeprecatedDates
     /// </summary>
     public static string? Problem(string? date, string? sunset)
     {
-        if (Day(date) is not { } deprecated) return $"its date '{date}' is not a day in the form {Format}";
-        return  sunset is null 
-            ?   null  
-            :  Day(sunset) is not { } ends
+        return  Day(date) is not { } deprecated 
+            ?  $"its date '{date}' is not a day in the form {Format}" 
+            :  sunset is null
+            ? null
+            : Day(sunset) is not { } ends
             ? $"its Sunset '{sunset}' is not a day in the form {Format}"
             : ends < deprecated ? $"its Sunset {sunset} comes before its date {date}" : null;
     }
