@@ -12,7 +12,7 @@ The member must not equal a constant, or another member.
 ## NotEqualAttribute
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cd1647ca5e3300097aa5d4b71f103a0e1f102714/src/Foundation/Validation/Rules/RuleAttributes.cs#L138)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b87de63825d98260510265f877311ea9e9d89729/src/Foundation/Validation/Rules/RuleAttributes.cs#L138)
 
 Compares with the member named by [ComparisonRuleAttribute.Member](/LaunchPad/api/rocket.surgery.launchpad.foundation/comparisonruleattribute/properties.md#member).
 
@@ -31,7 +31,7 @@ public sealed class NotEqualAttribute
 ## NotEqualAttribute(object)
 
 - Name: `Constructor(object)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cd1647ca5e3300097aa5d4b71f103a0e1f102714/src/Foundation/Validation/Rules/RuleAttributes.cs#L141)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b87de63825d98260510265f877311ea9e9d89729/src/Foundation/Validation/Rules/RuleAttributes.cs#L141)
 
 ```csharp
 public sealed class NotEqualAttribute

@@ -1,0 +1,45 @@
+# PreconditionFailed
+
+- Kind: `record`
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
+- Version: `2.0.1-beta.543`
+- Namespace: `Rocket.Surgery.LaunchPad.Foundation`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b87de63825d98260510265f877311ea9e9d89729/src/Foundation/Problems.cs)
+- Inherits: [Problem](/LaunchPad/api/rocket.surgery.launchpad.foundation/problem.md)
+- Implements: `IEquatable<PreconditionFailed>`
+
+The caller's copy is out of date: the version it sent (an `If-Match` entity tag) is no longer the current one, so the change wasn't made. HTTP 412, gRPC `Aborted`, GraphQL `PRECONDITION_FAILED`.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Foundation;
+
+public sealed record PreconditionFailed
+    : Rocket.Surgery.LaunchPad.Foundation.Problem,
+      System.IEquatable<Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed>
+{
+    // ...
+}
+```
+
+## Remarks
+
+[Conflict](/LaunchPad/api/rocket.surgery.launchpad.foundation/conflict.md) is for a request that can't be carried out against data the caller couldn't have known about (a name already taken, a reference that is gone); this is for optimistic concurrency, where the caller loads the value again and retries.
+
+## Constructors
+
+- [PreconditionFailed(string?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/constructors.md#constructor-string) -- The caller's copy is out of date: the version it sent (an `If-Match` entity tag) is no longer the current one, so the change wasn't made. HTTP 412, gRPC `Aborted`, GraphQL `PRECONDITION_FAILED`.
+
+## Methods
+
+- [<Clone>$](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/methods.md#clone) : [PreconditionFailed](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed.md)
+- [Deconstruct(string?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/methods.md#deconstruct-string)
+- [Equals(object?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/methods.md#equals-object) : `bool` -- Determines whether the specified object is equal to the current object.
+- [Equals(Problem?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/methods.md#equals-problem) : `bool` -- Indicates whether the current object is equal to another object of the same type.
+- [Equals(PreconditionFailed?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/methods.md#equals-preconditionfailed) : `bool` -- Indicates whether the current object is equal to another object of the same type.
+- [GetHashCode](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/methods.md#gethashcode) : `int` -- Serves as the default hash function.
+- [op_Equality(PreconditionFailed?, PreconditionFailed?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/methods.md#op-equality-preconditionfailed-preconditionfailed) : `bool` `static`
+- [op_Inequality(PreconditionFailed?, PreconditionFailed?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/methods.md#op-inequality-preconditionfailed-preconditionfailed) : `bool` `static`
+- [ToString](/LaunchPad/api/rocket.surgery.launchpad.foundation/preconditionfailed/methods.md#tostring) : `string` -- Returns a string that represents the current object.

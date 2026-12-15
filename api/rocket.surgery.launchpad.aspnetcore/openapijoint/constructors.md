@@ -5,7 +5,7 @@
 - Kind: `Constructors`
 - Members: `1`
 
-Registers OpenAPI document generation, with the LaunchPad schema and operation transformers. Implements the `Joints.IServiceJoint`
+Registers OpenAPI document generation, with the LaunchPad schema and operation transformers on every document. Implements the `Joints.IServiceJoint`
 
 <a id="constructor"></a>
 

@@ -18,6 +18,7 @@ libraries its [domain primitives](../domain-primitives/) are described to. Each 
 | Joint                                         | Written when the project references                                  | Host models                                    |
 | --------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
 | `LaunchPadHealthChecksJoint`                  | `Microsoft.Extensions.Diagnostics.HealthChecks`                      | generic host, ASP.NET Core                     |
+| `LaunchPadApiVersioningJoint`                 | `Asp.Versioning.Http`                                                | ASP.NET Core                                   |
 | `LaunchPadSerilogEnrichmentJoint`             | `Joinery.Dovetail.Serilog`                                           | generic host, ASP.NET Core                     |
 | `LaunchPadSerilogSystemTextJsonJoint`         | `Joinery.Dovetail.Serilog`                                           | generic host, ASP.NET Core                     |
 | `LaunchPadSerilogApplicationStateJoint`       | `Serilog.Extensions.Logging`                                         | generic host, ASP.NET Core                     |
