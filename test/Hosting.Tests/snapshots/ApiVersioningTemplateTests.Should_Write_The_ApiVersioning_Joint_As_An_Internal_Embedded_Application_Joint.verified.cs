@@ -14,8 +14,9 @@ namespace Rocket.Surgery.LaunchPad.Hosting.Generated;
 
 /// <summary>
 ///     Turns on Asp.Versioning's reporting of versions: a versioned endpoint answers with the <c>api-supported-versions</c> and
-///     <c>api-deprecated-versions</c> headers, and with the <c>Sunset</c> and <c>Link</c> headers of the sunset policies the application
-///     declares (<c>options.Policies.Sunset(1.0)</c>).
+///     <c>api-deprecated-versions</c> headers, and with the <c>Sunset</c>, <c>Deprecation</c> and <c>Link</c> headers of the sunset and
+///     deprecation policies the application declares (<c>options.Policies.Sunset(1.0)</c>). The generated endpoints of a route whose version
+///     is in the path send the same headers themselves, and only while this is on.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 [global::Joinery.Dovetail.Attributes.DovetailExport, global::Joinery.Dovetail.Attributes.DovetailCategory(global::Joinery.Dovetail.DovetailCategory.Application)]
