@@ -22,7 +22,7 @@ public static partial class LaunchRocket
         public string? Key { get; init; }
     }
 
-    public union Result(Launch, NotFound, UnprocessableEntity, Conflict);
+    public readonly union Result(Launch, NotFound, UnprocessableEntity, Conflict);
 
     private static Result Handle(Request request, Handled handled)
     {
@@ -45,7 +45,7 @@ public static partial class ScrubLaunch
         public string? Key { get; init; }
     }
 
-    public union Result(Launch, Problem);
+    public readonly union Result(Launch, Problem);
 
     private static Result Handle(Request request, Handled handled)
     {
@@ -63,7 +63,7 @@ public static partial class HoldLaunch
         public string? Key { get; init; }
     }
 
-    public union Result(Launch, UnprocessableEntity, Conflict);
+    public readonly union Result(Launch, UnprocessableEntity, Conflict);
 
     private static async ValueTask<Result> Handle(Request request, Handled handled, Gate gate, CancellationToken cancellationToken)
     {
@@ -83,7 +83,7 @@ public static partial class AbandonLaunch
         public string? Key { get; init; }
     }
 
-    public union Result(Launch, UnprocessableEntity, Conflict);
+    public readonly union Result(Launch, UnprocessableEntity, Conflict);
 
     private static Result Handle(Request request, Handled handled, Caller caller)
     {
