@@ -14,7 +14,7 @@ On a validator the generator wrote: the type it validates. With the [GeneratedRu
 - Name: `Type`
 - Modifiers: `get`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b87de63825d98260510265f877311ea9e9d89729/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.3f7817e5c6a5a001482209b3fd71d69a2b6d71ea/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L18)
 
 The type validated.
 
