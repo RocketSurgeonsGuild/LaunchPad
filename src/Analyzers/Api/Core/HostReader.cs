@@ -89,7 +89,9 @@ internal static class HostReader
             profile.Profile,
             operations.ToEquatableArray(),
             diagnostics.ToEquatableArray(),
-            LocationInfo.From(host)
+            LocationInfo.From(host),
+            // The version headers are written with Asp.Versioning.Http's policy managers and reporter, on either HTTP transport.
+            kind is HostKind.MinimalApi or HostKind.Controller && compilation.GetTypeByMetadataName("Asp.Versioning.IReportApiVersions") is { }
         );
     }
 
@@ -281,6 +283,12 @@ internal static class HostReader
         }
 
         var obsolete = Obsolete(request);
+        // [Deprecated] counts only on an [Obsolete] request with valid dates; DeprecatedAnalyzer reports it otherwise (LPAD1052, LPAD1053).
+        var (deprecatedOn, sunsetOn, deprecationLink) = obsolete is { } && DeprecatedDates.Find(request) is var (deprecated, _)
+                                                        && DeprecatedDates.Values(deprecated) is var dates
+                                                        && DeprecatedDates.Problem(dates.Date, dates.Sunset) is null
+            ? dates
+            : (null, null, null);
         // [RetryAfter] on a member of the response: the HTTP servers send it as the Retry-After header, in seconds.
         string? retryAfterMember = null;
         if (responseNotNull is INamedTypeSymbol retryingResponse && requestKind == RequestKind.Unary && RetryAfterMember(retryingResponse) is { } retrying)
@@ -363,7 +371,10 @@ internal static class HostReader
             RetryAfterMember: retryAfterMember,
             Paging: paging,
             PageParameter: pageParameter,
-            Audience: Int(args, "Audience") is { } audience && Enum.IsDefined(typeof(OperationAudience), audience) ? (OperationAudience)audience : OperationAudience.Internal
+            Audience: Int(args, "Audience") is { } audience && Enum.IsDefined(typeof(OperationAudience), audience) ? (OperationAudience)audience : OperationAudience.Internal,
+            DeprecatedOn: deprecatedOn,
+            SunsetOn: sunsetOn,
+            DeprecationLink: deprecationLink
         );
     }
 

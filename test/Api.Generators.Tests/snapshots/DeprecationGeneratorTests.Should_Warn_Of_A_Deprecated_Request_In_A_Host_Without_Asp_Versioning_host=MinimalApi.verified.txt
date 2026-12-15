@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1054,
+      Title: [Deprecated] has no effect without Asp.Versioning,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input1.cs: (4,1)-(4,67),
+      MessageFormat: {0} lists {1}, whose request is [Deprecated], but the server doesn't reference Asp.Versioning.Http, so its Deprecation, Sunset and Link headers aren't sent; add a PackageReference to Asp.Versioning.Http,
+      Message: RocketsEndpoints lists RenameRocket, whose request is [Deprecated], but the server doesn't reference Asp.Versioning.Http, so its Deprecation, Sunset and Link headers aren't sent; add a PackageReference to Asp.Versioning.Http,
+      Category: LaunchPad.Api
+    }
+  ]
+}

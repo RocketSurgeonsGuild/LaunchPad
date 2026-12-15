@@ -39,6 +39,8 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerHelpers.g.cs", ControllerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.ResponseHeaderHelpers));
         if (hosts.Any(h => h.HasOpenApi)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerOpenApi.g.cs", OpenApiEmit.Helpers(Generated.Replace("global::", ""), true));
+        if (ServerEmit.WritesVersionHeaders(hosts)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerVersionHeaders.g.cs", ServerEmit.VersionHeaderHelpers(Generated));
+        var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         foreach (var host in hosts)
@@ -46,7 +48,8 @@ public sealed class ControllerGenerator : IIncrementalGenerator
             foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
             if (host.Profile is null) continue;
             ServerEmit.ReportUnmappedVersions(output, host);
-            output.AddSource(host.FullyQualifiedName.Replace("global::", "") + ".Controller.g.cs", Write(host, host.Profile, duplicateNames, output));
+            ServerEmit.ReportDeprecatedWithoutVersioning(output, host);
+            output.AddSource(host.FullyQualifiedName.Replace("global::", "") + ".Controller.g.cs", Write(host, host.Profile, duplicateNames, groupVersions, output));
         }
 
         foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))
@@ -62,9 +65,15 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         }
     }
 
-    private static string Write(HostModel host, ProfileModel profile, HashSet<string> duplicateNames, SourceProductionContext output)
+    private static string Write(
+        HostModel host,
+        ProfileModel profile,
+        HashSet<string> duplicateNames,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions,
+        SourceProductionContext output
+    )
     {
-        var actions = new List<CodeMember>();
+        var actions = new List<CodeMember>(ServerEmit.VersionsMember(host, groupVersions));
         foreach (var operation in host.Operations)
         {
             if (ServerDispatch.ServiceType(profile, operation) is not { } service)
@@ -76,7 +85,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                 continue;
             }
 
-            actions.Add(Action(host, profile, operation, service, duplicateNames.Contains(operation.EndpointName)));
+            actions.Add(Action(host, profile, operation, service, duplicateNames.Contains(operation.EndpointName), groupVersions));
             // The action's OpenAPI transformer, a nested type its [ApiOpenApi<T>] convention names.
             if (OpenApiEmit.NeedsTransformer(host, operation))
             {
@@ -106,7 +115,14 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         return Render(host.Namespace, [controller]).AllowObsolete(host);
     }
 
-    private static CodeMethod Action(HostModel host, ProfileModel profile, OperationModel operation, string service, bool prefixName)
+    private static CodeMethod Action(
+        HostModel host,
+        ProfileModel profile,
+        OperationModel operation,
+        string service,
+        bool prefixName,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions
+    )
     {
         var send = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
         // A stream is returned synchronously unless producing it awaits (Keryx's Stream never does).
@@ -114,7 +130,9 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var result = operation.Kind is RequestKind.Unary or RequestKind.Infer ? Generic($"{Mvc}.ActionResult", Type(operation.ResponseTypeNotNull!)) : Type($"{Mvc}.IActionResult");
         var modifiers = isAsync ? Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PublicKeyword);
 
-        var body = EntityTagChecks(operation)
+        // The version headers go first, so every answer of the action carries them: an error case and a stream as well.
+        var body = ServerEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("HttpContext"))
+                  .Concat(EntityTagChecks(operation))
                   .Concat(ServerEmit.BuildRequest(operation, Generated))
                              .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(service), Member(Id("HttpContext"), "RequestServices"))))
                              .Concat(DispatchAndResult(profile, operation, send));

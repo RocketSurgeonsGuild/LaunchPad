@@ -182,7 +182,12 @@ internal sealed record OperationModel(
     PageKind Paging = PageKind.None,
     string? PageParameter = null,
     // Who the operation is for: on an HTTP host, the OpenAPI document that describes it.
-    OperationAudience Audience = OperationAudience.Internal
+    OperationAudience Audience = OperationAudience.Internal,
+    // [Deprecated] on the [Obsolete] request: the day it is deprecated from and the day it stops answering (yyyy-MM-dd, midnight UTC), and
+    // where to read about it. The HTTP servers send them as its Deprecation, Sunset and Link headers, in place of its version's policies.
+    string? DeprecatedOn = null,
+    string? SunsetOn = null,
+    string? DeprecationLink = null
 )
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
@@ -249,7 +254,10 @@ internal sealed record HostModel(
     ProfileModel? Profile,
     EquatableArray<OperationModel> Operations,
     EquatableArray<DiagnosticInfo> Diagnostics,
-    LocationInfo? Location
+    LocationInfo? Location,
+    // The server references Asp.Versioning.Http: the generated endpoints write the version headers of a route whose version is in the path,
+    // and the dates of a [Deprecated] request, themselves.
+    bool WritesVersionHeaders = false
 )
 {
     /// <summary>
@@ -293,6 +301,15 @@ internal sealed record HostModel(
         };
         return ( operation.Version ?? Version ) is { Length: > 0 } version ? audience + "-" + RouteText.VersionSegment(version) : audience;
     }
+
+    /// <summary>
+    ///     Whether an operation writes its API group's version headers and its version's sunset and deprecation policies itself: its version is
+    ///     in the path, which Asp.Versioning doesn't map, and the server references Asp.Versioning.Http.
+    /// </summary>
+    public bool ReportsVersion(OperationModel operation) => WritesVersionHeaders && VersionSegment(operation) is { };
+
+    /// <summary>Whether an operation writes the dates of its <c>[Deprecated]</c> request, which needs Asp.Versioning.Http.</summary>
+    public bool WritesDeprecation(OperationModel operation) => WritesVersionHeaders && operation.DeprecatedOn is { };
 
     /// <summary>Whether any operation of the host is mapped under a version segment.</summary>
     public bool HasVersionSegments => Operations.Any(o => VersionSegment(o) is { });

@@ -315,7 +315,9 @@ public static partial class ScheduleLaunch
 // schema and the .proto, with the message as the reason.
 public static partial class ScrubLaunch
 {
+    // Its own dates, which the HTTP servers send in place of the policies of its version.
     [Obsolete("Use LaunchRocket instead.")]
+    [Deprecated("2026-01-01", Sunset = "2027-01-01", Link = "https://example.com/launches/scrub")]
     [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<LaunchRocketResult>;
 
 #pragma warning disable CS0618 // the handler of a deprecated request names it

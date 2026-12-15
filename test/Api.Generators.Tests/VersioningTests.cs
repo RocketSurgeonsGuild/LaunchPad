@@ -75,6 +75,28 @@ public class VersioningTests() : GeneratorTest()
         await Verify(result);
     }
 
+    // Asp.Versioning.Http is referenced but maps none of these routes: each endpoint writes its group's version headers and its version's
+    // policies itself, before the handler runs.
+    [Test]
+    public async Task Should_Write_Version_Headers_On_Path_Versioned_Minimal_Api_Endpoints()
+    {
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts).AddReferences(Versioning).AddSources(Endpoints).Build().GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Verify(result);
+    }
+
+    [Test]
+    public async Task Should_Write_Version_Headers_On_Path_Versioned_Controllers()
+    {
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Controllers(Mediator.Keryx, contracts).AddReferences(Versioning).AddSources(Controller).Build().GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Verify(result);
+    }
+
     [Test]
     public async Task Should_Map_A_Minor_Version_On_An_Unversioned_Host()
     {

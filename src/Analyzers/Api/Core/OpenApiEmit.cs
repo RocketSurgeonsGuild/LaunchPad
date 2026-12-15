@@ -12,7 +12,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 ///     <para>
 ///         What ASP.NET Core can't learn from endpoint metadata is written into the operation when the document is built: each union error
 ///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201 or of the 202 of a <c>[Starts&lt;T&gt;]</c> response, the <c>Retry-After</c> header of a
-///         response with a <c>[RetryAfter]</c> member, the <c>Link</c> header of a page, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, <c>deprecated</c> for an <c>[Obsolete]</c> request, the
+///         response with a <c>[RetryAfter]</c> member, the <c>Link</c> header of a page, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, <c>deprecated</c> for an <c>[Obsolete]</c> request and the dates of a <c>[Deprecated]</c> one, the
 ///         <c>WWW-Authenticate</c> header of a 401, and the validation rules of the request, read at compile time. Everything else
 ///         (operation id, summary, remarks, tags, statuses) is endpoint metadata the generators already add.
 ///     </para>
@@ -91,6 +91,11 @@ internal static class OpenApiEmit
         var openApi = $"{helpers}.ApiOpenApi";
         // An [Obsolete] request: the operation is deprecated. Its message is in the description, which the endpoint metadata carries.
         if (operation.IsDeprecated) statements.Add(Statement(Assign(Member(Id(Operation), "Deprecated"), True)));
+        // A [Deprecated] request: its dates as x-deprecation-date and x-sunset-date, its link as the operation's external documentation.
+        if (operation.DeprecatedOn is { } deprecatedOn)
+        {
+            statements.Add(Statement(Invoke(Member(openApi, "Deprecate"), Id(Operation), Literal(deprecatedOn), Literal(operation.SunsetOn), Literal(operation.DeprecationLink))));
+        }
         var success = Literal(operation.SuccessStatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (operation.CreatedLocationRoute is { }) statements.Add(Statement(operation.StartsWork ? Invoke(Member(openApi, "Progress"), Id(Operation), success) : Invoke(Member(openApi, "Location"), Id(Operation))));
         if (operation.ETagMember is { }) statements.Add(Statement(Invoke(Member(openApi, "ETag"), Id(Operation), success)));
@@ -379,6 +384,19 @@ namespace __NAMESPACE__
             Header(operation, status, "Cache-Control", cacheControl, null);
             Header(operation, "304", "ETag", "The entity tag of the response the caller holds.", null);
             Header(operation, "304", "Cache-Control", cacheControl, null);
+        }
+
+        /// <summary>
+        ///     The dates of a <c>[Deprecated]</c> request: <c>x-deprecation-date</c> and <c>x-sunset-date</c> (<c>yyyy-MM-dd</c>, midnight UTC),
+        ///     and its link as the operation's <c>externalDocs</c>.
+        /// </summary>
+        public static void Deprecate(global::Microsoft.OpenApi.OpenApiOperation operation, string date, string? sunset, string? link)
+        {
+            operation.Extensions ??= new global::System.Collections.Generic.Dictionary<string, global::Microsoft.OpenApi.IOpenApiExtension>();
+            operation.Extensions["x-deprecation-date"] = new global::Microsoft.OpenApi.JsonNodeExtension(global::System.Text.Json.Nodes.JsonValue.Create(date));
+            if (sunset is not null) operation.Extensions["x-sunset-date"] = new global::Microsoft.OpenApi.JsonNodeExtension(global::System.Text.Json.Nodes.JsonValue.Create(sunset));
+            if (link is not null && operation.ExternalDocs is null)
+                operation.ExternalDocs = new global::Microsoft.OpenApi.OpenApiExternalDocs { Description = "The deprecation of this operation.", Url = new global::System.Uri(link, global::System.UriKind.RelativeOrAbsolute) };
         }
 
         /// <summary>The <c>WWW-Authenticate</c> header of the 401 an operation that requires authorization answers.</summary>
