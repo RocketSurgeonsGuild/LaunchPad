@@ -1,0 +1,40 @@
+﻿{
+  AnalyzerDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer: []
+  },
+  FinalDiagnostics: [
+    {
+      Id: CS0618,
+      Title: Type or member is obsolete,
+      Severity: Warning,
+      WarningLevel: 2,
+      Location: Input1.cs: (4,11)-(4,31),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0618),
+      MessageFormat: '{0}' is obsolete: '{1}',
+      Message: 'RenameRocket.Request' is obsolete: 'Use EditRocket instead.',
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry
+      ]
+    },
+    {
+      Id: CS0612,
+      Title: Type or member is obsolete,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input1.cs: (5,11)-(5,31),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0612),
+      MessageFormat: '{0}' is obsolete,
+      Message: 'RetireRocket.Request' is obsolete,
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry
+      ]
+    }
+  ],
+  GeneratorDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc.GrpcServiceGenerator: []
+  }
+}

@@ -46,7 +46,7 @@ internal static class HostReader
                 if (operation is { }) operations.Add(operation);
             }
 
-            foreach (var duplicate in DuplicateRoutes(operations, kind))
+            foreach (var duplicate in DuplicateRoutes(operations, kind, String(hostArgs, "Version")))
             {
                 var first = duplicate[0];
                 for (var i = 1; i < duplicate.Length; i++)
@@ -68,6 +68,7 @@ internal static class HostReader
             group,
             String(hostArgs, "RoutePrefix") ?? "api",
             String(hostArgs, "Version"),
+            Bool(hostArgs, "VersionInQueryString") ?? false,
             host.BaseType is { SpecialType: not SpecialType.System_Object },
             host.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.RouteAttribute"))?.ConstructorArguments.FirstOrDefault().Value as string,
             host.GetAttributes().Any(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.ApiControllerAttribute")),
@@ -229,8 +230,21 @@ internal static class HostReader
         // [Creates(typeof(GetRocket.Request))] on the response: 201 Created, with a Location once the target's operation is found.
         var responseType = response is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } wrapped ? wrapped.TypeArguments[0] : response;
         var createsAttribute = responseType?.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.CreatesAttribute) || a.AttributeClass.Is(KnownNames.CreatesGenericAttribute));
-        var createdTarget = createsAttribute?.AttributeClass is { IsGenericType: true } generic ? generic.TypeArguments[0] : createsAttribute?.ConstructorArguments.FirstOrDefault().Value as ITypeSymbol;
+        var createdTarget = AttributeTarget(createsAttribute);
         if (createdTarget is { } && Int(apiOperation, "SuccessStatusCode") is not > 0) successStatus = 201;
+        // [Starts<GetLaunchStatus.Request>] on the response: 202 Accepted, with a Location for the operation that reports the work's progress.
+        var startsAttribute = responseType?.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.StartsAttribute) || a.AttributeClass.Is(KnownNames.StartsGenericAttribute));
+        if (startsAttribute is { } && createsAttribute is { })
+        {
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.StartsAndCreates, location, responseType!.ToDisplayString()));
+            return null;
+        }
+
+        if (AttributeTarget(startsAttribute) is { } startedTarget)
+        {
+            createdTarget = startedTarget;
+            if (Int(apiOperation, "SuccessStatusCode") is not > 0) successStatus = 202;
+        }
 
         if (hostKind == HostKind.GrpcService)
         {
@@ -251,6 +265,41 @@ internal static class HostReader
         var responseNotNull = response is INamedTypeSymbol nullableValue && responseIsNullableValueType
             ? nullableValue.TypeArguments[0]
             : response?.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        // [ETag] on a member of the response: the HTTP servers send it as the ETag header. A stream or a void answer has no single value.
+        string? etagMember = null;
+        if (responseNotNull is INamedTypeSymbol taggedResponse && requestKind == RequestKind.Unary && ETagMember(taggedResponse) is { } tagged)
+        {
+            if (EntityTagKindOf(tagged.Type) != EntityTagKind.None)
+            {
+                etagMember = tagged.Name;
+            }
+            else
+            {
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagTypeNotSupported, location, taggedResponse.Name, tagged.Name, "ETag", tagged.Type.ToDisplayString()));
+                return null;
+            }
+        }
+
+        var obsolete = Obsolete(request);
+        // [RetryAfter] on a member of the response: the HTTP servers send it as the Retry-After header, in seconds.
+        string? retryAfterMember = null;
+        if (responseNotNull is INamedTypeSymbol retryingResponse && requestKind == RequestKind.Unary && RetryAfterMember(retryingResponse) is { } retrying)
+        {
+            if (IsSeconds(retrying.Type))
+            {
+                retryAfterMember = retrying.Name;
+            }
+            else
+            {
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RetryAfterNotSeconds, location, retryingResponse.Name, retrying.Name, retrying.Type.ToDisplayString()));
+                return null;
+            }
+        }
+
+        // CursorPage<T> or OffsetPage<T>: the HTTP servers link the pages around it, through the request's After or Page member.
+        var paging = requestKind == RequestKind.Unary ? PageKindOf(responseNotNull) : PageKind.None;
+        var pageParameter = paging == PageKind.None ? null : PageParameter(wireType, boundMembers, paging);
+
         var responseMembers = ( responseNotNull as INamedTypeSymbol )?.GetMembers()
                                                                    .OfType<IPropertySymbol>()
                                                                    .Where(p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } })
@@ -306,8 +355,28 @@ internal static class HostReader
             responseNotNull is INamedTypeSymbol describedResponse && requestKind != RequestKind.Void && !isUnit ? Documentation.Summary(describedResponse, documentation) : null,
             responseNotNull is INamedTypeSymbol documentedResponse && requestKind != RequestKind.Void && !isUnit
                 ? ResponseDescriptions(documentedResponse, documentation)
-                : EquatableArray<DescriptionModel>.Empty
+                : EquatableArray<DescriptionModel>.Empty,
+            ETagMember: etagMember,
+            IsDeprecated: obsolete is { },
+            DeprecationMessage: obsolete?.ConstructorArguments.FirstOrDefault().Value as string,
+            StartsWork: startsAttribute is { },
+            RetryAfterMember: retryAfterMember,
+            Paging: paging,
+            PageParameter: pageParameter,
+            Audience: Int(args, "Audience") is { } audience && Enum.IsDefined(typeof(OperationAudience), audience) ? (OperationAudience)audience : OperationAudience.Internal
         );
+    }
+
+    // [Obsolete] on the request, or on a type it is nested in (GetRocket.Request in an obsolete GetRocket warns as well): the operation is
+    // deprecated.
+    private static AttributeData? Obsolete(INamedTypeSymbol request)
+    {
+        for (ITypeSymbol? type = request; type is { }; type = type.ContainingType)
+        {
+            if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute)) is { } obsolete) return obsolete;
+        }
+
+        return null;
     }
 
     private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request, ProfileModel profile)
@@ -326,14 +395,53 @@ internal static class HostReader
     private sealed record RawMember(string Name, ITypeSymbol Type, bool CanAssign, bool CanInit, int ConstructorIndex, ImmutableArray<AttributeData> Attributes, IPropertySymbol Symbol);
 
     // Helpers for the loops in this file, so no loop body runs LINQ itself.
-    private static IEnumerable<OperationModel[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind) =>
-        operations.Where(_ => HostInference.IsHttp(kind)).GroupBy(o => (o.Verb, Route: NormalizeRoute(o.Route))).Where(g => g.Count() > 1).Select(g => g.ToArray());
+    // Two operations of different versions are told apart by their version, in the path or the query string.
+    private static IEnumerable<OperationModel[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind, string? hostVersion) =>
+        operations.Where(_ => HostInference.IsHttp(kind)).GroupBy(o => (o.Verb, Route: NormalizeRoute(o.Route), Version: o.Version ?? hostVersion)).Where(g => g.Count() > 1).Select(g => g.ToArray());
 
     private static IEnumerable<IPropertySymbol> NewProperties(INamedTypeSymbol type, List<IPropertySymbol> properties) =>
         type.GetMembers()
             .OfType<IPropertySymbol>()
             .Where(p => p is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } } && p.Name != "EqualityContract")
             .Where(p => properties.All(existing => existing.Name != p.Name));
+
+    // The first public property of a response, its base types included, that carries [ETag].
+    private static IPropertySymbol? ETagMember(INamedTypeSymbol response) =>
+        ReadMembers(response).Select(m => m.Symbol).FirstOrDefault(p => p.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.ETagAttribute)));
+
+    // The first public property of a response, its base types included, that carries [RetryAfter].
+    private static IPropertySymbol? RetryAfterMember(INamedTypeSymbol response) =>
+        ReadMembers(response).Select(m => m.Symbol).FirstOrDefault(p => p.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.RetryAfterAttribute)));
+
+    // A whole number of seconds the servers send as a long, or a TimeSpan, either of them nullable.
+    private static bool IsSeconds(ITypeSymbol type)
+    {
+        var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+        return value.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_UInt32 or SpecialType.System_Byte or SpecialType.System_SByte
+            || value.ToDisplayString() == "System.TimeSpan";
+    }
+
+    private static PageKind PageKindOf(ITypeSymbol? response) =>
+        response is INamedTypeSymbol { IsGenericType: true } page
+            ? page.OriginalDefinition.Is(KnownNames.CursorPage) ? PageKind.Cursor : page.OriginalDefinition.Is(KnownNames.OffsetPage) ? PageKind.Offset : PageKind.None
+            : PageKind.None;
+
+    // The query string name of the member that says which page to answer: the one that implements ICursorPageRequest.After or
+    // IOffsetPageRequest.Page, else the member of that name; "after" or "page" when the request has neither.
+    private static string PageParameter(INamedTypeSymbol request, List<MemberModel> members, PageKind paging)
+    {
+        var (contract, name) = paging == PageKind.Cursor ? (KnownNames.CursorPageRequest, "After") : (KnownNames.OffsetPageRequest, "Page");
+        var implemented = request.AllInterfaces.FirstOrDefault(i => i.Is(contract))?.GetMembers(name).FirstOrDefault() is { } declared
+            ? request.FindImplementationForInterfaceMember(declared)?.Name
+            : null;
+        var member = members.FirstOrDefault(m => m.Source == BindingSource.Query && m.Name == implemented)
+                  ?? members.FirstOrDefault(m => m.Source == BindingSource.Query && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
+        return member?.WireName ?? Naming.CamelCase(name);
+    }
+
+    // The request type of [Creates]/[Starts]: the generic attribute's type argument, or the Type the other one is given.
+    private static ITypeSymbol? AttributeTarget(AttributeData? attribute) =>
+        attribute?.AttributeClass is { IsGenericType: true } generic ? generic.TypeArguments[0] : attribute?.ConstructorArguments.FirstOrDefault().Value as ITypeSymbol;
 
     private static string?[] AttributeNames(RawMember member) => [.. member.Attributes.Select(a => a.AttributeClass?.ToDisplayString())];
 
@@ -408,11 +516,24 @@ internal static class HostReader
             var attribute = AttributeNames(member);
             var named = NamedArguments(member);
             var token = RouteToken(tokens, member.Name);
-            var wireName = WireName(named) ?? Naming.CamelCase(member.Name);
+            // [IfMatch] is the If-Match header, read as an entity tag: its text is bound as a string, then converted to the member's type.
+            var isEntityTag = Has(attribute, KnownNames.IfMatchAttribute);
+            var entityTag = isEntityTag ? EntityTagKindOf(member.Type) : EntityTagKind.None;
+            if (isEntityTag && entityTag == EntityTagKind.None)
+            {
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagTypeNotSupported, location, wireType.Name, member.Name, "IfMatch", member.Type.ToDisplayString()));
+                failed = true;
+                continue;
+            }
+
+            // [IdempotencyKey] is the Idempotency-Key header. A key that isn't a string is LPAD1049, reported where the request is declared
+            // (src/Analyzers/Idempotency): over HTTP it binds as any other header.
+            var isIdempotencyKey = Has(attribute, KnownNames.IdempotencyKeyAttribute);
+            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(named) ?? Naming.CamelCase(member.Name);
             // An explicit attribute wins; then a route token; then the verb decides between body and query.
             var source = Has(attribute, KnownNames.ApiIgnoreAttribute) ? BindingSource.Ignored
                 : Has(attribute, KnownNames.ApiServiceAttribute, "Microsoft.AspNetCore.Mvc.FromServicesAttribute") ? BindingSource.Service
-                : Has(attribute, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header
+                : isEntityTag || isIdempotencyKey || Has(attribute, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header
                 : Has(attribute, KnownNames.ApiBodyAttribute, "Microsoft.AspNetCore.Mvc.FromBodyAttribute") ? BindingSource.Body
                 : Has(attribute, KnownNames.ApiRouteAttribute, "Microsoft.AspNetCore.Mvc.FromRouteAttribute") || token is { } ? BindingSource.Route
                 : Has(attribute, KnownNames.ApiQueryAttribute, "Microsoft.AspNetCore.Mvc.FromQueryAttribute") ? BindingSource.Query
@@ -424,7 +545,7 @@ internal static class HostReader
             }
 
             if (source == BindingSource.Route && token is { }) wireName = token;
-            var (isSimple, isCollection) = Classify(member.Type, source == BindingSource.Query);
+            var (isSimple, isCollection) = isEntityTag ? (true, false) : Classify(member.Type, source == BindingSource.Query);
             if (source is BindingSource.Route or BindingSource.Query or BindingSource.Header && !isSimple)
             {
                 var where = source == BindingSource.Route ? "route" : source == BindingSource.Header ? "headers" : "query string";
@@ -433,22 +554,34 @@ internal static class HostReader
                 failed = true;
             }
 
+            // A reference type whose nullability is unknown (#nullable disable) may be null, so its entity tag is optional, not required.
+            var isNullable = member.Type.NullableAnnotation == NullableAnnotation.Annotated
+             || member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
+             || isEntityTag && member.Type.IsReferenceType && member.Type.NullableAnnotation == NullableAnnotation.None;
+            // An entity tag's header is bound as text whatever the member's type, so the OpenAPI document describes it as a string. It is bound
+            // as optional text even for a member that isn't nullable: the server answers 428, not the binder's 400, when it is missing.
             result.Add(
                 new MemberModel(
                     member.Name,
                     wireName,
-                    member.Type.FullyQualifiedNullable(),
-                    member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
+                    isEntityTag ? "string?" : member.Type.FullyQualifiedNullable(),
+                    isEntityTag ? "string" : member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
                     source,
-                    member.Type.NullableAnnotation == NullableAnnotation.Annotated || member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T,
+                    isNullable,
                     isCollection,
                     member.CanAssign,
                     member.CanInit,
                     member.ConstructorIndex,
-                    source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? ParseKindOf(Element(member.Type)) : ParseKind.None,
-                    source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? Element(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
+                    isEntityTag ? ParseKind.String
+                    : source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? ParseKindOf(Element(member.Type))
+                    : ParseKind.None,
+                    isEntityTag ? "string"
+                    : source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? Element(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified()
+                    : null,
                     source is BindingSource.Service or BindingSource.Ignored ? EquatableArray<SchemaRuleModel>.Empty : SchemaRules.Read(member.Attributes),
-                    source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation)
+                    source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation),
+                    entityTag,
+                    isEntityTag ? EntityTagType(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null
                 )
             );
         }
@@ -513,6 +646,24 @@ internal static class HostReader
     {
         if (type is IArrayTypeSymbol array) type = array.ElementType;
         return type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+    }
+
+    // The type an entity tag member converts to: the underlying type of a Nullable<T>, a byte[] as it is.
+    private static ITypeSymbol EntityTagType(ITypeSymbol type) =>
+        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+
+    // An entity tag member is a string, a byte[] (base 64) or a type that is both ISpanParsable<T> and ISpanFormattable (invariant culture).
+    private static EntityTagKind EntityTagKindOf(ITypeSymbol type)
+    {
+        type = EntityTagType(type);
+        if (type.SpecialType == SpecialType.System_String) return EntityTagKind.String;
+        if (type is IArrayTypeSymbol { Rank: 1, ElementType.SpecialType: SpecialType.System_Byte }) return EntityTagKind.Bytes;
+        var parsable = type.AllInterfaces.Any(
+            i => i.Is("System.ISpanParsable`1") && SymbolEqualityComparer.Default.Equals(i.TypeArguments[0].WithNullableAnnotation(NullableAnnotation.NotAnnotated), type.WithNullableAnnotation(NullableAnnotation.NotAnnotated))
+        );
+        return !parsable || !type.AllInterfaces.Any(i => i.Is("System.ISpanFormattable"))
+            ? EntityTagKind.None
+            : type.IsValueType ? EntityTagKind.Value : EntityTagKind.Object;
     }
 
     private static ParseKind ParseKindOf(ITypeSymbol type) => type switch

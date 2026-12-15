@@ -65,6 +65,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(409, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(500, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("UpdateRocket");
+                endpoint.WithGroupName("internal");
                 ConfigureUpdateRocket(endpoint);
             }
 

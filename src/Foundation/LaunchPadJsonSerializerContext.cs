@@ -44,4 +44,12 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 [JsonSerializable(typeof(JsonObject))]
 [JsonSerializable(typeof(JsonArray))]
 [JsonSerializable(typeof(JsonValue))]
+// The standard error cases, which the idempotency behavior stores as a handler returned them.
+[JsonSerializable(typeof(NotFound))]
+[JsonSerializable(typeof(Invalid))]
+[JsonSerializable(typeof(UnprocessableEntity))]
+[JsonSerializable(typeof(Unauthorized))]
+[JsonSerializable(typeof(Forbidden))]
+[JsonSerializable(typeof(Conflict))]
+[JsonSerializable(typeof(PreconditionFailed))]
 internal sealed partial class LaunchPadJsonSerializerContext : JsonSerializerContext;

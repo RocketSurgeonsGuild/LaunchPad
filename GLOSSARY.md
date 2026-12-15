@@ -48,6 +48,10 @@ _Avoid_: Marker, mapper, endpoint group, API surface
 The name an operation host gives its operations: the middle of their routes, the gRPC package and service.
 _Avoid_: Area, module, route prefix
 
+**Audience**:
+Who an operation is for: private (the application's own front end, changed together with it), internal (other teams of the same organization) or public (partners and customers). It says how freely the operation can change.
+_Avoid_: Visibility, scope, API group, document name
+
 **Union response**:
 An operation's response that is one of a fixed set of cases, one value case and any number of error cases, so the handler reports an error by returning it instead of throwing.
 _Avoid_: Union result, result type, OneOf, discriminated result
@@ -77,8 +81,12 @@ A union declared with the C# language's own union syntax, `union X(A, B);`. Ever
 _Avoid_: Built-in union, portable union (the `[Union] partial struct` form LaunchPad had before it targeted .NET 11 only), generated union, polyfilled union
 
 **Problem**:
-One of LaunchPad's standard error cases (not found, invalid, unprocessable, unauthorized, forbidden, conflict), which carries the details every transport writes into its error shape.
+One of LaunchPad's standard error cases (not found, invalid, unprocessable, unauthorized, forbidden, conflict, precondition failed), which carries the details every transport writes into its error shape.
 _Avoid_: Error result, failure, problem details (that is the HTTP shape of a problem)
+
+**Entity tag**:
+An opaque value that identifies one state of what a response describes. A caller sends back the entity tag it read, so a change is made only if nothing changed in between.
+_Avoid_: Version, row version, concurrency token (those are what an application makes an entity tag from), ETag (that is the HTTP header an entity tag travels in)
 
 **JSON context**:
 The JSON metadata an application or package hands to LaunchPad, prepared at build time, so its types are read and written without reflection. LaunchPad uses only the JSON contexts it is given.

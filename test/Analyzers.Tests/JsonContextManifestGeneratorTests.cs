@@ -122,4 +122,41 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
 
         await Verify(result);
     }
+
+    // A paged response lists its page type and the item type, the item type once however many page shapes use it, and a page that is the
+    // value case of a union too.
+    [Test]
+    public async Task Should_List_The_Page_Types_Of_Each_Item_Type()
+    {
+        var result = await Builder
+                          .WithGenerator<JsonContextManifestGenerator>()
+                          .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
+                          .AddReferences(typeof(JsonContextTypeAttribute), typeof(CursorPage<>), typeof(Keryx.IRequest<>))
+                          .AddSources(
+                               """
+                               #nullable enable
+                               using Keryx;
+                               using Rocket.Surgery.LaunchPad.Foundation;
+
+                               namespace Sample.Core
+                               {
+                                   public record RocketModel(System.Guid Id, string Name);
+                                   public record LaunchModel(string Pad);
+
+                                   public static class PageRockets { public record Request(string? After, int? Limit) : IRequest<CursorPage<RocketModel>>, ICursorPageRequest; }
+                                   public static class NumberRockets { public record Request(int? Page, int? PageSize) : IRequest<OffsetPage<RocketModel>>, IOffsetPageRequest; }
+                                   public static class PageLaunches
+                                   {
+                                       public record Request(string? After, int? Limit) : IRequest<Result>, ICursorPageRequest;
+
+                                       public union Result(CursorPage<LaunchModel>, NotFound);
+                                   }
+                               }
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await Verify(result);
+    }
 }

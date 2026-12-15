@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Runtime.Serialization;
 using Keryx;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Foundation;
 using Rules = Rocket.Surgery.LaunchPad.Validation.Rules;
 namespace Api.Functional.Keryx.Contracts;
 
@@ -117,6 +118,141 @@ public static partial class LaunchRocket
     }
 }
 
+// Optimistic concurrency, served only by the Launches* Minimal API and controller hosts: the response's [ETag] member is its ETag header, the
+// request's [IfMatch] member is read from If-Match, and a tag that is no longer current answers 412 from the case's name.
+[DataContract]
+public sealed record TaggedRocket(
+    [property: DataMember(Order = 1)] Guid Id,
+    [property: DataMember(Order = 2)] string Name,
+    [property: DataMember(Order = 3), ETag] string Version
+);
+
+/// <summary>The rocket changed since the caller read it.</summary>
+[DataContract] public sealed record RocketPreconditionFailed;
+
+[System.Runtime.CompilerServices.Union]
+public readonly struct RenameRocketResult : System.Runtime.CompilerServices.IUnion
+{
+    public RenameRocketResult(TaggedRocket value) => Value = value;
+    public RenameRocketResult(RocketNotFound value) => Value = value;
+    public RenameRocketResult(RocketPreconditionFailed value) => Value = value;
+    public object? Value { get; }
+}
+
+public static partial class RenameRocket
+{
+    [DataContract]
+    public readonly record struct Request(
+        [property: DataMember(Order = 1)] Guid Id,
+        [property: DataMember(Order = 2), Required] string Name,
+        [property: DataMember(Order = 3), IfMatch] string? IfMatch
+    ) : IRequest<RenameRocketResult>;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        // The entity tag of a rocket is its name, which the caller treats as opaque. A request without one renames whatever is there.
+        private ValueTask<RenameRocketResult> Handle(Request request, CancellationToken cancellationToken)
+        {
+            if (store.Find(request.Id) is not { } current) return new(new RenameRocketResult(new RocketNotFound(request.Id)));
+            if (request.IfMatch is { } tag && tag != current) return new(new RenameRocketResult(new RocketPreconditionFailed()));
+            store.Set(request.Id, request.Name);
+            return new(new RenameRocketResult(new TaggedRocket(request.Id, request.Name, request.Name)));
+        }
+    }
+}
+
+// Conditional GET: the response's [ETag] member answers 304 for a matching If-None-Match, after the handler ran. GetTaggedRocket answers a
+// union, FindTaggedRocket a nullable response, so both of a controller's ways to answer are covered.
+[System.Runtime.CompilerServices.Union]
+public readonly struct GetTaggedRocketResult : System.Runtime.CompilerServices.IUnion
+{
+    public GetTaggedRocketResult(TaggedRocket value) => Value = value;
+    public GetTaggedRocketResult(RocketNotFound value) => Value = value;
+    public object? Value { get; }
+}
+
+public static partial class GetTaggedRocket
+{
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<GetTaggedRocketResult>;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<GetTaggedRocketResult> Handle(Request request, CancellationToken cancellationToken) =>
+            new(
+                store.Find(request.Id) is { } name
+                    ? new GetTaggedRocketResult(new TaggedRocket(request.Id, name, name))
+                    : new GetTaggedRocketResult(new RocketNotFound(request.Id))
+            );
+    }
+}
+
+public static partial class FindTaggedRocket
+{
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<TaggedRocket?>;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<TaggedRocket?> Handle(Request request, CancellationToken cancellationToken) =>
+            new(store.Find(request.Id) is { } name ? new TaggedRocket(request.Id, name, name) : null);
+    }
+}
+
+// RenameRocket as a patch: the generated HandlePatch applies the name to the request GetRequest loads and copies the patch's [IfMatch] member
+// over that request's, so RenameRocket's handler checks the entity tag for PATCH too.
+public static partial class PatchRocketName
+{
+    [DataContract]
+    public readonly partial record struct Request(
+        [property: DataMember(Order = 1)] Guid Id
+    ) : IRequest<RenameRocketResult>, IPropertyTracking<RenameRocket.Request>
+    {
+        [DataMember(Order = 3), IfMatch] public string? IfMatch { get; init; }
+    }
+
+    public sealed partial class Handler(RocketStore store, ISender sender)
+    {
+        private ValueTask<RenameRocketResult> Handle(Request request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
+
+        // The current entity tag is loaded too, so a patch without If-Match proves the copy replaces it with null.
+        private partial ValueTask<RenameRocket.Request> GetRequest(Request request, CancellationToken cancellationToken) =>
+            new(new RenameRocket.Request(request.Id, store.Find(request.Id) ?? "", store.Find(request.Id)));
+    }
+}
+
+// Work accepted and finished later, served only by the Launches* Minimal API and controller hosts: StartCountdown answers 202 with a Location
+// for GetCountdown's operation, and its [RetryAfter] member is sent as Retry-After. The countdown is done as soon as it starts.
+[DataContract] public sealed record Countdown([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2)] bool Done);
+
+public static partial class GetCountdown
+{
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<Countdown>;
+
+    public sealed partial class Handler
+    {
+        private ValueTask<Countdown> Handle(Request request, CancellationToken cancellationToken) => new(new Countdown(request.Id, true));
+    }
+}
+
+public static partial class StartCountdown
+{
+    /// <summary>
+    /// Starts the countdown of a rocket.
+    /// </summary>
+    /// <param name="Id">The id of the countdown.</param>
+    /// <param name="Seconds">How long the caller waits before it asks how the countdown is going; none when it is null.</param>
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2)] double? Seconds) : IRequest<Response>;
+
+    [Starts<GetCountdown.Request>]
+    [DataContract]
+    public sealed record Response([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2), RetryAfter] TimeSpan? RetryAfter);
+
+    public sealed partial class Handler
+    {
+        private ValueTask<Response> Handle(Request request, CancellationToken cancellationToken) =>
+            new(new Response(request.Id, request.Seconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null));
+    }
+}
+
 // A stream of unions: launches every rocket in order, and ends with NotReady at the first grounded one.
 public static partial class ListLaunches
 {
@@ -144,12 +280,12 @@ public readonly struct ScheduleLaunchResult : System.Runtime.CompilerServices.IU
 {
     public ScheduleLaunchResult(RocketModel value) => Value = value;
     public ScheduleLaunchResult(RocketNotFound value) => Value = value;
-    public ScheduleLaunchResult(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity value) => Value = value;
+    public ScheduleLaunchResult(UnprocessableEntity value) => Value = value;
     public object? Value { get; }
 
     public static implicit operator ScheduleLaunchResult(RocketModel value) => new(value);
     public static implicit operator ScheduleLaunchResult(RocketNotFound value) => new(value);
-    public static implicit operator ScheduleLaunchResult(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity value) => new(value);
+    public static implicit operator ScheduleLaunchResult(UnprocessableEntity value) => new(value);
 }
 
 public static partial class ScheduleLaunch
@@ -173,4 +309,76 @@ public static partial class ScheduleLaunch
         private ValueTask<ScheduleLaunchResult> Handle(Request request, CancellationToken cancellationToken) =>
             new(store.Find(request.Id) is { } name ? new RocketModel(request.Id, name) : new RocketNotFound(request.Id));
     }
+}
+
+// A deprecated operation, served only by the Launches* hosts: [Obsolete] on the request deprecates it in the OpenAPI document, the GraphQL
+// schema and the .proto, with the message as the reason.
+public static partial class ScrubLaunch
+{
+    [Obsolete("Use LaunchRocket instead.")]
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<LaunchRocketResult>;
+
+#pragma warning disable CS0618 // the handler of a deprecated request names it
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<LaunchRocketResult> Handle(Request request, CancellationToken cancellationToken) =>
+            new(store.Find(request.Id) is { } name ? new RocketModel(request.Id, name) : new RocketNotFound(request.Id));
+    }
+#pragma warning restore CS0618
+}
+
+// Paged lists, served only by the Launches* hosts: PageRockets reads the rockets whose name starts with a prefix by cursor, NumberRockets by
+// page number, both in name order. The HTTP servers send the Link header of each page. GraphQL serves PageRockets as a mutation, since the
+// generators write no queries.
+public static partial class PageRockets
+{
+    [ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]
+    [DataContract]
+    public readonly record struct Request(
+        [property: DataMember(Order = 1)] string? Prefix,
+        [property: DataMember(Order = 2)] string? After,
+        [property: DataMember(Order = 3)] int? Limit
+    ) : IRequest<CursorPage<RocketModel>>, ICursorPageRequest;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        // The cursor is the position of the page's first rocket.
+        private ValueTask<CursorPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        {
+            var rockets = Paging.Rockets(store, request.Prefix);
+            var start = int.TryParse(request.After, System.Globalization.CultureInfo.InvariantCulture, out var after) ? after : 0;
+            var limit = request.Limit ?? 2;
+            var items = rockets.Skip(start).Take(limit).ToArray();
+            var next = start + limit < rockets.Length ? ( start + limit ).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+            return new(new CursorPage<RocketModel>(items, next));
+        }
+    }
+}
+
+public static partial class NumberRockets
+{
+    [DataContract]
+    public readonly record struct Request(
+        [property: DataMember(Order = 1)] string? Prefix,
+        [property: DataMember(Order = 2)] int? Page,
+        [property: DataMember(Order = 3)] int? PageSize
+    ) : IRequest<OffsetPage<RocketModel>>, IOffsetPageRequest;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<OffsetPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        {
+            var rockets = Paging.Rockets(store, request.Prefix);
+            var page = request.Page ?? 1;
+            var size = request.PageSize ?? 2;
+            var items = rockets.Skip(( page - 1 ) * size).Take(size).ToArray();
+            return new(new OffsetPage<RocketModel>(items, page, size, rockets.Length));
+        }
+    }
+}
+
+internal static class Paging
+{
+    public static RocketModel[] Rockets(RocketStore store, string? prefix) =>
+        [.. store.All(null).Where(r => prefix is null || r.Name.StartsWith(prefix, StringComparison.Ordinal)).OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new RocketModel(r.Id, r.Name))];
 }

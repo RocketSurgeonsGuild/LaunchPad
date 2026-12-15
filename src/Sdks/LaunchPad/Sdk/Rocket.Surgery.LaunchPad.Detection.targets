@@ -15,6 +15,8 @@
             library or an Aspire AppHost (below). The package is a direct reference of the project, which is what its templates require.
           - Rocket.Surgery.LaunchPad.AspNetCore: an ASP.NET Core application (the WebApplication host model).
           - Rocket.Surgery.LaunchPad.AspNetCore.Mvc: the same, unless the project publishes or is built for native AOT (below).
+          - Rocket.Surgery.LaunchPad.Scalar: the same, as Rocket.Surgery.LaunchPad.AspNetCore gives it OpenAPI. It serves the OpenAPI
+            documents and the Scalar viewer in every environment (ADR-0018). LaunchPadEnableScalar set to false leaves it out.
           - Rocket.Surgery.LaunchPad.Foundation: a file-based app (dotnet run app.cs, FileBasedProgram), which also counts as referencing
             NodaTime. Together with Rocket.Surgery.LaunchPad.Hosting (Dovetail finds a generic host for it) that gives a single-file app the
             usual LaunchPad application without a #:package directive.
@@ -64,6 +66,7 @@
         <LaunchPadEnableHosting Condition="'$(LaunchPadEnableHosting)' == ''">true</LaunchPadEnableHosting>
         <LaunchPadEnableFoundation Condition="'$(LaunchPadEnableFoundation)' == ''">true</LaunchPadEnableFoundation>
         <LaunchPadEnableAspNetCore Condition="'$(LaunchPadEnableAspNetCore)' == ''">true</LaunchPadEnableAspNetCore>
+        <LaunchPadEnableScalar Condition="'$(LaunchPadEnableScalar)' == ''">true</LaunchPadEnableScalar>
         <LaunchPadEnableNodaTime Condition="'$(LaunchPadEnableNodaTime)' == ''">true</LaunchPadEnableNodaTime>
         <LaunchPadEnableNetTopologySuite Condition="'$(LaunchPadEnableNetTopologySuite)' == ''">true</LaunchPadEnableNetTopologySuite>
         <LaunchPadEnableValidation Condition="'$(LaunchPadEnableValidation)' == ''">true</LaunchPadEnableValidation>
@@ -132,6 +135,11 @@
             Include="Rocket.Surgery.LaunchPad.AspNetCore.Mvc"
             Version="$(LaunchPadVersion)"
             Condition="'$(LaunchPadEnableAspNetCoreMvc)' != 'false' and @(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AspNetCore')) == 'true'"
+        />
+        <DovetailSdkImplicitPackageReference
+            Include="Rocket.Surgery.LaunchPad.Scalar"
+            Version="$(LaunchPadVersion)"
+            Condition="'$(LaunchPadEnableScalar)' != 'false' and @(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AspNetCore')) == 'true'"
         />
     </ItemGroup>
 

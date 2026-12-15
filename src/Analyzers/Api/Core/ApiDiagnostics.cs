@@ -119,8 +119,8 @@ internal static class ApiDiagnostics
 
     public static DiagnosticDescriptor CreatedLocationInvalid { get; } = Warning(
         "LPAD1023",
-        "A created resource has no Location",
-        "{0} answers 201 Created without a Location: {1}"
+        "A created resource or accepted work has no Location",
+        "{0} answers {1} without a Location: {2}"
     );
 
     public static DiagnosticDescriptor VersionNotMapped { get; } = Warning(
@@ -165,6 +165,42 @@ internal static class ApiDiagnostics
         "{0} is validated, but its response {1} cannot carry the failures: make it a union with an UnprocessableEntity case, or remove the rules"
     );
 
+    public static DiagnosticDescriptor EntityTagTypeNotSupported { get; } = Error(
+        "LPAD1046",
+        "Entity tag member has a type that cannot be an entity tag",
+        "{0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable"
+    );
+
+    public static DiagnosticDescriptor StartsAndCreates { get; } = Error(
+        "LPAD1047",
+        "Response both starts work and creates a resource",
+        "{0} is marked both [Starts] and [Creates]: a response either identifies a resource that exists now (201 Created) or work that finishes later (202 Accepted), so keep one"
+    );
+
+    public static DiagnosticDescriptor RetryAfterNotSeconds { get; } = Error(
+        "LPAD1048",
+        "Retry-After member is not a number of seconds",
+        "{0}.{1} is marked [RetryAfter], but it is a {2}: Retry-After is a number of seconds, so declare the member as a whole number of seconds (int or long) or a TimeSpan"
+    );
+
+    public static DiagnosticDescriptor PatchEntityTagWithoutTarget { get; } = Error(
+        "LPAD1050",
+        "Patch request's entity tag has nowhere to go",
+        "{0}.{1} is marked [IfMatch], but {2}, the request it patches, has no [IfMatch] member of type {3} that HandlePatch can set; add one, so the patched request's handler checks the entity tag"
+    );
+
+    public static DiagnosticDescriptor IdempotencyKeyNotString { get; } = Error(
+        "LPAD1049",
+        "Idempotency key member is not a string",
+        "{0}.{1} is marked [IdempotencyKey], but it is a {2}: an idempotency key is the opaque string the caller sends, so declare the member as a string"
+    );
+
+    public static DiagnosticDescriptor IdempotentRequestWithoutCases { get; } = Error(
+        "LPAD1051",
+        "Request with an idempotency key cannot answer a misused key",
+        "{0} has an idempotency key, but its response {1} cannot answer a key sent again with a different request (UnprocessableEntity) or a key whose first request is still running (Conflict): make it a union with both cases, or with a Problem case"
+    );
+
     // LPAD1030 and up: JSON metadata.
     public static DiagnosticDescriptor JsonMetadataMissing { get; } = Warning(
         "LPAD1030",
@@ -207,7 +243,7 @@ internal static class ApiDiagnostics
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
         MemberNotParsable, DuplicateRoute, DuplicateGraphQLField, HostMustBePartial, GrpcSerialization, StreamOnGraphQL, FeatureSkipped, HostTransportUnknown, WrongGraphQLHostKind, InputWithoutCreate, HostSettingNotApplicable, CreatedLocationInvalid, VersionNotMapped,
-        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase,
+        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString, IdempotentRequestWithoutCases,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
     ];
 

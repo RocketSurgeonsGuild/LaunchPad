@@ -24,6 +24,9 @@ Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWri
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint.HealthChecksJoint() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.IdempotencyScopeJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.IdempotencyScopeJoint.IdempotencyScopeJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.IdempotencyScopeJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint.OpenApiJoint() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
@@ -40,6 +43,9 @@ Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadHealthCheckExtensions
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingExtensions
 Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports
+Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope
+Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.GetScope() -> string?
+Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.UserIdempotencyScope(Microsoft.AspNetCore.Http.IHttpContextAccessor! accessor) -> void
 static Microsoft.Extensions.DependencyInjection.RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions.AddRocketSurgeryLaunchPadAspNetCoreValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.EnsurePort(int? value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.Manifest.get -> Rocket.Surgery.LaunchPad.Validation.ValidationManifest!

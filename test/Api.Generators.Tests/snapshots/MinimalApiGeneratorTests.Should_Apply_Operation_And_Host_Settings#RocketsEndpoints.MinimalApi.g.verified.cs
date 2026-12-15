@@ -63,6 +63,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(401, typeof(void)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(void)));
             endpoint.WithName("SearchRockets");
+            endpoint.WithGroupName("internal");
             endpoint.WithSummary("Search");
             endpoint.WithDescription("Find rockets");
             endpoint.WithTags("search");
@@ -85,6 +86,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(401, typeof(void)));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(void)));
             endpoint.WithName("LaunchRocket");
+            endpoint.WithGroupName("internal");
             endpoint.RequireAuthorization(new AuthorizeAttribute() { Roles = "pilot", AuthenticationSchemes = "Bearer" });
             ConfigureLaunchRocket(endpoint);
         }

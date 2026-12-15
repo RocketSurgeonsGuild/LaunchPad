@@ -76,7 +76,7 @@ internal static class UnionResults
     public const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
 
     /// <summary>The standard problem cases a <c>Problem</c> case stands for, tested before <c>Problem</c> itself (docs/design/union-types.md 3.5).</summary>
-    private static readonly string[] StandardProblems = ["NotFound", "Invalid", "UnprocessableEntity", "Unauthorized", "Forbidden", "Conflict"];
+    private static readonly string[] StandardProblems = ["NotFound", "Invalid", "UnprocessableEntity", "Unauthorized", "Forbidden", "Conflict", "PreconditionFailed"];
 
     /// <summary>The problem data of an <c>IProblemDetailsData</c> case, by property name, and the reserved keys the helpers map them to.</summary>
     private static readonly (string Property, string Key)[] ProblemData =
@@ -94,6 +94,8 @@ internal static class UnionResults
         ("Unauthenticated", 401, "Unauthenticated", "UNAUTHENTICATED"),
         ("Forbidden", 403, "PermissionDenied", "FORBIDDEN"),
         ("Conflict", 409, "FailedPrecondition", "CONFLICT"),
+        // A stale If-Match: Aborted is gRPC's status for a failed test-and-set, where the caller reads again and retries.
+        ("PreconditionFailed", 412, "Aborted", "PRECONDITION_FAILED"),
         // Validation failures answer 422 (decided 2026-11-09); a request that is malformed or can never succeed is Invalid, 400.
         ("UnprocessableEntity", 422, "InvalidArgument", "BAD_USER_INPUT"),
         ("Validation", 422, "InvalidArgument", "BAD_USER_INPUT"),
@@ -107,7 +109,7 @@ internal static class UnionResults
     public static bool IsUnit(ITypeSymbol type) => MediatorLibraries.UnitTypes.Any(type.Is);
 
     /// <summary>The words a case name can match, for the diagnostic.</summary>
-    public static string Words => "NotFound, Invalid, Validation, UnprocessableEntity, Unauthorized, Forbidden or Conflict";
+    public static string Words => "NotFound, Invalid, Validation, UnprocessableEntity, Unauthorized, Forbidden, Conflict or PreconditionFailed";
 
     /// <summary>
     ///     Reads <paramref name="type" /> as a union: its case types in declaration order, and the <c>IUnion</c> to read <c>Value</c> through
@@ -261,7 +263,7 @@ internal static class UnionResults
         403 => "PermissionDenied",
         404 or 410 => "NotFound",
         409 => "FailedPrecondition",
-        412 => "FailedPrecondition",
+        412 => "Aborted",
         429 => "ResourceExhausted",
         499 => "Cancelled",
         501 => "Unimplemented",
@@ -278,6 +280,7 @@ internal static class UnionResults
         403 => "FORBIDDEN",
         404 or 410 => "NOT_FOUND",
         409 => "CONFLICT",
+        412 => "PRECONDITION_FAILED",
         >= 400 and < 500 => "BAD_REQUEST",
         _ => "INTERNAL_SERVER_ERROR",
     };

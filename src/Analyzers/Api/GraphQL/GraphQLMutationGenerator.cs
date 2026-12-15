@@ -119,7 +119,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
                           .Summary($"Adds the mutations of <see cref=\"{host.Name}\" /> and names their input and response types.");
         var extensions = Class($"{host.Name}RequestExecutorBuilderExtensions", Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword), [add])
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.GraphQL", version));
-        return Render(host.Namespace, [mutations, extensions]);
+        return Render(host.Namespace, [mutations, extensions]).AllowObsolete(host);
     }
 
     // builder.AddInputObjectType<T>(d => d.Name("Name")), or AddObjectType.
@@ -181,6 +181,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
 
         var attributes = new List<CodeAttribute> { Attribute("global::HotChocolate.GraphQLName", Arg(Literal(operation.GraphQLField))) };
         if (operation.Summary is { } summary) attributes.Add(Attribute("global::HotChocolate.GraphQLDescription", Arg(Literal(operation.Description is { } d ? summary + "\n\n" + d : summary))));
+        if (operation.IsDeprecated) attributes.Add(Attribute("global::HotChocolate.GraphQLDeprecated", Arg(Literal(operation.DeprecationReason))));
         foreach (var policy in operation.Policies) attributes.Add(Attribute("global::HotChocolate.Authorization.Authorize", Arg("Policy", Literal(policy))));
         if (!operation.Roles.IsEmpty) attributes.Add(Attribute("global::HotChocolate.Authorization.Authorize", Arg("Roles", NewArray(Type("string"), operation.Roles.Select(r => (CodeExpression)Literal(r))))));
         if (operation.AllowAnonymous) attributes.Add(Attribute("global::HotChocolate.Authorization.AllowAnonymous"));

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        Idempotency keys in an ASP.NET Core host: the key belongs to the caller as well as the operation. The requests and handlers are
+        Idempotency.Tests' own, compiled into this host too.
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="..\Idempotency.Tests\Types.cs" Link="Types.cs" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" IncludeAssets="all" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <!-- The generated Minimal API endpoints and controllers answer over a test server. -->
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <!-- Makes this test project a Keryx host: it gets the mediator and Foundation's behaviors. -->
+        <PackageReference Include="Keryx" />
+        <!-- Writes the HybridCache store template into the host. -->
+        <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+    </ItemGroup>
+    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
+    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+        </ItemGroup>
+    </Target>
+</Project>

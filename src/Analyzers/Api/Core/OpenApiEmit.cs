@@ -11,7 +11,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// <remarks>
 ///     <para>
 ///         What ASP.NET Core can't learn from endpoint metadata is written into the operation when the document is built: each union error
-///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201, the
+///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201 or of the 202 of a <c>[Starts&lt;T&gt;]</c> response, the <c>Retry-After</c> header of a
+///         response with a <c>[RetryAfter]</c> member, the <c>Link</c> header of a page, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, <c>deprecated</c> for an <c>[Obsolete]</c> request, the
 ///         <c>WWW-Authenticate</c> header of a 401, and the validation rules of the request, read at compile time. Everything else
 ///         (operation id, summary, remarks, tags, statuses) is endpoint metadata the generators already add.
 ///     </para>
@@ -45,6 +46,11 @@ internal static class OpenApiEmit
     public static bool NeedsTransformer(HostModel host, OperationModel operation) =>
         host.HasOpenApi
      && ( operation.CreatedLocationRoute is { }
+         || operation.ETagMember is { }
+         || operation.IsDeprecated
+         || operation.RetryAfterMember is { }
+         || ServerEmit.RequiresEntityTag(operation)
+         || operation.Paging != PageKind.None
          || operation.RequiresAuthorization
          || CaseStatuses(operation).Any()
          || operation.Members.Any(m => !m.Rules.IsEmpty)
@@ -83,8 +89,20 @@ internal static class OpenApiEmit
     {
         var statements = new List<CodeStatement>();
         var openApi = $"{helpers}.ApiOpenApi";
-        if (operation.CreatedLocationRoute is { }) statements.Add(Statement(Invoke(Member(openApi, "Location"), Id(Operation))));
+        // An [Obsolete] request: the operation is deprecated. Its message is in the description, which the endpoint metadata carries.
+        if (operation.IsDeprecated) statements.Add(Statement(Assign(Member(Id(Operation), "Deprecated"), True)));
+        var success = Literal(operation.SuccessStatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (operation.CreatedLocationRoute is { }) statements.Add(Statement(operation.StartsWork ? Invoke(Member(openApi, "Progress"), Id(Operation), success) : Invoke(Member(openApi, "Location"), Id(Operation))));
+        if (operation.ETagMember is { }) statements.Add(Statement(Invoke(Member(openApi, "ETag"), Id(Operation), success)));
+        if (operation.IsConditionalGet) statements.Add(Statement(Invoke(Member(openApi, "NotModified"), Id(Operation), success)));
+        if (operation.RetryAfterMember is { }) statements.Add(Statement(Invoke(Member(openApi, "RetryAfter"), Id(Operation), success)));
+        if (operation.Paging != PageKind.None) statements.Add(Statement(Invoke(Member(openApi, operation.Paging == PageKind.Cursor ? "CursorPageLinks" : "OffsetPageLinks"), Id(Operation), success)));
         if (operation.RequiresAuthorization) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
+        // A required entity tag's header is bound as optional text (the server answers 428 without it), so the document is told it's required.
+        foreach (var member in operation.Members.Where(m => m.IsRequiredEntityTag))
+        {
+            statements.Add(Statement(Invoke(Member(Invoke(Member($"{helpers}.ApiSchemaRule", "Parameter"), Id(Operation), Literal(member.WireName)), "Required"))));
+        }
 
         foreach (var status in CaseStatuses(operation))
         {
@@ -313,6 +331,55 @@ namespace __NAMESPACE__
         /// <summary>The <c>Location</c> header of the 201 a create operation answers.</summary>
         public static void Location(global::Microsoft.OpenApi.OpenApiOperation operation) =>
             Header(operation, "201", "Location", "The location of the created resource.", "uri");
+
+        /// <summary>The <c>Location</c> header of the 202 an operation answers when its response is marked <c>[Starts&lt;T&gt;]</c>.</summary>
+        public static void Progress(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
+            Header(operation, status, "Location", "Where to follow the progress of the accepted work.", "uri");
+
+        /// <summary>The <c>Retry-After</c> header of a successful answer whose response has a <c>[RetryAfter]</c> member.</summary>
+        public static void RetryAfter(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
+            Header(operation, status, "Retry-After", "How many seconds to wait before asking again.", null, global::Microsoft.OpenApi.JsonSchemaType.Integer);
+
+        /// <summary>The <c>Link</c> header of a successful answer that is a <c>CursorPage&lt;T&gt;</c>.</summary>
+        public static void CursorPageLinks(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
+            Header(operation, status, "Link", "RFC 8288 links to the pages around this one: rel=\"next\" to the next page, none on the last page.", null);
+
+        /// <summary>The <c>Link</c> header of a successful answer that is an <c>OffsetPage&lt;T&gt;</c>.</summary>
+        public static void OffsetPageLinks(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
+            Header(operation, status, "Link", "RFC 8288 links to the pages around this one: rel=\"first\" and rel=\"last\", and rel=\"prev\" and rel=\"next\" where there is one.", null);
+
+        /// <summary>The <c>ETag</c> header of a successful answer whose response has an <c>[ETag]</c> member.</summary>
+        public static void ETag(global::Microsoft.OpenApi.OpenApiOperation operation, string status) =>
+            Header(operation, status, "ETag", "The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.", null);
+
+        /// <summary>
+        ///     A conditional GET: the <c>If-None-Match</c> header, the <c>Cache-Control</c> of its answer, and the 304 without a body it answers
+        ///     when <c>If-None-Match</c> matches the entity tag.
+        /// </summary>
+        public static void NotModified(global::Microsoft.OpenApi.OpenApiOperation operation, string status)
+        {
+            if (Parameter(operation, "If-None-Match") is null)
+            {
+                operation.Parameters ??= new global::System.Collections.Generic.List<global::Microsoft.OpenApi.IOpenApiParameter>();
+                operation.Parameters.Add(
+                    new global::Microsoft.OpenApi.OpenApiParameter
+                    {
+                        Name = "If-None-Match",
+                        In = global::Microsoft.OpenApi.ParameterLocation.Header,
+                        Description = "The entity tags of the responses the caller holds: one that is still current answers 304 without the body.",
+                        Schema = new global::Microsoft.OpenApi.OpenApiSchema { Type = global::Microsoft.OpenApi.JsonSchemaType.String },
+                    }
+                );
+            }
+
+            operation.Responses ??= new global::Microsoft.OpenApi.OpenApiResponses();
+            if (!operation.Responses.ContainsKey("304"))
+                operation.Responses["304"] = new global::Microsoft.OpenApi.OpenApiResponse { Description = "Not Modified: the response the caller holds is still current." };
+            const string cacheControl = "private, no-cache: keep the response, and ask again with If-None-Match before using it.";
+            Header(operation, status, "Cache-Control", cacheControl, null);
+            Header(operation, "304", "ETag", "The entity tag of the response the caller holds.", null);
+            Header(operation, "304", "Cache-Control", cacheControl, null);
+        }
 
         /// <summary>The <c>WWW-Authenticate</c> header of the 401 an operation that requires authorization answers.</summary>
         public static void Authenticate(global::Microsoft.OpenApi.OpenApiOperation operation) =>
@@ -552,7 +619,14 @@ namespace __NAMESPACE__
             }
         }
 
-        private static void Header(global::Microsoft.OpenApi.OpenApiOperation operation, string status, string name, string description, string? format)
+        private static void Header(
+            global::Microsoft.OpenApi.OpenApiOperation operation,
+            string status,
+            string name,
+            string description,
+            string? format,
+            global::Microsoft.OpenApi.JsonSchemaType type = global::Microsoft.OpenApi.JsonSchemaType.String
+        )
         {
             if (operation.Responses?.TryGetValue(status, out var value) is not true || value is not global::Microsoft.OpenApi.OpenApiResponse response) return;
             // Microsoft.OpenApi leaves the headers null until one is added.
@@ -560,7 +634,7 @@ namespace __NAMESPACE__
             response.Headers[name] = new global::Microsoft.OpenApi.OpenApiHeader
             {
                 Description = description,
-                Schema = new global::Microsoft.OpenApi.OpenApiSchema { Type = global::Microsoft.OpenApi.JsonSchemaType.String, Format = format },
+                Schema = new global::Microsoft.OpenApi.OpenApiSchema { Type = type, Format = format },
             };
         }
     }

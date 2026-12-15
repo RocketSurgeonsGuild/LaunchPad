@@ -77,6 +77,81 @@ public class UnionTests
         await lines[1].GetProperty("reason").GetString().Should().BeEqualTo("grounded");
     }
 
+    // Optimistic concurrency: the response's [ETag] member is the ETag header, If-Match is read into the request's [IfMatch] member without
+    // its quotes or weak prefix, and a tag that is no longer current answers 412 with the case's name.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Send_An_Entity_Tag_And_Answer_Precondition_Failed_Over_Http(bool controllers, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+        var rocket = await Create(http, "Falcon", cancellationToken);
+
+        using var renamed = await Rename(http, rocket, "Heavy", "\"Falcon\"", cancellationToken);
+        await renamed.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        await renamed.Headers.ETag?.Tag.Should().BeEqualTo("\"Heavy\"");
+        await ( await renamed.Content.ReadFromJsonAsync<JsonElement>(cancellationToken) ).GetProperty("version").GetString().Should().BeEqualTo("Heavy");
+
+        using var stale = await Rename(http, rocket, "Starship", "\"Falcon\"", cancellationToken);
+        await stale.StatusCode.Should().BeEqualTo(HttpStatusCode.PreconditionFailed);
+        await stale.Content.Headers.ContentType?.MediaType.Should().BeEqualTo("application/problem+json");
+        await stale.Headers.ETag.Should().BeNull();
+        var problem = await stale.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        await problem.GetProperty("case").GetString().Should().BeEqualTo("RocketPreconditionFailed");
+        await problem.GetProperty("status").GetInt32().Should().BeEqualTo(412);
+
+        using var weak = await Rename(http, rocket, "Starship", "W/\"Heavy\"", cancellationToken);
+        await weak.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        await weak.Headers.ETag?.Tag.Should().BeEqualTo("\"Starship\"");
+
+        using var unconditional = await Rename(http, rocket, "Falcon", null, cancellationToken);
+        await unconditional.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+    }
+
+    // A patch operation carries its If-Match to the request it patches, so RenameRocket's handler checks it for PATCH as it does for PUT.
+    // The patch's GetRequest loads the current entity tag into the full request: a PATCH without If-Match replaces it with null, and renames.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Answer_Precondition_Failed_To_A_Stale_Patch_Over_Http(bool controllers, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+        var rocket = await Create(http, "Falcon", cancellationToken);
+
+        using var patched = await PatchName(http, rocket, "Heavy", "\"Falcon\"", cancellationToken);
+        await patched.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        await patched.Headers.ETag?.Tag.Should().BeEqualTo("\"Heavy\"");
+
+        using var stale = await PatchName(http, rocket, "Starship", "\"Falcon\"", cancellationToken);
+        await stale.StatusCode.Should().BeEqualTo(HttpStatusCode.PreconditionFailed);
+        var problem = await stale.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        await problem.GetProperty("case").GetString().Should().BeEqualTo("RocketPreconditionFailed");
+        await problem.GetProperty("status").GetInt32().Should().BeEqualTo(412);
+
+        using var unconditional = await PatchName(http, rocket, "Starship", null, cancellationToken);
+        await unconditional.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        await unconditional.Headers.ETag?.Tag.Should().BeEqualTo("\"Starship\"");
+    }
+
+    // The OpenAPI document describes the If-Match header, the ETag header of the answer and the 412.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Describe_Entity_Tags_In_OpenApi(bool controllers, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+
+        var document = await http.GetFromJsonAsync<JsonElement>("openapi/v1.json", cancellationToken);
+        var operation = document.GetProperty("paths").GetProperty("/api/launches/{id}/name").GetProperty("put");
+
+        await operation.GetProperty("parameters").EnumerateArray().Where(p => p.GetProperty("in").GetString() == "header").Select(p => p.GetProperty("name").GetString()).Should().BeEquivalentTo(["If-Match"]);
+        await operation.GetProperty("responses").EnumerateObject().Select(r => r.Name).Should().BeEquivalentTo(["200", "400", "404", "412"]);
+        await operation.GetProperty("responses").GetProperty("200").GetProperty("headers").EnumerateObject().Select(h => h.Name).Should().BeEquivalentTo(["ETag"]);
+    }
+
     // The .proto declares the error cases' messages, so a client generated from it can decode the case-bin trailer.
     [Test]
     public async Task Should_Declare_Error_Cases_In_The_Proto()
@@ -188,6 +263,20 @@ public class UnionTests
         await response.StatusCode.Should().BeEqualTo(status);
         await response.Content.Headers.ContentType?.MediaType.Should().BeEqualTo("application/problem+json");
         return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+    }
+
+    private static async Task<HttpResponseMessage> Rename(System.Net.Http.HttpClient http, Guid id, string name, string? ifMatch, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"api/launches/{id}/name") { Content = new StringContent($$"""{"name":"{{name}}"}""", Encoding.UTF8, "application/json") };
+        if (ifMatch is { }) request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        return await http.SendAsync(request, cancellationToken);
+    }
+
+    private static async Task<HttpResponseMessage> PatchName(System.Net.Http.HttpClient http, Guid id, string name, string? ifMatch, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"api/launches/{id}/name") { Content = new StringContent($$"""{"name":"{{name}}"}""", Encoding.UTF8, "application/json") };
+        if (ifMatch is { }) request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        return await http.SendAsync(request, cancellationToken);
     }
 
     // LaunchRocket is a POST: its body is the request, and the route's id is applied on top.

@@ -35,6 +35,11 @@
             The Serilog joints configure the logger Joinery.Dovetail.Serilog creates, so each needs it, and the packages of its own enrichers
             or sinks: an application chooses them by referencing them.
         -->
+        <!--
+            Asp.Versioning's reporting of supported and deprecated versions, and of the sunset policies the application declares: the
+            api-supported-versions, api-deprecated-versions and Sunset headers. Asp.Versioning.Mvc depends on Asp.Versioning.Http.
+        -->
+        <_LaunchPadHostingTemplate Include="LaunchPadApiVersioningJoint" References="Asp.Versioning.Http" Hosts="WebApplication" />
         <_LaunchPadHostingTemplate Include="LaunchPadSerilogEnrichmentJoint" References="Joinery.Dovetail.Serilog" Hosts="HostApplication;WebApplication" />
         <_LaunchPadHostingTemplate Include="LaunchPadSerilogSystemTextJsonJoint" References="Joinery.Dovetail.Serilog" Hosts="HostApplication;WebApplication" />
         <_LaunchPadHostingTemplate

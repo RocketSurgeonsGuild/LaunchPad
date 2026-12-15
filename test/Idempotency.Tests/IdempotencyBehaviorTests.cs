@@ -1,0 +1,277 @@
+using System.Text.Json;
+using Joinery.Dovetail;
+using Joinery.Dovetail.Joints;
+using Keryx;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Rocket.Surgery.LaunchPad.Foundation;
+
+namespace Idempotency.Tests;
+
+/// <summary>
+///     Idempotency keys in the mediator: Foundation's <c>LaunchPadIdempotencyBehavior</c> template answers a request whose key it has seen
+///     with the stored response, and the handler does not run again. The host is wired by its joints, as an application's is.
+/// </summary>
+public class IdempotencyBehaviorTests
+{
+    private static async Task<ServiceProvider> Services(Action<IServiceCollection>? configure = null)
+    {
+        var context = await DovetailContext.FromAsync(Imports.Joints());
+        var configuration = new ConfigurationManager();
+        await configuration.ApplyConfiguration(context);
+        context.Set<IConfiguration>(configuration);
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        await services.ApplyService(context);
+        services.AddSingleton<Handled>();
+        services.AddSingleton<Gate>();
+        services.AddSingleton<Caller>();
+        services.AddJsonTypeInfoResolver(IdempotencyJsonContext.Default);
+        configure?.Invoke(services);
+        return services.BuildServiceProvider(true);
+    }
+
+    private static async Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request)
+    {
+        await using var scope = services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, TestContext.Current!.Execution.CancellationToken);
+    }
+
+    [Test]
+    public async Task Should_Run_The_Handler_Once_For_Two_Requests_With_The_Same_Key()
+    {
+        await using var services = await Services();
+
+        var first = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-1" });
+        var second = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-1" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( second.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
+    }
+
+    [Test]
+    public async Task Should_Replay_An_Error_Case()
+    {
+        await using var services = await Services();
+
+        var first = await Send(services, new LaunchRocket.Request("missing") { Key = "launch-2" });
+        var second = await Send(services, new LaunchRocket.Request("missing") { Key = "launch-2" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( first.Value as NotFound ).Should().NotBeNull();
+        // A problem's Properties is a dictionary, which a record compares by reference: the replayed case is compared by its detail.
+        await ( second.Value as NotFound )!.Detail.Should().BeEqualTo("There is no rocket missing.");
+    }
+
+    [Test]
+    public async Task Should_Replay_The_Standard_Problem_Of_A_Problem_Case()
+    {
+        await using var services = await Services();
+
+        await Send(services, new ScrubLaunch.Request("missing") { Key = "scrub-1" });
+        var second = await Send(services, new ScrubLaunch.Request("missing") { Key = "scrub-1" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( second.Value as NotFound )!.Detail.Should().BeEqualTo("There is no launch of missing.");
+    }
+
+    [Test]
+    public async Task Should_Run_Every_Request_Without_A_Key_And_Store_Nothing()
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+
+        await Send(services, new LaunchRocket.Request("Falcon"));
+        await Send(services, new LaunchRocket.Request("Falcon"));
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
+        await store.Entries.Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
+    public async Task Should_Store_Nothing_For_A_Request_That_Fails_Validation()
+    {
+        await using var services = await Services();
+
+        var invalid = await Send(services, new LaunchRocket.Request("") { Key = "launch-3" });
+        var corrected = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-3" });
+
+        await ( invalid.Value as UnprocessableEntity ).Should().NotBeNull();
+        await ( corrected.Value as Launch )!.Rocket.Should().BeEqualTo("Falcon");
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Store_Nothing_When_The_Handler_Throws()
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-4" })).Throws<InvalidOperationException>();
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-4" })).Throws<InvalidOperationException>();
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
+        await store.Entries.Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
+    public async Task Should_Keep_The_Keys_Of_Different_Operations_Apart()
+    {
+        await using var services = await Services();
+
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "shared" });
+        var scrubbed = await Send(services, new ScrubLaunch.Request("Falcon") { Key = "shared" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
+        await ( scrubbed.Value as Launch ).Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Should_Use_The_Applications_Own_Store_And_Keep_Entries_A_Day()
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-5" });
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-5" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await store.Entries.Values.Select(e => e.Expiration).Should().BeEquivalentTo([TimeSpan.FromHours(24),]);
+    }
+
+    [Test]
+    public async Task Should_Keep_Entries_As_Long_As_The_Application_Says()
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(
+            s => s.AddSingleton<IIdempotencyStore>(store).Configure<IdempotencyOptions>(options => options.Expiration = TimeSpan.FromMinutes(5))
+        );
+
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-6" });
+
+        await store.Entries.Values.Select(e => e.Expiration).Should().BeEquivalentTo([TimeSpan.FromMinutes(5),]);
+    }
+
+    [Test]
+    public async Task Should_Answer_Unprocessable_Entity_To_A_Key_Reused_With_A_Different_Request()
+    {
+        await using var services = await Services();
+
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+        var reused = await Send(services, new LaunchRocket.Request("Starship") { Key = "launch-7" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( reused.Value as UnprocessableEntity ).Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Should_Answer_The_Problem_Case_To_A_Key_Reused_With_A_Different_Request()
+    {
+        await using var services = await Services();
+
+        await Send(services, new ScrubLaunch.Request("Falcon") { Key = "scrub-2" });
+        var reused = await Send(services, new ScrubLaunch.Request("Starship") { Key = "scrub-2" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( reused.Value as UnprocessableEntity ).Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Should_Compare_Requests_Without_Their_Key()
+    {
+        await using var services = await Services();
+        var idempotent = services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>();
+        var json = services.GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
+
+        var first = idempotent.Hash(new LaunchRocket.Request("Falcon") { Key = "one" }, json);
+        var second = idempotent.Hash(new LaunchRocket.Request("Falcon") { Key = "two" }, json);
+        var other = idempotent.Hash(new LaunchRocket.Request("Starship") { Key = "one" }, json);
+
+        await second.Should().BeEqualTo(first);
+        await other.Should().NotBeEqualTo(first);
+    }
+
+    [Test]
+    public async Task Should_Answer_Conflict_While_The_First_Request_With_The_Key_Runs_And_Replay_It_After()
+    {
+        await using var services = await Services();
+        var gate = services.GetRequiredService<Gate>();
+
+        var first = Send(services, new HoldLaunch.Request("Falcon") { Key = "hold-1" });
+        await gate.Entered.Task;
+        var during = await Send(services, new HoldLaunch.Request("Falcon") { Key = "hold-1" });
+        gate.Released.SetResult();
+        var finished = await first;
+        var after = await Send(services, new HoldLaunch.Request("Falcon") { Key = "hold-1" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( during.Value as Conflict ).Should().NotBeNull();
+        await ( after.Value as Launch ).Should().BeEqualTo(finished.Value as Launch);
+    }
+
+    [Test]
+    public async Task Should_Release_The_Key_Of_A_Request_That_Throws()
+    {
+        await using var services = await Services();
+
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-9" })).Throws<InvalidOperationException>();
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-9" })).Throws<InvalidOperationException>();
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
+    }
+
+    [Test]
+    public async Task Should_Scope_Keys_With_The_Applications_Own_Scope()
+    {
+        var scope = new SwitchableScope();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyScope>(scope));
+
+        scope.Caller = "tenant-1";
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+        scope.Caller = "tenant-2";
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
+    }
+
+    [Test]
+    public async Task Should_Scope_Keys_To_The_Operation_Alone_Without_A_Scope()
+    {
+        await using var services = await Services();
+
+        await services.GetService<IIdempotencyScope>().Should().BeNull();
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-8" });
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-8" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Store_The_Answer_When_The_Caller_Goes_Away_While_The_Handler_Finishes()
+    {
+        var store = new RecordingStore { HonoursCancellation = true, };
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+        var caller = services.GetRequiredService<Caller>();
+
+        AbandonLaunch.Result first;
+        await using (var scope = services.CreateAsyncScope())
+        {
+            first = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new AbandonLaunch.Request("Falcon") { Key = "abandon-1" }, caller.Token);
+        }
+
+        caller.Return();
+        var retried = await Send(services, new AbandonLaunch.Request("Falcon") { Key = "abandon-1" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( retried.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
+    }
+
+    private sealed class SwitchableScope : IIdempotencyScope
+    {
+        public string? Caller { get; set; }
+        public string? GetScope() => Caller;
+    }
+}

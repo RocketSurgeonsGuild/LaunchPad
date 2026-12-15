@@ -14,11 +14,7 @@ app.UseHttpsRedirection();
 app.UseLaunchPadRequestLogging();
 
 app.UseRouting();
-app.MapOpenApi();
 
-app
-   .UseSwaggerUI()
-   .UseReDoc();
 app.MapLaunchRecordsEndpoints();
 app.MapRocketsEndpoints();
 

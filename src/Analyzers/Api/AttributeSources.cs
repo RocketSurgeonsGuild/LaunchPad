@@ -17,6 +17,21 @@ namespace Rocket.Surgery.LaunchPad.Api
     internal enum GraphQLOperation { Infer = 0, Query = 1, Mutation = 2 }
 
     /// <summary>
+    ///     Who an operation is for, which decides the OpenAPI document that describes it: <c>internal</c>, <c>private</c> or <c>public</c>, with
+    ///     <c>-v{version}</c> after it for a versioned operation (<c>public-v2</c>). An audience is documentation: it authorizes nothing.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    internal enum ApiAudience
+    {
+        /// <summary>Other teams of the same organization. The default.</summary>
+        Internal = 0,
+        /// <summary>The application's own front end, which changes together with it.</summary>
+        Private = 1,
+        /// <summary>Partners and customers.</summary>
+        Public = 2,
+    }
+
+    /// <summary>
     ///     Optional settings on a request type, used by every host that lists it. Without it the operation uses the name-based defaults.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
@@ -52,8 +67,30 @@ namespace Rocket.Surgery.LaunchPad.Api
     }
 
     /// <summary>
+    ///     On a response type: the response stands for work that was accepted and finishes later, whose progress <paramref name="request" />'s
+    ///     type reports, e.g. <c>[Starts(typeof(GetLaunchStatus.Request))]</c> on <c>StartLaunch.Response</c>. Every HTTP operation that returns
+    ///     it answers 202 Accepted with the response as its body and a Location for that request's operation, whose route values come from
+    ///     the response's members. gRPC and GraphQL return the response as it is. A response can't also carry <c>[Creates]</c>.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
+    internal sealed class StartsAttribute : global::System.Attribute
+    {
+        public StartsAttribute(global::System.Type request) { Request = request; }
+        public global::System.Type Request { get; }
+    }
+
+    /// <summary>
+    ///     On a member of a response that is a whole number of seconds or a <c>TimeSpan</c>: how long the caller waits before it asks again.
+    ///     Over HTTP the servers send it as the <c>Retry-After</c> header of a successful answer, in seconds; a null one sends no header.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class RetryAfterAttribute : global::System.Attribute { }
+
+    /// <summary>
     ///     On an error case of a union response: the status every transport answers for it, overriding the one its name implies (NotFound,
-    ///     Invalid, Validation, Unauthorized, Forbidden, Conflict). Without either, the case is LPAD1028.
+    ///     Invalid, Validation, Unauthorized, Forbidden, Conflict, PreconditionFailed). Without either, the case is LPAD1028.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
@@ -78,7 +115,16 @@ namespace Rocket.Surgery.LaunchPad.Api
         public string Group { get; set; }
         /// <summary>The route prefix in front of the group. Defaults to "api".</summary>
         public string RoutePrefix { get; set; }
+        /// <summary>
+        ///     The API version of the host's operations, e.g. "2.0". An HTTP host maps each versioned operation under its version:
+        ///     <c>{RoutePrefix}/v{Version}/{Group}</c>, so <c>api/v2/rockets</c>, or <c>api/v2.1/rockets</c> for a minor version.
+        /// </summary>
         public string Version { get; set; }
+        /// <summary>
+        ///     Reads the version from the <c>api-version</c> query string with Asp.Versioning, as LaunchPad did before 2.0, instead of putting it
+        ///     in the path.
+        /// </summary>
+        public bool VersionInQueryString { get; set; }
     }
 
     /// <summary>Binds a request member from the route.</summary>
@@ -95,6 +141,34 @@ namespace Rocket.Surgery.LaunchPad.Api
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class ApiHeaderAttribute : global::System.Attribute { public string Name { get; set; } }
+
+    /// <summary>
+    ///     On a member of a request: the entity tag the caller read, bound from the <c>If-Match</c> header over HTTP without its quotes (the
+    ///     first one, when the header lists several; none for <c>*</c>) and parsed as the member's type: a string, a byte[] (base 64) or a
+    ///     type that is ISpanParsable and ISpanFormattable (invariant culture). One that doesn't parse answers 400. gRPC and GraphQL carry the
+    ///     member as any other. The handler compares it with the current tag and answers <c>PreconditionFailed</c> (412) when they differ.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class IfMatchAttribute : global::System.Attribute { }
+
+    /// <summary>
+    ///     On a member of a response: its entity tag, an opaque version of what the response describes, of a type an <c>[IfMatch]</c> member
+    ///     can have. Over HTTP the servers also send it, quoted, as the <c>ETag</c> header of a successful answer (a byte[] in base 64, any
+    ///     other type but a string formatted with the invariant culture); a null or empty one sends no header.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class ETagAttribute : global::System.Attribute { }
+
+    /// <summary>
+    ///     On a string member of a request that must not run twice: the key the caller sends with each try, bound from the
+    ///     <c>Idempotency-Key</c> header over HTTP. gRPC and GraphQL carry the member as any other. A request whose key the mediator has seen
+    ///     is answered with the response stored for it, and its handler does not run; a request without a key runs as usual.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
+    internal sealed class IdempotencyKeyAttribute : global::System.Attribute { }
 
     /// <summary>Binds a request member from the body.</summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
@@ -132,6 +206,11 @@ namespace Rocket.Surgery.LaunchPad.Api
         public string[] AuthenticationSchemes { get; set; }
         public bool AllowAnonymous { get; set; }
         public string Version { get; set; }
+        /// <summary>
+        ///     Who the operation is for, <c>Internal</c> when unset. On an HTTP host it decides the OpenAPI document that describes the operation;
+        ///     gRPC and GraphQL hosts ignore it.
+        /// </summary>
+        public ApiAudience Audience { get; set; }
         /// <summary>A transport-specific input with a parameterless Create() method that returns the request.</summary>
         public global::System.Type Input { get; set; }
     }
@@ -143,6 +222,14 @@ namespace Rocket.Surgery.LaunchPad.Api
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
     internal sealed class CreatesAttribute<TRequest> : global::System.Attribute { }
+
+    /// <summary>
+    ///     On a response type: the response stands for work that was accepted and finishes later, whose progress <typeparamref name="TRequest" />
+    ///     reports. Every HTTP operation that returns it answers 202 Accepted with a Location for <typeparamref name="TRequest" />'s operation.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, Inherited = false)]
+    internal sealed class StartsAttribute<TRequest> : global::System.Attribute { }
 }
 #endif
 """;

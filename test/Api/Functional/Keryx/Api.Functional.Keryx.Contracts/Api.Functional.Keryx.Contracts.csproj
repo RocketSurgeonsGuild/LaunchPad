@@ -9,7 +9,11 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Keryx" />
-        <!-- ScheduleLaunch's rules and the UnprocessableEntity case a request that fails them is answered with. -->
+        <!--
+            ScheduleLaunch's rules and the UnprocessableEntity case a request that fails them is answered with; IPropertyTracking and
+            Assigned<T> for RenameRocket's patch operation, which the patch handler generator completes; CursorPage<T> and OffsetPage<T> for the
+            paged operations PageRockets and NumberRockets.
+        -->
         <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../../src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- The handlers' store: Keryx handles a request in the assembly that declares it. -->
         <Compile Include="$(MSBuildThisFileDirectory)../../Shared/RocketStore.cs" Link="RocketStore.cs" />
