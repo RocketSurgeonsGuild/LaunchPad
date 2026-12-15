@@ -1,0 +1,44 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1052,
+      Title: [Deprecated] request is not [Obsolete],
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (8,5)-(8,29),
+      MessageFormat: {0} has [Deprecated] but is not [Obsolete]; mark it [Obsolete] too, which deprecates its operation in every contract,
+      Message: Sample.Server.RenameRocket has [Deprecated] but is not [Obsolete]; mark it [Obsolete] too, which deprecates its operation in every contract,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1053,
+      Title: [Deprecated] dates are not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (20,22)-(20,48),
+      MessageFormat: The [Deprecated] of {0} is not valid: {1}; each date is a day, yyyy-MM-dd, and the sunset may not come before the deprecation,
+      Message: The [Deprecated] of Sample.Server.ScrubRocket is not valid: its date 'January 2027' is not a day in the form yyyy-MM-dd; each date is a day, yyyy-MM-dd, and the sunset may not come before the deprecation,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1053,
+      Title: [Deprecated] dates are not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (24,22)-(24,69),
+      MessageFormat: The [Deprecated] of {0} is not valid: {1}; each date is a day, yyyy-MM-dd, and the sunset may not come before the deprecation,
+      Message: The [Deprecated] of Sample.Server.GroundRocket is not valid: its Sunset '2027-13-01' is not a day in the form yyyy-MM-dd; each date is a day, yyyy-MM-dd, and the sunset may not come before the deprecation,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1053,
+      Title: [Deprecated] dates are not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (28,22)-(28,69),
+      MessageFormat: The [Deprecated] of {0} is not valid: {1}; each date is a day, yyyy-MM-dd, and the sunset may not come before the deprecation,
+      Message: The [Deprecated] of Sample.Server.StackRocket is not valid: its Sunset 2027-01-01 comes before its date 2027-07-01; each date is a day, yyyy-MM-dd, and the sunset may not come before the deprecation,
+      Category: LaunchPad.Api
+    }
+  ]
+}

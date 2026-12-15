@@ -239,12 +239,32 @@ internal static class ApiDiagnostics
         "{0} maps {1} to the proto message {2}, but ZeroAlloc.Mapping's constructor form only fills constructor parameters, and a proto message has none; declare the update-in-place form, public static partial void Map({1} src, {2} existingDst);, on {0}"
     );
 
+    // LPAD1052 and up: dated deprecation.
+    public static DiagnosticDescriptor DeprecatedWithoutObsolete { get; } = Error(
+        "LPAD1052",
+        "[Deprecated] request is not [Obsolete]",
+        "{0} has [Deprecated] but is not [Obsolete]; mark it [Obsolete] too, which deprecates its operation in every contract"
+    );
+
+    public static DiagnosticDescriptor DeprecatedDatesInvalid { get; } = Error(
+        "LPAD1053",
+        "[Deprecated] dates are not valid",
+        "The [Deprecated] of {0} is not valid: {1}; each date is a day, yyyy-MM-dd, and the sunset may not come before the deprecation"
+    );
+
+    public static DiagnosticDescriptor DeprecatedWithoutVersioning { get; } = Warning(
+        "LPAD1054",
+        "[Deprecated] has no effect without Asp.Versioning",
+        "{0} lists {1}, whose request is [Deprecated], but the server doesn't reference Asp.Versioning.Http, so its Deprecation, Sunset and Link headers aren't sent; add a PackageReference to Asp.Versioning.Http"
+    );
+
     public static IReadOnlyList<DiagnosticDescriptor> All { get; } =
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
         MemberNotParsable, DuplicateRoute, DuplicateGraphQLField, HostMustBePartial, GrpcSerialization, StreamOnGraphQL, FeatureSkipped, HostTransportUnknown, WrongGraphQLHostKind, InputWithoutCreate, HostSettingNotApplicable, CreatedLocationInvalid, VersionNotMapped,
         PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString, IdempotentRequestWithoutCases,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
+        DeprecatedWithoutObsolete, DeprecatedDatesInvalid, DeprecatedWithoutVersioning,
     ];
 
     public static DiagnosticDescriptor Find(string id) => All.First(d => d.Id == id);

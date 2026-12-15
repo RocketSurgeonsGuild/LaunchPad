@@ -91,6 +91,13 @@ Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Items.get -> System.Collection
 Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Items.init -> void
 Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Next.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Next.init -> void
+Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute
+Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.Date.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.DeprecatedAttribute(string! date) -> void
+Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.Link.get -> string?
+Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.Link.set -> void
+Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.Sunset.get -> string?
+Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.Sunset.set -> void
 Rocket.Surgery.LaunchPad.Foundation.ExcludeFromGenerationAttribute
 Rocket.Surgery.LaunchPad.Foundation.ExcludeFromGenerationAttribute.ExcludeFromGenerationAttribute() -> void
 Rocket.Surgery.LaunchPad.Foundation.ExistingValueOptions

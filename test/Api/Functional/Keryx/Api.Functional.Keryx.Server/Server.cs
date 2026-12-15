@@ -232,26 +232,39 @@ public partial class LaunchesService;
 public partial class LaunchesMutations;
 
 // Versions in the path: GetRocket is only in 2.0 (api/v2/versioned-rockets), CreateRocket in the host's 1.0 (api/v1/versioned-rockets). Their
-// own names keep the main hosts' endpoint names (and so the OpenAPI operation ids) free of a host prefix.
+// own names keep the main hosts' endpoint names (and so the OpenAPI operation ids) free of a host prefix. ScrubLaunch, in 1.0, is [Deprecated]
+// with dates of its own.
 [OperationHost(Group = "versioned-rockets", Version = "1.0")]
 [Operation<GetRocket.Request>(Version = "2.0", Name = "GetVersionedRocket", Route = "{id}/rocket")]
 [Operation<CreateRocket.Request>(Name = "CreateVersionedRocket", Route = "rocket")]
+#pragma warning disable CS0618 // ScrubLaunch is deprecated, with dates of its own
+[Operation<ScrubLaunch.Request>(Name = "ScrubVersionedLaunch", Route = "{id}/scrub", Verb = "POST")]
+#pragma warning restore CS0618
 public static partial class VersionedRocketsEndpoints;
 
 // The same versions on a controller host.
 [OperationHost(Group = "versioned-rockets", Version = "1.0")]
 [Operation<GetRocket.Request>(Version = "2.0", Name = "GetVersionedRocket", Route = "{id}/rocket")]
 [Operation<CreateRocket.Request>(Name = "CreateVersionedRocket", Route = "rocket")]
+#pragma warning disable CS0618 // ScrubLaunch is deprecated, with dates of its own
+[Operation<ScrubLaunch.Request>(Name = "ScrubVersionedLaunch", Route = "{id}/scrub", Verb = "POST")]
+#pragma warning restore CS0618
 public partial class VersionedRocketsController;
 
 // The same versions in the api-version query string, mapped with Asp.Versioning.
 [OperationHost(Group = "query-versioned-rockets", Version = "1.0", VersionInQueryString = true)]
 [Operation<GetRocket.Request>(Version = "2.0", Name = "GetQueryVersionedRocket", Route = "{id}/rocket")]
 [Operation<CreateRocket.Request>(Name = "CreateQueryVersionedRocket", Route = "rocket")]
+#pragma warning disable CS0618 // ScrubLaunch is deprecated, with dates of its own
+[Operation<ScrubLaunch.Request>(Name = "ScrubQueryVersionedLaunch", Route = "{id}/scrub", Verb = "POST")]
+#pragma warning restore CS0618
 public static partial class QueryVersionedRocketsEndpoints;
 
 // The same on a controller host, mapped with Asp.Versioning.Mvc.
 [OperationHost(Group = "query-versioned-rockets", Version = "1.0", VersionInQueryString = true)]
 [Operation<GetRocket.Request>(Version = "2.0", Name = "GetQueryVersionedRocket", Route = "{id}/rocket")]
 [Operation<CreateRocket.Request>(Name = "CreateQueryVersionedRocket", Route = "rocket")]
+#pragma warning disable CS0618 // ScrubLaunch is deprecated, with dates of its own
+[Operation<ScrubLaunch.Request>(Name = "ScrubQueryVersionedLaunch", Route = "{id}/scrub", Verb = "POST")]
+#pragma warning restore CS0618
 public partial class QueryVersionedRocketsController;

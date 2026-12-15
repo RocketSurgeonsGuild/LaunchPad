@@ -44,6 +44,8 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ServerHelpers.g.cs", ServerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.ResponseHeaderHelpers));
         if (hosts.Any(h => h.HasOpenApi)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiOpenApi.g.cs", OpenApiEmit.Helpers(Generated.Replace("global::", ""), false));
+        if (ServerEmit.WritesVersionHeaders(hosts)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiVersionHeaders.g.cs", ServerEmit.VersionHeaderHelpers(Generated));
+        var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         foreach (var host in hosts)
@@ -51,7 +53,8 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
             if (host.Profile is null) continue;
             ServerEmit.ReportUnmappedVersions(output, host);
-            output.AddSource(host.FullyQualifiedName.Replace("global::", "") + ".MinimalApi.g.cs", Write(host, host.Profile, duplicateNames, output));
+            ServerEmit.ReportDeprecatedWithoutVersioning(output, host);
+            output.AddSource(host.FullyQualifiedName.Replace("global::", "") + ".MinimalApi.g.cs", Write(host, host.Profile, duplicateNames, groupVersions, output));
         }
 
         foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))
@@ -71,7 +74,13 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     private const string OpenApi = "global::Microsoft.AspNetCore.Http.OpenApiRouteHandlerBuilderExtensions";
     private const string Authorization = "global::Microsoft.AspNetCore.Builder.AuthorizationEndpointConventionBuilderExtensions";
 
-    private static string Write(HostModel host, ProfileModel profile, HashSet<string> duplicateNames, SourceProductionContext output)
+    private static string Write(
+        HostModel host,
+        ProfileModel profile,
+        HashSet<string> duplicateNames,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions,
+        SourceProductionContext output
+    )
     {
         var mapped = new List<(OperationModel Operation, string Service)>();
         foreach (var operation in host.Operations)
@@ -107,10 +116,11 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                                $"<summary>\n    Maps the operations of <see cref=\"{host.Name}\" /> under <c>/{Xml(host.HasVersionSegments ? RouteText.Join(host.RoutePrefix, "v{version}", host.Group) : host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
                            );
         var members = new List<CodeMember> { map };
+        members.AddRange(ServerEmit.VersionsMember(host, groupVersions));
         foreach (var (operation, service) in mapped)
         {
             members.Add(Handler(host, profile, operation, service));
-            members.Add(RequestDelegate(profile, operation, service));
+            members.Add(RequestDelegate(host, profile, operation, service, groupVersions));
             if (OpenApiEmit.NeedsTransformer(host, operation))
                 members.Add(OpenApiEmit.Transformer(operation, $"__{operation.Name}OpenApi", Generated, Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword), true));
             members.Add(
@@ -288,10 +298,18 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     }
 
     // What the Request Delegate Generator would have written: bind every parameter from the HttpContext, call the handler, execute the result.
-    private static CodeMethod RequestDelegate(ProfileModel profile, OperationModel operation, string service)
+    private static CodeMethod RequestDelegate(
+        HostModel host,
+        ProfileModel profile,
+        OperationModel operation,
+        string service,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions
+    )
     {
         var request = Member(Id("httpContext"), "Request");
         var body = new List<CodeStatement> { Var(Ct, Member(Id("httpContext"), "RequestAborted")) };
+        // The version headers go first, so every answer carries them: a value that can't be bound, an error case and a stream as well.
+        body.AddRange(ServerEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("httpContext")));
         foreach (var member in operation.Members)
         {
             switch (member.Source)
