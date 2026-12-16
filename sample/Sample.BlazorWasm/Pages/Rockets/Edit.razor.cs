@@ -23,7 +23,7 @@ public partial class Edit : ComponentBase
     {
         try
         {
-            Model = RocketForm.From(RocketRequest.From(await Client.GetRocket(Id)));
+            Model = RocketForm.From(RocketRequest.From(await Client.GetRocket(Id, RequestHeaders.None)));
         }
         catch (Exception exception) when (exception.IsFailedCall())
         {
@@ -35,7 +35,8 @@ public partial class Edit : ComponentBase
     {
         try
         {
-            await Client.EditRocket(Id, Model.ToImmutable().ToEditRequest(Id));
+            var request = Model.ToImmutable();
+            await Client.EditRocket(Id, request.ToEditRequest(Id), RequestHeaders.IfMatch(request.Version));
         }
         catch (Exception exception) when (exception.IsFailedCall())
         {

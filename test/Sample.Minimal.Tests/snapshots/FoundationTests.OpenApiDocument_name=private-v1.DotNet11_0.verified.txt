@@ -114,6 +114,16 @@
         ],
         summary: Create a launch record,
         operationId: CreateLaunchRecord,
+        parameters: [
+          {
+            name: Idempotency-Key,
+            in: header,
+            description: A key the caller chooses for this launch record, from the Idempotency-Key header over HTTP: the request sent again with it is answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.,
+            schema: {
+              type: string
+            }
+          }
+        ],
         requestBody: {
           content: {
             application/json: {
@@ -174,6 +184,26 @@
               }
             }
           },
+          409: {
+            description: Conflict,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ConflictProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Conflict: #/components/schemas/ConflictProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           422: {
             description: Unprocessable Entity,
             content: {
@@ -213,11 +243,33 @@
             schema: {
               $ref: #/components/schemas/LaunchRecordId
             }
+          },
+          {
+            name: If-None-Match,
+            in: header,
+            description: The entity tags of the responses the caller holds: one that is still current answers 304 without the body.,
+            schema: {
+              type: string
+            }
           }
         ],
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
@@ -275,6 +327,23 @@
                 }
               }
             }
+          },
+          304: {
+            description: Not Modified: the response the caller holds is still current.,
+            headers: {
+              ETag: {
+                description: The entity tag of the response the caller holds.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            }
           }
         }
       },
@@ -293,6 +362,14 @@
             schema: {
               $ref: #/components/schemas/LaunchRecordId
             }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the launch record the caller read, from the If-Match header over HTTP: the edit answers PreconditionFailed when the record changed since. Without one the edit overwrites whatever is there.,
+            schema: {
+              type: string
+            }
           }
         ],
         requestBody: {
@@ -308,6 +385,14 @@
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
@@ -340,6 +425,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
                     }
                   }
                 }
@@ -383,6 +488,14 @@
             schema: {
               $ref: #/components/schemas/LaunchRecordId
             }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the launch record the caller read, from the If-Match header over HTTP, which the patched request is sent with.,
+            schema: {
+              type: string
+            }
           }
         ],
         requestBody: {
@@ -398,6 +511,14 @@
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
@@ -430,6 +551,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
                     }
                   }
                 }
@@ -473,6 +614,14 @@
             schema: {
               $ref: #/components/schemas/LaunchRecordId
             }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the launch record the caller read, from the If-Match header over HTTP: the delete answers PreconditionFailed when the record changed since. Without one the record is deleted whatever it holds.,
+            schema: {
+              type: string
+            }
           }
         ],
         responses: {
@@ -503,6 +652,26 @@
                     propertyName: case,
                     mapping: {
                       Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
                     }
                   }
                 }
@@ -636,6 +805,16 @@
         ],
         summary: The operation to create a new rocket record,
         operationId: CreateRocket,
+        parameters: [
+          {
+            name: Idempotency-Key,
+            in: header,
+            description: A key the caller chooses for this rocket, from the Idempotency-Key header over HTTP: the request sent again with it is answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.,
+            schema: {
+              type: string
+            }
+          }
+        ],
         requestBody: {
           content: {
             application/json: {
@@ -735,11 +914,33 @@
             schema: {
               $ref: #/components/schemas/RocketId
             }
+          },
+          {
+            name: If-None-Match,
+            in: header,
+            description: The entity tags of the responses the caller holds: one that is still current answers 304 without the body.,
+            schema: {
+              type: string
+            }
           }
         ],
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
@@ -797,6 +998,23 @@
                 }
               }
             }
+          },
+          304: {
+            description: Not Modified: the response the caller holds is still current.,
+            headers: {
+              ETag: {
+                description: The entity tag of the response the caller holds.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            }
           }
         }
       },
@@ -815,6 +1033,14 @@
             schema: {
               $ref: #/components/schemas/RocketId
             }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the rocket the caller read, from the If-Match header over HTTP: the edit answers PreconditionFailed when the rocket changed since. Without one the edit overwrites whatever is there.,
+            schema: {
+              type: string
+            }
           }
         ],
         requestBody: {
@@ -830,6 +1056,14 @@
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
@@ -862,6 +1096,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
                     }
                   }
                 }
@@ -905,6 +1159,14 @@
             schema: {
               $ref: #/components/schemas/RocketId
             }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the rocket the caller read, from the If-Match header over HTTP, which the patched request is sent with.,
+            schema: {
+              type: string
+            }
           }
         ],
         requestBody: {
@@ -920,6 +1182,14 @@
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
@@ -952,6 +1222,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
                     }
                   }
                 }
@@ -995,6 +1285,14 @@
             schema: {
               $ref: #/components/schemas/RocketId
             }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the rocket the caller read, from the If-Match header over HTTP: the delete answers PreconditionFailed when the rocket changed since. Without one the rocket is deleted whatever it holds.,
+            schema: {
+              type: string
+            }
           }
         ],
         responses: {
@@ -1007,6 +1305,26 @@
               application/problem+json: {
                 schema: {
                   $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
+                    }
+                  }
                 }
               }
             }
@@ -1102,11 +1420,33 @@
             schema: {
               $ref: #/components/schemas/LaunchRecordId
             }
+          },
+          {
+            name: If-None-Match,
+            in: header,
+            description: The entity tags of the responses the caller holds: one that is still current answers 304 without the body.,
+            schema: {
+              type: string
+            }
           }
         ],
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
@@ -1161,6 +1501,23 @@
                       UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
                     }
                   }
+                }
+              }
+            }
+          },
+          304: {
+            description: Not Modified: the response the caller holds is still current.,
+            headers: {
+              ETag: {
+                description: The entity tag of the response the caller holds.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
                 }
               }
             }
@@ -1246,6 +1603,12 @@
           scheduledLaunchDate: {
             description: The intended launch date,
             $ref: #/components/schemas/OffsetDateTime
+          },
+          idempotencyKey: {
+            type: [
+              null,
+              string
+            ]
           }
         },
         description: Create a launch record
@@ -1275,6 +1638,12 @@
           type: {
             description: The type of rocket,
             $ref: #/components/schemas/RocketType
+          },
+          idempotencyKey: {
+            type: [
+              null,
+              string
+            ]
           }
         },
         description: The operation to create a new rocket record
@@ -1297,6 +1666,13 @@
         properties: {
           id: {
             $ref: #/components/schemas/LaunchRecordId
+          },
+          ifMatch: {
+            type: [
+              null,
+              string
+            ],
+            format: uuid
           },
           partner: {
             type: string
@@ -1394,6 +1770,13 @@
           rocketId: {
             description: The update rocket id,
             $ref: #/components/schemas/RocketId
+          },
+          ifMatch: {
+            type: [
+              null,
+              string
+            ],
+            format: uuid
           }
         },
         description: The launch record update request
@@ -1403,6 +1786,13 @@
         properties: {
           id: {
             $ref: #/components/schemas/RocketId
+          },
+          ifMatch: {
+            type: [
+              null,
+              string
+            ],
+            format: uuid
           },
           serialNumber: {
             type: string
@@ -1438,6 +1828,13 @@
           type: {
             description: The type of the rocket,
             $ref: #/components/schemas/RocketType
+          },
+          ifMatch: {
+            type: [
+              null,
+              string
+            ],
+            format: uuid
           }
         },
         description: The edit operation to update a rocket
@@ -1514,6 +1911,11 @@
           rocketType: {
             description: The kind of rocket that will be launching,
             $ref: #/components/schemas/RocketType
+          },
+          version: {
+            type: string,
+            description: The version of the launch record this model was read at, new every time the record is saved: its entity tag, sent as the ETag header over HTTP. Send it back as If-Match to change the record only if nobody changed it since.,
+            format: uuid
           }
         },
         description: The launch record details
@@ -1614,6 +2016,28 @@
           }
         }
       },
+      PreconditionFailedProblem: {
+        allOf: [
+          {
+            $ref: #/components/schemas/ProblemDetails
+          },
+          {
+            required: [
+              case
+            ],
+            type: object,
+            properties: {
+              case: {
+                enum: [
+                  PreconditionFailed
+                ],
+                type: string
+              }
+            }
+          }
+        ],
+        description: The caller's copy is out of date: the version it sent (an If-Match entity tag) is no longer the current one, so the change wasn't made. HTTP 412, gRPC Aborted, GraphQL PRECONDITION_FAILED.
+      },
       ProblemDetails: {
         required: [
           type,
@@ -1674,6 +2098,11 @@
           type: {
             description: The type of the rocket,
             $ref: #/components/schemas/RocketType
+          },
+          version: {
+            type: string,
+            description: The version of the rocket this model was read at, new every time the rocket is saved: its entity tag, sent as the ETag header over HTTP. Send it back as If-Match to change the rocket only if nobody changed it since.,
+            format: uuid
           }
         },
         description: The details of a given rocket

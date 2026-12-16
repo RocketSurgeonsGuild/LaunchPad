@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- The idempotency behavior compares requests by a hash of their JSON, and stores the answers as JSON: the requests and responses of
+             Sample.Core need their JSON context here, as they have in the applications. -->
+        <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\sample\Sample.Core\Sample.Core.csproj" />

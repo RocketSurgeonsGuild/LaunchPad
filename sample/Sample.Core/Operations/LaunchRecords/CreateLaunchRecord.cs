@@ -60,6 +60,13 @@ public static partial class CreateLaunchRecord
         [Required]
         public OffsetDateTime ScheduledLaunchDate { get; init; }
 
+        /// <summary>
+        ///     A key the caller chooses for this launch record, from the <c>Idempotency-Key</c> header over HTTP: the request sent again with it
+        ///     is answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.
+        /// </summary>
+        [IdempotencyKey]
+        public string? IdempotencyKey { get; init; }
+
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;
     }
 
@@ -81,8 +88,11 @@ public static partial class CreateLaunchRecord
         public LaunchRecordId Id { get; init; }
     }
 
-    /// <summary>What the operation answers: the new launch record's id, or not found when its rocket doesn't exist.</summary>
-    public readonly union Result(Response, NotFound, UnprocessableEntity);
+    /// <summary>
+    ///     What the operation answers: the new launch record's id, not found when its rocket doesn't exist, or a conflict with a request that is
+    ///     still running with the same idempotency key.
+    /// </summary>
+    public readonly union Result(Response, NotFound, Conflict, UnprocessableEntity);
 
     public sealed partial class CreateLaunchRecordHandler(RocketDbContext dbContext)
     {
@@ -107,5 +117,6 @@ public static partial class CreateLaunchRecord
         }
     }
 
+    [MapperIgnoreSource(nameof(Request.IdempotencyKey))]
     private static partial LaunchRecord Map(Request request);
 }

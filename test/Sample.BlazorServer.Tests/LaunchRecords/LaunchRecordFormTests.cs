@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Sample.BlazorServer.Tests.Helpers;
 using Sample.Core.Models;
+using Sample.Core.Operations.LaunchRecords;
 using Sample.Core.Operations.Rockets;
 using Sample.Tests;
 using CreatePage = Sample.BlazorServer.Pages.LaunchRecords.Create;
@@ -100,6 +101,46 @@ public class LaunchRecordFormTests : WebAppFixtureTest
     }
 
     [Test]
+    public async Task Create_Sends_One_Launch_Record_For_A_Form_Submitted_Twice()
+    {
+        var rocketId = await CreateRocket();
+        await using var scope = AlbaHost.Services.CreateAsyncScope();
+        await using var context = Context(scope);
+        var form = context.Render<CreatePage>(parameters => parameters.Add(z => z.RocketId, rocketId));
+        await Input(form, "Partner").ChangeAsync(new() { Value = "SpaceX" });
+        await Input(form, "Payload").ChangeAsync(new() { Value = "Satellites" });
+        await Input(form, "ScheduledLaunchDate").ChangeAsync(new() { Value = "2027-01-15T10:30" });
+
+        await form.Find("form").SubmitAsync();
+        await form.Find("form").SubmitAsync();
+
+        // the form sends its idempotency key both times: the second submit is answered as the first was, and creates nothing
+        await ( await LaunchRecords(scope, rocketId).CountAsync() ).Should().BeEqualTo(1);
+        await form.FindAll("[role='alert']").Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
+    public async Task Edit_Does_Not_Overwrite_A_Launch_Record_Changed_Since_The_Form_Was_Loaded()
+    {
+        var rocketId = await CreateRocket();
+        var id = await CreateLaunchRecord(rocketId);
+        await using var scope = AlbaHost.Services.CreateAsyncScope();
+        await using var context = Context(scope);
+        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, rocketId).Add(z => z.Id, id));
+        await form.WaitForStateAsync(() => Input(form, "Partner").GetAttribute("value") == "SpaceX");
+        await ChangePartner(rocketId, id, "Rocket Lab");
+
+        await Input(form, "Partner").ChangeAsync(new() { Value = "Blue Origin" });
+        await form.Find("form").SubmitAsync();
+
+        // the form sends the version of the record it loaded as its entity tag, which is no longer current
+        await form.WaitForStateAsync(() => form.FindAll("[role='alert']").Count > 0);
+        await form.Find("[role='alert']").TextContent.Should().Contain("was changed since it was read");
+        await context.Services.GetRequiredService<NavigationManager>().Uri.Should().NotEndWith($"/rockets/{rocketId.Value}");
+        await ( await LaunchRecords(scope, rocketId).SingleAsync() ).Partner.Should().BeEqualTo("Rocket Lab");
+    }
+
+    [Test]
     public async Task Edit_Shows_The_Rule_A_Change_Breaks_And_Sends_Nothing()
     {
         var rocketId = await CreateRocket();
@@ -151,6 +192,16 @@ public class LaunchRecordFormTests : WebAppFixtureTest
 
     private static IAsyncEnumerable<LaunchRecordModel> LaunchRecords(AsyncServiceScope scope, RocketId rocketId) =>
         scope.ServiceProvider.GetRequiredService<IMediator>().Stream(new GetRocketLaunchRecords.Request { Id = rocketId });
+
+    // Someone else's edit, made after the form was loaded.
+    private async Task ChangePartner(RocketId rocketId, LaunchRecordId id, string partner)
+    {
+        await using var scope = AlbaHost.Services.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        var current = ( await mediator.Send(new GetLaunchRecord.Request(id), TestContext.CancellationToken) ).Value as LaunchRecordModel;
+        var edited = await mediator.Send(EditLaunchRecord.MapRequest(current!) with { RocketId = rocketId, Partner = partner }, TestContext.CancellationToken);
+        await edited.Value.Should().BeOfType(typeof(LaunchRecordModel));
+    }
 
     private Task<RocketId> CreateRocket(string serialNumber = "12345678901234") => SampleData.CreateRocket(AlbaHost.Services, serialNumber, TestContext.CancellationToken);
 

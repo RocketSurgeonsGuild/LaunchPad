@@ -21,6 +21,8 @@ message CreateLaunchRecordRequest {
     NullableTimestamp ActualLaunchDate = 4;
     google.protobuf.Timestamp ScheduledLaunchDate = 5;
     string RocketId = 6;
+    // A key the caller chooses: the request sent again with it is answered with the first answer and creates nothing. Empty for none.
+    string IdempotencyKey = 7;
 }
 
 message CreateLaunchRecordResponse
@@ -50,6 +52,8 @@ message ListLaunchRecordsResponse {
 message DeleteLaunchRecordRequest
 {
   string Id = 1;
+  // The Version of the launch record the caller read: a stale one is Aborted. Empty for none.
+  string IfMatch = 2;
 }
 
 message UpdateLaunchRecordRequest {
@@ -60,6 +64,8 @@ message UpdateLaunchRecordRequest {
   NullableTimestamp ActualLaunchDate = 5;
   google.protobuf.Timestamp ScheduledLaunchDate = 6;
   string RocketId = 7;
+  // The Version of the launch record the caller read: a stale one is Aborted. Empty for none.
+  string IfMatch = 8;
 }
 
 message LaunchRecordModel {
@@ -71,6 +77,8 @@ message LaunchRecordModel {
   google.protobuf.Timestamp ScheduledLaunchDate = 6;
   string RocketSerialNumber = 7;
   RocketType RocketType = 8;
+  // The version the launch record was read at, new every time it is saved: send it back as IfMatch.
+  string Version = 9;
 }
 
 enum RocketType {
@@ -88,6 +96,8 @@ message NullableRocketType {
 message CreateRocketRequest {
   string SerialNumber = 1;
   RocketType Type = 2;
+  // A key the caller chooses: the request sent again with it is answered with the first answer and creates nothing. Empty for none.
+  string IdempotencyKey = 3;
 }
 
 message CreateRocketResponse
@@ -98,6 +108,8 @@ message CreateRocketResponse
 message DeleteRocketRequest
 {
   string Id = 1;
+  // The Version of the rocket the caller read: a stale one is Aborted. Empty for none.
+  string IfMatch = 2;
 }
 
 message GetRocketRequest
@@ -109,12 +121,16 @@ message UpdateRocketRequest {
   string Id = 1;
   string SerialNumber = 2;
   RocketType Type = 3;
+  // The Version of the rocket the caller read: a stale one is Aborted. Empty for none.
+  string IfMatch = 4;
 }
 
 message RocketModel {
   string Id = 1;
   string Sn = 2;
   RocketType Type = 3;
+  // The version the rocket was read at, new every time it is saved: send it back as IfMatch.
+  string Version = 4;
 }
 
 // One page of rockets: the page number from 1 and the page size from 1 to 100, the first page of 10 when they are not set.

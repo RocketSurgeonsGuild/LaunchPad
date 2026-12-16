@@ -15,11 +15,14 @@ public partial class LaunchRecordsService : LaunchRecords.LaunchRecordsBase
 {
     private static IMediator Mediator(ServerCallContext context) => context.GetHttpContext().RequestServices.GetRequiredService<IMediator>();
 
+    [MapProperty(nameof(CreateLaunchRecordRequest.IdempotencyKey), nameof(CreateLaunchRecordRequest.IdempotencyKey), Use = nameof(@WellKnownGrpcTypesMapper.MapIdempotencyKey))]
     public static partial CreateLaunchRecord.Request Map(CreateLaunchRecordRequest request);
     public static partial CreateLaunchRecordResponse Map(CreateLaunchRecord.Response request);
     public static partial GetLaunchRecord.Request Map(GetLaunchRecordRequest request);
+    [MapProperty(nameof(UpdateLaunchRecordRequest.IfMatch), nameof(UpdateLaunchRecordRequest.IfMatch), Use = nameof(@WellKnownGrpcTypesMapper.ParseEntityTag))]
     public static partial EditLaunchRecord.Request Map(UpdateLaunchRecordRequest request);
     public static partial ListLaunchRecords.Request Map(ListLaunchRecordsRequest request);
+    [MapProperty(nameof(DeleteLaunchRecordRequest.IfMatch), nameof(DeleteLaunchRecordRequest.IfMatch), Use = nameof(@WellKnownGrpcTypesMapper.ParseEntityTag))]
     public static partial DeleteLaunchRecord.Request Map(DeleteLaunchRecordRequest request);
     public static partial LaunchRecordModel Map(Core.Models.LaunchRecordModel request);
 

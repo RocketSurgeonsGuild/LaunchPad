@@ -29,6 +29,11 @@ public readonly record struct LaunchRecordRequest
     /// <summary>When the launch happened, once it has.</summary>
     public DateTimeOffset? ActualLaunchDate { get; init; }
 
+    /// <summary>
+    ///     The version of the launch record the form was filled from, sent as <c>If-Match</c>: a record changed since is not overwritten.
+    /// </summary>
+    public Guid? Version { get; init; }
+
     /// <summary>The launch record <paramref name="model" /> describes, to edit.</summary>
     public static LaunchRecordRequest From(LaunchRecordModel model) => new()
     {
@@ -37,6 +42,7 @@ public readonly record struct LaunchRecordRequest
         PayloadWeightKg = model.PayloadWeightKg,
         ScheduledLaunchDate = model.ScheduledLaunchDate,
         ActualLaunchDate = model.ActualLaunchDate,
+        Version = model.Version,
     };
 
     /// <summary>The body of the create request of a launch of the rocket <paramref name="rocketId" />.</summary>

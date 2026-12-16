@@ -44,6 +44,17 @@ public partial class WellKnownGrpcTypesMapper
     public static Core.Models.LaunchRecordId MapLaunchRecordId(string id) =>
         Guid.TryParse(id, out var value) ? Core.Models.LaunchRecordId.Create(value) : Core.Models.LaunchRecordId.Empty;
 
+    // An entity tag (a model's Version, a request's IfMatch) travels as the text of its Guid; an empty or malformed one is none, which the
+    // operations read as "change whatever is there".
+    [UserMapping(Default = false)]
+    public static Guid? ParseEntityTag(string tag) => Guid.TryParse(tag, out var value) ? value : null;
+
+    public static string MapEntityTag(Guid version) => version.ToString();
+
+    // proto3 has no null string: an empty idempotency key is none, so the request runs as usual.
+    [UserMapping(Default = false)]
+    public static string? MapIdempotencyKey(string key) => key.Length == 0 ? null : key;
+
     public static partial RocketType MapRocketType(Core.Domain.RocketType request);
     public static partial Core.Domain.RocketType MapRocketType(RocketType request);
 

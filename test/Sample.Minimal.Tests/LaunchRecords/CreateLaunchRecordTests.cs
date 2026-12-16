@@ -37,7 +37,8 @@ public class CreateLaunchRecordTests : WebAppFixtureTest
                 RocketId = rocket.Id.Value,
                 ScheduledLaunchDate = clock.GetCurrentInstant().ToDateTimeOffset(),
                 PayloadWeightKg = 100,
-            }
+            },
+            idempotency_Key: NoHeader
         );
 
         await response.Id.Should().NotBeEqualTo(Guid.Empty);

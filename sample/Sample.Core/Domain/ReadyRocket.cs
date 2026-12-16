@@ -8,7 +8,7 @@ namespace Sample.Core.Domain;
 /// <summary>
 ///     A rocket in inventory
 /// </summary>
-public class ReadyRocket // : IReadyRocket
+public class ReadyRocket : IVersioned // : IReadyRocket
 {
     public RocketId Id { get; set; }
     [StringLength(30)] public string SerialNumber { get; set; } = null!;
@@ -16,11 +16,15 @@ public class ReadyRocket // : IReadyRocket
 
     public IEnumerable<LaunchRecord> LaunchRecords { get; set; } = null!;
 
+    /// <inheritdoc />
+    public Guid Version { get; set; }
+
     private class EntityConfiguration : IEntityTypeConfiguration<ReadyRocket>
     {
         public void Configure(EntityTypeBuilder<ReadyRocket> builder)
         {
             builder.HasKey(x => x.Id);
+            builder.Property(x => x.Version).IsConcurrencyToken();
             builder.ToTable("Rockets");
         }
     }

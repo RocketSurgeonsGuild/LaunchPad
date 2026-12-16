@@ -18,7 +18,7 @@ public partial class Delete : ComponentBase
     {
         try
         {
-            Model = await Client.GetRocket(Id);
+            Model = await Client.GetRocket(Id, RequestHeaders.None);
         }
         catch (Exception exception) when (exception.IsFailedCall())
         {
@@ -30,7 +30,8 @@ public partial class Delete : ComponentBase
     {
         try
         {
-            await Client.DeleteRocket(Id);
+            // the version of the rocket the page shows: a rocket changed since is not deleted
+            await Client.DeleteRocket(Id, RequestHeaders.IfMatch(Model?.Version));
         }
         catch (Exception exception) when (exception.IsFailedCall())
         {

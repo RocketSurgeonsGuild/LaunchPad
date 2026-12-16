@@ -3,7 +3,8 @@
     PatchRocket: {
       Id: Guid_1,
       Type: FalconHeavy,
-      SerialNumber: 12345678901234
+      SerialNumber: 12345678901234,
+      Version: Guid_2
     }
   }
 }

@@ -15,11 +15,14 @@ public partial class RocketsService : Rockets.RocketsBase
 {
     private static IMediator Mediator(ServerCallContext context) => context.GetHttpContext().RequestServices.GetRequiredService<IMediator>();
 
+    [MapProperty(nameof(CreateRocketRequest.IdempotencyKey), nameof(CreateRocketRequest.IdempotencyKey), Use = nameof(@WellKnownGrpcTypesMapper.MapIdempotencyKey))]
     public static partial CreateRocket.Request Map(CreateRocketRequest request);
     public static partial CreateRocketResponse Map(CreateRocket.Response request);
     public static partial GetRocket.Request Map(GetRocketRequest request);
+    [MapProperty(nameof(UpdateRocketRequest.IfMatch), nameof(UpdateRocketRequest.IfMatch), Use = nameof(@WellKnownGrpcTypesMapper.ParseEntityTag))]
     public static partial EditRocket.Request Map(UpdateRocketRequest request);
     public static partial ListRockets.Request Map(ListRocketsRequest request);
+    [MapProperty(nameof(DeleteRocketRequest.IfMatch), nameof(DeleteRocketRequest.IfMatch), Use = nameof(@WellKnownGrpcTypesMapper.ParseEntityTag))]
     public static partial DeleteRocket.Request Map(DeleteRocketRequest request);
     public static partial RocketModel Map(Core.Models.RocketModel request);
 

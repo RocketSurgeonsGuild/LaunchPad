@@ -139,7 +139,8 @@ route are LPAD1008.
 
 A delete is idempotent, so a client that retries one, or deletes what is already gone, should get the same answer as the first time. The
 samples' delete operations answer 204 when there is nothing to delete, and their responses have no `NotFound` case
-(`union Result(Unit, Forbidden, UnprocessableEntity)`), so their OpenAPI documents list no 404, gRPC answers `OK` and GraphQL `true`.
+(`union Result(NoContent, Forbidden, PreconditionFailed, UnprocessableEntity)`), so their OpenAPI documents list no 404, gRPC answers `OK`
+and GraphQL `true`.
 
 ### Route style
 

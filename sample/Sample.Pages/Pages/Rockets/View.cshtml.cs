@@ -41,6 +41,7 @@ public class RocketViewModel : PageModel
             UnauthorizedProblem => StatusCodes.Status401Unauthorized,
             Forbidden => StatusCodes.Status403Forbidden,
             ConflictProblem => StatusCodes.Status409Conflict,
+            PreconditionFailed => StatusCodes.Status412PreconditionFailed,
             _ => StatusCodes.Status400BadRequest,
         }
     );

@@ -8,7 +8,11 @@ namespace Sample.BlazorServer.Pages.Rockets;
 
 public partial class Create : ComponentBase
 {
-    public CreateRocket.RequestViewModel Model { get; set; } = new();
+    /// <summary>
+    ///     The form, with one idempotency key for as long as it is shown: a form submitted twice creates one rocket, and the second submit is
+    ///     answered as the first was.
+    /// </summary>
+    public CreateRocket.RequestViewModel Model { get; set; } = new() { IdempotencyKey = Guid.NewGuid().ToString() };
 
     public Problem? Problem { get; private set; }
 

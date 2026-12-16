@@ -13,6 +13,9 @@ public partial class Create : ComponentBase
 
     public LaunchRecordForm Model { get; set; } = new();
 
+    // one key for as long as the form is shown: a form submitted twice schedules one launch
+    private readonly string _idempotencyKey = RequestHeaders.NewIdempotencyKey();
+
     public ProblemDetails? Problem { get; private set; }
 
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
@@ -23,7 +26,7 @@ public partial class Create : ComponentBase
     {
         try
         {
-            await Client.CreateLaunchRecord(Model.ToImmutable().ToCreateRequest(RocketId));
+            await Client.CreateLaunchRecord(Model.ToImmutable().ToCreateRequest(RocketId), _idempotencyKey);
         }
         catch (Exception exception) when (exception.IsFailedCall())
         {

@@ -52,10 +52,11 @@ public class UpdateLaunchRecordTests : WebAppFixtureTest
                 RocketId = record.RocketId.Value,
                 ScheduledLaunchDate = launchDate,
                 PayloadWeightKg = 200,
-            }
+            },
+            if_Match: NoHeader
         );
 
-        var response = await client.GetLaunchRecord(record.Id.Value);
+        var response = await client.GetLaunchRecord(record.Id.Value, if_None_Match: NoHeader);
 
         await response.ScheduledLaunchDate.Should().BeEqualTo(launchDate);
         await response.PayloadWeightKg.Should().BeEqualTo(200);

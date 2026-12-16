@@ -34,7 +34,7 @@ public partial class Edit : ComponentBase
     {
         try
         {
-            Model = LaunchRecordForm.From(LaunchRecordRequest.From(await Client.GetRocketLaunchRecord(RocketId, Id)));
+            Model = LaunchRecordForm.From(LaunchRecordRequest.From(await Client.GetRocketLaunchRecord(RocketId, Id, RequestHeaders.None)));
             Found = true;
         }
         catch (Exception exception) when (exception.IsFailedCall())
@@ -47,7 +47,8 @@ public partial class Edit : ComponentBase
     {
         try
         {
-            await Client.EditLaunchRecord(Id, Model.ToImmutable().ToEditRequest(Id, RocketId));
+            var request = Model.ToImmutable();
+            await Client.EditLaunchRecord(Id, request.ToEditRequest(Id, RocketId), RequestHeaders.IfMatch(request.Version));
         }
         catch (Exception exception) when (exception.IsFailedCall())
         {

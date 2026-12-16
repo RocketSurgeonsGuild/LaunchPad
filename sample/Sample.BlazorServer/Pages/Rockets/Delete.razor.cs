@@ -29,7 +29,8 @@ public partial class Delete : ComponentBase
 
     public async Task Save()
     {
-        if (!( await Mediator.Send(new DeleteRocket.Request(Id)) ).Value.TryGetValue<NoContent>(out _, out var problem))
+        // the version of the rocket the page shows: a rocket changed since is not deleted
+        if (!( await Mediator.Send(new DeleteRocket.Request(Id) { IfMatch = Model?.Version }) ).Value.TryGetValue<NoContent>(out _, out var problem))
         {
             Problem = problem;
             return;

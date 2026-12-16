@@ -36,6 +36,13 @@ public static partial class CreateRocket
         /// </summary>
         [IsInEnum]
         public RocketType Type { get; init; }
+
+        /// <summary>
+        ///     A key the caller chooses for this rocket, from the <c>Idempotency-Key</c> header over HTTP: the request sent again with it is
+        ///     answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.
+        /// </summary>
+        [IdempotencyKey]
+        public string? IdempotencyKey { get; init; }
     }
 
     /// <summary>
@@ -63,7 +70,10 @@ public static partial class CreateRocket
     [IncludeInJsonContext]
     public sealed record ExistingRocket(RocketId Id, RocketType Type, string Sn);
 
-    /// <summary>What the operation answers: the new rocket's id, or a conflict with an existing rocket.</summary>
+    /// <summary>
+    ///     What the operation answers: the new rocket's id, or a conflict with an existing rocket, or with a request that is still running with
+    ///     the same idempotency key.
+    /// </summary>
     public readonly union Result(Response, Conflict, UnprocessableEntity);
 
     public sealed partial class CreateRocketHandler(RocketDbContext dbContext)
@@ -97,5 +107,6 @@ public static partial class CreateRocket
     }
 
     [MapperRequiredMapping(RequiredMappingStrategy.Source)]
+    [MapperIgnoreSource(nameof(Request.IdempotencyKey))]
     private static partial ReadyRocket Map(Request request);
 }

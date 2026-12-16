@@ -19,7 +19,7 @@ public partial class View : ComponentBase
     {
         try
         {
-            Model = await Client.GetRocket(Id);
+            Model = await Client.GetRocket(Id, RequestHeaders.None);
             LaunchRecords = await Client.GetRocketLaunchRecords(Id).ToListAsync();
         }
         catch (Exception exception) when (exception.IsFailedCall())

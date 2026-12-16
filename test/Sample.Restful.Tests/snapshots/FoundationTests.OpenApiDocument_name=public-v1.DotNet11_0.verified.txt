@@ -51,6 +51,11 @@
           scheduledLaunchDate: {
             $ref: #/components/schemas/OffsetDateTime,
             description: The intended date for the launch
+          },
+          version: {
+            description: The version of the launch record this model was read at, new every time the record is saved: its entity tag, sent as the ETag header over HTTP. Send it back as If-Match to change the record only if nobody changed it since.,
+            format: uuid,
+            type: string
           }
         },
         type: object
@@ -292,6 +297,14 @@
             schema: {
               $ref: #/components/schemas/LaunchRecordId
             }
+          },
+          {
+            description: The entity tags of the responses the caller holds: one that is still current answers 304 without the body.,
+            in: header,
+            name: If-None-Match,
+            schema: {
+              type: string
+            }
           }
         ],
         responses: {
@@ -303,7 +316,38 @@
                 }
               }
             },
-            description: OK
+            description: OK,
+            headers: {
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              },
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          304: {
+            description: Not Modified: the response the caller holds is still current.,
+            headers: {
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              },
+              ETag: {
+                description: The entity tag of the response the caller holds.,
+                schema: {
+                  type: string
+                }
+              }
+            }
           },
           400: {
             content: {

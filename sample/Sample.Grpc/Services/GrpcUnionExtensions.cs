@@ -44,6 +44,7 @@ internal static class GrpcUnionExtensions
         Unauthorized => StatusCode.Unauthenticated,
         Forbidden => StatusCode.PermissionDenied,
         Conflict => StatusCode.FailedPrecondition,
+        PreconditionFailed => StatusCode.Aborted,
         _ => StatusCode.Unknown,
     };
 }
