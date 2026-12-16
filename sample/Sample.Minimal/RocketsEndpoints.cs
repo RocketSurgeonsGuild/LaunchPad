@@ -13,4 +13,6 @@ namespace Sample.Minimal;
 [Operation<EditRocket.Request>(Audience = ApiAudience.Private)]
 [Operation<EditRocket.PatchRequest>(Audience = ApiAudience.Private)]
 [Operation<DeleteRocket.Request>(Audience = ApiAudience.Private)]
+[Operation<GetRocketLaunchRecords.Request>(Audience = ApiAudience.Private)]
+[Operation<GetRocketLaunchRecord.Request>(Route = "{id}/launch-records/{launchRecordId}", Audience = ApiAudience.Private)]
 internal static partial class RocketsEndpoints;

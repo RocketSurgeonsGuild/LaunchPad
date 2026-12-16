@@ -16,6 +16,10 @@ namespace Sample.BlazorWasm.Client;
 [JsonSerializable(typeof(CreateRocketRequest))]
 [JsonSerializable(typeof(CreateRocketResponse))]
 [JsonSerializable(typeof(EditRocketRequest))]
+[JsonSerializable(typeof(LaunchRecordModel))]
+[JsonSerializable(typeof(CreateLaunchRecordRequest))]
+[JsonSerializable(typeof(CreateLaunchRecordResponse))]
+[JsonSerializable(typeof(EditLaunchRecordRequest))]
 [JsonSerializable(typeof(ProblemDetails))]
 internal sealed partial class RocketsClientJson : JsonSerializerContext
 {
