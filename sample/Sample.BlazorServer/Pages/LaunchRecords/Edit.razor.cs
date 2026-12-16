@@ -4,13 +4,16 @@ using Rocket.Surgery.LaunchPad.Foundation;
 using Sample.Core.Models;
 using Sample.Core.Operations;
 using Sample.Core.Operations.LaunchRecords;
+using Sample.Core.Operations.Rockets;
 
 namespace Sample.BlazorServer.Pages.LaunchRecords;
 
 /// <summary>
 ///     Edits the launch <see cref="Id" /> of the rocket <see cref="RocketId" />: the form binds to
 ///     <see cref="EditLaunchRecord.RequestViewModel" />, made from the launch record's current values, is validated with the rules of
-///     <see cref="EditLaunchRecord.Request" />, and sends the request the view model makes.
+///     <see cref="EditLaunchRecord.Request" />, and sends the request the view model makes. The launch is loaded through
+///     <see cref="GetRocketLaunchRecord" />, so an address that pairs a launch with another rocket finds nothing and offers no form, and
+///     can't move the launch to that rocket.
 /// </summary>
 public partial class Edit : ComponentBase
 {
@@ -28,6 +31,9 @@ public partial class Edit : ComponentBase
 
     public Problem? Problem { get; private set; }
 
+    /// <summary>Whether the rocket has the launch: the form is offered only then.</summary>
+    public bool Found { get; private set; }
+
     [Inject]
     private NavigationManager NavigationManager { get; set; } = null!;
 
@@ -36,9 +42,11 @@ public partial class Edit : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        if (( await Mediator.Send(new GetLaunchRecord.Request((LaunchRecordId)Id)) ).Value.TryGetValue<LaunchRecordModel>(out var launchRecord, out var problem))
+        var request = new GetRocketLaunchRecord.Request { Id = (RocketId)RocketId, LaunchRecordId = (LaunchRecordId)Id, };
+        if (( await Mediator.Send(request) ).Value.TryGetValue<LaunchRecordModel>(out var launchRecord, out var problem))
         {
             Model = EditLaunchRecord.MapRequest(launchRecord) with { RocketId = (RocketId)RocketId, };
+            Found = true;
         }
         else
         {

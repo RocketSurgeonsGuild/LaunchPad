@@ -1,5 +1,6 @@
 
 using Keryx;
+using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
@@ -33,14 +34,17 @@ public static partial class GetRocketLaunchRecord
         internal bool IsAssigned(LaunchRecordId id) => !id.IsDefault && id.Value != Guid.Empty;
     }
 
-    /// <summary>What the operation answers: the launch record, or not found.</summary>
+    /// <summary>What the operation answers: the launch record, or not found when the rocket has no launch record with that ID.</summary>
     public readonly union Result(LaunchRecordModel, NotFound, UnprocessableEntity);
 
     public sealed partial class GetRocketLaunchRecordHandler(RocketDbContext dbContext)
     {
         private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken) =>
-            await dbContext.LaunchRecords.FindAsync([request.LaunchRecordId], cancellationToken) is { } record
+            await dbContext
+                 .LaunchRecords
+                 .Include(x => x.Rocket)
+                 .FirstOrDefaultAsync(x => x.Id == request.LaunchRecordId && x.RocketId == request.Id, cancellationToken) is { } record
                 ? ModelMapper.Map(record)
-                : new NotFound($"Launch record {request.LaunchRecordId} was not found");
+                : new NotFound($"Launch record {request.LaunchRecordId} of rocket {request.Id} was not found");
     }
 }
