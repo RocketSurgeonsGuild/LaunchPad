@@ -1,6 +1,6 @@
 # One package per third-party integration, not one package with gated templates
 
-Optional support for a third-party technology (NodaTime, NetTopologySuite, ZeroAlloc.Validation) ships as one package per technology and surface, for example `Rocket.Surgery.LaunchPad.NodaTime.HotChocolate`. The LaunchPad SDK adds the packages whose libraries a project references directly.
+Optional support for a third-party technology (NodaTime, NetTopologySuite) ships as one package per technology and surface, for example `Rocket.Surgery.LaunchPad.NodaTime.HotChocolate`. The LaunchPad SDK adds the packages whose libraries a project references directly.
 
 The alternative was one package per technology that ships its integration code as templates, emitted only when the partner library is present. We chose packages because they can be tested, versioned and discovered like any other package, and they match the split by surface the Spatial packages already had. Templates stay reserved for host-model gating inside `LaunchPad.Hosting`, where no package boundary exists.
 
