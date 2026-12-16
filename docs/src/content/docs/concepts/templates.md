@@ -70,12 +70,15 @@ configuration first and from the environment after.
 | `LaunchPadPrimitivesHotChocolateJoint`    | `Rocket.Surgery.LaunchPad.Primitives` and `HotChocolate.Types`                              | generic host, ASP.NET Core                     |
 | `LaunchPadPrimitivesEntityFrameworkJoint` | `Rocket.Surgery.LaunchPad.Primitives` and `Microsoft.EntityFrameworkCore`                   | generic host, ASP.NET Core                     |
 | `LaunchPadPrimitivesInstrumentationJoint` | `Rocket.Surgery.LaunchPad.Primitives`, `Joinery.Dovetail.OpenTelemetry` and `OpenTelemetry` | generic host, ASP.NET Core, Blazor WebAssembly |
+| `LaunchPadPrimitivesRouteView`            | `Rocket.Surgery.LaunchPad.Primitives` and `Microsoft.AspNetCore.Components`                 | ASP.NET Core, Blazor WebAssembly               |
 
 `LaunchPadPrimitives` is the registry the other Joints read, which Primitives' registry generator fills in with every domain primitive
 the application declares or references, and its rules. The EF Core Joint configures every `DbContext` with the value converters the
 registry generator writes for each domain primitive, maps value objects as complex properties and generates the keys that are strong IDs
 of a `Guid`; the instrumentation Joint calls the `AddLaunchPadPrimitivesInstrumentation()` the registry generator writes when the
 application references OpenTelemetry. Dapper needs no Joint: the registry generator registers its type handlers in a module initializer.
+`LaunchPadPrimitivesRouteView` is not a Joint but a component, `DomainPrimitiveRouteView`, which a Blazor application puts in its
+`Router` to give its pages domain primitives from their route.
 See [domain primitives](../domain-primitives/#in-openapi-graphql-ef-core-and-dapper).
 
 ## Templates or packages

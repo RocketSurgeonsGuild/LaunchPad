@@ -25,7 +25,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
         var rocketId = await CreateRocket();
         await using var scope = AlbaHost.Services.CreateAsyncScope();
         await using var context = Context(scope);
-        var form = context.Render<CreatePage>(parameters => parameters.Add(z => z.RocketId, rocketId.Value));
+        var form = context.Render<CreatePage>(parameters => parameters.Add(z => z.RocketId, rocketId));
 
         await Input(form, "Partner").ChangeAsync(new() { Value = "SpaceX" });
         await Input(form, "Payload").ChangeAsync(new() { Value = "Satellites" });
@@ -48,7 +48,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
         var rocketId = await CreateRocket();
         await using var scope = AlbaHost.Services.CreateAsyncScope();
         await using var context = Context(scope);
-        var form = context.Render<CreatePage>(parameters => parameters.Add(z => z.RocketId, rocketId.Value));
+        var form = context.Render<CreatePage>(parameters => parameters.Add(z => z.RocketId, rocketId));
 
         await Input(form, "PayloadWeightKg").ChangeAsync(new() { Value = "-1" });
         await form.Find("form").SubmitAsync();
@@ -69,7 +69,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
         await using var scope = AlbaHost.Services.CreateAsyncScope();
         await using var context = Context(scope);
 
-        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, rocketId.Value).Add(z => z.Id, id.Value));
+        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, rocketId).Add(z => z.Id, id));
 
         await form.WaitForStateAsync(() => Input(form, "Partner").GetAttribute("value") == "SpaceX");
         await Input(form, "Payload").GetAttribute("value").Should().BeEqualTo("Satellites");
@@ -85,7 +85,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
         var id = await CreateLaunchRecord(rocketId);
         await using var scope = AlbaHost.Services.CreateAsyncScope();
         await using var context = Context(scope);
-        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, rocketId.Value).Add(z => z.Id, id.Value));
+        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, rocketId).Add(z => z.Id, id));
         await form.WaitForStateAsync(() => Input(form, "Partner").GetAttribute("value") == "SpaceX");
 
         await Input(form, "Partner").ChangeAsync(new() { Value = "Blue Origin" });
@@ -106,7 +106,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
         var id = await CreateLaunchRecord(rocketId);
         await using var scope = AlbaHost.Services.CreateAsyncScope();
         await using var context = Context(scope);
-        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, rocketId.Value).Add(z => z.Id, id.Value));
+        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, rocketId).Add(z => z.Id, id));
         await form.WaitForStateAsync(() => Input(form, "Partner").GetAttribute("value") == "SpaceX");
 
         await Input(form, "Partner").ChangeAsync(new() { Value = "" });
@@ -126,7 +126,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
         await using var scope = AlbaHost.Services.CreateAsyncScope();
         await using var context = Context(scope);
 
-        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, otherRocketId.Value).Add(z => z.Id, id.Value));
+        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, otherRocketId).Add(z => z.Id, id));
 
         await form.WaitForStateAsync(() => form.FindAll("[role='alert']").Count > 0);
         await form.Find("[role='alert']").TextContent.Should().Contain("was not found");

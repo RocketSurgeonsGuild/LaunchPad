@@ -258,6 +258,21 @@ public partial class SdkPrimitivesTests(string targetFramework)
     }
 
     /// <summary>
+    ///     A Blazor application gets <c>DomainPrimitiveRouteView</c>, which gives a page the domain primitives its parameters declare, made from
+    ///     the route values the router converted to their value types (<c>{id:guid}</c> to a <see cref="Guid" />), a domain primitive of a
+    ///     string from a route value without a constraint, and every other route value as it is.
+    /// </summary>
+    [Test]
+    public async Task Should_Give_Pages_Domain_Primitives_From_Their_Route()
+    {
+        using var tree = await Tree(program: RouteViewApp);
+
+        await tree.Build("app", Cancellation);
+
+        await Verify(await tree.Run("app", Cancellation), "txt");
+    }
+
+    /// <summary>
     ///     A console application that references Primitives and a library with one domain primitive of each kind publishes with native AOT
     ///     without a trimming or AOT warning, and the domain primitives work in the native executable: rules, parsing, the exception of a
     ///     rejected value, JSON through a source generated context, arithmetic.
@@ -796,6 +811,47 @@ public partial class SdkPrimitivesTests(string targetFramework)
 
                 return ExportResult.Success;
             }
+        }
+        """;
+
+    private const string RouteViewApp = """
+        #nullable enable
+        using System;
+        using System.Collections.Generic;
+        using Microsoft.AspNetCore.Components;
+        using Microsoft.AspNetCore.Components.Rendering;
+        using Microsoft.AspNetCore.Components.Web;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging.Abstractions;
+        using Rocket.Surgery.LaunchPad.Primitives.Components;
+        using Throwaway.Contracts;
+
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var routeValues = new Dictionary<string, object?>
+            {
+                ["id"] = Guid.Parse("6f9619ff-8b86-d011-b42d-00cf4fc964ff"),
+                ["points"] = 40,
+                ["email"] = "ada@example.com",
+                ["name"] = "Ada",
+            };
+            var parameters = new Dictionary<string, object?> { ["RouteData"] = new RouteData(typeof(CustomerPage), routeValues) };
+            var output = await renderer.RenderComponentAsync<DomainPrimitiveRouteView>(ParameterView.FromDictionary(parameters));
+            return output.ToHtmlString();
+        });
+        Console.WriteLine(html);
+
+        public sealed class CustomerPage : ComponentBase
+        {
+            [Parameter] public CustomerId Id { get; set; }
+            [Parameter] public LoyaltyPoints? Points { get; set; }
+            [Parameter] public CustomerEmail Email { get; set; } = null!;
+            [Parameter] public string Name { get; set; } = "";
+
+            protected override void BuildRenderTree(RenderTreeBuilder builder) =>
+                builder.AddContent(0, $"{Id.GetType().Name}:{Id.Value} {Points?.GetType().Name}:{Points?.Value} {Email.GetType().Name}:{Email.Value} {Name}");
         }
         """;
 

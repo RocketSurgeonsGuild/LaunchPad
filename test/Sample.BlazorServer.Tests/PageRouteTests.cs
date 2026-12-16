@@ -6,8 +6,8 @@ using Sample.Tests;
 namespace Sample.BlazorServer.Tests;
 
 /// <summary>
-///     The pages are prerendered on the server, so a request for a page's address goes through the router: it gives each page the ids of
-///     its route, which are <see cref="Guid" />s.
+///     The pages are prerendered on the server, so a request for a page's address goes through the router, and the application's
+///     <c>DomainPrimitiveRouteView</c> (a template of LaunchPad.Primitives) gives each page the strong IDs of its route.
 /// </summary>
 public class PageRouteTests : WebAppFixtureTest
 {
