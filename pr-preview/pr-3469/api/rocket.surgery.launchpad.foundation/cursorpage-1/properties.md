@@ -14,7 +14,7 @@ One page of a list that is read with a cursor: the items, and the cursor of the 
 - Name: `Items`
 - Modifiers: `get; init`
 - Returns: `IReadOnlyList<T>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3469-merge.Sha.f9515412771c5e56ff2a6242c71de16155f1461f/src/Foundation/Pages.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3469-merge.Sha.be5783df5fc990295ed958d3aff1f4c0868b6b76/src/Foundation/Pages.cs)
 
 The items of the page.
 
@@ -29,7 +29,7 @@ public IReadOnlyList<T> Items { get; init; }
 - Name: `Next`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3469-merge.Sha.f9515412771c5e56ff2a6242c71de16155f1461f/src/Foundation/Pages.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3469-merge.Sha.be5783df5fc990295ed958d3aff1f4c0868b6b76/src/Foundation/Pages.cs)
 
 The cursor of the next page, which a request sends as its [ICursorPageRequest.After](/LaunchPad/pr-preview/pr-3469/api/rocket.surgery.launchpad.foundation/icursorpagerequest/properties.md#after); null on the last page.
 

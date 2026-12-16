@@ -1622,9 +1622,14 @@ A `partial` class that derives the service base Grpc.Tools generates from a `.pr
 ```proto
 service Rockets {
   rpc GetRocket (GetRocketRequest) returns (RocketReply);
-  rpc ListRockets (ListRocketsRequest) returns (stream RocketReply);
+  rpc ListRockets (ListRocketsRequest) returns (ListRocketsReply);
   rpc DeleteRocket (DeleteRocketRequest) returns (google.protobuf.Empty);
 }
+
+
+// One page of rockets: ListRockets answers an OffsetPage<RocketModel> (see Paged responses). A wrapper is null when it isn't set.
+message ListRocketsRequest { google.protobuf.Int32Value page = 1; google.protobuf.Int32Value page_size = 2; }
+message ListRocketsReply { repeated RocketReply items = 1; int32 page = 2; int32 page_size = 3; int64 total_count = 4; }
 ```
 
 ```csharp
@@ -1639,10 +1644,32 @@ public partial class RocketsService : Rockets.RocketsBase;
 [Map<ListRocketsRequest, ListRockets.Request>]
 [Map<DeleteRocketRequest, DeleteRocket.Request>]
 [Map<RocketModel, RocketReply>]
+[Map<OffsetPage<RocketModel>, ListRocketsReply>]
 public static partial class RocketMappings
 {
+    // The message has no rocket type to filter by.
+    [MapValue("RocketType", null)]
+    public static partial ListRockets.Request Map(ListRocketsRequest src);
+
+
     // A proto message is filled in place: it has settable properties and no constructor parameters.
     public static partial void Map(RocketModel src, RocketReply existingDst);
+
+
+    public static partial void Map(OffsetPage<RocketModel> src, ListRocketsReply existingDst);
+
+
+    // A repeated field has no setter, so ZeroAlloc.Mapping leaves it alone: the page's items are added after the rest is mapped.
+    [AfterMap]
+    public static void Items(OffsetPage<RocketModel> src, ListRocketsReply dst)
+    {
+        foreach (var item in src.Items)
+        {
+            var reply = new RocketReply();
+            Map(item, reply);
+            dst.Items.Add(reply);
+        }
+    }
 }
 
 
