@@ -4,6 +4,24 @@
 }
 
 type Query {
+  "The rockets one page at a time, in serial number order."
+  listRockets(
+    "The type of the rocket"
+    rocketType: RocketType
+    "The number of the page, from 1; the first page when it is null"
+    page: Int
+    "How many rockets a page holds, from 1 to 100; 10 when it is null"
+    pageSize: Int
+  ): OffsetPageOfRocketModel! @cost(weight: "10")
+  "The launch records one page at a time."
+  listLaunchRecords(
+    "The type of the rocket that launched them"
+    rocketType: RocketType
+    "The number of the page, from 1; the first page when it is null"
+    page: Int
+    "How many launch records a page holds, from 1 to 100; 10 when it is null"
+    pageSize: Int
+  ): OffsetPageOfLaunchRecordModel! @cost(weight: "10")
   nodaTimeTest(inputs: NodaTimeInputsInput!): NodaTimeOutputs!
   geometryTest(inputs: GeometryInputsInput!): GeometryOutputs!
   launchRecords(
@@ -255,6 +273,36 @@ type NodaTimeOutputs {
   localDateTime: LocalDateTime
   offsetDateTime: DateTime
   duration: Duration
+}
+
+"""
+One page of a list that is read by page number: the items, the page's number and size, and how many items the whole list has. The HTTP
+servers send a Link header with first and last, and prev and next where there is one.
+"""
+type OffsetPageOfLaunchRecordModel {
+  "The items of the page."
+  items: [LaunchRecordModel!]!
+  "The number of the page, from 1."
+  page: Int!
+  "How many items a page holds."
+  pageSize: Int!
+  "How many items the whole list has."
+  totalCount: Long!
+}
+
+"""
+One page of a list that is read by page number: the items, the page's number and size, and how many items the whole list has. The HTTP
+servers send a Link header with first and last, and prev and next where there is one.
+"""
+type OffsetPageOfRocketModel {
+  "The items of the page."
+  items: [RocketModel!]!
+  "The number of the page, from 1."
+  page: Int!
+  "How many items a page holds."
+  pageSize: Int!
+  "How many items the whole list has."
+  totalCount: Long!
 }
 
 "Information about pagination in a connection."

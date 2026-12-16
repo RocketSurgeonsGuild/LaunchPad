@@ -11,6 +11,7 @@ namespace Sample.BlazorWasm.Client;
 /// </summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(RocketModel))]
+[JsonSerializable(typeof(OffsetPageOfRocketModel))]
 [JsonSerializable(typeof(RocketType))]
 [JsonSerializable(typeof(CreateRocketRequest))]
 [JsonSerializable(typeof(CreateRocketResponse))]

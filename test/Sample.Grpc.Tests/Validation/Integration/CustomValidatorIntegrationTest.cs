@@ -28,10 +28,10 @@ public class CustomValidatorIntegrationTest : WebAppFixtureTest
         var client = new Grpc.Rockets.RocketsClient(AlbaHost.CreateGrpcChannel());
 
         // When
-        var response = await client.ListRockets(new ListRocketsRequest()).ResponseStream.ReadAllAsync(TestContext.CancellationToken).ToListAsync(TestContext.CancellationToken);
+        var response = await client.ListRocketsAsync(new ListRocketsRequest(), cancellationToken: TestContext.CancellationToken);
 
         // Then nothing happen.
-        await response.Count.Should().BeGreaterThan(0);
+        await response.Items.Count.Should().BeGreaterThan(0);
     }
 
     [Test]
