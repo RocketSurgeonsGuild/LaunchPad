@@ -14,7 +14,7 @@ Reports each failure of a request LaunchPad's validators rejected as a `VALIDATI
 - Name: `ValidationCode`
 - Modifiers: `static` `const`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.247d0d9c8b009aedf899b80309c6801b2a67464b/src/Validation.HotChocolate/Validation/ValidationErrorFilter.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.293b4b9e453d047b975e8a056f39fedf433fd590/src/Validation.HotChocolate/Validation/ValidationErrorFilter.cs)
 
 The error code of a validation failure.
 

@@ -124,7 +124,7 @@ public record ValidationFailureDetail
 - Name: `From(ValidationFailure)`
 - Modifiers: `static`
 - Returns: [ValidationFailureDetail](/LaunchPad/api/rocket.surgery.launchpad.validation.aspnetcore/validationfailuredetail.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.247d0d9c8b009aedf899b80309c6801b2a67464b/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs#L70-L77)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.293b4b9e453d047b975e8a056f39fedf433fd590/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs#L70-L77)
 
 Creates the detail of a failure.
 
