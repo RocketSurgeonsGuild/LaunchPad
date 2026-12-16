@@ -11,7 +11,7 @@
     </tr>
     </thead>
     <tbody>
-    @foreach (var rocket in Model.Rockets)
+    @foreach (var rocket in Model.Rockets.Items)
     {
         <tr>
             <th scope="row">
@@ -23,3 +23,14 @@
     }
     </tbody>
 </table>
+<nav>
+    @if (Model.Rockets.Page > 1)
+    {
+        <a class="card-link" asp-page="Index" asp-route-pageNumber="@(Model.Rockets.Page - 1)">Previous</a>
+    }
+    <span>Page @Model.Rockets.Page of @Model.PageCount</span>
+    @if (Model.Rockets.Page < Model.PageCount)
+    {
+        <a class="card-link" asp-page="Index" asp-route-pageNumber="@(Model.Rockets.Page + 1)">Next</a>
+    }
+</nav>

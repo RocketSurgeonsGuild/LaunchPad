@@ -374,6 +374,76 @@
         format: date-time,
         type: string
       },
+      OffsetPageOfLaunchRecordModel: {
+        properties: {
+          items: {
+            items: {
+              $ref: #/components/schemas/LaunchRecordModel
+            },
+            type: array
+          },
+          page: {
+            format: int32,
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              integer,
+              string
+            ]
+          },
+          pageSize: {
+            format: int32,
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              integer,
+              string
+            ]
+          },
+          totalCount: {
+            format: int64,
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              integer,
+              string
+            ]
+          }
+        },
+        type: object
+      },
+      OffsetPageOfRocketModel: {
+        properties: {
+          items: {
+            items: {
+              $ref: #/components/schemas/RocketModel
+            },
+            type: array
+          },
+          page: {
+            format: int32,
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              integer,
+              string
+            ]
+          },
+          pageSize: {
+            format: int32,
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              integer,
+              string
+            ]
+          },
+          totalCount: {
+            format: int64,
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              integer,
+              string
+            ]
+          }
+        },
+        type: object
+      },
       ProblemDetails: {
         properties: {
           detail: {
@@ -542,27 +612,62 @@
         operationId: ListLaunchRecords,
         parameters: [
           {
-            description: The rocket type,
+            description: The type of the rocket that launched them,
             in: query,
             name: rocketType,
             schema: {
               $ref: #/components/schemas/RocketType
+            }
+          },
+          {
+            description: The number of the page, from 1; the first page when it is null,
+            in: query,
+            name: page,
+            schema: {
+              format: int32,
+              maximum: 2147483647,
+              minimum: 1,
+              pattern: ^-?(?:0|[1-9]\d*)$,
+              type: [
+                integer,
+                string
+              ]
+            }
+          },
+          {
+            description: How many launch records a page holds, from 1 to 100; 10 when it is null,
+            in: query,
+            name: pageSize,
+            schema: {
+              format: int32,
+              maximum: 100,
+              minimum: 1,
+              pattern: ^-?(?:0|[1-9]\d*)$,
+              type: [
+                integer,
+                string
+              ]
             }
           }
         ],
         responses: {
           200: {
             content: {
-              application/x-ndjson: {
+              application/json: {
                 schema: {
-                  items: {
-                    $ref: #/components/schemas/LaunchRecordModel
-                  },
-                  type: array
+                  $ref: #/components/schemas/OffsetPageOfLaunchRecordModel
                 }
               }
             },
-            description: OK
+            description: OK,
+            headers: {
+              Link: {
+                description: RFC 8288 links to the pages around this one: rel="first" and rel="last", and rel="prev" and rel="next" where there is one.,
+                schema: {
+                  type: string
+                }
+              }
+            }
           },
           400: {
             content: {
@@ -573,6 +678,26 @@
               }
             },
             description: Bad Request
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Search for launch records,
@@ -1045,21 +1170,56 @@
             schema: {
               $ref: #/components/schemas/RocketType
             }
+          },
+          {
+            description: The number of the page, from 1; the first page when it is null,
+            in: query,
+            name: page,
+            schema: {
+              format: int32,
+              maximum: 2147483647,
+              minimum: 1,
+              pattern: ^-?(?:0|[1-9]\d*)$,
+              type: [
+                integer,
+                string
+              ]
+            }
+          },
+          {
+            description: How many rockets a page holds, from 1 to 100; 10 when it is null,
+            in: query,
+            name: pageSize,
+            schema: {
+              format: int32,
+              maximum: 100,
+              minimum: 1,
+              pattern: ^-?(?:0|[1-9]\d*)$,
+              type: [
+                integer,
+                string
+              ]
+            }
           }
         ],
         responses: {
           200: {
             content: {
-              application/x-ndjson: {
+              application/json: {
                 schema: {
-                  items: {
-                    $ref: #/components/schemas/RocketModel
-                  },
-                  type: array
+                  $ref: #/components/schemas/OffsetPageOfRocketModel
                 }
               }
             },
-            description: OK
+            description: OK,
+            headers: {
+              Link: {
+                description: RFC 8288 links to the pages around this one: rel="first" and rel="last", and rel="prev" and rel="next" where there is one.,
+                schema: {
+                  type: string
+                }
+              }
+            }
           },
           400: {
             content: {
@@ -1070,6 +1230,26 @@
               }
             },
             description: Bad Request
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Search for rockets,

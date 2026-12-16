@@ -715,14 +715,22 @@ response, and two interfaces that name the request members which pick the page:
 
 ```csharp
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
 
-public static partial class ListRocketPages
+public static partial class ListRockets
 {
-    public sealed record Request(RocketType? RocketType, int? Page, int? PageSize) : IRequest<OffsetPage<RocketModel>>, IOffsetPageRequest;
+    [Validate]
+    public sealed record Request(
+        RocketType? RocketType,
+        [property: InclusiveBetween(1, int.MaxValue)] int? Page = null,
+        [property: InclusiveBetween(1, 100)] int? PageSize = null
+    ) : IRequest<Result>, IOffsetPageRequest;
+
+    public readonly union Result(OffsetPage<RocketModel>, UnprocessableEntity);
 
     public sealed partial class Handler(RocketDbContext dbContext)
     {
-        private async ValueTask<OffsetPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             var (page, size) = (request.Page ?? 1, request.PageSize ?? 10);
             var query = dbContext.Rockets.Where(r => request.RocketType == null || r.Type == request.RocketType);
@@ -735,10 +743,10 @@ public static partial class ListRocketPages
 ```
 
 The Minimal API and controller servers send an [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288) `Link` header with each page. For
-`GET /v1/rockets/pages?page=2&pageSize=3` of 7 rockets:
+`GET /v1/rockets?page=2&pageSize=3` of 7 rockets:
 
 ```http
-Link: </v1/rockets/pages?page=1&pageSize=3>; rel="first", </v1/rockets/pages?page=1&pageSize=3>; rel="prev", </v1/rockets/pages?page=3&pageSize=3>; rel="next", </v1/rockets/pages?page=3&pageSize=3>; rel="last"
+Link: </v1/rockets?page=1&pageSize=3>; rel="first", </v1/rockets?page=1&pageSize=3>; rel="prev", </v1/rockets?page=3&pageSize=3>; rel="next", </v1/rockets?page=3&pageSize=3>; rel="last"
 ```
 
 - A cursor page links `rel="next"` with the request's `after` set to `Next`, and sends no `Link` on the last page, whose `Next` is null.
@@ -758,8 +766,10 @@ Page or stream? A stream (`IStreamRequest<T>`) writes every item as it is read, 
 export, a worker or a server talking to another, and holds no state between items. A page suits a caller that shows a few items at a
 time and asks for more, such as a user interface or a public API, and lets the server bound the work of one request. Prefer a cursor page
 when the list changes while it is read or is large, since an offset skips or repeats items when rows are added before it and costs more
-the further it reads; use an offset page when the caller needs page numbers or a total. `sample/Sample.Core` has both:
-`ListRockets` streams the rockets, and `ListRocketPages` answers them a page at a time.
+the further it reads; use an offset page when the caller needs page numbers or a total. In `sample/Sample.Core`, `ListRockets` and
+`ListLaunchRecords` answer an offset page, with their page bounds validated, and every sample that hosts them carries the page: the
+Minimal API and controller samples with the `Link` header, the proto-first gRPC sample as a page message of its own
+(`ListRocketsResponse`), and the GraphQL sample as hand-written queries (`listRockets`), since the generators write mutations only.
 
 ### Validation
 

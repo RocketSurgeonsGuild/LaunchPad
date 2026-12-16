@@ -3,6 +3,7 @@ syntax = "proto3";
 import "google/protobuf/empty.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
 
 option csharp_namespace = "Sample.Grpc";
 
@@ -32,12 +33,18 @@ message GetLaunchRecordRequest
   string Id = 1;
 }
 
+// One page of launch records: the page number from 1 and the page size from 1 to 100, the first page of 10 when they are not set.
 message ListLaunchRecordsRequest {
   NullableRocketType RocketType = 1;
+  google.protobuf.Int32Value Page = 2;
+  google.protobuf.Int32Value PageSize = 3;
 }
 
 message ListLaunchRecordsResponse {
-  repeated LaunchRecordModel Results = 1;
+  repeated LaunchRecordModel Items = 1;
+  int32 Page = 2;
+  int32 PageSize = 3;
+  int64 TotalCount = 4;
 }
 
 message DeleteLaunchRecordRequest
@@ -110,14 +117,20 @@ message RocketModel {
   RocketType Type = 3;
 }
 
+// One page of rockets: the page number from 1 and the page size from 1 to 100, the first page of 10 when they are not set.
 message ListRocketsRequest
 {
   NullableRocketType RocketType = 1;
+  google.protobuf.Int32Value Page = 2;
+  google.protobuf.Int32Value PageSize = 3;
 }
 
 message ListRocketsResponse
 {
-  repeated RocketModel Results = 1;
+  repeated RocketModel Items = 1;
+  int32 Page = 2;
+  int32 PageSize = 3;
+  int64 TotalCount = 4;
 }
 
 package greet;
@@ -126,7 +139,7 @@ package greet;
 service LaunchRecords {
   // Sends a greeting
   rpc GetLaunchRecords (GetLaunchRecordRequest) returns (LaunchRecordModel);
-  rpc ListLaunchRecords (ListLaunchRecordsRequest) returns (stream LaunchRecordModel);
+  rpc ListLaunchRecords (ListLaunchRecordsRequest) returns (ListLaunchRecordsResponse);
   rpc CreateLaunchRecord (CreateLaunchRecordRequest) returns (CreateLaunchRecordResponse);
   rpc EditLaunchRecord (UpdateLaunchRecordRequest) returns (LaunchRecordModel);
   rpc DeleteLaunchRecord (DeleteLaunchRecordRequest) returns (google.protobuf.Empty);
@@ -135,7 +148,7 @@ service LaunchRecords {
 // The greeting service definition.
 service Rockets {
   rpc GetRockets (GetRocketRequest) returns (RocketModel);
-  rpc ListRockets (ListRocketsRequest) returns (stream RocketModel);
+  rpc ListRockets (ListRocketsRequest) returns (ListRocketsResponse);
   rpc CreateRocket (CreateRocketRequest) returns (CreateRocketResponse);
   rpc EditRocket (UpdateRocketRequest) returns (RocketModel);
   rpc DeleteRocket(DeleteRocketRequest) returns (google.protobuf.Empty);

@@ -36,15 +36,10 @@ public partial class LaunchRecordsService : LaunchRecords.LaunchRecordsBase
 
     public override async Task<LaunchRecordModel> GetLaunchRecords(GetLaunchRecordRequest request, ServerCallContext context) => Map(( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<Core.Models.LaunchRecordModel>());
 
-    public override async Task ListLaunchRecords(
-        ListLaunchRecordsRequest request,
-        IServerStreamWriter<LaunchRecordModel> responseStream,
-        ServerCallContext context
-    )
-    {
-        await foreach (var item in Mediator(context).Stream(Map(request), context.CancellationToken))
-        {
-            await responseStream.WriteAsync(Map(item));
-        }
-    }
+    public override async Task<ListLaunchRecordsResponse> ListLaunchRecords(ListLaunchRecordsRequest request, ServerCallContext context) =>
+        Map(( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<OffsetPage<Core.Models.LaunchRecordModel>>());
+
+    // The page message: its repeated field has no setter, so the items are added to it.
+    private static ListLaunchRecordsResponse Map(OffsetPage<Core.Models.LaunchRecordModel> page) =>
+        new() { Items = { page.Items.Select(Map) }, Page = page.Page, PageSize = page.PageSize, TotalCount = page.TotalCount };
 }
