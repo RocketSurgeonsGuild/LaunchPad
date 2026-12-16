@@ -9,8 +9,9 @@ namespace Sample.BlazorServer.Pages.Rockets;
 
 public partial class Edit : ComponentBase
 {
+    /// <summary>The rocket. A route value is a <see cref="Guid" />: the router can't make a <see cref="RocketId" />.</summary>
     [Parameter]
-    public RocketId Id { get; set; }
+    public Guid Id { get; set; }
 
     public EditRocket.RequestViewModel Model { get; set; } = new();
 
@@ -24,7 +25,7 @@ public partial class Edit : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        if (( await Mediator.Send(new GetRocket.Request(Id)) ).Value.TryGetValue<RocketModel>(out var rocket, out var problem))
+        if (( await Mediator.Send(new GetRocket.Request((RocketId)Id)) ).Value.TryGetValue<RocketModel>(out var rocket, out var problem))
         {
             Model = EditRocket.MapRequest(rocket);
         }
@@ -36,7 +37,7 @@ public partial class Edit : ComponentBase
 
     public async Task Save()
     {
-        if (!( await Mediator.Send(Model.ToImmutable() with { Id = Id, }) ).Value.TryGetValue<RocketModel>(out _, out var problem))
+        if (!( await Mediator.Send(Model.ToImmutable() with { Id = (RocketId)Id, }) ).Value.TryGetValue<RocketModel>(out _, out var problem))
         {
             Problem = problem;
             return;
