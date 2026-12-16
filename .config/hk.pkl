@@ -16,6 +16,9 @@ local excludeDiagnostics = new Listing<String> {
   "CS0108"
   "CS1061"
   "CS0246"
+  // A conversion the formatter's workspace can't see: the TUnit.Mocks mock of a client Chirograph generates in another project's build
+  // (Sample.BlazorWasm.Tests) has a Mock<T>.Object of an unbound T there.
+  "CS1503"
   "CS1591"
   "CS8602"
   "CS8604"
