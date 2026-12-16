@@ -4,6 +4,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <PackageReference Include="bunit" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\sample\Sample.BlazorServer\Sample.BlazorServer.csproj" />

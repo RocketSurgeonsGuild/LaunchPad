@@ -13,6 +13,28 @@
 
             <a class="card-link" href="/rockets/edit/@Model.Id">Edit</a>
             <a class="card-link" href="/rockets/delete/@Model.Id">Delete</a>
+            <a class="card-link" href="/rockets/@Model.Id/launch-records/create">Schedule a launch</a>
         </div>
     </div>
+
+    <table class="table">
+        <thead>
+        <tr>
+            <th scope="col">Partner</th>
+            <th scope="col">Payload</th>
+            <th scope="col">Scheduled</th>
+            <th scope="col"></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var launchRecord in LaunchRecords) {
+            <tr>
+                <td>@launchRecord.Partner</td>
+                <td>@launchRecord.Payload</td>
+                <td>@launchRecord.ScheduledLaunchDate</td>
+                <td><a href="/rockets/@Model.Id/launch-records/edit/@launchRecord.Id">Edit</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
 }

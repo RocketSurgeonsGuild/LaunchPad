@@ -29,39 +29,45 @@ public static partial class CreateLaunchRecord
         // Required for the OpenAPI document; the rule checks that it is assigned.
         [Required]
         [Must(nameof(IsAssigned))]
-        public RocketId RocketId { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public RocketId RocketId { get; init; }
 
         /// <summary>
         ///     The launch partner
         /// </summary>
         [NotEmpty]
-        public string? Partner { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public string? Partner { get; init; }
 
         /// <summary>
         ///     The launch partners payload
         /// </summary>
         [NotEmpty]
-        public string? Payload { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public string? Payload { get; init; }
 
         /// <summary>
         ///     The payload weight
         /// </summary>
         [GreaterThanOrEqualTo(0d)]
-        public double PayloadWeightKg { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public double PayloadWeightKg { get; init; }
 
         /// <summary>
         ///     The actual launch date
         /// </summary>
-        public OffsetDateTime? ActualLaunchDate { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public OffsetDateTime? ActualLaunchDate { get; init; }
 
         /// <summary>
         ///     The intended launch date
         /// </summary>
         [Required]
-        public OffsetDateTime ScheduledLaunchDate { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public OffsetDateTime ScheduledLaunchDate { get; init; }
 
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;
     }
+
+    /// <summary>
+    ///     The <see cref="Request" /> a Blazor form binds to: a readonly request can't be edited a field at a time.
+    /// </summary>
+    [Mutable<Request>]
+    public partial class RequestViewModel;
 
     /// <summary>
     ///     The launch record creation response
