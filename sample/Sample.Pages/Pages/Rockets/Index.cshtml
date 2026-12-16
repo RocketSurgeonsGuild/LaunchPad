@@ -1,4 +1,5 @@
 @page
+@using Rocket.Surgery.LaunchPad.Foundation
 @model RocketIndexModel
 
 <a class="card-link" asp-page="Create">Create</a>
@@ -28,8 +29,8 @@
     {
         <a class="card-link" asp-page="Index" asp-route-pageNumber="@(Model.Rockets.Page - 1)">Previous</a>
     }
-    <span>Page @Model.Rockets.Page of @Model.PageCount</span>
-    @if (Model.Rockets.Page < Model.PageCount)
+    <span>Page @Model.Rockets.Page of @Model.Rockets.PageCount</span>
+    @if (Model.Rockets.Page < Model.Rockets.PageCount)
     {
         <a class="card-link" asp-page="Index" asp-route-pageNumber="@(Model.Rockets.Page + 1)">Next</a>
     }

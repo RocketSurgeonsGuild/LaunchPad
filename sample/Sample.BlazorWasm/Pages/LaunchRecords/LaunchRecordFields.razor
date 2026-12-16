@@ -1,0 +1,55 @@
+@* The fields of a launch record, shared by the create and edit forms. *@
+<div class="input-group">
+    <div class="input-group-prepend">
+        <label class="input-group-text"
+               for="Model.Partner">Partner</label>
+    </div>
+    <InputText @bind-Value="Model.Partner"
+               id="Model.Partner" />
+    <ValidationMessage For="() => Model.Partner" />
+</div>
+<div class="input-group">
+    <div class="input-group-prepend">
+        <label class="input-group-text"
+               for="Model.Payload">Payload</label>
+    </div>
+    <InputText @bind-Value="Model.Payload"
+               id="Model.Payload" />
+    <ValidationMessage For="() => Model.Payload" />
+</div>
+<div class="input-group">
+    <div class="input-group-prepend">
+        <label class="input-group-text"
+               for="Model.PayloadWeightKg">Payload weight (kg)</label>
+    </div>
+    <InputNumber @bind-Value="Model.PayloadWeightKg"
+                 id="Model.PayloadWeightKg" />
+    <ValidationMessage For="() => Model.PayloadWeightKg" />
+</div>
+<div class="input-group">
+    <div class="input-group-prepend">
+        <label class="input-group-text"
+               for="Model.ScheduledLaunchDate">Scheduled</label>
+    </div>
+    <InputDate Type="InputDateType.DateTimeLocal"
+               @bind-Value="Model.ScheduledLaunchDate"
+               id="Model.ScheduledLaunchDate" />
+    <ValidationMessage For="() => Model.ScheduledLaunchDate" />
+</div>
+<div class="input-group">
+    <div class="input-group-prepend">
+        <label class="input-group-text"
+               for="Model.ActualLaunchDate">Launched</label>
+    </div>
+    <InputDate Type="InputDateType.DateTimeLocal"
+               @bind-Value="Model.ActualLaunchDate"
+               id="Model.ActualLaunchDate" />
+    <ValidationMessage For="() => Model.ActualLaunchDate" />
+</div>
+
+@code {
+    /// <summary>The launch record the form edits.</summary>
+    [Parameter]
+    [EditorRequired]
+    public LaunchRecordForm Model { get; set; } = null!;
+}

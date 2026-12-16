@@ -1,7 +1,7 @@
 using Keryx;
 using Microsoft.AspNetCore.Components;
 using Rocket.Surgery.LaunchPad.Foundation;
-using Sample.Core.Models;
+using Sample.BlazorServer.Shared;
 using Sample.Core.Operations;
 using Sample.Core.Operations.LaunchRecords;
 
@@ -13,7 +13,7 @@ namespace Sample.BlazorServer.Pages.LaunchRecords;
 /// </summary>
 public partial class Create : ComponentBase
 {
-    /// <summary>The rocket to launch. A route value is a <see cref="Guid" />: the router can't make a <see cref="Core.Models.RocketId" />.</summary>
+    /// <summary>The rocket to launch, as its route value (<see cref="RouteIds" />).</summary>
     [Parameter]
     public Guid RocketId { get; set; }
 
@@ -27,7 +27,7 @@ public partial class Create : ComponentBase
     [Inject]
     private IMediator Mediator { get; set; } = null!;
 
-    protected override void OnParametersSet() => Model.RocketId = (RocketId)RocketId;
+    protected override void OnParametersSet() => Model.RocketId = RocketId.ToRocketId();
 
     public async Task Save()
     {

@@ -1033,6 +1033,140 @@
           }
         }
       }
+    },
+    /v1/rockets/{id}/launch-records: {
+      get: {
+        tags: [
+          Rockets
+        ],
+        operationId: GetRocketLaunchRecords,
+        parameters: [
+          {
+            name: id,
+            in: path,
+            description: The rocket id,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/RocketId
+            }
+          }
+        ],
+        responses: {
+          200: {
+            description: OK,
+            content: {
+              application/x-ndjson: {
+                schema: {
+                  type: array,
+                  items: {
+                    $ref: #/components/schemas/LaunchRecordModel
+                  }
+                }
+              }
+            }
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    /v1/rockets/{id}/launch-records/{launchRecordId}: {
+      get: {
+        tags: [
+          Rockets
+        ],
+        operationId: GetRocketLaunchRecord,
+        parameters: [
+          {
+            name: id,
+            in: path,
+            description: The rocket id,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/RocketId
+            }
+          },
+          {
+            name: launchRecordId,
+            in: path,
+            description: The launch record id,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/LaunchRecordId
+            }
+          }
+        ],
+        responses: {
+          200: {
+            description: OK,
+            content: {
+              application/json: {
+                schema: {
+                  $ref: #/components/schemas/LaunchRecordModel
+                }
+              }
+            }
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          404: {
+            description: Not Found,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/NotFoundProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   components: {

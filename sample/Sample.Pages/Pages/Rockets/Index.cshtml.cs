@@ -19,9 +19,6 @@ public class RocketIndexModel : PageModel
 
     [UsedImplicitly] public OffsetPage<RocketModel> Rockets { get; set; } = null!;
 
-    /// <summary>How many pages there are; one, when there are no rockets.</summary>
-    public int PageCount => Math.Max(1, (int)Math.Ceiling(Rockets.TotalCount / (double)Rockets.PageSize));
-
     public async Task<IActionResult> OnGet()
     {
         if (!( await Mediator.Send(new ListRockets.Request(null, PageNumber), HttpContext.RequestAborted) ).Value.TryGetValue<OffsetPage<RocketModel>>(out var rockets, out var problem))

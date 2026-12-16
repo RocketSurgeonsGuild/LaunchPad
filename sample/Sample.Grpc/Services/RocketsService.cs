@@ -36,9 +36,5 @@ public partial class RocketsService : Rockets.RocketsBase
     public override async Task<RocketModel> GetRockets(GetRocketRequest request, ServerCallContext context) => Map(( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<Core.Models.RocketModel>());
 
     public override async Task<ListRocketsResponse> ListRockets(ListRocketsRequest request, ServerCallContext context) =>
-        Map(( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<OffsetPage<Core.Models.RocketModel>>());
-
-    // The page message: its repeated field has no setter, so the items are added to it.
-    private static ListRocketsResponse Map(OffsetPage<Core.Models.RocketModel> page) =>
-        new() { Items = { page.Items.Select(Map) }, Page = page.Page, PageSize = page.PageSize, TotalCount = page.TotalCount };
+        ( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<OffsetPage<Core.Models.RocketModel>>().ToMessage<ListRocketsResponse, Core.Models.RocketModel, RocketModel>(Map);
 }

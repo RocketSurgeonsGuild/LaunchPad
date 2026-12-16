@@ -17,20 +17,26 @@ public abstract class HandleTestHostBase(LogEventLevel logLevel) : ContainerTest
 {
     protected HandleTestHostBase() : this(LogEventLevel.Information) { }
 
+    /// <summary>Registers in <paramref name="services" /> what the application's joints register, as the WebAssembly host does.</summary>
+    public static async Task ApplyJoints(IServiceCollection services, CancellationToken cancellationToken)
+    {
+        // the imported joints: the generated Imports seed the Specular provider and, in a test project, the unit test host type
+        var context = await DovetailContext.FromAsync(Imports.Joints(), cancellationToken);
+        var configuration = new ConfigurationManager();
+        await configuration.ApplyConfiguration(context, cancellationToken);
+        context.Set<IConfiguration>(configuration);
+
+        services.AddSingleton<IConfiguration>(configuration);
+        await services.ApplyService(context, cancellationToken);
+    }
+
     public async Task InitializeAsync()
     {
         ExcludeSourceContext(nameof(WebAssemblyHostBuilder));
         ExcludeSourceContext(nameof(WebAssemblyHost));
 
-        // the imported joints: the generated Imports seed the Specular provider and, in a test project, the unit test host type
-        var context = await DovetailContext.FromAsync(Imports.Joints(), TestContext.CancellationToken);
-        var configuration = new ConfigurationManager();
-        await configuration.ApplyConfiguration(context, TestContext.CancellationToken);
-        context.Set<IConfiguration>(configuration);
-
         var services = new ServiceCollection();
-        services.AddSingleton<IConfiguration>(configuration);
-        await services.ApplyService(context, TestContext.CancellationToken);
+        await ApplyJoints(services, TestContext.CancellationToken);
         Populate(services);
     }
 }

@@ -4,10 +4,9 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Sample.BlazorServer.Tests.Helpers;
-using Sample.Core.Domain;
 using Sample.Core.Models;
-using Sample.Core.Operations.LaunchRecords;
 using Sample.Core.Operations.Rockets;
+using Sample.Tests;
 using CreatePage = Sample.BlazorServer.Pages.LaunchRecords.Create;
 using EditPage = Sample.BlazorServer.Pages.LaunchRecords.Edit;
 
@@ -20,8 +19,6 @@ namespace Sample.BlazorServer.Tests.LaunchRecords;
 /// </summary>
 public class LaunchRecordFormTests : WebAppFixtureTest
 {
-    private static readonly OffsetDateTime ScheduledLaunch = new(new(2027, 1, 15, 10, 30), Offset.Zero);
-
     [Test]
     public async Task Create_Sends_The_Launch_Record_The_Form_Is_Filled_With()
     {
@@ -41,7 +38,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
         await record.Partner.Should().BeEqualTo("SpaceX");
         await record.Payload.Should().BeEqualTo("Satellites");
         await record.PayloadWeightKg.Should().BeEqualTo(1000L);
-        await record.ScheduledLaunchDate.Should().BeEqualTo(ScheduledLaunch);
+        await record.ScheduledLaunchDate.Should().BeEqualTo(SampleData.ScheduledLaunch);
         await record.ActualLaunchDate.Should().BeNull();
     }
 
@@ -120,6 +117,23 @@ public class LaunchRecordFormTests : WebAppFixtureTest
         await ( await LaunchRecords(scope, rocketId).SingleAsync() ).Partner.Should().BeEqualTo("SpaceX");
     }
 
+    [Test]
+    public async Task Edit_Shows_Not_Found_For_A_Launch_Of_Another_Rocket_And_Offers_No_Form()
+    {
+        var rocketId = await CreateRocket();
+        var id = await CreateLaunchRecord(rocketId);
+        var otherRocketId = await CreateRocket("98765432109876");
+        await using var scope = AlbaHost.Services.CreateAsyncScope();
+        await using var context = Context(scope);
+
+        var form = context.Render<EditPage>(parameters => parameters.Add(z => z.RocketId, otherRocketId.Value).Add(z => z.Id, id.Value));
+
+        await form.WaitForStateAsync(() => form.FindAll("[role='alert']").Count > 0);
+        await form.Find("[role='alert']").TextContent.Should().Contain("was not found");
+        await form.FindAll("form").Count.Should().BeEqualTo(0);
+        await ( await LaunchRecords(scope, rocketId).SingleAsync() ).Id.Should().BeEqualTo(id);
+    }
+
     // The form's own services are bUnit's (the navigation manager, the renderer); the rest are the application's, of one scope as a circuit has.
     // LaunchPadValidator asks the IServiceProvider it is given for the validators, and bUnit gives a component its own container, which
     // doesn't reach the fallback, so the validators the application registers are registered there too.
@@ -138,33 +152,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
     private static IAsyncEnumerable<LaunchRecordModel> LaunchRecords(AsyncServiceScope scope, RocketId rocketId) =>
         scope.ServiceProvider.GetRequiredService<IMediator>().Stream(new GetRocketLaunchRecords.Request { Id = rocketId });
 
-    private async Task<RocketId> CreateRocket()
-    {
-        await using var scope = AlbaHost.Services.CreateAsyncScope();
-        var result = await scope.ServiceProvider
-                                .GetRequiredService<IMediator>()
-                                .Send(new CreateRocket.Request { SerialNumber = "12345678901234", Type = RocketType.Falcon9 }, TestContext.CancellationToken);
-        return result.Value is CreateRocket.Response response ? response.Id : throw new InvalidOperationException($"The rocket was not created: {result.Value}");
-    }
+    private Task<RocketId> CreateRocket(string serialNumber = "12345678901234") => SampleData.CreateRocket(AlbaHost.Services, serialNumber, TestContext.CancellationToken);
 
-    private async Task<LaunchRecordId> CreateLaunchRecord(RocketId rocketId)
-    {
-        await using var scope = AlbaHost.Services.CreateAsyncScope();
-        var result = await scope.ServiceProvider
-                                .GetRequiredService<IMediator>()
-                                .Send(
-                                     new CreateLaunchRecord.Request
-                                     {
-                                         RocketId = rocketId,
-                                         Partner = "SpaceX",
-                                         Payload = "Satellites",
-                                         PayloadWeightKg = 1000,
-                                         ScheduledLaunchDate = ScheduledLaunch,
-                                     },
-                                     TestContext.CancellationToken
-                                 );
-        return result.Value is CreateLaunchRecord.Response response
-            ? response.Id
-            : throw new InvalidOperationException($"The launch record was not created: {result.Value}");
-    }
+    private Task<LaunchRecordId> CreateLaunchRecord(RocketId rocketId) => SampleData.CreateLaunchRecord(AlbaHost.Services, rocketId, TestContext.CancellationToken);
 }
