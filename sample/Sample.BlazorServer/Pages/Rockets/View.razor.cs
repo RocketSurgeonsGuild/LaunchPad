@@ -1,6 +1,7 @@
 using Keryx;
 using Microsoft.AspNetCore.Components;
 using Rocket.Surgery.LaunchPad.Foundation;
+using Sample.BlazorServer.Shared;
 using Sample.Core.Models;
 using Sample.Core.Operations;
 using Sample.Core.Operations.Rockets;
@@ -9,7 +10,7 @@ namespace Sample.BlazorServer.Pages.Rockets;
 
 public partial class View : ComponentBase
 {
-    /// <summary>The rocket. A route value is a <see cref="Guid" />: the router can't make a <see cref="RocketId" />.</summary>
+    /// <summary>The rocket, as its route value (<see cref="RouteIds" />).</summary>
     [Parameter]
     public Guid Id { get; set; }
 
@@ -23,10 +24,10 @@ public partial class View : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        if (( await Mediator.Send(new GetRocket.Request((RocketId)Id)) ).Value.TryGetValue<RocketModel>(out var model, out var problem))
+        if (( await Mediator.Send(new GetRocket.Request(Id.ToRocketId())) ).Value.TryGetValue<RocketModel>(out var model, out var problem))
         {
             Model = model;
-            LaunchRecords = await Mediator.Stream(new GetRocketLaunchRecords.Request { Id = (RocketId)Id, }).ToListAsync();
+            LaunchRecords = await Mediator.Stream(new GetRocketLaunchRecords.Request { Id = Id.ToRocketId(), }).ToListAsync();
         }
         else
         {

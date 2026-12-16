@@ -10,4 +10,9 @@
         <ProjectReference
             Include="..\TestSupport\TestSupport.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- the sample data and page checks the web sample tests share; TestSupport references no sample -->
+        <Compile Include="../Shared/SampleData.cs" Link="Shared/SampleData.cs" />
+        <Compile Include="../Shared/RocketIndexPage.cs" Link="Shared/RocketIndexPage.cs" />
+    </ItemGroup>
 </Project>

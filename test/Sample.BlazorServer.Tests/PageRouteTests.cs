@@ -1,12 +1,7 @@
 using System.Net;
-using Keryx;
-using Microsoft.Extensions.DependencyInjection;
-using NodaTime;
 using Sample.BlazorServer.Tests.Helpers;
-using Sample.Core.Domain;
 using Sample.Core.Models;
-using Sample.Core.Operations.LaunchRecords;
-using Sample.Core.Operations.Rockets;
+using Sample.Tests;
 
 namespace Sample.BlazorServer.Tests;
 
@@ -70,23 +65,7 @@ public class PageRouteTests : WebAppFixtureTest
 
     private async Task<(RocketId RocketId, LaunchRecordId LaunchRecordId)> CreateLaunchRecord()
     {
-        await using var scope = AlbaHost.Services.CreateAsyncScope();
-        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-        var rocket = await mediator.Send(new CreateRocket.Request { SerialNumber = "12345678901234", Type = RocketType.Falcon9 }, TestContext.CancellationToken);
-        var rocketId = rocket.Value is CreateRocket.Response created ? created.Id : throw new InvalidOperationException($"The rocket was not created: {rocket.Value}");
-        var launchRecord = await mediator.Send(
-            new CreateLaunchRecord.Request
-            {
-                RocketId = rocketId,
-                Partner = "SpaceX",
-                Payload = "Satellites",
-                PayloadWeightKg = 1000,
-                ScheduledLaunchDate = new(new(2027, 1, 15, 10, 30), Offset.Zero),
-            },
-            TestContext.CancellationToken
-        );
-        return launchRecord.Value is CreateLaunchRecord.Response response
-            ? (rocketId, response.Id)
-            : throw new InvalidOperationException($"The launch record was not created: {launchRecord.Value}");
+        var rocketId = await SampleData.CreateRocket(AlbaHost.Services, "12345678901234", TestContext.CancellationToken);
+        return (rocketId, await SampleData.CreateLaunchRecord(AlbaHost.Services, rocketId, TestContext.CancellationToken));
     }
 }

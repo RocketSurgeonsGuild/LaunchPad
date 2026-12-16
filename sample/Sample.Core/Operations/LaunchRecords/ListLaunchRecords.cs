@@ -29,8 +29,8 @@ public static partial class ListLaunchRecords
     [Validate]
     public sealed record Request(
         RocketType? RocketType,
-        [property: InclusiveBetween(1, int.MaxValue)] int? Page = null,
-        [property: InclusiveBetween(1, 100)] int? PageSize = null
+        [property: InclusiveBetween(OffsetPaging.FirstPage, int.MaxValue)] int? Page = null,
+        [property: InclusiveBetween(1, OffsetPaging.MaxPageSize)] int? PageSize = null
     ) : IRequest<Result>, IOffsetPageRequest;
 
     /// <summary>What the operation answers: the page, or the request's validation failures.</summary>
@@ -40,18 +40,12 @@ public static partial class ListLaunchRecords
     {
         private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
-            var page = request.Page ?? 1;
-            var size = request.PageSize ?? 10;
             var query = dbContext
                        .LaunchRecords
                        .Include(x => x.Rocket)
                        .AsQueryable();
             if (request.RocketType.HasValue) query = query.Where(z => z.Rocket.Type == request.RocketType);
-            var total = await query.LongCountAsync(cancellationToken).ConfigureAwait(false);
-            var items = await Project(query.OrderBy(z => z.Id).Skip(( page - 1 ) * size).Take(size))
-                             .ToListAsync(cancellationToken)
-                             .ConfigureAwait(false);
-            return new OffsetPage<LaunchRecordModel>(items, page, size, total);
+            return await query.OrderBy(z => z.Id).ToOffsetPageAsync(request, Project, cancellationToken).ConfigureAwait(false);
         }
     }
 

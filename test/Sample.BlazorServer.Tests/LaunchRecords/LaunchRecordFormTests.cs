@@ -4,10 +4,9 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Sample.BlazorServer.Tests.Helpers;
-using Sample.Core.Domain;
 using Sample.Core.Models;
-using Sample.Core.Operations.LaunchRecords;
 using Sample.Core.Operations.Rockets;
+using Sample.Tests;
 using CreatePage = Sample.BlazorServer.Pages.LaunchRecords.Create;
 using EditPage = Sample.BlazorServer.Pages.LaunchRecords.Edit;
 
@@ -20,8 +19,6 @@ namespace Sample.BlazorServer.Tests.LaunchRecords;
 /// </summary>
 public class LaunchRecordFormTests : WebAppFixtureTest
 {
-    private static readonly OffsetDateTime ScheduledLaunch = new(new(2027, 1, 15, 10, 30), Offset.Zero);
-
     [Test]
     public async Task Create_Sends_The_Launch_Record_The_Form_Is_Filled_With()
     {
@@ -41,7 +38,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
         await record.Partner.Should().BeEqualTo("SpaceX");
         await record.Payload.Should().BeEqualTo("Satellites");
         await record.PayloadWeightKg.Should().BeEqualTo(1000L);
-        await record.ScheduledLaunchDate.Should().BeEqualTo(ScheduledLaunch);
+        await record.ScheduledLaunchDate.Should().BeEqualTo(SampleData.ScheduledLaunch);
         await record.ActualLaunchDate.Should().BeNull();
     }
 
@@ -155,33 +152,7 @@ public class LaunchRecordFormTests : WebAppFixtureTest
     private static IAsyncEnumerable<LaunchRecordModel> LaunchRecords(AsyncServiceScope scope, RocketId rocketId) =>
         scope.ServiceProvider.GetRequiredService<IMediator>().Stream(new GetRocketLaunchRecords.Request { Id = rocketId });
 
-    private async Task<RocketId> CreateRocket(string serialNumber = "12345678901234")
-    {
-        await using var scope = AlbaHost.Services.CreateAsyncScope();
-        var result = await scope.ServiceProvider
-                                .GetRequiredService<IMediator>()
-                                .Send(new CreateRocket.Request { SerialNumber = serialNumber, Type = RocketType.Falcon9 }, TestContext.CancellationToken);
-        return result.Value is CreateRocket.Response response ? response.Id : throw new InvalidOperationException($"The rocket was not created: {result.Value}");
-    }
+    private Task<RocketId> CreateRocket(string serialNumber = "12345678901234") => SampleData.CreateRocket(AlbaHost.Services, serialNumber, TestContext.CancellationToken);
 
-    private async Task<LaunchRecordId> CreateLaunchRecord(RocketId rocketId)
-    {
-        await using var scope = AlbaHost.Services.CreateAsyncScope();
-        var result = await scope.ServiceProvider
-                                .GetRequiredService<IMediator>()
-                                .Send(
-                                     new CreateLaunchRecord.Request
-                                     {
-                                         RocketId = rocketId,
-                                         Partner = "SpaceX",
-                                         Payload = "Satellites",
-                                         PayloadWeightKg = 1000,
-                                         ScheduledLaunchDate = ScheduledLaunch,
-                                     },
-                                     TestContext.CancellationToken
-                                 );
-        return result.Value is CreateLaunchRecord.Response response
-            ? response.Id
-            : throw new InvalidOperationException($"The launch record was not created: {result.Value}");
-    }
+    private Task<LaunchRecordId> CreateLaunchRecord(RocketId rocketId) => SampleData.CreateLaunchRecord(AlbaHost.Services, rocketId, TestContext.CancellationToken);
 }

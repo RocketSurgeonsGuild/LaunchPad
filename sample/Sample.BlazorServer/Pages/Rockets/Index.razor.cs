@@ -16,9 +16,6 @@ public partial class Index : ComponentBase
 
     public Problem? Problem { get; private set; }
 
-    /// <summary>How many pages there are; one, when there are no rockets.</summary>
-    public int PageCount => Rockets is { PageSize: > 0 } page ? Math.Max(1, (int)Math.Ceiling(page.TotalCount / (double)page.PageSize)) : 1;
-
     [Inject] private IMediator Mediator { get; set; } = null!;
 
     // the query string changes as the user moves between pages, so the page is loaded whenever the parameters are set

@@ -1,4 +1,5 @@
 @page "/rockets"
+@using Rocket.Surgery.LaunchPad.Foundation
 
 <ProblemMessage Problem="Problem" />
 
@@ -31,8 +32,8 @@
         {
             <NavLink href=@($"/rockets?page={Rockets.Page - 1}")>Previous</NavLink>
         }
-        <span>Page @Rockets.Page of @PageCount</span>
-        @if (Rockets.Page < PageCount)
+        <span>Page @Rockets.Page of @Rockets.PageCount</span>
+        @if (Rockets.Page < Rockets.PageCount)
         {
             <NavLink href=@($"/rockets?page={Rockets.Page + 1}")>Next</NavLink>
         }

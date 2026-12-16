@@ -14,11 +14,11 @@ public class ListRocketsTests : GraphQlWebAppFixtureTest
         var client = ServiceProvider.GetRequiredService<IRocketClient>();
         await using (var scope = ServiceProvider.CreateAsyncScope())
         {
-            var z = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
+            var dbContext = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
             var faker = new RocketFaker();
-            z.AddRange(faker.Generate(10));
+            dbContext.AddRange(faker.Generate(10));
 
-            await z.SaveChangesAsync(TestContext.CancellationToken);
+            await dbContext.SaveChangesAsync(TestContext.CancellationToken);
         }
 
         var response = await client.GetRockets.ExecuteAsync(cancellationToken: TestContext.CancellationToken);
@@ -33,11 +33,11 @@ public class ListRocketsTests : GraphQlWebAppFixtureTest
         var client = ServiceProvider.GetRequiredService<IRocketClient>();
         await using (var scope = ServiceProvider.CreateAsyncScope())
         {
-            var z = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
+            var dbContext = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
             var faker = new RocketFaker();
-            z.AddRange(faker.UseSeed(100).Generate(10));
+            dbContext.AddRange(faker.UseSeed(100).Generate(10));
 
-            await z.SaveChangesAsync(TestContext.CancellationToken);
+            await dbContext.SaveChangesAsync(TestContext.CancellationToken);
         }
 
         var response = await client.GetFilteredRockets.ExecuteAsync(RocketType.AtlasV, TestContext.CancellationToken);
@@ -52,9 +52,9 @@ public class ListRocketsTests : GraphQlWebAppFixtureTest
         var client = ServiceProvider.GetRequiredService<IRocketClient>();
         await using (var scope = ServiceProvider.CreateAsyncScope())
         {
-            var z = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
-            z.AddRange(new RocketFaker().Generate(7));
-            await z.SaveChangesAsync(TestContext.CancellationToken);
+            var dbContext = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
+            dbContext.AddRange(new RocketFaker().Generate(7));
+            await dbContext.SaveChangesAsync(TestContext.CancellationToken);
         }
 
         var response = await client.ListRockets.ExecuteAsync(null, 3, 3, TestContext.CancellationToken);
@@ -73,9 +73,9 @@ public class ListRocketsTests : GraphQlWebAppFixtureTest
         var client = ServiceProvider.GetRequiredService<IRocketClient>();
         await using (var scope = ServiceProvider.CreateAsyncScope())
         {
-            var z = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
-            z.AddRange(new RocketFaker().UseSeed(100).Generate(10));
-            await z.SaveChangesAsync(TestContext.CancellationToken);
+            var dbContext = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
+            dbContext.AddRange(new RocketFaker().UseSeed(100).Generate(10));
+            await dbContext.SaveChangesAsync(TestContext.CancellationToken);
         }
 
         var response = await client.ListRockets.ExecuteAsync(RocketType.AtlasV, null, null, TestContext.CancellationToken);

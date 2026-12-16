@@ -1,6 +1,7 @@
 using Keryx;
 using Microsoft.AspNetCore.Components;
 using Rocket.Surgery.LaunchPad.Foundation;
+using Sample.BlazorServer.Shared;
 using Sample.Core.Models;
 using Sample.Core.Operations;
 using Sample.Core.Operations.Rockets;
@@ -9,7 +10,7 @@ namespace Sample.BlazorServer.Pages.Rockets;
 
 public partial class Delete : ComponentBase
 {
-    /// <summary>The rocket. A route value is a <see cref="Guid" />: the router can't make a <see cref="RocketId" />.</summary>
+    /// <summary>The rocket, as its route value (<see cref="RouteIds" />).</summary>
     [Parameter]
     public Guid Id { get; set; }
 
@@ -23,13 +24,13 @@ public partial class Delete : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        if (( await Mediator.Send(new GetRocket.Request((RocketId)Id)) ).Value.TryGetValue<RocketModel>(out var model, out var problem)) Model = model;
+        if (( await Mediator.Send(new GetRocket.Request(Id.ToRocketId())) ).Value.TryGetValue<RocketModel>(out var model, out var problem)) Model = model;
         else Problem = problem;
     }
 
     public async Task Save()
     {
-        if (!( await Mediator.Send(new DeleteRocket.Request((RocketId)Id)) ).Value.TryGetValue<NoContent>(out _, out var problem))
+        if (!( await Mediator.Send(new DeleteRocket.Request(Id.ToRocketId())) ).Value.TryGetValue<NoContent>(out _, out var problem))
         {
             Problem = problem;
             return;

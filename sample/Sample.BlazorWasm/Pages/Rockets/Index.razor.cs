@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Components;
 
+using Rocket.Surgery.LaunchPad.Foundation;
+
 namespace Sample.BlazorWasm.Pages.Rockets;
 
 public partial class Index : ComponentBase
@@ -12,7 +14,7 @@ public partial class Index : ComponentBase
     public ProblemDetails? Problem { get; private set; }
 
     /// <summary>How many pages there are; one, when there are no rockets.</summary>
-    public int PageCount => Rockets is { PageSize: > 0 } page ? Math.Max(1, (int)Math.Ceiling(page.TotalCount / (double)page.PageSize)) : 1;
+    public int PageCount => Rockets is { } page ? OffsetPages.Count(page.TotalCount, page.PageSize) : 1;
 
     [Inject] private IRocketsClient Client { get; set; } = null!;
 

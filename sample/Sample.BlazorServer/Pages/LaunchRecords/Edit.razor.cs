@@ -1,6 +1,7 @@
 using Keryx;
 using Microsoft.AspNetCore.Components;
 using Rocket.Surgery.LaunchPad.Foundation;
+using Sample.BlazorServer.Shared;
 using Sample.Core.Models;
 using Sample.Core.Operations;
 using Sample.Core.Operations.LaunchRecords;
@@ -17,13 +18,11 @@ namespace Sample.BlazorServer.Pages.LaunchRecords;
 /// </summary>
 public partial class Edit : ComponentBase
 {
-    // Route values are Guids: the router can't make a strong id.
-
-    /// <summary>The rocket of the launch.</summary>
+    /// <summary>The rocket of the launch, as its route value (<see cref="RouteIds" />).</summary>
     [Parameter]
     public Guid RocketId { get; set; }
 
-    /// <summary>The launch record to edit.</summary>
+    /// <summary>The launch record to edit, as its route value (<see cref="RouteIds" />).</summary>
     [Parameter]
     public Guid Id { get; set; }
 
@@ -42,10 +41,10 @@ public partial class Edit : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        var request = new GetRocketLaunchRecord.Request { Id = (RocketId)RocketId, LaunchRecordId = (LaunchRecordId)Id, };
+        var request = new GetRocketLaunchRecord.Request { Id = RocketId.ToRocketId(), LaunchRecordId = Id.ToLaunchRecordId(), };
         if (( await Mediator.Send(request) ).Value.TryGetValue<LaunchRecordModel>(out var launchRecord, out var problem))
         {
-            Model = EditLaunchRecord.MapRequest(launchRecord) with { RocketId = (RocketId)RocketId, };
+            Model = EditLaunchRecord.MapRequest(launchRecord) with { RocketId = RocketId.ToRocketId(), };
             Found = true;
         }
         else
@@ -56,7 +55,7 @@ public partial class Edit : ComponentBase
 
     public async Task Save()
     {
-        if (!( await Mediator.Send(Model.ToImmutable() with { Id = (LaunchRecordId)Id, RocketId = (RocketId)RocketId, }) ).Value.TryGetValue<LaunchRecordModel>(out _, out var problem))
+        if (!( await Mediator.Send(Model.ToImmutable() with { Id = Id.ToLaunchRecordId(), RocketId = RocketId.ToRocketId(), }) ).Value.TryGetValue<LaunchRecordModel>(out _, out var problem))
         {
             Problem = problem;
             return;

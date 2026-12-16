@@ -1,5 +1,4 @@
 using Keryx;
-using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
@@ -27,8 +26,8 @@ public static partial class ListRockets
     [Validate]
     public sealed record Request(
         RocketType? RocketType,
-        [property: InclusiveBetween(1, int.MaxValue)] int? Page = null,
-        [property: InclusiveBetween(1, 100)] int? PageSize = null
+        [property: InclusiveBetween(OffsetPaging.FirstPage, int.MaxValue)] int? Page = null,
+        [property: InclusiveBetween(1, OffsetPaging.MaxPageSize)] int? PageSize = null
     ) : IRequest<Result>, IOffsetPageRequest;
 
     /// <summary>What the operation answers: the page, or the request's validation failures.</summary>
@@ -38,15 +37,9 @@ public static partial class ListRockets
     {
         private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
-            var page = request.Page ?? 1;
-            var size = request.PageSize ?? 10;
             var query = dbContext.Rockets.AsQueryable();
             if (request.RocketType.HasValue) query = query.Where(z => z.Type == request.RocketType);
-            var total = await query.LongCountAsync(cancellationToken).ConfigureAwait(false);
-            var items = await ModelMapper.ProjectTo(query.OrderBy(z => z.SerialNumber).Skip(( page - 1 ) * size).Take(size))
-                                         .ToListAsync(cancellationToken)
-                                         .ConfigureAwait(false);
-            return new OffsetPage<RocketModel>(items, page, size, total);
+            return await query.OrderBy(z => z.SerialNumber).ToOffsetPageAsync(request, ModelMapper.ProjectTo, cancellationToken).ConfigureAwait(false);
         }
     }
 }
