@@ -1,0 +1,75 @@
+@page "/rockets/{rocketId:guid}/launch-records/edit/{id:guid}"
+@using NodaTime
+
+<ProblemMessage Problem="Problem" />
+
+<EditForm Model="Model"
+          OnValidSubmit="Save">
+    <LaunchPadValidator />
+    <div class="card"
+         style="width: 18rem;">
+        <div class="card-body">
+            <h5 class="card-title">Launch @Model.Partner</h5>
+
+            <ValidationSummary Model="Model" />
+
+            <div class="input-group">
+                <div class="input-group-prepend">
+                    <label class="input-group-text"
+                           for="Model.Partner">Partner</label>
+                </div>
+                <InputText @bind-Value="Model.Partner"
+                           id="Model.Partner" />
+                <ValidationMessage For="() => Model.Partner" />
+            </div>
+            <div class="input-group">
+                <div class="input-group-prepend">
+                    <label class="input-group-text"
+                           for="Model.Payload">Payload</label>
+                </div>
+                <InputText @bind-Value="Model.Payload"
+                           id="Model.Payload" />
+                <ValidationMessage For="() => Model.Payload" />
+            </div>
+            <div class="input-group">
+                <div class="input-group-prepend">
+                    <label class="input-group-text"
+                           for="Model.PayloadWeightKg">Payload weight (kg)</label>
+                </div>
+                <InputNumber @bind-Value="Model.PayloadWeightKg"
+                             id="Model.PayloadWeightKg" />
+                <ValidationMessage For="() => Model.PayloadWeightKg" />
+            </div>
+            <div class="input-group">
+                <div class="input-group-prepend">
+                    <label class="input-group-text"
+                           for="Model.ScheduledLaunchDate">Scheduled</label>
+                </div>
+                <InputOffsetDateTime TValue="OffsetDateTime"
+                                     @bind-Value="Model.ScheduledLaunchDate"
+                                     id="Model.ScheduledLaunchDate" />
+                <ValidationMessage For="() => Model.ScheduledLaunchDate" />
+            </div>
+            <div class="input-group">
+                <div class="input-group-prepend">
+                    <label class="input-group-text"
+                           for="Model.ActualLaunchDate">Launched</label>
+                </div>
+                <InputOffsetDateTime TValue="OffsetDateTime?"
+                                     @bind-Value="Model.ActualLaunchDate"
+                                     id="Model.ActualLaunchDate" />
+                <ValidationMessage For="() => Model.ActualLaunchDate" />
+            </div>
+
+            <button class="btn btn-link card-link"
+                    type="submit">
+                Save
+            </button>
+            <button class="btn btn-link card-link"
+                    type="button"
+                    onclick="history.go(-1);">
+                Cancel
+            </button>
+        </div>
+    </div>
+</EditForm>

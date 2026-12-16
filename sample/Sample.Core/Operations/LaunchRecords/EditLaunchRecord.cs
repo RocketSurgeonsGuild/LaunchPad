@@ -19,6 +19,14 @@ namespace Sample.Core.Operations.LaunchRecords;
 public static partial class EditLaunchRecord
 {
     /// <summary>
+    ///     The request that edits the launch record <paramref name="model" /> describes, with its current values. The model doesn't name its
+    ///     rocket: the request's <see cref="Request.RocketId" /> is left for the caller to set.
+    /// </summary>
+    [MapperRequiredMapping(RequiredMappingStrategy.Target)]
+    [MapperIgnoreTarget(nameof(Request.RocketId))]
+    public static partial Request MapRequest(LaunchRecordModel model);
+
+    /// <summary>
     ///     The launch record update request
     /// </summary>
     [Validate]
@@ -34,40 +42,46 @@ public static partial class EditLaunchRecord
         ///     The updated launch partner
         /// </summary>
         [NotEmpty]
-        public string Partner { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public string Partner { get; init; }
 
         /// <summary>
         ///     The updated launch payload
         /// </summary>
         [NotEmpty]
-        public string Payload { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public string Payload { get; init; }
 
         /// <summary>
         ///     The updated payload weight
         /// </summary>
         [GreaterThanOrEqualTo(0d)]
-        public double PayloadWeightKg { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public double PayloadWeightKg { get; init; }
 
         /// <summary>
         ///     The updated actual launch date
         /// </summary>
-        public OffsetDateTime? ActualLaunchDate { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public OffsetDateTime? ActualLaunchDate { get; init; }
 
         /// <summary>
         ///     The scheduled launch date
         /// </summary>
-        public OffsetDateTime ScheduledLaunchDate { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public OffsetDateTime ScheduledLaunchDate { get; init; }
 
         /// <summary>
         ///     The update rocket id
         /// </summary>
         [Must(nameof(IsAssigned))]
-        public RocketId RocketId { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public RocketId RocketId { get; init; }
 
         internal bool IsAssigned(LaunchRecordId id) => !id.IsDefault && id.Value != Guid.Empty;
 
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;
     }
+
+    /// <summary>
+    ///     The <see cref="Request" /> a Blazor form binds to: a readonly request can't be edited a field at a time.
+    /// </summary>
+    [Mutable<Request>]
+    public partial class RequestViewModel;
 
     /// <summary>
     ///     The patch request

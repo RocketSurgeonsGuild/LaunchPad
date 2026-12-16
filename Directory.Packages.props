@@ -166,6 +166,8 @@
         <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
         <PackageVersion Include="Alba" Version="9.0.0" />
         <PackageVersion Include="Bogus" Version="35.6.5" />
+        <!-- test/Sample.BlazorServer.Tests renders the sample's forms and fills them in -->
+        <PackageVersion Include="bunit" Version="2.15.2" />
         <PackageVersion Include="CsCheck" Version="5.0.2" />
         <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.TUnit" Version="11.0.3" />
