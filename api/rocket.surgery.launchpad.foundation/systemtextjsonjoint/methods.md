@@ -13,7 +13,7 @@ A joint that configures `Json.JsonSerializerOptions` the LaunchPad way: camel ca
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2853be874646605d9550ac50e8aea9db86f2553e/src/Foundation/Joints/SystemTextJsonJoint.cs#L35-L57)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.3adb9d1e244ae732fd416d83751578584efda9a8/src/Foundation/Joints/SystemTextJsonJoint.cs#L35-L57)
 
 Register the Service part.
 

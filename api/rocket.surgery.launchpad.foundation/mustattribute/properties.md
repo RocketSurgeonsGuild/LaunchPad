@@ -14,7 +14,7 @@ The member must pass a method of the type that declares it: one that takes the m
 - Name: `Method`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2853be874646605d9550ac50e8aea9db86f2553e/src/Foundation/Validation/Rules/RuleAttributes.cs#L347)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.3adb9d1e244ae732fd416d83751578584efda9a8/src/Foundation/Validation/Rules/RuleAttributes.cs#L347)
 
 The method's name.
 
