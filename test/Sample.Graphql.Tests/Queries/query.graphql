@@ -140,3 +140,29 @@ query GetGeometryTypes($inputs: GeometryInputsInput!) {
         geometryCollection
     }
 }
+
+query ListRockets($rocketType: RocketType, $page: Int, $pageSize: Int) {
+    listRockets(rocketType: $rocketType, page: $page, pageSize: $pageSize) {
+        items {
+            id
+            sn
+            type
+        }
+        page
+        pageSize
+        totalCount
+    }
+}
+
+query ListLaunchRecords($rocketType: RocketType, $page: Int, $pageSize: Int) {
+    listLaunchRecords(rocketType: $rocketType, page: $page, pageSize: $pageSize) {
+        items {
+            id
+            partner
+            rocketType
+        }
+        page
+        pageSize
+        totalCount
+    }
+}

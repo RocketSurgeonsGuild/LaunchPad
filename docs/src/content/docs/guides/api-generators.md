@@ -139,7 +139,8 @@ route are LPAD1008.
 
 A delete is idempotent, so a client that retries one, or deletes what is already gone, should get the same answer as the first time. The
 samples' delete operations answer 204 when there is nothing to delete, and their responses have no `NotFound` case
-(`union Result(Unit, Forbidden, UnprocessableEntity)`), so their OpenAPI documents list no 404, gRPC answers `OK` and GraphQL `true`.
+(`union Result(NoContent, Forbidden, PreconditionFailed, UnprocessableEntity)`), so their OpenAPI documents list no 404, gRPC answers `OK`
+and GraphQL `true`.
 
 ### Route style
 
@@ -321,9 +322,13 @@ base class's `Unimplemented` answer, so you can write them by hand.
 ```proto
 service Rockets {
   rpc GetRocket (GetRocketRequest) returns (RocketReply);
-  rpc ListRockets (ListRocketsRequest) returns (stream RocketReply);
+  rpc ListRockets (ListRocketsRequest) returns (ListRocketsReply);
   rpc DeleteRocket (DeleteRocketRequest) returns (google.protobuf.Empty);
 }
+
+// One page of rockets: ListRockets answers an OffsetPage<RocketModel> (see Paged responses). A wrapper is null when it isn't set.
+message ListRocketsRequest { google.protobuf.Int32Value page = 1; google.protobuf.Int32Value page_size = 2; }
+message ListRocketsReply { repeated RocketReply items = 1; int32 page = 2; int32 page_size = 3; int64 total_count = 4; }
 ```
 
 ```csharp
@@ -337,10 +342,29 @@ public partial class RocketsService : Rockets.RocketsBase;
 [Map<ListRocketsRequest, ListRockets.Request>]
 [Map<DeleteRocketRequest, DeleteRocket.Request>]
 [Map<RocketModel, RocketReply>]
+[Map<OffsetPage<RocketModel>, ListRocketsReply>]
 public static partial class RocketMappings
 {
+    // The message has no rocket type to filter by.
+    [MapValue("RocketType", null)]
+    public static partial ListRockets.Request Map(ListRocketsRequest src);
+
     // A proto message is filled in place: it has settable properties and no constructor parameters.
     public static partial void Map(RocketModel src, RocketReply existingDst);
+
+    public static partial void Map(OffsetPage<RocketModel> src, ListRocketsReply existingDst);
+
+    // A repeated field has no setter, so ZeroAlloc.Mapping leaves it alone: the page's items are added after the rest is mapped.
+    [AfterMap]
+    public static void Items(OffsetPage<RocketModel> src, ListRocketsReply dst)
+    {
+        foreach (var item in src.Items)
+        {
+            var reply = new RocketReply();
+            Map(item, reply);
+            dst.Items.Add(reply);
+        }
+    }
 }
 
 builder.Services.AddGrpc();
@@ -715,14 +739,22 @@ response, and two interfaces that name the request members which pick the page:
 
 ```csharp
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
 
-public static partial class ListRocketPages
+public static partial class ListRockets
 {
-    public sealed record Request(RocketType? RocketType, int? Page, int? PageSize) : IRequest<OffsetPage<RocketModel>>, IOffsetPageRequest;
+    [Validate]
+    public sealed record Request(
+        RocketType? RocketType,
+        [property: InclusiveBetween(1, int.MaxValue)] int? Page = null,
+        [property: InclusiveBetween(1, 100)] int? PageSize = null
+    ) : IRequest<Result>, IOffsetPageRequest;
+
+    public readonly union Result(OffsetPage<RocketModel>, UnprocessableEntity);
 
     public sealed partial class Handler(RocketDbContext dbContext)
     {
-        private async ValueTask<OffsetPage<RocketModel>> Handle(Request request, CancellationToken cancellationToken)
+        private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             var (page, size) = (request.Page ?? 1, request.PageSize ?? 10);
             var query = dbContext.Rockets.Where(r => request.RocketType == null || r.Type == request.RocketType);
@@ -735,10 +767,10 @@ public static partial class ListRocketPages
 ```
 
 The Minimal API and controller servers send an [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288) `Link` header with each page. For
-`GET /v1/rockets/pages?page=2&pageSize=3` of 7 rockets:
+`GET /v1/rockets?page=2&pageSize=3` of 7 rockets:
 
 ```http
-Link: </v1/rockets/pages?page=1&pageSize=3>; rel="first", </v1/rockets/pages?page=1&pageSize=3>; rel="prev", </v1/rockets/pages?page=3&pageSize=3>; rel="next", </v1/rockets/pages?page=3&pageSize=3>; rel="last"
+Link: </v1/rockets?page=1&pageSize=3>; rel="first", </v1/rockets?page=1&pageSize=3>; rel="prev", </v1/rockets?page=3&pageSize=3>; rel="next", </v1/rockets?page=3&pageSize=3>; rel="last"
 ```
 
 - A cursor page links `rel="next"` with the request's `after` set to `Next`, and sends no `Link` on the last page, whose `Next` is null.
@@ -758,8 +790,10 @@ Page or stream? A stream (`IStreamRequest<T>`) writes every item as it is read, 
 export, a worker or a server talking to another, and holds no state between items. A page suits a caller that shows a few items at a
 time and asks for more, such as a user interface or a public API, and lets the server bound the work of one request. Prefer a cursor page
 when the list changes while it is read or is large, since an offset skips or repeats items when rows are added before it and costs more
-the further it reads; use an offset page when the caller needs page numbers or a total. `sample/Sample.Core` has both:
-`ListRockets` streams the rockets, and `ListRocketPages` answers them a page at a time.
+the further it reads; use an offset page when the caller needs page numbers or a total. In `sample/Sample.Core`, `ListRockets` and
+`ListLaunchRecords` answer an offset page, with their page bounds validated, and every sample that hosts them carries the page: the
+Minimal API and controller samples with the `Link` header, the proto-first gRPC sample as a page message of its own
+(`ListRocketsResponse`), and the GraphQL sample as hand-written queries (`listRockets`), since the generators write mutations only.
 
 ### Validation
 

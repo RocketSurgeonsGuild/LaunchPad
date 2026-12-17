@@ -14,7 +14,8 @@ public class CreateRocketTests : WebAppFixtureTest
             {
                 Type = RocketType.Falcon9,
                 SerialNumber = "12345678901234"
-            }
+            },
+            idempotency_Key: NoHeader
         );
 
         await response.Id.Should().NotBeEqualTo(Guid.Empty);
@@ -29,7 +30,8 @@ public class CreateRocketTests : WebAppFixtureTest
             {
                 Type = RocketType.Falcon9,
                 SerialNumber = "12345678901234"
-            }
+            },
+            idempotency_Key: NoHeader
         );
 
         var (_, problem) = await Failure<ProblemDetails>(() => client.CreateRocket(
@@ -37,7 +39,8 @@ public class CreateRocketTests : WebAppFixtureTest
             {
                 Type = RocketType.Falcon9,
                 SerialNumber = "12345678901234"
-            }
+            },
+            idempotency_Key: NoHeader
         ));
         await problem!.Title.Should().BeEqualTo("Rocket Creation Failed");
     }

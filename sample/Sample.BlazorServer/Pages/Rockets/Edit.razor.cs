@@ -9,6 +9,7 @@ namespace Sample.BlazorServer.Pages.Rockets;
 
 public partial class Edit : ComponentBase
 {
+    /// <summary>The rocket.</summary>
     [Parameter]
     public RocketId Id { get; set; }
 

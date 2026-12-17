@@ -1,0 +1,28 @@
+@page "/rockets/{rocketId:guid}/launch-records/create"
+
+<ProblemMessage Problem="Problem" />
+
+<EditForm Model="Model"
+          OnValidSubmit="Save">
+    <LaunchPadValidator />
+    <div class="card"
+         style="width: 18rem;">
+        <div class="card-body">
+            <h5 class="card-title">Schedule a launch</h5>
+
+            <ValidationSummary Model="Model" />
+
+            <LaunchRecordFields Model="Model" />
+
+            <button class="btn btn-link card-link"
+                    type="submit">
+                Save
+            </button>
+            <button class="btn btn-link card-link"
+                    type="button"
+                    onclick="history.go(-1);">
+                Cancel
+            </button>
+        </div>
+    </div>
+</EditForm>

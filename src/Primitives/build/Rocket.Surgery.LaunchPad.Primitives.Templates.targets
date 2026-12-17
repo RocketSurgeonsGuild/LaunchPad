@@ -60,6 +60,16 @@
             References="Rocket.Surgery.LaunchPad.Primitives;Joinery.Dovetail.OpenTelemetry;OpenTelemetry"
             Hosts="HostApplication;WebApplication;WebAssembly"
         />
+        <!--
+            Not a joint: the RouteView a Blazor application puts in its Router to give its pages domain primitives from their route
+            (Rocket.Surgery.LaunchPad.Primitives.Components.DomainPrimitiveRouteView). It is written as a file the project compiles, as every
+            template is, so the Razor compiler sees it as a component.
+        -->
+        <_LaunchPadPrimitivesTemplate
+            Include="LaunchPadPrimitivesRouteView"
+            References="Rocket.Surgery.LaunchPad.Primitives;Microsoft.AspNetCore.Components"
+            Hosts="WebApplication;WebAssembly"
+        />
     </ItemGroup>
     <ItemGroup>
         <DovetailTemplate

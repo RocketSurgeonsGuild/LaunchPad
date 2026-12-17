@@ -1,4 +1,6 @@
 using Keryx;
+using Rocket.Surgery.LaunchPad.Foundation;
+using Sample.Core.Models;
 using Sample.Core.Operations.Rockets;
 
 namespace Sample.Worker;
@@ -12,10 +14,11 @@ public class BackgroundWorker(ILogger<BackgroundWorker> logger, IServiceScopeFac
             await using (var scope = scopeFactory.CreateAsyncScope())
             {
                 var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-                var items = await mediator.Stream(new ListRockets.Request(null), stoppingToken).ToListAsync(stoppingToken);
-                if (logger.IsEnabled(LogLevel.Information))
+                // the first page of rockets: a request without a page or page size is valid, so the result is the page
+                var result = await mediator.Send(new ListRockets.Request(null), stoppingToken);
+                if (result.Value is OffsetPage<RocketModel> page && logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("Items: {@Items}", items);
+                    logger.LogInformation("Rockets: {TotalCount}, the first page: {@Items}", page.TotalCount, page.Items);
                 }
             }
 

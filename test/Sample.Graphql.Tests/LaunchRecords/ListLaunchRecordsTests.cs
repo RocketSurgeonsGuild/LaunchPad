@@ -53,5 +53,28 @@ public class ListLaunchRecordsTests : GraphQlWebAppFixtureTest
         await response.Data!.LaunchRecords!.Nodes!.Count.Should().BeEqualTo(3);
     }
 
+    [Test]
+    public async Task Should_List_LaunchRecords_One_Page_At_A_Time()
+    {
+        var client = ServiceProvider.GetRequiredService<IRocketClient>();
+        await using (var scope = ServiceProvider.CreateAsyncScope())
+        {
+            var z = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
+            var rockets = new RocketFaker().UseSeed(100).Generate(3);
+            z.AddRange(rockets);
+            z.AddRange(new LaunchRecordFaker(rockets).UseSeed(100).Generate(10));
+            await z.SaveChangesAsync(TestContext.CancellationToken);
+        }
+
+        var all = await client.ListLaunchRecords.ExecuteAsync(null, 3, 4, TestContext.CancellationToken);
+        var falconHeavy = await client.ListLaunchRecords.ExecuteAsync(RocketType.FalconHeavy, null, null, TestContext.CancellationToken);
+        all.EnsureNoErrors();
+        falconHeavy.EnsureNoErrors();
+
+        await all.Data!.ListLaunchRecords.Items.Count.Should().BeEqualTo(2);
+        await all.Data.ListLaunchRecords.TotalCount.Should().BeEqualTo(10);
+        await falconHeavy.Data!.ListLaunchRecords.Items.Select(z => z.RocketType).Should().BeEquivalentTo([RocketType.FalconHeavy, RocketType.FalconHeavy, RocketType.FalconHeavy]);
+    }
+
     private static readonly Faker Faker = new();
 }

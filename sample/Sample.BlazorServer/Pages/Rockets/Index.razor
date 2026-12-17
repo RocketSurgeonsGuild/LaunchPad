@@ -1,24 +1,41 @@
 @page "/rockets"
+@using Rocket.Surgery.LaunchPad.Foundation
+
+<ProblemMessage Problem="Problem" />
 
 <NavLink href="/rockets/create">Create</NavLink>
-<table class="table">
-    <thead>
-    <tr>
-        <th scope="col">Serial Number</th>
-        <th scope="col">Type</th>
-        <th scope="col"></th>
-    </tr>
-    </thead>
-    <tbody>
-    @foreach (var rocket in Rockets) {
-        var link = "/rockets/" +rocket.Id;
+@if (Rockets is { })
+{
+    <table class="table">
+        <thead>
         <tr>
-            <th scope="row">
-                <NavLink href=@link>@rocket.Sn</NavLink>
-            </th>
-            <td>@rocket.Type</td>
-            <td></td>
+            <th scope="col">Serial Number</th>
+            <th scope="col">Type</th>
+            <th scope="col"></th>
         </tr>
-    }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+        @foreach (var rocket in Rockets.Items) {
+            var link = "/rockets/" +rocket.Id;
+            <tr>
+                <th scope="row">
+                    <NavLink href=@link>@rocket.Sn</NavLink>
+                </th>
+                <td>@rocket.Type</td>
+                <td></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <nav>
+        @if (Rockets.Page > 1)
+        {
+            <NavLink href=@($"/rockets?page={Rockets.Page - 1}")>Previous</NavLink>
+        }
+        <span>Page @Rockets.Page of @Rockets.PageCount</span>
+        @if (Rockets.Page < Rockets.PageCount)
+        {
+            <NavLink href=@($"/rockets?page={Rockets.Page + 1}")>Next</NavLink>
+        }
+    </nav>
+}

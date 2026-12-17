@@ -25,7 +25,7 @@ public class RemoveLaunchRecordsTests : WebAppFixtureTest
             await z.SaveChangesAsync();
         }
 
-        await client.DeleteLaunchRecord(record.Id.Value);
+        await client.DeleteLaunchRecord(record.Id.Value, if_Match: NoHeader);
 
         await using var assertScope = ServiceProvider.CreateAsyncScope();
         await assertScope.ServiceProvider.GetRequiredService<RocketDbContext>().LaunchRecords.Should().BeEmpty();
@@ -45,9 +45,9 @@ public class RemoveLaunchRecordsTests : WebAppFixtureTest
         }
 
         // a delete is idempotent: deleting again, or deleting what never was, answers as the first delete did
-        await Client.DeleteLaunchRecord(record.Id.Value);
-        await Client.DeleteLaunchRecord(record.Id.Value);
-        await Client.DeleteLaunchRecord(Guid.NewGuid());
+        await Client.DeleteLaunchRecord(record.Id.Value, if_Match: NoHeader);
+        await Client.DeleteLaunchRecord(record.Id.Value, if_Match: NoHeader);
+        await Client.DeleteLaunchRecord(Guid.NewGuid(), if_Match: NoHeader);
 
         await using var assertScope = ServiceProvider.CreateAsyncScope();
         await assertScope.ServiceProvider.GetRequiredService<RocketDbContext>().LaunchRecords.Should().BeEmpty();
@@ -71,7 +71,7 @@ public class RemoveLaunchRecordsTests : WebAppFixtureTest
             await z.SaveChangesAsync();
         }
 
-        var (status, problem) = await Failure<ProblemDetails>(() => client.DeleteLaunchRecord(id.Value));
+        var (status, problem) = await Failure<ProblemDetails>(() => client.DeleteLaunchRecord(id.Value, if_Match: NoHeader));
         await status.Should().BeEqualTo(System.Net.HttpStatusCode.Forbidden);
         await problem!.Status.Should().BeEqualTo(403);
         await problem.Title.Should().BeEqualTo("Forbidden");

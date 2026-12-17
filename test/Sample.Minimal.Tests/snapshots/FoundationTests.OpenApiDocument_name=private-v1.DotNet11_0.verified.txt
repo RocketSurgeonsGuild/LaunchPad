@@ -15,28 +15,63 @@
         tags: [
           LaunchRecords
         ],
-        summary: The launch record search,
+        summary: The request for one page of launch records,
         operationId: ListLaunchRecords,
         parameters: [
           {
             name: rocketType,
             in: query,
-            description: The rocket type,
+            description: The type of the rocket that launched them,
             schema: {
               $ref: #/components/schemas/RocketType
+            }
+          },
+          {
+            name: page,
+            in: query,
+            description: The number of the page, from 1; the first page when it is null,
+            schema: {
+              maximum: 2147483647,
+              minimum: 1,
+              pattern: ^-?(?:0|[1-9]\d*)$,
+              type: [
+                integer,
+                string
+              ],
+              format: int32
+            }
+          },
+          {
+            name: pageSize,
+            in: query,
+            description: How many launch records a page holds, from 1 to 100; 10 when it is null,
+            schema: {
+              maximum: 100,
+              minimum: 1,
+              pattern: ^-?(?:0|[1-9]\d*)$,
+              type: [
+                integer,
+                string
+              ],
+              format: int32
             }
           }
         ],
         responses: {
           200: {
             description: OK,
-            content: {
-              application/x-ndjson: {
+            headers: {
+              Link: {
+                description: RFC 8288 links to the pages around this one: rel="first" and rel="last", and rel="prev" and rel="next" where there is one.,
                 schema: {
-                  type: array,
-                  items: {
-                    $ref: #/components/schemas/LaunchRecordModel
-                  }
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/json: {
+                schema: {
+                  $ref: #/components/schemas/OffsetPageOfLaunchRecordModel
                 }
               }
             }
@@ -50,6 +85,26 @@
                 }
               }
             }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -59,6 +114,16 @@
         ],
         summary: Create a launch record,
         operationId: CreateLaunchRecord,
+        parameters: [
+          {
+            name: Idempotency-Key,
+            in: header,
+            description: A key the caller chooses for this launch record, from the Idempotency-Key header over HTTP: the request sent again with it is answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.,
+            schema: {
+              type: string
+            }
+          }
+        ],
         requestBody: {
           content: {
             application/json: {
@@ -119,453 +184,6 @@
               }
             }
           },
-          422: {
-            description: Unprocessable Entity,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    /v1/launch-records/{id}: {
-      get: {
-        tags: [
-          LaunchRecords
-        ],
-        summary: The request to get a launch record,
-        operationId: GetLaunchRecord,
-        parameters: [
-          {
-            name: id,
-            in: path,
-            description: The id of the launch record,
-            required: true,
-            schema: {
-              $ref: #/components/schemas/LaunchRecordId
-            }
-          }
-        ],
-        responses: {
-          200: {
-            description: OK,
-            content: {
-              application/json: {
-                schema: {
-                  $ref: #/components/schemas/LaunchRecordModel
-                }
-              }
-            }
-          },
-          400: {
-            description: Bad Request,
-            content: {
-              application/problem+json: {
-                schema: {
-                  $ref: #/components/schemas/ProblemDetails
-                }
-              }
-            }
-          },
-          404: {
-            description: Not Found,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/NotFoundProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      NotFound: #/components/schemas/NotFoundProblem
-                    }
-                  }
-                }
-              }
-            }
-          },
-          422: {
-            description: Unprocessable Entity,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      put: {
-        tags: [
-          LaunchRecords
-        ],
-        summary: The launch record update request,
-        operationId: EditLaunchRecord,
-        parameters: [
-          {
-            name: id,
-            in: path,
-            description: The launch record to update,
-            required: true,
-            schema: {
-              $ref: #/components/schemas/LaunchRecordId
-            }
-          }
-        ],
-        requestBody: {
-          content: {
-            application/json: {
-              schema: {
-                $ref: #/components/schemas/EditLaunchRecordRequest
-              }
-            }
-          },
-          required: true
-        },
-        responses: {
-          200: {
-            description: OK,
-            content: {
-              application/json: {
-                schema: {
-                  $ref: #/components/schemas/LaunchRecordModel
-                }
-              }
-            }
-          },
-          400: {
-            description: Bad Request,
-            content: {
-              application/problem+json: {
-                schema: {
-                  $ref: #/components/schemas/ProblemDetails
-                }
-              }
-            }
-          },
-          404: {
-            description: Not Found,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/NotFoundProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      NotFound: #/components/schemas/NotFoundProblem
-                    }
-                  }
-                }
-              }
-            }
-          },
-          422: {
-            description: Unprocessable Entity,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      patch: {
-        tags: [
-          LaunchRecords
-        ],
-        summary: The patch request,
-        operationId: PatchLaunchRecord,
-        parameters: [
-          {
-            name: id,
-            in: path,
-            description: The rocket id,
-            required: true,
-            schema: {
-              $ref: #/components/schemas/LaunchRecordId
-            }
-          }
-        ],
-        requestBody: {
-          content: {
-            application/json: {
-              schema: {
-                $ref: #/components/schemas/EditLaunchRecordPatchRequest
-              }
-            }
-          },
-          required: true
-        },
-        responses: {
-          200: {
-            description: OK,
-            content: {
-              application/json: {
-                schema: {
-                  $ref: #/components/schemas/LaunchRecordModel
-                }
-              }
-            }
-          },
-          400: {
-            description: Bad Request,
-            content: {
-              application/problem+json: {
-                schema: {
-                  $ref: #/components/schemas/ProblemDetails
-                }
-              }
-            }
-          },
-          404: {
-            description: Not Found,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/NotFoundProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      NotFound: #/components/schemas/NotFoundProblem
-                    }
-                  }
-                }
-              }
-            }
-          },
-          422: {
-            description: Unprocessable Entity,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      delete: {
-        tags: [
-          LaunchRecords
-        ],
-        summary: The request to delete a launch record,
-        operationId: DeleteLaunchRecord,
-        parameters: [
-          {
-            name: id,
-            in: path,
-            description: The id of the record to delete,
-            required: true,
-            schema: {
-              $ref: #/components/schemas/LaunchRecordId
-            }
-          }
-        ],
-        responses: {
-          204: {
-            description: No Content
-          },
-          400: {
-            description: Bad Request,
-            content: {
-              application/problem+json: {
-                schema: {
-                  $ref: #/components/schemas/ProblemDetails
-                }
-              }
-            }
-          },
-          403: {
-            description: Forbidden,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/ForbiddenProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      Forbidden: #/components/schemas/ForbiddenProblem
-                    }
-                  }
-                }
-              }
-            }
-          },
-          422: {
-            description: Unprocessable Entity,
-            content: {
-              application/problem+json: {
-                schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    /v1/rockets: {
-      get: {
-        tags: [
-          Rockets
-        ],
-        summary: The request to search for different rockets,
-        operationId: ListRockets,
-        parameters: [
-          {
-            name: rocketType,
-            in: query,
-            description: The type of the rocket,
-            schema: {
-              $ref: #/components/schemas/RocketType
-            }
-          }
-        ],
-        responses: {
-          200: {
-            description: OK,
-            content: {
-              application/x-ndjson: {
-                schema: {
-                  type: array,
-                  items: {
-                    $ref: #/components/schemas/RocketModel
-                  }
-                }
-              }
-            }
-          },
-          400: {
-            description: Bad Request,
-            content: {
-              application/problem+json: {
-                schema: {
-                  $ref: #/components/schemas/ProblemDetails
-                }
-              }
-            }
-          }
-        }
-      },
-      post: {
-        tags: [
-          Rockets
-        ],
-        summary: The operation to create a new rocket record,
-        operationId: CreateRocket,
-        requestBody: {
-          content: {
-            application/json: {
-              schema: {
-                $ref: #/components/schemas/CreateRocketRequest
-              }
-            }
-          },
-          required: true
-        },
-        responses: {
-          201: {
-            description: Created,
-            headers: {
-              Location: {
-                description: The location of the created resource.,
-                schema: {
-                  type: string,
-                  format: uri
-                }
-              }
-            },
-            content: {
-              application/json: {
-                schema: {
-                  $ref: #/components/schemas/CreateRocketResponse
-                }
-              }
-            }
-          },
-          400: {
-            description: Bad Request,
-            content: {
-              application/problem+json: {
-                schema: {
-                  $ref: #/components/schemas/ProblemDetails
-                }
-              }
-            }
-          },
           409: {
             description: Conflict,
             content: {
@@ -609,13 +227,487 @@
         }
       }
     },
-    /v1/rockets/pages: {
+    /v1/launch-records/{id}: {
+      get: {
+        tags: [
+          LaunchRecords
+        ],
+        summary: The request to get a launch record,
+        operationId: GetLaunchRecord,
+        parameters: [
+          {
+            name: id,
+            in: path,
+            description: The id of the launch record,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/LaunchRecordId
+            }
+          },
+          {
+            name: If-None-Match,
+            in: header,
+            description: The entity tags of the responses the caller holds: one that is still current answers 304 without the body.,
+            schema: {
+              type: string
+            }
+          }
+        ],
+        responses: {
+          200: {
+            description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/json: {
+                schema: {
+                  $ref: #/components/schemas/LaunchRecordModel
+                }
+              }
+            }
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          404: {
+            description: Not Found,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/NotFoundProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          304: {
+            description: Not Modified: the response the caller holds is still current.,
+            headers: {
+              ETag: {
+                description: The entity tag of the response the caller holds.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          }
+        }
+      },
+      put: {
+        tags: [
+          LaunchRecords
+        ],
+        summary: The launch record update request,
+        operationId: EditLaunchRecord,
+        parameters: [
+          {
+            name: id,
+            in: path,
+            description: The launch record to update,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/LaunchRecordId
+            }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the launch record the caller read, from the If-Match header over HTTP: the edit answers PreconditionFailed when the record changed since. Without one the edit overwrites whatever is there.,
+            schema: {
+              type: string
+            }
+          }
+        ],
+        requestBody: {
+          content: {
+            application/json: {
+              schema: {
+                $ref: #/components/schemas/EditLaunchRecordRequest
+              }
+            }
+          },
+          required: true
+        },
+        responses: {
+          200: {
+            description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/json: {
+                schema: {
+                  $ref: #/components/schemas/LaunchRecordModel
+                }
+              }
+            }
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          404: {
+            description: Not Found,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/NotFoundProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      patch: {
+        tags: [
+          LaunchRecords
+        ],
+        summary: The patch request,
+        operationId: PatchLaunchRecord,
+        parameters: [
+          {
+            name: id,
+            in: path,
+            description: The rocket id,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/LaunchRecordId
+            }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the launch record the caller read, from the If-Match header over HTTP, which the patched request is sent with.,
+            schema: {
+              type: string
+            }
+          }
+        ],
+        requestBody: {
+          content: {
+            application/json: {
+              schema: {
+                $ref: #/components/schemas/EditLaunchRecordPatchRequest
+              }
+            }
+          },
+          required: true
+        },
+        responses: {
+          200: {
+            description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/json: {
+                schema: {
+                  $ref: #/components/schemas/LaunchRecordModel
+                }
+              }
+            }
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          404: {
+            description: Not Found,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/NotFoundProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      delete: {
+        tags: [
+          LaunchRecords
+        ],
+        summary: The request to delete a launch record,
+        operationId: DeleteLaunchRecord,
+        parameters: [
+          {
+            name: id,
+            in: path,
+            description: The id of the record to delete,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/LaunchRecordId
+            }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the launch record the caller read, from the If-Match header over HTTP: the delete answers PreconditionFailed when the record changed since. Without one the record is deleted whatever it holds.,
+            schema: {
+              type: string
+            }
+          }
+        ],
+        responses: {
+          204: {
+            description: No Content
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    /v1/rockets: {
       get: {
         tags: [
           Rockets
         ],
-        summary: Search for rockets one page at a time,
-        operationId: ListRocketPages,
+        summary: The request for one page of rockets,
+        operationId: ListRockets,
         parameters: [
           {
             name: rocketType,
@@ -706,6 +798,104 @@
             }
           }
         }
+      },
+      post: {
+        tags: [
+          Rockets
+        ],
+        summary: The operation to create a new rocket record,
+        operationId: CreateRocket,
+        parameters: [
+          {
+            name: Idempotency-Key,
+            in: header,
+            description: A key the caller chooses for this rocket, from the Idempotency-Key header over HTTP: the request sent again with it is answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.,
+            schema: {
+              type: string
+            }
+          }
+        ],
+        requestBody: {
+          content: {
+            application/json: {
+              schema: {
+                $ref: #/components/schemas/CreateRocketRequest
+              }
+            }
+          },
+          required: true
+        },
+        responses: {
+          201: {
+            description: Created,
+            headers: {
+              Location: {
+                description: The location of the created resource.,
+                schema: {
+                  type: string,
+                  format: uri
+                }
+              }
+            },
+            content: {
+              application/json: {
+                schema: {
+                  $ref: #/components/schemas/CreateRocketResponse
+                }
+              }
+            }
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          409: {
+            description: Conflict,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ConflictProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Conflict: #/components/schemas/ConflictProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     /v1/rockets/{id}: {
@@ -724,11 +914,33 @@
             schema: {
               $ref: #/components/schemas/RocketId
             }
+          },
+          {
+            name: If-None-Match,
+            in: header,
+            description: The entity tags of the responses the caller holds: one that is still current answers 304 without the body.,
+            schema: {
+              type: string
+            }
           }
         ],
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
@@ -786,6 +998,23 @@
                 }
               }
             }
+          },
+          304: {
+            description: Not Modified: the response the caller holds is still current.,
+            headers: {
+              ETag: {
+                description: The entity tag of the response the caller holds.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            }
           }
         }
       },
@@ -804,6 +1033,14 @@
             schema: {
               $ref: #/components/schemas/RocketId
             }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the rocket the caller read, from the If-Match header over HTTP: the edit answers PreconditionFailed when the rocket changed since. Without one the edit overwrites whatever is there.,
+            schema: {
+              type: string
+            }
           }
         ],
         requestBody: {
@@ -819,6 +1056,14 @@
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
@@ -851,6 +1096,26 @@
                     propertyName: case,
                     mapping: {
                       NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
                     }
                   }
                 }
@@ -894,6 +1159,14 @@
             schema: {
               $ref: #/components/schemas/RocketId
             }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the rocket the caller read, from the If-Match header over HTTP, which the patched request is sent with.,
+            schema: {
+              type: string
+            }
           }
         ],
         requestBody: {
@@ -909,10 +1182,275 @@
         responses: {
           200: {
             description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              }
+            },
             content: {
               application/json: {
                 schema: {
                   $ref: #/components/schemas/RocketModel
+                }
+              }
+            }
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          404: {
+            description: Not Found,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/NotFoundProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      NotFound: #/components/schemas/NotFoundProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      delete: {
+        tags: [
+          Rockets
+        ],
+        summary: The request to remove a rocket from the system,
+        operationId: DeleteRocket,
+        parameters: [
+          {
+            name: id,
+            in: path,
+            description: The id of the rocket to remove,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/RocketId
+            }
+          },
+          {
+            name: If-Match,
+            in: header,
+            description: The version of the rocket the caller read, from the If-Match header over HTTP: the delete answers PreconditionFailed when the rocket changed since. Without one the rocket is deleted whatever it holds.,
+            schema: {
+              type: string
+            }
+          }
+        ],
+        responses: {
+          204: {
+            description: No Content
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          412: {
+            description: Precondition Failed,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/PreconditionFailedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      PreconditionFailed: #/components/schemas/PreconditionFailedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          422: {
+            description: Unprocessable Entity,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    /v1/rockets/{id}/launch-records: {
+      get: {
+        tags: [
+          Rockets
+        ],
+        operationId: GetRocketLaunchRecords,
+        parameters: [
+          {
+            name: id,
+            in: path,
+            description: The rocket id,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/RocketId
+            }
+          }
+        ],
+        responses: {
+          200: {
+            description: OK,
+            content: {
+              application/x-ndjson: {
+                schema: {
+                  type: array,
+                  items: {
+                    $ref: #/components/schemas/LaunchRecordModel
+                  }
+                }
+              }
+            }
+          },
+          400: {
+            description: Bad Request,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    /v1/rockets/{id}/launch-records/{launchRecordId}: {
+      get: {
+        tags: [
+          Rockets
+        ],
+        operationId: GetRocketLaunchRecord,
+        parameters: [
+          {
+            name: id,
+            in: path,
+            description: The rocket id,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/RocketId
+            }
+          },
+          {
+            name: launchRecordId,
+            in: path,
+            description: The launch record id,
+            required: true,
+            schema: {
+              $ref: #/components/schemas/LaunchRecordId
+            }
+          },
+          {
+            name: If-None-Match,
+            in: header,
+            description: The entity tags of the responses the caller holds: one that is still current answers 304 without the body.,
+            schema: {
+              type: string
+            }
+          }
+        ],
+        responses: {
+          200: {
+            description: OK,
+            headers: {
+              ETag: {
+                description: The entity tag of what the response describes: send it back as If-Match to change it only if it is still current.,
+                schema: {
+                  type: string
+                }
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/json: {
+                schema: {
+                  $ref: #/components/schemas/LaunchRecordModel
                 }
               }
             }
@@ -966,56 +1504,20 @@
                 }
               }
             }
-          }
-        }
-      },
-      delete: {
-        tags: [
-          Rockets
-        ],
-        summary: The request to remove a rocket from the system,
-        operationId: DeleteRocket,
-        parameters: [
-          {
-            name: id,
-            in: path,
-            description: The id of the rocket to remove,
-            required: true,
-            schema: {
-              $ref: #/components/schemas/RocketId
-            }
-          }
-        ],
-        responses: {
-          204: {
-            description: No Content
           },
-          400: {
-            description: Bad Request,
-            content: {
-              application/problem+json: {
+          304: {
+            description: Not Modified: the response the caller holds is still current.,
+            headers: {
+              ETag: {
+                description: The entity tag of the response the caller holds.,
                 schema: {
-                  $ref: #/components/schemas/ProblemDetails
+                  type: string
                 }
-              }
-            }
-          },
-          422: {
-            description: Unprocessable Entity,
-            content: {
-              application/problem+json: {
+              },
+              Cache-Control: {
+                description: private, no-cache: keep the response, and ask again with If-None-Match before using it.,
                 schema: {
-                  oneOf: [
-                    {
-                      $ref: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  ],
-                  discriminator: {
-                    propertyName: case,
-                    mapping: {
-                      UnprocessableEntity: #/components/schemas/UnprocessableEntityProblem
-                    }
-                  }
+                  type: string
                 }
               }
             }
@@ -1101,6 +1603,12 @@
           scheduledLaunchDate: {
             description: The intended launch date,
             $ref: #/components/schemas/OffsetDateTime
+          },
+          idempotencyKey: {
+            type: [
+              null,
+              string
+            ]
           }
         },
         description: Create a launch record
@@ -1130,6 +1638,12 @@
           type: {
             description: The type of rocket,
             $ref: #/components/schemas/RocketType
+          },
+          idempotencyKey: {
+            type: [
+              null,
+              string
+            ]
           }
         },
         description: The operation to create a new rocket record
@@ -1152,6 +1666,13 @@
         properties: {
           id: {
             $ref: #/components/schemas/LaunchRecordId
+          },
+          ifMatch: {
+            type: [
+              null,
+              string
+            ],
+            format: uuid
           },
           partner: {
             type: string
@@ -1249,6 +1770,13 @@
           rocketId: {
             description: The update rocket id,
             $ref: #/components/schemas/RocketId
+          },
+          ifMatch: {
+            type: [
+              null,
+              string
+            ],
+            format: uuid
           }
         },
         description: The launch record update request
@@ -1258,6 +1786,13 @@
         properties: {
           id: {
             $ref: #/components/schemas/RocketId
+          },
+          ifMatch: {
+            type: [
+              null,
+              string
+            ],
+            format: uuid
           },
           serialNumber: {
             type: string
@@ -1293,6 +1828,13 @@
           type: {
             description: The type of the rocket,
             $ref: #/components/schemas/RocketType
+          },
+          ifMatch: {
+            type: [
+              null,
+              string
+            ],
+            format: uuid
           }
         },
         description: The edit operation to update a rocket
@@ -1369,6 +1911,11 @@
           rocketType: {
             description: The kind of rocket that will be launching,
             $ref: #/components/schemas/RocketType
+          },
+          version: {
+            type: string,
+            description: The version of the launch record this model was read at, new every time the record is saved: its entity tag, sent as the ETag header over HTTP. Send it back as If-Match to change the record only if nobody changed it since.,
+            format: uuid
           }
         },
         description: The launch record details
@@ -1398,6 +1945,41 @@
       OffsetDateTime: {
         type: string,
         format: date-time
+      },
+      OffsetPageOfLaunchRecordModel: {
+        type: object,
+        properties: {
+          items: {
+            type: array,
+            items: {
+              $ref: #/components/schemas/LaunchRecordModel
+            }
+          },
+          page: {
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              integer,
+              string
+            ],
+            format: int32
+          },
+          pageSize: {
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              integer,
+              string
+            ],
+            format: int32
+          },
+          totalCount: {
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              integer,
+              string
+            ],
+            format: int64
+          }
+        }
       },
       OffsetPageOfRocketModel: {
         type: object,
@@ -1433,6 +2015,28 @@
             format: int64
           }
         }
+      },
+      PreconditionFailedProblem: {
+        allOf: [
+          {
+            $ref: #/components/schemas/ProblemDetails
+          },
+          {
+            required: [
+              case
+            ],
+            type: object,
+            properties: {
+              case: {
+                enum: [
+                  PreconditionFailed
+                ],
+                type: string
+              }
+            }
+          }
+        ],
+        description: The caller's copy is out of date: the version it sent (an If-Match entity tag) is no longer the current one, so the change wasn't made. HTTP 412, gRPC Aborted, GraphQL PRECONDITION_FAILED.
       },
       ProblemDetails: {
         required: [
@@ -1494,6 +2098,11 @@
           type: {
             description: The type of the rocket,
             $ref: #/components/schemas/RocketType
+          },
+          version: {
+            type: string,
+            description: The version of the rocket this model was read at, new every time the rocket is saved: its entity tag, sent as the ETag header over HTTP. Send it back as If-Match to change the rocket only if nobody changed it since.,
+            format: uuid
           }
         },
         description: The details of a given rocket

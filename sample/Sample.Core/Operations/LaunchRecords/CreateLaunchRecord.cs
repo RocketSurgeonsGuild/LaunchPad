@@ -29,39 +29,52 @@ public static partial class CreateLaunchRecord
         // Required for the OpenAPI document; the rule checks that it is assigned.
         [Required]
         [Must(nameof(IsAssigned))]
-        public RocketId RocketId { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public RocketId RocketId { get; init; }
 
         /// <summary>
         ///     The launch partner
         /// </summary>
         [NotEmpty]
-        public string? Partner { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public string? Partner { get; init; }
 
         /// <summary>
         ///     The launch partners payload
         /// </summary>
         [NotEmpty]
-        public string? Payload { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public string? Payload { get; init; }
 
         /// <summary>
         ///     The payload weight
         /// </summary>
         [GreaterThanOrEqualTo(0d)]
-        public double PayloadWeightKg { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public double PayloadWeightKg { get; init; }
 
         /// <summary>
         ///     The actual launch date
         /// </summary>
-        public OffsetDateTime? ActualLaunchDate { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public OffsetDateTime? ActualLaunchDate { get; init; }
 
         /// <summary>
         ///     The intended launch date
         /// </summary>
         [Required]
-        public OffsetDateTime ScheduledLaunchDate { get; init; } // TODO: Make generator that can be used to create a writable view model
+        public OffsetDateTime ScheduledLaunchDate { get; init; }
+
+        /// <summary>
+        ///     A key the caller chooses for this launch record, from the <c>Idempotency-Key</c> header over HTTP: the request sent again with it
+        ///     is answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.
+        /// </summary>
+        [IdempotencyKey]
+        public string? IdempotencyKey { get; init; }
 
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;
     }
+
+    /// <summary>
+    ///     The <see cref="Request" /> a Blazor form binds to: a readonly request can't be edited a field at a time.
+    /// </summary>
+    [Mutable<Request>]
+    public partial class RequestViewModel;
 
     /// <summary>
     ///     The launch record creation response
@@ -75,8 +88,11 @@ public static partial class CreateLaunchRecord
         public LaunchRecordId Id { get; init; }
     }
 
-    /// <summary>What the operation answers: the new launch record's id, or not found when its rocket doesn't exist.</summary>
-    public readonly union Result(Response, NotFound, UnprocessableEntity);
+    /// <summary>
+    ///     What the operation answers: the new launch record's id, not found when its rocket doesn't exist, or a conflict with a request that is
+    ///     still running with the same idempotency key.
+    /// </summary>
+    public readonly union Result(Response, NotFound, Conflict, UnprocessableEntity);
 
     public sealed partial class CreateLaunchRecordHandler(RocketDbContext dbContext)
     {
@@ -101,5 +117,6 @@ public static partial class CreateLaunchRecord
         }
     }
 
+    [MapperIgnoreSource(nameof(Request.IdempotencyKey))]
     private static partial LaunchRecord Map(Request request);
 }

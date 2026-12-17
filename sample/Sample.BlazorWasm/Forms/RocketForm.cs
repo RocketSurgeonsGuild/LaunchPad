@@ -21,8 +21,11 @@ public readonly record struct RocketRequest
     [IsInEnum]
     public RocketType Type { get; init; }
 
+    /// <summary>The version of the rocket the form was filled from, sent as <c>If-Match</c>: a rocket changed since is not overwritten.</summary>
+    public Guid? Version { get; init; }
+
     /// <summary>The rocket <paramref name="model" /> describes, to edit.</summary>
-    public static RocketRequest From(RocketModel model) => new() { SerialNumber = model.Sn, Type = model.Type };
+    public static RocketRequest From(RocketModel model) => new() { SerialNumber = model.Sn, Type = model.Type, Version = model.Version };
 
     /// <summary>The body of the create request.</summary>
     public CreateRocketRequest ToCreateRequest() => new() { SerialNumber = SerialNumber, Type = Type };

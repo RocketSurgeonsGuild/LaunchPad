@@ -45,5 +45,3 @@ dotnet_diagnostic.CS8620.severity = none
 dotnet_diagnostic.CS8602.severity = none
 dotnet_diagnostic.CS8604.severity = none
 dotnet_diagnostic.CS8631.severity = none
-# ZeroAlloc.Mediator: the test servers resolve their handlers from DI, so static Mediator.Send is never used.
-dotnet_diagnostic.ZAM008.severity = none

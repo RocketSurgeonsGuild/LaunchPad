@@ -626,6 +626,37 @@ type register the same handler. Dapper looks a handler up by a value's runtime t
 for each member's class (`OrderStatus.Shipped_`) too. Dapper doesn't run a type handler on the items of a list parameter
 (`where Status in @statuses`), for any type, so pass their values there (`statuses.Select(z => z.Value)`).
 
+## In Blazor pages
+
+Blazor's router converts a route value only to the type its constraint names (`{id:guid}` to a `Guid`, no constraint to a string), and
+a page parameter of any other type fails to render. A Blazor application that references Primitives gets `DomainPrimitiveRouteView`
+(namespace `Rocket.Surgery.LaunchPad.Primitives.Components`), which gives a page the domain primitives its parameters declare: put it
+in place of `RouteView` in the `Found` template of the application's `Router`.
+
+```razor
+<Router AppAssembly="@typeof(Program).Assembly">
+    <Found Context="routeData">
+        <DomainPrimitiveRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+    </Found>
+</Router>
+```
+
+A page then takes the domain primitive, with the constraint of its value type in the route:
+
+```razor
+@page "/rockets/{id:guid}"
+
+@code {
+    [Parameter]
+    public RocketId Id { get; set; }
+}
+```
+
+It makes the domain primitive with `Create` from a route value of its value type: `{id:guid}` for a `[StrongId<Guid>]`, `{id:long}` for
+a `[StrongId<long>]`, no constraint for a domain primitive of a string. With the constraint a value of another shape doesn't match the
+route at all; a value the domain primitive's rules reject throws its exception, as `Create` does. Other route values are left as they
+are.
+
 ## Metrics and traces
 
 The generated `Create` and `TryCreate` record three counters on the `Rocket.Surgery.LaunchPad.Primitives` meter, each with a

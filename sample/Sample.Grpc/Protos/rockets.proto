@@ -3,6 +3,7 @@ syntax = "proto3";
 import "google/protobuf/empty.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
 
 option csharp_namespace = "Sample.Grpc";
 
@@ -20,6 +21,8 @@ message CreateLaunchRecordRequest {
     NullableTimestamp ActualLaunchDate = 4;
     google.protobuf.Timestamp ScheduledLaunchDate = 5;
     string RocketId = 6;
+    // A key the caller chooses: the request sent again with it is answered with the first answer and creates nothing. Empty for none.
+    string IdempotencyKey = 7;
 }
 
 message CreateLaunchRecordResponse
@@ -32,17 +35,25 @@ message GetLaunchRecordRequest
   string Id = 1;
 }
 
+// One page of launch records: the page number from 1 and the page size from 1 to 100, the first page of 10 when they are not set.
 message ListLaunchRecordsRequest {
   NullableRocketType RocketType = 1;
+  google.protobuf.Int32Value Page = 2;
+  google.protobuf.Int32Value PageSize = 3;
 }
 
 message ListLaunchRecordsResponse {
-  repeated LaunchRecordModel Results = 1;
+  repeated LaunchRecordModel Items = 1;
+  int32 Page = 2;
+  int32 PageSize = 3;
+  int64 TotalCount = 4;
 }
 
 message DeleteLaunchRecordRequest
 {
   string Id = 1;
+  // The Version of the launch record the caller read: a stale one is Aborted. Empty for none.
+  string IfMatch = 2;
 }
 
 message UpdateLaunchRecordRequest {
@@ -53,6 +64,8 @@ message UpdateLaunchRecordRequest {
   NullableTimestamp ActualLaunchDate = 5;
   google.protobuf.Timestamp ScheduledLaunchDate = 6;
   string RocketId = 7;
+  // The Version of the launch record the caller read: a stale one is Aborted. Empty for none.
+  string IfMatch = 8;
 }
 
 message LaunchRecordModel {
@@ -64,6 +77,8 @@ message LaunchRecordModel {
   google.protobuf.Timestamp ScheduledLaunchDate = 6;
   string RocketSerialNumber = 7;
   RocketType RocketType = 8;
+  // The version the launch record was read at, new every time it is saved: send it back as IfMatch.
+  string Version = 9;
 }
 
 enum RocketType {
@@ -81,6 +96,8 @@ message NullableRocketType {
 message CreateRocketRequest {
   string SerialNumber = 1;
   RocketType Type = 2;
+  // A key the caller chooses: the request sent again with it is answered with the first answer and creates nothing. Empty for none.
+  string IdempotencyKey = 3;
 }
 
 message CreateRocketResponse
@@ -91,6 +108,8 @@ message CreateRocketResponse
 message DeleteRocketRequest
 {
   string Id = 1;
+  // The Version of the rocket the caller read: a stale one is Aborted. Empty for none.
+  string IfMatch = 2;
 }
 
 message GetRocketRequest
@@ -102,22 +121,32 @@ message UpdateRocketRequest {
   string Id = 1;
   string SerialNumber = 2;
   RocketType Type = 3;
+  // The Version of the rocket the caller read: a stale one is Aborted. Empty for none.
+  string IfMatch = 4;
 }
 
 message RocketModel {
   string Id = 1;
   string Sn = 2;
   RocketType Type = 3;
+  // The version the rocket was read at, new every time it is saved: send it back as IfMatch.
+  string Version = 4;
 }
 
+// One page of rockets: the page number from 1 and the page size from 1 to 100, the first page of 10 when they are not set.
 message ListRocketsRequest
 {
   NullableRocketType RocketType = 1;
+  google.protobuf.Int32Value Page = 2;
+  google.protobuf.Int32Value PageSize = 3;
 }
 
 message ListRocketsResponse
 {
-  repeated RocketModel Results = 1;
+  repeated RocketModel Items = 1;
+  int32 Page = 2;
+  int32 PageSize = 3;
+  int64 TotalCount = 4;
 }
 
 package greet;
@@ -126,7 +155,7 @@ package greet;
 service LaunchRecords {
   // Sends a greeting
   rpc GetLaunchRecords (GetLaunchRecordRequest) returns (LaunchRecordModel);
-  rpc ListLaunchRecords (ListLaunchRecordsRequest) returns (stream LaunchRecordModel);
+  rpc ListLaunchRecords (ListLaunchRecordsRequest) returns (ListLaunchRecordsResponse);
   rpc CreateLaunchRecord (CreateLaunchRecordRequest) returns (CreateLaunchRecordResponse);
   rpc EditLaunchRecord (UpdateLaunchRecordRequest) returns (LaunchRecordModel);
   rpc DeleteLaunchRecord (DeleteLaunchRecordRequest) returns (google.protobuf.Empty);
@@ -135,7 +164,7 @@ service LaunchRecords {
 // The greeting service definition.
 service Rockets {
   rpc GetRockets (GetRocketRequest) returns (RocketModel);
-  rpc ListRockets (ListRocketsRequest) returns (stream RocketModel);
+  rpc ListRockets (ListRocketsRequest) returns (ListRocketsResponse);
   rpc CreateRocket (CreateRocketRequest) returns (CreateRocketResponse);
   rpc EditRocket (UpdateRocketRequest) returns (RocketModel);
   rpc DeleteRocket(DeleteRocketRequest) returns (google.protobuf.Empty);

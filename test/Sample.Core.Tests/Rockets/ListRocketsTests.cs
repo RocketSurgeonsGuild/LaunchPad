@@ -1,6 +1,8 @@
 using Keryx;
 using Microsoft.Extensions.DependencyInjection;
+using Rocket.Surgery.LaunchPad.Foundation;
 using Sample.Core.Domain;
+using Sample.Core.Models;
 using Sample.Core.Operations.Rockets;
 using Serilog.Events;
 
@@ -11,22 +13,50 @@ public class ListRocketsTests() : HandleTestHostBase(LogEventLevel.Verbose)
     [Test]
     public async Task Should_List_Rockets()
     {
-        await using (var seedScope = ServiceProvider.CreateAsyncScope())
-        {
-            var context = seedScope.ServiceProvider.GetRequiredService<RocketDbContext>();
-            var faker = new RocketFaker();
-            context.AddRange(faker.Generate(10));
-
-            await context.SaveChangesAsync(TestContext.CancellationToken);
-        }
-
+        await Seed(10);
         await using var scope = ServiceProvider.CreateAsyncScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
-        var response = await mediator.Stream(new ListRockets.Request(null), TestContext.CancellationToken).ToListAsync(TestContext.CancellationToken);
+        var result = await mediator.Send(new ListRockets.Request(null), TestContext.CancellationToken);
 
-        await response.Count.Should().BeEqualTo(10);
+        var page = await Assert.That(result.Value).IsTypeOf<OffsetPage<RocketModel>>();
+        await page!.Items.Should().HaveCount(10);
+        await page.Page.Should().BeEqualTo(1);
+        await page.TotalCount.Should().BeEqualTo(10);
     }
 
-    private static readonly Faker Faker = new();
+    [Test]
+    public async Task Should_List_Rockets_One_Page_At_A_Time()
+    {
+        await Seed(7);
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        var result = await mediator.Send(new ListRockets.Request(null, Page: 3, PageSize: 3), TestContext.CancellationToken);
+
+        var page = await Assert.That(result.Value).IsTypeOf<OffsetPage<RocketModel>>();
+        await page!.Items.Should().HaveCount(1);
+        await page.Page.Should().BeEqualTo(3);
+        await page.PageSize.Should().BeEqualTo(3);
+        await page.TotalCount.Should().BeEqualTo(7);
+    }
+
+    [Test]
+    public async Task Should_Reject_A_Page_Size_Out_Of_Range()
+    {
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        var result = await mediator.Send(new ListRockets.Request(null, PageSize: 500), TestContext.CancellationToken);
+
+        await result.Value.Should().BeOfType(typeof(UnprocessableEntity));
+    }
+
+    private async Task Seed(int count)
+    {
+        await using var seedScope = ServiceProvider.CreateAsyncScope();
+        var context = seedScope.ServiceProvider.GetRequiredService<RocketDbContext>();
+        context.AddRange(new RocketFaker().Generate(count));
+        await context.SaveChangesAsync(TestContext.CancellationToken);
+    }
 }

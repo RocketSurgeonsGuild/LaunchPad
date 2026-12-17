@@ -244,6 +244,9 @@ Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.PageSize.get -> int
 Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.PageSize.init -> void
 Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.TotalCount.get -> long
 Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.TotalCount.init -> void
+Rocket.Surgery.LaunchPad.Foundation.OffsetPages
+Rocket.Surgery.LaunchPad.Foundation.OffsetPages.extension<T>(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>!)
+Rocket.Surgery.LaunchPad.Foundation.OffsetPages.extension<T>(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>!).PageCount.get -> int
 Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed
 Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Equals(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? other) -> bool
@@ -556,6 +559,8 @@ static Rocket.Surgery.LaunchPad.Foundation.NotFound.operator !=(Rocket.Surgery.L
 static Rocket.Surgery.LaunchPad.Foundation.NotFound.operator ==(Rocket.Surgery.LaunchPad.Foundation.NotFound? left, Rocket.Surgery.LaunchPad.Foundation.NotFound? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.operator !=(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.operator ==(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.OffsetPages.Count(long totalCount, int pageSize) -> int
+static Rocket.Surgery.LaunchPad.Foundation.OffsetPages.get_PageCount<T>(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>! page) -> int
 static Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.operator !=(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? left, Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.operator ==(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? left, Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Problem.operator !=(Rocket.Surgery.LaunchPad.Foundation.Problem? left, Rocket.Surgery.LaunchPad.Foundation.Problem? right) -> bool

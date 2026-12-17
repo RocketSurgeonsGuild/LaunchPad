@@ -10,6 +10,9 @@
 
             <div asp-validation-summary="ModelOnly"
                  class="text-danger"></div>
+            @* the version of the rocket the form was filled from: saving answers that the rocket was changed since, rather than overwrite it *@
+            <input type="hidden"
+                   asp-for="Model.IfMatch"/>
 
             <div class="input-group">
                 <div class="input-group-prepend">

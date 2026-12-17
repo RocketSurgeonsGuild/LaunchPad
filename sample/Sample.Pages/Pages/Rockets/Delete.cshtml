@@ -2,6 +2,9 @@
 @model RocketDeleteModel
 
 <form method="post">
+    <input type="hidden"
+           name="Version"
+           value="@Model.Rocket.Version"/>
     <div class="card"
          style="width: 18rem;">
         <div class="card-body">

@@ -13,6 +13,11 @@
     <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" />
     <!-- Keryx writes each handler's invoker here; the applications that reference this project are the hosts that get the mediator -->
     <PackageReference Include="Keryx" />
+    <!--
+      The create operations take an idempotency key: every host that serves them gets the default idempotency store, which keeps the
+      answers in HybridCache (LaunchPadHybridCacheIdempotencyStore, a template of LaunchPad.Foundation written into each Keryx host).
+    -->
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
   </ItemGroup>
 
   <ItemGroup>

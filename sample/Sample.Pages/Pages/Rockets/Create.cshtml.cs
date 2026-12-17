@@ -13,8 +13,9 @@ public class RocketCreateModel : PageModel
     [BindProperty]
     public CreateRocket.Request Model { get; set; } = new();
 
+    // One idempotency key for each form: a form submitted twice creates one rocket, and the second submit is answered as the first was.
     [UsedImplicitly]
-    public void OnGet() { }
+    public void OnGet() => Model = new() { IdempotencyKey = Guid.NewGuid().ToString() };
 
     [UsedImplicitly]
     public async Task<ActionResult> OnPost()

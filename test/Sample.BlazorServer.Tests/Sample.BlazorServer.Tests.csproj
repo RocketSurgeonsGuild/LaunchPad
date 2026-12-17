@@ -4,10 +4,16 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <PackageReference Include="bunit" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\sample\Sample.BlazorServer\Sample.BlazorServer.csproj" />
         <ProjectReference
             Include="..\TestSupport\TestSupport.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- the sample data and page checks the web sample tests share; TestSupport references no sample -->
+        <Compile Include="../Shared/SampleData.cs" Link="Shared/SampleData.cs" />
+        <Compile Include="../Shared/RocketIndexPage.cs" Link="Shared/RocketIndexPage.cs" />
     </ItemGroup>
 </Project>

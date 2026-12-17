@@ -10,6 +10,9 @@
 
             <div asp-validation-summary="ModelOnly"
                  class="text-danger"></div>
+            @* the form's idempotency key: submitting it twice creates one rocket *@
+            <input type="hidden"
+                   asp-for="Model.IdempotencyKey"/>
 
             <div class="input-group">
                 <div class="input-group-prepend">

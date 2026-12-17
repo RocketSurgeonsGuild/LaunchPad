@@ -43,7 +43,7 @@ public class GetLaunchRecordTests : WebAppFixtureTest
             await context.SaveChangesAsync();
         }
 
-        var response = await client.GetLaunchRecord(record.Id.Value);
+        var response = await client.GetLaunchRecord(record.Id.Value, if_None_Match: NoHeader);
 
         await response.Partner.Should().BeEqualTo("partner");
         await response.Payload.Should().BeEqualTo("geo-fence-ftl");
@@ -57,7 +57,7 @@ public class GetLaunchRecordTests : WebAppFixtureTest
     {
         var client = Client;
 
-        var (status, problem) = await Failure<ProblemDetails>(() => client.GetLaunchRecord(Guid.NewGuid()));
+        var (status, problem) = await Failure<ProblemDetails>(() => client.GetLaunchRecord(Guid.NewGuid(), if_None_Match: NoHeader));
         await status.Should().BeEqualTo(System.Net.HttpStatusCode.NotFound);
         await problem!.Status.Should().BeEqualTo(404);
         await problem.Title.Should().BeEqualTo("Not Found");

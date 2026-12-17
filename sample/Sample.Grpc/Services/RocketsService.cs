@@ -15,11 +15,14 @@ public partial class RocketsService : Rockets.RocketsBase
 {
     private static IMediator Mediator(ServerCallContext context) => context.GetHttpContext().RequestServices.GetRequiredService<IMediator>();
 
+    [MapProperty(nameof(CreateRocketRequest.IdempotencyKey), nameof(CreateRocketRequest.IdempotencyKey), Use = nameof(@WellKnownGrpcTypesMapper.MapIdempotencyKey))]
     public static partial CreateRocket.Request Map(CreateRocketRequest request);
     public static partial CreateRocketResponse Map(CreateRocket.Response request);
     public static partial GetRocket.Request Map(GetRocketRequest request);
+    [MapProperty(nameof(UpdateRocketRequest.IfMatch), nameof(UpdateRocketRequest.IfMatch), Use = nameof(@WellKnownGrpcTypesMapper.ParseEntityTag))]
     public static partial EditRocket.Request Map(UpdateRocketRequest request);
     public static partial ListRockets.Request Map(ListRocketsRequest request);
+    [MapProperty(nameof(DeleteRocketRequest.IfMatch), nameof(DeleteRocketRequest.IfMatch), Use = nameof(@WellKnownGrpcTypesMapper.ParseEntityTag))]
     public static partial DeleteRocket.Request Map(DeleteRocketRequest request);
     public static partial RocketModel Map(Core.Models.RocketModel request);
 
@@ -35,11 +38,6 @@ public partial class RocketsService : Rockets.RocketsBase
 
     public override async Task<RocketModel> GetRockets(GetRocketRequest request, ServerCallContext context) => Map(( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<Core.Models.RocketModel>());
 
-    public override async Task ListRockets(ListRocketsRequest request, IServerStreamWriter<RocketModel> responseStream, ServerCallContext context)
-    {
-        await foreach (var item in Mediator(context).Stream(Map(request), context.CancellationToken))
-        {
-            await responseStream.WriteAsync(Map(item));
-        }
-    }
+    public override async Task<ListRocketsResponse> ListRockets(ListRocketsRequest request, ServerCallContext context) =>
+        ( await Mediator(context).Send(Map(request), context.CancellationToken) ).Value.ValueOrStatus<OffsetPage<Core.Models.RocketModel>>().ToMessage<ListRocketsResponse, Core.Models.RocketModel, RocketModel>(Map);
 }

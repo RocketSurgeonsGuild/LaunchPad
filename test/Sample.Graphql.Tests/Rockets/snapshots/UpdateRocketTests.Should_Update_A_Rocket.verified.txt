@@ -3,7 +3,8 @@
     EditRocket: {
       Id: Guid_1,
       Type: FalconHeavy,
-      SerialNumber: 43210987654321
+      SerialNumber: 43210987654321,
+      Version: Guid_2
     }
   }
 }

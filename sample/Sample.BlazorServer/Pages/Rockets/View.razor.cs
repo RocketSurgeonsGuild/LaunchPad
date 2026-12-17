@@ -9,16 +9,28 @@ namespace Sample.BlazorServer.Pages.Rockets;
 
 public partial class View : ComponentBase
 {
-    [Parameter] public RocketId Id { get; set; }
+    /// <summary>The rocket.</summary>
+    [Parameter]
+    public RocketId Id { get; set; }
 
     public RocketModel? Model { get; set; }
+
+    /// <summary>The launches of the rocket, each with a link to its edit form.</summary>
+    public IReadOnlyList<LaunchRecordModel> LaunchRecords { get; set; } = [];
 
     public Problem? Problem { get; private set; }
     [Inject] private IMediator Mediator { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
-        if (( await Mediator.Send(new GetRocket.Request(Id)) ).Value.TryGetValue<RocketModel>(out var model, out var problem)) Model = model;
-        else Problem = problem;
+        if (( await Mediator.Send(new GetRocket.Request(Id)) ).Value.TryGetValue<RocketModel>(out var model, out var problem))
+        {
+            Model = model;
+            LaunchRecords = await Mediator.Stream(new GetRocketLaunchRecords.Request { Id = Id, }).ToListAsync();
+        }
+        else
+        {
+            Problem = problem;
+        }
     }
 }

@@ -4,6 +4,24 @@
 }
 
 type Query {
+  "The rockets one page at a time, in serial number order."
+  listRockets(
+    "The type of the rocket"
+    rocketType: RocketType
+    "The number of the page, from 1; the first page when it is null"
+    page: Int
+    "How many rockets a page holds, from 1 to 100; 10 when it is null"
+    pageSize: Int
+  ): OffsetPageOfRocketModel! @cost(weight: "10")
+  "The launch records one page at a time."
+  listLaunchRecords(
+    "The type of the rocket that launched them"
+    rocketType: RocketType
+    "The number of the page, from 1; the first page when it is null"
+    page: Int
+    "How many launch records a page holds, from 1 to 100; 10 when it is null"
+    pageSize: Int
+  ): OffsetPageOfLaunchRecordModel! @cost(weight: "10")
   nodaTimeTest(inputs: NodaTimeInputsInput!): NodaTimeOutputs!
   geometryTest(inputs: GeometryInputsInput!): GeometryOutputs!
   launchRecords(
@@ -209,6 +227,8 @@ type LaunchRecord {
   payloadWeightKg: Long!
   actualLaunchDate: DateTime
   scheduledLaunchDate: DateTime!
+  "The version of the entity, new every time it is saved."
+  version: UUID!
 }
 
 "The launch record details"
@@ -229,6 +249,11 @@ type LaunchRecordModel {
   rocketSerialNumber: String!
   "The kind of rocket that will be launching"
   rocketType: RocketType!
+  """
+  The version of the launch record this model was read at, new every time the record is saved: its entity tag, sent as the
+  ETag header over HTTP. Send it back as If-Match to change the record only if nobody changed it since.
+  """
+  version: UUID!
 }
 
 "A connection to a list of items."
@@ -257,6 +282,36 @@ type NodaTimeOutputs {
   duration: Duration
 }
 
+"""
+One page of a list that is read by page number: the items, the page's number and size, and how many items the whole list has. The HTTP
+servers send a Link header with first and last, and prev and next where there is one.
+"""
+type OffsetPageOfLaunchRecordModel {
+  "The items of the page."
+  items: [LaunchRecordModel!]!
+  "The number of the page, from 1."
+  page: Int!
+  "How many items a page holds."
+  pageSize: Int!
+  "How many items the whole list has."
+  totalCount: Long!
+}
+
+"""
+One page of a list that is read by page number: the items, the page's number and size, and how many items the whole list has. The HTTP
+servers send a Link header with first and last, and prev and next where there is one.
+"""
+type OffsetPageOfRocketModel {
+  "The items of the page."
+  items: [RocketModel!]!
+  "The number of the page, from 1."
+  page: Int!
+  "How many items a page holds."
+  pageSize: Int!
+  "How many items the whole list has."
+  totalCount: Long!
+}
+
 "Information about pagination in a connection."
 type PageInfo {
   "Indicates whether more edges exist following the set defined by the clients arguments."
@@ -275,6 +330,8 @@ type ReadyRocket {
   id: ID!
   serialNumber: String!
   type: RocketType!
+  "The version of the entity, new every time it is saved."
+  version: UUID!
 }
 
 "The details of a given rocket"
@@ -285,6 +342,11 @@ type RocketModel {
   sn: String!
   "The type of the rocket"
   type: RocketType!
+  """
+  The version of the rocket this model was read at, new every time the rocket is saved: its entity tag, sent as the ETag header
+  over HTTP. Send it back as If-Match to change the rocket only if nobody changed it since.
+  """
+  version: UUID!
 }
 
 "A connection to a list of items."
@@ -343,6 +405,11 @@ input CreateLaunchRecordRequest {
   actualLaunchDate: DateTime
   "The intended launch date"
   scheduledLaunchDate: DateTime!
+  """
+  A key the caller chooses for this launch record, from the Idempotency-Key header over HTTP: the request sent again with it
+  is answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.
+  """
+  idempotencyKey: String
 }
 
 "The operation to create a new rocket record"
@@ -351,22 +418,38 @@ input CreateRocketRequest {
   serialNumber: String!
   "The type of rocket"
   type: RocketType!
+  """
+  A key the caller chooses for this rocket, from the Idempotency-Key header over HTTP: the request sent again with it is
+  answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.
+  """
+  idempotencyKey: String
 }
 
 "The request to delete a launch record"
 input DeleteLaunchRecordRequest {
   "The id of the record to delete"
   id: ID!
+  """
+  The version of the launch record the caller read, from the If-Match header over HTTP: the delete answers
+  PreconditionFailed when the record changed since. Without one the record is deleted whatever it holds.
+  """
+  ifMatch: UUID
 }
 
 "The request to remove a rocket from the system"
 input DeleteRocketRequest {
   "The id of the rocket to remove"
   id: ID!
+  """
+  The version of the rocket the caller read, from the If-Match header over HTTP: the delete answers PreconditionFailed when
+  the rocket changed since. Without one the rocket is deleted whatever it holds.
+  """
+  ifMatch: UUID
 }
 
 input EditLaunchRecordPatchRequestInput {
   id: ID!
+  ifMatch: UUID
   partner: String
   payload: String
   payloadWeightKg: Float
@@ -391,10 +474,16 @@ input EditLaunchRecordRequest {
   scheduledLaunchDate: DateTime!
   "The update rocket id"
   rocketId: ID!
+  """
+  The version of the launch record the caller read, from the If-Match header over HTTP: the edit answers PreconditionFailed
+  when the record changed since. Without one the edit overwrites whatever is there.
+  """
+  ifMatch: UUID
 }
 
 input EditRocketPatchRequestInput {
   id: ID!
+  ifMatch: UUID
   serialNumber: String
   type: RocketType
 }
@@ -407,6 +496,11 @@ input EditRocketRequest {
   serialNumber: String!
   "The type of the rocket"
   type: RocketType!
+  """
+  The version of the rocket the caller read, from the If-Match header over HTTP: the edit answers PreconditionFailed when
+  the rocket changed since. Without one the edit overwrites whatever is there.
+  """
+  ifMatch: UUID
 }
 
 "Models an OGC-style LineString"
@@ -523,6 +617,8 @@ input LaunchRecordFilterInput {
   actualLaunchDate: ComparableDateTimeOffsetOperationFilterInput
   scheduledLaunchDate: ComparableDateTimeOffsetOperationFilterInput
   rocket: ReadyRocketFilterInput
+  "The version of the entity, new every time it is saved."
+  version: UuidOperationFilterInput
 }
 
 input LaunchRecordSortInput {
@@ -571,6 +667,8 @@ input ReadyRocketFilterInput {
   serialNumber: StringOperationFilterInput
   type: RocketTypeOperationFilterInput
   launchRecords: ListFilterInputTypeOfLaunchRecordFilterInput
+  "The version of the entity, new every time it is saved."
+  version: UuidOperationFilterInput
 }
 
 "A rocket in inventory"
@@ -599,6 +697,21 @@ input StringOperationFilterInput {
   nstartsWith: String @cost(weight: "20")
   endsWith: String @cost(weight: "20")
   nendsWith: String @cost(weight: "20")
+}
+
+input UuidOperationFilterInput {
+  eq: UUID @cost(weight: "10")
+  neq: UUID @cost(weight: "10")
+  in: [UUID] @cost(weight: "10")
+  nin: [UUID] @cost(weight: "10")
+  gt: UUID @cost(weight: "10")
+  ngt: UUID @cost(weight: "10")
+  gte: UUID @cost(weight: "10")
+  ngte: UUID @cost(weight: "10")
+  lt: UUID @cost(weight: "10")
+  nlt: UUID @cost(weight: "10")
+  lte: UUID @cost(weight: "10")
+  nlte: UUID @cost(weight: "10")
 }
 
 enum GeoJSONGeometryType {
@@ -660,6 +773,10 @@ scalar Long
 
 "A position is an array of numbers. There MUST be two or more elements. The first two elements are longitude and latitude, or easting and northing, precisely in that order and using decimal numbers. Altitude or elevation MAY be included as an optional third element."
 scalar Position
+
+"The `UUID` scalar type represents a Universally Unique Identifier (UUID) as defined by RFC 9562."
+scalar UUID
+  @specifiedBy(url: "https://scalars.graphql.org/chillicream/uuid.html")
 
 "The purpose of the `cost` directive is to define a `weight` for GraphQL types, fields, and arguments. Static analysis can use these weights when calculating the overall cost of a query or response."
 directive @cost(

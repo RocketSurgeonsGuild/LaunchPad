@@ -3,7 +3,8 @@
     PatchRocket: {
       Id: Guid_1,
       Type: AtlasV,
-      SerialNumber: 123456789012345
+      SerialNumber: 123456789012345,
+      Version: Guid_2
     }
   }
 }

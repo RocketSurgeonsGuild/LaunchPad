@@ -22,7 +22,7 @@ public class RemoveRocketsTests : WebAppFixtureTest
             await z.SaveChangesAsync().ConfigureAwait(false);
         }
 
-        await client.RemoveRocket(rocket.Id.Value);
+        await client.RemoveRocket(rocket.Id.Value, if_Match: NoHeader);
 
         await using var assertScope = ServiceProvider.CreateAsyncScope();
         await assertScope.ServiceProvider.GetRequiredService<RocketDbContext>().Rockets.Should().BeEmpty();
@@ -40,9 +40,9 @@ public class RemoveRocketsTests : WebAppFixtureTest
         }
 
         // a delete is idempotent: deleting again, or deleting what never was, answers as the first delete did
-        await Client.RemoveRocket(rocket.Id.Value);
-        await Client.RemoveRocket(rocket.Id.Value);
-        await Client.RemoveRocket(Guid.NewGuid());
+        await Client.RemoveRocket(rocket.Id.Value, if_Match: NoHeader);
+        await Client.RemoveRocket(rocket.Id.Value, if_Match: NoHeader);
+        await Client.RemoveRocket(Guid.NewGuid(), if_Match: NoHeader);
 
         await using var assertScope = ServiceProvider.CreateAsyncScope();
         await assertScope.ServiceProvider.GetRequiredService<RocketDbContext>().Rockets.Should().BeEmpty();

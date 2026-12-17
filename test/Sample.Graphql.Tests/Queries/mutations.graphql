@@ -8,6 +8,7 @@ mutation UpdateRocket($req: EditRocketRequest!) {
         id
         type
         serialNumber: sn
+        version
     }
 }
 mutation PatchRocket($req: EditRocketPatchRequestInput!) {
@@ -15,6 +16,7 @@ mutation PatchRocket($req: EditRocketPatchRequestInput!) {
         id
         type
         serialNumber: sn
+        version
     }
 }
 mutation DeleteRocket($req: DeleteRocketRequest!) {
@@ -33,6 +35,7 @@ mutation UpdateLaunchRecord($req: EditLaunchRecordRequest!) {
         actualLaunchDate
         rocketSerialNumber
         rocketType
+        version
     }
 }
 mutation DeleteLaunchRecord($req: DeleteLaunchRecordRequest!) {
