@@ -12,7 +12,7 @@ General purpose Duration Serializer
 ## DurationSerializer
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3474-merge.Sha.7cab17410fe75e3d594768367441d38f7ea4f15e/src/NodaTime.StrawberryShake/DurationSerializer.cs#L22-L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3474-merge.Sha.609c7180605ed3d906233c6327b1fb20168344f4/src/NodaTime.StrawberryShake/DurationSerializer.cs#L22-L24)
 
 Create a new DurationSerializer
 

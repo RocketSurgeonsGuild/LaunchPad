@@ -14,7 +14,7 @@ The member must be between two constants, either of which it may equal.
 - Name: `Max`
 - Modifiers: `get`
 - Returns: `object`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3474-merge.Sha.7cab17410fe75e3d594768367441d38f7ea4f15e/src/Foundation/Validation/Rules/RuleAttributes.cs#L273)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3474-merge.Sha.609c7180605ed3d906233c6327b1fb20168344f4/src/Foundation/Validation/Rules/RuleAttributes.cs#L273)
 
 The upper bound.
 
@@ -29,7 +29,7 @@ public object Max { get; }
 - Name: `Min`
 - Modifiers: `get`
 - Returns: `object`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3474-merge.Sha.7cab17410fe75e3d594768367441d38f7ea4f15e/src/Foundation/Validation/Rules/RuleAttributes.cs#L268)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3474-merge.Sha.609c7180605ed3d906233c6327b1fb20168344f4/src/Foundation/Validation/Rules/RuleAttributes.cs#L268)
 
 The lower bound.
 
