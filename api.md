@@ -4,22 +4,22 @@ Browse the C# API reference for every package this repository publishes.
 
 ## Packages
 
-- [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore.md) -- v2.0.1-beta.558 - 14 types - 38 members - net11.0
-- [Rocket.Surgery.LaunchPad.AspNetCore.Mvc](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore.mvc.md) -- v2.0.1-beta.558 - 7 types - 14 members - net11.0
-- [Rocket.Surgery.LaunchPad.EntityFramework](/LaunchPad/api/rocket.surgery.launchpad.entityframework.md) -- v2.0.1-beta.558 - 1 types - 0 members - net11.0
-- [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md) -- v2.0.1-beta.558 - 107 types - 491 members - net11.0
-- [Rocket.Surgery.LaunchPad.Grpc](/LaunchPad/api/rocket.surgery.launchpad.grpc.md) -- v2.0.1-beta.558 - 2 types - 6 members - net11.0
-- [Rocket.Surgery.LaunchPad.Hosting](/LaunchPad/api/rocket.surgery.launchpad.hosting.md) -- v2.0.1-beta.558 - 1 types - 7 members - net11.0
-- [Rocket.Surgery.LaunchPad.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.hotchocolate.md) -- v2.0.1-beta.558 - 10 types - 17 members - net11.0
-- [Rocket.Surgery.LaunchPad.NodaTime](/LaunchPad/api/rocket.surgery.launchpad.nodatime.md) -- v2.0.1-beta.558 - 8 types - 21 members - net11.0
-- [Rocket.Surgery.LaunchPad.NodaTime.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.nodatime.hotchocolate.md) -- v2.0.1-beta.558 - 2 types - 3 members - net11.0
-- [Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake](/LaunchPad/api/rocket.surgery.launchpad.nodatime.strawberryshake.md) -- v2.0.1-beta.558 - 7 types - 9 members - net11.0
-- [Rocket.Surgery.LaunchPad.Primitives](/LaunchPad/api/rocket.surgery.launchpad.primitives.md) -- v2.0.1-beta.558 - 19 types - 101 members - net11.0
-- [Rocket.Surgery.LaunchPad.Scalar](/LaunchPad/api/rocket.surgery.launchpad.scalar.md) -- v2.0.1-beta.558 - 1 types - 3 members - net11.0
-- [Rocket.Surgery.LaunchPad.Spatial](/LaunchPad/api/rocket.surgery.launchpad.spatial.md) -- v2.0.1-beta.558 - 5 types - 13 members - net11.0
-- [Rocket.Surgery.LaunchPad.StrawberryShake](/LaunchPad/api/rocket.surgery.launchpad.strawberryshake.md) -- v2.0.1-beta.558 - 2 types - 2 members - net11.0
-- [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial](/LaunchPad/api/rocket.surgery.launchpad.strawberryshake.spatial.md) -- v2.0.1-beta.558 - 4 types - 7 members - net11.0
-- [Rocket.Surgery.LaunchPad.Validation.AspNetCore](/LaunchPad/api/rocket.surgery.launchpad.validation.aspnetcore.md) -- v2.0.1-beta.558 - 5 types - 26 members - net11.0
-- [Rocket.Surgery.LaunchPad.Validation.Blazor](/LaunchPad/api/rocket.surgery.launchpad.validation.blazor.md) -- v2.0.1-beta.558 - 1 types - 2 members - net11.0
-- [Rocket.Surgery.LaunchPad.Validation.Grpc](/LaunchPad/api/rocket.surgery.launchpad.validation.grpc.md) -- v2.0.1-beta.558 - 1 types - 2 members - net11.0
-- [Rocket.Surgery.LaunchPad.Validation.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.validation.hotchocolate.md) -- v2.0.1-beta.558 - 3 types - 7 members - net11.0
+- [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore.md) -- v2.0.1-beta.560 - 14 types - 38 members - net11.0
+- [Rocket.Surgery.LaunchPad.AspNetCore.Mvc](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore.mvc.md) -- v2.0.1-beta.560 - 7 types - 14 members - net11.0
+- [Rocket.Surgery.LaunchPad.EntityFramework](/LaunchPad/api/rocket.surgery.launchpad.entityframework.md) -- v2.0.1-beta.560 - 1 types - 0 members - net11.0
+- [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md) -- v2.0.1-beta.560 - 108 types - 493 members - net11.0
+- [Rocket.Surgery.LaunchPad.Grpc](/LaunchPad/api/rocket.surgery.launchpad.grpc.md) -- v2.0.1-beta.560 - 2 types - 6 members - net11.0
+- [Rocket.Surgery.LaunchPad.Hosting](/LaunchPad/api/rocket.surgery.launchpad.hosting.md) -- v2.0.1-beta.560 - 1 types - 7 members - net11.0
+- [Rocket.Surgery.LaunchPad.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.hotchocolate.md) -- v2.0.1-beta.560 - 10 types - 17 members - net11.0
+- [Rocket.Surgery.LaunchPad.NodaTime](/LaunchPad/api/rocket.surgery.launchpad.nodatime.md) -- v2.0.1-beta.560 - 8 types - 21 members - net11.0
+- [Rocket.Surgery.LaunchPad.NodaTime.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.nodatime.hotchocolate.md) -- v2.0.1-beta.560 - 2 types - 3 members - net11.0
+- [Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake](/LaunchPad/api/rocket.surgery.launchpad.nodatime.strawberryshake.md) -- v2.0.1-beta.560 - 7 types - 9 members - net11.0
+- [Rocket.Surgery.LaunchPad.Primitives](/LaunchPad/api/rocket.surgery.launchpad.primitives.md) -- v2.0.1-beta.560 - 19 types - 101 members - net11.0
+- [Rocket.Surgery.LaunchPad.Scalar](/LaunchPad/api/rocket.surgery.launchpad.scalar.md) -- v2.0.1-beta.560 - 1 types - 3 members - net11.0
+- [Rocket.Surgery.LaunchPad.Spatial](/LaunchPad/api/rocket.surgery.launchpad.spatial.md) -- v2.0.1-beta.560 - 5 types - 13 members - net11.0
+- [Rocket.Surgery.LaunchPad.StrawberryShake](/LaunchPad/api/rocket.surgery.launchpad.strawberryshake.md) -- v2.0.1-beta.560 - 2 types - 2 members - net11.0
+- [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial](/LaunchPad/api/rocket.surgery.launchpad.strawberryshake.spatial.md) -- v2.0.1-beta.560 - 4 types - 7 members - net11.0
+- [Rocket.Surgery.LaunchPad.Validation.AspNetCore](/LaunchPad/api/rocket.surgery.launchpad.validation.aspnetcore.md) -- v2.0.1-beta.560 - 5 types - 26 members - net11.0
+- [Rocket.Surgery.LaunchPad.Validation.Blazor](/LaunchPad/api/rocket.surgery.launchpad.validation.blazor.md) -- v2.0.1-beta.560 - 1 types - 2 members - net11.0
+- [Rocket.Surgery.LaunchPad.Validation.Grpc](/LaunchPad/api/rocket.surgery.launchpad.validation.grpc.md) -- v2.0.1-beta.560 - 1 types - 2 members - net11.0
+- [Rocket.Surgery.LaunchPad.Validation.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.validation.hotchocolate.md) -- v2.0.1-beta.560 - 3 types - 7 members - net11.0
