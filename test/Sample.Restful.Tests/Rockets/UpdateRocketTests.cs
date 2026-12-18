@@ -21,12 +21,11 @@ public class UpdateRocketTests : WebAppFixtureTest
             {
                 Type = ClientRocketType.FalconHeavy,
                 SerialNumber = new string([.. rocket.SerialNumber.Reverse()])
-            },
-            if_Match: NoHeader
+            }
         );
         await u.Should().NotBeNull();
 
-        var response = await client.GetRocket(rocket.Id.Value, if_None_Match: NoHeader);
+        var response = await client.GetRocket(rocket.Id.Value);
 
         await response.Type.Should().BeEqualTo(ClientRocketType.FalconHeavy);
         await response.Sn.Should().BeEqualTo("43210987654321");
@@ -44,12 +43,11 @@ public class UpdateRocketTests : WebAppFixtureTest
             new EditRocketPatchRequest
             {
                 SerialNumber = "123456789012345",
-            },
-            if_Match: NoHeader
+            }
         );
         await u.Should().NotBeNull();
 
-        var response = await client.GetRocket(rocket.Id.Value, if_None_Match: NoHeader);
+        var response = await client.GetRocket(rocket.Id.Value);
 
         await response.Type.Should().BeEqualTo(ClientRocketType.AtlasV);
         await response.Sn.Should().BeEqualTo("123456789012345");
@@ -76,7 +74,7 @@ public class UpdateRocketTests : WebAppFixtureTest
         // a rocket's type has no null value: an explicit null leaves it unassigned, as if it weren't sent
         var (status, _) = await PatchJson($"/v1/rocket/{rocket.Id.Value}", """{"type":null,"serialNumber":"123456789012345"}""");
         await status.Should().BeEqualTo(System.Net.HttpStatusCode.OK);
-        var response = await Client.GetRocket(rocket.Id.Value, if_None_Match: NoHeader);
+        var response = await Client.GetRocket(rocket.Id.Value);
         await response.Type.Should().BeEqualTo(ClientRocketType.AtlasV);
         await response.Sn.Should().BeEqualTo("123456789012345");
     }
@@ -93,12 +91,11 @@ public class UpdateRocketTests : WebAppFixtureTest
             new EditRocketPatchRequest
             {
                 Type = ClientRocketType.FalconHeavy,
-            },
-            if_Match: NoHeader
+            }
         );
         await u.Should().NotBeNull();
 
-        var response = await client.GetRocket(rocket.Id.Value, if_None_Match: NoHeader);
+        var response = await client.GetRocket(rocket.Id.Value);
         await response.Type.Should().BeEqualTo(ClientRocketType.FalconHeavy);
         await response.Sn.Should().BeEqualTo("12345678901234");
     }
@@ -108,7 +105,7 @@ public class UpdateRocketTests : WebAppFixtureTest
     public async Task Should_Validate_Required_Fields(EditRocketRequest request, string propertyName)
     {
         var client = Client;
-        var (_, problem) = await Failure<System.Text.Json.Nodes.JsonObject>(() => client.EditRocket(Guid.NewGuid(), request, if_Match: NoHeader));
+        var (_, problem) = await Failure<System.Text.Json.Nodes.JsonObject>(() => client.EditRocket(Guid.NewGuid(), request));
         await Errors(problem).Should().Contain(propertyName);
     }
 

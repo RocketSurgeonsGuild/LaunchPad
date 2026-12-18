@@ -23,7 +23,7 @@ public partial class Edit : ComponentBase
     {
         try
         {
-            Model = RocketForm.From(RocketRequest.From(await Client.GetRocket(Id, RequestHeaders.None)));
+            Model = RocketForm.From(RocketRequest.From(await Client.GetRocket(Id)));
         }
         catch (Exception exception) when (exception.IsFailedCall())
         {

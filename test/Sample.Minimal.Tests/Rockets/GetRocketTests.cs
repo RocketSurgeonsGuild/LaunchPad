@@ -27,7 +27,7 @@ public class GetRocketTests : WebAppFixtureTest
             await z.SaveChangesAsync();
         }
 
-        var response = await client.GetRocket(rocket.Id.Value, if_None_Match: NoHeader);
+        var response = await client.GetRocket(rocket.Id.Value);
 
         await response.Type.Should().BeEqualTo(HttpRocketType.Falcon9);
         await response.Sn.Should().BeEqualTo("12345678901234");
@@ -38,7 +38,7 @@ public class GetRocketTests : WebAppFixtureTest
     {
         var client = Client;
 
-        var (status, problem) = await Failure<ProblemDetails>(() => client.GetRocket(Guid.NewGuid(), if_None_Match: NoHeader));
+        var (status, problem) = await Failure<ProblemDetails>(() => client.GetRocket(Guid.NewGuid()));
         await status.Should().BeEqualTo(System.Net.HttpStatusCode.NotFound);
         await problem!.Status.Should().BeEqualTo(404);
         await problem.Title.Should().BeEqualTo("Not Found");

@@ -31,12 +31,6 @@ public abstract class WebAppFixtureTest() : LoggerTest<TestRecord>(TestRecord.Cr
     protected IAlbaHost AlbaHost => WebAppFixture.AlbaHost;
 
     /// <summary>
-    ///     For a header the generated client takes as an argument but the test doesn't send (If-Match, If-None-Match, Idempotency-Key):
-    ///     Refitter makes every header an operation lists a required parameter, and a null one is left out of the request.
-    /// </summary>
-    protected static string NoHeader => null!;
-
-    /// <summary>
     ///     The Refit client Chirograph generates from the sample's OpenAPI document, registered with its generated
     ///     <c>AddSampleClient()</c> and sent to the test server.
     /// </summary>

@@ -34,7 +34,7 @@ public partial class Edit : ComponentBase
     {
         try
         {
-            Model = LaunchRecordForm.From(LaunchRecordRequest.From(await Client.GetRocketLaunchRecord(RocketId, Id, RequestHeaders.None)));
+            Model = LaunchRecordForm.From(LaunchRecordRequest.From(await Client.GetRocketLaunchRecord(RocketId, Id)));
             Found = true;
         }
         catch (Exception exception) when (exception.IsFailedCall())

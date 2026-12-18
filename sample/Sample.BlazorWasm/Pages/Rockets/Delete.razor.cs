@@ -18,7 +18,7 @@ public partial class Delete : ComponentBase
     {
         try
         {
-            Model = await Client.GetRocket(Id, RequestHeaders.None);
+            Model = await Client.GetRocket(Id);
         }
         catch (Exception exception) when (exception.IsFailedCall())
         {

@@ -33,7 +33,7 @@
             The rockets come from Sample.Minimal, through the Refit client Chirograph generates from the private OpenAPI document the sample
             writes when it builds: the operations of the application's own front end are private. Sample.AppHost gives the client its address (Program.cs reads it); Chirograph's joint registers it.
         -->
-        <OpenApiClient Include="..\Sample.Minimal\Sample.Minimal.csproj" DocumentName="private-v1" Generator="Refitter" ClientName="RocketsClient" Namespace="Sample.BlazorWasm.Client" />
+        <OpenApiClient Include="..\Sample.Minimal\Sample.Minimal.csproj" DocumentName="private-v1" Generator="Refitter" OptionalParameters="true" ClientName="RocketsClient" Namespace="Sample.BlazorWasm.Client" />
         <!-- what Chirograph adds for a Refitter client, referenced here so central package management gives the version (NU1009) -->
         <PackageReference Include="Refit.HttpClientFactory" />
         <!-- a global using rather than one in each file: the generated code only exists after a build, so dotnet format sees the namespace as unused -->

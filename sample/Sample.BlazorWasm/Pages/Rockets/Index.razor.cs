@@ -23,7 +23,7 @@ public partial class Index : ComponentBase
     {
         try
         {
-            Rockets = await Client.ListRockets(null, Page, null);
+            Rockets = await Client.ListRockets(page: Page);
             Problem = null;
         }
         catch (Exception exception) when (exception.IsFailedCall())
