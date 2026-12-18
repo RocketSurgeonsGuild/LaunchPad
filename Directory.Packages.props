@@ -157,13 +157,13 @@
         <!-- Refit 17 no longer carries reflection based JSON; the tests that send the generated client's requests opt back in -->
         <PackageVersion Include="Refit.Reflection" Version="18.2.1" />
 
-        <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
+        <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
 
-        <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-        <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
-        <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
-        <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
-        <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+        <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+        <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
         <PackageVersion Include="Alba" Version="9.0.1" />
         <PackageVersion Include="Bogus" Version="35.6.5" />
         <!-- test/Sample.BlazorServer.Tests renders the sample's forms and fills them in -->
