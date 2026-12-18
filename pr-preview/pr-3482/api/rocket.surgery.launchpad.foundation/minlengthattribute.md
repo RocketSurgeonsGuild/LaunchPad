@@ -1,0 +1,31 @@
+# MinLengthAttribute
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3482/api/rocket.surgery.launchpad.foundation.md)
+- Version: `2.0.1-pr.1399`
+- Namespace: `Rocket.Surgery.LaunchPad.Validation.Rules`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3482-merge.Sha.c060a1c53aeca9325cd76b78b877bb86d99bb6e9/src/Foundation/Validation/Rules/RuleAttributes.cs)
+- Inherits: [RuleAttribute](/LaunchPad/pr-preview/pr-3482/api/rocket.surgery.launchpad.foundation/ruleattribute.md)
+
+The member, a string or a collection, must have at least this many characters or items.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Validation.Rules;
+
+public sealed class MinLengthAttribute
+    : Rocket.Surgery.LaunchPad.Validation.Rules.RuleAttribute
+{
+    // ...
+}
+```
+
+## Constructors
+
+- [MinLengthAttribute(int)](/LaunchPad/pr-preview/pr-3482/api/rocket.surgery.launchpad.foundation/minlengthattribute/constructors.md#constructor-int) -- The member, a string or a collection, must have at least this many characters or items.
+
+## Properties
+
+- [Min](/LaunchPad/pr-preview/pr-3482/api/rocket.surgery.launchpad.foundation/minlengthattribute/properties.md#min) : `int` `get` -- The length.
