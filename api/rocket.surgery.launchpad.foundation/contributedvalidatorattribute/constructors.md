@@ -13,7 +13,7 @@ On an assembly that declares rules for a type of another assembly: the validator
 ## ContributedValidatorAttribute(Type, Type)
 
 - Name: `Constructor(Type, Type)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fbc3c61d1f8ef948774ed7f76b1275b6ce719568/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L91-L101)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.01bbb8567f0b2df03a92c37bdbf1d6cb39652061/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L91-L101)
 
 On an assembly that declares rules for a type of another assembly: the validator the generator wrote for them. The assemblies that reference this one run it with the type's other validators.
 

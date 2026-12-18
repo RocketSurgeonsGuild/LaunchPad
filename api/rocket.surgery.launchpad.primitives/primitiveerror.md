@@ -2,10 +2,10 @@
 
 - Kind: `struct`
 - Package: [Rocket.Surgery.LaunchPad.Primitives](/LaunchPad/api/rocket.surgery.launchpad.primitives.md)
-- Version: `2.0.1-beta.565`
+- Version: `2.0.1-beta.566`
 - Namespace: `Rocket.Surgery.LaunchPad.Primitives`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fbc3c61d1f8ef948774ed7f76b1275b6ce719568/src/Primitives/PrimitiveError.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.01bbb8567f0b2df03a92c37bdbf1d6cb39652061/src/Primitives/PrimitiveError.cs)
 - Implements: `IEquatable<PrimitiveError>`
 
 Why a domain primitive rejected a value: a code ( `LENGTH`, `FORMAT`, `RANGE`, ...) and a message.

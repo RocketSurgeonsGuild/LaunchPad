@@ -13,7 +13,7 @@ Makes the partial class it marks a mutable view model of another type: the gener
 ## MutableAttribute(Type)
 
 - Name: `Constructor(Type)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fbc3c61d1f8ef948774ed7f76b1275b6ce719568/src/Foundation/MutableAttribute.cs#L21-L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.01bbb8567f0b2df03a92c37bdbf1d6cb39652061/src/Foundation/MutableAttribute.cs#L21-L26)
 
 Makes the partial class it marks a mutable view model of another type: the generator gives the class a settable property for each of that type's properties, `From(value)` to copy a value into it, `ToImmutable()` to make the value from it and an implicit conversion each way. The copied type can be a class, a record, a record struct or a readonly record struct, in this assembly or another one. The class and the types that contain it must be partial.
 
