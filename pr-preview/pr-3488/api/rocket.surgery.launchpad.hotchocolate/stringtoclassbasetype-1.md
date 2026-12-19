@@ -1,0 +1,28 @@
+# StringToClassBaseType<TRuntimeType>
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.HotChocolate](/LaunchPad/pr-preview/pr-3488/api/rocket.surgery.launchpad.hotchocolate.md)
+- Version: `2.0.1-pr.1405`
+- Namespace: `Rocket.Surgery.LaunchPad.HotChocolate.Helpers`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3488-merge.Sha.587ab7da562f67908e12cd9139270b0f8290a62b/src/HotChocolate/Helpers/StringToClassBaseType.cs)
+- Inherits: `ScalarType<TRuntimeType, StringValueNode>`
+
+String class base type
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.HotChocolate.Helpers;
+
+public abstract class StringToClassBaseType<TRuntimeType>
+    : HotChocolate.Types.ScalarType<TRuntimeType, HotChocolate.Language.StringValueNode>
+    where TRuntimeType : class
+{
+    // ...
+}
+```
+
+## Remarks
+
+Create the base type
