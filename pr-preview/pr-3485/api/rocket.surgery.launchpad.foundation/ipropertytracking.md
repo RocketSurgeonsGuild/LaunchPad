@@ -1,0 +1,21 @@
+# IPropertyTracking
+
+- Kind: `interface`
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3485/api/rocket.surgery.launchpad.foundation.md)
+- Version: `2.0.1-pr.1402`
+- Namespace: `Rocket.Surgery.LaunchPad.Foundation`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3485-merge.Sha.315c3ab319def1b447252a7903146023df759570/src/Foundation/IPropertyTracking.cs)
+
+Marker interface used to create a record or class that copies any setable properties for classes and init/setable record properties
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Foundation;
+
+public interface IPropertyTracking
+{
+    // ...
+}
+```
