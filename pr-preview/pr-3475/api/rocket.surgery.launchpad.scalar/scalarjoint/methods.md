@@ -13,7 +13,7 @@ Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.2c1ef600ae22af86eae49660e37b342a71a76511/src/Scalar/Joints/ScalarJoint.cs#L41-L43)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.2e2b79ac01f8517012739b216caa9b41b4e8d760/src/Scalar/Joints/ScalarJoint.cs#L41-L43)
 
 Register the Service part.
 
@@ -39,7 +39,7 @@ public class ScalarJoint
 ## Register(IDovetailContext, WebApplication)
 
 - Name: `Register(IDovetailContext, WebApplication)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.2c1ef600ae22af86eae49660e37b342a71a76511/src/Scalar/Joints/ScalarJoint.cs#L48-L55)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.2e2b79ac01f8517012739b216caa9b41b4e8d760/src/Scalar/Joints/ScalarJoint.cs#L48-L55)
 
 Register the HostCreated part.
 

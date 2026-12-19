@@ -13,7 +13,7 @@ The member, a decimal, must fit a precision and a scale.
 ## PrecisionScaleAttribute(int, int)
 
 - Name: `Constructor(int, int)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.2c1ef600ae22af86eae49660e37b342a71a76511/src/Foundation/Validation/Rules/RuleAttributes.cs#L323-L333)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.2e2b79ac01f8517012739b216caa9b41b4e8d760/src/Foundation/Validation/Rules/RuleAttributes.cs#L323-L333)
 
 The member, a decimal, must fit a precision and a scale.
 

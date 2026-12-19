@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Foundation
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation`
-- Version: `2.0.1-pr.1391`
+- Version: `2.0.1-pr.1402`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3475-merge.Sha.2c1ef600ae22af86eae49660e37b342a71a76511/src/Foundation)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3475-merge.Sha.2e2b79ac01f8517012739b216caa9b41b4e8d760/src/Foundation)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation)
 
 ## Namespaces
@@ -50,6 +50,7 @@
 - [NotFound](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/notfound.md) -- `record` `sealed` -- The requested entity doesn't exist. HTTP 404, gRPC `NotFound`, GraphQL `NOT_FOUND`.
 - [NotFoundException](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/notfoundexception.md) -- `class` -- NotFoundException.
 - [OffsetPage<T>](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/offsetpage-1.md) -- `record` `sealed` -- One page of a list that is read by page number: the items, the page's number and size, and how many items the whole list has. The HTTP servers send a `Link` header with `first` and `last`, and `prev` and `next` where there is one.
+- [OffsetPages](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/offsetpages.md) -- `class` `static` -- How many pages an offset paged list has. A member of the page itself would travel with it, in JSON and as a GraphQL field, so the count is an extension of `Foundation.OffsetPage`1`, and [OffsetPages.Count(long, int)](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/offsetpages/methods.md#count-long-int) takes the numbers of a page a client generated from an API document.
 - [PreconditionFailed](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/preconditionfailed.md) -- `record` `sealed` -- The caller's copy is out of date: the version it sent (an `If-Match` entity tag) is no longer the current one, so the change wasn't made. HTTP 412, gRPC `Aborted`, GraphQL `PRECONDITION_FAILED`.
 - [Problem](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/problem.md) -- `record` `abstract` -- The base of LaunchPad's standard error cases: what a handler returns, as a case of its result union, instead of throwing. Each transport turns a case into its own error shape (HTTP ProblemDetails, a gRPC status, a GraphQL error) from [IProblemDetailsData](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/iproblemdetailsdata.md).
 - [ProblemDetailsException](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/problemdetailsexception.md) -- `class` `abstract` -- NotFoundException.
