@@ -2,10 +2,10 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.569`
+- Version: `2.0.1-beta.571`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0702d02430498b293aeb23f15ac5b1c82e3da809/src/Foundation/Problems.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b92018a240434585519eaee8831238635baed71/src/Foundation/Problems.cs)
 - Inherits: [Problem](/LaunchPad/api/rocket.surgery.launchpad.foundation/problem.md)
 - Implements: `IEquatable<PreconditionFailed>`
 
