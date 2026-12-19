@@ -14,7 +14,7 @@ Why a domain primitive rejected a value: a code ( `LENGTH`, `FORMAT`, `RANGE`, .
 - Name: `Code`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Primitives/PrimitiveError.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Primitives/PrimitiveError.cs)
 
 The code, or `null` when there is no error.
 
@@ -29,7 +29,7 @@ public string? Code { get; init; }
 - Name: `IsError`
 - Modifiers: `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Primitives/PrimitiveError.cs#L19)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Primitives/PrimitiveError.cs#L19)
 
 Whether this is an error.
 
@@ -44,7 +44,7 @@ public bool IsError { get; }
 - Name: `Message`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Primitives/PrimitiveError.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Primitives/PrimitiveError.cs)
 
 The message.
 
@@ -59,7 +59,7 @@ public string? Message { get; init; }
 - Name: `None`
 - Modifiers: `static` `get`
 - Returns: [PrimitiveError](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.primitives/primitiveerror.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Primitives/PrimitiveError.cs#L14)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Primitives/PrimitiveError.cs#L14)
 
 No error.
 

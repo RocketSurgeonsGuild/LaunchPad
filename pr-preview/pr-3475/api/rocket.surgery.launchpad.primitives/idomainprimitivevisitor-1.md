@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Primitives](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.primitives.md)
-- Version: `2.0.1-pr.1404`
+- Version: `2.0.1-pr.1405`
 - Namespace: `Rocket.Surgery.LaunchPad.Primitives.Descriptions`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Primitives/Descriptions/IDomainPrimitiveVisitor.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Primitives/Descriptions/IDomainPrimitiveVisitor.cs)
 
 Does something with a domain primitive known by its generic arguments, such as building a converter for it.
 

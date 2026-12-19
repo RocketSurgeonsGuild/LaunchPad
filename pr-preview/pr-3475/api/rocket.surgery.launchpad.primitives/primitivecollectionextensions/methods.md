@@ -15,7 +15,7 @@ Creates domain primitives from collections of values.
 - Name: `ToDomainPrimitiveArray(IEnumerable<TValue>)`
 - Modifiers: `extension`
 - Returns: `TPrimitive[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Primitives/PrimitiveCollectionExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Primitives/PrimitiveCollectionExtensions.cs)
 
 Creates a domain primitive from every value, or throws for the first value its rules reject, naming its index.
 
@@ -46,7 +46,7 @@ public static class PrimitiveCollectionExtensions
 - Name: `ToDomainPrimitiveArray(ReadOnlySpan<TValue>)`
 - Modifiers: `extension`
 - Returns: `TPrimitive[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Primitives/PrimitiveCollectionExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Primitives/PrimitiveCollectionExtensions.cs)
 
 Creates a domain primitive from every value, or throws for the first value its rules reject, naming its index.
 
@@ -78,7 +78,7 @@ public static class PrimitiveCollectionExtensions
 - Name: `ToDomainPrimitiveList(IEnumerable<TValue>)`
 - Modifiers: `extension`
 - Returns: `List<TPrimitive>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Primitives/PrimitiveCollectionExtensions.cs#L20-L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Primitives/PrimitiveCollectionExtensions.cs#L20-L28)
 
 Creates a domain primitive from every value, or throws for the first value its rules reject, naming its index.
 

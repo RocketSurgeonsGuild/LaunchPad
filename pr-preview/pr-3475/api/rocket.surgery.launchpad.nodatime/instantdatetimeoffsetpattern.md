@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.NodaTime](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.nodatime.md)
-- Version: `2.0.1-pr.1404`
+- Version: `2.0.1-pr.1405`
 - Namespace: `Rocket.Surgery.LaunchPad.NodaTime`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/NodaTime/InstantDateTimeOffsetPattern.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/NodaTime/InstantDateTimeOffsetPattern.cs)
 - Implements: `IPattern<Instant>`
 
 A pattern used to create an instant from a serialized DateTimeOffset value

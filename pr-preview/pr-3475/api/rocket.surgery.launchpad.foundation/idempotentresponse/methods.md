@@ -15,7 +15,7 @@ A stored response: the name of its case and the case's value, written and read t
 - Name: `Open(ReadOnlyMemory<byte>)`
 - Modifiers: `static`
 - Returns: [IdempotentResponse](/LaunchPad/pr-preview/pr-3475/api/rocket.surgery.launchpad.foundation/idempotentresponse.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Foundation/Idempotency/IdempotentResponse.cs#L71-L84)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Foundation/Idempotency/IdempotentResponse.cs#L71-L84)
 
 Opens a stored entry.
 
@@ -46,7 +46,7 @@ public struct IdempotentResponse
 
 - Name: `Read(JsonSerializerOptions)`
 - Returns: `T`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Foundation/Idempotency/IdempotentResponse.cs#L92-L93)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Foundation/Idempotency/IdempotentResponse.cs#L92-L93)
 
 Reads the case's value.
 
@@ -78,7 +78,7 @@ public struct IdempotentResponse
 - Name: `Write(string, T, JsonSerializerOptions)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Foundation/Idempotency/IdempotentResponse.cs#L33-L44)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Foundation/Idempotency/IdempotentResponse.cs#L33-L44)
 
 Writes a response of a case.
 
@@ -115,7 +115,7 @@ public struct IdempotentResponse
 - Name: `Write(string)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.7e7c6ba10e1166204ecdda1c61fd394f00532f53/src/Foundation/Idempotency/IdempotentResponse.cs#L52-L61)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3475-merge.Sha.ed73c61c04fa3beb4740d53be20e55d392b1284f/src/Foundation/Idempotency/IdempotentResponse.cs#L52-L61)
 
 Writes a response of a case that has no value: the mediator's unit, or a null response.
 
