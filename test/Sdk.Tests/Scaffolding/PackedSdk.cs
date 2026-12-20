@@ -154,7 +154,7 @@ internal sealed record PackedSdk(
     public static readonly (string PackageId, string Property)[] ThirdPartyPackages =
     [
         ("OpenTelemetry.Exporter.OpenTelemetryProtocol", "LaunchPadOpenTelemetryExporterVersion"),
-        ("OpenTelemetry.Extensions.Hosting", "DovetailOpenTelemetryExtensionsHostingVersion"),
+        ("OpenTelemetry.Extensions.Hosting", "LaunchPadOpenTelemetryExtensionsHostingVersion"),
         ("OpenTelemetry.Instrumentation.Http", "LaunchPadOpenTelemetryHttpInstrumentationVersion"),
         ("OpenTelemetry.Instrumentation.Runtime", "LaunchPadOpenTelemetryRuntimeInstrumentationVersion"),
         ("OpenTelemetry.Instrumentation.Process", "LaunchPadOpenTelemetryProcessInstrumentationVersion"),
@@ -163,12 +163,13 @@ internal sealed record PackedSdk(
     ];
 
     /// <summary>
-    ///     The third-party packages only Dovetail's SDK adds, each with the property Dovetail reads its version from, which the Packages.props
+    ///     The third-party packages Dovetail's SDK adds, each with the property Dovetail reads its version from, which the Packages.props
     ///     the SDK generates sets to the version the repository pins.
     /// </summary>
     public static readonly (string PackageId, string Property)[] DovetailPackages =
     [
         ("Microsoft.Extensions.Hosting", "DovetailMicrosoftExtensionsHostingVersion"),
+        ("OpenTelemetry.Extensions.Hosting", "DovetailOpenTelemetryExtensionsHostingVersion"),
         ("ConsoleAppFramework", "DovetailConsoleAppFrameworkVersion"),
     ];
 

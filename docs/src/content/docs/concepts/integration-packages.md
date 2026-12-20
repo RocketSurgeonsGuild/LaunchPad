@@ -87,9 +87,9 @@ The exporters only export once `OTEL_EXPORTER_OTLP_ENDPOINT` is set, as Aspire s
 nothing. `LaunchPadEnableOtlpExporter` set to `false` leaves the exporter and Serilog's sink out and keeps the instrumentation;
 `LaunchPadEnableOpenTelemetry` set to `false` (or Dovetail's `DovetailEnableOpenTelemetry`) leaves all of it out. The versions are the
 ones LaunchPad pinned when the SDK was packed; set `LaunchPadOpenTelemetryExporterVersion` (and the other `LaunchPad*Version`
-properties of these packages) to choose another, or reference the package yourself. `OpenTelemetry.Extensions.Hosting` is added by
-Dovetail's SDK to a file-based app, so its version is Dovetail's property, `DovetailOpenTelemetryExtensionsHostingVersion`, which
-LaunchPad pins as well.
+properties of these packages) to choose another, or reference the package yourself. In a file-based app Dovetail's SDK adds
+`OpenTelemetry.Extensions.Hosting` itself, at `DovetailOpenTelemetryExtensionsHostingVersion`, which LaunchPad pins to the same
+version.
 
 Each technology can be turned off with its `LaunchPadEnable<Technology>` property, which removes its own package and every
 integration package it is part of:
