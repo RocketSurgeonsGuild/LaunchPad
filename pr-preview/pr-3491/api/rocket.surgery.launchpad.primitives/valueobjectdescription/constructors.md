@@ -13,7 +13,7 @@ What an integration needs to know about one value object: the type and the value
 ## ValueObjectDescription(Type, IReadOnlyList<string>)
 
 - Name: `Constructor(Type, IReadOnlyList<string>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3491-merge.Sha.15d9236324e75afcb889ec59e728607360f9b896/src/Primitives/Descriptions/DomainPrimitiveDescription.cs#L151-L157)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3491-merge.Sha.a06b0735ea1267cc4e670eb86bfd8ff77ac8ed9d/src/Primitives/Descriptions/DomainPrimitiveDescription.cs#L151-L157)
 
 What an integration needs to know about one value object: the type and the values it holds, in declaration order.
 
