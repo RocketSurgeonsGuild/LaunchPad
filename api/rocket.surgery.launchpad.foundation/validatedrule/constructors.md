@@ -13,7 +13,7 @@ One rule of a member.
 ## ValidatedRule(string, IReadOnlyList<string>, bool, bool)
 
 - Name: `Constructor(string, IReadOnlyList<string>, bool, bool)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ea7dcd9e006b61e4b9e3e9ee5fb2688319077ec1/src/Foundation/Validation/ValidationManifest.cs#L56)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6123ff704325c9c5b4654d6837b9082284b63570/src/Foundation/Validation/ValidationManifest.cs#L56)
 
 One rule of a member.
 
