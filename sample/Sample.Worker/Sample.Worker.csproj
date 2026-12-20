@@ -3,21 +3,9 @@
     <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Joinery.Dovetail.Hosting" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
   <ItemGroup>
-    <!-- the generic host's entry point: ConfigureDovetail on the HostApplicationBuilder -->
-    <DovetailHost
-      Include="HostApplication"
-      HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
-      HostBuilderName="builder"
-      HostType="global::Microsoft.Extensions.Hosting.IHost"
-      HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-    />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj" />
     <ProjectReference Include="..\Sample.Core\Sample.Core.csproj" />
     <!-- a direct reference, so the Primitives joints (the strong IDs in Entity Framework, and the domain primitive metrics) are written into the application -->
     <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />

@@ -38,4 +38,23 @@
     <PropertyGroup>
         <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.TargetFramework.targets</CustomAfterMicrosoftCommonTargets>
     </PropertyGroup>
+
+    <!--
+        Under central package management Dovetail's SDK keeps the versions of the third-party packages it adds in Dovetail.Packages.props,
+        a file the application commits beside its root Directory.Packages.props, where Renovate (or anyone) can update them
+        (DovetailEnableCentralPackageVersions, on unless it is false). These items put the third-party packages LaunchPad adds
+        (Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets) in that file too: each is LaunchPad's pin, the version an application
+        gets until the file has an entry, and the lowest one restore leaves there. They are declared here, not in the detection, because
+        Dovetail reads them at the top of its host detection, before LaunchPad's. Items are evaluated after every property, so a version
+        the project sets is the one read. Applied from source (the samples), Packages.props isn't there and nothing sets the versions: no pin.
+        They do nothing without central package management, where the properties give the versions.
+    -->
+    <ItemGroup>
+        <DovetailCentralPackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(LaunchPadOpenTelemetryExporterVersion)" Condition="'$(LaunchPadOpenTelemetryExporterVersion)' != ''" />
+        <DovetailCentralPackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(LaunchPadOpenTelemetryHttpInstrumentationVersion)" Condition="'$(LaunchPadOpenTelemetryHttpInstrumentationVersion)' != ''" />
+        <DovetailCentralPackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(LaunchPadOpenTelemetryRuntimeInstrumentationVersion)" Condition="'$(LaunchPadOpenTelemetryRuntimeInstrumentationVersion)' != ''" />
+        <DovetailCentralPackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="$(LaunchPadOpenTelemetryProcessInstrumentationVersion)" Condition="'$(LaunchPadOpenTelemetryProcessInstrumentationVersion)' != ''" />
+        <DovetailCentralPackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(LaunchPadOpenTelemetryAspNetCoreInstrumentationVersion)" Condition="'$(LaunchPadOpenTelemetryAspNetCoreInstrumentationVersion)' != ''" />
+        <DovetailCentralPackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="$(LaunchPadSerilogOpenTelemetryVersion)" Condition="'$(LaunchPadSerilogOpenTelemetryVersion)' != ''" />
+    </ItemGroup>
 </Project>

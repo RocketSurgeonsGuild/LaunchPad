@@ -1,0 +1,32 @@
+<Project>
+    <!--
+        Registered by Directory.Build.props before LaunchPad's detection, which reads the packages an application references itself, and after
+        the host detection of Dovetail's SDK. (Directory.Build.targets is imported after both: a package it adds is one the SDK never saw.)
+
+        The server applications log through Serilog: Joinery.Dovetail.Serilog creates the logger, and the packages of the enrichers and sinks
+        turn on the Serilog joints LaunchPad.Hosting writes into an application (src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets).
+        An application chooses its enrichers and sinks by referencing them, so the LaunchPad SDK adds none of these. It adds Serilog's
+        OpenTelemetry sink to an application that references Joinery.Dovetail.Serilog, with the rest of OpenTelemetry
+        (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets). Nothing is exported unless
+        OTEL_EXPORTER_OTLP_ENDPOINT is set, as Sample.AppHost sets it.
+
+        Sample.BlazorWasm names its own browser logging packages.
+    -->
+    <ItemGroup
+        Condition="@(DovetailHost->AnyHaveMetadataValue('Identity', 'HostApplication')) == 'true' or @(DovetailHost->AnyHaveMetadataValue('Identity', 'WebApplication')) == 'true'"
+    >
+        <PackageReference Include="Joinery.Dovetail.Serilog" />
+        <PackageReference Include="Serilog.Enrichers.AssemblyName" />
+        <PackageReference Include="Serilog.Enrichers.Demystifier" />
+        <PackageReference Include="Serilog.Enrichers.Environment" />
+        <PackageReference Include="Serilog.Enrichers.Process" />
+        <PackageReference Include="Serilog.Enrichers.Span" />
+        <PackageReference Include="Serilog.Enrichers.Thread" />
+        <PackageReference Include="Serilog.Exceptions" />
+        <PackageReference Include="Serilog.Extensions.Hosting" />
+        <PackageReference Include="Serilog.Sinks.Async" />
+        <PackageReference Include="Serilog.Sinks.Console" />
+        <PackageReference Include="Serilog.Sinks.Debug" />
+        <PackageReference Include="Serilog.Sinks.Trace" />
+    </ItemGroup>
+</Project>
