@@ -140,13 +140,12 @@ internal sealed record PackedSdk(
             : Scrub($"{packageId} {version} (SDK)");
 
     /// <summary>
-    ///     Whether the SDK adds <paramref name="packageId" /> with a version of its own: a third-party package, or
-    ///     <c>OpenTelemetry.Extensions.Hosting</c>, which takes the version Dovetail's SDK gives a file-based app.
+    ///     Whether the SDK adds <paramref name="packageId" /> with a version of its own: a third-party package.
     /// </summary>
     /// <param name="packageId">The package.</param>
     /// <returns><see langword="true" /> for a third-party package the SDK adds.</returns>
     public static bool IsThirdPartyPackage(string packageId) =>
-        packageId == "OpenTelemetry.Extensions.Hosting" || ThirdPartyPackages.Any(z => z.PackageId == packageId);
+        ThirdPartyPackages.Any(z => z.PackageId == packageId);
 
     /// <summary>
     ///     The third-party packages the SDK adds (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets), each with
@@ -155,6 +154,7 @@ internal sealed record PackedSdk(
     public static readonly (string PackageId, string Property)[] ThirdPartyPackages =
     [
         ("OpenTelemetry.Exporter.OpenTelemetryProtocol", "LaunchPadOpenTelemetryExporterVersion"),
+        ("OpenTelemetry.Extensions.Hosting", "LaunchPadOpenTelemetryExtensionsHostingVersion"),
         ("OpenTelemetry.Instrumentation.Http", "LaunchPadOpenTelemetryHttpInstrumentationVersion"),
         ("OpenTelemetry.Instrumentation.Runtime", "LaunchPadOpenTelemetryRuntimeInstrumentationVersion"),
         ("OpenTelemetry.Instrumentation.Process", "LaunchPadOpenTelemetryProcessInstrumentationVersion"),

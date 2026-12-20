@@ -5,6 +5,7 @@
 <LaunchPadChirographVersion Condition="'$(LaunchPadChirographVersion)' == ''">{ChirographVersion}</LaunchPadChirographVersion>
 <LaunchPadVersion Condition="'$(LaunchPadVersion)' == ''">{LaunchPadVersion}</LaunchPadVersion>
 <LaunchPadOpenTelemetryExporterVersion Condition="'$(LaunchPadOpenTelemetryExporterVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryExporterVersion>
+<LaunchPadOpenTelemetryExtensionsHostingVersion Condition="'$(LaunchPadOpenTelemetryExtensionsHostingVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryExtensionsHostingVersion>
 <LaunchPadOpenTelemetryHttpInstrumentationVersion Condition="'$(LaunchPadOpenTelemetryHttpInstrumentationVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryHttpInstrumentationVersion>
 <LaunchPadOpenTelemetryRuntimeInstrumentationVersion Condition="'$(LaunchPadOpenTelemetryRuntimeInstrumentationVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryRuntimeInstrumentationVersion>
 <LaunchPadOpenTelemetryProcessInstrumentationVersion Condition="'$(LaunchPadOpenTelemetryProcessInstrumentationVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryProcessInstrumentationVersion>

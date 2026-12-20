@@ -76,6 +76,11 @@
                 Version="@(PackageVersion->WithMetadataValue('Identity', 'OpenTelemetry.Exporter.OpenTelemetryProtocol')->'%(Version)')"
             />
             <_LaunchPadSdkPackage
+                Include="OpenTelemetry.Extensions.Hosting"
+                Property="LaunchPadOpenTelemetryExtensionsHostingVersion"
+                Version="@(PackageVersion->WithMetadataValue('Identity', 'OpenTelemetry.Extensions.Hosting')->'%(Version)')"
+            />
+            <_LaunchPadSdkPackage
                 Include="OpenTelemetry.Instrumentation.Http"
                 Property="LaunchPadOpenTelemetryHttpInstrumentationVersion"
                 Version="@(PackageVersion->WithMetadataValue('Identity', 'OpenTelemetry.Instrumentation.Http')->'%(Version)')"

@@ -19,9 +19,10 @@
         LaunchPadEnableOpenTelemetry set to false opts out of all of it, and so does DovetailEnableOpenTelemetry set to false, Dovetail's own
         switch. A package the project references itself keeps its own reference (and version): Dovetail's SDK only adds the ones it doesn't.
 
-        The versions are the ones the repository pinned when the SDK was packed (Packages.props), except OpenTelemetry.Extensions.Hosting and
-        Joinery.Dovetail.OpenTelemetry, which take the versions Dovetail's SDK gives a file-based app. An application can set any of the
-        version properties itself to choose another.
+        The versions are the ones the repository pinned when the SDK was packed (Packages.props), except Joinery.Dovetail.OpenTelemetry,
+        which is at Dovetail's version. OpenTelemetry.Extensions.Hosting is added through Dovetail's property, which
+        Rocket.Surgery.LaunchPad.Sdk.props sets to LaunchPadOpenTelemetryExtensionsHostingVersion, so Dovetail's SDK gives a file-based app
+        the same version. An application can set any of the version properties itself to choose another.
     -->
     <PropertyGroup>
         <LaunchPadEnableOpenTelemetry Condition="'$(LaunchPadEnableOpenTelemetry)' == '' and '$(DovetailEnableOpenTelemetry)' == 'false'">false</LaunchPadEnableOpenTelemetry>
