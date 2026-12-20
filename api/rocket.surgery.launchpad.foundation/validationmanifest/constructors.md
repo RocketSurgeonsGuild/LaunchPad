@@ -13,7 +13,7 @@ The rules of a type's members, as data: what describes them where nothing is val
 ## ValidationManifest(Type, ValidatedMember[])
 
 - Name: `Constructor(Type, ValidatedMember[])`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.bf09442ed9238fa0a2532b01d802711eb34f6505/src/Foundation/Validation/ValidationManifest.cs#L13-L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.74f49630108b45ee801807bc44a37ee320808aa9/src/Foundation/Validation/ValidationManifest.cs#L13-L23)
 
 The rules of a type's members, as data: what describes them where nothing is validated, an OpenAPI schema for one. The generator writes one for every validator, with the rules of what the type derives from, and the registration adds it to the services.
 

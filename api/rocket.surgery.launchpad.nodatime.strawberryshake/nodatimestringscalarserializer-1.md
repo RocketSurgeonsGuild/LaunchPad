@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake](/LaunchPad/api/rocket.surgery.launchpad.nodatime.strawberryshake.md)
-- Version: `2.0.1-beta.574`
+- Version: `2.0.1-beta.577`
 - Namespace: `Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.bf09442ed9238fa0a2532b01d802711eb34f6505/src/NodaTime.StrawberryShake/NodaTimeStringScalarSerializer.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.74f49630108b45ee801807bc44a37ee320808aa9/src/NodaTime.StrawberryShake/NodaTimeStringScalarSerializer.cs)
 - Inherits: `ScalarSerializer<string, TRuntime>`
 
 Shared base class for NodaTime string serializers

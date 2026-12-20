@@ -13,7 +13,7 @@ Scopes idempotency keys to the authenticated user who sends them: registers [Use
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.bf09442ed9238fa0a2532b01d802711eb34f6505/src/AspNetCore/Joints/IdempotencyScopeJoint.cs#L23-L25)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.74f49630108b45ee801807bc44a37ee320808aa9/src/AspNetCore/Joints/IdempotencyScopeJoint.cs#L23-L25)
 
 Register the Service part.
 
