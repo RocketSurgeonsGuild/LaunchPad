@@ -37,19 +37,27 @@ The project that holds operations and their response types, shared by the server
 _Avoid_: Shared project, API project
 
 **Transport**:
-A way of carrying an operation between a client and a server: Minimal API, MVC controllers, gRPC or GraphQL.
+A way of carrying an operation between a client and a server (Minimal API, MVC controllers, gRPC or GraphQL), or an event from an application to other applications or to its clients (Azure Service Bus, server-sent events, SignalR).
 _Avoid_: Protocol, channel
 
 **Operation host**:
 A server type that declares, one by one, the operations it exposes over one transport. An operation is only reachable where a host declares it.
 _Avoid_: Marker, mapper, endpoint group, API surface
 
+**Event host**:
+A type that declares, one by one, the events an application sends and receives over one transport. An event only leaves or enters the application where an event host declares it.
+_Avoid_: Publisher, consumer, subscriber, bus
+
 **Group**:
 The name an operation host gives its operations: the middle of their routes, the gRPC package and service.
 _Avoid_: Area, module, route prefix
 
+**Event**:
+A message that says something happened, declared as part of an application's contract and sent to other processes without any of them asking for it. An application can send events, receive those of others, or both.
+_Avoid_: Notification (that is the mediator's, and never leaves the process), integration event, message (that is anything a transport carries)
+
 **Audience**:
-Who an operation is for: private (the application's own front end, changed together with it), internal (other teams of the same organization) or public (partners and customers). It says how freely the operation can change.
+Who an operation or event is for: private (the application's own front end, changed together with it), internal (other teams of the same organization) or public (partners and customers). It says how freely the operation or event can change.
 _Avoid_: Visibility, scope, API group, document name
 
 **Union response**:

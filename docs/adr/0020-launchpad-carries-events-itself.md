@@ -1,0 +1,25 @@
+# LaunchPad carries events itself, with an outbox and an inbox on Entity Framework Core
+
+LaunchPad sends and receives Azure Service Bus events with its own code on Microsoft's client, Azure.Messaging.ServiceBus, and not through a messaging library. A published event is saved in an outbox table in the same Entity Framework Core transaction as the application's data, and sent after commit. A received event's ID is saved in an inbox table in the same transaction as its handler's changes, so a repeat is skipped. Owning this code keeps Keryx the only mediator ([ADR-0012](0012-keryx-is-the-mediator.md)), keeps JSON off reflection ([ADR-0007](0007-no-json-reflection.md)), and makes the AsyncAPI document describe exactly what runs.
+
+- **Promises.** Every committed event is sent at least once. The inbox handles an event once, for what its handler writes in the inbox's transaction. Order is not promised.
+- **One sender.** The outbox is sent by the one instance that holds a lease in the database, with times from the database clock.
+- **Databases.** PostgreSQL and SQL Server, through EF Core's own queries only. On SQL Server the outbox needs read committed snapshot isolation, and stops the application at startup without it.
+- **Topology.** One topic per event, created by the application's infrastructure code. An application runs with rights to send and receive, never to manage the namespace, outside local development and tests, where LaunchPad can create them from the event hosts.
+- **On the wire.** The event's JSON is the body, with CloudEvents attributes as message properties (binary mode, `cloudEvents_` prefix), so a service without LaunchPad can read and write it.
+- **Failures.** A handler that answers retry or throws is redelivered after a delay, then dead-lettered. An event that can never succeed (unreadable, unknown, invalid, rejected) goes to the dead-letter queue at once, with its reason.
+- **Pushed events** (server-sent events, SignalR) skip the outbox. The publishing instance pushes them after commit, and SignalR's backplane, if the application has one, carries them further. A push can be lost if the process dies right after commit.
+
+## Considered options
+
+- **Wolverine.** MIT, with outboxes for seven databases. Rejected: with its dead-letter queue missing, its default listener mode lost a failing message, its CloudEvents support needs JSON reflection, one outbox mode silently loses application data with a plain `SaveChanges`, and it brings handlers of its own beside Keryx.
+- **Mocha.** MIT. Rejected: its outbox is PostgreSQL only, it needs rights to manage the namespace at startup, it reads from a queue of its own, and its Service Bus transport has been stable only since August 2026.
+- **NServiceBus and MassTransit 9.** Rejected for their licences.
+- **An outbox library beside the plain client.** Rejected: those found were as young as Mocha, or were mediators themselves.
+- **Database-specific SQL** for the inbox's insert and SQL Server's read of the outbox. Rejected in favor of EF Core alone, accepting an error log for each concurrent duplicate and the requirement on SQL Server.
+
+## Consequences
+
+- LaunchPad owns the edge cases a library would hide: the lease, retries that fit inside it, broker outages that must not count against an event, shutdown and trace context.
+- Nothing on Entity Framework Core supports native AOT, because its own support is experimental: not the outbox, so no Service Bus publish, and not the inbox. The inbox is on by default and an event host can turn it off, so a receive-only service can run under native AOT if its handlers are safe to run twice.
+- The outbox and inbox are a package of their own, not tied to Service Bus, so a later broker reuses them.
