@@ -47,7 +47,8 @@
         Writes Sdk/Packages.props into each package: LaunchPadVersion, the version of the SDK, which every LaunchPad package it adds to an
         application shares, LaunchPadDovetailSdkVersion, the version of the Dovetail SDK that Sdk/Sdk.props chains (LaunchPadChainedSdk),
         LaunchPadChirographVersion, the version of the Chirograph SDK every LaunchPad SDK chains (Rocket.Surgery.LaunchPad.Chirograph.targets),
-        and the version of each third-party package the SDK adds (_LaunchPadSdkPackage), each the one Directory.Packages.props pins. An
+        the version of each third-party package the SDK or Dovetail's SDK adds (_LaunchPadSdkPackage), each the one Directory.Packages.props
+        pins, and Dovetail's own version properties, which follow LaunchPadDovetailSdkVersion. An
         application can set any of them first to choose another. As in Joinery.Dovetail.Sdk, the
         versions are only known when the SDK is packed, so the file is generated then rather than kept in the repository.
 
@@ -76,11 +77,6 @@
                 Version="@(PackageVersion->WithMetadataValue('Identity', 'OpenTelemetry.Exporter.OpenTelemetryProtocol')->'%(Version)')"
             />
             <_LaunchPadSdkPackage
-                Include="OpenTelemetry.Extensions.Hosting"
-                Property="LaunchPadOpenTelemetryExtensionsHostingVersion"
-                Version="@(PackageVersion->WithMetadataValue('Identity', 'OpenTelemetry.Extensions.Hosting')->'%(Version)')"
-            />
-            <_LaunchPadSdkPackage
                 Include="OpenTelemetry.Instrumentation.Http"
                 Property="LaunchPadOpenTelemetryHttpInstrumentationVersion"
                 Version="@(PackageVersion->WithMetadataValue('Identity', 'OpenTelemetry.Instrumentation.Http')->'%(Version)')"
@@ -106,6 +102,31 @@
                 Version="@(PackageVersion->WithMetadataValue('Identity', 'Serilog.Sinks.OpenTelemetry')->'%(Version)')"
             />
         </ItemGroup>
+        <!--
+            The third-party packages Dovetail's SDKs add, each with the property Dovetail reads its version from. Dovetail only sets one
+            when nothing else has, to the version it was packed with; set here first, to the one Directory.Packages.props pins, the
+            packages an application gets move with this repository's pins rather than with the Dovetail release.
+              - Microsoft.Extensions.Hosting: a file-based app and a console application (Joinery.Dovetail.Sdk.Console)
+              - OpenTelemetry.Extensions.Hosting: a file-based app, and what LaunchPad's detection adds to a server
+              - ConsoleAppFramework: a console application
+        -->
+        <ItemGroup>
+            <_LaunchPadSdkPackage
+                Include="Microsoft.Extensions.Hosting"
+                Property="DovetailMicrosoftExtensionsHostingVersion"
+                Version="@(PackageVersion->WithMetadataValue('Identity', 'Microsoft.Extensions.Hosting')->'%(Version)')"
+            />
+            <_LaunchPadSdkPackage
+                Include="OpenTelemetry.Extensions.Hosting"
+                Property="DovetailOpenTelemetryExtensionsHostingVersion"
+                Version="@(PackageVersion->WithMetadataValue('Identity', 'OpenTelemetry.Extensions.Hosting')->'%(Version)')"
+            />
+            <_LaunchPadSdkPackage
+                Include="ConsoleAppFramework"
+                Property="DovetailConsoleAppFrameworkVersion"
+                Version="@(PackageVersion->WithMetadataValue('Identity', 'ConsoleAppFramework')->'%(Version)')"
+            />
+        </ItemGroup>
         <Error Condition="'%(_LaunchPadSdkPackage.Version)' == ''" Text="Directory.Packages.props pins no version of %(_LaunchPadSdkPackage.Identity), which $(PackageId) adds." />
         <Error Condition="'$(LaunchPadChainedSdk)' == ''" Text="$(MSBuildProjectName) sets no LaunchPadChainedSdk, the Dovetail SDK it chains." />
         <Error Condition="'$(_LaunchPadDovetailSdkVersion)' == ''" Text="Directory.Packages.props pins no version of $(LaunchPadChainedSdk), which $(PackageId) chains." />
@@ -117,6 +138,20 @@
             <_LaunchPadPackagesPropsLine Include="&lt;PropertyGroup&gt;" />
             <_LaunchPadPackagesPropsLine
                 Include="&lt;LaunchPadDovetailSdkVersion Condition=&quot;%27%24(LaunchPadDovetailSdkVersion)%27 == %27%27&quot;&gt;$(_LaunchPadDovetailSdkVersion)&lt;/LaunchPadDovetailSdkVersion&gt;"
+            />
+            <!--
+                Dovetail's own versions, which its SDKs set to the version they were packed with when nothing else has: the Joinery.Dovetail.*
+                packages (DovetailVersion), and the Joinery.Dovetail.Sdk its mirrors (DovetailSdkVersion) and its console SDK
+                (DovetailConsoleSdkDovetailSdkVersion) chain. All follow the Dovetail SDK this SDK chains.
+            -->
+            <_LaunchPadPackagesPropsLine
+                Include="&lt;DovetailVersion Condition=&quot;%27%24(DovetailVersion)%27 == %27%27&quot;&gt;%24(LaunchPadDovetailSdkVersion)&lt;/DovetailVersion&gt;"
+            />
+            <_LaunchPadPackagesPropsLine
+                Include="&lt;DovetailSdkVersion Condition=&quot;%27%24(DovetailSdkVersion)%27 == %27%27&quot;&gt;%24(LaunchPadDovetailSdkVersion)&lt;/DovetailSdkVersion&gt;"
+            />
+            <_LaunchPadPackagesPropsLine
+                Include="&lt;DovetailConsoleSdkDovetailSdkVersion Condition=&quot;%27%24(DovetailConsoleSdkDovetailSdkVersion)%27 == %27%27&quot;&gt;%24(LaunchPadDovetailSdkVersion)&lt;/DovetailConsoleSdkDovetailSdkVersion&gt;"
             />
             <_LaunchPadPackagesPropsLine
                 Include="&lt;LaunchPadChirographVersion Condition=&quot;%27%24(LaunchPadChirographVersion)%27 == %27%27&quot;&gt;$(_LaunchPadChirographVersion)&lt;/LaunchPadChirographVersion&gt;"

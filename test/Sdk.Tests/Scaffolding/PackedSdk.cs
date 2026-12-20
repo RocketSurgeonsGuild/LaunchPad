@@ -117,7 +117,7 @@ internal sealed record PackedSdk(
     /// </remarks>
     public string Scrub(string text)
     {
-        foreach (var (packageId, property) in ThirdPartyPackages)
+        foreach (var (packageId, property) in ThirdPartyPackages.Concat(DovetailPackages))
         {
             text = text.Replace($">{Repository.PackageVersion(packageId, "net11.0")}</{property}>", $">{{Pinned}}</{property}>", StringComparison.Ordinal);
         }
@@ -154,12 +154,22 @@ internal sealed record PackedSdk(
     public static readonly (string PackageId, string Property)[] ThirdPartyPackages =
     [
         ("OpenTelemetry.Exporter.OpenTelemetryProtocol", "LaunchPadOpenTelemetryExporterVersion"),
-        ("OpenTelemetry.Extensions.Hosting", "LaunchPadOpenTelemetryExtensionsHostingVersion"),
+        ("OpenTelemetry.Extensions.Hosting", "DovetailOpenTelemetryExtensionsHostingVersion"),
         ("OpenTelemetry.Instrumentation.Http", "LaunchPadOpenTelemetryHttpInstrumentationVersion"),
         ("OpenTelemetry.Instrumentation.Runtime", "LaunchPadOpenTelemetryRuntimeInstrumentationVersion"),
         ("OpenTelemetry.Instrumentation.Process", "LaunchPadOpenTelemetryProcessInstrumentationVersion"),
         ("OpenTelemetry.Instrumentation.AspNetCore", "LaunchPadOpenTelemetryAspNetCoreInstrumentationVersion"),
         ("Serilog.Sinks.OpenTelemetry", "LaunchPadSerilogOpenTelemetryVersion"),
+    ];
+
+    /// <summary>
+    ///     The third-party packages only Dovetail's SDK adds, each with the property Dovetail reads its version from, which the Packages.props
+    ///     the SDK generates sets to the version the repository pins.
+    /// </summary>
+    public static readonly (string PackageId, string Property)[] DovetailPackages =
+    [
+        ("Microsoft.Extensions.Hosting", "DovetailMicrosoftExtensionsHostingVersion"),
+        ("ConsoleAppFramework", "DovetailConsoleAppFrameworkVersion"),
     ];
 
     /// <summary>

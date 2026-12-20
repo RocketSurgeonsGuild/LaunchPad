@@ -128,7 +128,10 @@
             from msbuild-sdks in global.json, which pins the same version (test/Sdk.Tests checks they agree).
         -->
         <PackageVersion Include="Chirograph" Version="0.2.0" />
-        <!-- the command line of sample/Sample.Command, the version Joinery.Dovetail.Sdk.Console adds to a console application -->
+        <!--
+            the command line of sample/Sample.Command, and the version a console application gets: the LaunchPad SDKs write it into their
+            Sdk/Packages.props as DovetailConsoleAppFrameworkVersion, which Joinery.Dovetail.Sdk.Console adds it with
+        -->
         <PackageVersion Include="ConsoleAppFramework" Version="5.8.1" />
 
 

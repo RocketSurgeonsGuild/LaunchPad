@@ -2,14 +2,19 @@
 <!-- Generated when Rocket.Surgery.LaunchPad.Sdk is packed. Each version is only set when the application has not set it already. -->
 <PropertyGroup>
 <LaunchPadDovetailSdkVersion Condition="'$(LaunchPadDovetailSdkVersion)' == ''">{DovetailVersion}</LaunchPadDovetailSdkVersion>
+<DovetailVersion Condition="'$(DovetailVersion)' == ''">$(LaunchPadDovetailSdkVersion)</DovetailVersion>
+<DovetailSdkVersion Condition="'$(DovetailSdkVersion)' == ''">$(LaunchPadDovetailSdkVersion)</DovetailSdkVersion>
+<DovetailConsoleSdkDovetailSdkVersion Condition="'$(DovetailConsoleSdkDovetailSdkVersion)' == ''">$(LaunchPadDovetailSdkVersion)</DovetailConsoleSdkDovetailSdkVersion>
 <LaunchPadChirographVersion Condition="'$(LaunchPadChirographVersion)' == ''">{ChirographVersion}</LaunchPadChirographVersion>
 <LaunchPadVersion Condition="'$(LaunchPadVersion)' == ''">{LaunchPadVersion}</LaunchPadVersion>
 <LaunchPadOpenTelemetryExporterVersion Condition="'$(LaunchPadOpenTelemetryExporterVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryExporterVersion>
-<LaunchPadOpenTelemetryExtensionsHostingVersion Condition="'$(LaunchPadOpenTelemetryExtensionsHostingVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryExtensionsHostingVersion>
 <LaunchPadOpenTelemetryHttpInstrumentationVersion Condition="'$(LaunchPadOpenTelemetryHttpInstrumentationVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryHttpInstrumentationVersion>
 <LaunchPadOpenTelemetryRuntimeInstrumentationVersion Condition="'$(LaunchPadOpenTelemetryRuntimeInstrumentationVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryRuntimeInstrumentationVersion>
 <LaunchPadOpenTelemetryProcessInstrumentationVersion Condition="'$(LaunchPadOpenTelemetryProcessInstrumentationVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryProcessInstrumentationVersion>
 <LaunchPadOpenTelemetryAspNetCoreInstrumentationVersion Condition="'$(LaunchPadOpenTelemetryAspNetCoreInstrumentationVersion)' == ''">{Pinned}</LaunchPadOpenTelemetryAspNetCoreInstrumentationVersion>
 <LaunchPadSerilogOpenTelemetryVersion Condition="'$(LaunchPadSerilogOpenTelemetryVersion)' == ''">{Pinned}</LaunchPadSerilogOpenTelemetryVersion>
+<DovetailMicrosoftExtensionsHostingVersion Condition="'$(DovetailMicrosoftExtensionsHostingVersion)' == ''">{Pinned}</DovetailMicrosoftExtensionsHostingVersion>
+<DovetailOpenTelemetryExtensionsHostingVersion Condition="'$(DovetailOpenTelemetryExtensionsHostingVersion)' == ''">{Pinned}</DovetailOpenTelemetryExtensionsHostingVersion>
+<DovetailConsoleAppFrameworkVersion Condition="'$(DovetailConsoleAppFrameworkVersion)' == ''">{Pinned}</DovetailConsoleAppFrameworkVersion>
 </PropertyGroup>
 </Project>

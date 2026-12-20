@@ -32,8 +32,8 @@
       "labels": [":truck: private-dependencies"]
     },
     {
-      "description": "Shipped: the src/Sdks LaunchPad SDKs chain Joinery.Dovetail.Sdk and pin it into their Packages.props; src/AspNetCore, Foundation and AspNetCore.Mvc use Specular. The org preset marks them private; this repository ships them",
-      "matchDepNames": ["Joinery.Dovetail.Sdk", "Joinery.Dovetail.Sdk.*", "Specular"],
+      "description": "Shipped: the src/Sdks LaunchPad SDKs chain Joinery.Dovetail.Sdk and pin it, and the ConsoleAppFramework Dovetail's console SDK adds, into their Packages.props; src/AspNetCore, Foundation and AspNetCore.Mvc use Specular. The org preset marks them private; this repository ships them",
+      "matchDepNames": ["Joinery.Dovetail.Sdk", "Joinery.Dovetail.Sdk.*", "Specular", "ConsoleAppFramework"],
       "labels": [":package: dependencies"]
     },
     {
@@ -53,7 +53,6 @@
         "Riok.Mapperly",
         "Swashbuckle.AspNetCore",
         "Swashbuckle.AspNetCore.*",
-        "ConsoleAppFramework",
         "Microsoft.Bcl.AsyncInterfaces",
         "System.Reflection.Metadata"
       ],

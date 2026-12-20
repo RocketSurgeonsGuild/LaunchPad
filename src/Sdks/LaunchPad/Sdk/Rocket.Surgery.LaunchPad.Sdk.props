@@ -17,16 +17,6 @@
     </PropertyGroup>
 
     <!--
-        Dovetail's SDK adds OpenTelemetry.Extensions.Hosting to a file-based app at the version it was packed with, and LaunchPad's detection
-        adds it at the same property (Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets). Dovetail only sets the property when nothing
-        else has, so LaunchPad sets it first, to the version this repository pinned when the SDK was packed (Packages.props): the
-        OpenTelemetry packages an application gets are then all of one release, whichever one Dovetail was packed with.
-    -->
-    <PropertyGroup>
-        <DovetailOpenTelemetryExtensionsHostingVersion Condition="'$(DovetailOpenTelemetryExtensionsHostingVersion)' == ''">$(LaunchPadOpenTelemetryExtensionsHostingVersion)</DovetailOpenTelemetryExtensionsHostingVersion>
-    </PropertyGroup>
-
-    <!--
         Dovetail's host detection runs through CustomAfterMicrosoftCommonTargets, after the whole project has been evaluated, as it reads
         properties the project sets (OutputType). LaunchPad's detection reads what Dovetail's found (the DovetailHost items), so it has to come
         after it: MSBuild imports the files of the list in order. It is added before Dovetail's Sdk.props is imported, which puts host detection
