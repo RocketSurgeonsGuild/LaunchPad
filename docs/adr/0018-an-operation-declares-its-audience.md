@@ -4,6 +4,8 @@ Each operation on an HTTP operation host says who it is for: `Private` (the appl
 
 The audience is set on the operation, on `[Operation<T>]`, so one host can hold a public read and an internal write of the same resource. LaunchPad checks nothing about it. A public operation without a version builds without a warning, and so does an audience set on a gRPC or GraphQL host, where it does nothing.
 
+An event declares its audience the same way, on the event host that lists it, with the same three audiences and the same default, and its AsyncAPI document is named the same way ([ADR-0019](0019-events-are-declared-on-event-hosts.md)). An event for partners is as hard to change as an operation for partners.
+
 Every document is served in every environment, and so is the viewer. `Rocket.Surgery.LaunchPad.Scalar` is a new integration package that maps Scalar and lists the documents, and the LaunchPad SDK adds it to a web host that has OpenAPI. `LaunchPadEnableScalar=false` leaves it out.
 
 ## Considered options

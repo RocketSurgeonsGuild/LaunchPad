@@ -1,0 +1,19 @@
+# Bielu writes the AsyncAPI documents, from a description of LaunchPad's own
+
+The AsyncAPI documents are written by [Bielu.AspNetCore.AsyncApi](https://apidescriptions.bielu.pl/index.html). LaunchPad's generator writes a description of each application's events in a model of LaunchPad's own, and one package turns it into Bielu's document through a document transformer, the only seam of Bielu's that could express everything a Service Bus event needs. Bielu supplies what LaunchPad would otherwise build: schemas from the application's JSON options, the endpoint, the named documents and the files written at build time. Keeping Bielu's types out of the generated code lets LaunchPad replace it without changing applications.
+
+- **Documents.** One for each audience and version, as for operations ([ADR-0018](0018-an-operation-declares-its-audience.md)), served beside the OpenAPI documents and added to Scalar by the AsyncAPI package.
+- **Order of registration.** Bielu replaces OpenAPI's document provider to write files at build time, which makes every OpenAPI document answer 500 under native AOT when OpenAPI is registered first, as LaunchPad does. So AsyncAPI is registered before OpenAPI, with two additions: a module initializer the AsyncAPI package writes into the application as a template, and putting back the services Bielu removed. In throwaway applications both kinds of file were then written at build time, and every endpoint worked under native AOT.
+- **Native AOT.** The trimming and AOT warnings of Bielu and of the AsyncAPI object model below it are listed as known origins in the AOT tests.
+
+## Considered options
+
+- **LaunchPad writes the document itself.** It ran once on a small record with no warnings and no conflict. Rejected: LaunchPad would own shared schemas, unions, validation rules, the endpoint and the files written at build time.
+- **Generated code that uses Bielu's types directly.** Rejected: each major version of Bielu, three since August 2026, could then break applications.
+- **Register AsyncAPI first and nothing else.** Rejected: no AsyncAPI files are written at build time, which pipelines need, and a worker service could publish its document only through a command-line switch of its own.
+
+## Consequences
+
+- LaunchPad depends on a project mostly written by one author, and on a smaller object model below it. The model of LaunchPad's own is what makes that dependency replaceable.
+- Nothing is reported upstream, by choice, so the workaround stays as long as Bielu replaces OpenAPI's document provider.
+- The initializer relies on the undocumented order of `AppDomain.GetAssemblies()`, the build's `--openapi-version` is not passed on, and no files are written when building with `-f`.
