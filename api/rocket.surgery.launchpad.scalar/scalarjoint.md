@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Scalar](/LaunchPad/api/rocket.surgery.launchpad.scalar.md)
-- Version: `2.0.1-beta.571`
+- Version: `2.0.1-beta.574`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b92018a240434585519eaee8831238635baed71/src/Scalar/Joints/ScalarJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.bf09442ed9238fa0a2532b01d802711eb34f6505/src/Scalar/Joints/ScalarJoint.cs)
 - Implements: `IDovetailJoint`, `IHostCreatedJoint<WebApplication>`, `IServiceJoint`
 
 Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and the Scalar viewer at `/scalar`, in every environment, with every document in the viewer: the `v1` document and one for each audience and version of the operations ( `LaunchPadOpenApiDocumentsJoint`). Implements the `Joints.IServiceJoint` and the `Joints.IHostCreatedJoint`1`

@@ -15,7 +15,7 @@ Finds the [ObjectValidator](/LaunchPad/api/rocket.surgery.launchpad.foundation/o
 - Name: `Find(Type)`
 - Modifiers: `nullable`
 - Returns: [ObjectValidator?](/LaunchPad/api/rocket.surgery.launchpad.foundation/objectvalidator.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b92018a240434585519eaee8831238635baed71/src/Foundation/Validation/ObjectValidator.cs#L93-L98)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.bf09442ed9238fa0a2532b01d802711eb34f6505/src/Foundation/Validation/ObjectValidator.cs#L93-L98)
 
 Finds the validator of a type: its own, or that of the nearest base class that has one.
 
