@@ -145,7 +145,7 @@
         <PackageVersion Include="Serilog.Enrichers.Span" Version="3.1.0" />
         <PackageVersion Include="Swashbuckle.AspNetCore.ReDoc" Version="11.0.1" />
         <!-- the viewer Rocket.Surgery.LaunchPad.Scalar maps for the OpenAPI documents -->
-        <PackageVersion Include="Scalar.AspNetCore" Version="3.5.2" />
+        <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
         <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
         <!--
             The runtimes of the clients Chirograph generates in the tests (test/Api/Functional/Clients/Api.Functional.HttpClient, the sample
