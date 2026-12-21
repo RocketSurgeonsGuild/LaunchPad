@@ -6,6 +6,10 @@
     Change a version here (or let Renovate do it); pin a package in Directory.Packages.props to take it over.
   -->
   <ItemGroup>
+    <PackageVersion Include="ConsoleAppFramework" Version="5.8.1" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
   </ItemGroup>
 </Project>

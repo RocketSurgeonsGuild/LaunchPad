@@ -47,5 +47,14 @@
     <PropertyGroup Condition="'$(_SampleLaunchPadSdk)' == 'true'">
         <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(MSBuildThisFileDirectory)Directory.LaunchPadSdk.targets</CustomAfterMicrosoftCommonTargets>
     </PropertyGroup>
-    <Import Project="Sdk.props" Sdk="Joinery.Dovetail.Sdk" Condition="'$(_SampleLaunchPadSdk)' == 'true'" />
+    <!--
+        Sample.Command is a console application, so it chains Joinery.Dovetail.Sdk.Console, as Rocket.Surgery.LaunchPad.Sdk.Console does
+        (src/Sdks/Console/Sdk/Sdk.props): that SDK sets DovetailConsoleApp, adds ConsoleAppFramework and Microsoft.Extensions.Hosting and
+        chains Joinery.Dovetail.Sdk itself.
+    -->
+    <PropertyGroup Condition="'$(_SampleLaunchPadSdk)' == 'true'">
+        <_SampleConsoleSdk Condition="'$(MSBuildProjectName)' == 'Sample.Command'">true</_SampleConsoleSdk>
+    </PropertyGroup>
+    <Import Project="Sdk.props" Sdk="Joinery.Dovetail.Sdk.Console" Condition="'$(_SampleConsoleSdk)' == 'true'" />
+    <Import Project="Sdk.props" Sdk="Joinery.Dovetail.Sdk" Condition="'$(_SampleLaunchPadSdk)' == 'true' and '$(_SampleConsoleSdk)' != 'true'" />
 </Project>

@@ -11,6 +11,12 @@
         <!-- The SDK defaults this to 5.9.0; LaunchPad's generators build against Roslyn 5.12, the .NET 11 SDK's compiler. -->
         <RsgSdk_MicrosoftCodeAnalysisAnalyzers_Version>5.12.0</RsgSdk_MicrosoftCodeAnalysisAnalyzers_Version>
     </PropertyGroup>
+    <!--
+        Dovetail.Packages.props holds the versions of the packages the Dovetail SDKs add (Microsoft.Extensions.Hosting, ConsoleAppFramework,
+        OpenTelemetry.Extensions.Hosting). The SDK imports it into the projects that apply it (the samples) and sets this property; every
+        other project that references one of those packages (test/Hosting.Tests) gets the same versions from here.
+    -->
+    <Import Project="$(MSBuildThisFileDirectory)Dovetail.Packages.props" Condition="'$(_DovetailPackagesPropsPath)' == '' and Exists('$(MSBuildThisFileDirectory)Dovetail.Packages.props')" />
     <ItemGroup>
         <GlobalPackageReference Include="Rocket.Surgery.AssemblyInfo" Version="2026.12.10" />
     </ItemGroup>
@@ -128,8 +134,6 @@
             from msbuild-sdks in global.json, which pins the same version (test/Sdk.Tests checks they agree).
         -->
         <PackageVersion Include="Chirograph" Version="0.2.0" />
-        <!-- the command line of sample/Sample.Command, the version Joinery.Dovetail.Sdk.Console adds to a console application -->
-        <PackageVersion Include="ConsoleAppFramework" Version="5.8.1" />
 
 
         <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
@@ -203,7 +207,6 @@
         <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.1" />
-        <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.1" />

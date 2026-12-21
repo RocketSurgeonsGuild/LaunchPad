@@ -37,12 +37,15 @@ internal static partial class PinnedPackages
     {
         ArgumentNullException.ThrowIfNull(packageId);
         var document = XDocument.Load(Path.Combine(root, "Directory.Packages.props"));
-        // Dovetail.Packages.props holds the packages the Dovetail SDKs add, which the repository leaves to it
+        // Dovetail.Packages.props holds the packages the Dovetail SDKs add, which the repository leaves to it. The SDK writes an entry
+        // only for the target frameworks the repository's projects have, so its one version of a package is the pin for any framework
+        // (a throwaway project on an older one is built to fail).
         var dovetail = Path.Combine(root, "Dovetail.Packages.props");
-        var groups = document.Root!.Elements("ItemGroup").Concat(File.Exists(dovetail) ? XDocument.Load(dovetail).Root!.Elements("ItemGroup") : []);
-        foreach (var group in groups)
+        var groups = document.Root!.Elements("ItemGroup").Select(group => (group, conditional: true))
+           .Concat(File.Exists(dovetail) ? XDocument.Load(dovetail).Root!.Elements("ItemGroup").Select(group => (group, conditional: false)) : []);
+        foreach (var (group, conditional) in groups)
         {
-            if (!Applies((string?)group.Attribute("Condition"), targetFramework)) continue;
+            if (conditional && !Applies((string?)group.Attribute("Condition"), targetFramework)) continue;
 
             foreach (var item in group.Elements())
             {
