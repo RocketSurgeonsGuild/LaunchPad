@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>RocketSurgeonsGuild/.github:renovate-config"],
+  "extends": ["local>RocketSurgeonsGuild/.github:renovate-config", "github>RocketSurgeonsGuild/Dovetail:dovetail-packages"],
   "ignorePaths": ["**/node_modules/**", "**/*.csproj"],
   "customManagers": [
     {

@@ -1,15 +1,13 @@
 <!--
     The console application sample, on ConsoleAppFramework and Dovetail's console support. An application outside this repository gets all of
-    this from Rocket.Surgery.LaunchPad.Sdk.Console (see sample/Sample.Sdk/Sample.Sdk.Console and docs/.../guides/console-apps.md): the SDK sets
-    DovetailConsoleApp and adds ConsoleAppFramework and Microsoft.Extensions.Hosting. The samples here apply Rocket.Surgery.LaunchPad.Sdk
-    (sample/Directory.Build.props), which gives this project the generic host and LaunchPad.Hosting, so it names the console parts itself.
+    this from Rocket.Surgery.LaunchPad.Sdk.Console (see sample/Sample.Sdk/Sample.Sdk.Console and docs/.../guides/console-apps.md). Here
+    sample/Directory.Build.props applies the same thing from source: the LaunchPad SDK chaining Joinery.Dovetail.Sdk.Console, which sets
+    DovetailConsoleApp and adds ConsoleAppFramework and Microsoft.Extensions.Hosting.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <!-- Joinery.Dovetail.Hosting declares the ConsoleApp joint (IConsoleAppJoint), what Joinery.Dovetail.Sdk.Console turns on -->
-        <DovetailConsoleApp>true</DovetailConsoleApp>
         <!-- Program.cs is written by hand, so the tests can run the application in-process with their own output and configuration -->
         <DovetailUseDefaultProgram>false</DovetailUseDefaultProgram>
     </PropertyGroup>
@@ -18,9 +16,7 @@
         <ProjectReference Include="..\Sample.Core\Sample.Core.csproj" />
         <!-- a direct reference, so the Primitives joints (the strong IDs in Entity Framework, and the domain primitive metrics) are written into the application -->
         <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />
-        <PackageReference Include="ConsoleAppFramework" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
         <PackageReference Include="Joinery.Dovetail.DryIoc" />
-        <PackageReference Include="Microsoft.Extensions.Hosting" />
     </ItemGroup>
     <ItemGroup>
         <Using Remove="JetBrains.Annotations" />
