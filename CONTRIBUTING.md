@@ -69,4 +69,5 @@ them together. The AppHost adds the samples by path and Aspire builds each one b
 exits, so it starts only when you start it from the dashboard.
 
 The dashboard shows the samples' logs, traces and metrics because Aspire sets `OTEL_EXPORTER_OTLP_ENDPOINT` for them: the samples
-reference OpenTelemetry and Serilog's OpenTelemetry sink (`sample/Directory.Build.targets`), and export only when that variable is set.
+apply the LaunchPad SDK (`sample/Directory.Build.props`), which adds OpenTelemetry and Serilog's OpenTelemetry sink, and export only when
+that variable is set.

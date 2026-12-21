@@ -9,8 +9,6 @@
         <OutputType>Exe</OutputType>
         <TargetFramework>$(LaunchPadLatestTargetFramework)</TargetFramework>
         <UserSecretsId>CB204A4E-55AB-4671-B1F3-3C4782DE977D</UserSecretsId>
-        <!-- Aspire.Hosting.AppHost sets this too, but only once restored; sample/Directory.Build.targets reads it to leave out what it gives the samples -->
-        <IsAspireHost>true</IsAspireHost>
     </PropertyGroup>
 
     <ItemGroup>

@@ -25,7 +25,7 @@
     <PackageVersion Include="Sourcy.DotNet" Version="1.1.1" />
     <PackageVersion Include="Sourcy.Git" Version="1.1.1" />
 
-        <PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.20.1-rc.1" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.22.0-rc.1" />
 
         <PackageVersion Include="Serilog.Enrichers.AssemblyName" Version="2.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Demystifier" Version="1.0.3" />
@@ -47,7 +47,7 @@
         <PackageVersion Include="ZeroAlloc.Mapping" Version="2.0.1" />
         <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
         <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
-        <PackageVersion Include="Joinery.Dovetail.Serilog" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Serilog" Version="0.10.0" />
         <PackageVersion Include="HotChocolate" Version="16.8.3" />
 
         <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.3" />
@@ -102,25 +102,25 @@
         <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
 
         <PackageVersion Include="Rocket.Surgery.Build.Information" Version="3.3.11" />
-        <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.10.0" />
         <PackageVersion Include="Specular" Version="0.5.1" />
-        <PackageVersion Include="Joinery.Dovetail" Version="0.9.1" />
-        <PackageVersion Include="Joinery.Dovetail.DryIoc" Version="0.9.1" />
-        <PackageVersion Include="Joinery.Dovetail.Hosting" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail" Version="0.10.0" />
+        <PackageVersion Include="Joinery.Dovetail.DryIoc" Version="0.10.0" />
+        <PackageVersion Include="Joinery.Dovetail.Hosting" Version="0.10.0" />
         <!-- binds and describes the configuration a project declares ([Optionary]); Dovetail 0.7.1 leaves the reference to the project -->
         <PackageVersion Include="Optionary" Version="0.2.3" />
         <!--
             No project references these: each LaunchPad SDK (src/Sdks) chains the Dovetail SDK of the same name at this version, which
             src/Sdks/Directory.Build.targets writes into its Sdk/Packages.props. Dovetail ships every package at one version.
         -->
-        <PackageVersion Include="Joinery.Dovetail.Sdk" Version="0.9.1" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Console" Version="0.9.1" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Web" Version="0.9.1" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Worker" Version="0.9.1" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.Razor" Version="0.9.1" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.BlazorWebAssembly" Version="0.9.1" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.WebAssembly" Version="0.9.1" />
-        <PackageVersion Include="Joinery.Dovetail.Sdk.WindowsDesktop" Version="0.9.1" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk" Version="0.10.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Console" Version="0.10.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Web" Version="0.10.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Worker" Version="0.10.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.Razor" Version="0.10.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.BlazorWebAssembly" Version="0.10.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.WebAssembly" Version="0.10.0" />
+        <PackageVersion Include="Joinery.Dovetail.Sdk.WindowsDesktop" Version="0.10.0" />
         <!--
             No project references it as a package either: every LaunchPad SDK chains the Chirograph SDK at this version
             (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Chirograph.targets), which src/Sdks/Directory.Build.targets writes into its
@@ -157,13 +157,13 @@
         <!-- Refit 17 no longer carries reflection based JSON; the tests that send the generated client's requests opt back in -->
         <PackageVersion Include="Refit.Reflection" Version="18.2.1" />
 
-        <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
+        <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
 
-        <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-        <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
-        <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
-        <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
-        <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+        <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+        <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
         <PackageVersion Include="Alba" Version="9.0.1" />
         <PackageVersion Include="Bogus" Version="35.6.5" />
         <!-- test/Sample.BlazorServer.Tests renders the sample's forms and fills them in -->

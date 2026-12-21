@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
-    <Sdk Name="Chirograph" />
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadBrowserTargetFrameworks)</TargetFrameworks>
         <!--
@@ -14,18 +13,9 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
-        <PackageReference Include="Joinery.Dovetail.Hosting" />
-        <!-- with LaunchPad.Hosting below, these turn on its browser templates: browser console logging and the host environment enrichment -->
+        <!-- with LaunchPad.Hosting, these turn on its browser templates: browser console logging and the host environment enrichment -->
         <PackageReference Include="Joinery.Dovetail.Serilog" />
         <PackageReference Include="Serilog.Sinks.BrowserConsole" />
-        <!--
-            OpenTelemetry, as the LaunchPad SDK adds it to a browser application: these turn on LaunchPad.Hosting's browser templates, which
-            export to the OTLP route Sample.AppHost's Blazor gateway gives the client (wwwroot/Sample.BlazorWasm.lib.module.js reads it).
-        -->
-        <PackageReference Include="Joinery.Dovetail.OpenTelemetry" />
-        <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
-        <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
-        <!-- the forms' view models are validated in the browser, with the same rules the server applies -->
     </ItemGroup>
 
     <ItemGroup>
@@ -45,20 +35,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- Blazor WebAssembly's entry point: ConfigureDovetail on the WebAssemblyHostBuilder -->
-        <DovetailHost
-            Include="WebAssembly"
-            HostBuilderType="global::Microsoft.AspNetCore.Components.WebAssembly.Hosting.WebAssemblyHostBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.AspNetCore.Components.WebAssembly.Hosting.WebAssemblyHost"
-        />
-    </ItemGroup>
-
-    <ItemGroup>
-        <ProjectReference Include="..\..\src\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj" />
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
-        <!-- validates the forms with the validators LaunchPad's analyzer writes -->
-        <ProjectReference Include="..\..\src\Validation.Blazor\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
     </ItemGroup>
 
 </Project>

@@ -9,13 +9,20 @@
       Joinery.Dovetail.OpenTelemetry {DovetailVersion} (SDK),
       Microsoft.Extensions.Diagnostics.HealthChecks,
       Microsoft.Extensions.Hosting,
-      OpenTelemetry.Exporter.OpenTelemetryProtocol {Pinned} (SDK),
-      OpenTelemetry.Extensions.Hosting {Pinned} (SDK),
-      OpenTelemetry.Instrumentation.Http {Pinned} (SDK),
-      OpenTelemetry.Instrumentation.Process {Pinned} (SDK),
-      OpenTelemetry.Instrumentation.Runtime {Pinned} (SDK),
+      OpenTelemetry.Exporter.OpenTelemetryProtocol,
+      OpenTelemetry.Extensions.Hosting,
+      OpenTelemetry.Instrumentation.Http,
+      OpenTelemetry.Instrumentation.Process,
+      OpenTelemetry.Instrumentation.Runtime,
       Rocket.Surgery.LaunchPad.Hosting {LaunchPadVersion} (SDK)
     ]
   },
+  DovetailPackagesProps: [
+    OpenTelemetry.Exporter.OpenTelemetryProtocol,
+    OpenTelemetry.Extensions.Hosting,
+    OpenTelemetry.Instrumentation.Http,
+    OpenTelemetry.Instrumentation.Process,
+    OpenTelemetry.Instrumentation.Runtime
+  ],
   Output: HealthChecks:True
 }

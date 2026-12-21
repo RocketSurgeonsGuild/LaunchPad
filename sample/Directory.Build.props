@@ -16,4 +16,36 @@
         <InternalsVisibleTo Include="Sample.Pages.Tests" />
         <InternalsVisibleTo Include="Sample.Restful.Tests" />
     </ItemGroup>
+    <!--
+        The samples are LaunchPad applications, so they apply the LaunchPad SDK (docs: the LaunchPad SDK applied once, in a
+        Directory.Build.props), from its source in src/Sdks/LaunchPad/Sdk instead of the packed package: the same files, in the order
+        Sdk/Sdk.props imports them. Dovetail's SDK finds each project's host model, and LaunchPad's detection adds LaunchPad.Hosting,
+        the ASP.NET Core, validation, gRPC and GraphQL packages and OpenTelemetry for what the project is and references. No sample
+        names any of that itself.
+
+        Two things differ from the packed SDK:
+          - Sdk/Packages.props is only written when the SDK is packed. It holds the versions of what the SDK adds, which central package
+            management gives here (Dovetail's SDK leaves the version off a package Directory.Packages.props pins), and the versions of the
+            Dovetail and Chirograph SDKs, which global.json gives.
+          - The SDK adds LaunchPad's packages, and the samples build against the projects in src/: Directory.LaunchPadSdk.targets, between
+            LaunchPad's detection and the file of Dovetail's SDK that turns what both found into PackageReferences, makes each a
+            ProjectReference.
+
+        A file-based program under sample/ isn't a sample: the Blazor gateway Aspire.Hosting.Blazor writes into Sample.AppHost's output
+        (bin/.../Scripts/Gateway.cs) and builds with its own package versions. A sample is a project in a folder of this one. Sample.AppHost
+        is one, but no LaunchPad application: it starts the others, and stays the plain Aspire AppHost it is.
+    -->
+    <PropertyGroup>
+        <_SampleProject Condition="'$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetDirectoryName($(MSBuildProjectDirectory)))))' == '$(MSBuildThisFileDirectory)'">true</_SampleProject>
+        <_SampleLaunchPadSdk Condition="'$(_SampleProject)' == 'true' and '$(MSBuildProjectName)' != 'Sample.AppHost'">true</_SampleLaunchPadSdk>
+    </PropertyGroup>
+    <!-- what the server samples reference themselves (Serilog), where LaunchPad's detection, registered next, reads it -->
+    <PropertyGroup Condition="'$(_SampleLaunchPadSdk)' == 'true'">
+        <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(MSBuildThisFileDirectory)Directory.Serilog.targets</CustomAfterMicrosoftCommonTargets>
+    </PropertyGroup>
+    <Import Project="$(MSBuildThisFileDirectory)../src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Sdk.props" Condition="'$(_SampleLaunchPadSdk)' == 'true'" />
+    <PropertyGroup Condition="'$(_SampleLaunchPadSdk)' == 'true'">
+        <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(MSBuildThisFileDirectory)Directory.LaunchPadSdk.targets</CustomAfterMicrosoftCommonTargets>
+    </PropertyGroup>
+    <Import Project="Sdk.props" Sdk="Joinery.Dovetail.Sdk" Condition="'$(_SampleLaunchPadSdk)' == 'true'" />
 </Project>

@@ -1,0 +1,20 @@
+<Project>
+    <!--
+        Registered by Directory.Build.props after LaunchPad's detection (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.targets)
+        and before ImplicitPackageReferences.targets of Dovetail's SDK. The LaunchPad packages the detection adds to a sample become
+        references to their projects: Rocket.Surgery.LaunchPad.AspNetCore.Mvc is src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj.
+        A project the sample references itself is left alone.
+    -->
+    <ItemGroup>
+        <!-- metadata, as an item condition can't read the item it is on: a property function there sees the text %(Identity) -->
+        <_SampleImplicitPackage
+            Include="@(DovetailSdkImplicitPackageReference)"
+            LaunchPad="$([System.String]::Copy('%(Identity)').StartsWith('Rocket.Surgery.LaunchPad.'))"
+            Folder="$([System.String]::Copy('%(Identity)').Replace('Rocket.Surgery.LaunchPad.', ''))"
+        />
+        <_SampleLaunchPadPackage Include="@(_SampleImplicitPackage->WithMetadataValue('LaunchPad', 'True'))" />
+        <DovetailSdkImplicitPackageReference Remove="@(_SampleLaunchPadPackage)" />
+        <_SampleLaunchPadPackage Remove="@(ProjectReference->'%(Filename)')" />
+        <ProjectReference Include="@(_SampleLaunchPadPackage->'$(MSBuildThisFileDirectory)../src/%(Folder)/%(Identity).csproj')" />
+    </ItemGroup>
+</Project>

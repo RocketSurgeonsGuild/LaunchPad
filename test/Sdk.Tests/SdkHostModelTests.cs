@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Microsoft.Build.Utilities.ProjectCreation;
 
 using Sdk.Tests.Scaffolding;
@@ -79,9 +80,11 @@ public class SdkHostModelTests(string targetFramework)
     }
 
     /// <summary>
-    ///     Most applications manage their package versions centrally. The packages the SDK adds carry their own versions and are marked
-    ///     implicitly defined, which central package management accepts (it rejects a version on any other reference), so the application
-    ///     restores, builds and runs the joints the same way.
+    ///     Most applications manage their package versions centrally. The LaunchPad and Dovetail packages the SDK adds carry their own
+    ///     versions and are marked implicitly defined, which central package management accepts (it rejects a version on any other
+    ///     reference). The third-party packages it adds get theirs from the <c>Dovetail.Packages.props</c> Dovetail's SDK writes beside
+    ///     <c>Directory.Packages.props</c> on the first restore, LaunchPad's among them, so the application restores, builds and runs the
+    ///     joints the same way.
     /// </summary>
     [Test]
     public async Task Should_Apply_The_LaunchPad_Hosting_Joints_To_An_Application_With_Central_Package_Management()
@@ -99,6 +102,12 @@ public class SdkHostModelTests(string targetFramework)
         await tree.Build("app", Cancellation);
         var output = await tree.Run("app", Cancellation);
 
-        await Verify(new { Evaluation = await tree.Evaluate("app", Cancellation), Output = output.Trim() });
+        var managed = XDocument
+                     .Load(Path.Combine(tree.Directory, "Dovetail.Packages.props"))
+                     .Descendants("PackageVersion")
+                     .Select(z => z.Attribute("Include")!.Value)
+                     .Order(StringComparer.Ordinal);
+
+        await Verify(new { Evaluation = await tree.Evaluate("app", Cancellation), DovetailPackagesProps = managed, Output = output.Trim() });
     }
 }
