@@ -12,7 +12,7 @@ How the idempotency behavior keeps the responses it stores. Change them with `se
 ## IdempotencyOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2fc5e8636e0ad427554b089f911458ecfd06ce4c/src/Foundation/Idempotency/IdempotencyOptions.cs#L11)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e5719d20f2a291830e89929d6910bfaa75c390f6/src/Foundation/Idempotency/IdempotencyOptions.cs#L11)
 
 ```csharp
 public sealed class IdempotencyOptions
