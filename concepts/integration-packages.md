@@ -82,9 +82,18 @@ its traces, metrics and logs, with the packages that turn on LaunchPad.Hosting's
 
 The exporters only export once `OTEL_EXPORTER_OTLP_ENDPOINT` is set, as Aspire sets it, so an application run on its own sends
 nothing. `LaunchPadEnableOtlpExporter` set to `false` leaves the exporter and Serilog's sink out and keeps the instrumentation;
-`LaunchPadEnableOpenTelemetry` set to `false` (or Dovetail's `DovetailEnableOpenTelemetry`) leaves all of it out. The versions are the
-ones LaunchPad pinned when the SDK was packed; set `LaunchPadOpenTelemetryExporterVersion` (and the other `LaunchPad*Version`
-properties of these packages) to choose another, or reference the package yourself.
+`LaunchPadEnableOpenTelemetry` set to `false` (or Dovetail's `DovetailEnableOpenTelemetry`) leaves all of it out.
+
+Where the versions of these packages come from depends on how the application manages its package versions:
+
+- With central package management (a `Directory.Packages.props`), they are in `Dovetail.Packages.props`, a file Dovetail's SDK writes
+  beside the root `Directory.Packages.props` on the first restore, with the versions LaunchPad pinned when the SDK was packed. Commit
+  it: a continuous integration build fails with `DT0020` when an entry is missing. Change a version there, or pin the package in
+  `Directory.Packages.props`, which wins. Dovetail's
+  [guide](https://rocketsurgeonsguild.github.io/Dovetail/guides/microsoft-sdks/) has the rules and a Renovate preset for the file;
+  `DovetailEnableCentralPackageVersions` set to `false` in a `Directory.Build.props` turns it off.
+- Otherwise they are the ones LaunchPad pinned when the SDK was packed; set `LaunchPadOpenTelemetryExporterVersion` (and the other
+  `LaunchPad*Version` properties of these packages) to choose another, or reference the package yourself.
 
 Each technology can be turned off with its `LaunchPadEnable<Technology>` property, which removes its own package and every
 integration package it is part of:
