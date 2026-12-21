@@ -22,7 +22,8 @@ internal static partial class PinnedPackages
            .Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     /// <summary>
-    ///     The version <c>Directory.Packages.props</c> pins for <paramref name="packageId" /> on <paramref name="targetFramework" />, as a
+    ///     The version <c>Directory.Packages.props</c> (or the <c>Dovetail.Packages.props</c> beside it, which the Dovetail SDK writes)
+    ///     pins for <paramref name="packageId" /> on <paramref name="targetFramework" />, as a
     ///     <c>PackageVersion</c> or a <c>GlobalPackageReference</c>. An item group without a condition applies to every framework; one
     ///     conditioned on <c>IsTargetFrameworkCompatible('$(TargetFramework)', 'netX.Y')</c>, negated or not, applies where that holds, so a
     ///     package pinned once per release line resolves to the line of <paramref name="targetFramework" />. A package that Rocket.Surgery.Sdk injects
@@ -36,7 +37,10 @@ internal static partial class PinnedPackages
     {
         ArgumentNullException.ThrowIfNull(packageId);
         var document = XDocument.Load(Path.Combine(root, "Directory.Packages.props"));
-        foreach (var group in document.Root!.Elements("ItemGroup"))
+        // Dovetail.Packages.props holds the packages the Dovetail SDKs add, which the repository leaves to it
+        var dovetail = Path.Combine(root, "Dovetail.Packages.props");
+        var groups = document.Root!.Elements("ItemGroup").Concat(File.Exists(dovetail) ? XDocument.Load(dovetail).Root!.Elements("ItemGroup") : []);
+        foreach (var group in groups)
         {
             if (!Applies((string?)group.Attribute("Condition"), targetFramework)) continue;
 
