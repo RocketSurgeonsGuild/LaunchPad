@@ -1,0 +1,27 @@
+# ExcludeFromGenerationAttribute
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3513/api/rocket.surgery.launchpad.foundation.md)
+- Version: `2.0.1-pr.1416`
+- Namespace: `Rocket.Surgery.LaunchPad.Foundation`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3513-merge.Sha.4c5927f4a35fb63e4b1fd92611c1e8e594c38a7a/src/Foundation/ExcludeFromGenerationAttribute.cs)
+- Inherits: `Attribute`
+
+Exclude the given property from the generation via launch pad source generators
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Foundation;
+
+public sealed class ExcludeFromGenerationAttribute
+    : System.Attribute
+{
+    // ...
+}
+```
+
+## Constructors
+
+- [ExcludeFromGenerationAttribute](/LaunchPad/pr-preview/pr-3513/api/rocket.surgery.launchpad.foundation/excludefromgenerationattribute/constructors.md#constructor)
