@@ -1,0 +1,42 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
+
+namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
+
+/// <summary>
+///     Reports what is wrong with an event host and the events it lists (LPAD4001 and up), read as the generators read them. Two hosts with one
+///     route (LPAD4008) and an event no JSON context declares (LPAD1030) take more than one host, and the generator reports them.
+/// </summary>
+[DiagnosticAnalyzer(LanguageNames.CSharp)]
+public sealed class EventHostAnalyzer : DiagnosticAnalyzer
+{
+    /// <inheritdoc />
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+    [
+        EventDiagnostics.HostMustBeStaticPartial, EventDiagnostics.PackageNotReferenced, EventDiagnostics.EventListedTwice, EventDiagnostics.EventNameNotValid,
+        EventDiagnostics.EventNameNotUnique, EventDiagnostics.TypeNotAnEvent, EventDiagnostics.VersionNotValid, EventDiagnostics.HostSendsNothing,
+        EventDiagnostics.AnonymousWithAuthorization,
+    ];
+
+    /// <inheritdoc />
+    public override void Initialize(AnalysisContext context)
+    {
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.EnableConcurrentExecution();
+        context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
+    }
+
+    private static void Analyze(SymbolAnalysisContext context)
+    {
+        if (context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } type) return;
+        if (EventNames.EventHost(type) is { })
+        {
+            EventHostReader.Read(type, context.Compilation, context.ReportDiagnostic, context.CancellationToken);
+        }
+        else if (EventNames.Listings(type).Any())
+        {
+            context.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.HostSendsNothing, type.Locations.FirstOrDefault(), type.Name, "lists events with [Sends<T>] but has no [EventHost]"));
+        }
+    }
+}

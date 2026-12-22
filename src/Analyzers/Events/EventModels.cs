@@ -1,0 +1,56 @@
+using Microsoft.CodeAnalysis;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+
+namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
+
+/// <summary>What carries the events of an event host, as <c>EventTransport</c> says on <c>[EventHost]</c>.</summary>
+internal enum EventTransportKind
+{
+    Unknown,
+    ServerSentEvents,
+}
+
+/// <summary>One event an event host lists with <c>[Sends&lt;T&gt;]</c>.</summary>
+/// <param name="Type">The event's type, fully qualified.</param>
+/// <param name="Name">The event's name on the wire.</param>
+/// <param name="DocumentName">The document of its audience and version on this host: <c>internal</c>, <c>public-v2</c>.</param>
+/// <param name="IsObsolete">Whether the type is <c>[Obsolete]</c>, so naming it warns.</param>
+/// <param name="Location">Where the host lists it.</param>
+internal sealed record EventListingModel(string Type, string Name, string DocumentName, bool IsObsolete, LocationInfo? Location);
+
+/// <summary>An event host whose code can be generated.</summary>
+internal sealed record EventHostModel(
+    string? Namespace,
+    string Name,
+    string FullyQualifiedName,
+    string Accessibility,
+    EventTransportKind Transport,
+    string Route,
+    EquatableArray<string> Policies,
+    EquatableArray<string> Roles,
+    EquatableArray<string> AuthenticationSchemes,
+    bool AllowAnonymous,
+    EquatableArray<EventListingModel> Events,
+    LocationInfo? Location
+);
+
+internal static class EventNames
+{
+    public const string Namespace = "Rocket.Surgery.LaunchPad.Events";
+    public const string EventAttribute = Namespace + ".EventAttribute";
+    public const string EventHostAttribute = Namespace + ".EventHostAttribute";
+    public const string SendsAttribute = Namespace + ".SendsAttribute`1";
+
+    /// <summary>The package an event host over server-sent events needs, and the type that says it is referenced.</summary>
+    public const string ServerSentEventsPackage = "Rocket.Surgery.LaunchPad.ServerSentEvents";
+
+    public const string ServerSentEventsNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents";
+    public const string ServerSentEventsClients = ServerSentEventsNamespace + ".ServerSentEventsClients";
+
+    /// <summary>The events a type lists: its <c>[Sends&lt;T&gt;]</c> attributes, in the order they are written.</summary>
+    public static IEnumerable<AttributeData> Listings(ITypeSymbol type) =>
+        type.GetAttributes().Where(a => a.AttributeClass is { IsGenericType: true } c && c.Is(SendsAttribute));
+
+    /// <summary>The <c>[EventHost]</c> of a type, or null when it isn't an event host.</summary>
+    public static AttributeData? EventHost(ITypeSymbol type) => type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(EventHostAttribute));
+}

@@ -1,0 +1,24 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4004,
+      Title: Event name is not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,116)-(7,129),
+      MessageFormat: {0} lists {1}, whose name on the wire is '{2}'; a name has letters (A-Z), digits, '.', '_' and '-' only, and is not 'open' or 'error', which a browser's EventSource raises itself; name the event with [Event(Name = "...")] on its type,
+      Message: LaunchEvents lists Failed, whose name on the wire is 'error'; a name has letters (A-Z), digits, '.', '_' and '-' only, and is not 'open' or 'error', which a browser's EventSource raises itself; name the event with [Event(Name = "...")] on its type,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4004,
+      Title: Event name is not valid,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,132)-(7,143),
+      MessageFormat: {0} lists {1}, whose name on the wire is '{2}'; a name has letters (A-Z), digits, '.', '_' and '-' only, and is not 'open' or 'error', which a browser's EventSource raises itself; name the event with [Event(Name = "...")] on its type,
+      Message: LaunchEvents lists Open, whose name on the wire is 'Open'; a name has letters (A-Z), digits, '.', '_' and '-' only, and is not 'open' or 'error', which a browser's EventSource raises itself; name the event with [Event(Name = "...")] on its type,
+      Category: LaunchPad.Events
+    }
+  ]
+}

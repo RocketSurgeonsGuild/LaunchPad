@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4006,
+      Title: Type can't be an event,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,70)-(7,83),
+      MessageFormat: {0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name,
+      Message: LaunchEvents lists Hidden, which can't be an event: the generated code can't reach it; an event is a class, record, struct, union or interface of its own that the host can name,
+      Category: LaunchPad.Events
+    }
+  ]
+}

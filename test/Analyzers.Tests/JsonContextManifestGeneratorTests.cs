@@ -159,4 +159,59 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
 
         await Verify(result);
     }
+
+    // An event crosses the wire like a request does. A type marked [Event] is listed where it is declared, and one an event host lists where the
+    // host is, which is what covers a closed generic event and one of a library that marks nothing. A union is written as itself, so it is listed
+    // as itself.
+    [Test]
+    public async Task Should_List_Events()
+    {
+        var result = await Builder
+                          .WithGenerator<JsonContextManifestGenerator>()
+                          .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
+                          .AddReferences(typeof(JsonContextTypeAttribute))
+                          .AddSources(
+                               """
+                               #nullable enable
+                               using Rocket.Surgery.LaunchPad.Events;
+
+                               namespace Sample.Core
+                               {
+                                   [Event] public record RocketLaunched(System.Guid Id);
+                                   [Event(Name = "countdown.held")] public readonly record struct CountdownHeld(string Reason);
+                                   [Event] public union Outcome(Landed, Lost);
+                                   public record Landed(string Site);
+                                   public record Lost(string LastContact);
+                                   public record Changed<T>(T Value);
+                                   public record Listed(string Value);
+
+                                   // Not listed: nothing says it is an event, or the application's context couldn't name it.
+                                   public record Unmarked(string Value);
+                                   [Event] internal record Hidden(string Value);
+                                   [Sends<Unmarked>] public static partial class NotAHost;
+
+                                   [EventHost(EventTransport.ServerSentEvents)]
+                                   [Sends<RocketLaunched>]
+                                   [Sends<Listed>]
+                                   [Sends<Changed<RocketLaunched>>]
+                                   public static partial class LaunchEvents;
+                               }
+                               """,
+                               // What LaunchPad writes into the project, which the harness doesn't show this generator.
+                               """
+                               namespace Rocket.Surgery.LaunchPad.Events
+                               {
+                                   internal enum EventTransport { ServerSentEvents }
+                                   internal sealed class EventAttribute : System.Attribute { public string? Name { get; set; } }
+                                   internal sealed class EventHostAttribute(EventTransport transport) : System.Attribute { public EventTransport Transport { get; } = transport; }
+                                   [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
+                                   internal sealed class SendsAttribute<TEvent> : System.Attribute;
+                               }
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await Verify(result);
+    }
 }

@@ -1,0 +1,143 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents;
+using Rocket.Surgery.LaunchPad.Events;
+
+namespace Api.Generators.Tests;
+
+/// <summary>
+///     An event host over server-sent events lists the events it sends one by one, and gets the method that registers what pushes each of them and
+///     the one that maps its endpoint. Where Foundation's <c>LaunchPadEventHostsJoint</c> template is, the generator writes what registers every
+///     host of the assembly.
+/// </summary>
+public class EventHostGeneratorTests() : EventHostTest()
+{
+    // The names, documents and authorization of a host: a policy each, roles and schemes together, nobody in particular, and everybody.
+    private const string Hosts = Usings + """
+        namespace Sample.Host
+        {
+            [EventHost(EventTransport.ServerSentEvents, Policy = ["launch-control", "badge"])]
+            [Sends<RocketLaunched>(Audience = ApiAudience.Public, Version = "2")]
+            [Sends<Rockets.Retired>]
+            [Sends<CountdownHeld>(Audience = ApiAudience.Private)]
+            [Sends<Outcome>]
+            [Sends<Changed<RocketLaunched>>]
+            public static partial class LaunchEvents;
+
+            [EventHost(EventTransport.ServerSentEvents, Group = "crew", RoutePrefix = "", Roles = ["director", "engineer"], AuthenticationSchemes = ["Bearer"])]
+            [Sends<RocketLaunched>(Audience = ApiAudience.Private)]
+            internal static partial class CrewUpdates;
+
+            [EventHost(EventTransport.ServerSentEvents)]
+            [Sends<CountdownHeld>(Version = "v2.1-beta")]
+            public static partial class PadUpdates;
+
+            [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true, RoutePrefix = "live/v1")]
+            [Sends<CountdownHeld>]
+            public static partial class Events;
+        }
+        """;
+
+    [Test]
+    public async Task Should_Write_The_Methods_Of_Each_Host()
+    {
+        var result = await ( await EventServer() ).AddSources(Hosts, Joint).Build().GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Verify(result);
+    }
+
+    [Test]
+    public async Task Should_Allow_An_Obsolete_Event()
+    {
+        var result = await ( await EventServer() ).AddSources(
+                                                       Usings + """
+                                                       #pragma warning disable CS0618
+                                                       [EventHost(EventTransport.ServerSentEvents)]
+                                                       [Sends<Liftoff>]
+                                                       public static partial class LaunchEvents;
+                                                       """
+                                                   )
+                                                  .Build()
+                                                  .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await result.FinalDiagnostics.Where(d => d.Id is "CS0612" or "CS0618").Should().BeEmpty();
+        await Source(result.FinalCompilation, "LaunchEvents.ServerSentEvents.g.cs")!.Should().Contain("#pragma warning disable CS1591, CS0612, CS0618");
+    }
+
+    // Every project with Foundation has the joint, so it has to have the method the joint calls.
+    [Test]
+    public async Task Should_Write_An_Empty_Registration_Without_Hosts()
+    {
+        var result = await ( await EventServer() ).AddSources(Joint).Build().GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Source(result.FinalCompilation, "LaunchPadEventHosts.g.cs").Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Should_Write_No_Registration_Without_The_Joint()
+    {
+        var result = await ( await EventServer() ).AddSources(Hosts).Build().GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Source(result.FinalCompilation, "LaunchPadEventHosts.g.cs").Should().BeNull();
+    }
+
+    [Test]
+    public async Task Should_Not_Write_Again_When_An_Unrelated_File_Changes()
+    {
+        var (driver, compilation) = await Run();
+
+        driver = driver.RunGenerators(compilation.AddSyntaxTrees(Parse("public static class Unrelated { public const int Value = 1; }")), TestContext.CancellationToken);
+
+        foreach (var step in new[] { "EventHosts", "ServerSentEventHosts", "EventHostRegistrations" })
+        {
+            await Reasons(driver, step).Should().NotBeEmpty();
+            await Reasons(driver, step).Should().All(reason => reason is IncrementalStepRunReason.Unchanged or IncrementalStepRunReason.Cached);
+        }
+    }
+
+    [Test]
+    public async Task Should_Write_Again_When_A_Listed_Event_Changes_In_Another_File()
+    {
+        var (driver, compilation) = await Run();
+        var events = compilation.SyntaxTrees.Single(t => t.ToString().Contains("countdown.held", StringComparison.Ordinal));
+        var edited = compilation.ReplaceSyntaxTree(events, Parse(Events.Replace("countdown.held", "countdown.paused", StringComparison.Ordinal)));
+
+        driver = driver.RunGenerators(edited, TestContext.CancellationToken);
+
+        await Reasons(driver, "EventHosts").Should().Contain(IncrementalStepRunReason.Modified);
+        await driver.GetRunResult().GeneratedTrees.Any(t => t.ToString().Contains("\"countdown.paused\"", StringComparison.Ordinal)).Should().BeTrue();
+    }
+
+    private static string? Source(Compilation compilation, string file) => compilation.SyntaxTrees.SingleOrDefault(t => t.FilePath.EndsWith(file, StringComparison.Ordinal))?.ToString();
+
+    private static SyntaxTree Parse(string source) =>
+        CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: ["NET7_0_OR_GREATER"]));
+
+    private async Task<(GeneratorDriver Driver, CSharpCompilation Compilation)> Run()
+    {
+        var compilation = CSharpCompilation.Create(
+            "Server",
+            [Parse(AttributeSources), Parse(Events), Parse(Hosts), Parse(Joint)],
+            FrameworkReferences.Concat(new[] { typeof(IEventPublisher), typeof(ServerSentEventsClients) }.Select(t => MetadataReference.CreateFromFile(t.Assembly.Location))),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+        );
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            [new ServerSentEventsGenerator().AsSourceGenerator(), new EventHostsGenerator().AsSourceGenerator()],
+            parseOptions: (CSharpParseOptions)compilation.SyntaxTrees[0].Options,
+            driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true)
+        );
+        driver = driver.RunGenerators(compilation, TestContext.CancellationToken);
+        await driver.GetRunResult().GeneratedTrees.Any(t => t.ToString().Contains("\"countdown.held\"", StringComparison.Ordinal)).Should().BeTrue();
+        return (driver, compilation);
+    }
+
+    private static IncrementalStepRunReason[] Reasons(GeneratorDriver driver, string step) =>
+        [.. driver.GetRunResult()
+              .Results.SelectMany(r => r.TrackedSteps.TryGetValue(step, out var runs) ? runs : [])
+              .SelectMany(run => run.Outputs.Select(o => o.Reason))];
+}

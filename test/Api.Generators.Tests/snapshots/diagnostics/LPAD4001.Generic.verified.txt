@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4001,
+      Title: Event host is not a static partial class,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,101)-(7,113),
+      MessageFormat: {0} is an event host, so it must be a top-level static partial class without type parameters: the generator writes its members,
+      Message: LaunchEvents is an event host, so it must be a top-level static partial class without type parameters: the generator writes its members,
+      Category: LaunchPad.Events
+    }
+  ]
+}

@@ -267,6 +267,12 @@ internal sealed class CodePrinter
         {
             Append(constructor.Name);
             WriteParameters(constructor.Parameters);
+            if (constructor.BaseArguments is { } baseArguments)
+            {
+                Append(" : base");
+                WriteArguments(baseArguments);
+            }
+
             WriteBody(constructor.Body, null);
         }
         else if (member is CodeConversionOperator conversion)

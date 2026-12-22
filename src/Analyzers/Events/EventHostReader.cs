@@ -1,0 +1,230 @@
+using System.Collections.Immutable;
+using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Json;
+
+namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
+
+/// <summary>
+///     Reads an event host and every event it lists. The generators read the hosts they write with it, and
+///     <see cref="EventHostAnalyzer" /> reports what is wrong with a host from the same reading.
+/// </summary>
+internal static class EventHostReader
+{
+    private const string DefaultRoutePrefix = "events";
+    private const string EventsSuffix = "Events";
+
+    // What a server-sent event's name can hold on one line and what a topic can be named after.
+    private static readonly Regex ValidName = new("^[A-Za-z0-9._-]+\\z", RegexOptions.CultureInvariant);
+
+    // What Asp.Versioning reads as a version, with an optional v: 2, 2.1, 2.1-beta.
+    private static readonly Regex ValidVersion = new("^[vV]?[0-9]+([.][0-9]+)?(-[A-Za-z][A-Za-z0-9]*)?\\z", RegexOptions.CultureInvariant);
+
+    // The events a browser's EventSource raises about the connection itself.
+    private static readonly HashSet<string> ReservedNames = [with(StringComparer.OrdinalIgnoreCase), "open", "error"];
+
+    // What MakeHostPartialCodeFix reads: an event host is static too.
+    private static readonly ImmutableDictionary<string, string?> CodeFixProperties = ImmutableDictionary<string, string?>.Empty.Add("static", "true");
+
+    /// <summary>
+    ///     Reads a host, or null when nothing can be generated for it: it is not a static partial class, or its transport's package is not
+    ///     referenced. A listing that is wrong is left out, so the host has its methods and the listing's own error is the only one shown.
+    /// </summary>
+    /// <param name="host">The class with <c>[EventHost]</c>.</param>
+    /// <param name="compilation">The compilation the host is in.</param>
+    /// <param name="report">Takes what is wrong with the host.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public static EventHostModel? Read(INamedTypeSymbol host, Compilation compilation, Action<Diagnostic>? report, CancellationToken cancellationToken)
+    {
+        if (EventNames.EventHost(host) is not { } attribute) return null;
+        var hostLocation = host.Locations.FirstOrDefault();
+        var attributeLocation = Location(attribute, cancellationToken) ?? hostLocation;
+        void Report(DiagnosticDescriptor descriptor, Location? location, params object[] arguments) => report?.Invoke(Diagnostic.Create(descriptor, location, arguments));
+
+        var canEmit = IsStaticPartial(host, cancellationToken);
+        if (!canEmit) report?.Invoke(Diagnostic.Create(EventDiagnostics.HostMustBeStaticPartial, hostLocation, CodeFixProperties, host.Name));
+
+        var transport = attribute.ConstructorArguments is [{ Value: 0 }] ? EventTransportKind.ServerSentEvents : EventTransportKind.Unknown;
+        if (transport is EventTransportKind.Unknown)
+        {
+            canEmit = false;
+        }
+        else if (compilation.GetTypeByMetadataName(EventNames.ServerSentEventsClients) is null)
+        {
+            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, "server-sent events", EventNames.ServerSentEventsPackage);
+            canEmit = false;
+        }
+
+        var policies = Strings(attribute, "Policy");
+        var roles = Strings(attribute, "Roles");
+        var schemes = Strings(attribute, "AuthenticationSchemes");
+        var allowAnonymous = Argument(attribute, "AllowAnonymous") is true;
+        string[] authorization = [.. new[] { ("Policy", policies), ("Roles", roles), ("AuthenticationSchemes", schemes) }.Where(s => s.Item2.Length > 0).Select(s => s.Item1)];
+        if (allowAnonymous && authorization.Length > 0)
+        {
+            Report(EventDiagnostics.AnonymousWithAuthorization, attributeLocation, host.Name, string.Join(" and ", authorization));
+            // Whatever becomes of the error, the host stays closed.
+            allowAnonymous = false;
+        }
+
+        var listings = EventNames.Listings(host).ToArray();
+        if (listings.Length == 0) Report(EventDiagnostics.HostSendsNothing, hostLocation, host.Name, "is an event host that lists no event");
+        var events = ReadEvents(host, listings, compilation, Report, cancellationToken);
+        return canEmit
+            ? new EventHostModel(
+                host.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
+                host.Name,
+                host.FullyQualified(),
+                host.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
+                transport,
+                "/" + RouteText.Join(Argument(attribute, "RoutePrefix") as string ?? DefaultRoutePrefix, Argument(attribute, "Group") as string ?? Group(host.Name)),
+                policies.ToEquatableArray(),
+                roles.ToEquatableArray(),
+                schemes.ToEquatableArray(),
+                allowAnonymous,
+                events.ToEquatableArray(),
+                LocationInfo.From(attributeLocation)
+            )
+            : null;
+    }
+
+    /// <summary>The event's name on the wire: <c>[Event(Name)]</c>, or its type's name with the names of the types it is nested in before it.</summary>
+    public static string WireName(INamedTypeSymbol type) =>
+        type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(EventNames.EventAttribute)) is { } attribute && Argument(attribute, "Name") is string name
+            ? name
+            : DefaultName(type);
+
+    private static List<EventListingModel> ReadEvents(
+        INamedTypeSymbol host,
+        IEnumerable<AttributeData> listings,
+        Compilation compilation,
+        Action<DiagnosticDescriptor, Location?, object[]> report,
+        CancellationToken cancellationToken
+    )
+    {
+        var events = new List<EventListingModel>();
+        var types = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var names = new Dictionary<string, INamedTypeSymbol>(StringComparer.Ordinal);
+        foreach (var listing in listings)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var listed = listing.AttributeClass!.TypeArguments[0].WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+            // The compiler reports a type that isn't there.
+            if (listed.TypeKind == TypeKind.Error) continue;
+            var location = Location(listing, cancellationToken);
+            var display = listed.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+            if (NotAnEvent(listed, host, compilation) is { } reason)
+            {
+                report(EventDiagnostics.TypeNotAnEvent, location, [host.Name, display, reason]);
+                continue;
+            }
+
+            var type = (INamedTypeSymbol)listed;
+            if (!types.Add(type))
+            {
+                report(EventDiagnostics.EventListedTwice, location, [host.Name, display]);
+                continue;
+            }
+
+            var version = Argument(listing, "Version") as string;
+            if (version is { } && !ValidVersion.IsMatch(version))
+            {
+                report(EventDiagnostics.VersionNotValid, location, [host.Name, display, version]);
+                continue;
+            }
+
+            var name = WireName(type);
+            if (!ValidName.IsMatch(name) || ReservedNames.Contains(name))
+            {
+                report(EventDiagnostics.EventNameNotValid, location, [host.Name, display, name]);
+                continue;
+            }
+
+            if (names.TryGetValue(name, out var first))
+            {
+                report(EventDiagnostics.EventNameNotUnique, location, [host.Name, first.ToDisplayString(), type.ToDisplayString(), name]);
+                continue;
+            }
+
+            names.Add(name, type);
+            var audience = Argument(listing, "Audience") is int value ? (OperationAudience)value : OperationAudience.Internal;
+            events.Add(new(type.FullyQualified(), name, DocumentNames.For(audience, version), IsObsolete(type), LocationInfo.From(location)));
+        }
+
+        return events;
+    }
+
+    // Why a type can't be an event, or null when it can.
+    private static string? NotAnEvent(ITypeSymbol type, INamedTypeSymbol host, Compilation compilation) =>
+        type switch
+        {
+            not INamedTypeSymbol => "it is not a type of its own",
+            { SpecialType: not SpecialType.None } or { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } => "it is a built-in type, which says nothing about what happened",
+            { TypeKind: not ( TypeKind.Class or TypeKind.Struct or TypeKind.Interface ) } => "it is not a class, struct or interface",
+            { IsRefLikeType: true } => "it is a ref struct, which can't be stored",
+            { IsStatic: true } => "it is static, so it has no values",
+            INamedTypeSymbol named when named.IsFileLocal || !compilation.IsSymbolAccessibleWithin(named, host) => "the generated code can't reach it",
+            _ => null,
+        };
+
+    // RocketLaunched, or RocketsLaunched for Rockets.Launched, and ChangedOfRocket for Changed<Rocket>: as LaunchPad names a type in a JSON context.
+    private static string DefaultName(ITypeSymbol type)
+    {
+        if (type is IArrayTypeSymbol array) return DefaultName(array.ElementType) + "Array";
+        var nesting = new Stack<string>();
+        for (var current = type; current is { }; current = current.ContainingType) nesting.Push(current.Name);
+        return JsonTypeInfoPropertyName.Compose(nesting, type is INamedTypeSymbol named ? named.TypeArguments.Select(DefaultName) : [], 0);
+    }
+
+    // LaunchEvents is launch, LaunchUpdates is launch-updates, and Events itself is events.
+    private static string Group(string hostName) =>
+        Naming.KebabCase(hostName.Length > EventsSuffix.Length && hostName.EndsWith(EventsSuffix, StringComparison.Ordinal) ? hostName[..^EventsSuffix.Length] : hostName);
+
+    private static bool IsStaticPartial(INamedTypeSymbol host, CancellationToken cancellationToken)
+    {
+        if (host.ContainingType is { } || host.IsGenericType) return false;
+        // Only the declarations the user wrote: the generated part is always static partial, which would make any host look right.
+        var declarations = host.DeclaringSyntaxReferences
+                               .Where(r => !r.SyntaxTree.IsGenerated(cancellationToken))
+                               .Select(r => r.GetSyntax(cancellationToken))
+                               .OfType<TypeDeclarationSyntax>()
+                               .ToArray();
+        return declarations.All(d => d.Modifiers.Any(SyntaxKind.PartialKeyword)) && declarations.Any(d => d.Modifiers.Any(SyntaxKind.StaticKeyword));
+    }
+
+    // [Obsolete] on the event or on a type it is nested in, both of which warn where the generated code names it.
+    private static bool IsObsolete(ITypeSymbol type)
+    {
+        for (var current = type; current is { }; current = current.ContainingType)
+        {
+            if (current.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute))) return true;
+        }
+
+        return type is INamedTypeSymbol named && named.TypeArguments.Any(IsObsolete);
+    }
+
+    private static Location? Location(AttributeData attribute, CancellationToken cancellationToken) => attribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation();
+
+    private static object? Argument(AttributeData attribute, string name)
+    {
+        foreach (var argument in attribute.NamedArguments)
+        {
+            if (argument.Key == name && argument.Value.Kind != TypedConstantKind.Array) return argument.Value.Value;
+        }
+
+        return null;
+    }
+
+    private static string[] Strings(AttributeData attribute, string name)
+    {
+        foreach (var argument in attribute.NamedArguments)
+        {
+            if (argument.Key == name && argument.Value is { Kind: TypedConstantKind.Array, IsNull: false }) return [.. argument.Value.Values.Select(v => v.Value).OfType<string>()];
+        }
+
+        return [];
+    }
+}
