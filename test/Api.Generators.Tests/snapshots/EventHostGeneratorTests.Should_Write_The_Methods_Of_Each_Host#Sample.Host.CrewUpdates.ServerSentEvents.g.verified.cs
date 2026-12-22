@@ -19,7 +19,7 @@ using ServiceDescriptor = global::Microsoft.Extensions.DependencyInjection.Servi
 
 namespace Sample.Host
 {
-    [GeneratedCode("Rocket.Surgery.LaunchPad.Events.ServerSentEvents", "1.0.0.0")]
+    [GeneratedCode("Rocket.Surgery.LaunchPad.Events.ServerSentEvents", "version")]
     internal static partial class CrewUpdates
     {
         /// <summary>

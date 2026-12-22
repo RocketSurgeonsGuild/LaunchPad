@@ -18,7 +18,7 @@ using ServiceDescriptor = global::Microsoft.Extensions.DependencyInjection.Servi
 
 namespace Sample.Host
 {
-    [GeneratedCode("Rocket.Surgery.LaunchPad.Events.ServerSentEvents", "1.0.0.0")]
+    [GeneratedCode("Rocket.Surgery.LaunchPad.Events.ServerSentEvents", "version")]
     public static partial class PadUpdates
     {
         /// <summary>
