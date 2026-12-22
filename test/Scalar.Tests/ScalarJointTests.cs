@@ -42,6 +42,25 @@ public class ScalarJointTests
         await page.Should().Contain("openapi/public-v2.json");
     }
 
+    // The first one is what the viewer opens, as none of them says it is the default.
+    [Test]
+    public async Task Should_List_The_OpenApi_Documents_In_The_Order_They_Were_Registered()
+    {
+        await using var app = await Start("Production");
+        using var client = app.GetTestClient();
+
+        var viewer = await ScalarViewer.Open(client, cancellationToken: Cancellation);
+
+        await viewer.Documents.Should().BeEquivalentTo(
+            [
+                new ScalarViewer.Document("internal", "openapi/internal.json"),
+                new ScalarViewer.Document("public-v2", "openapi/public-v2.json"),
+                new ScalarViewer.Document("v1", "openapi/v1.json"),
+            ],
+            CollectionOrdering.Matching
+        );
+    }
+
     [Test]
     [Arguments("v1")]
     [Arguments("internal")]
