@@ -1,0 +1,42 @@
+# IEventPusher<TEvent> Methods
+
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation.md)
+- Type: [IEventPusher<TEvent>](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/ieventpusher-1.md)
+- Kind: `Methods`
+- Members: `1`
+
+Pushes an event to the clients that are connected to one event host. LaunchPad's analyzer registers one for each event an event host over a client transport lists; an application publishes with [IEventPublisher](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/ieventpublisher.md) instead.
+
+<a id="pushasync"></a>
+<a id="pushasync-publishedevent-tevent-cancellationtoken"></a>
+
+## PushAsync(PublishedEvent<TEvent>, CancellationToken)
+
+- Name: `PushAsync(PublishedEvent<TEvent>, CancellationToken)`
+- Modifiers: `abstract`
+- Returns: `ValueTask`
+
+Pushes an event to the clients that are connected now.
+
+```csharp
+public interface IEventPusher<TEvent>
+{
+    public abstract ValueTask PushAsync(
+        PublishedEvent<TEvent> published,
+        CancellationToken cancellationToken)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `published` ([PublishedEvent<TEvent>](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1.md))
+  The event, with the ID and time of its publish.
+- `cancellationToken` (`CancellationToken`)
+  The cancellation token.
+
+## Returns
+
+`ValueTask` -- A task that completes when the event is on its way to every client.

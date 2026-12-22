@@ -1,0 +1,40 @@
+# ServerSentEventsPusher<TClients, TEvent> Methods
+
+- Package: [Rocket.Surgery.LaunchPad.ServerSentEvents](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.serversentevents.md)
+- Type: [ServerSentEventsPusher<TClients, TEvent>](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.serversentevents/serversenteventspusher-2.md)
+- Kind: `Methods`
+- Members: `1`
+
+Pushes one event to the clients of one event host. The code LaunchPad's analyzer writes for the host registers it.
+
+<a id="pushasync"></a>
+<a id="pushasync-publishedevent-tevent-cancellationtoken"></a>
+
+## PushAsync(PublishedEvent<TEvent>, CancellationToken)
+
+- Name: `PushAsync(PublishedEvent<TEvent>, CancellationToken)`
+- Returns: `ValueTask`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.db69ac69f45c913470419e0c319a000abcdd8573/src/ServerSentEvents/ServerSentEventsPusher.cs#L21)
+
+Pushes an event to the clients that are connected now.
+
+```csharp
+public sealed class ServerSentEventsPusher<TClients, TEvent>
+{
+    public ValueTask ServerSentEventsPusher<TClients, PushAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `published` (`PublishedEvent<TEvent>`)
+  The event, with the ID and time of its publish.
+- `cancellationToken` (`CancellationToken`)
+  The cancellation token.
+
+## Returns
+
+`ValueTask` -- A task that completes when the event is on its way to every client.

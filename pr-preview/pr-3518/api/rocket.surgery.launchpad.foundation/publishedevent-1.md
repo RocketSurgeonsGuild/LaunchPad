@@ -1,0 +1,48 @@
+# PublishedEvent<TEvent>
+
+- Kind: `record`
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation.md)
+- Version: `2.0.1-pr.1427`
+- Namespace: `Rocket.Surgery.LaunchPad.Events`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.db69ac69f45c913470419e0c319a000abcdd8573/src/Foundation/Events/PublishedEvent.cs)
+- Implements: `IEquatable<PublishedEvent<TEvent>>`
+
+One publish of an event, as every transport gets it.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Events;
+
+public sealed record PublishedEvent<TEvent>
+    : System.IEquatable<Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>>
+    where TEvent : notnull
+{
+    // ...
+}
+```
+
+## Type Parameters
+
+- `TEvent` -- The event's type.
+
+## Constructors
+
+- [PublishedEvent](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/constructors.md#constructor)
+
+## Properties
+
+- [Event](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/properties.md#event) : `TEvent` `get; init` -- The event.
+- [Id](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/properties.md#id) : `string` `get; init` -- The ID of this publish, the same on every event host, so a receiver can tell that it has seen it before. A version 7 UUID, which sorts by the time it was made.
+- [Time](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/properties.md#time) : `DateTimeOffset` `get; init` -- When the event was published, in UTC.
+
+## Methods
+
+- [<Clone>$](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/methods.md#clone) : [PublishedEvent<TEvent>](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1.md)
+- [Equals(object?)](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/methods.md#equals-object) : `bool` -- Determines whether the specified object is equal to the current object.
+- [Equals(PublishedEvent<TEvent>)](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/methods.md#equals-publishedevent-tevent) : `bool` -- Indicates whether the current object is equal to another object of the same type.
+- [GetHashCode](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/methods.md#gethashcode) : `int` -- Serves as the default hash function.
+- [op_Equality(PublishedEvent<TEvent>, PublishedEvent<TEvent>)](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/methods.md#op-equality-publishedevent-tevent-publishedevent-tevent) : `bool` `static`
+- [op_Inequality(PublishedEvent<TEvent>, PublishedEvent<TEvent>)](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/methods.md#op-inequality-publishedevent-tevent-publishedevent-tevent) : `bool` `static`
+- [ToString](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/methods.md#tostring) : `string` -- Returns a string that represents the current object.
