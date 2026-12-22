@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsAotCompatible>true</IsAotCompatible>
+        <PackageDescription>Event hosts over server-sent events for ASP.NET Core: a published event is pushed as JSON to every connected client that passes the host's authorization, with no JSON reflection.</PackageDescription>
+        <PackageTags>$(PackageTags);aspnetcore;events;sse;server-sent-events</PackageTags>
+        <!-- The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, as Scalar's do. -->
+        <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore</RootNamespace>
+        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- The HTTP JSON options the events are written with are the ones its joints configure. -->
+        <ProjectReference Include="..\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
+    </ItemGroup>
+</Project>
