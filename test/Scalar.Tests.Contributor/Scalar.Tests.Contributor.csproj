@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        A package that serves documents of its own and adds them to the Scalar viewer, as LaunchPad's AsyncAPI package does: Scalar.Tests
+        references it beside Rocket.Surgery.LaunchPad.Scalar. It references Rocket.Surgery.LaunchPad.AspNetCore, which has ApiDocument, and
+        neither Rocket.Surgery.LaunchPad.Scalar nor Scalar.AspNetCore.
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+        <IsTestSupportProject>true</IsTestSupportProject>
+        <!-- A library: Dovetail exports its joint, where a test project only imports the joints of others. -->
+        <IsTestProject>false</IsTestProject>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
+        <PackageReference Include="Joinery.Dovetail" />
+        <!-- the joint maps its documents once the WebApplication is built (IHostCreatedJoint) -->
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+    </ItemGroup>
+</Project>

@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 /// <summary>
 ///     Serves the application's OpenAPI documents at <c>/openapi/{documentName}.json</c> and the Scalar viewer at <c>/scalar</c>, in every
 ///     environment, with every document in the viewer: the <c>v1</c> document and one for each audience and version of the operations
-///     (<c>LaunchPadOpenApiDocumentsJoint</c>).
+///     (<c>LaunchPadOpenApiDocumentsJoint</c>), then each <see cref="ApiDocument" /> another package or the application registered.
 ///     Implements the <see cref="IServiceJoint" /> and the <see cref="IHostCreatedJoint{T}" />
 /// </summary>
 /// <remarks>
@@ -19,6 +19,9 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 ///         An application that maps the documents itself (<c>app.MapOpenApi()</c>) keeps its own mapping: the joint maps them after the
 ///         application's endpoints, so they don't conflict. An application that doesn't want its documents published leaves this package out
 ///         (<c>LaunchPadEnableScalar=false</c>) and maps the documents it chooses.
+///     </para>
+///     <para>
+///         The viewer opens the first document it lists, so the OpenAPI documents come first whatever order the joints ran in.
 ///     </para>
 /// </remarks>
 /// <seealso cref="IServiceJoint" />
@@ -49,7 +52,13 @@ public class ScalarJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
         host.MapOpenApi().WithOrder(EndpointOrder);
         host
            .MapScalarApiReference(
-                static (options, httpContext) => options.AddDocuments(httpContext.RequestServices.GetRequiredService<OpenApiDocumentNames>().Names)
+                static (options, httpContext) =>
+                {
+                    options.AddDocuments(httpContext.RequestServices.GetRequiredService<OpenApiDocumentNames>().Names);
+                    options.AddDocuments(
+                        httpContext.RequestServices.GetServices<ApiDocument>().Select(static document => new ScalarDocument(document.Title, RoutePattern: document.Url))
+                    );
+                }
             )
            .WithOrder(EndpointOrder);
     }

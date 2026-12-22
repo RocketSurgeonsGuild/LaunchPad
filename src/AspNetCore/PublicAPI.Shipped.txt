@@ -3,6 +3,18 @@ const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptio
 const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter.ContentType = "application/json; charset=utf-8" -> string!
 const Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint.KeepReflectionSwitch = "Rocket.Surgery.LaunchPad.AspNetCore.KeepJsonReflection" -> string!
 Microsoft.Extensions.DependencyInjection.RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions
+override Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.ToString() -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument
+Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.<Clone>$() -> Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument!
+Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.ApiDocument(string! Title, string! Url) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Deconstruct(out string! Title, out string! Url) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Equals(Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? other) -> bool
+Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Title.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Title.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Url.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Url.init -> void
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.LaunchPadHealthCheckOptions() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.LivePath.get -> string!
@@ -47,6 +59,8 @@ Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope
 Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.GetScope() -> string?
 Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.UserIdempotencyScope(Microsoft.AspNetCore.Http.IHttpContextAccessor! accessor) -> void
 static Microsoft.Extensions.DependencyInjection.RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions.AddRocketSurgeryLaunchPadAspNetCoreValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.operator !=(Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? left, Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? right) -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.operator ==(Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? left, Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? right) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.EnsurePort(int? value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.Manifest.get -> Rocket.Surgery.LaunchPad.Validation.ValidationManifest!
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.ValidateDeclared(Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void
