@@ -1,0 +1,200 @@
+---
+title: Events
+description: An event says something happened. An application lists the events it sends on event hosts, and publishing one pushes it as JSON to the clients connected to each host that lists it.
+---
+
+An **event** is a message that says something happened, sent to other processes without any of them asking for it. An application lists
+the events it sends on an **event host**, a class for one transport, the way an [operation host](../operations/) lists operations.
+LaunchPad writes the code that carries them. One publish sends the event over every event host that lists it.
+
+Server-sent events are the one transport so far. The reasons behind the design are in
+[ADR 0019](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0019-events-are-declared-on-event-hosts.md) and
+[ADR 0020](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0020-launchpad-carries-events-itself.md).
+
+## Declaring an event
+
+An event is a plain type of its own: a class, record, struct, union or interface, with no reference to Keryx. Put it in a contracts or core
+project and mark it `[Event]`:
+
+```csharp
+using Rocket.Surgery.LaunchPad.Events;
+
+[Event]
+public record RocketLaunched(Guid RocketId, string Pad);
+
+[Event(Name = "countdown.held")]
+public record CountdownHeld(string Reason);
+```
+
+- **`[Event]` puts the type in the JSON context manifest** of its library, so the application that references the library has the JSON
+  metadata for it (see [JSON and native AOT](../../guides/json-and-native-aot/#the-generated-json-context)). It sends nothing by itself.
+- **`Name` is what the event is called on every transport.** It defaults to the type's name, with the names of the types it is nested in
+  before it: `Rockets.Retired` is `RocketsRetired`. Renaming the type changes it, so name an event that others depend on.
+
+A Keryx notification is not an event: it stays inside its process.
+
+## Listing events on an event host
+
+```csharp
+using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Events;
+
+[EventHost(EventTransport.ServerSentEvents, Policy = ["launch-control"])]
+[Sends<RocketLaunched>(Audience = ApiAudience.Public, Version = "2")]
+[Sends<CountdownHeld>]
+public static partial class LaunchEvents;
+```
+
+An event leaves the application only through a host that lists it. Nothing is found by scanning: publishing an event no host lists writes a
+debug log message and does nothing else.
+
+Each listing has an **audience**, `Internal` by default, and can have a **version**, as an operation does (see
+[audiences](../../guides/api-generators/#audiences)). They belong to the listing and not to the event, so one event can be public on one host and
+internal on another. They are documentation: they name the document that describes the event (`internal`, `public-v2`), which LaunchPad
+doesn't write yet, and don't decide who receives it. The host's authorization does.
+
+An application may declare as many event hosts as it has groups of clients.
+
+## Publishing
+
+Inject `IEventPublisher`, which every LaunchPad application has:
+
+```csharp
+public static partial class LaunchRocket
+{
+    public record Request(Guid Id) : IRequest<Response>;
+
+    public record Response(DateTimeOffset LaunchedAt);
+
+    private static async ValueTask<Response> Handle(Request request, IEventPublisher events, TimeProvider time, CancellationToken cancellationToken)
+    {
+        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken);
+        return new(time.GetUtcNow());
+    }
+}
+```
+
+- **Publishing sends the event at once.** Publish after the transaction has committed: one that rolls back later doesn't take the event
+  back. Publishing with the transaction comes with a later release.
+- **The type argument decides which hosts get the event**, not the type of the value. A union is listed and published as the union, and
+  written as its case: `PublishAsync<MissionOutcome>(new Landed("LZ-1"))`.
+- **Publishing doesn't wait for clients.** The task completes when every host has queued the event.
+- **The publisher is a scoped service.** A singleton, such as a background service, creates a scope to publish.
+- When a host fails, for example because no JSON context declares the event, the other hosts still get the event, and `PublishAsync` throws
+  the failure.
+
+## Server-sent events
+
+Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` in the application; the LaunchPad SDK doesn't add it. Then map each event host:
+
+```csharp
+var app = await builder.ConfigureDovetail();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapLaunchEvents();
+```
+
+`MapLaunchEvents()` is written beside the host, and [a Joint](../templates/) registers what it needs. An application without Joints calls
+`services.AddLaunchEvents()` itself.
+
+The host above answers `GET /events/launch` with an event stream. The route is `RoutePrefix` (`events` by default) and `Group` (the class
+name without its `Events` suffix, in kebab-case), both settings of `[EventHost]`. It has no version, since one stream can carry events of
+several. Each event arrives like this, with the ID of its publish, which is the same on every host:
+
+```text
+event: countdown.held
+data: {"reason":"weather"}
+id: 0193f0c2-6d0e-7b1c-9c5e-2f7d1a3b4c5d
+```
+
+The JSON is written with the application's HTTP JSON options. The endpoint is left out of the OpenAPI documents, which describe requests and
+their answers.
+
+### Who receives an event
+
+Every client that is connected to a host and passed its authorization gets every event the host lists. `[EventHost]` says who may connect:
+
+| Setting                 | A client needs                                              |
+| ----------------------- | ----------------------------------------------------------- |
+| none of them            | to be authenticated                                         |
+| `Policy`                | to pass every policy named                                  |
+| `Roles`                 | to have one of the roles                                    |
+| `AuthenticationSchemes` | to be authenticated by one of these, not the default scheme |
+| `AllowAnonymous = true` | nothing; it can't be combined with the others               |
+
+A host that says nothing asks for an authenticated user. An operation host that says nothing doesn't: an operation can still refuse in its
+handler, and an event has none. The application needs `AddAuthentication()` and `AddAuthorization()` unless every host allows anonymous
+clients.
+
+Authorization is checked when a client connects. A client whose token expires, or who loses a role, keeps the stream it has until it
+disconnects.
+
+### What a client can rely on
+
+- **A client gets the events published while it is connected.** There is no replay: `Last-Event-ID`
+  is ignored, and what was published while a client was away is lost to it. A client that needs the current state reads it after connecting.
+- **Only the publishing instance's clients get an event.** With several instances of an application, the clients of the others don't.
+- **A slow client is disconnected**, not left to miss an event it can't know about. The connection is cut, so an `EventSource` connects again.
+- **A stream carries one host's events**, so a browser needs a connection for each host it listens to. Over HTTP/1.1 a browser allows about
+  six for each origin, in all its tabs together. Serve event streams over HTTP/2 or later.
+
+In a browser, listen to each event by name:
+
+```js
+const events = new EventSource('/events/launch');
+events.addEventListener('RocketLaunched', (e) => console.log(JSON.parse(e.data)));
+```
+
+`EventSource` can't send an `Authorization` header. Sign its users in with a cookie, or read the stream with `fetch` or a client library
+that can send headers. .NET reads one with `System.Net.ServerSentEvents.SseParser`.
+
+### Settings
+
+```csharp
+services.Configure<ServerSentEventsOptions>(options =>
+{
+    options.ClientBufferCapacity = 1024;
+    options.KeepAliveInterval = TimeSpan.FromSeconds(30);
+});
+```
+
+| Option                 | Default    | Meaning                                                                                                |
+| ---------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| `ClientBufferCapacity` | 256        | How many events can wait for one client. A client that falls further behind is disconnected.           |
+| `KeepAliveInterval`    | 15 seconds | How often a comment is sent, so no proxy closes a quiet connection. `Timeout.InfiniteTimeSpan`: never. |
+
+`Map{Host}()` returns the endpoint's convention builder, for anything else. A host can also configure its endpoint itself, wherever it is
+mapped:
+
+```csharp
+public static partial class LaunchEvents
+{
+    static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint) => endpoint.RequireCors("dashboards");
+}
+```
+
+## Native AOT
+
+Event hosts work under native AOT and use no reflection for JSON. LPAD1030 reports an event that no JSON context declares, and publishing
+one throws. The JSON context LaunchPad writes covers the events of referenced libraries: those marked `[Event]`, and those listed by an
+event host in a library. For an event declared in the application's own project, or one of a library that marks nothing, declare a
+[context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own).
+
+`System.Text.Json` warns (SYSLIB1227) about a union whose cases all have the same JSON shape in the project whose JSON context declares it,
+as it couldn't tell them apart when reading. An event is only written here, so the warning can be turned off on the union. A client can't tell the cases
+apart either: list the cases as events of their own when it has to.
+
+## Diagnostics
+
+| ID       | Reported when                                                                                        |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| LPAD4001 | an event host is not a top-level static partial class; the code fix makes it one                     |
+| LPAD4002 | the project doesn't reference the package of the host's transport                                    |
+| LPAD4003 | a host lists an event twice                                                                          |
+| LPAD4004 | an event's name has other characters than letters, digits, `.`, `_` and `-`, or is `open` or `error` |
+| LPAD4005 | two events of a host have the same name                                                              |
+| LPAD4006 | a listed type can't be an event, such as an array or a type the host can't name                      |
+| LPAD4007 | a version is not a number like `2`, `2.1` or `2.1-beta`                                              |
+| LPAD4008 | two hosts have the same route                                                                        |
+| LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                     |
+| LPAD4010 | a host allows anonymous clients and asks for authorization                                           |

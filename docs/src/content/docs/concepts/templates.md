@@ -61,6 +61,12 @@ reach the client as environment variables, which a JavaScript initializer of the
 `_blazor/_configuration` (see `sample/Sample.BlazorWasm/wwwroot/Sample.BlazorWasm.lib.module.js`); the joint reads each setting from the
 configuration first and from the environment after.
 
+## The Foundation templates
+
+`Rocket.Surgery.LaunchPad.Foundation` ships the Joints that register what LaunchPad's generators write about a project, in the project that
+declares it. They have no host gate, so a library gets them too. `LaunchPadEventHostsJoint`, for one, registers the
+[event hosts](../events/) of each project that references `Microsoft.Extensions.DependencyInjection.Abstractions`.
+
 ## The Primitives templates
 
 | Joint                                     | Written when the project references                                                         | Host models                                    |

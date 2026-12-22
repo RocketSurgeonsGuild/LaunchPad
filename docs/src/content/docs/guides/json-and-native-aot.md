@@ -16,6 +16,7 @@ wire as JSON:
 
 - every mediator request (a Keryx `IRequest<T>`, `IRequest` or `IStreamRequest<T>`), with its response or stream item type,
 - every `IPropertyTracking<T>` patch type, with its target,
+- every [event](../../concepts/events/): a type marked `[Event]`, and each type an event host of the library lists with `[Sends<T>]`,
 - every type marked `[IncludeInJsonContext]`.
 
 The application's build reads those lists from its referenced assemblies and writes `LaunchPadJsonContext` (in the project's root
@@ -25,8 +26,8 @@ wiring.
 The context is written as source, not by a generator, because generators can't see each other's output: the System.Text.Json source
 generator would never see a context another generator wrote. And it names types from referenced assemblies, because their metadata is
 complete. A type compiled in the same project as the context only has the members its source declares, not the ones other generators
-add to it (property tracking, `[InheritFrom]`). So keep operations in a contracts or core project. Requests declared in the application
-itself are still reported by LPAD1030.
+add to it (property tracking, `[InheritFrom]`). So keep operations and events in a contracts or core project. Those declared in the
+application itself are still reported by LPAD1030.
 
 | Property                        | Default                                     | Meaning            |
 | ------------------------------- | ------------------------------------------- | ------------------ |
@@ -89,8 +90,8 @@ keeps it.
 ## The API generators
 
 The generated Minimal API endpoints read and write through the HTTP JSON options. Generators can't see each other's output, so they can't
-declare a context for you; **LPAD1030** names each body and response type that no context in the project or its references declares, in
-every project, and its code fix adds them to the project's context (or creates one). Set `LaunchPadApiRequireJsonContext` to `false` to turn
+declare a context for you; **LPAD1030** names each body and response type, and each event an event host sends, that no context in the
+project or its references declares, in every project, and its code fix adds them to the project's context (or creates one). Set `LaunchPadApiRequireJsonContext` to `false` to turn
 the check off. See [API generators](../api-generators/#native-aot).
 
 ## Package compatibility
@@ -99,17 +100,18 @@ What works under native AOT lives in its own packages. A package that sets `IsAo
 own code; where a dependency can't be AOT compatible, the part that needs it is in a separate package named for what it is, which references
 the AOT compatible one. A package whose dependencies aren't usable under native AOT doesn't claim it.
 
-| Package                                    | Native AOT | Notes                                                                                                                                                                                        |
-| ------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Rocket.Surgery.LaunchPad.Foundation`      | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.Primitives`      | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.AspNetCore`      | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
-| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`  | **no**     | MVC Core with application parts, the MVC API explorer, MVC's JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn't support MVC with native AOT. |
-| `Rocket.Surgery.LaunchPad.Grpc`            | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net's runtime model, which doesn't.                                              |
-| `Rocket.Surgery.LaunchPad.StrawberryShake` | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.NodaTime`        | yes        | LaunchPad's own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn't AOT compatible yet.                                                         |
-| `Rocket.Surgery.LaunchPad.Spatial`         | yes        | Geometries only: GeoJSON features aren't supported under native AOT (below).                                                                                                                 |
-| `Rocket.Surgery.LaunchPad.HotChocolate`    | **no**     | Hot Chocolate's server isn't usable under native AOT yet (below).                                                                                                                            |
+| Package                                     | Native AOT | Notes                                                                                                                                                                                        |
+| ------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Rocket.Surgery.LaunchPad.Foundation`       | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Primitives`       | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.AspNetCore`       | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
+| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`   | **no**     | MVC Core with application parts, the MVC API explorer, MVC's JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn't support MVC with native AOT. |
+| `Rocket.Surgery.LaunchPad.Grpc`             | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net's runtime model, which doesn't.                                              |
+| `Rocket.Surgery.LaunchPad.ServerSentEvents` | yes        | The event hosts' endpoints.                                                                                                                                                                  |
+| `Rocket.Surgery.LaunchPad.StrawberryShake`  | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.NodaTime`         | yes        | LaunchPad's own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn't AOT compatible yet.                                                         |
+| `Rocket.Surgery.LaunchPad.Spatial`          | yes        | Geometries only: GeoJSON features aren't supported under native AOT (below).                                                                                                                 |
+| `Rocket.Surgery.LaunchPad.HotChocolate`     | **no**     | Hot Chocolate's server isn't usable under native AOT yet (below).                                                                                                                            |
 
 `test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them.
 It fails on any warning except the dependency warnings `test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below.
