@@ -1,0 +1,28 @@
+namespace Rocket.Surgery.LaunchPad.Events;
+
+/// <summary>
+///     Publishes events: plain types that say something happened. One publish sends the event over every event host that lists it with
+///     <c>[Sends&lt;T&gt;]</c>.
+/// </summary>
+/// <remarks>
+///     <para>The publisher is a scoped service. A singleton, such as a background service, creates a scope to publish.</para>
+///     <para>Publishing sends the event at once. A transaction that is still open when it is called can roll back after the event has gone out.</para>
+/// </remarks>
+[PublicAPI]
+public interface IEventPublisher
+{
+    /// <summary>
+    ///     Publishes an event to every event host that lists <typeparamref name="TEvent" />. An event no host lists goes nowhere.
+    /// </summary>
+    /// <remarks>
+    ///     The type argument decides which hosts get the event, not the type of the value: the <c>Landed</c> case of a listed union
+    ///     <c>Outcome</c> is published with <c>PublishAsync&lt;Outcome&gt;(new Landed(…))</c>.
+    /// </remarks>
+    /// <typeparam name="TEvent">The event's type, as the event hosts list it.</typeparam>
+    /// <param name="event">The event.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when every host has taken the event, not when its clients have received it.</returns>
+    /// <exception cref="AggregateException">Several hosts could not take the event. One host's exception is thrown as it is. The other hosts still got it.</exception>
+    ValueTask PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
+        where TEvent : notnull;
+}

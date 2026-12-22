@@ -1,5 +1,8 @@
 #nullable enable
 override Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.Events.EventPublisher
+Rocket.Surgery.LaunchPad.Events.EventPublisher.EventPublisher(System.IServiceProvider! services, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.EventPublisher!>! logger) -> void
+Rocket.Surgery.LaunchPad.Events.EventPublisher.PublishAsync<TEvent>(TEvent event, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Strings
