@@ -15,12 +15,18 @@ public interface IEventPublisher
     ///     Publishes an event to every event host that lists <typeparamref name="TEvent" />. An event no host lists goes nowhere.
     /// </summary>
     /// <remarks>
-    ///     The type argument decides which hosts get the event, not the type of the value: the <c>Landed</c> case of a listed union
-    ///     <c>Outcome</c> is published with <c>PublishAsync&lt;Outcome&gt;(new Landed(…))</c>.
+    ///     <para>
+    ///         The type argument decides which hosts get the event, not the type of the value: the <c>Landed</c> case of a listed union
+    ///         <c>Outcome</c> is published with <c>PublishAsync&lt;Outcome&gt;(new Landed(…))</c>.
+    ///     </para>
+    ///     <para>
+    ///         Once what happened is saved, publish it with <see cref="CancellationToken.None" />: a request's token is cancelled when its
+    ///         caller disconnects, and the event would then be lost to every client.
+    ///     </para>
     /// </remarks>
     /// <typeparam name="TEvent">The event's type, as the event hosts list it.</typeparam>
     /// <param name="event">The event.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="cancellationToken">Stops publishing: the hosts that have not taken the event yet don't get it.</param>
     /// <returns>A task that completes when every host has taken the event, not when its clients have received it.</returns>
     /// <exception cref="AggregateException">Several hosts could not take the event. One host's exception is thrown as it is. The other hosts still got it.</exception>
     ValueTask PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)

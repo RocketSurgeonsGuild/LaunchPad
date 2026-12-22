@@ -48,6 +48,66 @@ public class EventHostGeneratorTests() : EventHostTest()
         await Verify(result);
     }
 
+    // An operation can have every one of these: Asp.Versioning's parser reads them.
+    [Test]
+    [Arguments("2", "v2")]
+    [Arguments("2.0", "v2")]
+    [Arguments("2.1-beta.1", "v2.1-beta.1")]
+    [Arguments("2024-12-01", "v2024-12-01")]
+    [Arguments("2024-12-01-preview", "v2024-12-01-preview")]
+    [Arguments("2024-12-01.2.1-rc.1", "v2024-12-01.2.1-rc.1")]
+    public async Task Should_Name_The_Document_Of_Every_Version_An_Operation_Can_Have(string version, string expected)
+    {
+        await Asp.Versioning.ApiVersionParser.Default.TryParse(version, out _).Should().BeTrue();
+
+        var result = await ( await EventServer() )
+                          .AddSources(Usings + $"[EventHost(EventTransport.ServerSentEvents)] [Sends<RocketLaunched>(Version = \"{version}\")] public static partial class LaunchEvents;")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Source(result.FinalCompilation, "LaunchEvents.ServerSentEvents.g.cs")!.Should().Contain($"DocumentName = \"internal-{expected}\"");
+    }
+
+    // Legal names that have each kept the generator from writing a host, or every host.
+    [Test]
+    [Arguments("Host", "public static partial class @event;", "Mapevent")]
+    [Arguments("@event", "public static partial class PadEvents;", "MapPadEvents")]
+    [Arguments("Host", "public static partial class launchEvents;", "MaplaunchEvents")]
+    [Arguments("Host", "public static partial class Clients;", "MapClients")]
+    [Arguments("Host", "public static partial class PadEvents { public static int Clients => 1; }", "MapPadEvents")]
+    public async Task Should_Write_A_Host_Whatever_Its_Name(string @namespace, string host, string method)
+    {
+        var result = await ( await EventServer() ).AddSources(
+                                                       Usings + $$"""
+                                                       namespace Sample.{{@namespace}}
+                                                       {
+                                                           [EventHost(EventTransport.ServerSentEvents, Group = "other")]
+                                                           [Sends<CountdownHeld>]
+                                                           {{host}}
+
+                                                           [EventHost(EventTransport.ServerSentEvents)]
+                                                           [Sends<RocketLaunched>]
+                                                           public static partial class LaunchEvents;
+
+                                                           public static class Endpoints
+                                                           {
+                                                               public static void Map(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints)
+                                                               {
+                                                                   endpoints.{{method}}();
+                                                                   endpoints.MapLaunchEvents();
+                                                               }
+                                                           }
+                                                       }
+                                                       """,
+                                                       Joint
+                                                   )
+                                                  .Build()
+                                                  .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+    }
+
     [Test]
     public async Task Should_Allow_An_Obsolete_Event()
     {

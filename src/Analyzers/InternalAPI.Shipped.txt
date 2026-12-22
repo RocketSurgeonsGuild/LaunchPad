@@ -1041,6 +1041,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Events.get -> Rocket.Su
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Events.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.FullyQualifiedName.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.FullyQualifiedName.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Identifier.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Name.get -> string!
@@ -1097,6 +1098,9 @@ Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.GeneratedSources() -> void
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.ReportDiagnostic(Microsoft.CodeAnalysis.Diagnostic! diagnostic) -> void
 Rocket.Surgery.LaunchPad.Analyzers.GeneratorDiagnostics
 Rocket.Surgery.LaunchPad.Analyzers.Helpers
+Rocket.Surgery.LaunchPad.Analyzers.HintNames
+Rocket.Surgery.LaunchPad.Analyzers.HintNames.Add(string! fullyQualifiedName, string! suffix) -> string!
+Rocket.Surgery.LaunchPad.Analyzers.HintNames.HintNames() -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.MutableModel!
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.ConstructorArguments.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>

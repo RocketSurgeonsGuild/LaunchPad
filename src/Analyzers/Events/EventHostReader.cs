@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -20,8 +21,13 @@ internal static class EventHostReader
     // What a server-sent event's name can hold on one line and what a topic can be named after.
     private static readonly Regex ValidName = new("^[A-Za-z0-9._-]+\\z", RegexOptions.CultureInvariant);
 
-    // What Asp.Versioning reads as a version, with an optional v: 2, 2.1, 2.1-beta.
-    private static readonly Regex ValidVersion = new("^[vV]?[0-9]+([.][0-9]+)?(-[A-Za-z][A-Za-z0-9]*)?\\z", RegexOptions.CultureInvariant);
+    // The versions Asp.Versioning's parser reads, which an operation can have: a number (2, 2.1) or a date (2024-12-01, 2024-12-01.2), and a
+    // status (2.1-beta.1). The version names a document, so a status has ASCII letters only and no empty part, and the v an operation's path
+    // leaves out (v2) is left out here too.
+    private static readonly Regex ValidVersion = new(
+        "^[vV]?((?<date>[0-9]{4}-[0-9]{2}-[0-9]{2})([.][0-9]+([.][0-9]+)?)?|[0-9]+([.][0-9]+)?)(-[A-Za-z][A-Za-z0-9]*([.][A-Za-z0-9]+)*)?\\z",
+        RegexOptions.CultureInvariant
+    );
 
     // The events a browser's EventSource raises about the connection itself.
     private static readonly HashSet<string> ReservedNames = [with(StringComparer.OrdinalIgnoreCase), "open", "error"];
@@ -130,7 +136,7 @@ internal static class EventHostReader
             }
 
             var version = Argument(listing, "Version") as string;
-            if (version is { } && !ValidVersion.IsMatch(version))
+            if (version is { } && !IsVersion(version))
             {
                 report(EventDiagnostics.VersionNotValid, location, [host.Name, display, version]);
                 continue;
@@ -156,6 +162,10 @@ internal static class EventHostReader
 
         return events;
     }
+
+    private static bool IsVersion(string version) =>
+        ValidVersion.Match(version) is { Success: true } match
+     && ( !match.Groups["date"].Success || DateTime.TryParseExact(match.Groups["date"].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) );
 
     // Why a type can't be an event, or null when it can.
     private static string? NotAnEvent(ITypeSymbol type, INamedTypeSymbol host, Compilation compilation) =>

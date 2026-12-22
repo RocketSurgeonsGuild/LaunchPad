@@ -25,6 +25,7 @@ public class EventHostDiagnosticTests() : EventHostTest()
     [Arguments("LPAD4006", "NotATypeOfItsOwn", $"public enum Pad {{ A }} public delegate void Raised(); {Host} [Sends<object>] [Sends<string>] [Sends<int>] [Sends<int?>] [Sends<RocketLaunched[]>] [Sends<Pad>] [Sends<Raised>] {Launch}")]
     [Arguments("LPAD4006", "NotAccessible", $"file record Hidden; {Host} [Sends<Hidden>] {Launch}")]
     [Arguments("LPAD4007", "NotANumber", $"{Host} [Sends<RocketLaunched>(Version = \"two\")] [Sends<CountdownHeld>(Version = \"\")] [Sends<Rockets.Retired>(Version = \"1.2.3\")] {Launch}")]
+    [Arguments("LPAD4007", "NotADate", $"{Host} [Sends<RocketLaunched>(Version = \"2024-13-01\")] [Sends<CountdownHeld>(Version = \"2024-12\")] [Sends<Rockets.Retired>(Version = \"2.1-beta.\")] {Launch}")]
     [Arguments("LPAD4008", "SameRoute", $"{Host} [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.ServerSentEvents, Group = \"Launch\")] [Sends<CountdownHeld>] public static partial class CrewEvents;")]
     [Arguments("LPAD4009", "NoEvents", $"{Host} {Launch}")]
     [Arguments("LPAD4009", "NoHost", $"[Sends<RocketLaunched>] {Launch}")]

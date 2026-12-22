@@ -32,7 +32,11 @@ internal sealed record EventHostModel(
     bool AllowAnonymous,
     EquatableArray<EventListingModel> Events,
     LocationInfo? Location
-);
+)
+{
+    /// <summary>The host's name as C# writes it: with an <c>@</c> when it is a keyword. A host is never nested or generic.</summary>
+    public string Identifier => FullyQualifiedName[( FullyQualifiedName.LastIndexOfAny(['.', ':']) + 1 )..];
+}
 
 internal static class EventNames
 {

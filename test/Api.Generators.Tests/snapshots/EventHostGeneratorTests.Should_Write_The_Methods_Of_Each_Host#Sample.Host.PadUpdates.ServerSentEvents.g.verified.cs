@@ -29,8 +29,8 @@ namespace Sample.Host
         {
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
-            services.TryAddSingleton<Clients>();
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.CountdownHeld>(provider.GetRequiredService<Clients>(), "countdown.held")));
+            services.TryAddSingleton<__Clients>();
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.CountdownHeld>(provider.GetRequiredService<__Clients>(), "countdown.held")));
             return services;
         }
 
@@ -41,7 +41,7 @@ namespace Sample.Host
         public static IEndpointConventionBuilder MapPadUpdates(this IEndpointRouteBuilder endpoints)
         {
             ArgumentNullException.ThrowIfNull(endpoints);
-            var clients = endpoints.ServiceProvider.GetRequiredService<Clients>();
+            var clients = endpoints.ServiceProvider.GetRequiredService<__Clients>();
             var endpoint = endpoints.MapGet("/events/pad-updates", new RequestDelegate(clients.ConnectAsync));
             endpoint.WithDisplayName("PadUpdates (server-sent events)");
             endpoint.WithMetadata(new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("PadUpdates", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.CountdownHeld), Name = "countdown.held", DocumentName = "internal-v2.1-beta" } }));
@@ -54,9 +54,9 @@ namespace Sample.Host
         }
 
         /// <summary>The clients connected to <see cref="PadUpdates" />.</summary>
-        private sealed class Clients : global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients
+        private sealed class __Clients : global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients
         {
-            public Clients(IServiceProvider services) : base(services)
+            public __Clients(IServiceProvider services) : base(services)
             {
             }
         }

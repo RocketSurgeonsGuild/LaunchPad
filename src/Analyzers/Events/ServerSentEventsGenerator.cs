@@ -24,8 +24,9 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
     private const string Endpoints = "global::Microsoft.AspNetCore.Builder.RoutingEndpointConventionBuilderExtensions";
     private const string Events = "global::" + EventNames.Namespace;
 
-    // The host's clients, a type of its own so that each host has its own singleton.
-    private const string Clients = "Clients";
+    // The host's clients, a type of its own so that each host has its own singleton. It is written into the application's own class, so its
+    // name is not one the class itself or a member of it would have.
+    private const string Clients = "__Clients";
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -40,9 +41,10 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
     private static void Emit(SourceProductionContext output, EquatableArray<EventHostModel> hosts)
     {
         var routes = new Dictionary<string, EventHostModel>(StringComparer.OrdinalIgnoreCase);
+        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
-            output.AddSource(host.FullyQualifiedName.Replace("global::", "") + ".ServerSentEvents.g.cs", Write(host));
+            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".ServerSentEvents.g.cs"), Write(host));
             if (routes.TryGetValue(host.Route, out var other))
             {
                 output.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.DuplicateRoute, host.Location?.ToLocation() ?? Location.None, other.Name, host.Name, host.Route));
@@ -66,7 +68,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
                     Registrations(host)
                 )
                .Documented(
-                    $"<summary>\n    Registers what sends a published event to the clients of <see cref=\"{host.Name}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
+                    $"<summary>\n    Registers what sends a published event to the clients of <see cref=\"{host.Identifier}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
                 ),
             Method(
                     Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword),
@@ -76,7 +78,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
                     Mapping(host)
                 )
                .Documented(
-                    $"<summary>\n    Maps <c>GET {Xml(host.Route)}</c>, where a client connects to receive the events of <see cref=\"{host.Name}\" /> as server-sent events.\n</summary>\n<returns>The endpoint, to add metadata or conventions to it.</returns>"
+                    $"<summary>\n    Maps <c>GET {Xml(host.Route)}</c>, where a client connects to receive the events of <see cref=\"{host.Identifier}\" /> as server-sent events.\n</summary>\n<returns>The endpoint, to add metadata or conventions to it.</returns>"
                 ),
             Class(
                     Clients,
@@ -84,11 +86,11 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
                     [BaseConstructor(Clients, Parameters(Parameter(Type("global::System.IServiceProvider"), "services")), Id("services"))],
                     Type("global::" + EventNames.ServerSentEventsClients)
                 )
-               .Summary($"The clients connected to <see cref=\"{host.Name}\" />."),
+               .Summary($"The clients connected to <see cref=\"{host.Identifier}\" />."),
             PartialHook("ConfigureEndpoint", true, Parameter(Type(EndpointBuilder), "endpoint"))
-               .Summary($"Customises the generated endpoint, for example with CORS or a rate limit. Implement it in your part of <see cref=\"{host.Name}\" />."),
+               .Summary($"Customises the generated endpoint, for example with CORS or a rate limit. Implement it in your part of <see cref=\"{host.Identifier}\" />."),
         };
-        var type = Class(host.Name, Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword, SyntaxKind.PartialKeyword), members)
+        var type = Class(host.Identifier, Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword, SyntaxKind.PartialKeyword), members)
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Events.ServerSentEvents", typeof(ServerSentEventsGenerator).Assembly.GetName().Version));
         // MapGet is called as an extension: HotChocolate.AspNetCore declares a class with the same full name as ASP.NET Core's.
         return Render(host.Namespace, [type], ["Microsoft.AspNetCore.Builder"]).AllowObsolete(host.Events.Any(e => e.IsObsolete));

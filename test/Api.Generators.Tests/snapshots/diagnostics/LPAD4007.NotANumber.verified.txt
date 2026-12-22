@@ -6,8 +6,8 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,50)-(7,88),
-      MessageFormat: {0} lists {1} with the version '{2}'; a version is a number like "2", "2.1" or "2.1-beta",
-      Message: LaunchEvents lists RocketLaunched with the version 'two'; a version is a number like "2", "2.1" or "2.1-beta",
+      MessageFormat: {0} lists {1} with the version '{2}'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
+      Message: LaunchEvents lists RocketLaunched with the version 'two'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
       Category: LaunchPad.Events
     },
     {
@@ -16,8 +16,8 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,91)-(7,125),
-      MessageFormat: {0} lists {1} with the version '{2}'; a version is a number like "2", "2.1" or "2.1-beta",
-      Message: LaunchEvents lists CountdownHeld with the version ''; a version is a number like "2", "2.1" or "2.1-beta",
+      MessageFormat: {0} lists {1} with the version '{2}'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
+      Message: LaunchEvents lists CountdownHeld with the version ''; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
       Category: LaunchPad.Events
     },
     {
@@ -26,8 +26,8 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,128)-(7,169),
-      MessageFormat: {0} lists {1} with the version '{2}'; a version is a number like "2", "2.1" or "2.1-beta",
-      Message: LaunchEvents lists Retired with the version '1.2.3'; a version is a number like "2", "2.1" or "2.1-beta",
+      MessageFormat: {0} lists {1} with the version '{2}'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
+      Message: LaunchEvents lists Retired with the version '1.2.3'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
       Category: LaunchPad.Events
     }
   ]

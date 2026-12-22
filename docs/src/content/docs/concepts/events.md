@@ -68,7 +68,8 @@ public static partial class LaunchRocket
 
     private static async ValueTask<Response> Handle(Request request, IEventPublisher events, TimeProvider time, CancellationToken cancellationToken)
     {
-        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken);
+        // ... save the launch with cancellationToken, and commit it
+        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), CancellationToken.None);
         return new(time.GetUtcNow());
     }
 }
@@ -76,6 +77,9 @@ public static partial class LaunchRocket
 
 - **Publishing sends the event at once.** Publish after the transaction has committed: one that rolls back later doesn't take the event
   back. Publishing with the transaction comes with a later release.
+- **Don't pass the request's cancellation token once something is saved.** `PublishAsync` stops when its token is cancelled, so a caller that
+  disconnects between the commit and the publish would lose the event for everyone. Pass `CancellationToken.None`, as above: publishing over
+  server-sent events only queues the event, so there is nothing to wait for.
 - **The type argument decides which hosts get the event**, not the type of the value. A union is listed and published as the union, and
   written as its case: `PublishAsync<MissionOutcome>(new Landed("LZ-1"))`.
 - **Publishing doesn't wait for clients.** The task completes when every host has queued the event.
@@ -95,7 +99,7 @@ app.MapLaunchEvents();
 ```
 
 `MapLaunchEvents()` is written beside the host, and [a Joint](../templates/) registers what it needs. An application without Joints calls
-`services.AddLaunchEvents()` itself.
+`services.AddLaunchEvents()` itself. An event host can be in a library too: the library's own Joint registers it, and the application maps it.
 
 The host above answers `GET /events/launch` with an event stream. The route is `RoutePrefix` (`events` by default) and `Group` (the class
 name without its `Events` suffix, in kebab-case), both settings of `[EventHost]`. It has no version, since one stream can carry events of
@@ -178,7 +182,8 @@ public static partial class LaunchEvents
 Event hosts work under native AOT and use no reflection for JSON. LPAD1030 reports an event that no JSON context declares, and publishing
 one throws. The JSON context LaunchPad writes covers the events of referenced libraries: those marked `[Event]`, and those listed by an
 event host in a library. For an event declared in the application's own project, or one of a library that marks nothing, declare a
-[context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own).
+[context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own). A library with an event host is told LPAD1030 all the
+same, since it can't see the context of the application that will use it; `LaunchPadApiRequireJsonContext=false` in the library turns that off.
 
 `System.Text.Json` warns (SYSLIB1227) about a union whose cases all have the same JSON shape in the project whose JSON context declares it,
 as it couldn't tell them apart when reading. An event is only written here, so the warning can be turned off on the union. A client can't tell the cases
@@ -194,7 +199,7 @@ apart either: list the cases as events of their own when it has to.
 | LPAD4004 | an event's name has other characters than letters, digits, `.`, `_` and `-`, or is `open` or `error` |
 | LPAD4005 | two events of a host have the same name                                                              |
 | LPAD4006 | a listed type can't be an event, such as an array or a type the host can't name                      |
-| LPAD4007 | a version is not a number like `2`, `2.1` or `2.1-beta`                                              |
+| LPAD4007 | a version is not a number like `2.1` or a date like `2024-12-01`, with or without a status (`-beta`) |
 | LPAD4008 | two hosts have the same route                                                                        |
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                     |
 | LPAD4010 | a host allows anonymous clients and asks for authorization                                           |

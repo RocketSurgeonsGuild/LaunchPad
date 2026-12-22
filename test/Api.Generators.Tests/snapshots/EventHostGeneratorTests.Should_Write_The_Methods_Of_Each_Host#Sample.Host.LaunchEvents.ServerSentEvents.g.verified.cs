@@ -29,12 +29,12 @@ namespace Sample.Host
         {
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
-            services.TryAddSingleton<Clients>();
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.RocketLaunched>(provider.GetRequiredService<Clients>(), "RocketLaunched")));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Rockets.Retired>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.Rockets.Retired>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.Rockets.Retired>(provider.GetRequiredService<Clients>(), "RocketsRetired")));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.CountdownHeld>(provider.GetRequiredService<Clients>(), "countdown.held")));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Outcome>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.Outcome>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.Outcome>(provider.GetRequiredService<Clients>(), "Outcome")));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<Clients, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>(provider.GetRequiredService<Clients>(), "ChangedOfRocketLaunched")));
+            services.TryAddSingleton<__Clients>();
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>(provider.GetRequiredService<__Clients>(), "RocketLaunched")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Rockets.Retired>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.Rockets.Retired>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.Rockets.Retired>(provider.GetRequiredService<__Clients>(), "RocketsRetired")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.CountdownHeld>(provider.GetRequiredService<__Clients>(), "countdown.held")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Outcome>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.Outcome>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.Outcome>(provider.GetRequiredService<__Clients>(), "Outcome")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>(provider.GetRequiredService<__Clients>(), "ChangedOfRocketLaunched")));
             return services;
         }
 
@@ -45,7 +45,7 @@ namespace Sample.Host
         public static IEndpointConventionBuilder MapLaunchEvents(this IEndpointRouteBuilder endpoints)
         {
             ArgumentNullException.ThrowIfNull(endpoints);
-            var clients = endpoints.ServiceProvider.GetRequiredService<Clients>();
+            var clients = endpoints.ServiceProvider.GetRequiredService<__Clients>();
             var endpoint = endpoints.MapGet("/events/launch", new RequestDelegate(clients.ConnectAsync));
             endpoint.WithDisplayName("LaunchEvents (server-sent events)");
             endpoint.WithMetadata(new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("LaunchEvents", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.RocketLaunched), Name = "RocketLaunched", DocumentName = "public-v2" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Rockets.Retired), Name = "RocketsRetired", DocumentName = "internal" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.CountdownHeld), Name = "countdown.held", DocumentName = "private" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Outcome), Name = "Outcome", DocumentName = "internal" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>), Name = "ChangedOfRocketLaunched", DocumentName = "internal" } }));
@@ -59,9 +59,9 @@ namespace Sample.Host
         }
 
         /// <summary>The clients connected to <see cref="LaunchEvents" />.</summary>
-        private sealed class Clients : global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients
+        private sealed class __Clients : global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients
         {
-            public Clients(IServiceProvider services) : base(services)
+            public __Clients(IServiceProvider services) : base(services)
             {
             }
         }

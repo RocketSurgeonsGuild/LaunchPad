@@ -67,7 +67,7 @@ internal static class EventDiagnostics
     public static readonly DiagnosticDescriptor VersionNotValid = new(
         "LPAD4007",
         "Event version is not valid",
-        "{0} lists {1} with the version '{2}'; a version is a number like \"2\", \"2.1\" or \"2.1-beta\"",
+        "{0} lists {1} with the version '{2}'; a version is a number like \"2\" or \"2.1\", or a date like \"2024-12-01\", with an optional status like \"2.1-beta\"",
         Category,
         DiagnosticSeverity.Error,
         true
