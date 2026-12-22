@@ -1084,12 +1084,15 @@ public class EventDocumentsJoint : IServiceJoint
 }
 ```
 
-- **Order.** The documents come after the OpenAPI ones, in the order they were registered and whatever order the joints ran in, so the
-  document the viewer opens first doesn't change.
+- **Order.** The documents come after the OpenAPI ones even when they were registered before them, so the document the viewer opens first
+  doesn't change. Among themselves they are in the order they were registered.
 - **Title.** An OpenAPI document is listed by its name. A document of another kind with the same name is an entry of its own, so give it a
   title that says what it is: the viewer accepts two entries with one title, and nobody could tell them apart.
 - **URL.** A path is from the root of the application, and the viewer adds the path base the application runs under, as it does for the
-  OpenAPI documents. An absolute `https` URL is used as it is.
+  OpenAPI documents. An absolute `http` or `https` URL is used as it is; the browser fetches it, so the other site has to allow that
+  (CORS).
+- **Endpoint.** Call `ExcludeFromDescription()` on the endpoint that serves the document. Without it, the endpoint is itself listed as an
+  operation in the application's OpenAPI documents.
 - **Kind.** Scalar shows OpenAPI and AsyncAPI documents and reads which one it is from the document.
 - **Links.** `/scalar/#internal-events` opens the viewer on the document (the title in lower case, with hyphens for spaces). Scalar's
   `/scalar/{documentName}` pages are for OpenAPI documents only.

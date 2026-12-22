@@ -11,6 +11,10 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore;
 ///         no reference to the Scalar package: in an application without the viewer the registration does nothing.
 ///     </para>
 ///     <para>
+///         The endpoint that serves the document is an operation of the application's OpenAPI documents unless it calls
+///         <c>ExcludeFromDescription()</c>.
+///     </para>
+///     <para>
 ///         The viewer lists the documents in the order they were registered. It tells an OpenAPI document from an AsyncAPI one by its content,
 ///         so nothing here says which it is.
 ///     </para>

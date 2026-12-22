@@ -30,11 +30,13 @@ public class EventDocumentsJoint : IServiceJoint, IHostCreatedJoint<WebApplicati
 
     /// <inheritdoc />
     public void Register(IDovetailContext context, WebApplication host) =>
-        host.MapGet(
-            "/asyncapi/{documentName}.json",
-            static (string documentName) => TypedResults.Text(
-                $$"""{ "asyncapi": "3.1.0", "info": { "title": "{{documentName}}", "version": "1.0.0" }, "channels": {}, "operations": {} }""",
-                "application/json"
+        host
+           .MapGet(
+                "/asyncapi/{documentName}.json",
+                static (string documentName) => TypedResults.Text(
+                    $$"""{ "asyncapi": "3.1.0", "info": { "title": "{{documentName}}", "version": "1.0.0" }, "channels": {}, "operations": {} }""",
+                    "application/json"
+                )
             )
-        );
+           .ExcludeFromDescription();
 }
