@@ -4,6 +4,7 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../Api.Aot.Contracts/Api.Aot.Contracts.csproj" />
+        <ProjectReference Include="../../../../src/ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
         <PackageReference Include="Keryx" />
         <ProjectReference Include="../../../../src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>

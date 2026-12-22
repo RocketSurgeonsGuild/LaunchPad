@@ -3,9 +3,23 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Keryx;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Events;
 namespace Api.Aot.Contracts;
 
 public sealed record RocketModel(Guid Id, string Name);
+
+[Event(Name = "rocket.added")]
+public sealed record RocketAdded(Guid Id, string Name);
+
+// Published and listed as the union, and written as its case.
+[Event]
+#pragma warning disable SYSLIB1227 // Its cases can't be told apart when they are read, and an event is only written.
+public readonly union RocketFate(RocketRetired, RocketLost);
+#pragma warning restore SYSLIB1227
+
+public sealed record RocketRetired(Guid Id);
+
+public sealed record RocketLost(string LastContact);
 
 // Keryx handles a request in the assembly that declares it, so each handler is beside its request.
 public static partial class GetRocket
@@ -30,7 +44,13 @@ public static partial class CreateRocket
     public sealed record Request(string Name) : IRequest<Response>;
     [Creates(typeof(GetRocket.Request))] public sealed record Response(Guid Id);
 
-    private static ValueTask<Response> Handle(Request request, ConcurrentDictionary<Guid, RocketModel> store) { var id = Guid.NewGuid(); store[id] = new(id, request.Name); return new(new Response(id)); }
+    private static async ValueTask<Response> Handle(Request request, ConcurrentDictionary<Guid, RocketModel> store, IEventPublisher events, CancellationToken ct)
+    {
+        var id = Guid.NewGuid();
+        store[id] = new(id, request.Name);
+        await events.PublishAsync(new RocketAdded(id, request.Name), ct);
+        return new(id);
+    }
 }
 
 public static partial class EditRocket
@@ -44,10 +64,14 @@ public static partial class DeleteRocket
 {
     public sealed record Request(Guid Id) : IRequest;
 
-    private static void Handle(Request request, ConcurrentDictionary<Guid, RocketModel> store) => store.TryRemove(request.Id, out _);
+    private static async ValueTask Handle(Request request, ConcurrentDictionary<Guid, RocketModel> store, IEventPublisher events, CancellationToken ct)
+    {
+        if (store.TryRemove(request.Id, out _)) await events.PublishAsync<RocketFate>(new RocketRetired(request.Id), ct);
+    }
 }
 
 [JsonSerializable(typeof(RocketModel)), JsonSerializable(typeof(CreateRocket.Request), TypeInfoPropertyName = "CreateRocketRequest"), JsonSerializable(typeof(CreateRocket.Response), TypeInfoPropertyName = "CreateRocketResponse"), JsonSerializable(typeof(EditRocket.Request), TypeInfoPropertyName = "EditRocketRequest")]
+[JsonSerializable(typeof(RocketAdded)), JsonSerializable(typeof(RocketFate))]
 [JsonSourceGenerationOptions(System.Text.Json.JsonSerializerDefaults.Web)]
 // LaunchPad-style nested X.Request types share a simple name, so each needs its own TypeInfoPropertyName (otherwise SYSLIB1031 skips it).
 public partial class RocketsJsonContext : JsonSerializerContext;
