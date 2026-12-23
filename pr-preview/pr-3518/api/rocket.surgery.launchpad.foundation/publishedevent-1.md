@@ -2,10 +2,10 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1427`
+- Version: `2.0.1-pr.1429`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.db69ac69f45c913470419e0c319a000abcdd8573/src/Foundation/Events/PublishedEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.a1e44b343780013c75eeb6c0b3d87ba2c43e22f2/src/Foundation/Events/PublishedEvent.cs)
 - Implements: `IEquatable<PublishedEvent<TEvent>>`
 
 One publish of an event, as every transport gets it.
@@ -36,6 +36,8 @@ public sealed record PublishedEvent<TEvent>
 - [Event](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/properties.md#event) : `TEvent` `get; init` -- The event.
 - [Id](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/properties.md#id) : `string` `get; init` -- The ID of this publish, the same on every event host, so a receiver can tell that it has seen it before. A version 7 UUID, which sorts by the time it was made.
 - [Time](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/properties.md#time) : `DateTimeOffset` `get; init` -- When the event was published, in UTC.
+- [TraceParent](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/properties.md#traceparent) : `string?` `get; init` -- The trace the event was published in, as a W3C `traceparent`, or null when there was none. A transport that has a place for it sends it with the event, so that what a receiver does belongs to the same trace.
+- [TraceState](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1/properties.md#tracestate) : `string?` `get; init` -- The W3C `tracestate` that goes with `PublishedEvent`1.TraceParent`, or null.
 
 ## Methods
 

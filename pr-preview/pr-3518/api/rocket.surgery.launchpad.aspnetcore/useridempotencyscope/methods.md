@@ -14,7 +14,7 @@ The default `Foundation.IIdempotencyScope` of an ASP.NET Core application: the I
 - Name: `GetScope`
 - Modifiers: `nullable`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.db69ac69f45c913470419e0c319a000abcdd8573/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L20-L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.a1e44b343780013c75eeb6c0b3d87ba2c43e22f2/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L20-L22)
 
 The caller of the request being handled, or null when there is none (an anonymous request).
 

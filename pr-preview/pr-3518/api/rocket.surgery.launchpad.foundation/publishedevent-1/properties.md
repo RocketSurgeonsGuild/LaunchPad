@@ -3,7 +3,7 @@
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation.md)
 - Type: [PublishedEvent<TEvent>](/LaunchPad/pr-preview/pr-3518/api/rocket.surgery.launchpad.foundation/publishedevent-1.md)
 - Kind: `Properties`
-- Members: `3`
+- Members: `5`
 
 One publish of an event, as every transport gets it.
 
@@ -14,7 +14,7 @@ One publish of an event, as every transport gets it.
 - Name: `Event`
 - Modifiers: `get; init`
 - Returns: `TEvent`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.db69ac69f45c913470419e0c319a000abcdd8573/src/Foundation/Events/PublishedEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.a1e44b343780013c75eeb6c0b3d87ba2c43e22f2/src/Foundation/Events/PublishedEvent.cs)
 
 The event.
 
@@ -29,7 +29,7 @@ public TEvent Event { get; init; }
 - Name: `Id`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.db69ac69f45c913470419e0c319a000abcdd8573/src/Foundation/Events/PublishedEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.a1e44b343780013c75eeb6c0b3d87ba2c43e22f2/src/Foundation/Events/PublishedEvent.cs)
 
 The ID of this publish, the same on every event host, so a receiver can tell that it has seen it before. A version 7 UUID, which sorts by the time it was made.
 
@@ -44,10 +44,40 @@ public string Id { get; init; }
 - Name: `Time`
 - Modifiers: `get; init`
 - Returns: `DateTimeOffset`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.db69ac69f45c913470419e0c319a000abcdd8573/src/Foundation/Events/PublishedEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.a1e44b343780013c75eeb6c0b3d87ba2c43e22f2/src/Foundation/Events/PublishedEvent.cs)
 
 When the event was published, in UTC.
 
 ```csharp
 public DateTimeOffset Time { get; init; }
+```
+
+<a id="traceparent"></a>
+
+## TraceParent
+
+- Name: `TraceParent`
+- Modifiers: `nullable` `get; init`
+- Returns: `string?`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.a1e44b343780013c75eeb6c0b3d87ba2c43e22f2/src/Foundation/Events/PublishedEvent.cs)
+
+The trace the event was published in, as a W3C `traceparent`, or null when there was none. A transport that has a place for it sends it with the event, so that what a receiver does belongs to the same trace.
+
+```csharp
+public string? TraceParent { get; init; }
+```
+
+<a id="tracestate"></a>
+
+## TraceState
+
+- Name: `TraceState`
+- Modifiers: `nullable` `get; init`
+- Returns: `string?`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3518-merge.Sha.a1e44b343780013c75eeb6c0b3d87ba2c43e22f2/src/Foundation/Events/PublishedEvent.cs)
+
+The W3C `tracestate` that goes with `PublishedEvent`1.TraceParent`, or null.
+
+```csharp
+public string? TraceState { get; init; }
 ```

@@ -174,6 +174,25 @@ public static partial class LaunchEvents
 }
 ```
 
+## Tracing
+
+An application with [OpenTelemetry](../integration-packages/#opentelemetry), which the LaunchPad SDK adds, traces its events without any
+setup. Publishing an event is part of the trace of the request that does it, and each event host that sends it adds a span:
+
+```text
+POST /launch                    the HTTP request, in its caller's trace
+  publish RocketLaunched        IEventPublisher
+    send RocketLaunched         one for each event host
+```
+
+- The spans come from the activity source `EventsInstrumentation.Name` (`Rocket.Surgery.LaunchPad.Events`), which
+  [a Joint](../templates/#the-foundation-templates) adds. An application without Joints calls `tracing.AddSource(EventsInstrumentation.Name)`.
+- `messaging.message.id` on the spans is the event's ID, the one a client gets as `id`. On the send span, `launchpad.event.clients` is how many clients
+  were connected. An event that could not be sent marks both spans as failed.
+- **A client over server-sent events can't join the trace**, as the format has no place for it. Log the event's ID in the client to find
+  the trace that sent it.
+- **Requests between services** carry the trace in their headers: ASP.NET Core and `HttpClient` do that, for HTTP and gRPC.
+
 ## Native AOT
 
 Event hosts work under native AOT and use no reflection for JSON. LPAD1030 reports an event that no JSON context declares, and publishing

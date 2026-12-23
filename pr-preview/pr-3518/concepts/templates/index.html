@@ -214,6 +214,8 @@ configuration first and from the environment after.</p>
 <p><code dir="auto">Rocket.Surgery.LaunchPad.Foundation</code> ships the Joints that register what LaunchPad’s generators write about a project, in the project that
 declares it. They have no host gate, so a library gets them too. <code dir="auto">LaunchPadEventHostsJoint</code>, for one, registers the
 <a href="../events/">event hosts</a> of each project that references <code dir="auto">Microsoft.Extensions.DependencyInjection.Abstractions</code>.</p>
+<p><code dir="auto">LaunchPadEventsInstrumentationJoint</code> is the exception: it adds the <a href="../events/#tracing">traces of events</a> to OpenTelemetry in an application
+on the generic host or ASP.NET Core that references <code dir="auto">Joinery.Dovetail.OpenTelemetry</code>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-primitives-templates">The Primitives templates</h2><a class="sl-anchor-link" href="#the-primitives-templates"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The Primitives templates”</span></a></div>
 
 
