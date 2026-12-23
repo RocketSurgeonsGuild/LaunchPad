@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Hosting](/LaunchPad/api/rocket.surgery.launchpad.hosting.md)
-- Version: `2.0.1-beta.585`
+- Version: `2.0.1-beta.586`
 - Namespace: `Rocket.Surgery.LaunchPad.Hosting`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.179b2667ab17344031e5de5db7f605ba8731ebd9/src/Hosting/LaunchPadLoggingOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e2e0f13b69b4c9d0b2a5aa2d6760e329790b2c91/src/Hosting/LaunchPadLoggingOptions.cs)
 
 RocketSerilogOptions.
 
