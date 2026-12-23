@@ -4,6 +4,7 @@ abstract Rocket.Surgery.LaunchPad.Validation.ObjectValidator.TryValidateMember(S
 abstract Rocket.Surgery.LaunchPad.Validation.ObjectValidator.Type.get -> System.Type!
 abstract Rocket.Surgery.LaunchPad.Validation.ObjectValidator.ValidateAsync(System.IServiceProvider! services, object! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
 abstract Rocket.Surgery.LaunchPad.Validation.ObjectValidator.ValidateMemberAsync(System.IServiceProvider! services, object! value, string! member, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+const Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Name = "Rocket.Surgery.LaunchPad.Events" -> string!
 const Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.LibraryOrder = 1000 -> int
 override Rocket.Surgery.LaunchPad.Events.EventListing.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Events.EventListing.GetHashCode() -> int
@@ -92,6 +93,7 @@ Rocket.Surgery.LaunchPad.Events.EventListing.EventType.init -> void
 Rocket.Surgery.LaunchPad.Events.EventListing.Name.get -> string!
 Rocket.Surgery.LaunchPad.Events.EventListing.Name.init -> void
 Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions
+Rocket.Surgery.LaunchPad.Events.EventsInstrumentation
 Rocket.Surgery.LaunchPad.Events.IEventPublisher
 Rocket.Surgery.LaunchPad.Events.IEventPublisher.PublishAsync<TEvent>(TEvent event, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.IEventPusher<TEvent>
@@ -106,6 +108,10 @@ Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Id.init -> void
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.PublishedEvent() -> void
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Time.get -> System.DateTimeOffset
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Time.init -> void
+Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.TraceParent.get -> string?
+Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.TraceParent.init -> void
+Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.TraceState.get -> string?
+Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.TraceState.init -> void
 Rocket.Surgery.LaunchPad.Foundation.Assigned<T>
 Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.Assigned(T? value) -> void
 Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.Equals(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>? other) -> bool
@@ -563,6 +569,9 @@ Rocket.Surgery.LaunchPad.Validation.ValidatorAssemblyAttribute.ValidatorAssembly
 static Rocket.Surgery.LaunchPad.Events.EventListing.operator !=(Rocket.Surgery.LaunchPad.Events.EventListing? left, Rocket.Surgery.LaunchPad.Events.EventListing? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventListing.operator ==(Rocket.Surgery.LaunchPad.Events.EventListing? left, Rocket.Surgery.LaunchPad.Events.EventListing? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.ActivitySource.get -> System.Diagnostics.ActivitySource!
+static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Fail(System.Diagnostics.Activity? activity, System.Exception! exception) -> void
+static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.StartSend<TEvent>(string! system, string! destination, string! eventName, Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published) -> System.Diagnostics.Activity?
 static Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.operator !=(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>? left, Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.operator ==(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>? left, Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.Empty(T? defaultValue = default(T?)) -> Rocket.Surgery.LaunchPad.Foundation.Assigned<T>!

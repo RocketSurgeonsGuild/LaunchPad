@@ -80,6 +80,98 @@ public class SdkEventTests(string targetFramework)
         );
     }
 
+    // The SDK gives the application OpenTelemetry, and the joints do the rest. The caller's own trace goes through the request, the publish and
+    // the push of the event host.
+    [Test]
+    public async Task Should_Trace_An_Event_From_The_Request_That_Publishes_It()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        tree.AddProject("app", HostModel.AspNetCore, HostModelShape.Project(HostModel.AspNetCore, targetFramework).ItemPackageReference(ServerSentEvents, packed.Version));
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), TracedApp, Cancellation);
+
+        await tree.Build("app", Cancellation);
+        var output = await tree.Run("app", Cancellation);
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            POST /launch: Server, in the caller's trace
+              publish PadCleaned: Producer, in the caller's trace
+                send PadCleaned: Client, in the caller's trace
+            """
+        );
+    }
+
+    private const string TracedApp = """
+        #nullable enable
+        using System;
+        using System.Collections.Concurrent;
+        using System.Diagnostics;
+        using System.Linq;
+        using System.Net.Http;
+        using System.Text.Json.Serialization;
+        using System.Threading;
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.AspNetCore.Http;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging;
+        using OpenTelemetry;
+        using OpenTelemetry.Trace;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Throwaway;
+
+        const string Trace = "0af7651916cd43dd8448eb211c80319c";
+        var spans = new Collector();
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJson.Default));
+        builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(spans));
+        await using var app = await builder.ConfigureDovetail();
+        app.Urls.Add("http://127.0.0.1:0");
+        app.MapPadEvents();
+        app.MapPost("/launch", async (HttpContext context) =>
+        {
+            await context.RequestServices.GetRequiredService<IEventPublisher>().PublishAsync(new PadCleaned("39A"));
+        });
+        await app.StartAsync();
+
+        // An invoker adds no trace headers of its own.
+        using (var client = new HttpMessageInvoker(new SocketsHttpHandler { ActivityHeadersPropagator = null }))
+        using (var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(app.Urls.First()), "/launch")))
+        {
+            request.Headers.Add("traceparent", $"00-{Trace}-b7ad6b7169203331-01");
+            (await client.SendAsync(request, CancellationToken.None)).EnsureSuccessStatusCode();
+        }
+
+        await app.StopAsync();
+        Print("b7ad6b7169203331", "");
+
+        void Print(string parent, string indent)
+        {
+            foreach (var span in spans.Ended.Where(z => z.ParentSpanId.ToHexString() == parent))
+            {
+                Console.WriteLine($"{indent}{span.DisplayName}: {span.Kind}, {(span.TraceId.ToHexString() == Trace ? "in the caller's trace" : "in another trace")}");
+                Print(span.SpanId.ToHexString(), indent + "  ");
+            }
+        }
+
+        internal sealed class Collector : BaseProcessor<Activity>
+        {
+            public ConcurrentQueue<Activity> Ended { get; } = new();
+
+            public override void OnEnd(Activity data) => Ended.Enqueue(data);
+        }
+
+        public record PadCleaned(string Pad);
+
+        [JsonSerializable(typeof(PadCleaned))]
+        internal sealed partial class AppJson : JsonSerializerContext;
+
+        [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+        [Sends<PadCleaned>]
+        public static partial class PadEvents;
+        """;
+
     private const string Launched = """new RocketLaunched(Guid.Parse("6f9619ff-8b86-d011-b42d-00cf4fc964ff"), LaunchWindow.Primary)""";
 
     private const string LaunchEvents = """

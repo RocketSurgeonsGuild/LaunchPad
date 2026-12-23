@@ -20,6 +20,17 @@ public sealed record PublishedEvent<TEvent>
     public required DateTimeOffset Time { get; init; }
 
     /// <summary>
+    ///     The trace the event was published in, as a W3C <c>traceparent</c>, or null when there was none. A transport that has a place for it
+    ///     sends it with the event, so that what a receiver does belongs to the same trace.
+    /// </summary>
+    public string? TraceParent { get; init; }
+
+    /// <summary>
+    ///     The W3C <c>tracestate</c> that goes with <see cref="TraceParent" />, or null.
+    /// </summary>
+    public string? TraceState { get; init; }
+
+    /// <summary>
     ///     The event.
     /// </summary>
     public required TEvent Event { get; init; }

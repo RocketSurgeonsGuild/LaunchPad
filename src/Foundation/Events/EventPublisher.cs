@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +15,25 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
         cancellationToken.ThrowIfCancellationRequested();
 
         var now = timeProvider.GetUtcNow();
-        var published = new PublishedEvent<TEvent> { Id = Guid.CreateVersion7(now).ToString(), Time = now, Event = @event };
+        var id = Guid.CreateVersion7(now).ToString();
+        using var activity = EventsInstrumentation.StartPublish(typeof(TEvent), id);
+        // The caller's trace when nothing listens to events, so the event still carries one.
+        var trace = ( activity ?? Activity.Current ) is { IdFormat: ActivityIdFormat.W3C } current ? current : null;
+        var published = new PublishedEvent<TEvent> { Id = id, Time = now, TraceParent = trace?.Id, TraceState = trace?.TraceStateString, Event = @event };
+        try
+        {
+            await PushAsync(published, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            EventsInstrumentation.Fail(activity, e);
+            throw;
+        }
+    }
+
+    private async ValueTask PushAsync<TEvent>(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+        where TEvent : notnull
+    {
         var hosts = 0;
         List<Exception>? failures = null;
         foreach (var pusher in services.GetServices<IEventPusher<TEvent>>())

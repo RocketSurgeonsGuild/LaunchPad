@@ -93,6 +93,23 @@ public abstract partial class ServerSentEventsClients
     internal async ValueTask PushAsync<TEvent>(string name, PublishedEvent<TEvent> published, CancellationToken cancellationToken)
         where TEvent : notnull
     {
+        // A client can't be sent the trace: the format has no place for it, and a browser would not show it.
+        using var activity = EventsInstrumentation.StartSend("server_sent_events", _eventHost.Name, name, published);
+        activity?.SetTag("launchpad.event.clients", Count);
+        try
+        {
+            await QueueAsync(name, published, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            EventsInstrumentation.Fail(activity, e);
+            throw;
+        }
+    }
+
+    private async ValueTask QueueAsync<TEvent>(string name, PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+        where TEvent : notnull
+    {
         // Before looking for clients, so an event no JSON context declares fails whether or not one is connected.
         var type = _json.GetTypeInfo<TEvent>();
         if (_clients.IsEmpty) return;

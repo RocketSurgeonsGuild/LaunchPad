@@ -10,6 +10,7 @@ Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext() -> void
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
 Rocket.Surgery.LaunchPad.Foundation.PageItems
+static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.StartPublish(System.Type! eventType, string! id) -> System.Diagnostics.Activity?
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Default.get -> Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext!
 static Rocket.Surgery.LaunchPad.Foundation.PageItems.Writable<T>(System.Collections.Generic.IReadOnlyList<T>! items) -> System.Collections.Generic.IReadOnlyList<T>!
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Boolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<bool>
