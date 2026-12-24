@@ -35,23 +35,39 @@ public static partial class LaunchUpdates;
 
 - **Outbox.** Publishing adds a row to the outbox in the host's `DbContext`, saved with the application's own changes. After commit, the one instance that holds the outbox's lease in the database sends it, with times taken from the database clock. Every committed event is sent at least once. Order is not promised. The sender deletes sent rows, and cleans up the inbox.
 - **Topology.** One topic per event. The application's infrastructure code creates topics and subscriptions; an application runs with send and receive rights only. LaunchPad can create them from the event hosts for local development and tests.
-- **On the wire.** The body is the event's JSON from the application's JSON context. The CloudEvents attributes are message properties in binary mode with the `cloudEvents_` prefix, written by hand, without JSON reflection.
+- **On the wire.** The body is the event's JSON from the application's JSON context. The CloudEvents attributes are message properties in binary mode with the `cloudEvents_` prefix, written by hand, without JSON reflection. They include the [trace](#tracing).
 - **Edge cases the spikes found**, which the sender handles: delete sent rows one key at a time (one delete of many keys stalled the sender on SQL Server), never count a broker outage against an event, and keep the client's retry options inside the lease. The client's defaults held one send for 126 seconds.
 
 ### Server-sent events and SignalR
 
 - **After commit, without the outbox.** The publishing instance pushes the event to its own connected clients once the transaction commits. SignalR's backplane, if the application configures one, carries it to other instances. Server-sent events reach only the publishing instance's clients. A push can be lost if the process dies right after commit.
 - **Recipients.** Every client connected to the host and passing its authorization policy gets every event the host lists.
-- **SignalR.** LaunchPad generates the hub of each event host and a sender that calls `SendAsync` by method name, so no `Hub<T>` is involved and it can run under native AOT. The method is the event's name. Its first argument is the event, its second the CloudEvents ID, type and time. SignalR's JSON options get the application's JSON context. A client can't call the server over the hub.
+- **SignalR.** LaunchPad generates the hub of each event host and a sender that calls `SendAsync` by method name, so no `Hub<T>` is involved and it can run under native AOT. The method is the event's name. Its first argument is the event, its second the CloudEvents ID, type, time and `traceparent`. SignalR's JSON options get the application's JSON context. A client can't call the server over the hub.
 - **Server-sent events.** One endpoint per event host, where the event name is the event's name. It is described in the AsyncAPI document only, and left out of OpenAPI.
 
 ## Receiving (Azure Service Bus)
 
-- **Handler.** Keryx gains a generic `Received<TEvent>` request. A receiving service has exactly one handler for each event it lists, and LaunchPad reports an event with no handler or with two.
+- **Handler.** The receiving service declares one sealed request for each event it lists, derived from LaunchPad's abstract `Received<TEvent>`, with its one handler beside it (ADR-0019). Keryx is unchanged. The base also carries what the receiver knows about the message, such as its ID and delivery count, which LaunchPad sets, so the derived type only takes the event.
+- **Checks.** Keryx reports a request with no handler or with two. LaunchPad reports an event the host lists that has no request, or more than one, and a code fix writes the missing request. The request and its handler can be in a referenced library.
 - **Outcome.** The handler answers a fixed union from LaunchPad: done completes the message, retry (with an optional delay) redelivers it later, reject (with a reason) dead-letters it at once. An exception means retry.
 - **Validation.** One validator of LaunchPad's own for every received request runs the event's validator if it has one. An invalid event answers the reject case: for a received request, LaunchPad's validator behavior answers the outcome union's reject case where an operation's response has an `UnprocessableEntity` case, so that behavior and LPAD1045 learn the outcome union. An unreadable or unknown message is dead-lettered at once too.
 - **Retries.** Delayed between deliveries, then the broker's dead-letter queue, with the reason.
 - **Inbox.** On by default, and an event host can turn it off; its handlers must then be safe to run twice. A behavior after validation records the event's ID in the same transaction as the handler's changes, and skips a repeat. IDs are kept 7 days by default. It covers only what the handler writes in that transaction: not effects outside the database, a handler that opens its own transaction, or a second `DbContext` that doesn't share the connection.
+
+## Tracing
+
+The request that publishes an event, the event's sending and its handling are one trace.
+
+- **Publishing** is a producer span (`publish RocketLaunched`) of the trace it is called in, usually an HTTP request's. Its W3C `traceparent` and `tracestate` go with the event to every transport. When nothing collects LaunchPad's spans, the event carries the caller's trace instead, so the trace still isn't broken.
+- **Sending** is a client span under the publish, one for each event host. It belongs to the publish and not to whatever runs at that moment, since the outbox and a push after commit send later.
+- **The outbox** stores `traceparent` and `tracestate` in columns of the event's row. They are in its first migration, as adding them later would mean a migration in every application.
+- **On Service Bus** they are the attributes of CloudEvents' distributed tracing extension, `cloudEvents_traceparent` and `cloudEvents_tracestate`. The message also has `traceparent`, `tracestate` and `Diagnostic-Id`, the names Azure's client reads, so a receiver without LaunchPad continues the trace. Azure's client adds its own only to a message that has none of them, so the sender's trace is not put over the event's.
+- **Receiving** is a consumer span (`process RocketLaunched`) whose parent is the event's trace, around the scope the behaviors and the handler run in. Requests the handler sends and events it publishes continue the same trace. If Azure's client already started a span in that trace, LaunchPad's goes under it; a span of another trace is linked. Every delivery has a span of its own, with the delivery count and the outcome. Retry, reject and an exception mark it as failed, and a repeat the inbox skipped says so.
+- **A message with no trace, or one that can't be parsed**, starts a new trace. It is never a reason to reject the message.
+- **Pushed to clients.** SignalR's second argument carries `traceparent`. Server-sent events have no place for it, so a client's own spans can't join; the event's ID is on the spans and in the stream, and links the two.
+- **Not carried:** W3C baggage, which can hold data that is not meant for whoever receives the event.
+- **Collecting.** The spans come from the activity source `Rocket.Surgery.LaunchPad.Events`, which a joint adds to OpenTelemetry in every application that has it. Attributes follow OpenTelemetry's messaging conventions.
+- **Tests.** One test for each transport goes from an HTTP request to the last span and checks that all of them are in one trace. For Service Bus that is on the emulator, through the outbox, with the publishing request already ended.
 
 ## Database
 
@@ -76,6 +92,7 @@ public static partial class LaunchUpdates;
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | Foundation                     | What an application declares events with, and the outcome union                                                |
 | The Azure Service Bus package  | Sender, receiver and the joints                                                                                |
+| The receiving package          | `Received<TEvent>`; the only one that depends on Keryx                                                         |
 | The outbox and inbox package   | Tables, lease, background sender, inbox behavior (a template, as Keryx behaviors are); not tied to Service Bus |
 | The server-sent events package | The endpoint of each event host                                                                                |
 | The SignalR package            | The generated hubs and senders                                                                                 |
@@ -91,12 +108,11 @@ The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-o
 
 ## Dependencies and risks
 
-- **Keryx** must release `Received<TEvent>` before LaunchPad 2.0. Its draft PR 11, which removes `IStreamRequest<T>`, is open as well.
+- **Keryx** needs no change for events. Its draft PR 11, which removes `IStreamRequest<T>`, is open.
 - **Untested:**
     - the generated SignalR sender, the startup check on SQL Server and the analyzer for design-time factories
     - Bielu and the module initializer inside a LaunchPad application, under native AOT
     - the emulator, the client and the outbox on linux-x64, which LaunchPad's CI runs on, and anything against a real Azure namespace
-    - `Received<TEvent>` with its handler in a referenced library
+    - tracing across the Service Bus emulator, and beside the spans of Azure's client
     - the inbox on PostgreSQL when a handler catches a failed SQL statement, which aborts the whole transaction and fails at every delivery
-- **ADR-0012** says a handler is in the same assembly as its request. `Received<TEvent>` is the exception, which ADR-0019 records.
 - **Bielu** has had three major versions since August 2026 and is mostly one author's work. Nothing is reported upstream, by choice, so the workaround stays as long as Bielu replaces OpenAPI's document provider.

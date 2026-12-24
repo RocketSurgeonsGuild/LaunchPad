@@ -10,7 +10,7 @@ Five profiles meant five sets of rules for how a request names its response, how
 
 Keryx generates the mediator and its `AddKeryx()` registration only into a Keryx host: an executable or a test project, or a project that sets the `KeryxHost` MSBuild property. Foundation ships a template Joint, `LaunchPadKeryxJoint`, written into each Keryx host, which calls `AddKeryx()`, so an application registers nothing itself. The template is temporary: [Dovetail#520](https://github.com/RocketSurgeonsGuild/Dovetail/issues/520) asks Dovetail to ship that Joint.
 
-A Keryx handler is a `private` method named `Handle` on a `partial` class, in the same assembly as its request, one handler per class. The exception is Keryx's generic `Received<TEvent>`, whose handler is in the service that receives the event ([ADR-0019](0019-events-are-declared-on-event-hosts.md)). There are no handler interfaces.
+A Keryx handler is a `private` method named `Handle` on a `partial` class, in the same assembly as its request, one handler per class. That holds for a received event too: the request is a type the receiving service derives from LaunchPad's `Received<TEvent>` ([ADR-0019](0019-events-are-declared-on-event-hosts.md)). There are no handler interfaces.
 
 ## Validation failures are a union case
 
