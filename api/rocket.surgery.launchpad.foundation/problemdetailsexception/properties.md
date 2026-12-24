@@ -14,7 +14,7 @@ NotFoundException.
 - Name: `Instance`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62118d4301d0a9d89b156ceeef986ca8f892d049/src/Foundation/ProblemDetailsException.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d8eca11b20bdfd8777c2aa2348f74391f9d04521/src/Foundation/ProblemDetailsException.cs)
 
 The instance for the request
 
@@ -29,7 +29,7 @@ public string? Instance { get; init; }
 - Name: `Link`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62118d4301d0a9d89b156ceeef986ca8f892d049/src/Foundation/ProblemDetailsException.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d8eca11b20bdfd8777c2aa2348f74391f9d04521/src/Foundation/ProblemDetailsException.cs)
 
 Request Type
 
@@ -44,7 +44,7 @@ public string? Link { get; init; }
 - Name: `Properties`
 - Modifiers: `get; init`
 - Returns: `IDictionary<string, object?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62118d4301d0a9d89b156ceeef986ca8f892d049/src/Foundation/ProblemDetailsException.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d8eca11b20bdfd8777c2aa2348f74391f9d04521/src/Foundation/ProblemDetailsException.cs)
 
 Additional properties
 
@@ -59,7 +59,7 @@ public IDictionary<string, object?> Properties { get; init; }
 - Name: `Title`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62118d4301d0a9d89b156ceeef986ca8f892d049/src/Foundation/ProblemDetailsException.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d8eca11b20bdfd8777c2aa2348f74391f9d04521/src/Foundation/ProblemDetailsException.cs)
 
 Request title
 

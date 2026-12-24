@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.hotchocolate.md)
-- Version: `2.0.1-beta.588`
+- Version: `2.0.1-beta.589`
 - Namespace: `Rocket.Surgery.LaunchPad.HotChocolate.Types`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62118d4301d0a9d89b156ceeef986ca8f892d049/src/HotChocolate/Types/VoidType.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d8eca11b20bdfd8777c2aa2348f74391f9d04521/src/HotChocolate/Types/VoidType.cs)
 - Inherits: `ScalarType`
 
 Represents a void or unit type in Hot Chocolate
