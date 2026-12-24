@@ -12,7 +12,7 @@ One page of a list that is read by page number: the items, the page's number and
 ## OffsetPage
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.329b42bc566d6b91c5f466080573b07b92c9aaa2/src/Foundation/Pages.cs#L73-L94)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a1b8011a5be5912ca4f16427565e7b8a01261e0f/src/Foundation/Pages.cs#L73-L94)
 
 An empty first page.
 
@@ -31,7 +31,7 @@ public record OffsetPage<T>
 ## OffsetPage(IReadOnlyList<T>, int, int, long)
 
 - Name: `Constructor(IReadOnlyList<T>, int, int, long)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.329b42bc566d6b91c5f466080573b07b92c9aaa2/src/Foundation/Pages.cs#L80-L94)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a1b8011a5be5912ca4f16427565e7b8a01261e0f/src/Foundation/Pages.cs#L80-L94)
 
 A page of items.
 
