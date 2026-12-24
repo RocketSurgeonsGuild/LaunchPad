@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Validation.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.validation.hotchocolate.md)
-- Version: `2.0.1-beta.589`
+- Version: `2.0.1-beta.590`
 - Namespace: `Rocket.Surgery.LaunchPad.HotChocolate.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d8eca11b20bdfd8777c2aa2348f74391f9d04521/src/Validation.HotChocolate/Validation/ValidationErrorFilter.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.329b42bc566d6b91c5f466080573b07b92c9aaa2/src/Validation.HotChocolate/Validation/ValidationErrorFilter.cs)
 - Implements: `IErrorFilter`
 
 Reports each failure of a request LaunchPad's validators rejected as a `VALIDATION` error, with the path of the member, the rule's code, its severity and the values of the message's placeholders as extensions. The warnings and information that came with the errors are reported the same way, with their own severity.

@@ -12,7 +12,7 @@ One page of a list that is read with a cursor: the items, and the cursor of the 
 ## CursorPage
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d8eca11b20bdfd8777c2aa2348f74391f9d04521/src/Foundation/Pages.cs#L43-L56)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.329b42bc566d6b91c5f466080573b07b92c9aaa2/src/Foundation/Pages.cs#L43-L56)
 
 An empty last page.
 
@@ -31,7 +31,7 @@ public record CursorPage<T>
 ## CursorPage(IReadOnlyList<T>, string?)
 
 - Name: `Constructor(IReadOnlyList<T>, string?)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d8eca11b20bdfd8777c2aa2348f74391f9d04521/src/Foundation/Pages.cs#L48-L56)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.329b42bc566d6b91c5f466080573b07b92c9aaa2/src/Foundation/Pages.cs#L48-L56)
 
 A page of items, and the cursor of the page after it.
 
