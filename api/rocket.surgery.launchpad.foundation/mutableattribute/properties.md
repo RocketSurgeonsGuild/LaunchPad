@@ -14,7 +14,7 @@ Makes the partial class it marks a mutable view model of another type: the gener
 - Name: `Type`
 - Modifiers: `get`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a1b8011a5be5912ca4f16427565e7b8a01261e0f/src/Foundation/MutableAttribute.cs#L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.eeadf1d9d4dba46935e7ff5458eeebdde1ca36eb/src/Foundation/MutableAttribute.cs#L26)
 
 The type the class is a mutable view model of.
 

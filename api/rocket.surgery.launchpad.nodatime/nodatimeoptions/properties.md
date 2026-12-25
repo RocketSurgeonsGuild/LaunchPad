@@ -14,7 +14,7 @@ The options of the NodaTime support, set on the joint context to change how it b
 - Name: `DateTimeZoneSource`
 - Modifiers: `get; set`
 - Returns: `IDateTimeZoneSource`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a1b8011a5be5912ca4f16427565e7b8a01261e0f/src/NodaTime/NodaTimeOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.eeadf1d9d4dba46935e7ff5458eeebdde1ca36eb/src/NodaTime/NodaTimeOptions.cs)
 
 The NodaTime timezone source
 
