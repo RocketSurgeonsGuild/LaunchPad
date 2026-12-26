@@ -15,7 +15,7 @@ How many pages an offset paged list has. A member of the page itself would trave
 - Name: `Count(long, int)`
 - Modifiers: `static`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3528-merge.Sha.a42408fe660d4f95a4b2940620b2ec976ece63bc/src/Foundation/Pages.cs#L118)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3528-merge.Sha.f86653ad67fb6a0d7173a9a1232ede86dfe80778/src/Foundation/Pages.cs#L118)
 
 How many pages a list of `totalCount` items has, `pageSize` to a page; one when it is empty.
 
@@ -50,7 +50,7 @@ public static class OffsetPages
 - Name: `get_PageCount(OffsetPage<T>)`
 - Modifiers: `static`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3528-merge.Sha.a42408fe660d4f95a4b2940620b2ec976ece63bc/src/Foundation/Pages.cs#L123)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3528-merge.Sha.f86653ad67fb6a0d7173a9a1232ede86dfe80778/src/Foundation/Pages.cs#L123)
 
 ```csharp
 public static class OffsetPages

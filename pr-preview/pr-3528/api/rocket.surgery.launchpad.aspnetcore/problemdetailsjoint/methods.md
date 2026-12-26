@@ -13,7 +13,7 @@ Registers problem details, and answers the LaunchPad exceptions the exception ha
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3528-merge.Sha.a42408fe660d4f95a4b2940620b2ec976ece63bc/src/AspNetCore/Joints/ProblemDetailsJoint.cs#L28-L55)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3528-merge.Sha.f86653ad67fb6a0d7173a9a1232ede86dfe80778/src/AspNetCore/Joints/ProblemDetailsJoint.cs#L28-L55)
 
 Register the Service part.
 
