@@ -1,0 +1,11 @@
+﻿{
+  AnalyzerDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer: [],
+    Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostAnalyzer: []
+  },
+  FinalDiagnostics: [],
+  GeneratorDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostsGenerator: [],
+    Rocket.Surgery.LaunchPad.Analyzers.Events.ServerSentEventsGenerator: []
+  }
+}

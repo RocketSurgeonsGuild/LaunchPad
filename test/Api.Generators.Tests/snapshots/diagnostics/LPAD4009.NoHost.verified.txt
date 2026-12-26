@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4009,
+      Title: Event declaration does nothing,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input1.cs: (7,56)-(7,68),
+      MessageFormat: {0} {1}, so it sends nothing; an event host has an [EventHost] and a [Sends<T>] for each event it sends,
+      Message: LaunchEvents lists events with [Sends<T>] but has no [EventHost], so it sends nothing; an event host has an [EventHost] and a [Sends<T>] for each event it sends,
+      Category: LaunchPad.Events
+    }
+  ]
+}

@@ -45,6 +45,17 @@
             References="Microsoft.AspNetCore.OpenApi;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
         <!--
+            Event hosts (docs/adr/0019-events-are-declared-on-event-hosts.md): the analyzer writes AddLaunchPadEventHosts, which registers
+            every event host the project declares, where this joint is.
+        -->
+        <_LaunchPadFoundationTemplate Include="LaunchPadEventHostsJoint" References="Microsoft.Extensions.DependencyInjection.Abstractions" />
+        <!-- The traces of events (Rocket.Surgery.LaunchPad.Events.EventsInstrumentation), in an application with OpenTelemetry. -->
+        <_LaunchPadFoundationTemplate
+            Include="LaunchPadEventsInstrumentationJoint"
+            References="Joinery.Dovetail.OpenTelemetry;OpenTelemetry"
+            Hosts="HostApplication;WebApplication"
+        />
+        <!--
             Idempotency keys (docs/adr/0016-idempotency-is-a-mediator-behavior.md): the analyzer writes AddLaunchPadIdempotentRequests, which
             registers what the idempotency behavior reads the key of each request with an [IdempotencyKey] member through, where the requests
             are declared.

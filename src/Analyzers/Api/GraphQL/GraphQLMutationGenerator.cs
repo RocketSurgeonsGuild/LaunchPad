@@ -34,6 +34,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GraphQLHelpers.g.cs", GraphQLHelpers);
         var fields = new Dictionary<string, HostModel>(StringComparer.Ordinal);
+        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
             foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
@@ -74,7 +75,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
                 operations.Add((operation, service));
             }
 
-            output.AddSource(host.FullyQualifiedName.Replace("global::", "") + ".GraphQL.g.cs", Write(host, profile, operations));
+            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GraphQL.g.cs"), Write(host, profile, operations));
         }
     }
 

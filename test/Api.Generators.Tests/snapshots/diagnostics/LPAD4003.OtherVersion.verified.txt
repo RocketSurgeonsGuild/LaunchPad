@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4003,
+      Title: Event is listed twice on an event host,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,89)-(7,156),
+      MessageFormat: {0} lists {1} twice, but one publish sends an event once to each host; keep one [Sends<{1}>], or list it on another event host for another audience or version,
+      Message: LaunchEvents lists RocketLaunched twice, but one publish sends an event once to each host; keep one [Sends<RocketLaunched>], or list it on another event host for another audience or version,
+      Category: LaunchPad.Events
+    }
+  ]
+}
