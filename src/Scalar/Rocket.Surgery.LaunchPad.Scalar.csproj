@@ -2,7 +2,7 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <IsAotCompatible>true</IsAotCompatible>
-        <PackageDescription>The Scalar viewer for an ASP.NET Core application's OpenAPI documents, mapped in every environment, with every document of each audience and version in it.</PackageDescription>
+        <PackageDescription>The Scalar viewer for an ASP.NET Core application's OpenAPI documents, mapped in every environment, with every document of each audience and version in it, and those other packages add.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;aspnetcore;openapi;scalar</PackageTags>
         <!-- The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, beside the OpenAPI joint they follow. -->
         <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore</RootNamespace>

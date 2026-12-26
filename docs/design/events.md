@@ -78,7 +78,7 @@ The request that publishes an event, the event's sending and its handling are on
 ## The AsyncAPI document
 
 - **Writer.** Bielu.AspNetCore.AsyncApi, fed through a document transformer from the description LaunchPad's generator writes in a model of its own. Generated code never names Bielu's types.
-- **Documents.** One for each audience and version that has events, named as the OpenAPI documents are, served at `/asyncapi/{documentName}.json`. The AsyncAPI package adds them to Scalar, with titles that tell them apart from OpenAPI documents of the same name.
+- **Documents.** One for each audience and version that has events, named as the OpenAPI documents are, served at `/asyncapi/{documentName}.json`. The AsyncAPI package adds them to Scalar by registering an `ApiDocument` (`Rocket.Surgery.LaunchPad.AspNetCore`) for each, with titles that tell them apart from OpenAPI documents of the same name.
 - **Service Bus.** Protocol `amqp`. The topic is the channel, and the subscription is an `x-servicebus` field on the receive operation. Filters and sessions are not described.
 - **Extensions.** `x-servicebus`, `x-signalr` and `x-sse` under `bindings`, and `x-deprecation-date` and `x-sunset-date` as in OpenAPI. Dates are written as raw strings, since the object model rewrites date-like strings in the build machine's time zone.
 - **Union events.** One message whose schema is `anyOf` the cases.

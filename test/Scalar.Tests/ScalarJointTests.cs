@@ -5,11 +5,15 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
+using Rocket.Surgery.LaunchPad.AspNetCore;
+
+using Scalar.Tests.Contributor;
+
 namespace Scalar.Tests;
 
 /// <summary>
 ///     An application that references Rocket.Surgery.LaunchPad.Scalar serves the Scalar viewer and its OpenAPI documents with no code of its
-///     own, in every environment, and the viewer offers every document the application has.
+///     own, in every environment, and the viewer offers every document the application has, with those another package adds.
 /// </summary>
 public class ScalarJointTests
 {
@@ -42,6 +46,25 @@ public class ScalarJointTests
         await page.Should().Contain("openapi/public-v2.json");
     }
 
+    // The first one is what the viewer opens, as none of them says it is the default.
+    [Test]
+    public async Task Should_List_The_OpenApi_Documents_In_The_Order_They_Were_Registered()
+    {
+        await using var app = await Start("Production");
+        using var client = app.GetTestClient();
+
+        var viewer = await ScalarViewer.Open(client, cancellationToken: Cancellation);
+
+        await viewer.Documents.Should().BeEquivalentTo(
+            [
+                new ScalarViewer.Document("internal", "openapi/internal.json"),
+                new ScalarViewer.Document("public-v2", "openapi/public-v2.json"),
+                new ScalarViewer.Document("v1", "openapi/v1.json"),
+            ],
+            CollectionOrdering.Matching
+        );
+    }
+
     [Test]
     [Arguments("v1")]
     [Arguments("internal")]
@@ -68,14 +91,87 @@ public class ScalarJointTests
         await response.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
     }
 
-    private static async Task<WebApplication> Start(string environment, bool mapOpenApi = false)
+    // Another package adds documents by registering them. They come after the OpenAPI documents although its joint ran first, so what the
+    // viewer opens stays the same, and a document with the name of an OpenAPI document is an entry of its own.
+    [Test]
+    public async Task Should_List_The_Documents_Of_Another_Package_After_The_OpenApi_Documents()
+    {
+        await using var app = await Start("Production", contributor: true);
+        using var client = app.GetTestClient();
+
+        var viewer = await ScalarViewer.Open(client, cancellationToken: Cancellation);
+
+        await viewer.Documents.Should().BeEquivalentTo(
+            [
+                new ScalarViewer.Document("internal", "openapi/internal.json"),
+                new ScalarViewer.Document("public-v2", "openapi/public-v2.json"),
+                new ScalarViewer.Document("v1", "openapi/v1.json"),
+                new ScalarViewer.Document("internal events", "asyncapi/internal.json"),
+                new ScalarViewer.Document("public-v2 events", "asyncapi/public-v2.json"),
+            ],
+            CollectionOrdering.Matching
+        );
+    }
+
+    [Test]
+    public async Task Should_List_A_Document_Served_By_Another_Site()
+    {
+        await using var app = await Start(
+            "Production",
+            configure: static services => services.AddSingleton(new ApiDocument("Partner", "https://partner.example/openapi.json"))
+        );
+        using var client = app.GetTestClient();
+
+        var viewer = await ScalarViewer.Open(client, cancellationToken: Cancellation);
+
+        await viewer.Documents[^1].Should().BeEqualTo(new ScalarViewer.Document("Partner", "https://partner.example/openapi.json"));
+        await viewer.Resolve(new("http://localhost/scalar/"), viewer.Documents[^1]).Should().BeEqualTo(new Uri("https://partner.example/openapi.json"));
+    }
+
+    // The page works out the address of each document from its own, so the documents of another package are found where the OpenAPI ones are.
+    [Test]
+    [Arguments("")]
+    [Arguments("/api/rockets")]
+    public async Task Should_Fetch_Every_Document_Under_A_Path_Base(string pathBase)
+    {
+        await using var app = await Start("Production", contributor: true, pathBase: pathBase);
+        using var client = app.GetTestClient();
+
+        var viewer = await ScalarViewer.Open(client, pathBase, Cancellation);
+
+        await viewer.Documents.Count.Should().BeEqualTo(5);
+        foreach (var document in viewer.Documents)
+        {
+            var address = viewer.Resolve(new($"http://localhost{pathBase}/scalar/"), document);
+            await address.AbsolutePath.Should().StartWith($"{pathBase}/");
+            using var response = await client.GetAsync(address, Cancellation);
+            await response.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        }
+    }
+
+    private static async Task<WebApplication> Start(
+        string environment,
+        bool mapOpenApi = false,
+        bool contributor = false,
+        string pathBase = "",
+        Action<IServiceCollection>? configure = null
+    )
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment, });
         builder.WebHost.UseTestServer();
         // The documents LaunchPadOpenApiDocumentsJoint registers for the audiences and versions of an application's operations.
         builder.Services.AddOpenApi("internal");
         builder.Services.AddOpenApi("public-v2");
-        var app = await builder.ConfigureDovetail(Cancellation);
+        configure?.Invoke(builder.Services);
+        var app = await builder.ConfigureDovetail(
+            context =>
+            {
+                if (!contributor) context.ExceptJoint([typeof(EventDocumentsJoint),]);
+            },
+            Cancellation
+        );
+        // Routing comes after the path base is taken off the path, as it does in an application.
+        if (pathBase.Length > 0) app.UsePathBase(pathBase).UseRouting();
         if (mapOpenApi) app.MapOpenApi();
         app.MapGet("/rockets", () => TypedResults.Ok());
         await app.StartAsync(Cancellation);

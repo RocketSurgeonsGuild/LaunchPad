@@ -1070,6 +1070,36 @@ application that doesn't want its documents published sets `LaunchPadEnableScala
 chooses. Without the SDK, reference the package. It is native AOT compatible: it builds with `IsAotCompatible`, as Scalar.AspNetCore does,
 so the trim and AOT analyzers check it, and `Sample.Minimal` references it.
 
+#### Adding a document of another kind
+
+The viewer finds the OpenAPI documents itself. A package that serves documents of another kind, or an application with a document of its
+own, adds each one by registering an `ApiDocument` (`Rocket.Surgery.LaunchPad.AspNetCore`) with a title and a URL, and serves it:
+
+```csharp
+[DovetailExport]
+public class EventDocumentsJoint : IServiceJoint
+{
+    public void Register(IDovetailContext context, IServiceCollection services) =>
+        services.AddSingleton(new ApiDocument("internal events", "/asyncapi/internal.json"));
+}
+```
+
+- **Order.** The documents come after the OpenAPI ones even when they were registered before them, so the document the viewer opens first
+  doesn't change. Among themselves they are in the order they were registered.
+- **Title.** An OpenAPI document is listed by its name. A document of another kind with the same name is an entry of its own, so give it a
+  title that says what it is: the viewer accepts two entries with one title, and nobody could tell them apart.
+- **URL.** A path is from the root of the application, and the viewer adds the path base the application runs under, as it does for the
+  OpenAPI documents. An absolute `http` or `https` URL is used as it is; the browser fetches it, so the other site has to allow that
+  (CORS).
+- **Endpoint.** Call `ExcludeFromDescription()` on the endpoint that serves the document. Without it, the endpoint is itself listed as an
+  operation in the application's OpenAPI documents.
+- **Kind.** Scalar shows OpenAPI and AsyncAPI documents and reads which one it is from the document.
+- **Links.** `/scalar/#internal-events` opens the viewer on the document (the title in lower case, with hyphens for spaces). Scalar's
+  `/scalar/{documentName}` pages are for OpenAPI documents only.
+
+`ApiDocument` is in the ASP.NET Core package, so whoever registers one needs no reference to the Scalar package. In an application without
+the viewer the registration does nothing.
+
 ## Generating clients
 
 The generators don't write clients. Each server describes itself in a standard format, and any client generator for that format works:
