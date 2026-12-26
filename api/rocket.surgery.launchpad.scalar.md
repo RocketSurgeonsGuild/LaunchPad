@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Scalar
 
 - Package: `Rocket.Surgery.LaunchPad.Scalar`
-- Version: `2.0.1-beta.592`
+- Version: `2.0.1-beta.593`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.eeadf1d9d4dba46935e7ff5458eeebdde1ca36eb/src/Scalar/Joints)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.2cb9a56d48379dfb37dfe5dad59f0db887afd085/src/Scalar/Joints)
 - NuGet: [Rocket.Surgery.LaunchPad.Scalar](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Scalar)
 
 ## Namespaces
