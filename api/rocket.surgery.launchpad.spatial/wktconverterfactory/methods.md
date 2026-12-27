@@ -15,7 +15,7 @@ A converter for
 - Name: `CreateConverter(Type, JsonSerializerOptions)`
 - Modifiers: `override`
 - Returns: `JsonConverter`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8d09f001aa04b6ed1c605c9f06274e58e09c8241/src/Spatial/WktConverterFactory.cs#L77-L80)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ebd9045b82bfceb5f8b330ce0f8d0344521794/src/Spatial/WktConverterFactory.cs#L77-L80)
 
 Creates a converter for a specified type.
 
