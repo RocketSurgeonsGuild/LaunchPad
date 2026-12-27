@@ -1,0 +1,35 @@
+# TimeJoint Methods
+
+- Package: [Rocket.Surgery.LaunchPad.NodaTime](/LaunchPad/pr-preview/pr-3531/api/rocket.surgery.launchpad.nodatime.md)
+- Type: [TimeJoint](/LaunchPad/pr-preview/pr-3531/api/rocket.surgery.launchpad.nodatime/timejoint.md)
+- Kind: `Methods`
+- Members: `1`
+
+A joint that registers the clock, time provider and time zone provider. Implements the `Joints.IServiceJoint`
+
+<a id="register"></a>
+<a id="register-idovetailcontext-iservicecollection"></a>
+
+## Register(IDovetailContext, IServiceCollection)
+
+- Name: `Register(IDovetailContext, IServiceCollection)`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3531-merge.Sha.deb6fbab0696e07cc5bf2da1c035e426fa93090a/src/NodaTime/Joints/TimeJoint.cs#L24-L31)
+
+Register the Service part.
+
+```csharp
+public class TimeJoint
+{
+    public void Register(
+        IDovetailContext context,
+        IServiceCollection services)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `context` (`IDovetailContext`)
+- `services` (`IServiceCollection`)
