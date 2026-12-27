@@ -13,7 +13,7 @@ Says which method checks a rule. It goes on the two ways a rule is declared: the
 ## ValidationRuleAttribute(Type, string)
 
 - Name: `Constructor(Type, string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ebd9045b82bfceb5f8b330ce0f8d0344521794/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L17-L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.7bfad2aaa35abab3c9b2d76c3657fe0c7d4a9612/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L17-L27)
 
 Says which method checks a rule. It goes on the two ways a rule is declared: the extension method of `Validation.IMemberRules`2` a `Validate` function calls, and the attribute a member carries. The generator writes a call to the method, with the member's value first and then the arguments of the extension method or of the attribute's constructor, in order.
 
