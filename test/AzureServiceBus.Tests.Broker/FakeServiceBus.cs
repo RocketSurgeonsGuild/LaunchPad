@@ -2,9 +2,11 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading.Channels;
 
 using Amqp;
 using Amqp.Framing;
+using Amqp.Handler;
 using Amqp.Listener;
 using Amqp.Sasl;
 using Amqp.Types;
@@ -12,9 +14,10 @@ using Amqp.Types;
 namespace AzureServiceBus.Tests.Broker;
 
 /// <summary>
-///     As much of a Service Bus namespace as a client that sends needs: an AMQP listener that takes the client's token whatever it is and keeps
-///     every message as it came over the wire, and the HTTP endpoint that manages topics. It is not Service Bus, which the tests on the emulator
-///     are for; it can fail in ways the emulator can't be told to.
+///     As much of a Service Bus namespace as a client that sends and receives needs: an AMQP listener that takes the client's token whatever it
+///     is, keeps every message as it came over the wire and delivers it to each subscription until it is settled, and the HTTP endpoint that
+///     manages topics and subscriptions. It is not Service Bus, which the tests on the emulator are for: a lock never ends, and there is no limit
+///     to the deliveries. It can fail in ways the emulator can't be told to.
 /// </summary>
 public sealed class FakeServiceBus : IDisposable
 {
@@ -22,6 +25,8 @@ public sealed class FakeServiceBus : IDisposable
     private readonly HttpListener _http = new();
     private readonly int _port = FreePort();
     private readonly int _httpPort = FreePort();
+    private readonly ConcurrentDictionary<string, Subscription> _subscriptions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Channel<Settled> _settled = Channel.CreateUnbounded<Settled>();
 
     public FakeServiceBus()
     {
@@ -29,6 +34,7 @@ public sealed class FakeServiceBus : IDisposable
         _host.Listeners[0].SASL.EnableAnonymousMechanism = true;
         // The Azure clients' name for "no SASL, a token over the connection instead".
         _host.Listeners[0].SASL.EnableMechanism("MSSBCBS", new TokenLater());
+        _host.Listeners[0].HandlerFactory = _ => new LockTokens();
         _host.RegisterRequestProcessor("$cbs", new TakeAnyToken());
         _host.RegisterLinkProcessor(new Topics(this));
         _host.Open();
@@ -49,7 +55,7 @@ public sealed class FakeServiceBus : IDisposable
     /// <summary>How many transfers there were: a batch is one.</summary>
     public int Transfers { get; private set; }
 
-    /// <summary>The topics that were created.</summary>
+    /// <summary>The topics and subscriptions (<c>topic/Subscriptions/name</c>) that were created.</summary>
     public ConcurrentQueue<string> Created { get; } = [];
 
     /// <summary>The topics there are, or null when there is every one.</summary>
@@ -66,6 +72,22 @@ public sealed class FakeServiceBus : IDisposable
 
     /// <summary>Raised for every message that is taken.</summary>
     public event Action<Received>? Taken;
+
+    /// <summary>Everything a subscription's messages were settled with, in order.</summary>
+    public ConcurrentQueue<Settled> AllSettled { get; } = [];
+
+    /// <summary>What settling a message is answered with in place of being done, by the message's ID.</summary>
+    public Func<string, Error?> RefuseSettlement { get; set; } = _ => null;
+
+    /// <summary>Raised for every message that is settled.</summary>
+    public event Action<Settled>? Settling;
+
+    /// <summary>The next settlement, once for each.</summary>
+    public async Task<Settled> Settlement()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        return await _settled.Reader.ReadAsync(timeout.Token);
+    }
 
     public void Dispose()
     {
@@ -97,6 +119,11 @@ public sealed class FakeServiceBus : IDisposable
             );
             Messages.Enqueue(received);
             Taken?.Invoke(received);
+            var encoded = one.Encode();
+            foreach (var (path, subscription) in _subscriptions)
+            {
+                if (path.StartsWith($"{topic}/", StringComparison.OrdinalIgnoreCase)) subscription.Add(new(encoded.Buffer[encoded.Offset..( encoded.Offset + encoded.Length )], 0));
+            }
         }
     }
 
@@ -118,11 +145,13 @@ public sealed class FakeServiceBus : IDisposable
                 return;
             }
 
-            var topic = context.Request.Url!.AbsolutePath.Trim('/');
-            var exists = Created.Contains(topic);
+            var path = context.Request.Url!.AbsolutePath.Trim('/');
+            var isSubscription = path.Contains("/Subscriptions/", StringComparison.OrdinalIgnoreCase);
+            var exists = Created.Contains(path);
             if (context.Request.HttpMethod == "PUT")
             {
-                if (!exists) Created.Enqueue(topic);
+                if (!exists) Created.Enqueue(path);
+                if (isSubscription) _subscriptions.TryAdd(path, new(this, path));
                 context.Response.StatusCode = exists ? 409 : 201;
                 exists = true;
             }
@@ -135,7 +164,7 @@ public sealed class FakeServiceBus : IDisposable
             {
                 await context.Response.OutputStream.WriteAsync(
                     Encoding.UTF8.GetBytes(
-                        $"""<entry xmlns="http://www.w3.org/2005/Atom"><title type="text">{topic}</title><content type="application/xml"><TopicDescription xmlns="http://schemas.microsoft.com/netservices/2010/10/servicebus/connect" /></content></entry>"""
+                        $"""<entry xmlns="http://www.w3.org/2005/Atom"><title type="text">{path.Split('/')[^1]}</title><content type="application/xml"><{( isSubscription ? "Subscription" : "Topic" )}Description xmlns="http://schemas.microsoft.com/netservices/2010/10/servicebus/connect" /></content></entry>"""
                     )
                 );
             }
@@ -148,6 +177,22 @@ public sealed class FakeServiceBus : IDisposable
     {
         public void Process(AttachContext attachContext)
         {
+            // The client receives.
+            if (attachContext.Attach.Role)
+            {
+                var path = ( (Source)attachContext.Attach.Source ).Address.TrimStart('/');
+                if (owner._subscriptions.TryGetValue(path, out var subscription))
+                {
+                    attachContext.Complete(new SourceLinkEndpoint(subscription, attachContext.Link), 0);
+                }
+                else
+                {
+                    attachContext.Complete(new Error(ErrorCode.NotFound) { Description = $"The messaging entity '{path}' could not be found." });
+                }
+
+                return;
+            }
+
             var topic = ( (Target)attachContext.Attach.Target ).Address.TrimStart('/');
             if (owner.Existing?.Contains(topic) == false)
             {
@@ -181,6 +226,89 @@ public sealed class FakeServiceBus : IDisposable
         public override void OnDisposition(DispositionContext dispositionContext) { }
     }
 
+    private sealed record Pending(byte[] Encoded, int Failures);
+
+    // What is settled goes to the test, and what is given back to the next receiver, with one more delivery behind it.
+    private sealed class Subscription(FakeServiceBus owner, string path) : IMessageSource
+    {
+        private readonly Channel<Pending> _pending = Channel.CreateUnbounded<Pending>();
+        private long _sequence;
+
+        public void Add(Pending pending) => _pending.Writer.TryWrite(pending);
+
+        public async Task<ReceiveContext> GetMessageAsync(ListenerLink link)
+        {
+            using var wait = new CancellationTokenSource(TimeSpan.FromMilliseconds(20));
+            Pending pending;
+            try
+            {
+                pending = await _pending.Reader.ReadAsync(wait.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // The link asks again, unless the client doesn't want more.
+                return null!;
+            }
+
+            var message = Message.Decode(new(pending.Encoded, 0, pending.Encoded.Length, pending.Encoded.Length));
+            message.Header = new() { DeliveryCount = (uint)pending.Failures };
+            message.MessageAnnotations = new()
+            {
+                [new Symbol("x-opt-sequence-number")] = Interlocked.Increment(ref _sequence),
+                [new Symbol("x-opt-enqueued-time")] = DateTime.UtcNow,
+                [new Symbol("x-opt-locked-until")] = DateTime.UtcNow.AddMinutes(30),
+            };
+            return new(link, message) { UserToken = pending };
+        }
+
+        public void DisposeMessage(ReceiveContext receiveContext, DispositionContext dispositionContext)
+        {
+            var pending = (Pending)receiveContext.UserToken;
+            // The link was gone before the message was sent.
+            if (dispositionContext.DeliveryState is Released)
+            {
+                Add(pending);
+                return;
+            }
+
+            var id = receiveContext.Message.Properties.MessageId;
+            if (owner.RefuseSettlement(id) is { } error)
+            {
+                dispositionContext.Complete(error);
+                return;
+            }
+
+            var settled = new Settled(path, id, "completed", null, null, pending.Failures + 1);
+            switch (dispositionContext.DeliveryState)
+            {
+                case Rejected rejected:
+                    settled = settled with { Outcome = "dead-lettered", Reason = Info(rejected, "DeadLetterReason"), Description = Info(rejected, "DeadLetterErrorDescription") };
+                    break;
+                case Modified modified:
+                    settled = settled with { Outcome = "abandoned", Reason = modified.MessageAnnotations?.Values.OfType<string>().FirstOrDefault() };
+                    break;
+                default:
+                    break;
+            }
+
+            dispositionContext.Complete();
+            owner.AllSettled.Enqueue(settled);
+            owner._settled.Writer.TryWrite(settled);
+            owner.Settling?.Invoke(settled);
+            if (settled.Outcome == "abandoned") Add(pending with { Failures = pending.Failures + 1 });
+        }
+
+        private static string? Info(Rejected rejected, string name) => rejected.Error?.Info?[new Symbol(name)] as string;
+    }
+
+    // Service Bus names a delivery by the token of its lock, and the client settles nothing else.
+    private sealed class LockTokens : IHandler
+    {
+        public bool CanHandle(EventId id) => id == EventId.SendDelivery;
+
+        public void Handle(Event protocolEvent) => ( (IDelivery)protocolEvent.Context ).Tag = Guid.NewGuid().ToByteArray();
+    }
+
     private sealed class TakeAnyToken : IRequestProcessor
     {
         public int Credit => 100;
@@ -201,3 +329,6 @@ public sealed class FakeServiceBus : IDisposable
 
 /// <summary>A message as it came over the wire, with each property in the type AMQP has for it.</summary>
 public sealed record Received(string Topic, string MessageId, string Subject, string ContentType, IReadOnlyDictionary<string, object> Properties, string Body);
+
+/// <summary>What a receiver did with one delivery of a message.</summary>
+public sealed record Settled(string Subscription, string MessageId, string Outcome, string? Reason, string? Description, int DeliveryCount);

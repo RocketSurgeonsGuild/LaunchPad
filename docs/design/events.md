@@ -16,10 +16,10 @@ Out of scope for 2.0: other brokers, ordered delivery, sending an event to one u
 - One publish goes to every event host that lists the event. The application does not choose transports in code.
 - An event listed on no host never leaves the process. Nothing is found by scanning.
 
-`[EventHost]`, its `DbContext`, `[Sends<T>]` and `[Event]` are the names that shipped. `[Receives<T>]` and SignalR below are illustration only:
+These are the names that shipped:
 
 ```csharp
-[EventHost(EventTransport.AzureServiceBus, DbContext = typeof(LaunchDbContext))]
+[EventHost(EventTransport.AzureServiceBus, DbContext = typeof(LaunchDbContext), Subscription = "launch-control")]
 [Sends<RocketLaunched>(Audience = ApiAudience.Public)]
 [Receives<PaymentSettled>]
 public static partial class LaunchEvents;
@@ -50,10 +50,14 @@ public static partial class LaunchUpdates;
 ## Receiving (Azure Service Bus)
 
 - **Handler.** The receiving service declares one sealed request for each event it lists, derived from LaunchPad's abstract `Received<TEvent>`, with its one handler beside it (ADR-0019). Keryx is unchanged. The base also carries what the receiver knows about the message, such as its ID and delivery count, which LaunchPad sets, so the derived type only takes the event.
-- **Checks.** Keryx reports a request with no handler or with two. LaunchPad reports an event the host lists that has no request, or more than one, and a code fix writes the missing request. The request and its handler can be in a referenced library.
-- **Outcome.** The handler answers a fixed union from LaunchPad: done completes the message, retry (with an optional delay) redelivers it later, reject (with a reason) dead-letters it at once. An exception means retry.
-- **Validation.** One validator of LaunchPad's own for every received request runs the event's validator if it has one. An invalid event answers the reject case: for a received request, LaunchPad's validator behavior answers the outcome union's reject case where an operation's response has an `UnprocessableEntity` case, so that behavior and LPAD1045 learn the outcome union. An unreadable or unknown message is dead-lettered at once too.
-- **Retries.** Delayed between deliveries, then the broker's dead-letter queue, with the reason.
+- **Subscription.** The host names it, with no default: a name taken from the application or the class would change, and lose events, when either is renamed. One event is received by one host of an application, and the same host may send it too.
+- **Checks.** Keryx reports a request with no handler or with two. LaunchPad reports an event the host lists that has no request, or more than one, and a code fix writes the missing request, whose handler Keryx's own fix adds. The request and its handler can be in a referenced library.
+- **Outcome.** The handler answers a fixed union from LaunchPad, `Outcome` in the events package, so that handling an event needs no reference to a broker: done completes the message, retry (with an optional delay) redelivers it later, reject (with a reason) dead-letters it at once. An exception means retry.
+- **Validation.** One validator of LaunchPad's own for every received request runs the event's validator if it has one. An invalid event answers the reject case: for a received request, LaunchPad's validator behavior answers the outcome union's reject case where an operation's response has an `UnprocessableEntity` case, so LaunchPad registers how to make one and LPAD1045 knows the outcome union. The rules are the event's; rules for the request itself are an error (LPAD3110), as LaunchPad's validator would hide them. An unreadable or unknown message is dead-lettered at once too.
+- **Retries.** Delayed between deliveries, then the broker's dead-letter queue. Azure Service Bus has no delay between deliveries, so the receiver keeps the message locked while it waits and then abandons it. That takes one of the instance's concurrent events, so an instance whose handlers all fail stops taking more, which is what an outage calls for. Scheduling a copy instead was rejected: it goes to the topic, so to every subscription, and it starts the delivery count again. The wait doubles from two seconds to five minutes, so the ten deliveries a subscription allows by default outlast a short outage. The reason of the last failure is a property of the message, as the broker's own dead-letter reason only says that the count was exceeded.
+- **Settlement.** A message is settled after its handler is done, on the receiver's own lock renewal, which goes on while the application stops. A settlement that fails is logged and nothing more: the broker delivers the event again.
+- **Stopping.** The receiver first stops taking messages, then gives back those that wait for a retry, and waits for the handlers that run for as long as the host lets it. In that order, so that an event that is given back doesn't come to the same instance again.
+- **One scope for each delivery**, which the behaviors and the handler share. A behavior reads the event's ID from the request (`IReceivedEvent`).
 - **Inbox.** On by default, and an event host can turn it off; its handlers must then be safe to run twice. A behavior after validation records the event's ID in the same transaction as the handler's changes, and skips a repeat. IDs are kept 7 days by default. It covers only what the handler writes in that transaction: not effects outside the database, a handler that opens its own transaction, or a second `DbContext` that doesn't share the connection.
 
 ## Tracing
@@ -96,8 +100,8 @@ The request that publishes an event, the event's sending and its handling are on
 
 | Package                        | Holds                                                                                                                              |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Foundation                     | What an application declares events with, and the outcome union                                                                    |
-| The events package             | The publisher, what a transport and an outbox implement, the sender of any outbox and its background service                       |
+| Foundation                     | What an application declares events with                                                                                           |
+| The events package             | The publisher, the outcome union, what a transport and an outbox implement, the sender of any outbox and its background service    |
 | The Azure Service Bus package  | Sender, receiver and the joints                                                                                                    |
 | The receiving package          | `Received<TEvent>`; the only one that depends on Keryx                                                                             |
 | The outbox and inbox package   | The store on Entity Framework Core: tables and lease; inbox behavior (a template, as Keryx behaviors are); not tied to Service Bus |
@@ -106,7 +110,7 @@ The request that publishes an event, the event's sending and its handling are on
 | The SignalR package            | The generated hubs and senders                                                                                                     |
 | The AsyncAPI package           | The Bielu adapter, the module initializer's template, the Scalar listing                                                           |
 
-The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The events package is `Rocket.Surgery.LaunchPad.Foundation.Events`, the server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`, the SignalR package `Rocket.Surgery.LaunchPad.SignalR`, the AsyncAPI package `Rocket.Surgery.LaunchPad.AsyncApi`, the Azure Service Bus package `Rocket.Surgery.LaunchPad.AzureServiceBus` and the outbox and inbox package `Rocket.Surgery.LaunchPad.EntityFramework.Events` and the Azure Functions package `Rocket.Surgery.LaunchPad.AzureFunctions.Events`; the other names are not chosen yet.
+The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The events package is `Rocket.Surgery.LaunchPad.Foundation.Events`, the server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`, the SignalR package `Rocket.Surgery.LaunchPad.SignalR`, the AsyncAPI package `Rocket.Surgery.LaunchPad.AsyncApi`, the Azure Service Bus package `Rocket.Surgery.LaunchPad.AzureServiceBus` and the outbox and inbox package `Rocket.Surgery.LaunchPad.EntityFramework.Events`, the Azure Functions package `Rocket.Surgery.LaunchPad.AzureFunctions.Events` and the receiving package `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`.
 
 ## Testing
 

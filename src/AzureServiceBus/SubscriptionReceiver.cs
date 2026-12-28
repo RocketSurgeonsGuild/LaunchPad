@@ -77,7 +77,9 @@ internal sealed partial class SubscriptionReceiver(
             processor.ProcessMessageAsync += args => HandleAsync(subscription, receiver, args);
             processor.ProcessErrorAsync += args =>
             {
-                if (!args.CancellationToken.IsCancellationRequested) LogReceiveFailed(args.Exception, subscription.Topic, subscription.Name);
+                if (args.CancellationToken.IsCancellationRequested) return Task.CompletedTask;
+                if (args.ErrorSource is ServiceBusErrorSource.RenewLock) LogRenewFailed(args.Exception, subscription.Topic, subscription.Name);
+                else LogReceiveFailed(args.Exception, subscription.Topic, subscription.Name);
                 return Task.CompletedTask;
             };
             _processors.Add(processor);
@@ -93,12 +95,14 @@ internal sealed partial class SubscriptionReceiver(
         foreach (var processor in _processors) await processor.StartProcessingAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // The other hosted services stop after this, while the handlers that run may still need them.
+    // As early as there is a way to, so that no event comes while the application stops. StopAsync waits for the handlers that run; hosted
+    // services that were registered after this one stop before it, as they do for every other.
     public async Task StoppingAsync(CancellationToken cancellationToken)
     {
+        // In this order, so that an event that is given back doesn't come to this instance again.
+        _stopped = Task.WhenAll([.. _processors.Select(processor => processor.StopProcessingAsync(CancellationToken.None))]);
         // The events that wait for their next delivery are given back at once.
         await _stopping.CancelAsync().ConfigureAwait(false);
-        _stopped = Task.WhenAll(_processors.Select(processor => processor.StopProcessingAsync(CancellationToken.None)));
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
@@ -120,14 +124,17 @@ internal sealed partial class SubscriptionReceiver(
     // Not the processors, which would wait for a handler that doesn't end.
     public async ValueTask DisposeAsync()
     {
+        // Nothing stopped it when the application failed to start after this did.
+        await _stopping.CancelAsync().ConfigureAwait(false);
+        await _abort.CancelAsync().ConfigureAwait(false);
         if (_client is { }) await _client.DisposeAsync().ConfigureAwait(false);
     }
 
     internal async Task HandleAsync(Subscription subscription, IEventReceiver receiver, ProcessMessageEventArgs args)
     {
         // Neither is disposed with the delivery, as the client can still say that the lock is lost while this returns.
-        var lost = new CancellationTokenSource();
-        Task OnLost(MessageLockLostEventArgs _) => lost.CancelAsync();
+        var (lost, settled) = (new CancellationTokenSource(), new CancellationTokenSource());
+        Task OnLost(MessageLockLostEventArgs lockLost) => LostAsync(lockLost, lost, settled.Token);
         args.MessageLockLostAsync += OnLost;
         try
         {
@@ -138,7 +145,21 @@ internal sealed partial class SubscriptionReceiver(
         finally
         {
             args.MessageLockLostAsync -= OnLost;
+            await settled.CancelAsync().ConfigureAwait(false);
         }
+    }
+
+    // The client says that the lock is lost, once, after any renewal that failed. It goes on renewing when the failure may pass, and until the
+    // lock's end nobody else gets the event, so a handler isn't stopped for a connection that was away for a moment.
+    private async Task LostAsync(MessageLockLostEventArgs lockLost, CancellationTokenSource lost, CancellationToken settled)
+    {
+        while (lockLost.Exception is ServiceBusException { IsTransient: true } && lockLost.Message.LockedUntil - timeProvider.GetUtcNow() is { Ticks: > 0 } left)
+        {
+            await Task.Delay(left, timeProvider, settled).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (settled.IsCancellationRequested) return;
+        }
+
+        await lost.CancelAsync().ConfigureAwait(false);
     }
 
     // The span of the delivery: the handler, and taking the message off the subscription, but not the wait before the next delivery.
@@ -187,7 +208,8 @@ internal sealed partial class SubscriptionReceiver(
         catch (Exception e)
         {
             EventsInstrumentation.Fail(span, e);
-            LogFailed(e, subscription.Topic, incoming.Id, incoming.DeliveryCount);
+            if (_abort.IsCancellationRequested) LogStopped(subscription.Topic, incoming.Id);
+            else LogFailed(e, subscription.Topic, incoming.Id, incoming.DeliveryCount);
             return new Retry { Reason = $"{e.GetType().FullName}: {e.Message}" };
         }
     }
@@ -216,6 +238,12 @@ internal sealed partial class SubscriptionReceiver(
 
     [LoggerMessage(LogLevel.Error, "{EventName} can't be received from the subscription {Subscription}; it is tried again")]
     private partial void LogReceiveFailed(Exception exception, string eventName, string subscription);
+
+    [LoggerMessage(LogLevel.Warning, "The lock of a {EventName} from the subscription {Subscription} could not be renewed; the event may be delivered again before its handler is done")]
+    private partial void LogRenewFailed(Exception exception, string eventName, string subscription);
+
+    [LoggerMessage(LogLevel.Warning, "The handler of {EventName} ({EventId}) was cancelled, as the application stops; the event is delivered again")]
+    private partial void LogStopped(string eventName, string eventId);
 
     [LoggerMessage(LogLevel.Error, "{EventName} ({EventId}) could not be handled at delivery {DeliveryCount}; it is delivered again after a delay")]
     private partial void LogFailed(Exception exception, string eventName, string eventId, int deliveryCount);

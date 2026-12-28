@@ -1,5 +1,7 @@
 using System.Diagnostics;
 
+using AzureServiceBus.Tests.Handlers;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -34,7 +36,7 @@ internal static class Application
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    public static async Task<IHost> Start(PostgreSql postgreSql, string connectionString, string administrationConnectionString)
+    public static async Task<IHost> Start(PostgreSql postgreSql, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new() { ApplicationName = "Launch.Control" });
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
@@ -47,8 +49,10 @@ internal static class Application
                 options.ConnectionString = connectionString;
                 options.AdministrationConnectionString = administrationConnectionString;
                 options.CreateTopics = true;
+                configure?.Invoke(options);
             }
         );
+        builder.Services.AddSingleton<Handling>().AddSingleton<Inbox>();
         var host = await builder.ConfigureDovetail(Cancellation);
         await using (var scope = host.Services.CreateAsyncScope())
         {

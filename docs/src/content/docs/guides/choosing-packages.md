@@ -35,6 +35,7 @@ Server-sent events and SignalR are part of ASP.NET Core, so there is no library 
 
 An event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) needs two: `Rocket.Surgery.LaunchPad.AzureServiceBus`, which
 sends, and `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application's own changes.
+To [receive events](../../concepts/events/#receiving-events) it needs `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` instead of the outbox.
 `Rocket.Surgery.LaunchPad.AzureFunctions.Events` sends that outbox [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions).
 
 Each of these packages brings `Rocket.Surgery.LaunchPad.Foundation.Events`, which has `IEventPublisher`. Reference that one alone in a library

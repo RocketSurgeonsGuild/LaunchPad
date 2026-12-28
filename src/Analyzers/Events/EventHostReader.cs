@@ -320,7 +320,7 @@ internal static class EventHostReader
 
             var audience = Argument(listing, "Audience") is int value ? (OperationAudience)value : OperationAudience.Internal;
             events.Add(
-                new(type.FullyQualified(), name, DocumentNames.For(audience, version), IsObsolete(type), LocationInfo.From(location))
+                new(type.FullyQualified(), name, DocumentNames.For(audience, version), IsObsolete(type) || request is { } && IsObsolete(request), LocationInfo.From(location))
                 {
                     Description = Documentation.Summary(type.OriginalDefinition, documentation),
                     Deprecation = Deprecation(type),

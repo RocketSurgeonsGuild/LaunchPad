@@ -11,11 +11,13 @@ internal sealed class ReceivedRequests
 {
     private readonly INamedTypeSymbol _host;
     private readonly Compilation _compilation;
+    private readonly INamedTypeSymbol _received;
     private readonly ImmutableArray<(INamedTypeSymbol Request, ITypeSymbol Event)> _requests;
 
-    private ReceivedRequests(INamedTypeSymbol host, Compilation compilation, ImmutableArray<(INamedTypeSymbol, ITypeSymbol)> requests)
+    private ReceivedRequests(INamedTypeSymbol host, INamedTypeSymbol received, Compilation compilation, ImmutableArray<(INamedTypeSymbol, ITypeSymbol)> requests)
     {
         _host = host;
+        _received = received;
         _compilation = compilation;
         _requests = requests;
     }
@@ -29,6 +31,7 @@ internal sealed class ReceivedRequests
                                     .Prepend(compilation.Assembly);
         return new(
             host,
+            received,
             compilation,
             [
                 .. assemblies.SelectMany(a => EventHostReader.Types(a.GlobalNamespace, cancellationToken))
@@ -66,19 +69,27 @@ internal sealed class ReceivedRequests
         }
 
         if (request.IsFileLocal || !_compilation.IsSymbolAccessibleWithin(request, _host)) return "the event host can't reach it";
-        if (!request.InstanceConstructors.Any(
+        if (request.InstanceConstructors.FirstOrDefault(
                 c => _compilation.IsSymbolAccessibleWithin(c, _host)
                  && c.Parameters is [{ RefKind: RefKind.None or RefKind.In } first, .. var others]
                  && SymbolEqualityComparer.Default.Equals(first.Type, type)
                  && others.All(p => p.IsOptional || p.IsParams)
-            ))
+            ) is not { } constructor)
         {
             return "it has no constructor that takes the event alone";
         }
 
+        var setsRequired = constructor.GetAttributes().Any(a => a.AttributeClass is { Name: "SetsRequiredMembersAttribute" });
         for (var current = request; current is { SpecialType: SpecialType.None }; current = current.BaseType)
         {
-            if (current.GetMembers().Any(m => m is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true })) return "it has required members, which only the application could set";
+            // Received<T> has all of them itself, for the generated code to set.
+            if (!SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, _received)
+             && current.GetMembers().FirstOrDefault(m => m.Name is "Id" or "Source" or "Time" or "DeliveryCount") is { } hiding)
+            {
+                return $"its {hiding.Name} hides the one LaunchPad sets";
+            }
+
+            if (!setsRequired && current.GetMembers().Any(m => m is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true })) return "it has required members, which only the application could set";
         }
 
         return null;

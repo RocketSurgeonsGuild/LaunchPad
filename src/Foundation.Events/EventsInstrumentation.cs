@@ -116,12 +116,12 @@ public static class EventsInstrumentation
     {
         ArgumentNullException.ThrowIfNull(activity);
 
-        var (name, reason) = outcome switch
+        var (name, reason) = outcome.Value switch
         {
             Done => ("done", null),
             Retry retry => ("retry", retry.Reason ?? "The handler asked for the event to be delivered again."),
             Reject reject => ("reject", reject.Description is { Length: > 0 } description ? $"{reject.Reason}: {description}" : reject.Reason),
-            _ => throw new NotImplementedException(),
+            _ => ("none", "The handler answered no outcome."),
         };
         activity.SetTag("launchpad.event.outcome", name);
         // An exception has said more already.

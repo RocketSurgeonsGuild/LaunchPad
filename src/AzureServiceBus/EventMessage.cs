@@ -52,14 +52,14 @@ internal static class EventMessage
 
     /// <summary>
     ///     Reads a delivery. Only <c>type</c> has to be there for the event to be handled; a message without an ID of its own is told apart by
-    ///     its place in the topic, which is the same for every delivery.
+    ///     its place in the subscription, which is the same for every delivery.
     /// </summary>
     public static IncomingEvent Read(ServiceBusReceivedMessage message)
     {
         var (traceParent, traceState) = Trace(message);
         return new()
         {
-            Id = Text(message, "id") ?? ( message.MessageId is { Length: > 0 } id ? id : message.EnqueuedSequenceNumber.ToString(CultureInfo.InvariantCulture) ),
+            Id = Text(message, "id") ?? ( message.MessageId is { Length: > 0 } id ? id : message.SequenceNumber.ToString(CultureInfo.InvariantCulture) ),
             Name = Text(message, "type"),
             Source = Text(message, "source"),
             Time = Attribute(message, "time") switch

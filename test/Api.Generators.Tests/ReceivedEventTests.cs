@@ -76,9 +76,25 @@ public class ReceivedEventTests() : EventHostTest()
         await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
     }
 
+    // Warnings are errors in many applications, and the generated code names the request.
+    [Test]
+    [Arguments("[System.Obsolete(\"Use the other one.\")] public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event);")]
+    [Arguments("[method: System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event) { public required string Pad { get; init; } = \"39A\"; }")]
+    public async Task Should_Make_A_Request_That_Is_Obsolete_Or_Sets_Its_Required_Members(string request)
+    {
+        var result = await ( await ReceivingServer() )
+                          .AddSources(Usings + $"namespace Sample.Host {{ {Host} [Receives<RocketLaunched>] {Launch} {request} }}")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
+        await result.FinalDiagnostics.Where(d => d.Id is "CS0612" or "CS0618").Should().BeEmpty();
+    }
+
     [Test]
     [Arguments("LPAD4002", "Receiving", $"{Host} [Receives<RocketLaunched>] {Launch}")]
-    [Arguments("LPAD4003", "Received", $"{Host} [Receives<RocketLaunched>] [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
+    [Arguments("LPAD4003", "ReceivedTwice", $"{Host} [Receives<RocketLaunched>] [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
     [Arguments("LPAD4033", "ReceivedTwice", $"{Host} [Receives<RocketLaunched>] {Launch} {Host} [Receives<RocketLaunched>] public static partial class CrewEvents; {OnLaunched}")]
     [Arguments("LPAD4033", "SentAndReceived", $"[Event(Name = \"rocketlaunched\")] public record Mine; [EventHost(EventTransport.AzureServiceBus)] [Sends<Mine>] {Launch} {Host} [Receives<RocketLaunched>] public static partial class CrewEvents; {OnLaunched} {Context}")]
     [Arguments("LPAD4034", "Receiving", $"[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\", DbContext = typeof(LaunchContext))] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
@@ -87,6 +103,7 @@ public class ReceivedEventTests() : EventHostTest()
     [Arguments("LPAD4036", "Private", $"{Host} [Receives<RocketLaunched>] {Launch} public static class OnLaunched {{ private sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }}")]
     [Arguments("LPAD4036", "Constructor", $"{Host} [Receives<RocketLaunched>] {Launch} public sealed record Message(RocketLaunched Event, int Attempt) : Received<RocketLaunched>(Event);")]
     [Arguments("LPAD4036", "Required", $"{Host} [Receives<RocketLaunched>] {Launch} public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event) {{ public required string Pad {{ get; init; }} }}")]
+    [Arguments("LPAD4036", "Hides", $"{Host} [Receives<RocketLaunched>] {Launch} public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event) {{ public new string Id => Event.ToString(); }}")]
     [Arguments("LPAD4037", "Several", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched} public sealed record Other(RocketLaunched Event) : Received<RocketLaunched>(Event);")]
     [Arguments("LPAD4038", "None", $"[EventHost(EventTransport.AzureServiceBus)] [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
     [Arguments("LPAD4038", "Characters", $"[EventHost(EventTransport.AzureServiceBus, Subscription = \"the crew\")] [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
@@ -106,6 +123,7 @@ public class ReceivedEventTests() : EventHostTest()
     [Test]
     [Arguments("Public", "RocketLaunched", "")]
     [Arguments("Nested", "Rockets.Retired", "")]
+    [Arguments("Message", "Message", "\n\n    internal record Message;")]
     [Arguments("Internal", "Held", "\n\n    internal record Held;\n\n    public static class OnHeld;")]
     public async Task Should_Write_A_Missing_Request(string name, string type, string more)
     {

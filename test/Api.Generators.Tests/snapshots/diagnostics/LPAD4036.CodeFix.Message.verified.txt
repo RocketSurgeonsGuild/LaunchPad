@@ -1,0 +1,37 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4036,
+      Title: Received event has no request,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input0.cs: (7,5)-(7,22),
+      MessageFormat: {0} receives {1}, but {2}; derive the one request its handler takes: public sealed record Message({1} Event) : Received<{1}>(Event),
+      Message: LaunchEvents receives Message, but no request is derived from Received<T> for it; derive the one request its handler takes: public sealed record Message(Message Event) : Received<Message>(Event),
+      Category: LaunchPad.Events
+    }
+  ],
+  CodeFixes: [
+    {
+      Title: Add the request of Message,
+      Document:
+#nullable enable
+using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Events;
+using Sample.Contracts; using Outcome = Sample.Contracts.Outcome;
+namespace Sample.Host
+{
+    [EventHost(EventTransport.AzureServiceBus, Subscription = "crew")]
+    [Receives<Message>]
+    internal static partial class LaunchEvents;
+
+    internal static partial class OnMessage
+    {
+        public sealed record ReceivedMessage(Message Event) : Received<Message>(Event);
+    }
+
+    internal record Message;
+}
+    }
+  ]
+}

@@ -139,6 +139,7 @@
     <Project Path="test/Primitives.Json.Types/Primitives.Json.Types.csproj" />
     <Project Path="test/Primitives.Tests/Primitives.Tests.csproj" />
     <Project Path="test/AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
+    <Project Path="test/AzureServiceBus.Tests.Handlers/AzureServiceBus.Tests.Handlers.csproj" />
     <Project Path="test/AzureFunctions.Events.Tests/AzureFunctions.Events.Tests.csproj" />
     <Project Path="test/AzureServiceBus.Tests/AzureServiceBus.Tests.csproj" />
     <Project Path="test/EntityFramework.Events.Tests.Sender/EntityFramework.Events.Tests.Sender.csproj" />

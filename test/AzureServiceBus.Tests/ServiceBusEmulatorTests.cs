@@ -4,6 +4,8 @@ using System.Text;
 using Azure.Messaging.ServiceBus;
 using Azure.Messaging.ServiceBus.Administration;
 
+using AzureServiceBus.Tests.Handlers;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -16,7 +18,8 @@ using ServerSentEvents.Tests.Contracts;
 namespace AzureServiceBus.Tests;
 
 /// <summary>
-///     What the application publishes, read back from a subscription with the Service Bus client alone, as a service without LaunchPad does.
+///     What the application publishes, read back from a subscription with the Service Bus client alone, as a service without LaunchPad does, and
+///     what it receives itself.
 /// </summary>
 [NeedsDocker]
 [ClassDataSource<PostgreSql, ServiceBusEmulator>(Shared = [SharedType.PerTestSession, SharedType.PerTestSession])]
@@ -28,14 +31,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     [Test]
     public async Task Should_Send_An_Event_Any_Client_Can_Read_In_The_Trace_Of_Its_Request()
     {
-        var spans = new System.Collections.Concurrent.ConcurrentQueue<Activity>();
-        using var listener = new ActivityListener
-        {
-            ShouldListenTo = source => source.Name == EventsInstrumentation.Name,
-            Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = spans.Enqueue,
-        };
-        ActivitySource.AddActivityListener(listener);
+        using var spans = new Spans();
         using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
         await using var client = new ServiceBusClient(emulator.ConnectionString);
         await using var receiver = await Subscribe(client, "RocketLaunched");
@@ -64,7 +60,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         // Nothing else comes: neither what was rolled back nor the same event again.
         await ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(3), Cancellation) is null ).Should().BeTrue();
         await host.StopAsync(Cancellation);
-        await spans.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus").TraceId.Should().BeEqualTo(trace);
+        await spans.All.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus").TraceId.Should().BeEqualTo(trace);
     }
 
     // What a listener in the tests can't prove: that the namespace takes a batch, and what it says about an event that is too large.
@@ -91,6 +87,123 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         var sender = AzureServiceBusEventSender.Create(services, "missing");
 
         await Assert.That(async () => await sender.SendAsync([Event("1"), Event("2")], Cancellation)).Throws<Exception>().And.IsNotTypeOf<EventRefusedException>();
+    }
+
+    // A request publishes an event, whose handler sends a request, which publishes an event a library handles.
+    [Test]
+    public async Task Should_Handle_What_It_Receives_In_The_Trace_Of_The_Original_Request()
+    {
+        using var spans = new Spans();
+        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
+        var handling = host.Services.GetRequiredService<Handling>();
+        var pad = $"39A-{Guid.NewGuid():n}";
+
+        var trace = await host.Launch(new(Guid.NewGuid(), pad, LaunchWindow.Backup));
+        var held = await Next(handling, handled => handled.Event is CountdownHeld { Reason: var reason } && reason.StartsWith(pad, StringComparison.Ordinal));
+        await host.StopAsync(Cancellation);
+
+        var launched = handling.All.Single(handled => handled.Event is RocketLaunched received && received.Pad == pad);
+        await launched.Activity!.TraceId.Should().BeEqualTo(trace);
+        await host.Services.GetRequiredService<Inbox>().Requests.Any(activity => activity?.TraceId == trace).Should().BeTrue();
+        await held.Activity!.TraceId.Should().BeEqualTo(trace);
+        await launched.Message.Source.Should().BeEqualTo("/Launch.Control");
+
+        Activity Span(string name) => spans.All.Single(span => span.OperationName == name && span.TraceId == trace && span.GetTagItem("messaging.system") is null or "servicebus");
+        var process = Span("process RocketLaunched");
+        await process.ParentSpanId.Should().BeEqualTo(Span("publish RocketLaunched").SpanId);
+        await process.GetTagItem("messaging.message.id").Should().BeEqualTo(launched.Message.Id);
+        await process.GetTagItem("messaging.servicebus.message.delivery_count").Should().BeEqualTo(1);
+        await process.GetTagItem("launchpad.event.outcome").Should().BeEqualTo("done");
+        await Span("process countdown.held").ParentSpanId.Should().BeEqualTo(Span("publish CountdownHeld").SpanId);
+    }
+
+    [Test]
+    public async Task Should_Leave_What_Fails_Every_Time_To_The_Dead_Letter_Queue_Of_The_Broker()
+    {
+        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString, options => options.RetryDelay = TimeSpan.Zero);
+        var (failing, rejected) = (Guid.NewGuid(), Guid.NewGuid());
+        host.Services.GetRequiredService<Handling>().Answer = (handled, _) => handled.Event switch
+        {
+            RocketLaunched launched when launched.RocketId == failing => throw new InvalidOperationException("The database is away."),
+            RocketLaunched launched when launched.RocketId == rejected => Task.FromResult<Outcome>(new Reject("No such pad") { Description = "It was never built." }),
+            _ => Task.FromResult<Outcome>(new Done()),
+        };
+
+        await host.Launch(new(failing, "39A", LaunchWindow.Primary));
+        await host.Launch(new(rejected, "39Z", LaunchWindow.Primary));
+
+        await using var client = new ServiceBusClient(emulator.ConnectionString);
+        await using var deadLetters = client.CreateReceiver("RocketLaunched", "launch-control", new() { SubQueue = SubQueue.DeadLetter });
+        var found = new Dictionary<Guid, ServiceBusReceivedMessage>();
+        while (found.Count < 2)
+        {
+            var message = await deadLetters.ReceiveMessageAsync(TimeSpan.FromSeconds(30), Cancellation) ?? throw new TimeoutException($"Only {found.Count} events are in the dead-letter queue.");
+            foreach (var rocket in new[] { failing, rejected }.Where(rocket => message.Body.ToString().Contains(rocket.ToString(), StringComparison.Ordinal))) found.Add(rocket, message);
+            await deadLetters.CompleteMessageAsync(message, Cancellation);
+        }
+
+        await found[failing].DeadLetterReason.Should().BeEqualTo("MaxDeliveryCountExceeded");
+        await found[failing].ApplicationProperties["launchpad_retryReason"].Should().BeEqualTo("System.InvalidOperationException: The database is away.");
+        await host.Services.GetRequiredService<Handling>().All.Count(handled => handled.Event is RocketLaunched launched && launched.RocketId == failing).Should().BeEqualTo(10);
+        await found[rejected].DeadLetterReason.Should().BeEqualTo("No such pad");
+        await found[rejected].DeadLetterErrorDescription.Should().BeEqualTo("It was never built.");
+        await host.StopAsync(Cancellation);
+    }
+
+    // Only the broker can tell such messages apart, and whoever remembers the IDs it has seen needs them to be.
+    [Test]
+    public async Task Should_Give_Events_Without_An_ID_One_Of_Their_Own()
+    {
+        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
+        var handling = host.Services.GetRequiredService<Handling>();
+        await using var client = new ServiceBusClient(emulator.ConnectionString);
+        await using var sender = client.CreateSender("countdown.held");
+        for (var i = 0; i < 2; i++)
+        {
+            await sender.SendMessageAsync(new("{\"reason\":\"anonymous\"}") { ApplicationProperties = { ["cloudEvents_type"] = "countdown.held" } }, Cancellation);
+        }
+
+        while (handling.All.Count(handled => handled.Event is CountdownHeld { Reason: "anonymous" }) < 2) await handling.Next();
+        await host.StopAsync(Cancellation);
+
+        var ids = handling.All.Where(handled => handled.Event is CountdownHeld { Reason: "anonymous" }).Select(handled => handled.Message.Id).ToArray();
+        await ids.Distinct().Count().Should().BeEqualTo(2);
+    }
+
+    // The handler takes twice as long as the lock lasts, and the application is told to stop in the meantime.
+    [Test]
+    public async Task Should_Keep_The_Lock_Of_What_It_Handles_While_It_Stops()
+    {
+        var administration = new ServiceBusAdministrationClient(emulator.AdministrationConnectionString);
+        if (!await administration.TopicExistsAsync("RocketLaunched", Cancellation)) await administration.CreateTopicAsync("RocketLaunched", Cancellation);
+        if (await administration.SubscriptionExistsAsync("RocketLaunched", "launch-control", Cancellation)) await administration.DeleteSubscriptionAsync("RocketLaunched", "launch-control", Cancellation);
+        await administration.CreateSubscriptionAsync(new CreateSubscriptionOptions("RocketLaunched", "launch-control") { LockDuration = TimeSpan.FromSeconds(6) }, Cancellation);
+        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
+        var handling = host.Services.GetRequiredService<Handling>();
+        handling.Answer = async (handled, cancellationToken) =>
+        {
+            if (handled.Event is RocketLaunched) await Task.Delay(TimeSpan.FromSeconds(12), cancellationToken);
+            return new Done();
+        };
+        await host.Launch(new(Guid.NewGuid(), "39A", LaunchWindow.Primary));
+        await Next(handling, handled => handled.Event is RocketLaunched);
+
+        await host.StopAsync(Cancellation);
+
+        await handling.All.Count(handled => handled.Event is RocketLaunched).Should().BeEqualTo(1);
+        await using var client = new ServiceBusClient(emulator.ConnectionString);
+        await using var receiver = client.CreateReceiver("RocketLaunched", "launch-control");
+        // It is gone, and not only locked: a peek shows what is locked too.
+        await ( await receiver.PeekMessageAsync(cancellationToken: Cancellation) is null ).Should().BeTrue();
+    }
+
+    private static async Task<Handled> Next(Handling handling, Func<Handled, bool> expected)
+    {
+        while (true)
+        {
+            await handling.Next(60);
+            if (handling.All.FirstOrDefault(expected) is { } handled) return handled;
+        }
     }
 
     private async Task<ServiceBusReceiver> Subscribe(ServiceBusClient client, string topic)

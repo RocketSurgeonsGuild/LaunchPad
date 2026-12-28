@@ -141,6 +141,15 @@ internal sealed class FunctionReader
             return null;
         }
 
+        // LaunchPad's own validator of every received request runs the event's, whatever else is registered.
+        if (target.AllInterfaces.Any(static z => z is { Name: "IReceivedEvent" } && z.ContainingNamespace.ToDisplayString() == "Rocket.Surgery.LaunchPad.Events"))
+        {
+            _diagnostics.Add(
+                DiagnosticModel.Create(Diagnostics.TargetNotSupported, location.GetLocation(), targetName, "which is the request of a received event; declare them for the event itself")
+            );
+            return null;
+        }
+
         _target = target;
         var foreign = !SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, _model.Compilation.Assembly);
         if (TargetReader.IsGeneric(target))

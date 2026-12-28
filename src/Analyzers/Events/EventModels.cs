@@ -16,7 +16,7 @@ internal enum EventTransportKind
 /// <param name="Type">The event's type, fully qualified.</param>
 /// <param name="Name">The event's name on the wire.</param>
 /// <param name="DocumentName">The document of its audience and version on this host: <c>internal</c>, <c>public-v2</c>.</param>
-/// <param name="IsObsolete">Whether the type is <c>[Obsolete]</c>, so naming it warns.</param>
+/// <param name="IsObsolete">Whether the type, or the request it is received with, is <c>[Obsolete]</c>, so naming it warns.</param>
 /// <param name="Location">Where the host lists it.</param>
 internal sealed record EventListingModel(string Type, string Name, string DocumentName, bool IsObsolete, LocationInfo? Location)
 {

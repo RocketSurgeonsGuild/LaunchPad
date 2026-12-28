@@ -13,11 +13,14 @@
         <PackageReference Include="Corvus.Text.Json.Validator" />
         <PackageReference Include="Floci.Testcontainers.Az" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <!-- Makes this test project a Keryx host: it gets the mediator and LaunchPad's validation behavior. -->
+        <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
         <PackageReference Include="Testcontainers.PostgreSql" />
         <ProjectReference Include="..\AzureServiceBus.Tests.Broker\AzureServiceBus.Tests.Broker.csproj" />
+        <ProjectReference Include="..\AzureServiceBus.Tests.Handlers\AzureServiceBus.Tests.Handlers.csproj" />
         <!-- The events of an application, in its contracts assembly. -->
         <ProjectReference Include="..\ServerSentEvents.Tests.Contracts\ServerSentEvents.Tests.Contracts.csproj" />
         <ProjectReference Include="..\..\src\AsyncApi\Rocket.Surgery.LaunchPad.AsyncApi.csproj" />

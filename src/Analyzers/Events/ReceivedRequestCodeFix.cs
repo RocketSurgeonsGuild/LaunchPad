@@ -53,11 +53,13 @@ public sealed class ReceivedRequestCodeFix : CodeFixProvider
     private static Document Fix(Document document, SyntaxNode root, ClassDeclarationSyntax host, TypeSyntax eventSyntax, string name, string accessibility)
     {
         var type = eventSyntax.WithoutTrivia().ToString();
+        // Inside of a record of the same name, the event's would mean the record.
+        var record = eventSyntax.DescendantTokens().Any(static t => t.Text is "Message") ? "ReceivedMessage" : "Message";
         var request = SyntaxFactory.ParseMemberDeclaration(
                                         $$"""
                                         {{accessibility}} static partial class {{name}}
                                         {
-                                            public sealed record Message({{type}} Event) : global::{{EventNames.Namespace}}.Received<{{type}}>(Event);
+                                            public sealed record {{record}}({{type}} Event) : global::{{EventNames.Namespace}}.Received<{{type}}>(Event);
                                         }
                                         """
                                     )!
