@@ -1,0 +1,45 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4035,
+      Title: Design-time factory leaves the outbox out of the migrations,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input0.cs: (13,17)-(13,37),
+      MessageFormat: {0} makes {1} without the application's joints, so its next migration leaves out the outbox of {2} or drops its tables; in an application, make the options with new JointDbContextOptionsBuilder<{1}>(args), which applies the joints, or call modelBuilder.AddLaunchPadEvents() in the OnModelCreating of {1},
+      Message: LaunchContextFactory makes LaunchContext without the application's joints, so its next migration leaves out the outbox of LaunchEvents or drops its tables; in an application, make the options with new JointDbContextOptionsBuilder<LaunchContext>(args), which applies the joints, or call modelBuilder.AddLaunchPadEvents() in the OnModelCreating of LaunchContext,
+      Category: LaunchPad.Events
+    }
+  ],
+  CodeFixes: [
+    {
+      Title: Apply the application's joints in the design-time factory,
+      Document:
+#nullable enable
+using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Events;
+using Sample.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Rocket.Surgery.LaunchPad.EntityFramework;
+
+namespace Sample.Host
+{
+    public class LaunchContext(DbContextOptions options) : DbContext(options);
+
+    [EventHost(EventTransport.AzureServiceBus)] [Sends<RocketLaunched>] public static partial class LaunchEvents;
+
+    public class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext>
+    {
+        public LaunchContext CreateDbContext(string[] arguments)
+        {
+            DbContextOptionsBuilder options = new JointDbContextOptionsBuilder<LaunchContext>(arguments);
+            options.EnableDetailedErrors();
+            return new(options.Options);
+        }
+    }
+}
+namespace Rocket.Surgery.LaunchPad.EntityFramework { internal sealed class JointDbContextOptionsBuilder<TContext>(string[] args) : DbContextOptionsBuilder<TContext> where TContext : DbContext { public string[] Args => args; } }
+    }
+  ]
+}

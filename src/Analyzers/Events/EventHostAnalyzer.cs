@@ -56,7 +56,13 @@ public sealed class EventHostAnalyzer : DiagnosticAnalyzer
         {
             var host = EventHostReader.Types(context.Compilation.Assembly.GlobalNamespace, context.CancellationToken)
                                       .FirstOrDefault(t => SymbolEqualityComparer.Default.Equals(EventHostReader.OutboxContext(t, context.Compilation, context.CancellationToken), dbContext));
-            if (host is null || !DesignTimeFactoryReader.LeavesOutTheOutbox(dbContext, context.Compilation, context.CancellationToken)) continue;
+            if (host is null
+             || DesignTimeFactoryReader.AppliesTheJoints(type, context.Compilation, context.CancellationToken)
+             || !DesignTimeFactoryReader.LeavesOutTheOutbox(dbContext, context.Compilation, context.CancellationToken))
+            {
+                continue;
+            }
+
             var properties = SymbolEqualityComparer.Default.Equals(dbContext.ContainingAssembly, context.Compilation.Assembly)
                 ? ImmutableDictionary<string, string?>.Empty.Add(DbContextProperty, dbContext.MetadataName())
                 : [];

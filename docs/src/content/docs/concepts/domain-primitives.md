@@ -619,6 +619,10 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configura
     configurationBuilder.ConfigureDomainPrimitives();
 ```
 
+A `DbContext` that an `IDesignTimeDbContextFactory` makes for `dotnet ef` doesn't have the Joint's configuration, so Entity Framework Core can't
+map a domain primitive and makes no migration. Leave the factory out, as `dotnet ef` can take the `DbContext` from the application itself, or have
+it [apply the application's Joints](../events/#a-design-time-factory) with a `JointDbContextOptionsBuilder`.
+
 For Dapper, when the application references it, the registry generator writes a type handler for each domain primitive of one value it
 can see and a module initializer that registers them, so there is nothing to call. Two assemblies that register a handler for the same
 type register the same handler. Dapper looks a handler up by a value's runtime type when a parameter's type isn't known, as with

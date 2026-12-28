@@ -158,7 +158,7 @@ internal static class EventDiagnostics
     public static readonly DiagnosticDescriptor FactoryLeavesOutTheOutbox = new(
         "LPAD4035",
         "Design-time factory leaves the outbox out of the migrations",
-        "{0} makes {1} without the application's joints, so its next migration leaves out the outbox of {2} or drops its tables; call modelBuilder.AddLaunchPadEvents() in the OnModelCreating of {1}",
+        "{0} makes {1} without the application's joints, so its next migration leaves out the outbox of {2} or drops its tables; in an application, make the options with new JointDbContextOptionsBuilder<{1}>(args), which applies the joints, or call modelBuilder.AddLaunchPadEvents() in the OnModelCreating of {1}",
         Category,
         DiagnosticSeverity.Warning,
         true

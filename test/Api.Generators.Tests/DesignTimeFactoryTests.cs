@@ -9,8 +9,8 @@ using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 namespace Api.Generators.Tests;
 
 /// <summary>
-///     LPAD4035: an <c>IDesignTimeDbContextFactory</c> makes an event host's DbContext without the joints, so the context has to add the outbox
-///     to its model itself, or the next migration drops the tables.
+///     LPAD4035: an <c>IDesignTimeDbContextFactory</c> makes an event host's DbContext without the joints, so either it applies them or the
+///     context adds the outbox to its model itself, or the next migration drops the tables.
 /// </summary>
 public class DesignTimeFactoryTests() : EventHostTest()
 {
@@ -37,6 +37,10 @@ public class DesignTimeFactoryTests() : EventHostTest()
     [Arguments($"{Host} {Factory} public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.AddTables(); }} public static class Tables {{ public static void AddTables(this ModelBuilder model) {{ model.AddTables(); model.AddLaunchPadEvents(); }} }}")]
     [Arguments($"{Host} {Factory} public abstract class Base : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.AddLaunchPadEvents(); }} public class LaunchContext : Base;")]
     [Arguments($"{Host} {Factory} public abstract class Base : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.AddLaunchPadEvents(); }} public class LaunchContext : Base {{ protected override void OnModelCreating(ModelBuilder model) => base.OnModelCreating(model); }}")]
+    // The options builder that applies the joints, wherever the factory reaches it.
+    [Arguments($"{Host} {Context} public class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext> {{ public LaunchContext CreateDbContext(string[] args) {{ new JointDbContextOptionsBuilder<LaunchContext>(args).EnableDetailedErrors(); return new(); }} }}")]
+    [Arguments($"{Host} {Context} public class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext> {{ LaunchContext IDesignTimeDbContextFactory<LaunchContext>.CreateDbContext(string[] args) {{ Options(args); return new(); }} private static DbContextOptions Options(string[] args) {{ JointDbContextOptionsBuilder<LaunchContext> options = new(args); return options.Options; }} }}")]
+    [Arguments($"{Host} {Context} public abstract class Base<T> : IDesignTimeDbContextFactory<T> where T : DbContext, new() {{ public T CreateDbContext(string[] args) {{ new JointDbContextOptionsBuilder<T>(args).EnableDetailedErrors(); return new(); }} }} public class LaunchContextFactory : Base<LaunchContext>;")]
     // No factory, one Entity Framework Core's tools can't make, one of another DbContext, and no host that has an outbox.
     [Arguments($"{Host} {Context}")]
     [Arguments($"{Host} {Context} public abstract class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext> {{ public abstract LaunchContext CreateDbContext(string[] args); }}")]
@@ -98,6 +102,39 @@ public class DesignTimeFactoryTests() : EventHostTest()
         await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD4035.CodeFix.{name}"));
     }
 
+    [Test]
+    [Arguments("Generic", "public LaunchContext CreateDbContext(string[] args)\n        {\n            // The design-time database.\n            var options = new DbContextOptionsBuilder<LaunchContext>().EnableDetailedErrors();\n            return new(options.Options);\n        }", true)]
+    [Arguments("TargetTyped", "public LaunchContext CreateDbContext(string[] arguments)\n        {\n            DbContextOptionsBuilder options = new();\n            options.EnableDetailedErrors();\n            return new(options.Options);\n        }", true)]
+    // Only the DbContext can be fixed: a library, which doesn't have the builder, and a factory that makes no options of its own.
+    [Arguments("Library", "public LaunchContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<LaunchContext>().Options);", false)]
+    [Arguments("NoOptions", "public LaunchContext CreateDbContext(string[] args) => new(new DbContextOptions<LaunchContext>());", true)]
+    public async Task Should_Apply_The_Joints(string name, string method, bool application)
+    {
+        AttributesInHostSource = true;
+        var source = Usings + $$"""
+            using Microsoft.EntityFrameworkCore;
+            using Microsoft.EntityFrameworkCore.Design;
+
+            namespace Sample.Host
+            {
+                public class LaunchContext(DbContextOptions options) : DbContext(options);
+
+                {{Host}}
+
+                public class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext>
+                {
+                    {{method}}
+                }
+            }
+            """;
+        var result = await ( await Server() ).WithCodeFix<ApplyJointsInFactoryCodeFix>()
+                                             .AddSources(source + "\n" + ( application ? JointBuilder : "" ) + "\n" + AttributeSources)
+                                             .Build()
+                                             .GenerateAsync(TestContext.CancellationToken);
+
+        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD4035.Joints.{name}"));
+    }
+
     private const string LibraryUsings = """
         #nullable enable
         using Microsoft.EntityFrameworkCore;
@@ -110,10 +147,16 @@ public class DesignTimeFactoryTests() : EventHostTest()
         Usings + $$"""
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Design;
+        using Rocket.Surgery.LaunchPad.EntityFramework;
         using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+
+        {{JointBuilder}}
 
         namespace Sample.Host { {{source}} }
         """;
+
+    // The shape of the template Foundation writes into an application, which AzureServiceBus.Tests and Sdk.Tests run.
+    private const string JointBuilder = "namespace Rocket.Surgery.LaunchPad.EntityFramework { internal sealed class JointDbContextOptionsBuilder<TContext>(string[] args) : DbContextOptionsBuilder<TContext> where TContext : DbContext { public string[] Args => args; } }";
 
     private static IEnumerable<string> Ids(GeneratorTestResults result) => result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Distinct();
 

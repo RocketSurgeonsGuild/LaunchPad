@@ -11,8 +11,9 @@ public static class EventsModelBuilderExtensions
 {
     /// <summary>
     ///     Adds the outbox and its lease to the model. The registration of an event host does it for the host's <see cref="DbContext" />, so an
-    ///     application calls it in <c>OnModelCreating</c> only for a context that is made without its services, such as one an
-    ///     <c>IDesignTimeDbContextFactory</c> makes for migrations. Doing both changes nothing.
+    ///     application calls it in <c>OnModelCreating</c> only for a context that is made without its joints, such as one an
+    ///     <c>IDesignTimeDbContextFactory</c> in a library makes for migrations; one in an application applies them with a
+    ///     <c>JointDbContextOptionsBuilder</c>. Doing both changes nothing.
     /// </summary>
     /// <param name="modelBuilder">The model builder.</param>
     /// <returns>The model builder.</returns>
