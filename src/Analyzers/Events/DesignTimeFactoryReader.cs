@@ -18,9 +18,9 @@ internal static class DesignTimeFactoryReader
     /// <summary>The DbContexts a class makes for Entity Framework Core's tools, which make the factory themselves.</summary>
     public static IEnumerable<INamedTypeSymbol> Contexts(INamedTypeSymbol type, Compilation compilation)
     {
-        return  type is not { TypeKind: TypeKind.Class, IsAbstract: false, IsGenericType: false } || compilation.GetTypeByMetadataName(FactoryInterface) is not { } factory 
-            ?   []  
-            :  type.AllInterfaces.Where(i => SymbolEqualityComparer.Default.Equals(i.OriginalDefinition, factory)).Select(i => i.TypeArguments[0]).OfType<INamedTypeSymbol>();
+        return type is not { TypeKind: TypeKind.Class, IsAbstract: false, IsGenericType: false } || compilation.GetTypeByMetadataName(FactoryInterface) is not { } factory
+            ? []
+            : type.AllInterfaces.Where(i => SymbolEqualityComparer.Default.Equals(i.OriginalDefinition, factory)).Select(i => i.TypeArguments[0]).OfType<INamedTypeSymbol>();
     }
 
     /// <summary>Whether <paramref name="context" /> doesn't add the outbox to its model. What can't be seen in a referenced assembly counts as adding it.</summary>

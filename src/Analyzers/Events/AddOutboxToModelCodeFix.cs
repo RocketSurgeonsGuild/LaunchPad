@@ -88,12 +88,12 @@ public sealed class AddOutboxToModelCodeFix : CodeFixProvider
             return method.WithBody(body.WithStatements(body.Statements.Insert(index, call)));
         }
 
-        return  method.ExpressionBody is not { } expression 
-            ?   null  
-            :  method.WithExpressionBody(null)
-                     .WithSemicolonToken(default)
-                     .WithBody(SyntaxFactory.Block(call, SyntaxFactory.ExpressionStatement(expression.Expression.WithoutTrivia())))
-                     .WithTrailingTrivia(method.GetTrailingTrivia());
+        return method.ExpressionBody is not { } expression
+            ? null
+            : method.WithExpressionBody(null)
+                    .WithSemicolonToken(default)
+                    .WithBody(SyntaxFactory.Block(call, SyntaxFactory.ExpressionStatement(expression.Expression.WithoutTrivia())))
+                    .WithTrailingTrivia(method.GetTrailingTrivia());
     }
 
     private static ClassDeclarationSyntax AddMethod(ClassDeclarationSyntax type)
