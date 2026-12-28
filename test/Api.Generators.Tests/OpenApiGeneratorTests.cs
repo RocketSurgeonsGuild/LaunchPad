@@ -118,7 +118,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
 
     // A body with rules (ScheduleLaunch: route id, body window/crew/contact) and a query string with rules (GetLaunchPlan); a warning and
     // a comparison with another member are left out.
-    // The pattern of Contact is published as ECMA-262 says it, and that of Site, which it can't say, is left out.
+    // The pattern of Window is published as ECMA-262 says it, and that of Site, which it can't say, is left out.
     private static string ValidatedContracts()
     {
         static string Request(string container, string parameters, string response) => UnionContracts.Request(container, parameters, response);
@@ -136,9 +136,9 @@ public class OpenApiGeneratorTests() : GeneratorTest()
                 "ScheduleLaunch",
                 """
                 [property: DataMember(Order = 1)] System.Guid Id,
-                [property: DataMember(Order = 2), NotEmpty, MaxLength(40), Matches("^[A-Za-z ]+$")] string Window,
+                [property: DataMember(Order = 2), NotEmpty, MaxLength(40), Matches(@"\A[A-Za-z ]+\z")] string Window,
                 [property: DataMember(Order = 3), InclusiveBetween(1, 10)] int Crew,
-                [property: DataMember(Order = 4), EmailAddress, NotEqual("nobody@example.com"), Matches(@"\A\S+\z")] string? Contact
+                [property: DataMember(Order = 4), EmailAddress, NotEqual("nobody@example.com")] string? Contact
                 """,
                 "LaunchRocketResult"
             )}}

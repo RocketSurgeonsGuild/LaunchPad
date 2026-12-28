@@ -238,7 +238,7 @@ namespace Sample.Server
                 await ApiOpenApi.Cases(operation, context, 422, new ApiOpenApiCase[] { new ApiOpenApiCase("NotReady", "NotReadyProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("reason", typeof(string), null) }) }, cancellationToken).ConfigureAwait(false);
                 ApiSchemaRule.Body(operation, context, "window").Required().NotEmpty().MaxLength(40).Pattern("^[A-Za-z ]+$");
                 ApiSchemaRule.Body(operation, context, "crew").Minimum("1").Maximum("10");
-                ApiSchemaRule.Body(operation, context, "contact").Format("email").Pattern("^\\S+$");
+                ApiSchemaRule.Body(operation, context, "contact").Format("email");
             }
         }
 
