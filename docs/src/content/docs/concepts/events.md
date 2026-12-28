@@ -191,7 +191,7 @@ killed, another one takes over once the lease has ended.
 | `PollingInterval`  | 1 second   | How often the sending instance looks for new events                                                                                                    |
 | `BatchSize`        | 100        | How many events it reads at a time                                                                                                                     |
 | `MaxRetryDelay`    | 30 seconds | The longest it waits before it tries again                                                                                                             |
-| `SendInBackground` | on         | Whether this application's background service sends. Off, something else has to.                                                                       |
+| `SendInBackground` | on         | Whether this application's background service sends. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions).             |
 
 | `AzureServiceBusOptions`                | Default              | Meaning                                                                                                  |
 | --------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -202,6 +202,34 @@ killed, another one takes over once the lease has ended.
 | `CreateTopics`                          | off                  | Creates the topics that don't exist when the application starts                                          |
 | `AdministrationConnectionString`        | `ConnectionString`   | What `CreateTopics` uses, where it is another one: the emulator manages its topics on another port       |
 | `ConfigureClient`                       |                      | Changes the other options of Azure's client, such as `TransportType`                                     |
+
+### Sending from Azure Functions
+
+An Azure Functions application can send the outbox on a timer: beside the background service of another application, or in its place where no
+application is always running. Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` in it, along with the packages and the event hosts
+of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application
+setting `LaunchPadOutboxSchedule`:
+
+```json
+{
+    "Values": {
+        "LaunchPadOutboxSchedule": "0 * * * * *"
+    }
+}
+```
+
+- **The setting is required.** Without it, Azure Functions logs an error and disables the function, and the application runs on without sending. It is an
+  [NCRONTAB expression](https://learn.microsoft.com/azure/azure-functions/functions-bindings-timer#ncrontab-expressions), here every minute.
+- **A run sends everything that waits**, then gives the lease up. While another application holds the lease the run does nothing, so an
+  application whose background service sends all the time leaves the function nothing to do. To leave sending to the function alone, set
+  `SendInBackground` to `false` in the other applications.
+- **The background service is off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
+  `SendInBackground` to `true` to have both, on a plan that is always on.
+- **An event waits for the next run** when it can't be sent. A run fails only when the database can't be reached or used.
+- **A run that Azure Functions ends**, because it takes longer than the application's `functionTimeout`, loses no event. The lease ends by itself,
+  and a later run goes on.
+
+Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `SendAllAsync` on each.
 
 ### An outbox of your own
 

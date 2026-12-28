@@ -1,3 +1,5 @@
+using Microsoft.Build.Utilities.ProjectCreation;
+
 using Sdk.Tests.Scaffolding;
 
 namespace Sdk.Tests;
@@ -164,6 +166,35 @@ public class SdkEventTests(string targetFramework)
         );
     }
 
+    // The functions Azure Functions would run are those the worker's own generator finds, here in a package. The host itself (`func`) isn't
+    // run: it needs a storage account.
+    [Test]
+    public async Task Should_Send_The_Outbox_From_An_Azure_Functions_Timer()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        const string worker = "Microsoft.Azure.Functions.Worker";
+        var application = ProjectCreator
+                         .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
+                         .Property("RootNamespace", HostModelShape.RootNamespace)
+                         .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureFunctions.Events", packed.Version);
+        tree.AddProject("app", HostModel.None, application);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), FunctionsApp, Cancellation);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "host.json"), """{ "version": "2.0" }""", Cancellation);
+
+        await tree.Build("app", Cancellation);
+        var output = await tree.Run("app", Cancellation);
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            LaunchPadOutbox timerTrigger %LaunchPadOutboxSchedule%
+            in the background: False
+            sent
+            """
+        );
+    }
+
     // The library brings the event host and the package that describes it; the application says nothing of either but the mapping. The build
     // runs the application to write the documents, so what makes it write both kinds has to reach the application through the library.
     [Test]
@@ -249,6 +280,55 @@ public class SdkEventTests(string targetFramework)
         [EventHost(EventTransport.AzureServiceBus)]
         [Sends<PadCleaned>]
         public static partial class PadEvents;
+        """;
+
+    private const string FunctionsApp = """
+        #nullable enable
+        using System;
+        using System.Linq;
+        using System.Text.Json;
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Microsoft.Azure.Functions.Worker;
+        using Microsoft.Azure.Functions.Worker.Builder;
+        using Microsoft.Azure.Functions.Worker.Core.FunctionMetadata;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Hosting;
+        using Microsoft.Extensions.Logging;
+        using Microsoft.Extensions.Options;
+        using Rocket.Surgery.LaunchPad.AzureFunctions.Events;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Throwaway;
+
+        var builder = FunctionsApplication.CreateBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.AddSingleton<IOutboxSender, Outbox>();
+        using var host = await builder.ConfigureDovetail();
+        foreach (var function in await host.Services.GetRequiredService<IFunctionMetadataProvider>().GetFunctionMetadataAsync(AppContext.BaseDirectory))
+        {
+            var trigger = JsonDocument.Parse(function.RawBindings!.Single()).RootElement;
+            Console.WriteLine($"{function.Name} {trigger.GetProperty("type")} {trigger.GetProperty("schedule")}");
+        }
+
+        Console.WriteLine($"in the background: {host.Services.GetRequiredService<IOptions<OutboxOptions>>().Value.SendInBackground}");
+        await ActivatorUtilities.CreateInstance<OutboxTimer>(host.Services).RunAsync(new TimerInfo(), CancellationToken.None);
+
+        internal sealed class Outbox : IOutboxSender
+        {
+            string IOutboxSender.Outbox => "test";
+
+            public Task VerifyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+            public Task<TimeSpan> SendBatchAsync(CancellationToken cancellationToken) => Task.FromResult(TimeSpan.Zero);
+
+            public Task SendAllAsync(CancellationToken cancellationToken)
+            {
+                Console.WriteLine("sent");
+                return Task.CompletedTask;
+            }
+
+            public Task ReleaseAsync() => Task.CompletedTask;
+        }
         """;
 
     private const string DescribedApp = """

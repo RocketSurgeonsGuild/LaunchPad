@@ -100,11 +100,12 @@ The request that publishes an event, the event's sending and its handling are on
 | The Azure Service Bus package  | Sender, receiver and the joints                                                                                                    |
 | The receiving package          | `Received<TEvent>`; the only one that depends on Keryx                                                                             |
 | The outbox and inbox package   | The store on Entity Framework Core: tables and lease; inbox behavior (a template, as Keryx behaviors are); not tied to Service Bus |
+| The Azure Functions package    | A timer that sends any outbox, where no application is always running                                                              |
 | The server-sent events package | The endpoint of each event host                                                                                                    |
 | The SignalR package            | The generated hubs and senders                                                                                                     |
 | The AsyncAPI package           | The Bielu adapter, the module initializer's template, the Scalar listing                                                           |
 
-The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The events package is `Rocket.Surgery.LaunchPad.Foundation.Events`, the server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`, the SignalR package `Rocket.Surgery.LaunchPad.SignalR`, the AsyncAPI package `Rocket.Surgery.LaunchPad.AsyncApi`, the Azure Service Bus package `Rocket.Surgery.LaunchPad.AzureServiceBus` and the outbox and inbox package `Rocket.Surgery.LaunchPad.EntityFramework.Events`; the other names are not chosen yet.
+The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The events package is `Rocket.Surgery.LaunchPad.Foundation.Events`, the server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`, the SignalR package `Rocket.Surgery.LaunchPad.SignalR`, the AsyncAPI package `Rocket.Surgery.LaunchPad.AsyncApi`, the Azure Service Bus package `Rocket.Surgery.LaunchPad.AzureServiceBus` and the outbox and inbox package `Rocket.Surgery.LaunchPad.EntityFramework.Events` and the Azure Functions package `Rocket.Surgery.LaunchPad.AzureFunctions.Events`; the other names are not chosen yet.
 
 ## Testing
 
