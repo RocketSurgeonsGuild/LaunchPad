@@ -1084,6 +1084,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.AddressBindings.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.AddressBindings.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.AddressBindingsFactory.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression?
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.AddressBindingsFactory.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.Deconstruct(out string! Protocol, out System.Func<Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel!, Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription!>! Listing) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.Equals(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.EventHostDescription(string! Protocol, System.Func<Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel!, Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription!>! Listing) -> void
@@ -2120,7 +2122,6 @@ static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.operator =
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescriptionEmit.Member(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel! host, Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription! description) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeMember!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescriptionEmit.Register(Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! services) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeStatement!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostEndpoint.Authorize(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel! host) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeStatement!>!
-static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostEndpoint.Metadata(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel! host) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostPipeline.Hosts(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel!>>

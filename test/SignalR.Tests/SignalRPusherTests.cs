@@ -198,11 +198,19 @@ public class SignalRPusherTests
             var connection = new DefaultConnectionContext("slow", new Duplex(toServer.Reader, toClient.Writer), new Duplex(toClient.Reader, toServer.Writer));
             var running = services.GetRequiredService<HubConnectionHandler<TestHub>>().OnConnectedAsync(connection);
             await toServer.Writer.WriteAsync(Encoding.UTF8.GetBytes("""{"protocol":"json","version":1}""" + '\u001e'), Cancellation);
-            // The answer to the handshake, after which the client is one of the hub's.
-            var handshake = await toClient.Reader.ReadAsync(Cancellation);
-            await Encoding.UTF8.GetString(handshake.Buffer.ToArray()).Should().BeEqualTo("{}\u001e");
-            toClient.Reader.AdvanceTo(handshake.Buffer.End);
+            await ( await Read(toClient.Reader) ).Should().BeEqualTo("{}\u001e");
+            // The client is one of the hub's only after the handshake is answered, and before a call is.
+            await toServer.Writer.WriteAsync(Encoding.UTF8.GetBytes("""{"type":1,"invocationId":"1","target":"None","arguments":[]}""" + '\u001e'), Cancellation);
+            await ( await Read(toClient.Reader) ).Should().Contain("\"invocationId\":\"1\"");
             return new(connection, toClient, toServer, running);
+        }
+
+        private static async Task<string> Read(PipeReader reader)
+        {
+            var read = await reader.ReadAsync(Cancellation);
+            var text = Encoding.UTF8.GetString(read.Buffer.ToArray());
+            reader.AdvanceTo(read.Buffer.End);
+            return text;
         }
 
         public async ValueTask DisposeAsync()

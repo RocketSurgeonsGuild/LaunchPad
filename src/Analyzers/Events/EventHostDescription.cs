@@ -40,6 +40,9 @@ internal sealed record EventHostDescription(string Protocol, Func<EventListingMo
 
     /// <summary>The bindings of the endpoint.</summary>
     public string? AddressBindings { get; init; }
+
+    /// <summary>The method that makes the bindings of the endpoint from the application's services, when only the running application knows them.</summary>
+    public CodeExpression? AddressBindingsFactory { get; init; }
 }
 
 /// <summary>
@@ -64,13 +67,16 @@ internal static class EventHostDescriptionEmit
                       New(
                           Type($"{Events}.EventHostMetadata"),
                           [Literal(host.Name), NewArray(Type($"{Events}.EventListing"), host.Events.Select(listing => Listing(listing, description.Listing(listing))))],
-                          Set(
-                              ("Description", host.Description),
-                              ("Protocol", description.Protocol),
-                              ("Server", description.Server),
-                              ("Route", description.Route),
-                              ("AddressBindings", description.AddressBindings)
-                          )
+                          [
+                              .. Set(
+                                  ("Description", host.Description),
+                                  ("Protocol", description.Protocol),
+                                  ("Server", description.Server),
+                                  ("Route", description.Route),
+                                  ("AddressBindings", description.AddressBindings)
+                              ),
+                              .. description.AddressBindingsFactory is { } factory ? new[] { ("AddressBindingsFactory", factory) } : [],
+                          ]
                       )
                   )
                  .Summary($"What <see cref=\"{host.Identifier}\" /> sends, how, and where.");
