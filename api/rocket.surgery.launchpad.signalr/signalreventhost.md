@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.SignalR](/LaunchPad/api/rocket.surgery.launchpad.signalr.md)
-- Version: `2.0.1-beta.608`
+- Version: `2.0.1-beta.614`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.SignalR`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/SignalR/SignalREventHost.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/SignalR/SignalREventHost.cs)
 
 Registers and maps the hub of an event host over SignalR. The code LaunchPad's analyzer writes for the host calls it.
 
@@ -23,4 +23,5 @@ public static class SignalREventHost
 ## Methods
 
 - [AddHub(IServiceCollection)](/LaunchPad/api/rocket.surgery.launchpad.signalr/signalreventhost/methods.md#addhub-iservicecollection) : `IServiceCollection` `static` -- Adds SignalR with the application's JSON contexts, and lets the clients of the hub speak JSON, and MessagePack in an application that adds SignalR's MessagePack protocol: an event can be written as either.
+- [AddressBindings(IServiceProvider)](/LaunchPad/api/rocket.surgery.launchpad.signalr/signalreventhost/methods.md#addressbindings-iserviceprovider) : `string` `static` -- What the AsyncAPI documents say of the hub of an event host: the protocols its clients can speak. MessagePack is one only in an application that adds it, before or after its event hosts, so the application has to be asked.
 - [MapHub(IEndpointRouteBuilder, string, EventHostMetadata, Action<HttpConnectionDispatcherOptions>)](/LaunchPad/api/rocket.surgery.launchpad.signalr/signalreventhost/methods.md#maphub-iendpointroutebuilder-string-eventhostmetadata-action-httpconnectiondispatcheroptions) : `IEndpointConventionBuilder` `static` -- Maps the hub of an event host.

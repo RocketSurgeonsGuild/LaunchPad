@@ -14,7 +14,7 @@ The problem details for a request LaunchPad's validators rejected: the errors gr
 - Name: `Errors`
 - Modifiers: `get; init`
 - Returns: `IDictionary<string, ValidationFailureDetail[]>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
 
 The errors, by the path of the member each is about (empty for the request as a whole).
 
@@ -29,7 +29,7 @@ public IDictionary<string, ValidationFailureDetail[]> Errors { get; init; }
 - Name: `Notices`
 - Modifiers: `get; init`
 - Returns: `ValidationFailureDetail[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
 
 The warnings and the information: what the validators had to say that did not reject the request.
 

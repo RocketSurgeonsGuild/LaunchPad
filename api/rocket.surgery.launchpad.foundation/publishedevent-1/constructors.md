@@ -12,7 +12,7 @@ One publish of an event, as every transport gets it.
 ## PublishedEvent
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Foundation/Events/PublishedEvent.cs#L8)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Foundation/Events/PublishedEvent.cs#L8)
 
 ```csharp
 public record PublishedEvent<TEvent>

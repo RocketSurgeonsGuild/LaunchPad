@@ -94,44 +94,44 @@ has the rules.</p>
 <p>An operation host is a top-level <code dir="auto">partial</code> type. The generator writes complete members into it, with signatures it chooses. A host lists
 every operation it exposes, so nothing becomes public by accident (<a href="https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0003-explicit-operation-hosts.md">ADR-0003</a>).</p>
 <p>The transport comes from the host itself; the first rule that matches wins:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>The host…</th><th>Transport</th></tr></thead><tbody><tr><td>derives a Grpc.Tools service base</td><td>proto-first gRPC server</td></tr><tr><td>derives from <code dir="auto">ControllerBase</code></td><td>MVC controller</td></tr><tr><td>has <code dir="auto">[ExtendObjectType(Query)]</code> / <code dir="auto">(Mutation)</code></td><td>GraphQL query / mutation</td></tr><tr><td>is named <code dir="auto">*Controller</code></td><td>MVC controller</td></tr><tr><td>is named <code dir="auto">*Endpoints</code> or <code dir="auto">*Api</code></td><td>Minimal API</td></tr><tr><td>is named <code dir="auto">*Service</code></td><td>gRPC server</td></tr><tr><td>is named <code dir="auto">*Queries</code> / <code dir="auto">*Mutations</code></td><td>GraphQL</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>The host…</th>
+<th>Transport</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>derives a Grpc.Tools service base</td>
+<td>proto-first gRPC server</td>
+</tr>
+<tr>
+<td>derives from <code dir="auto">ControllerBase</code></td>
+<td>MVC controller</td>
+</tr>
+<tr>
+<td>has <code dir="auto">[ExtendObjectType(Query)]</code> / <code dir="auto">(Mutation)</code></td>
+<td>GraphQL query / mutation</td>
+</tr>
+<tr>
+<td>is named <code dir="auto">*Controller</code></td>
+<td>MVC controller</td>
+</tr>
+<tr>
+<td>is named <code dir="auto">*Endpoints</code> or <code dir="auto">*Api</code></td>
+<td>Minimal API</td>
+</tr>
+<tr>
+<td>is named <code dir="auto">*Service</code></td>
+<td>gRPC server</td>
+</tr>
+<tr>
+<td>is named <code dir="auto">*Queries</code> / <code dir="auto">*Mutations</code></td>
+<td>GraphQL</td>
+</tr>
+</tbody>
+</table>
 <p>A host that matches nothing, or whose transport’s library isn’t referenced, is LPAD1017. A Minimal API host must be <code dir="auto">static partial</code> and
 any other host <code dir="auto">partial</code>; LPAD1010 has a code fix that adds the modifiers.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="names-groups-and-routes">Names, groups and routes</h3><a class="sl-anchor-link" href="#names-groups-and-routes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Names, groups and routes”</span></a></div>
@@ -147,52 +147,52 @@ dropped from the operation name, and <code dir="auto">{id}</code> comes first wh
 type (<code dir="auto">{id:guid}</code> for a <code dir="auto">Guid</code>, or for a <a href="../../concepts/domain-primitives/#strong-ids">strong ID</a> or any other type whose <code dir="auto">Value</code> is one); a
 <code dir="auto">Route</code> you write is used as written.</li>
 </ul>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Operation (group <code dir="auto">rockets</code>)</th><th>Verb and route</th><th>Success</th></tr></thead><tbody><tr><td><code dir="auto">ListRockets</code></td><td><code dir="auto">GET /api/rockets</code></td><td>200</td></tr><tr><td><code dir="auto">GetRocket</code></td><td><code dir="auto">GET /api/rockets/{id}</code></td><td>200</td></tr><tr><td><code dir="auto">CreateRocket</code></td><td><code dir="auto">POST /api/rockets</code></td><td>201</td></tr><tr><td><code dir="auto">EditRocket</code></td><td><code dir="auto">PUT /api/rockets/{id}</code></td><td>200</td></tr><tr><td><code dir="auto">PatchRocket</code></td><td><code dir="auto">PATCH /api/rockets/{id}</code></td><td>200</td></tr><tr><td><code dir="auto">DeleteRocket</code></td><td><code dir="auto">DELETE /api/rockets/{id}</code></td><td>204</td></tr><tr><td><code dir="auto">GetRocketLaunchRecords</code></td><td><code dir="auto">GET /api/rockets/{id}/launch-records</code></td><td>200</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Operation (group <code dir="auto">rockets</code>)</th>
+<th>Verb and route</th>
+<th>Success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">ListRockets</code></td>
+<td><code dir="auto">GET /api/rockets</code></td>
+<td>200</td>
+</tr>
+<tr>
+<td><code dir="auto">GetRocket</code></td>
+<td><code dir="auto">GET /api/rockets/{id}</code></td>
+<td>200</td>
+</tr>
+<tr>
+<td><code dir="auto">CreateRocket</code></td>
+<td><code dir="auto">POST /api/rockets</code></td>
+<td>201</td>
+</tr>
+<tr>
+<td><code dir="auto">EditRocket</code></td>
+<td><code dir="auto">PUT /api/rockets/{id}</code></td>
+<td>200</td>
+</tr>
+<tr>
+<td><code dir="auto">PatchRocket</code></td>
+<td><code dir="auto">PATCH /api/rockets/{id}</code></td>
+<td>200</td>
+</tr>
+<tr>
+<td><code dir="auto">DeleteRocket</code></td>
+<td><code dir="auto">DELETE /api/rockets/{id}</code></td>
+<td>204</td>
+</tr>
+<tr>
+<td><code dir="auto">GetRocketLaunchRecords</code></td>
+<td><code dir="auto">GET /api/rockets/{id}/launch-records</code></td>
+<td>200</td>
+</tr>
+</tbody>
+</table>
 <p>Verbs come from the name’s prefix: <code dir="auto">Get</code>/<code dir="auto">Find</code>/<code dir="auto">List</code>/<code dir="auto">Search</code>… are GET, <code dir="auto">Create</code>/<code dir="auto">Add</code>/<code dir="auto">New</code>… are POST (201), <code dir="auto">Edit</code>/<code dir="auto">Update</code>/<code dir="auto">Save</code>… are
 PUT, <code dir="auto">Patch</code> is PATCH, <code dir="auto">Delete</code>/<code dir="auto">Remove</code>/<code dir="auto">Cancel</code>… are DELETE (204), and anything else is POST. Two operations with the same verb and
 route are LPAD1008.</p>
@@ -203,37 +203,37 @@ and GraphQL <code dir="auto">true</code>.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="route-style">Route style</h3><a class="sl-anchor-link" href="#route-style"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Route style”</span></a></div>
 <p>This is advice. LaunchPad checks none of it and reports no diagnostic about the style of a route: a <code dir="auto">Route</code>, <code dir="auto">Group</code> or <code dir="auto">RoutePrefix</code> you
 write is used as written, and you decide what your API looks like.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Advice</th><th>Good</th><th>Poor</th></tr></thead><tbody><tr><td>Lowercase segments, words joined by -</td><td><code dir="auto">/api/rockets/{id}/launch-records</code></td><td><code dir="auto">/api/Rockets/{id}/LaunchRecords</code></td></tr><tr><td>Plural nouns for collections</td><td><code dir="auto">GET /api/rockets</code></td><td><code dir="auto">GET /api/rocket</code></td></tr><tr><td>No verbs; the HTTP verb is the action</td><td><code dir="auto">POST /api/rockets/{id}/launches</code></td><td><code dir="auto">POST /api/rockets/launch-rocket</code></td></tr><tr><td>At most two levels of resources</td><td><code dir="auto">GET /api/launches/{id}/telemetry</code></td><td><code dir="auto">GET /api/rockets/{id}/launches/{launchId}/telemetry</code></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Advice</th>
+<th>Good</th>
+<th>Poor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lowercase segments, words joined by -</td>
+<td><code dir="auto">/api/rockets/{id}/launch-records</code></td>
+<td><code dir="auto">/api/Rockets/{id}/LaunchRecords</code></td>
+</tr>
+<tr>
+<td>Plural nouns for collections</td>
+<td><code dir="auto">GET /api/rockets</code></td>
+<td><code dir="auto">GET /api/rocket</code></td>
+</tr>
+<tr>
+<td>No verbs; the HTTP verb is the action</td>
+<td><code dir="auto">POST /api/rockets/{id}/launches</code></td>
+<td><code dir="auto">POST /api/rockets/launch-rocket</code></td>
+</tr>
+<tr>
+<td>At most two levels of resources</td>
+<td><code dir="auto">GET /api/launches/{id}/telemetry</code></td>
+<td><code dir="auto">GET /api/rockets/{id}/launches/{launchId}/telemetry</code></td>
+</tr>
+</tbody>
+</table>
 <p>The routes LaunchPad infers from operation names follow the same advice when the names and hosts do:</p>
 <ul>
 <li>Every inferred segment is kebab-cased, so it’s lowercase: <code dir="auto">GetRocketLaunchRecords</code> is <code dir="auto">{id}/launch-records</code>. A <code dir="auto">Group</code>, <code dir="auto">RoutePrefix</code>
@@ -251,40 +251,40 @@ deeper route comes only from a <code dir="auto">Route</code> you write; put the 
 <div class="sl-heading-wrapper level-h3"><h3 id="customising-an-operation">Customising an operation</h3><a class="sl-anchor-link" href="#customising-an-operation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Customising an operation”</span></a></div>
 <p>Named arguments on <code dir="auto">[Operation&#x3C;T>]</code> win over <code dir="auto">[ApiOperation]</code> on the request, which wins over the rules above:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[OperationHost(Group </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">fleet</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, RoutePrefix </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">ops</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[Operation&#x3C;SearchRockets</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#D6DEEB;--1:#403F53">Request>(Policy </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">new</span><span style="--0:#D6DEEB;--1:#403F53">[] { </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">rockets.read</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> }, Summary </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Search</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[Operation&#x3C;LaunchRocket</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#D6DEEB;--1:#403F53">Request>(Route </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">{id}/launch</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, Roles </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">new</span><span style="--0:#D6DEEB;--1:#403F53">[] { </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">pilot</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> })]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">partial</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">FleetEndpoints</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#919F9F;--1:#5D6376">    </span></span><span style="--0:#919F9F;--1:#5D6376">// Optional hooks, one per operation; unimplemented ones compile away.</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">partial</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">void</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">ConfigureSearchRockets</span><span style="--0:#D6DEEB;--1:#403F53">(IEndpointConventionBuilder endpoint) </span><span style="--0:#7FDBCA;--1:#096E72">=></span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">endpoint</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">CacheOutput</span><span style="--0:#D6DEEB;--1:#403F53">();</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="[OperationHost(Group = &#x22;fleet&#x22;, RoutePrefix = &#x22;ops&#x22;)][Operation<SearchRockets.Request>(Policy = new[] { &#x22;rockets.read&#x22; }, Summary = &#x22;Search&#x22;)][Operation<LaunchRocket.Request>(Route = &#x22;{id}/launch&#x22;, Roles = new[] { &#x22;pilot&#x22; })]public static partial class FleetEndpoints{    // Optional hooks, one per operation; unimplemented ones compile away.    static partial void ConfigureSearchRockets(IEndpointConventionBuilder endpoint) => endpoint.CacheOutput();}"><div></div></button></div></figure></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>On <code dir="auto">[Operation&#x3C;T>]</code></th><th>Effect</th></tr></thead><tbody><tr><td><code dir="auto">Route</code>, <code dir="auto">Verb</code>, <code dir="auto">Name</code></td><td>Override the path, verb and endpoint name.</td></tr><tr><td><code dir="auto">Summary</code>, <code dir="auto">Description</code>, <code dir="auto">Tags</code></td><td>OpenAPI metadata.</td></tr><tr><td><code dir="auto">Policy</code>, <code dir="auto">Roles</code>, <code dir="auto">AuthenticationSchemes</code>, <code dir="auto">AllowAnonymous</code></td><td>Authorization on the endpoint.</td></tr><tr><td><code dir="auto">Input</code></td><td>Bind a transport-specific input type and convert it with its <code dir="auto">Create()</code> (LPAD1020).</td></tr><tr><td><code dir="auto">Version</code></td><td>The API version of the operation, overriding the host’s (see below).</td></tr><tr><td><code dir="auto">Audience</code></td><td>Who the operation is for, which decides its OpenAPI document (see <a href="#audiences">audiences</a>).</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>On <code dir="auto">[Operation&#x3C;T>]</code></th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">Route</code>, <code dir="auto">Verb</code>, <code dir="auto">Name</code></td>
+<td>Override the path, verb and endpoint name.</td>
+</tr>
+<tr>
+<td><code dir="auto">Summary</code>, <code dir="auto">Description</code>, <code dir="auto">Tags</code></td>
+<td>OpenAPI metadata.</td>
+</tr>
+<tr>
+<td><code dir="auto">Policy</code>, <code dir="auto">Roles</code>, <code dir="auto">AuthenticationSchemes</code>, <code dir="auto">AllowAnonymous</code></td>
+<td>Authorization on the endpoint.</td>
+</tr>
+<tr>
+<td><code dir="auto">Input</code></td>
+<td>Bind a transport-specific input type and convert it with its <code dir="auto">Create()</code> (LPAD1020).</td>
+</tr>
+<tr>
+<td><code dir="auto">Version</code></td>
+<td>The API version of the operation, overriding the host’s (see below).</td>
+</tr>
+<tr>
+<td><code dir="auto">Audience</code></td>
+<td>Who the operation is for, which decides its OpenAPI document (see <a href="#audiences">audiences</a>).</td>
+</tr>
+</tbody>
+</table>
 <p><code dir="auto">[Creates(typeof(TRequest))]</code> (or <code dir="auto">[Creates&#x3C;TRequest>]</code> where generic attributes are available) on a response type makes every operation that
 returns it answer <code dir="auto">201 Created</code>, with a <code dir="auto">Location</code> header for <code dir="auto">TRequest</code>’s GET operation, filled from the response’s members
 (<code dir="auto">CreateRocket.Response.Id</code> → <code dir="auto">{id}</code>). The target is looked for on the same host first, then on any other host of the same transport. When no
@@ -430,36 +430,36 @@ enums implement <code dir="auto">IParsable&#x3C;T></code>, so they bind.</li>
 <li><code dir="auto">[ApiQuery]</code>, <code dir="auto">[ApiHeader]</code>, <code dir="auto">[IfMatch]</code> (see <a href="#optimistic-concurrency">optimistic concurrency</a>), <code dir="auto">[ApiBody]</code>, <code dir="auto">[ApiService]</code> and <code dir="auto">[ApiIgnore]</code> on a member override the defaults; ASP.NET Core’s <code dir="auto">[FromRoute]</code>
 and friends are honoured too.</li>
 </ul>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Response</th><th>Server answers</th></tr></thead><tbody><tr><td><code dir="auto">T</code></td><td>200 (201 for creates, 202 for <code dir="auto">[Starts&#x3C;T>]</code>) with JSON</td></tr><tr><td><code dir="auto">T?</code></td><td>the value, or 404 for <code dir="auto">null</code></td></tr><tr><td>none / <code dir="auto">NoContent</code></td><td>204</td></tr><tr><td><code dir="auto">IAsyncEnumerable&#x3C;T></code></td><td>newline-delimited JSON (<code dir="auto">application/x-ndjson</code>), one item per line, flushed per item</td></tr><tr><td>a union</td><td>its value case as above, each error case as a problem (see below)</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Response</th>
+<th>Server answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">T</code></td>
+<td>200 (201 for creates, 202 for <code dir="auto">[Starts&#x3C;T>]</code>) with JSON</td>
+</tr>
+<tr>
+<td><code dir="auto">T?</code></td>
+<td>the value, or 404 for <code dir="auto">null</code></td>
+</tr>
+<tr>
+<td>none / <code dir="auto">NoContent</code></td>
+<td>204</td>
+</tr>
+<tr>
+<td><code dir="auto">IAsyncEnumerable&#x3C;T></code></td>
+<td>newline-delimited JSON (<code dir="auto">application/x-ndjson</code>), one item per line, flushed per item</td>
+</tr>
+<tr>
+<td>a union</td>
+<td>its value case as above, each error case as a problem (see below)</td>
+</tr>
+</tbody>
+</table>
 <p>A binding failure answers 400, with a ProblemDetails body when the application calls <code dir="auto">AddProblemDetails()</code>. Generated endpoints describe
 their parameters, bodies and responses to ApiExplorer, so OpenAPI documents them like hand-written ones.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="union-responses">Union responses</h3><a class="sl-anchor-link" href="#union-responses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Union responses”</span></a></div>
@@ -475,60 +475,60 @@ any other problem as 500. A problem’s detail, title, link, instance and proper
 <p>The value case answers like a plain response: 200, 201 with <code dir="auto">[Creates]</code>, 204 for Foundation’s <code dir="auto">NoContent</code>, 404 when it or the union
 (<code dir="auto">LaunchRocketResult?</code>) is nullable and null. An error case’s status comes from <code dir="auto">[ApiError]</code> on its type, or else from its name, ignoring an <code dir="auto">Error</code>, <code dir="auto">Exception</code>, <code dir="auto">Problem</code>,
 <code dir="auto">Failure</code> or <code dir="auto">Result</code> ending:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Name starts or ends with</th><th>HTTP</th><th>gRPC</th><th>GraphQL code</th></tr></thead><tbody><tr><td><code dir="auto">NotFound</code></td><td>404</td><td><code dir="auto">NotFound</code></td><td><code dir="auto">NOT_FOUND</code></td></tr><tr><td><code dir="auto">Unauthorized</code>, <code dir="auto">Unauthenticated</code></td><td>401</td><td><code dir="auto">Unauthenticated</code></td><td><code dir="auto">UNAUTHENTICATED</code></td></tr><tr><td><code dir="auto">Forbidden</code></td><td>403</td><td><code dir="auto">PermissionDenied</code></td><td><code dir="auto">FORBIDDEN</code></td></tr><tr><td><code dir="auto">Conflict</code></td><td>409</td><td><code dir="auto">FailedPrecondition</code></td><td><code dir="auto">CONFLICT</code></td></tr><tr><td><code dir="auto">PreconditionFailed</code></td><td>412</td><td><code dir="auto">Aborted</code></td><td><code dir="auto">PRECONDITION_FAILED</code></td></tr><tr><td><code dir="auto">Validation</code>, <code dir="auto">UnprocessableEntity</code></td><td>422</td><td><code dir="auto">InvalidArgument</code></td><td><code dir="auto">BAD_USER_INPUT</code></td></tr><tr><td><code dir="auto">Invalid</code></td><td>400</td><td><code dir="auto">InvalidArgument</code></td><td><code dir="auto">BAD_USER_INPUT</code></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Name starts or ends with</th>
+<th>HTTP</th>
+<th>gRPC</th>
+<th>GraphQL code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">NotFound</code></td>
+<td>404</td>
+<td><code dir="auto">NotFound</code></td>
+<td><code dir="auto">NOT_FOUND</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Unauthorized</code>, <code dir="auto">Unauthenticated</code></td>
+<td>401</td>
+<td><code dir="auto">Unauthenticated</code></td>
+<td><code dir="auto">UNAUTHENTICATED</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Forbidden</code></td>
+<td>403</td>
+<td><code dir="auto">PermissionDenied</code></td>
+<td><code dir="auto">FORBIDDEN</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Conflict</code></td>
+<td>409</td>
+<td><code dir="auto">FailedPrecondition</code></td>
+<td><code dir="auto">CONFLICT</code></td>
+</tr>
+<tr>
+<td><code dir="auto">PreconditionFailed</code></td>
+<td>412</td>
+<td><code dir="auto">Aborted</code></td>
+<td><code dir="auto">PRECONDITION_FAILED</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Validation</code>, <code dir="auto">UnprocessableEntity</code></td>
+<td>422</td>
+<td><code dir="auto">InvalidArgument</code></td>
+<td><code dir="auto">BAD_USER_INPUT</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Invalid</code></td>
+<td>400</td>
+<td><code dir="auto">InvalidArgument</code></td>
+<td><code dir="auto">BAD_USER_INPUT</code></td>
+</tr>
+</tbody>
+</table>
 <p><code dir="auto">[ApiError(statusCode)]</code> sets the HTTP status; its gRPC status and GraphQL code default to the ones for that status. A second case that
 matches no name and has no <code dir="auto">[ApiError]</code> is LPAD1028. Each transport carries the case name, so cases that share a status stay distinct:</p>
 <ul>
@@ -691,27 +691,27 @@ escaped so that no caller and key can make the key of another.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="paged-responses">Paged responses</h3><a class="sl-anchor-link" href="#paged-responses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Paged responses”</span></a></div>
 <p>An operation that lists things can answer one page at a time. Foundation has two page shapes, plain types an operation uses as its
 response, and two interfaces that name the request members which pick the page:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Shape</th><th>Request members (interface)</th><th>Response</th></tr></thead><tbody><tr><td>Cursor page</td><td><code dir="auto">After</code>, <code dir="auto">Limit</code> (<code dir="auto">ICursorPageRequest</code>)</td><td><code dir="auto">CursorPage&#x3C;T></code>: <code dir="auto">Items</code>, and <code dir="auto">Next</code>, the cursor of the next page</td></tr><tr><td>Offset page</td><td><code dir="auto">Page</code>, <code dir="auto">PageSize</code> (<code dir="auto">IOffsetPageRequest</code>)</td><td><code dir="auto">OffsetPage&#x3C;T></code>: <code dir="auto">Items</code>, <code dir="auto">Page</code>, <code dir="auto">PageSize</code> and <code dir="auto">TotalCount</code></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Shape</th>
+<th>Request members (interface)</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cursor page</td>
+<td><code dir="auto">After</code>, <code dir="auto">Limit</code> (<code dir="auto">ICursorPageRequest</code>)</td>
+<td><code dir="auto">CursorPage&#x3C;T></code>: <code dir="auto">Items</code>, and <code dir="auto">Next</code>, the cursor of the next page</td>
+</tr>
+<tr>
+<td>Offset page</td>
+<td><code dir="auto">Page</code>, <code dir="auto">PageSize</code> (<code dir="auto">IOffsetPageRequest</code>)</td>
+<td><code dir="auto">OffsetPage&#x3C;T></code>: <code dir="auto">Items</code>, <code dir="auto">Page</code>, <code dir="auto">PageSize</code> and <code dir="auto">TotalCount</code></td>
+</tr>
+</tbody>
+</table>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">using</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#096E72">Rocket</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#B2CCD6;--1:#096E72">Surgery</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#B2CCD6;--1:#096E72">LaunchPad</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#B2CCD6;--1:#096E72">Foundation</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">using</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#096E72">Rocket</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#B2CCD6;--1:#096E72">Surgery</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#B2CCD6;--1:#096E72">LaunchPad</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#B2CCD6;--1:#096E72">Validation</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#B2CCD6;--1:#096E72">Rules</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">partial</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">ListRockets</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">[Validate]</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">sealed</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">record</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">Request</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">        </span></span><span style="--0:#D6DEEB;--1:#403F53">RocketType? RocketType,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">        </span></span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#C792EA;--1:#8844AE">property</span><span style="--0:#D6DEEB;--1:#403F53">: InclusiveBetween(</span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#C792EA;--1:#8844AE">int.</span><span style="--0:#FAF39F;--1:#111111">MaxValue</span><span style="--0:#D6DEEB;--1:#403F53">)] </span><span style="--0:#C792EA;--1:#8844AE">int</span><span style="--0:#D6DEEB;--1:#403F53">? Page </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FF6A83;--1:#A24848">null</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">        </span></span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#C792EA;--1:#8844AE">property</span><span style="--0:#D6DEEB;--1:#403F53">: InclusiveBetween(</span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53">)] </span><span style="--0:#C792EA;--1:#8844AE">int</span><span style="--0:#D6DEEB;--1:#403F53">? PageSize </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FF6A83;--1:#A24848">null</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">) : IRequest&#x3C;Result>, IOffsetPageRequest;</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">readonly</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">union</span><span style="--0:#D6DEEB;--1:#403F53"> Result(OffsetPage&#x3C;RocketModel>, UnprocessableEntity);</span></div></div><div class="ec-line"><div class="code">
@@ -770,56 +770,56 @@ registers them in <code dir="auto">AddLaunchPadValidationResults()</code>, which
 </ul>
 <p><code dir="auto">LaunchPadEnableValidation</code> set to <code dir="auto">false</code> in a project leaves all of it out.</p>
 <p>The case’s <code dir="auto">Errors</code> holds the failure messages by the path of the member (<code dir="auto">Stages[2].Thrust</code> for a nested one). Every transport answers it like any other <code dir="auto">UnprocessableEntity</code> case:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Transport</th><th>A request that fails validation answers</th></tr></thead><tbody><tr><td>HTTP</td><td>422 problem details with <code dir="auto">case: UnprocessableEntity</code> and <code dir="auto">errors</code>, an object of property name to an array of messages</td></tr><tr><td>gRPC</td><td><code dir="auto">InvalidArgument</code>, with <code dir="auto">UnprocessableEntity</code> in the <code dir="auto">case</code> trailer</td></tr><tr><td>GraphQL</td><td>one error with <code dir="auto">extensions.code</code> <code dir="auto">BAD_USER_INPUT</code>, <code dir="auto">extensions.case</code> <code dir="auto">UnprocessableEntity</code> and <code dir="auto">extensions.errors</code></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Transport</th>
+<th>A request that fails validation answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP</td>
+<td>422 problem details with <code dir="auto">case: UnprocessableEntity</code> and <code dir="auto">errors</code>, an object of property name to an array of messages</td>
+</tr>
+<tr>
+<td>gRPC</td>
+<td><code dir="auto">InvalidArgument</code>, with <code dir="auto">UnprocessableEntity</code> in the <code dir="auto">case</code> trailer</td>
+</tr>
+<tr>
+<td>GraphQL</td>
+<td>one error with <code dir="auto">extensions.code</code> <code dir="auto">BAD_USER_INPUT</code>, <code dir="auto">extensions.case</code> <code dir="auto">UnprocessableEntity</code> and <code dir="auto">extensions.errors</code></td>
+</tr>
+</tbody>
+</table>
 <p>The OpenAPI document describes <code dir="auto">errors</code> in the 422 response. A handler that finds a problem validation can’t state as a rule returns the
 same case itself.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="deprecating-an-operation">Deprecating an operation</h3><a class="sl-anchor-link" href="#deprecating-an-operation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Deprecating an operation”</span></a></div>
 <p>Mark the request <code dir="auto">[Obsolete]</code> to deprecate its operation on every transport that exposes it. C# callers that name the request get the
 compiler’s warning, and callers over the wire are told too:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">RenameRocket</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">[Obsolete(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Use EditRocket instead.</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)]</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">sealed</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">record</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">Request</span><span style="--0:#D6DEEB;--1:#403F53">(Guid Id, </span><span style="--0:#C792EA;--1:#8844AE">string</span><span style="--0:#D6DEEB;--1:#403F53"> Name) : IRequest&#x3C;RocketModel>;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="public static class RenameRocket{    [Obsolete(&#x22;Use EditRocket instead.&#x22;)]    public sealed record Request(Guid Id, string Name) : IRequest<RocketModel>;}"><div></div></button></div></figure></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Transport</th><th>The deprecated operation</th></tr></thead><tbody><tr><td>HTTP</td><td><code dir="auto">deprecated: true</code> in the OpenAPI document, and <code dir="auto">Deprecated: Use EditRocket instead.</code> after the operation’s description</td></tr><tr><td>GraphQL</td><td>the field carries <code dir="auto">@deprecated(reason: "Use EditRocket instead.")</code>, or <code dir="auto">No longer supported.</code> without a message</td></tr><tr><td>gRPC</td><td>the rpc carries <code dir="auto">option deprecated = true</code> in the <code dir="auto">.proto</code> that <code dir="auto">GetProto()</code> exports</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Transport</th>
+<th>The deprecated operation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP</td>
+<td><code dir="auto">deprecated: true</code> in the OpenAPI document, and <code dir="auto">Deprecated: Use EditRocket instead.</code> after the operation’s description</td>
+</tr>
+<tr>
+<td>GraphQL</td>
+<td>the field carries <code dir="auto">@deprecated(reason: "Use EditRocket instead.")</code>, or <code dir="auto">No longer supported.</code> without a message</td>
+</tr>
+<tr>
+<td>gRPC</td>
+<td>the rpc carries <code dir="auto">option deprecated = true</code> in the <code dir="auto">.proto</code> that <code dir="auto">GetProto()</code> exports</td>
+</tr>
+</tbody>
+</table>
 <p><code dir="auto">[Obsolete]</code> on a type the request is nested in (<code dir="auto">RenameRocket</code>) deprecates it as well. The generated servers name the request without the
 compiler’s obsolete warnings. The host’s <code dir="auto">[Operation&#x3C;T>]</code> names it too, and warns there like any other code of the application: suppress it
 with <code dir="auto">#pragma warning disable CS0618</code> around the attribute when the operation stays on purpose. The handler is the application’s code as
@@ -864,28 +864,28 @@ get only what <code dir="auto">[Obsolete]</code> gives them.</li>
 </ul>
 <div class="sl-heading-wrapper level-h3"><h3 id="audiences">Audiences</h3><a class="sl-anchor-link" href="#audiences"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Audiences”</span></a></div>
 <p>Each operation of an HTTP host says who it is for with <code dir="auto">Audience</code> on <code dir="auto">[Operation&#x3C;T>]</code>:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th><code dir="auto">ApiAudience</code></th><th>Who the operation is for</th></tr></thead><tbody><tr><td><code dir="auto">Private</code></td><td>The application’s own front end, which is changed together with it.</td></tr><tr><td><code dir="auto">Internal</code></td><td>Other teams of the same organization. An operation with no audience is this.</td></tr><tr><td><code dir="auto">Public</code></td><td>Partners and customers.</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th><code dir="auto">ApiAudience</code></th>
+<th>Who the operation is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">Private</code></td>
+<td>The application’s own front end, which is changed together with it.</td>
+</tr>
+<tr>
+<td><code dir="auto">Internal</code></td>
+<td>Other teams of the same organization. An operation with no audience is this.</td>
+</tr>
+<tr>
+<td><code dir="auto">Public</code></td>
+<td>Partners and customers.</td>
+</tr>
+</tbody>
+</table>
 <p>The audience says how freely the operation can change, and it decides the OpenAPI document that describes the operation. One host can mix
 audiences, so a public read and an internal write of the same resource sit side by side:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[OperationHost(Version </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">2.0</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[Operation&#x3C;GetRocket</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#D6DEEB;--1:#403F53">Request>(Audience </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">ApiAudience</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Public</span><span style="--0:#D6DEEB;--1:#403F53">)]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[Operation&#x3C;ListRockets</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#D6DEEB;--1:#403F53">Request>(Audience </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">ApiAudience</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Public</span><span style="--0:#D6DEEB;--1:#403F53">)]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[Operation&#x3C;EditRocket</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#D6DEEB;--1:#403F53">Request>]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[Operation&#x3C;RetireRocket</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#D6DEEB;--1:#403F53">Request>(Audience </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">ApiAudience</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Private</span><span style="--0:#D6DEEB;--1:#403F53">)]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">partial</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">RocketsEndpoints</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="[OperationHost(Version = &#x22;2.0&#x22;)][Operation<GetRocket.Request>(Audience = ApiAudience.Public)][Operation<ListRockets.Request>(Audience = ApiAudience.Public)][Operation<EditRocket.Request>][Operation<RetireRocket.Request>(Audience = ApiAudience.Private)]public static partial class RocketsEndpoints;"><div></div></button></div></figure></div>
@@ -944,48 +944,48 @@ base package’s targets do it for project references and LaunchPad’s packages
 <li>
 <p><strong>Validation rules.</strong> The rule attributes on the request’s members are read at compile time and written into the request body’s
 schema or the route, query and header parameters:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Rule</th><th>Schema</th></tr></thead><tbody><tr><td><code dir="auto">[NotNull]</code></td><td>required</td></tr><tr><td><code dir="auto">[NotEmpty]</code></td><td>required, <code dir="auto">minLength: 1</code> (<code dir="auto">minItems: 1</code>)</td></tr><tr><td><code dir="auto">[MinLength]</code>, <code dir="auto">[MaxLength]</code>, <code dir="auto">[Length]</code></td><td><code dir="auto">minLength</code>/<code dir="auto">maxLength</code> (items for a list)</td></tr><tr><td><code dir="auto">[InclusiveBetween]</code>, <code dir="auto">[GreaterThanOrEqualTo]</code>, <code dir="auto">[LessThanOrEqualTo]</code></td><td><code dir="auto">minimum</code>/<code dir="auto">maximum</code></td></tr><tr><td><code dir="auto">[ExclusiveBetween]</code>, <code dir="auto">[GreaterThan]</code>, <code dir="auto">[LessThan]</code></td><td><code dir="auto">exclusiveMinimum</code>/<code dir="auto">exclusiveMaximum</code></td></tr><tr><td><code dir="auto">[Matches]</code></td><td><code dir="auto">pattern</code></td></tr><tr><td><code dir="auto">[EmailAddress]</code></td><td><code dir="auto">format: email</code></td></tr><tr><td><code dir="auto">[Url]</code></td><td><code dir="auto">format: uri</code></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Schema</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">[NotNull]</code></td>
+<td>required</td>
+</tr>
+<tr>
+<td><code dir="auto">[NotEmpty]</code></td>
+<td>required, <code dir="auto">minLength: 1</code> (<code dir="auto">minItems: 1</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">[MinLength]</code>, <code dir="auto">[MaxLength]</code>, <code dir="auto">[Length]</code></td>
+<td><code dir="auto">minLength</code>/<code dir="auto">maxLength</code> (items for a list)</td>
+</tr>
+<tr>
+<td><code dir="auto">[InclusiveBetween]</code>, <code dir="auto">[GreaterThanOrEqualTo]</code>, <code dir="auto">[LessThanOrEqualTo]</code></td>
+<td><code dir="auto">minimum</code>/<code dir="auto">maximum</code></td>
+</tr>
+<tr>
+<td><code dir="auto">[ExclusiveBetween]</code>, <code dir="auto">[GreaterThan]</code>, <code dir="auto">[LessThan]</code></td>
+<td><code dir="auto">exclusiveMinimum</code>/<code dir="auto">exclusiveMaximum</code></td>
+</tr>
+<tr>
+<td><code dir="auto">[Matches]</code></td>
+<td><code dir="auto">pattern</code></td>
+</tr>
+<tr>
+<td><code dir="auto">[EmailAddress]</code></td>
+<td><code dir="auto">format: email</code></td>
+</tr>
+<tr>
+<td><code dir="auto">[Url]</code></td>
+<td><code dir="auto">format: uri</code></td>
+</tr>
+</tbody>
+</table>
 <p>A warning or information (<code dir="auto">Severity</code>) doesn’t reject the value and is left out, as are a comparison with another member (<code dir="auto">Member</code>), a
 bound that is not a number, and rules a schema can’t state (<code dir="auto">[Must]</code>, <code dir="auto">[ValidateWith]</code>, <code dir="auto">[IsEnumName]</code>, <code dir="auto">[PrecisionScale]</code>, <code dir="auto">[Equal]</code>,
 <code dir="auto">[NotEqual]</code>, <code dir="auto">[Null]</code>, <code dir="auto">[Empty]</code>). The rules a <code dir="auto">Validate</code> function declares reach the document through
@@ -1030,42 +1030,42 @@ operation in the application’s OpenAPI documents.</li>
 the viewer the registration does nothing.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="generating-clients">Generating clients</h2><a class="sl-anchor-link" href="#generating-clients"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Generating clients”</span></a></div>
 <p>The generators don’t write clients. Each server describes itself in a standard format, and any client generator for that format works:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Server</th><th>Spec</th><th>Client generators</th></tr></thead><tbody><tr><td>Minimal API</td><td>OpenAPI: <code dir="auto">AddOpenApi()</code> and <code dir="auto">MapOpenApi()</code> (Microsoft.AspNetCore.OpenApi)</td><td>Kiota, Refitter (both through <a href="https://rocketsurgeonsguild.github.io/Chirograph/">Chirograph</a>), …</td></tr><tr><td>Controllers</td><td>OpenAPI, the same way</td><td>the same</td></tr><tr><td>gRPC</td><td><code dir="auto">.proto</code>: <code dir="auto">{Host}.GetProto()</code></td><td>Grpc.Tools (<code dir="auto">&#x3C;Protobuf GrpcServices="Client" /></code>), any protoc plugin</td></tr><tr><td>Proto-first</td><td>the <code dir="auto">.proto</code> you wrote</td><td>the same</td></tr><tr><td>GraphQL</td><td>SDL: HotChocolate serves it at <code dir="auto">/graphql?sdl</code></td><td>StrawberryShake, graphql-codegen, …</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Server</th>
+<th>Spec</th>
+<th>Client generators</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minimal API</td>
+<td>OpenAPI: <code dir="auto">AddOpenApi()</code> and <code dir="auto">MapOpenApi()</code> (Microsoft.AspNetCore.OpenApi)</td>
+<td>Kiota, Refitter (both through <a href="https://rocketsurgeonsguild.github.io/Chirograph/">Chirograph</a>), …</td>
+</tr>
+<tr>
+<td>Controllers</td>
+<td>OpenAPI, the same way</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>gRPC</td>
+<td><code dir="auto">.proto</code>: <code dir="auto">{Host}.GetProto()</code></td>
+<td>Grpc.Tools (<code dir="auto">&#x3C;Protobuf GrpcServices="Client" /></code>), any protoc plugin</td>
+</tr>
+<tr>
+<td>Proto-first</td>
+<td>the <code dir="auto">.proto</code> you wrote</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>GraphQL</td>
+<td>SDL: HotChocolate serves it at <code dir="auto">/graphql?sdl</code></td>
+<td>StrawberryShake, graphql-codegen, …</td>
+</tr>
+</tbody>
+</table>
 <p>Write the spec at build or in CI, for example from a small console app or test that starts the server with <code dir="auto">TestServer</code> and saves
 the OpenAPI document of each <a href="#audiences">audience</a> the client calls (<code dir="auto">/openapi/public-v2.json</code>), <code dir="auto">/graphql?sdl</code> and <code dir="auto">GetProto()</code>, then point the client generator at the files. LaunchPad’s own functional tests do that
 (<code dir="auto">test/Api/Functional/Clients</code>): a Kiota client (through <a href="https://rocketsurgeonsguild.github.io/Chirograph/">Chirograph</a>), Grpc.Tools and StrawberryShake clients, generated
@@ -1103,32 +1103,32 @@ Name the variable something else: <code dir="auto">mutation CreateRocket($rocket
 <div class="sl-heading-wrapper level-h2"><h2 id="the-mediator">The mediator</h2><a class="sl-anchor-link" href="#the-mediator"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The mediator”</span></a></div>
 <p>The generators dispatch through <a href="https://github.com/RocketSurgeonsGuild/Keryx">Keryx</a> (package <code dir="auto">Keryx</code>, namespace <code dir="auto">Keryx</code>), and only
 through Keryx. A host in a project that doesn’t reference it is LPAD1002.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>A request implements</th><th>It answers</th><th>The server calls</th></tr></thead><tbody><tr><td><code dir="auto">IRequest&#x3C;TResponse></code></td><td>one response</td><td><code dir="auto">ISender.Send</code></td></tr><tr><td><code dir="auto">IRequest</code></td><td>nothing</td><td><code dir="auto">ISender.Send</code></td></tr><tr><td><code dir="auto">IStreamRequest&#x3C;TItem></code></td><td>a stream, as an <code dir="auto">IAsyncEnumerable&#x3C;TItem></code></td><td><code dir="auto">ISender.Stream</code></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>A request implements</th>
+<th>It answers</th>
+<th>The server calls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">IRequest&#x3C;TResponse></code></td>
+<td>one response</td>
+<td><code dir="auto">ISender.Send</code></td>
+</tr>
+<tr>
+<td><code dir="auto">IRequest</code></td>
+<td>nothing</td>
+<td><code dir="auto">ISender.Send</code></td>
+</tr>
+<tr>
+<td><code dir="auto">IStreamRequest&#x3C;TItem></code></td>
+<td>a stream, as an <code dir="auto">IAsyncEnumerable&#x3C;TItem></code></td>
+<td><code dir="auto">ISender.Stream</code></td>
+</tr>
+</tbody>
+</table>
 <p>A type listed on a host that implements none of them is LPAD1001. The response always comes from the interface: <code dir="auto">[ApiOperation]</code> has no
 <code dir="auto">Response</code>.</p>
 <p>Keryx has no handler interfaces. A handler is a <code dir="auto">private</code> method named <code dir="auto">Handle</code> on a <code dir="auto">partial</code> class, in the same assembly as its request,
@@ -1157,32 +1157,32 @@ its handler is a generated helper. Write the handler class as a <code dir="auto"
 sends the result through the sender, so the full request goes through Keryx’s behaviors, validation among them, like any other.
 <code dir="auto">HandlePatch</code> has <code dir="auto">GetRequest</code>’s parameters and task type (<code dir="auto">Task</code> or <code dir="auto">ValueTask</code>) and answers the full request’s response. The generator
 doesn’t write <code dir="auto">Handle</code>: Keryx finds a handler by the <code dir="auto">Handle</code> method in your source, and one generator can’t see what another writes.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>ID</th><th>The handler</th></tr></thead><tbody><tr><td>LPAD1025</td><td>has no constructor parameter, field or property that is a Keryx <code dir="auto">ISender</code></td></tr><tr><td>LPAD1026</td><td>is nested in a type that isn’t <code dir="auto">partial</code></td></tr><tr><td>LPAD1027</td><td>has a <code dir="auto">GetRequest</code> that doesn’t return <code dir="auto">Task&#x3C;TRequest></code> or <code dir="auto">ValueTask&#x3C;TRequest></code></td></tr><tr><td>LPAD1029</td><td>patches a type that isn’t a Keryx request with a response, so there is nothing to send the patched request as</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>The handler</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LPAD1025</td>
+<td>has no constructor parameter, field or property that is a Keryx <code dir="auto">ISender</code></td>
+</tr>
+<tr>
+<td>LPAD1026</td>
+<td>is nested in a type that isn’t <code dir="auto">partial</code></td>
+</tr>
+<tr>
+<td>LPAD1027</td>
+<td>has a <code dir="auto">GetRequest</code> that doesn’t return <code dir="auto">Task&#x3C;TRequest></code> or <code dir="auto">ValueTask&#x3C;TRequest></code></td>
+</tr>
+<tr>
+<td>LPAD1029</td>
+<td>patches a type that isn’t a Keryx request with a response, so there is nothing to send the patched request as</td>
+</tr>
+</tbody>
+</table>
 <div class="sl-heading-wrapper level-h3"><h3 id="entity-tags-on-a-patch">Entity tags on a patch</h3><a class="sl-anchor-link" href="#entity-tags-on-a-patch"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Entity tags on a patch”</span></a></div>
 <p>A patch is protected by the same entity tag as the operation it patches. Give the patch request an <code dir="auto">[IfMatch]</code> member, which the HTTP
 servers read from <code dir="auto">If-Match</code> as for any request, and <code dir="auto">HandlePatch</code> copies it to the <code dir="auto">[IfMatch]</code> member of the full request after
@@ -1200,20 +1200,20 @@ that isn’t is LPAD1050. Where both are nullable, a patch sent without <code di
 handler skips the check. A full request whose member is nullable may take the entity tag from a patch whose member isn’t.
 The full request’s member is set with <code dir="auto">with</code> on a record or a struct, and assigned on a class, which then needs a setter that isn’t <code dir="auto">init</code>
 only.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>ID</th><th>The patch request</th></tr></thead><tbody><tr><td>LPAD1050</td><td>has an <code dir="auto">[IfMatch]</code> member, but the request it patches has no <code dir="auto">[IfMatch]</code> member of the same type that <code dir="auto">HandlePatch</code> can set, or has one that isn’t nullable where the patch’s is</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>The patch request</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LPAD1050</td>
+<td>has an <code dir="auto">[IfMatch]</code> member, but the request it patches has no <code dir="auto">[IfMatch]</code> member of the same type that <code dir="auto">HandlePatch</code> can set, or has one that isn’t nullable where the patch’s is</td>
+</tr>
+</tbody>
+</table>
 <p><code dir="auto">GetRequest</code> returns a request, so it can’t answer an error case. When the entity can be missing and the operation answers a union, leave
 <code dir="auto">GetRequest</code> out and write the whole handler; the generator writes nothing for a class without a <code dir="auto">GetRequest</code>:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">sealed</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">partial</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">PatchRocketHandler</span><span style="--0:#D6DEEB;--1:#403F53">(RocketDbContext dbContext, ISender sender)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">private</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">async</span><span style="--0:#D6DEEB;--1:#403F53"> ValueTask&#x3C;Result> </span><span style="--0:#82AAFF;--1:#3B61B0">Handle</span><span style="--0:#D6DEEB;--1:#403F53">(PatchRequest request, CancellationToken cancellationToken)</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#C792EA;--1:#8844AE">if</span><span style="--0:#D6DEEB;--1:#403F53"> (</span><span style="--0:#7FDBCA;--1:#096E72">await</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">dbContext</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Rockets</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">FindAsync</span><span style="--0:#D6DEEB;--1:#403F53">([</span><span style="--0:#B2CCD6;--1:#3B61B0">request</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Id</span><span style="--0:#D6DEEB;--1:#403F53">], cancellationToken) </span><span style="--0:#7FDBCA;--1:#096E72">is</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">not</span><span style="--0:#D6DEEB;--1:#403F53"> { } rocket) </span><span style="--0:#C792EA;--1:#8844AE">return</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">new</span><span style="--0:#D6DEEB;--1:#403F53"> NotFound(</span><span style="--0:#D9F5DD;--1:#111111">$"</span><span style="--0:#ECC48D;--1:#984E4D">Rocket </span><span style="--0:#ECC48D;--1:#984E4D">{</span><span style="--0:#B2CCD6;--1:#3B61B0">request</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Id</span><span style="--0:#ECC48D;--1:#984E4D">}</span><span style="--0:#ECC48D;--1:#984E4D"> was not found</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">);</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#C792EA;--1:#8844AE">return</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">await</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">sender</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">Send</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#B2CCD6;--1:#3B61B0">request</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">ApplyChanges</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">MapRequest</span><span style="--0:#D6DEEB;--1:#403F53">(rocket)), cancellationToken);</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="public sealed partial class PatchRocketHandler(RocketDbContext dbContext, ISender sender){    private async ValueTask<Result> Handle(PatchRequest request, CancellationToken cancellationToken)    {        if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound($&#x22;Rocket {request.Id} was not found&#x22;);        return await sender.Send(request.ApplyChanges(MapRequest(rocket)), cancellationToken);    }}"><div></div></button></div></figure></div>
@@ -1247,220 +1247,226 @@ the <a href="../json-and-native-aot/#the-generated-json-context">generated JSON 
 SYSLIB1031 silently skips the type. LPAD1030 names each body and response type no context in the project or its references declares, or
 reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in
 both. Set <code dir="auto">LaunchPadApiRequireJsonContext</code> to <code dir="auto">false</code> to turn it off. Its code fix writes the missing entries, each with a <code dir="auto">TypeInfoPropertyName</code>, onto the
-project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). See <a href="../json-and-native-aot/">JSON and native AOT</a>. In an AOT application, <code dir="auto">Configure{Operation}</code> receives an <code dir="auto">IEndpointConventionBuilder</code>, and endpoint
+project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1055 is the same
+check for the actions of <a href="../json-and-native-aot/#controllers">controllers you write yourself</a>. See <a href="../json-and-native-aot/">JSON and native AOT</a>. In an AOT application, <code dir="auto">Configure{Operation}</code> receives an <code dir="auto">IEndpointConventionBuilder</code>, and endpoint
 filters don’t apply. <code dir="auto">test/Api/Aot</code> publishes such a server with <code dir="auto">PublishAot</code> and checks it with a round trip over HTTP.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="diagnostics">Diagnostics</h2><a class="sl-anchor-link" href="#diagnostics"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Diagnostics”</span></a></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>ID</th><th>Severity</th><th>Meaning</th></tr></thead><tbody><tr><td>LPAD1001</td><td>Error</td><td>The type isn’t a Keryx request: it implements none of <code dir="auto">IRequest&#x3C;T></code>, <code dir="auto">IRequest</code>, <code dir="auto">IStreamRequest&#x3C;T></code>.</td></tr><tr><td>LPAD1002</td><td>Error</td><td>The host’s project doesn’t reference Keryx.</td></tr><tr><td>LPAD1003</td><td>Error</td><td>A route token has no matching member.</td></tr><tr><td>LPAD1004</td><td>Error</td><td>An <code dir="auto">[ApiRoute]</code> member isn’t in the route.</td></tr><tr><td>LPAD1005</td><td>Error</td><td>A complex member is bound from the route or query string.</td></tr><tr><td>LPAD1006</td><td>Error</td><td>The request can’t be built from the bound values.</td></tr><tr><td>LPAD1007</td><td>Error</td><td>A route, query or header member isn’t parsable.</td></tr><tr><td>LPAD1008</td><td>Error</td><td>Two operations share a verb and route.</td></tr><tr><td>LPAD1009</td><td>Error</td><td>A GraphQL field is declared on two mutation hosts.</td></tr><tr><td>LPAD1010</td><td>Error</td><td>The host isn’t <code dir="auto">partial</code> (Minimal API: <code dir="auto">static partial</code>). Has a code fix.</td></tr><tr><td>LPAD1014</td><td>Warning</td><td>A gRPC request or response has no <code dir="auto">[DataContract]</code> or <code dir="auto">[ProtoContract]</code>.</td></tr><tr><td>LPAD1015</td><td>Warning</td><td>A stream operation on a GraphQL host is skipped.</td></tr><tr><td>LPAD1016</td><td>Info</td><td>An operation is skipped because Keryx can’t dispatch it on that host.</td></tr><tr><td>LPAD1017</td><td>Error</td><td>The host’s transport can’t be inferred, or its library isn’t referenced.</td></tr><tr><td>LPAD1019</td><td>Error</td><td>A query operation is listed on a mutation host.</td></tr><tr><td>LPAD1020</td><td>Error</td><td>An <code dir="auto">Input</code> type has no parameterless <code dir="auto">Create()</code> returning the request.</td></tr><tr><td>LPAD1021</td><td>Warning</td><td>An <code dir="auto">[OperationHost]</code> setting doesn’t apply to the host’s transport.</td></tr><tr><td>LPAD1023</td><td>Warning</td><td>A <code dir="auto">[Creates]</code> or <code dir="auto">[Starts&#x3C;T>]</code> response has no reachable location target; it answers without a <code dir="auto">Location</code>.</td></tr><tr><td>LPAD1024</td><td>Warning</td><td>A host with <code dir="auto">VersionInQueryString</code> lacks the Asp.Versioning package for its transport.</td></tr><tr><td>LPAD1025</td><td>Error</td><td>A patch handler has no constructor parameter, field or property that is a Keryx <code dir="auto">ISender</code>.</td></tr><tr><td>LPAD1026</td><td>Error</td><td>A patch handler is nested in a type that isn’t <code dir="auto">partial</code>.</td></tr><tr><td>LPAD1027</td><td>Error</td><td>A patch handler’s <code dir="auto">GetRequest</code> doesn’t return <code dir="auto">Task&#x3C;TRequest></code> or <code dir="auto">ValueTask&#x3C;TRequest></code>.</td></tr><tr><td>LPAD1028</td><td>Error</td><td>A union has a case besides its value case that has no status: no name rule and no <code dir="auto">[ApiError]</code>.</td></tr><tr><td>LPAD1029</td><td>Error</td><td>A patch handler patches a type that isn’t a Keryx request with a response.</td></tr><tr><td>LPAD1030</td><td>Warning</td><td>A Minimal API body or response type no <code dir="auto">JsonSerializerContext</code> declares.</td></tr><tr><td>LPAD1040</td><td>Error</td><td>A proto-first host lists an operation its service base has no rpc for.</td></tr><tr><td>LPAD1041</td><td>Error</td><td>A proto-first host is in a project that doesn’t reference ZeroAlloc.Mapping.</td></tr><tr><td>LPAD1042</td><td>Error</td><td>An operation doesn’t fit its rpc: unary to unary, stream to server streaming.</td></tr><tr><td>LPAD1043</td><td>Error</td><td>A mapping a proto-first operation needs isn’t declared; the message names the <code dir="auto">[Map]</code> to add.</td></tr><tr><td>LPAD1044</td><td>Error</td><td>A mapping to a proto message has no update-in-place form, so the message would stay empty.</td></tr><tr><td>LPAD1045</td><td>Error</td><td>A <code dir="auto">[Validate]</code> request’s response isn’t a union with an <code dir="auto">UnprocessableEntity</code> (or <code dir="auto">Problem</code>) case.</td></tr><tr><td>LPAD1046</td><td>Error</td><td>An <code dir="auto">[ETag]</code> or <code dir="auto">[IfMatch]</code> member is not a string, a <code dir="auto">byte[]</code> or a parsable and formattable type.</td></tr><tr><td>LPAD1047</td><td>Error</td><td>A response is marked both <code dir="auto">[Starts&#x3C;T>]</code> and <code dir="auto">[Creates]</code>.</td></tr><tr><td>LPAD1048</td><td>Error</td><td>A <code dir="auto">[RetryAfter]</code> member is neither a whole number of seconds nor a <code dir="auto">TimeSpan</code>.</td></tr><tr><td>LPAD1049</td><td>Error</td><td>An <code dir="auto">[IdempotencyKey]</code> member isn’t a string.</td></tr><tr><td>LPAD1050</td><td>Error</td><td>A patch request’s <code dir="auto">[IfMatch]</code> member has no <code dir="auto">[IfMatch]</code> member of its type on the request it patches.</td></tr><tr><td>LPAD1051</td><td>Error</td><td>An <code dir="auto">[IdempotencyKey]</code> request’s response can’t carry <code dir="auto">UnprocessableEntity</code> and <code dir="auto">Conflict</code>.</td></tr><tr><td>LPAD1052</td><td>Error</td><td>A request with <code dir="auto">[Deprecated]</code> isn’t <code dir="auto">[Obsolete]</code>.</td></tr><tr><td>LPAD1053</td><td>Error</td><td>A <code dir="auto">[Deprecated]</code> date isn’t a day (<code dir="auto">yyyy-MM-dd</code>), or its sunset comes before its deprecation.</td></tr><tr><td>LPAD1054</td><td>Warning</td><td>A <code dir="auto">[Deprecated]</code> request is on an HTTP host whose server doesn’t reference <code dir="auto">Asp.Versioning.Http</code>.</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Severity</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LPAD1001</td>
+<td>Error</td>
+<td>The type isn’t a Keryx request: it implements none of <code dir="auto">IRequest&#x3C;T></code>, <code dir="auto">IRequest</code>, <code dir="auto">IStreamRequest&#x3C;T></code>.</td>
+</tr>
+<tr>
+<td>LPAD1002</td>
+<td>Error</td>
+<td>The host’s project doesn’t reference Keryx.</td>
+</tr>
+<tr>
+<td>LPAD1003</td>
+<td>Error</td>
+<td>A route token has no matching member.</td>
+</tr>
+<tr>
+<td>LPAD1004</td>
+<td>Error</td>
+<td>An <code dir="auto">[ApiRoute]</code> member isn’t in the route.</td>
+</tr>
+<tr>
+<td>LPAD1005</td>
+<td>Error</td>
+<td>A complex member is bound from the route or query string.</td>
+</tr>
+<tr>
+<td>LPAD1006</td>
+<td>Error</td>
+<td>The request can’t be built from the bound values.</td>
+</tr>
+<tr>
+<td>LPAD1007</td>
+<td>Error</td>
+<td>A route, query or header member isn’t parsable.</td>
+</tr>
+<tr>
+<td>LPAD1008</td>
+<td>Error</td>
+<td>Two operations share a verb and route.</td>
+</tr>
+<tr>
+<td>LPAD1009</td>
+<td>Error</td>
+<td>A GraphQL field is declared on two mutation hosts.</td>
+</tr>
+<tr>
+<td>LPAD1010</td>
+<td>Error</td>
+<td>The host isn’t <code dir="auto">partial</code> (Minimal API: <code dir="auto">static partial</code>). Has a code fix.</td>
+</tr>
+<tr>
+<td>LPAD1014</td>
+<td>Warning</td>
+<td>A gRPC request or response has no <code dir="auto">[DataContract]</code> or <code dir="auto">[ProtoContract]</code>.</td>
+</tr>
+<tr>
+<td>LPAD1015</td>
+<td>Warning</td>
+<td>A stream operation on a GraphQL host is skipped.</td>
+</tr>
+<tr>
+<td>LPAD1016</td>
+<td>Info</td>
+<td>An operation is skipped because Keryx can’t dispatch it on that host.</td>
+</tr>
+<tr>
+<td>LPAD1017</td>
+<td>Error</td>
+<td>The host’s transport can’t be inferred, or its library isn’t referenced.</td>
+</tr>
+<tr>
+<td>LPAD1019</td>
+<td>Error</td>
+<td>A query operation is listed on a mutation host.</td>
+</tr>
+<tr>
+<td>LPAD1020</td>
+<td>Error</td>
+<td>An <code dir="auto">Input</code> type has no parameterless <code dir="auto">Create()</code> returning the request.</td>
+</tr>
+<tr>
+<td>LPAD1021</td>
+<td>Warning</td>
+<td>An <code dir="auto">[OperationHost]</code> setting doesn’t apply to the host’s transport.</td>
+</tr>
+<tr>
+<td>LPAD1023</td>
+<td>Warning</td>
+<td>A <code dir="auto">[Creates]</code> or <code dir="auto">[Starts&#x3C;T>]</code> response has no reachable location target; it answers without a <code dir="auto">Location</code>.</td>
+</tr>
+<tr>
+<td>LPAD1024</td>
+<td>Warning</td>
+<td>A host with <code dir="auto">VersionInQueryString</code> lacks the Asp.Versioning package for its transport.</td>
+</tr>
+<tr>
+<td>LPAD1025</td>
+<td>Error</td>
+<td>A patch handler has no constructor parameter, field or property that is a Keryx <code dir="auto">ISender</code>.</td>
+</tr>
+<tr>
+<td>LPAD1026</td>
+<td>Error</td>
+<td>A patch handler is nested in a type that isn’t <code dir="auto">partial</code>.</td>
+</tr>
+<tr>
+<td>LPAD1027</td>
+<td>Error</td>
+<td>A patch handler’s <code dir="auto">GetRequest</code> doesn’t return <code dir="auto">Task&#x3C;TRequest></code> or <code dir="auto">ValueTask&#x3C;TRequest></code>.</td>
+</tr>
+<tr>
+<td>LPAD1028</td>
+<td>Error</td>
+<td>A union has a case besides its value case that has no status: no name rule and no <code dir="auto">[ApiError]</code>.</td>
+</tr>
+<tr>
+<td>LPAD1029</td>
+<td>Error</td>
+<td>A patch handler patches a type that isn’t a Keryx request with a response.</td>
+</tr>
+<tr>
+<td>LPAD1030</td>
+<td>Warning</td>
+<td>A Minimal API body or response type no <code dir="auto">JsonSerializerContext</code> declares.</td>
+</tr>
+<tr>
+<td>LPAD1040</td>
+<td>Error</td>
+<td>A proto-first host lists an operation its service base has no rpc for.</td>
+</tr>
+<tr>
+<td>LPAD1041</td>
+<td>Error</td>
+<td>A proto-first host is in a project that doesn’t reference ZeroAlloc.Mapping.</td>
+</tr>
+<tr>
+<td>LPAD1042</td>
+<td>Error</td>
+<td>An operation doesn’t fit its rpc: unary to unary, stream to server streaming.</td>
+</tr>
+<tr>
+<td>LPAD1043</td>
+<td>Error</td>
+<td>A mapping a proto-first operation needs isn’t declared; the message names the <code dir="auto">[Map]</code> to add.</td>
+</tr>
+<tr>
+<td>LPAD1044</td>
+<td>Error</td>
+<td>A mapping to a proto message has no update-in-place form, so the message would stay empty.</td>
+</tr>
+<tr>
+<td>LPAD1045</td>
+<td>Error</td>
+<td>A <code dir="auto">[Validate]</code> request’s response isn’t a union with an <code dir="auto">UnprocessableEntity</code> (or <code dir="auto">Problem</code>) case.</td>
+</tr>
+<tr>
+<td>LPAD1046</td>
+<td>Error</td>
+<td>An <code dir="auto">[ETag]</code> or <code dir="auto">[IfMatch]</code> member is not a string, a <code dir="auto">byte[]</code> or a parsable and formattable type.</td>
+</tr>
+<tr>
+<td>LPAD1047</td>
+<td>Error</td>
+<td>A response is marked both <code dir="auto">[Starts&#x3C;T>]</code> and <code dir="auto">[Creates]</code>.</td>
+</tr>
+<tr>
+<td>LPAD1048</td>
+<td>Error</td>
+<td>A <code dir="auto">[RetryAfter]</code> member is neither a whole number of seconds nor a <code dir="auto">TimeSpan</code>.</td>
+</tr>
+<tr>
+<td>LPAD1049</td>
+<td>Error</td>
+<td>An <code dir="auto">[IdempotencyKey]</code> member isn’t a string.</td>
+</tr>
+<tr>
+<td>LPAD1050</td>
+<td>Error</td>
+<td>A patch request’s <code dir="auto">[IfMatch]</code> member has no <code dir="auto">[IfMatch]</code> member of its type on the request it patches.</td>
+</tr>
+<tr>
+<td>LPAD1051</td>
+<td>Error</td>
+<td>An <code dir="auto">[IdempotencyKey]</code> request’s response can’t carry <code dir="auto">UnprocessableEntity</code> and <code dir="auto">Conflict</code>.</td>
+</tr>
+<tr>
+<td>LPAD1052</td>
+<td>Error</td>
+<td>A request with <code dir="auto">[Deprecated]</code> isn’t <code dir="auto">[Obsolete]</code>.</td>
+</tr>
+<tr>
+<td>LPAD1053</td>
+<td>Error</td>
+<td>A <code dir="auto">[Deprecated]</code> date isn’t a day (<code dir="auto">yyyy-MM-dd</code>), or its sunset comes before its deprecation.</td>
+</tr>
+<tr>
+<td>LPAD1054</td>
+<td>Warning</td>
+<td>A <code dir="auto">[Deprecated]</code> request is on an HTTP host whose server doesn’t reference <code dir="auto">Asp.Versioning.Http</code>.</td>
+</tr>
+<tr>
+<td>LPAD1055</td>
+<td>Warning</td>
+<td>No JSON context declares a body or response type of a hand-written controller’s action.</td>
+</tr>
+</tbody>
+</table>
 <p>LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren’t reused.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="limitations">Limitations</h2><a class="sl-anchor-link" href="#limitations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Limitations”</span></a></div>
 <ul>

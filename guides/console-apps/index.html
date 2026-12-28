@@ -106,39 +106,39 @@ in-process with their own output and configuration. The <code dir="auto">Console
 <a href="https://github.com/RocketSurgeonsGuild/LaunchPad/tree/main/sample/Sample.Command"><code dir="auto">Sample.Command</code></a> sample does this, and also
 configures its DryIoc container from an <code dir="auto">IDryIocJoint</code>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="properties">Properties</h2><a class="sl-anchor-link" href="#properties"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Properties”</span></a></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Property</th><th>Default</th><th>Effect</th></tr></thead><tbody><tr><td><code dir="auto">DovetailConsoleApp</code></td><td><code dir="auto">true</code> with the console SDK</td><td>Declares the <code dir="auto">ConsoleApp</code> Joint and writes <code dir="auto">Program.cs</code>.</td></tr><tr><td><code dir="auto">DovetailUseDefaultProgram</code></td><td><code dir="auto">true</code></td><td><code dir="auto">false</code> keeps the generated <code dir="auto">Program.cs</code> out.</td></tr><tr><td><code dir="auto">DovetailConsoleAppFrameworkVersion</code></td><td>the version Dovetail pins</td><td>The ConsoleAppFramework version the SDK adds.</td></tr><tr><td><code dir="auto">LaunchPadDovetailSdkVersion</code></td><td>the version the SDK pins</td><td>The version of <code dir="auto">Joinery.Dovetail.Sdk.Console</code> the SDK chains.</td></tr><tr><td><code dir="auto">LaunchPadEnable&#x3C;Tech></code></td><td><code dir="auto">true</code></td><td><code dir="auto">false</code> opts the project out of a technology, as with the LaunchPad SDK.</td></tr></tbody></table></div><footer class="sl-flex" data-astro-cid-yleor5wg><div class="meta sl-flex" data-astro-cid-yleor5wg></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-6n2yx64r><a href="/LaunchPad/guides/choosing-packages/" rel="prev" data-astro-cid-6n2yx64r><svg data-astro-cid-6n2yx64r="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-zmcxxhy3><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-6n2yx64r>Previous<br data-astro-cid-6n2yx64r><span class="link-title" data-astro-cid-6n2yx64r>Choosing integration packages</span></span></a><a href="/LaunchPad/guides/health-checks/" rel="next" data-astro-cid-6n2yx64r><svg data-astro-cid-6n2yx64r="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-zmcxxhy3><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-6n2yx64r>Next<br data-astro-cid-6n2yx64r><span class="link-title" data-astro-cid-6n2yx64r>Health checks</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">DovetailConsoleApp</code></td>
+<td><code dir="auto">true</code> with the console SDK</td>
+<td>Declares the <code dir="auto">ConsoleApp</code> Joint and writes <code dir="auto">Program.cs</code>.</td>
+</tr>
+<tr>
+<td><code dir="auto">DovetailUseDefaultProgram</code></td>
+<td><code dir="auto">true</code></td>
+<td><code dir="auto">false</code> keeps the generated <code dir="auto">Program.cs</code> out.</td>
+</tr>
+<tr>
+<td><code dir="auto">DovetailConsoleAppFrameworkVersion</code></td>
+<td>the version Dovetail pins</td>
+<td>The ConsoleAppFramework version the SDK adds.</td>
+</tr>
+<tr>
+<td><code dir="auto">LaunchPadDovetailSdkVersion</code></td>
+<td>the version the SDK pins</td>
+<td>The version of <code dir="auto">Joinery.Dovetail.Sdk.Console</code> the SDK chains.</td>
+</tr>
+<tr>
+<td><code dir="auto">LaunchPadEnable&#x3C;Tech></code></td>
+<td><code dir="auto">true</code></td>
+<td><code dir="auto">false</code> opts the project out of a technology, as with the LaunchPad SDK.</td>
+</tr>
+</tbody>
+</table></div><footer class="sl-flex" data-astro-cid-yleor5wg><div class="meta sl-flex" data-astro-cid-yleor5wg></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-6n2yx64r><a href="/LaunchPad/guides/choosing-packages/" rel="prev" data-astro-cid-6n2yx64r><svg data-astro-cid-6n2yx64r="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-zmcxxhy3><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-6n2yx64r>Previous<br data-astro-cid-6n2yx64r><span class="link-title" data-astro-cid-6n2yx64r>Choosing integration packages</span></span></a><a href="/LaunchPad/guides/health-checks/" rel="next" data-astro-cid-6n2yx64r><svg data-astro-cid-6n2yx64r="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-zmcxxhy3><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-6n2yx64r>Next<br data-astro-cid-6n2yx64r><span class="link-title" data-astro-cid-6n2yx64r>Health checks</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

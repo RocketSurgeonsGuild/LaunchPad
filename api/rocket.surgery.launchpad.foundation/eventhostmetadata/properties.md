@@ -3,7 +3,7 @@
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
 - Type: [EventHostMetadata](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventhostmetadata.md)
 - Kind: `Properties`
-- Members: `7`
+- Members: `8`
 
 What an event host sends, how, and where. The code LaunchPad's analyzer writes for the host registers it as a service ( [EventServiceCollectionExtensions.AddEventHost(IServiceCollection, EventHostMetadata)](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventservicecollectionextensions/methods.md#addeventhost-iservicecollection-eventhostmetadata)), and the endpoint of a host that has one carries the same object as metadata.
 
@@ -14,12 +14,27 @@ What an event host sends, how, and where. The code LaunchPad's analyzer writes f
 - Name: `AddressBindings`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Foundation/Events/EventHostMetadata.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Foundation/Events/EventHostMetadata.cs)
 
 What only the transport knows about the endpoint, as the JSON of the document's `bindings`: `{"x-sse":{"method":"GET"}}`.
 
 ```csharp
 public string? AddressBindings { get; init; }
+```
+
+<a id="addressbindingsfactory"></a>
+
+## AddressBindingsFactory
+
+- Name: `AddressBindingsFactory`
+- Modifiers: `nullable` `get; init`
+- Returns: `Func<IServiceProvider, string>`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Foundation/Events/EventHostMetadata.cs)
+
+Makes the [EventHostMetadata.AddressBindings](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#addressbindings) from the services of the running application, for a transport whose clients have to know something the application decides, such as the protocols of a hub. It is used in place of [EventHostMetadata.AddressBindings](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#addressbindings).
+
+```csharp
+public Func<IServiceProvider, string>? AddressBindingsFactory { get; init; }
 ```
 
 <a id="description"></a>
@@ -29,7 +44,7 @@ public string? AddressBindings { get; init; }
 - Name: `Description`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Foundation/Events/EventHostMetadata.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Foundation/Events/EventHostMetadata.cs)
 
 What the host is for: the summary of its documentation.
 
@@ -44,7 +59,7 @@ public string? Description { get; init; }
 - Name: `Events`
 - Modifiers: `get`
 - Returns: [IReadOnlyList<EventListing>](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Foundation/Events/EventHostMetadata.cs#L25)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Foundation/Events/EventHostMetadata.cs#L25)
 
 The events the host lists, in the order it lists them.
 
@@ -59,7 +74,7 @@ public IReadOnlyList<EventListing> Events { get; }
 - Name: `Name`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Foundation/Events/EventHostMetadata.cs#L20)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Foundation/Events/EventHostMetadata.cs#L20)
 
 The name of the event host.
 
@@ -74,7 +89,7 @@ public string Name { get; }
 - Name: `Protocol`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Foundation/Events/EventHostMetadata.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Foundation/Events/EventHostMetadata.cs)
 
 The protocol a client speaks to get the host's events: `sse`, `wss`, `amqp`. A host without one is in no document.
 
@@ -89,7 +104,7 @@ public string? Protocol { get; init; }
 - Name: `Route`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Foundation/Events/EventHostMetadata.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Foundation/Events/EventHostMetadata.cs)
 
 The route of the endpoint the host's clients connect to, for a transport that has one. The documents state the route the endpoint is mapped to, which can have a prefix in front of this one, and leave out a host whose endpoint the application doesn't map. Null for a transport without an endpoint, whose events each have an [EventListing.Address](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#address).
 
@@ -104,7 +119,7 @@ public string? Route { get; init; }
 - Name: `Server`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0a7c7da0eddc473c9b9c6f79e08c952c4ad02b74/src/Foundation/Events/EventHostMetadata.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Foundation/Events/EventHostMetadata.cs)
 
 The server the host's events go through, when it isn't the application itself: a host name, in which `{name}` stands for what only a deployment knows ( `{namespace}.servicebus.windows.net`).
 

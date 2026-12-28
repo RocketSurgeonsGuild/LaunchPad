@@ -118,36 +118,36 @@ several. Each event arrives like this, with the ID of its publish, which is the 
 their answers; an <a href="#asyncapi-documents">AsyncAPI document</a> describes it instead.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="who-receives-an-event">Who receives an event</h3><a class="sl-anchor-link" href="#who-receives-an-event"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Who receives an event”</span></a></div>
 <p>Every client that is connected to a host and passed its authorization gets every event the host lists. <code dir="auto">[EventHost]</code> says who may connect:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Setting</th><th>A client needs</th></tr></thead><tbody><tr><td>none of them</td><td>to be authenticated</td></tr><tr><td><code dir="auto">Policy</code></td><td>to pass every policy named</td></tr><tr><td><code dir="auto">Roles</code></td><td>to have one of the roles</td></tr><tr><td><code dir="auto">AuthenticationSchemes</code></td><td>to be authenticated by one of these, not the default scheme</td></tr><tr><td><code dir="auto">AllowAnonymous = true</code></td><td>nothing; it can’t be combined with the others</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>A client needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none of them</td>
+<td>to be authenticated</td>
+</tr>
+<tr>
+<td><code dir="auto">Policy</code></td>
+<td>to pass every policy named</td>
+</tr>
+<tr>
+<td><code dir="auto">Roles</code></td>
+<td>to have one of the roles</td>
+</tr>
+<tr>
+<td><code dir="auto">AuthenticationSchemes</code></td>
+<td>to be authenticated by one of these, not the default scheme</td>
+</tr>
+<tr>
+<td><code dir="auto">AllowAnonymous = true</code></td>
+<td>nothing; it can’t be combined with the others</td>
+</tr>
+</tbody>
+</table>
 <p>A host that says nothing asks for an authenticated user. An operation host that says nothing doesn’t: an operation can still refuse in its
 handler, and an event has none. The application needs <code dir="auto">AddAuthentication()</code> and <code dir="auto">AddAuthorization()</code> unless every host allows anonymous
 clients.</p>
@@ -163,32 +163,32 @@ is ignored, and what was published while a client was away is lost to it. A clie
 six for each origin, in all its tabs together. Serve event streams over HTTP/2 or later.</li>
 </ul>
 <p>In a browser, listen to each event by name:</p>
-<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="js"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">const </span><span style="--0:#82AAFF;--1:#3B61B0">events</span><span style="--0:#C792EA;--1:#8844AE"> = </span><span style="--0:#7FDBCA;--1:#096E72">new</span><span style="--0:#C792EA;--1:#8844AE"> </span><span style="--0:#82AAFF;--1:#3B61B0">EventSource</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#ECC48D;--1:#984E4D">/events/launch</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#D6DEEB;--1:#403F53">);</span></div></div><div class="ec-line"><div class="code"><span style="--0:#7FDBCA;--1:#096E72">events</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">addEventListener</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#ECC48D;--1:#984E4D">RocketLaunched</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#D9F5DD;--1:#111111">(</span><span style="--0:#D7DBE0;--1:#403F53">e</span><span style="--0:#D9F5DD;--1:#111111">)</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">=></span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">console</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">log</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">JSON</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">parse</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#7FDBCA;--1:#096E72">e</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#7FDBCA;--1:#096E72">data</span><span style="--0:#D6DEEB;--1:#403F53">)));</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="const events = new EventSource(&#x27;/events/launch&#x27;);events.addEventListener(&#x27;RocketLaunched&#x27;, (e) => console.log(JSON.parse(e.data)));"><div></div></button></div></figure></div>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="js"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">const </span><span style="--0:#82AAFF;--1:#3B61B0">events</span><span style="--0:#C792EA;--1:#8844AE"> = </span><span style="--0:#7FDBCA;--1:#096E72">new</span><span style="--0:#C792EA;--1:#8844AE"> </span><span style="--0:#82AAFF;--1:#3B61B0">EventSource</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#D9F5DD;--1:#984E4D">/events/launch</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#D9F5DD;--1:#403F53">);</span></div></div><div class="ec-line"><div class="code"><span style="--0:#ECC48D;--1:#096E72">events</span><span style="--0:#ECC48D;--1:#8844AE">.</span><span style="--0:#ECC48D;--1:#3B61B0">addEventListener</span><span style="--0:#ECC48D;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#D7DBE0;--1:#984E4D">RocketLaunched</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#ECC48D;--1:#403F53">, </span><span style="--0:#ECC48D;--1:#111111">(</span><span style="--0:#ECC48D;--1:#403F53">e</span><span style="--0:#ECC48D;--1:#111111">)</span><span style="--0:#ECC48D;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#8844AE">=></span><span style="--0:#ECC48D;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#096E72">console</span><span style="--0:#ECC48D;--1:#8844AE">.</span><span style="--0:#ECC48D;--1:#3B61B0">log</span><span style="--0:#ECC48D;--1:#403F53">(</span><span style="--0:#ECC48D;--1:#3B61B0">JSON</span><span style="--0:#ECC48D;--1:#8844AE">.</span><span style="--0:#ECC48D;--1:#3B61B0">parse</span><span style="--0:#ECC48D;--1:#403F53">(</span><span style="--0:#ECC48D;--1:#096E72">e</span><span style="--0:#ECC48D;--1:#8844AE">.</span><span style="--0:#ECC48D;--1:#096E72">data</span><span style="--1:#403F53"><span style="--0:#ECC48D">)))</span><span style="--0:#FFFFFF">;</span></span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="const events = new EventSource(&#x27;/events/launch&#x27;);events.addEventListener(&#x27;RocketLaunched&#x27;, (e) => console.log(JSON.parse(e.data)));"><div></div></button></div></figure></div>
 <p><code dir="auto">EventSource</code> can’t send an <code dir="auto">Authorization</code> header. Sign its users in with a cookie, or read the stream with <code dir="auto">fetch</code> or a client library
 that can send headers. .NET reads one with <code dir="auto">System.Net.ServerSentEvents.SseParser</code>.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="settings">Settings</h3><a class="sl-anchor-link" href="#settings"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Settings”</span></a></div>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#3B61B0">services</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">Configure</span><span style="--0:#D6DEEB;--1:#403F53">&#x3C;ServerSentEventsOptions>(options </span><span style="--0:#7FDBCA;--1:#096E72">=></span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#B2CCD6;--1:#3B61B0">options</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">ClientBufferCapacity</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">1024</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#B2CCD6;--1:#3B61B0">options</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">KeepAliveInterval</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">TimeSpan</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">FromSeconds</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#F78C6C;--1:#AA0982">30</span><span style="--0:#D6DEEB;--1:#403F53">);</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">});</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="services.Configure<ServerSentEventsOptions>(options =>{    options.ClientBufferCapacity = 1024;    options.KeepAliveInterval = TimeSpan.FromSeconds(30);});"><div></div></button></div></figure></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead><tbody><tr><td><code dir="auto">ClientBufferCapacity</code></td><td>256</td><td>How many events can wait for one client. A client that falls further behind is disconnected.</td></tr><tr><td><code dir="auto">KeepAliveInterval</code></td><td>15 seconds</td><td>How often a comment is sent, so no proxy closes a quiet connection. <code dir="auto">Timeout.InfiniteTimeSpan</code>: never.</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">ClientBufferCapacity</code></td>
+<td>256</td>
+<td>How many events can wait for one client. A client that falls further behind is disconnected.</td>
+</tr>
+<tr>
+<td><code dir="auto">KeepAliveInterval</code></td>
+<td>15 seconds</td>
+<td>How often a comment is sent, so no proxy closes a quiet connection. <code dir="auto">Timeout.InfiniteTimeSpan</code>: never.</td>
+</tr>
+</tbody>
+</table>
 <p><code dir="auto">Map{Host}()</code> returns the endpoint’s convention builder, for anything else. A host can also configure its endpoint itself, wherever it is
 mapped:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">partial</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">LaunchEvents</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">partial</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">void</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">ConfigureEndpoint</span><span style="--0:#D6DEEB;--1:#403F53">(IEndpointConventionBuilder endpoint) </span><span style="--0:#7FDBCA;--1:#096E72">=></span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">endpoint</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">RequireCors</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">dashboards</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">);</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="public static partial class LaunchEvents{    static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint) => endpoint.RequireCors(&#x22;dashboards&#x22;);}"><div></div></button></div></figure></div>
@@ -240,32 +240,32 @@ results of your own hubs in a JSON context, as you do the bodies of endpoints. T
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#3B61B0">builder</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Services</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">AddSignalR</span><span style="--0:#D6DEEB;--1:#403F53">()</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">AddMessagePackProtocol</span><span style="--0:#D6DEEB;--1:#403F53">();</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="builder.Services.AddSignalR().AddMessagePackProtocol();"><div></div></button></div></figure></div>
 <p>A client gets the same two arguments with the same names, whichever protocol it uses. The events need no MessagePack attributes: LaunchPad
 turns the event’s JSON into MessagePack itself, without MessagePack’s serializer. So a value has the type it has in JSON:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>JSON</th><th>MessagePack</th></tr></thead><tbody><tr><td>an object, by the names the JSON has</td><td>a map with the same names</td></tr><tr><td>a string, also for a date, an ID or an enum</td><td>a string, not MessagePack’s timestamp</td></tr><tr><td>a whole number that fits in 64 bits</td><td>an integer</td></tr><tr><td>any other number</td><td>a 64-bit float, so a <code dir="auto">decimal</code> of more than about 15 digits is rounded</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>JSON</th>
+<th>MessagePack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>an object, by the names the JSON has</td>
+<td>a map with the same names</td>
+</tr>
+<tr>
+<td>a string, also for a date, an ID or an enum</td>
+<td>a string, not MessagePack’s timestamp</td>
+</tr>
+<tr>
+<td>a whole number that fits in 64 bits</td>
+<td>an integer</td>
+</tr>
+<tr>
+<td>any other number</td>
+<td>a 64-bit float, so a <code dir="auto">decimal</code> of more than about 15 digits is rounded</td>
+</tr>
+</tbody>
+</table>
 <p>In JavaScript, with <code dir="auto">@microsoft/signalr-protocol-msgpack</code>, add <code dir="auto">.withHubProtocol(new signalR.protocols.msgpack.MessagePackHubProtocol())</code>
 to the builder. The handlers stay the same.</p>
 <p><strong>A .NET client can’t read an event’s own type over MessagePack.</strong> MessagePack for C# looks for <code dir="auto">Reason</code> where the event has <code dir="auto">reason</code>, finds
@@ -282,12 +282,18 @@ the application, or in the library that has its event hosts; the LaunchPad SDK d
 <a href="../../guides/api-generators/#audiences">OpenAPI documents</a>, and like those they are served in every environment and to anyone.</li>
 <li>The Scalar viewer lists them after the OpenAPI documents, as <code dir="auto">internal events</code> and <code dir="auto">public-v2 events</code>.</li>
 </ul>
-<p>Hosts over <a href="#signalr">SignalR</a> are not in the documents yet.</p>
 <p>A document has the address of each event host the application maps, and its events with their JSON schemas. The descriptions are the XML
 documentation of the hosts and events, in projects that set <code dir="auto">GenerateDocumentationFile</code>. A union is one message whose schema is any of its
 cases. An <code dir="auto">[Obsolete]</code> event is marked deprecated, with the dates of its
 <a href="../../guides/api-generators/#dated-deprecation-of-one-operation"><code dir="auto">[Deprecated]</code></a> as <code dir="auto">x-deprecation-date</code> and <code dir="auto">x-sunset-date</code>. What only the transport
-knows is under <code dir="auto">bindings</code>; for server-sent events that is <code dir="auto">x-sse</code>, with the name a client listens for.</p>
+knows is under <code dir="auto">bindings</code>, in a field of its own:</p>
+<ul>
+<li><code dir="auto">x-sse</code>, for server-sent events, has the name a client listens for.</li>
+<li><code dir="auto">x-signalr</code>, for SignalR, has the <code dir="auto">protocols</code> a client of the hub can speak and the <code dir="auto">method</code> each event calls. The method’s two <code dir="auto">arguments</code>
+are the message’s payload, which is the event, and its headers, which are the CloudEvents attributes. <code dir="auto">messagepack</code> is one of the protocols
+only when the application <a href="#messagepack">adds it</a>.</li>
+</ul>
+<p>An event that is on hosts of both transports is in the document once for each.</p>
 <p><a href="../validation/">Validation rules</a> are not written into these schemas, unlike in OpenAPI.</p>
 <p>To change a document, configure it by its name:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#3B61B0">services</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">Configure</span><span style="--0:#D6DEEB;--1:#403F53">&#x3C;AsyncApiOptions>(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">public-v2</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, options </span><span style="--0:#7FDBCA;--1:#096E72">=></span><span style="--0:#D6DEEB;--1:#403F53"> options</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">WithInfo</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Launches</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">2.0</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">AddServer</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">production</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">events.example.com</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">sse</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">));</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="services.Configure<AsyncApiOptions>(&#x22;public-v2&#x22;, options => options    .WithInfo(&#x22;Launches&#x22;, &#x22;2.0&#x22;)    .AddServer(&#x22;production&#x22;, &#x22;events.example.com&#x22;, &#x22;sse&#x22;));"><div></div></button></div></figure></div>
@@ -328,57 +334,57 @@ same, since it can’t see the context of the application that will use it; <cod
 as it couldn’t tell them apart when reading. An event is only written here, so the warning can be turned off on the union. A client can’t tell the cases
 apart either: list the cases as events of their own when it has to.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="diagnostics">Diagnostics</h2><a class="sl-anchor-link" href="#diagnostics"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Diagnostics”</span></a></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>ID</th><th>Reported when</th></tr></thead><tbody><tr><td>LPAD4001</td><td>an event host is not a top-level static partial class; the code fix makes it one</td></tr><tr><td>LPAD4002</td><td>the project doesn’t reference the package of the host’s transport</td></tr><tr><td>LPAD4003</td><td>a host lists an event twice</td></tr><tr><td>LPAD4004</td><td>an event’s name has other characters than letters, digits, <code dir="auto">.</code>, <code dir="auto">_</code> and <code dir="auto">-</code>, or is <code dir="auto">open</code> or <code dir="auto">error</code></td></tr><tr><td>LPAD4005</td><td>two events of a host have the same name</td></tr><tr><td>LPAD4006</td><td>a listed type can’t be an event, such as an array or a type the host can’t name</td></tr><tr><td>LPAD4007</td><td>a version is not a number like <code dir="auto">2.1</code> or a date like <code dir="auto">2024-12-01</code>, with or without a status (<code dir="auto">-beta</code>)</td></tr><tr><td>LPAD4008</td><td>two hosts have the same route</td></tr><tr><td>LPAD4009</td><td>a host lists no event, or a class lists events without <code dir="auto">[EventHost]</code> (a warning)</td></tr><tr><td>LPAD4010</td><td>a host allows anonymous clients and asks for authorization</td></tr><tr><td>LPAD4020</td><td>two events of a SignalR host have names that differ only in case</td></tr></tbody></table></div><footer class="sl-flex" data-astro-cid-yleor5wg><div class="meta sl-flex" data-astro-cid-yleor5wg></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-6n2yx64r><a href="/LaunchPad/concepts/domain-primitives/" rel="prev" data-astro-cid-6n2yx64r><svg data-astro-cid-6n2yx64r="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-zmcxxhy3><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-6n2yx64r>Previous<br data-astro-cid-6n2yx64r><span class="link-title" data-astro-cid-6n2yx64r>Domain primitives</span></span></a><a href="/LaunchPad/concepts/host-models/" rel="next" data-astro-cid-6n2yx64r><svg data-astro-cid-6n2yx64r="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-zmcxxhy3><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-6n2yx64r>Next<br data-astro-cid-6n2yx64r><span class="link-title" data-astro-cid-6n2yx64r>Host models</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Reported when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LPAD4001</td>
+<td>an event host is not a top-level static partial class; the code fix makes it one</td>
+</tr>
+<tr>
+<td>LPAD4002</td>
+<td>the project doesn’t reference the package of the host’s transport</td>
+</tr>
+<tr>
+<td>LPAD4003</td>
+<td>a host lists an event twice</td>
+</tr>
+<tr>
+<td>LPAD4004</td>
+<td>an event’s name has other characters than letters, digits, <code dir="auto">.</code>, <code dir="auto">_</code> and <code dir="auto">-</code>, or is <code dir="auto">open</code> or <code dir="auto">error</code></td>
+</tr>
+<tr>
+<td>LPAD4005</td>
+<td>two events of a host have the same name</td>
+</tr>
+<tr>
+<td>LPAD4006</td>
+<td>a listed type can’t be an event, such as an array or a type the host can’t name</td>
+</tr>
+<tr>
+<td>LPAD4007</td>
+<td>a version is not a number like <code dir="auto">2.1</code> or a date like <code dir="auto">2024-12-01</code>, with or without a status (<code dir="auto">-beta</code>)</td>
+</tr>
+<tr>
+<td>LPAD4008</td>
+<td>two hosts have the same route</td>
+</tr>
+<tr>
+<td>LPAD4009</td>
+<td>a host lists no event, or a class lists events without <code dir="auto">[EventHost]</code> (a warning)</td>
+</tr>
+<tr>
+<td>LPAD4010</td>
+<td>a host allows anonymous clients and asks for authorization</td>
+</tr>
+<tr>
+<td>LPAD4020</td>
+<td>two events of a SignalR host have names that differ only in case</td>
+</tr>
+</tbody>
+</table></div><footer class="sl-flex" data-astro-cid-yleor5wg><div class="meta sl-flex" data-astro-cid-yleor5wg></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-6n2yx64r><a href="/LaunchPad/concepts/domain-primitives/" rel="prev" data-astro-cid-6n2yx64r><svg data-astro-cid-6n2yx64r="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-zmcxxhy3><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-6n2yx64r>Previous<br data-astro-cid-6n2yx64r><span class="link-title" data-astro-cid-6n2yx64r>Domain primitives</span></span></a><a href="/LaunchPad/concepts/host-models/" rel="next" data-astro-cid-6n2yx64r><svg data-astro-cid-6n2yx64r="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-zmcxxhy3><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-6n2yx64r>Next<br data-astro-cid-6n2yx64r><span class="link-title" data-astro-cid-6n2yx64r>Host models</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
