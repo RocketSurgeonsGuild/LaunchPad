@@ -26,9 +26,7 @@ internal sealed class SenderProcess : IAsyncDisposable
 
     public int Id => _process.Id;
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>Starts an instance on a database whose tables are there.</summary>
     /// <param name="connectionString">The database.</param>
     /// <param name="lease">How long its lease lasts.</param>
     /// <param name="hangAfter">The send it never comes back from, as if the process had died in it.</param>
