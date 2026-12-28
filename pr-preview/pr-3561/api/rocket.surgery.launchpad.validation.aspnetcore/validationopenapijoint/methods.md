@@ -13,7 +13,7 @@ Adds the [ValidationOpenApiSchemaTransformer](/LaunchPad/pr-preview/pr-3561/api/
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3561-merge.Sha.416ab1e402a2409d00f7d15f7f9181e3a18ee2ca/src/Validation.AspNetCore/Joints/ValidationOpenApiJoint.cs#L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3561-merge.Sha.2b1ab157019144fc96e3ffa326875c75844c5e26/src/Validation.AspNetCore/Joints/ValidationOpenApiJoint.cs#L26)
 
 Register the Service part.
 
