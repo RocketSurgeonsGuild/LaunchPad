@@ -53,9 +53,7 @@ internal sealed class EventDocumentTransformer : IAsyncApiDocumentTransformer
         foreach (var host in hosts) writer.Write(host);
     }
 
-    // Every schema is made before any is added: Bielu adds the schema of a type that contains itself under the same name, and leaves out one
-    // whose name is taken.
-    private static async Task<Dictionary<Type, AsyncApiMultiFormatSchema>> Schemas(
+    private static Task<Dictionary<Type, AsyncApiMultiFormatSchema>> Schemas(
         AsyncApiDocument document,
         AsyncApiDocumentTransformerContext context,
         IEnumerable<Host> hosts,
@@ -64,30 +62,7 @@ internal sealed class EventDocumentTransformer : IAsyncApiDocumentTransformer
     {
         var options = context.ApplicationServices.GetRequiredService<IOptionsMonitor<AsyncApiOptions>>().Get(context.DocumentName);
         var json = options.AsyncApiJsonSchemaJsonOptions ?? context.ApplicationServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
-        var schemas = new Dictionary<Type, AsyncApiMultiFormatSchema>();
-        var components = new Dictionary<string, AsyncApiJsonSchema>(StringComparer.Ordinal);
-        foreach (var listing in hosts.SelectMany(static z => z.Events).DistinctBy(static z => z.EventType))
-        {
-            var schema = await context.GetOrCreateSchemaAsync(listing.EventType, cancellationToken).ConfigureAwait(false);
-            schema.Deprecated |= listing.Deprecation is { };
-            schema.Description ??= listing.Description;
-            var name = options.CreateSchemaReferenceId(json.GetTypeInfo(listing.EventType));
-            if (name is not { Length: > 0 })
-            {
-                schemas[listing.EventType] = new() { Schema = schema };
-                continue;
-            }
-
-            // The key Bielu refers to a type that contains itself by.
-            var key = char.ToLowerInvariant(name[0]) + UniqueName.Of(name[1..], static _ => false);
-            components[key] = schema;
-            schemas[listing.EventType] = new() { Schema = new AsyncApiJsonSchemaReference($"#/components/schemas/{key}") };
-        }
-
-        document.Components ??= new();
-        document.Components.Schemas ??= new Dictionary<string, AsyncApiMultiFormatSchema>();
-        foreach (var (key, schema) in components) document.Components.Schemas[key] = new() { Schema = schema };
-        return schemas;
+        return new EventSchemas(context, options, json, cancellationToken).Add(document, hosts.SelectMany(static z => z.Events).DistinctBy(static z => z.EventType));
     }
 
     /// <summary>

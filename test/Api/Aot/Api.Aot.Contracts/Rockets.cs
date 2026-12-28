@@ -21,6 +21,10 @@ public sealed record RocketRetired(Guid Id);
 
 public sealed record RocketLost(string LastContact);
 
+// A union inside an event, which the AsyncAPI documents describe.
+[Event]
+public sealed record RocketReviewed(RocketFate Fate, RocketFate? Before, IReadOnlyList<RocketFate> Others);
+
 // Keryx handles a request in the assembly that declares it, so each handler is beside its request.
 public static partial class GetRocket
 {
@@ -71,7 +75,7 @@ public static partial class DeleteRocket
 }
 
 [JsonSerializable(typeof(RocketModel)), JsonSerializable(typeof(CreateRocket.Request), TypeInfoPropertyName = "CreateRocketRequest"), JsonSerializable(typeof(CreateRocket.Response), TypeInfoPropertyName = "CreateRocketResponse"), JsonSerializable(typeof(EditRocket.Request), TypeInfoPropertyName = "EditRocketRequest")]
-[JsonSerializable(typeof(RocketAdded)), JsonSerializable(typeof(RocketFate))]
+[JsonSerializable(typeof(RocketAdded)), JsonSerializable(typeof(RocketFate)), JsonSerializable(typeof(RocketReviewed))]
 [JsonSourceGenerationOptions(System.Text.Json.JsonSerializerDefaults.Web)]
 // LaunchPad-style nested X.Request types share a simple name, so each needs its own TypeInfoPropertyName (otherwise SYSLIB1031 skips it).
 public partial class RocketsJsonContext : JsonSerializerContext;

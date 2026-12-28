@@ -326,6 +326,26 @@ cases. An `[Obsolete]` event is marked deprecated, with the dates of its
 [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport
 knows is under `bindings`; for server-sent events that is `x-sse`, with the name a client listens for.
 
+Every event, every union inside one and every case of a union is a schema of its own, named after its type, so a client generator has a name
+for each. The OpenAPI documents have the same names, starting with a capital:
+
+```json
+"missionOutcome": {
+  "type": "object",
+  "anyOf": [
+    { "$ref": "#/components/schemas/landed" },
+    { "$ref": "#/components/schemas/lost" }
+  ]
+}
+```
+
+- **Two types of one name** (`Landed` in two namespaces) get a number, `landed` and `landed2`. A nested type has the name of its container
+  first, `countdownStateRunning`. Give them other names with `AsyncApiOptions.CreateSchemaReferenceId`.
+- **Mark such cases `[Event]`**, each of them. The JSON context LaunchPad writes has room for only one type of a name otherwise, and an event
+  that needs the other can't be written, nor its document.
+- **A union can't contain itself through a nullable member** (`RocketPart? Next` in one of its cases). `System.Text.Json` can't describe it, and
+  the document answers 500. A list of the union, or a member of it that isn't nullable, works.
+
 [Validation rules](../validation/) are not written into these schemas, unlike in OpenAPI.
 
 To change a document, configure it by its name:

@@ -27,3 +27,13 @@ public static partial class CrewEvents;
 [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
 [Sends<PadCleaned>(Audience = ApiAudience.Private)]
 public static partial class ForgottenEvents;
+
+/// <summary>Events that are unions, or have one inside.</summary>
+[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+[Sends<LaunchReviewed>(Version = "4")]
+[Sends<RocketPart>(Version = "4")]
+[Sends<ConvoyLeft>(Version = "4")]
+[Sends<CountdownState>(Version = "4")]
+[Sends<Contracts.Weather.WeatherOutcome>(Version = "4")]
+[Sends<Lost>(Version = "4")]
+public static partial class UnionEvents;

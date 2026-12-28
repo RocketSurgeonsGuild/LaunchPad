@@ -23,6 +23,7 @@ public class AsyncApiDocumentTests
 {
     [Test]
     [Arguments("internal")]
+    [Arguments("internal-v4")]
     [Arguments("private")]
     [Arguments("public-v2")]
     public async Task Should_Describe_The_Events_Of_Each_Audience_And_Version(string name)
@@ -63,8 +64,8 @@ public class AsyncApiDocumentTests
         var payload = document["channels"]!["LaunchEvents"]!["messages"]!["MissionOutcome"]!["payload"]!["$ref"]!.GetValue<string>();
         var schema = document["components"]!["schemas"]![payload.Split('/')[^1]]!;
 
-        await schema["anyOf"]!.AsArray().Select(static z => string.Join(",", z!["properties"]!.AsObject().Select(static p => p.Key)))
-                              .Should().BeEquivalentTo(["site", "lastContact,altitude"]);
+        await schema["anyOf"]!.AsArray().Select(static z => z!["$ref"]!.GetValue<string>())
+                              .Should().BeEquivalentTo(["#/components/schemas/landed", "#/components/schemas/lost"]);
     }
 
     // The object model reads a date-like text as a date and writes it in the time zone of the machine, which would move it by a day.
