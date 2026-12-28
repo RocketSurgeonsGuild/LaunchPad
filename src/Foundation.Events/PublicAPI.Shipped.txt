@@ -13,6 +13,10 @@ override Rocket.Surgery.LaunchPad.Events.OutgoingEvent.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.ToString() -> string!
+Rocket.Surgery.LaunchPad.Events.EventCommit
+Rocket.Surgery.LaunchPad.Events.EventCommit.CommittedAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.EventCommit.EventId.get -> string!
+Rocket.Surgery.LaunchPad.Events.EventCommit.EventType.get -> System.Type!
 Rocket.Surgery.LaunchPad.Events.EventDeprecation
 Rocket.Surgery.LaunchPad.Events.EventDeprecation.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.EventDeprecation!
 Rocket.Surgery.LaunchPad.Events.EventDeprecation.Date.get -> string?
@@ -75,7 +79,7 @@ Rocket.Surgery.LaunchPad.Events.EventRefusedException.EventRefusedException(stri
 Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions
 Rocket.Surgery.LaunchPad.Events.EventsInstrumentation
 Rocket.Surgery.LaunchPad.Events.IEventOutbox<TEvent>
-Rocket.Surgery.LaunchPad.Events.IEventOutbox<TEvent>.AddAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.IEventOutbox<TEvent>.AddAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, Rocket.Surgery.LaunchPad.Events.EventCommit? commit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.IEventPublisher
 Rocket.Surgery.LaunchPad.Events.IEventPublisher.PublishAsync<TEvent>(TEvent event, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.IEventPusher<TEvent>
@@ -83,6 +87,8 @@ Rocket.Surgery.LaunchPad.Events.IEventPusher<TEvent>.PushAsync(Rocket.Surgery.La
 Rocket.Surgery.LaunchPad.Events.IEventSender
 Rocket.Surgery.LaunchPad.Events.IEventSender.MaxSendDuration.get -> System.TimeSpan
 Rocket.Surgery.LaunchPad.Events.IEventSender.SendAsync(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.OutgoingEvent!>! events, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+Rocket.Surgery.LaunchPad.Events.IEventTransaction
+Rocket.Surgery.LaunchPad.Events.IEventTransaction.TryJoin(Rocket.Surgery.LaunchPad.Events.EventCommit! commit) -> bool
 Rocket.Surgery.LaunchPad.Events.IOutboxSender
 Rocket.Surgery.LaunchPad.Events.IOutboxSender.Outbox.get -> string!
 Rocket.Surgery.LaunchPad.Events.IOutboxSender.ReleaseAsync() -> System.Threading.Tasks.Task!
@@ -174,6 +180,7 @@ Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.TraceParent.init -> void
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.TraceState.get -> string?
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.TraceState.init -> void
 Rocket.Surgery.LaunchPad.Events.Rivets.Exports
+static Rocket.Surgery.LaunchPad.Events.EventCommit.AllCommittedAsync(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.EventCommit!>! commits) -> System.Threading.Tasks.ValueTask
 static Rocket.Surgery.LaunchPad.Events.EventDeprecation.operator !=(Rocket.Surgery.LaunchPad.Events.EventDeprecation? left, Rocket.Surgery.LaunchPad.Events.EventDeprecation? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventDeprecation.operator ==(Rocket.Surgery.LaunchPad.Events.EventDeprecation? left, Rocket.Surgery.LaunchPad.Events.EventDeprecation? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventListing.operator !=(Rocket.Surgery.LaunchPad.Events.EventListing? left, Rocket.Surgery.LaunchPad.Events.EventListing? right) -> bool

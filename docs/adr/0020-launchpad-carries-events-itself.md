@@ -9,7 +9,7 @@ LaunchPad sends and receives Azure Service Bus events with its own code on Micro
 - **On the wire.** The event's JSON is the body, with CloudEvents attributes as message properties (binary mode, `cloudEvents_` prefix), so a service without LaunchPad can read and write it.
 - **Tracing.** An event carries the trace it was published in, as the CloudEvents attributes `traceparent` and `tracestate`. The outbox stores it with the event, and the receiver continues it, so the request that published an event, its send and its handler are one trace. LaunchPad does this itself: Azure's client continues a trace only with an experimental switch, and would start from the outbox sender and not from the request.
 - **Failures.** A handler that answers retry or throws is redelivered after a delay, then dead-lettered. An event that can never succeed (unreadable, unknown, invalid, rejected) goes to the dead-letter queue at once, with its reason.
-- **Pushed events** (server-sent events, SignalR) skip the outbox. The publishing instance pushes them after commit, and SignalR's backplane, if the application has one, carries them further. A push can be lost if the process dies right after commit.
+- **Pushed events** (server-sent events, SignalR) skip the outbox. The publishing instance pushes them after commit, and SignalR's backplane, if the application has one, carries them further. A push can be lost if the process dies right after commit. The outbox says when its changes are committed, through a handle the publisher gives it with each event, so any outbox can do it and not only the one on Entity Framework Core. When the outbox can't keep an event, it isn't pushed either.
 
 ## Considered options
 

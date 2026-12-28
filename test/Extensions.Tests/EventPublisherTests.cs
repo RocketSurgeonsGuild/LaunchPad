@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
@@ -90,28 +91,150 @@ public class EventPublisherTests
 
     // What an outbox keeps can still be rolled back, and what a client got can't be taken back.
     [Test]
-    public async Task Should_Give_An_Event_To_The_Outboxes_First()
+    public async Task Should_Push_What_An_Outbox_Keeps_Once_It_Is_Committed()
     {
-        var outbox = new Outbox();
-        var kept = -1;
-        var pusher = new Pusher { OnPush = () => kept = outbox.Added.Count };
+        var (outbox, pusher) = (new Outbox(), new Pusher());
         await using var services = Services([outbox], [pusher]);
 
         await Publish(services, new Launched("39A"));
+        await outbox.Added.Count.Should().BeEqualTo(1);
+        await pusher.Pushed.Should().BeEmpty();
 
-        await kept.Should().BeEqualTo(1);
-        await outbox.Added.Should().BeEquivalentTo(pusher.Pushed);
+        // A store that reports a commit twice pushes once.
+        await outbox.Commits.Single()!.CommittedAsync();
+        await outbox.Commits.Single()!.CommittedAsync();
+
+        await pusher.Pushed.Should().BeEquivalentTo(outbox.Added);
+        await outbox.Commits.Single()!.EventId.Should().BeEqualTo(outbox.Added.Single().Id);
+        await outbox.Commits.Single()!.EventType.Should().BeEqualTo(typeof(Launched));
     }
 
     [Test]
-    public async Task Should_Throw_When_An_Outbox_Can_Not_Keep_An_Event()
+    public async Task Should_Push_Once_Every_Outbox_Has_Committed()
     {
-        var (failure, pusher) = (new InvalidOperationException("no JSON metadata"), new Pusher());
-        await using var services = Services([new Outbox(failure)], [pusher]);
+        var (first, second, pusher) = (new Outbox(), new Outbox(), new Pusher());
+        await using var services = Services([first, second], [pusher]);
+
+        await Publish(services, new Launched("39A"));
+        await first.Commits.Single()!.CommittedAsync();
+        await first.Commits.Single()!.CommittedAsync();
+        await pusher.Pushed.Should().BeEmpty();
+        await second.Commits.Single()!.CommittedAsync();
+
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    // A database without transactions, where adding is saving.
+    [Test]
+    public async Task Should_Push_When_An_Outbox_Commits_At_Once()
+    {
+        var pusher = new Pusher();
+        await using var services = Services([new Outbox { CommitsAtOnce = true }], [pusher]);
+
+        await Publish(services, new Launched("39A"));
+
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Have_Nothing_To_Commit_When_No_Host_Pushes_An_Event()
+    {
+        var outbox = new Outbox();
+        await using var services = Services([outbox], []);
+
+        await Publish(services, new Launched("39A"));
+
+        await outbox.Commits.Should().BeEquivalentTo([(EventCommit?)null]);
+    }
+
+    // The caller has its answer by then, and the token of its request can be cancelled.
+    [Test]
+    public async Task Should_Log_A_Push_That_Fails_After_The_Commit()
+    {
+        var (logs, failure) = (new Logs(), new InvalidOperationException("no JSON metadata"));
+        using var request = new CancellationTokenSource();
+        var (outbox, failing, second) = (new Outbox(), new Pusher(failure), new Pusher());
+        await using var services = Services([outbox], [failing, second], collection => collection.AddLogging(logging => logging.AddProvider(logs)));
+
+        await Publish(services, new Launched("39A"), request.Token);
+        await request.CancelAsync();
+        await outbox.Commits.Single()!.CommittedAsync();
+
+        await second.Pushed.Count.Should().BeEqualTo(1);
+        var error = logs.Errors.Single();
+        await error.Exception.Should().BeSameReferenceAs(failure);
+        await error.Message.Should().Contain(outbox.Added.Single().Id);
+    }
+
+    // The commit waits for the push, and with it the request and its database connection.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Give_Up_On_A_Push_That_Takes_Too_Long_After_The_Commit(bool looksAtItsToken)
+    {
+        var (logs, time) = (new Logs(), new FakeTimeProvider(_now));
+        var (outbox, hanging, second) = (new Outbox(), new Pusher { Hangs = looksAtItsToken ? token => Task.Delay(Timeout.Infinite, token) : _ => new TaskCompletionSource().Task }, new Pusher());
+        await using var services = Services([outbox], [hanging, second], collection => collection.AddSingleton<TimeProvider>(time).AddLogging(logging => logging.AddProvider(logs)));
+        await Publish(services, new Launched("39A"));
+
+        var committed = outbox.Commits.Single()!.CommittedAsync().AsTask();
+        await committed.IsCompleted.Should().BeFalse();
+        time.Advance(TimeSpan.FromSeconds(10));
+        await committed.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+
+        await second.Pushed.Count.Should().BeEqualTo(1);
+        await ( logs.Errors.Single().Exception is TimeoutException ).Should().BeTrue();
+    }
+
+    // Nothing will say whether what the event is about was saved.
+    [Test]
+    public async Task Should_Throw_And_Not_Push_When_An_Outbox_Can_Not_Keep_An_Event()
+    {
+        var (failure, second, pusher) = (new InvalidOperationException("no JSON metadata"), new Outbox(), new Pusher());
+        await using var services = Services([new Outbox(failure), second], [pusher]);
 
         var thrown = await Assert.That(async () => await Publish(services, new Launched("39A"))).Throws<InvalidOperationException>();
+        await second.Commits.Single()!.CommittedAsync();
 
         await thrown.Should().BeSameReferenceAs(failure);
+        await pusher.Pushed.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_Wait_For_A_Transaction_When_No_Outbox_Lists_An_Event()
+    {
+        var (open, none, pusher) = (new Transaction(true), new Transaction(false), new Pusher());
+        await using var services = Services([], [pusher], collection => collection.AddSingleton<IEventTransaction>(open).AddSingleton<IEventTransaction>(none));
+
+        await Publish(services, new Launched("39A"));
+        await pusher.Pushed.Should().BeEmpty();
+        await open.Commits.Single().CommittedAsync();
+
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    // The outbox may be saved in another transaction than the one that is open, or without one.
+    [Test]
+    public async Task Should_Leave_The_Commit_To_The_Outbox_That_Keeps_An_Event()
+    {
+        var (transaction, outbox, pusher) = (new Transaction(true), new Outbox(), new Pusher());
+        await using var services = Services([outbox], [pusher], collection => collection.AddSingleton<IEventTransaction>(transaction));
+
+        await Publish(services, new Launched("39A"));
+        await outbox.Commits.Single()!.CommittedAsync();
+
+        await transaction.Commits.Should().BeEmpty();
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Push_At_Once_When_No_Transaction_Is_Open()
+    {
+        var pusher = new Pusher();
+        await using var services = Services([], [pusher], collection => collection.AddSingleton<IEventTransaction>(new Transaction(false)));
+
+        await Publish(services, new Launched("39A"));
+
         await pusher.Pushed.Count.Should().BeEqualTo(1);
     }
 
@@ -125,7 +248,7 @@ public class EventPublisherTests
 
     private static ServiceProvider Services(params Pusher[] pushers) => Services([], pushers);
 
-    private static ServiceProvider Services(Outbox[] outboxes, Pusher[] pushers)
+    private static ServiceProvider Services(Outbox[] outboxes, Pusher[] pushers, Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(new FakeTimeProvider(_now));
@@ -133,6 +256,7 @@ public class EventPublisherTests
         services.AddLaunchPadEvents().AddLaunchPadEvents();
         foreach (var outbox in outboxes) services.AddSingleton<IEventOutbox<Launched>>(outbox);
         foreach (var pusher in pushers) services.AddSingleton<IEventPusher<Launched>>(pusher);
+        configure?.Invoke(services);
         return services.BuildServiceProvider(validateScopes: true);
     }
 
@@ -149,11 +273,45 @@ public class EventPublisherTests
     {
         public List<PublishedEvent<Launched>> Added { get; } = [];
 
-        public ValueTask AddAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
+        public List<EventCommit?> Commits { get; } = [];
+
+        public bool CommitsAtOnce { get; init; }
+
+        public ValueTask AddAsync(PublishedEvent<Launched> published, EventCommit? commit, CancellationToken cancellationToken)
         {
             if (failure is { }) throw failure;
             Added.Add(published);
-            return ValueTask.CompletedTask;
+            Commits.Add(commit);
+            return CommitsAtOnce && commit is { } ? commit.CommittedAsync() : ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class Logs : ILoggerProvider, ILogger
+    {
+        public List<(string Message, Exception? Exception)> Errors { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Error;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Error) Errors.Add((formatter(state, exception), exception));
+        }
+
+        public void Dispose() { }
+    }
+
+    private sealed class Transaction(bool isOpen) : IEventTransaction
+    {
+        public List<EventCommit> Commits { get; } = [];
+
+        public bool TryJoin(EventCommit commit)
+        {
+            if (isOpen) Commits.Add(commit);
+            return isOpen;
         }
     }
 
@@ -163,13 +321,15 @@ public class EventPublisherTests
 
         public Action? OnPush { get; init; }
 
-        public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
+        public Func<CancellationToken, Task>? Hangs { get; init; }
+
+        public async ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
         {
             OnPush?.Invoke();
+            if (Hangs is { }) await Hangs(cancellationToken);
             if (failure is { }) throw failure;
             Pushed.Add(published);
             cancellationToken.ThrowIfCancellationRequested();
-            return ValueTask.CompletedTask;
         }
     }
 }
