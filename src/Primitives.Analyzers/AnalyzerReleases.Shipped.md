@@ -30,6 +30,8 @@ LPAD2020 | LaunchPad.Primitives.Declaration | Error | RulesAnalyzer, PastOnly or
 LPAD2021 | LaunchPad.Primitives.Declaration | Warning | RulesAnalyzer, NodaTime domain primitive without LaunchPad.NodaTime
 LPAD2022 | LaunchPad.Primitives.Declaration | Warning | RulesAnalyzer, rule does not apply to the primitive kind
 LPAD2023 | LaunchPad.Primitives.Design | Info | RulesAnalyzer, use a [GeneratedRegex] for the pattern
+LPAD2025 | LaunchPad.Primitives.Design | Warning | RulesAnalyzer, a pattern ECMA-262 can't express is left out of the published documents
+LPAD2026 | LaunchPad.Primitives.Design | Warning | RulesAnalyzer, a [GeneratedRegex] pattern means something else in the published documents
 LPAD2101 | LaunchPad.Primitives | Error | GeneratorDiagnostics, the value type a domain primitive can't hold
 LPAD2102 | LaunchPad.Primitives | Error | GeneratorDiagnostics, more than one primitive attribute on a type
 LPAD2103 | LaunchPad.Primitives | Error | GeneratorDiagnostics, an invalid attribute argument

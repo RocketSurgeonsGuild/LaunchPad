@@ -103,7 +103,7 @@ Rules are attributes on the domain primitive. The normalizations change the valu
 | `[MaxLength(n)]`                | strings           | At most `n` characters.                                                                                                                |
 | `[Length(min, max)]`            | strings           | From `min` to `max` characters.                                                                                                        |
 | `[ExactLength(n)]`              | strings           | Exactly `n` characters.                                                                                                                |
-| `[Regex(pattern)]`              | strings           | Matches the pattern. Repeatable; the analyzers check the pattern.                                                                      |
+| `[Regex(pattern)]`              | strings           | Matches the pattern, as the published documents read it. Repeatable. See below.                                                        |
 | a `[GeneratedRegex]` member     | strings           | Matches the pattern, which the regular expression generator turns into code. See below.                                                |
 | `[PrimitiveRange(min, max)]`    | numbers and dates | From `min` to `max`: numbers for a number, ISO 8601 text for a date or a time. `MinExclusive` and `MaxExclusive` leave out the bounds. |
 | `[CustomValidator<TValidator>]` | any value         | Checks with an `ICustomValidator<T>`, after every other rule. Repeatable.                                                              |
@@ -116,14 +116,13 @@ reject.
 The pattern of a primitive kind is a `[GeneratedRegex]` of `PrimitivePatterns` (in `Rocket.Surgery.LaunchPad.Primitives.Advanced`), which
 the regular expression generator turns into code when Primitives is built. A pattern of your own can be a `[GeneratedRegex]` too: every
 static `[GeneratedRegex]` property, or method without parameters, of a string domain primitive or a string strong ID is a rule, checked
-after its `[Regex]` rules, that reports `FORMAT` with the default message. Its description (and so the pattern of its OpenAPI schema)
-is its pattern with the options that change what it matches written inline: `RegexOptions.IgnoreCase` makes `^[a-z]+$` `(?i)^[a-z]+$`.
+after its `[Regex]` rules, that reports `FORMAT` with the default message.
 
 ```csharp
 [StringPrimitive, Trim, UpperCase]
 public readonly partial record struct Sku
 {
-    [GeneratedRegex("^[A-Z]{3}-[0-9]+$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex(@"^[A-Z]{3}-[0-9]+\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Format { get; }
 }
 ```
@@ -134,6 +133,35 @@ implemented. A `[Regex]` is built once into a static `Regex` with `RegexOptions.
 interpreted rather than compiled, as native AOT interprets every pattern built at run time. LPAD2023 suggests a `[GeneratedRegex]` for a
 `[Regex]` that doesn't set its own `ErrorCode` or `ErrorMessage` and comes after every `[Regex]` that does, and its fix writes it. The patterns of the kinds have the same one
 second timeout. A match that times out rejects the value.
+
+### Patterns and the published documents
+
+The OpenAPI and AsyncAPI documents state a pattern as an ECMA-262 (JavaScript) expression, as JSON Schema asks, and the two languages
+don't read every expression alike. LaunchPad checks a value against what the document says, so a client that validates with the
+document and the application give the same answer:
+
+| You write        | What .NET alone would do          | What a `[Regex]` does                                                   |
+| ---------------- | --------------------------------- | ----------------------------------------------------------------------- |
+| `^\d+$`          | takes the digits of every script  | takes 0 to 9, as the document says                                      |
+| `^\w+$`          | takes the letters of every script | takes `A` to `Z`, `a` to `z`, 0 to 9 and `_`; write `\p{L}` for letters |
+| `^[a-z]+$`       | takes `abc` and a line feed       | rejects the line feed                                                   |
+| `^.$`            | counts an emoji as two characters | counts it as one                                                        |
+| `(?i)^abc$`      | takes `ABC`                       | takes `ABC`; the document leaves the pattern out, and LPAD2025 says so  |
+| `^\p{IsGreek}+$` | takes `αβ`                        | takes `αβ`; the document leaves the pattern out, and LPAD2025 says so   |
+
+You write .NET syntax, and the document gets the ECMA-262 form of it: `\A` and `\z` become `^` and `$`, for example. ECMA-262 has no
+form for inline options, Unicode blocks, atomic, conditional and balancing groups, class subtraction, `\Z` and `\G`, and a schema has
+none for options such as `RegexOptions.IgnoreCase` where they change what the pattern matches. Such a pattern is checked as .NET reads
+it, and LPAD2025 warns that no document states it. Write it with what both have (`^[aA][bB][cC]$`), or turn the warning off where the
+documents need not say it.
+
+A `[GeneratedRegex]` member is built by the regular expression generator as it is written, so LaunchPad can't give it the published
+meaning. LPAD2026 warns where it and its published pattern disagree on a value, names the value if it finds one, and suggests how to write it:
+`^[0-9]+\z` instead of `^\d+$`. It reports nothing where the two agree on every value it tries, or only disagree on one that `[Trim]` or
+another normalization never lets through. The fix of LPAD2023 writes the pattern that agrees.
+
+One difference is left: .NET tests a general category (`\p{L}`, `\p{Lu}`) one UTF-16 code unit at a time, so a letter outside the Basic
+Multilingual Plane, such as one of the Gothic script, matches in the document and not in LaunchPad.
 
 Every check but `[CustomValidator<T>]` has `ErrorCode` and `ErrorMessage` too; a custom validator returns its own `PrimitiveError`. A
 normalizer and a custom validator are static, so nothing is allocated or resolved to run them:
@@ -678,7 +706,7 @@ sets up includes domain primitives with no code.
 
 ## Analyzers
 
-LPAD2001 to LPAD2024 are analyzers. LPAD2024 is LaunchPad's own analyzer, which every LaunchPad application runs, as Primitives' analyzers
+LPAD2001 to LPAD2026 are analyzers. LPAD2024 is LaunchPad's own analyzer, which every LaunchPad application runs, as Primitives' analyzers
 don't run in an application that only gets Primitives through a library. LPAD2101 to LPAD2105 are reported by the generator itself: they
 are declarations it has to refuse to complete as written, so it is the generator that finds them. LPADSPR2001 isn't a diagnostic: it suppresses CS0282 on a
 record struct smart enum that carries data (see [a record struct](#a-record-struct)).
@@ -709,6 +737,8 @@ record struct smart enum that carries data (see [a record struct](#a-record-stru
 | LPAD2022 | Warning  | A rule that doesn't apply to the kind: a string rule on a number, a date or a `Guid` strong ID, `[PrimitiveRange]` on a string, a string strong ID or a `Guid` strong ID, a `[PrimitiveRange]` of numbers on a date or of text on a number, any rule on a smart enum or a value object. |
 | LPAD2023 | Info     | A `[Regex]` without its own `ErrorCode` or `ErrorMessage`, which can be a `[GeneratedRegex]` member (code fix).                                                                                                                                                                         |
 | LPAD2024 | Error    | An application (not a test project) that uses the domain primitives of its references with OpenAPI, HotChocolate, EF Core or Dapper but doesn't reference Primitives itself, so it gets none of the Primitives Joints.                                                                  |
+| LPAD2025 | Warning  | A pattern that ECMA-262 can't express, so [the published documents](#patterns-and-the-published-documents) leave it out.                                                                                                                                                                |
+| LPAD2026 | Warning  | A `[GeneratedRegex]` that accepts or rejects a value its published pattern doesn't, with the value and another way to write it.                                                                                                                                                         |
 | LPAD2101 | Error    | A value type the primitive attribute doesn't support (a strong ID of a `double`, say), or a date `Kind` whose type the project doesn't reference.                                                                                                                                       |
 | LPAD2102 | Error    | More than one primitive attribute on a type.                                                                                                                                                                                                                                            |
 | LPAD2103 | Error    | An invalid argument or declaration: a `GuidVersion` other than 4 or 7, or on a strong ID not of a `Guid`, a `Kind` the attribute doesn't take, a domain primitive in a generic type, a `[Money]` or range named like its values, or a [smart enum](#smart-enums) it can't complete.     |

@@ -44,7 +44,7 @@ namespace Sample
         public static string PrimitiveName => "Sku";
 
         /// <inheritdoc />
-        public static global::Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription<Sku, string> Description { get; } = new() { MaxLength = 4096, Patterns = ["^[A-Z]", "^[A-Z]{3}-[0-9]{4}$", "[0-9]$", "(?im)^[a-z]"] };
+        public static global::Rocket.Surgery.LaunchPad.Primitives.Descriptions.DomainPrimitiveDescription<Sku, string> Description { get; } = new() { MaxLength = 4096, Patterns = ["^[A-Z]", "^[A-Z]{3}-[0-9]{4}$", "[0-9]$"] };
 
         /// <summary>The codes of the errors this domain primitive reports.</summary>
         public static class Errors

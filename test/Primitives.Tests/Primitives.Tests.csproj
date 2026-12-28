@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
+        <NoWarn>$(NoWarn);CTJ001</NoWarn>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />
@@ -14,6 +16,8 @@
         <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" PrivateAssets="all" />
         <PackageReference Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" />
         <PackageReference Include="Verify.SourceGenerators" />
+        <!-- Reads a published pattern as any JSON Schema validator does. -->
+        <PackageReference Include="Corvus.Text.Json.Validator" />
         <!-- What the test compilations reference: the generator writes NodaTime kinds, Dapper type handlers, the OpenTelemetry extensions and
              the EF Core value converters only when these resolve. None of them is used by the tests themselves. -->
         <PackageReference Include="NodaTime" />

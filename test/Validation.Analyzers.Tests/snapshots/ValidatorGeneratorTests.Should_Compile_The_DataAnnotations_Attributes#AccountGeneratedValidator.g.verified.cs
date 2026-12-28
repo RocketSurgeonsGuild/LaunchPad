@@ -14,7 +14,7 @@ public sealed class AccountGeneratedValidator
     private readonly global::Rocket.Surgery.LaunchPad.Validation.IValidationMessageProvider? _messages;
 
     private static readonly global::System.Text.RegularExpressions.Regex PinPattern =
-        new("^(?:[0-9]{4})$", (global::System.Text.RegularExpressions.RegexOptions)0 | global::System.Text.RegularExpressions.RegexOptions.CultureInvariant, global::System.TimeSpan.FromSeconds(2));
+        new("^(?:[0-9]{4})\\z", (global::System.Text.RegularExpressions.RegexOptions)0 | global::System.Text.RegularExpressions.RegexOptions.CultureInvariant, global::System.TimeSpan.FromSeconds(2));
 
     /// <summary>
     ///     Creates the validator.

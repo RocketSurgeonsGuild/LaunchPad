@@ -1,9 +1,11 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
+using Rocket.Surgery.LaunchPad.Patterns;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model;
 
 namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers;
@@ -16,6 +18,8 @@ namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers;
 ///             LPAD2023: a valid [Regex] without an ErrorCode or ErrorMessage, and with no [Regex] after it that has one, which can be a
 ///             [GeneratedRegex] member.
 ///         </item>
+///         <item>LPAD2025: a pattern, of a [Regex] or a [GeneratedRegex] member, that ECMA-262 can't express, so no document states it.</item>
+///         <item>LPAD2026: a [GeneratedRegex] member that accepts other values than the pattern the documents state for it.</item>
 ///         <item>LPAD2005: [LowerCase] and [UpperCase] together.</item>
 ///         <item>
 ///             LPAD2006: a minimum greater than its maximum ([MinLength] and [MaxLength], [Length], [PrimitiveRange]), or a bound of the kind (its Min
@@ -74,6 +78,8 @@ public sealed class RulesAnalyzer : DiagnosticAnalyzer
         AnalyzerDiagnostics.NodaTimeWithoutLaunchPadNodaTime,
         AnalyzerDiagnostics.RuleNotApplicable,
         AnalyzerDiagnostics.UseGeneratedRegex,
+        AnalyzerDiagnostics.PatternNotPublished,
+        AnalyzerDiagnostics.PatternDisagrees,
     ];
 
     /// <inheritdoc />
@@ -86,13 +92,13 @@ public sealed class RulesAnalyzer : DiagnosticAnalyzer
             {
                 var notEmptyByDefault = start.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(PrimitiveSymbols.NotEmptyProperty, out var notEmpty)
                  && string.Equals(notEmpty.Trim(), "true", StringComparison.OrdinalIgnoreCase);
-                // The longest string the generator accepts where neither a rule nor the kind sets a maximum.
-                var projectMaxLength = PrimitiveSettings.Read(start.Options.AnalyzerConfigOptionsProvider.GlobalOptions).MaxLength;
+                // Its Trim, and the longest string the generator accepts where neither a rule nor the kind sets a maximum.
+                var settings = PrimitiveSettings.Read(start.Options.AnalyzerConfigOptionsProvider.GlobalOptions);
                 var compilation = start.Compilation;
                 var seesLaunchPadNodaTime = compilation.AssemblyName == PrimitiveSymbols.LaunchPadNodaTimeAssembly
                  || compilation.ReferencedAssemblyNames.Any(a => a.Name == PrimitiveSymbols.LaunchPadNodaTimeAssembly);
                 var hasGeneratedRegex = compilation.GetTypeByMetadataName("System.Text.RegularExpressions.GeneratedRegexAttribute") is not null;
-                start.RegisterSymbolAction(c => Analyze(c, notEmptyByDefault, seesLaunchPadNodaTime, projectMaxLength, hasGeneratedRegex), SymbolKind.NamedType);
+                start.RegisterSymbolAction(c => Analyze(c, notEmptyByDefault, seesLaunchPadNodaTime, settings, hasGeneratedRegex), SymbolKind.NamedType);
             }
         );
     }
@@ -101,7 +107,7 @@ public sealed class RulesAnalyzer : DiagnosticAnalyzer
         SymbolAnalysisContext context,
         bool notEmptyByDefault,
         bool seesLaunchPadNodaTime,
-        int projectMaxLength,
+        PrimitiveSettings settings,
         bool hasGeneratedRegex
     )
     {
@@ -110,7 +116,8 @@ public sealed class RulesAnalyzer : DiagnosticAnalyzer
         var cancellationToken = context.CancellationToken;
 
         AnalyzeKind(context, primitive, seesLaunchPadNodaTime);
-        AnalyzeKindBounds(context, primitive, projectMaxLength);
+        AnalyzeKindBounds(context, primitive, settings.MaxLength);
+        AnalyzeGeneratedRegexes(context, primitive, settings.Trim);
 
         AttributeData? lowerCase = null;
         AttributeData? upperCase = null;
@@ -142,17 +149,22 @@ public sealed class RulesAnalyzer : DiagnosticAnalyzer
                             Diagnostic.Create(AnalyzerDiagnostics.InvalidRegex, PrimitiveSymbols.AttributeLocation(rule, type, cancellationToken), pattern, problem)
                         );
                     }
-                    // A [GeneratedRegex] reports FORMAT with the default message, so a [Regex] that sets its own stays one. A [GeneratedRegex] is
-                    // checked after every [Regex], so neither can one followed by a [Regex] that sets its own: the value would report that error
-                    // instead.
-                    else if (hasGeneratedRegex
-                          && rule.NamedArguments.IsEmpty
-                          && primitive.Rules.IndexOf(rule) > lastRegexWithError
-                          && Applies(primitive, rule, name, out _))
+                    else if (Applies(primitive, rule, name, out _))
                     {
-                        context.ReportDiagnostic(
-                            Diagnostic.Create(AnalyzerDiagnostics.UseGeneratedRegex, PrimitiveSymbols.AttributeLocation(rule, type, cancellationToken), type.Name)
-                        );
+                        var published = PublishedPattern.Read(pattern);
+                        if (published.Problem is { } unpublished) ReportNotPublished(context, rule, pattern, unpublished);
+                        // A [GeneratedRegex] reports FORMAT with the default message, so a [Regex] that sets its own stays one. A [GeneratedRegex] is
+                        // checked after every [Regex], so neither can one followed by a [Regex] that sets its own: the value would report that error
+                        // instead.
+                        if (hasGeneratedRegex
+                         && rule.NamedArguments.IsEmpty
+                         && primitive.Rules.IndexOf(rule) > lastRegexWithError
+                         && GeneratedRegexes.Rewrite(published) is not null)
+                        {
+                            context.ReportDiagnostic(
+                                Diagnostic.Create(AnalyzerDiagnostics.UseGeneratedRegex, PrimitiveSymbols.AttributeLocation(rule, type, cancellationToken), type.Name)
+                            );
+                        }
                     }
 
                     break;
@@ -213,6 +225,102 @@ public sealed class RulesAnalyzer : DiagnosticAnalyzer
         }
 
         AnalyzeMissingValidation(context, primitive, notEmptyByDefault);
+    }
+
+    /// <summary>
+    ///     LPAD2025 and LPAD2026 on the [GeneratedRegex] members of a string, which the regular expression generator builds as they are written.
+    /// </summary>
+    private static void AnalyzeGeneratedRegexes(SymbolAnalysisContext context, PrimitiveDeclaration primitive, bool trimByDefault)
+    {
+        if (ValueOf(primitive) != RuleTarget.String) return;
+        foreach (var (_, attribute) in GeneratedRegexes.Members(primitive.Type))
+        {
+            if (GeneratedRegexes.Read(attribute) is not var (pattern, options, published)) continue;
+            if (published.Problem is { } problem)
+            {
+                ReportNotPublished(context, attribute, pattern, problem);
+                continue;
+            }
+
+            if (PatternDisagreement.Find(pattern, options, published, Normalized(primitive, trimByDefault)) is not { } disagreement) continue;
+            var difference = disagreement switch
+            {
+                { Value: null } => "has parts that mean something else in the published pattern, which is ECMA-262",
+                { Value: { } value, IsAccepted: true } => $"accepts {Quoted(value)}, which the published pattern, read as ECMA-262, rejects",
+                { Value: { } value } => $"rejects {Quoted(value)}, which the published pattern, read as ECMA-262, accepts",
+            };
+            var fix = GeneratedRegexes.Rewrite(published) is { } rewritten
+                ? $"write it as '{rewritten}'"
+                : "declare it with [Regex], which LaunchPad checks the way it is published";
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    AnalyzerDiagnostics.PatternDisagrees,
+                    PrimitiveSymbols.AttributeLocation(attribute, primitive.Type, context.CancellationToken),
+                    pattern,
+                    primitive.Type.Name,
+                    difference,
+                    fix
+                )
+            );
+        }
+    }
+
+    private static void ReportNotPublished(SymbolAnalysisContext context, AttributeData attribute, string pattern, string problem)
+    {
+        var type = (INamedTypeSymbol)context.Symbol;
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                AnalyzerDiagnostics.PatternNotPublished,
+                PrimitiveSymbols.AttributeLocation(attribute, type, context.CancellationToken),
+                pattern,
+                type.Name,
+                problem
+            )
+        );
+    }
+
+    // Whether a value can reach the patterns: its normalizations, which run before them, leave it as it is.
+    private static Func<string, bool> Normalized(PrimitiveDeclaration primitive, bool trimByDefault)
+    {
+        bool Has(string name) => primitive.Rules.Any(z => z.AttributeClass!.OriginalDefinition.Name == name);
+
+        var (trim, lower, upper) = KindDefaults.Normalization(primitive.KindName);
+        trim |= trimByDefault || Has("TrimAttribute");
+        var trimStart = trim || Has("TrimStartAttribute");
+        var trimEnd = trim || Has("TrimEndAttribute");
+        lower |= Has("LowerCaseAttribute");
+        upper |= Has("UpperCaseAttribute");
+        var collapse = Has("NormalizeWhitespaceAttribute");
+        return value =>
+        {
+            var normalized = trimStart ? value.TrimStart() : value;
+            if (trimEnd) normalized = normalized.TrimEnd();
+            if (collapse) normalized = WhiteSpace.Replace(normalized, " ");
+            if (lower) normalized = normalized.ToLowerInvariant();
+            if (upper) normalized = normalized.ToUpperInvariant();
+            return normalized == value;
+        };
+    }
+
+    private static readonly Regex WhiteSpace = new(@"\s+", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    // A value in a message, with the characters that can't be seen, or told apart, as escapes.
+    private static string Quoted(string value)
+    {
+        const int longest = 20;
+        var text = new StringBuilder("\"");
+        foreach (var character in value.Length > longest ? value[..longest] : value)
+        {
+            _ = character switch
+            {
+                '\n' => text.Append(@"\n"),
+                '\r' => text.Append(@"\r"),
+                >= ' ' and <= '~' => text.Append(character),
+                _ => text.Append(@"\u").Append(( (int)character ).ToString("X4", CultureInfo.InvariantCulture)),
+            };
+        }
+
+        return text.Append(value.Length > longest ? "...\"" : "\"").ToString();
     }
 
     /// <summary>The arguments of the primitive attribute itself: PastOnly and FutureOnly (LPAD2020), a NodaTime kind (LPAD2021).</summary>

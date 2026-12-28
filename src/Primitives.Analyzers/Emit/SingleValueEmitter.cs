@@ -148,9 +148,10 @@ internal static class SingleValueEmitter
             var min = Math.Max(strings.MinLength ?? 0, strings.NotEmpty is null ? 0 : 1);
             if (min > 0) properties.Add($"MinLength = {min}");
             if (strings.MaxLength is { } max) properties.Add($"MaxLength = {max}");
-            // The pattern of a kind is described by its Regex, whose ToString() returns it.
-            if (strings.Regexes.Length > 0)
-                properties.Add($"Patterns = [{string.Join(", ", strings.Regexes.Select(z => z.Described is { } described ? Names.Literal(described) : $"{z.Expression}.ToString()"))}]");
+            // The pattern of a kind is described by its Regex, whose ToString() returns it. One that can't be published is left out.
+            var patterns = strings.Regexes.Where(static z => z.IsKind || z.Described is { }).ToArray();
+            if (patterns.Length > 0)
+                properties.Add($"Patterns = [{string.Join(", ", patterns.Select(z => z.Described is { } described ? Names.Literal(described) : $"{z.Expression}.ToString()"))}]");
         }
 
         if (model.Range is { } range && ( model.Value!.IsNumber || model.Shape == PrimitiveShape.StrongId ))

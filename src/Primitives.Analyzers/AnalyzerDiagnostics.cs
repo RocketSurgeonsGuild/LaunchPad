@@ -249,4 +249,26 @@ internal static class AnalyzerDiagnostics
         true,
         "A [GeneratedRegex] member of a domain primitive is a rule like [Regex], whose pattern the regular expression generator turns into code when the project is built. A [Regex] with an ErrorCode or ErrorMessage stays a [Regex]: a [GeneratedRegex] reports the FORMAT error."
     );
+
+    // LPAD2024 is PrimitivesReferenceAnalyzer's, in src/Analyzers.
+
+    public static readonly DiagnosticDescriptor PatternNotPublished = new(
+        "LPAD2025",
+        "The pattern can't be published",
+        "The pattern '{0}' of '{1}' is left out of the OpenAPI and AsyncAPI documents: {2}",
+        DesignCategory,
+        DiagnosticSeverity.Warning,
+        true,
+        "A schema's pattern is an ECMA-262 (JavaScript) expression. LaunchPad checks a value against this one, but no document can say so: write it with what both have, or suppress this where the documents need not say it."
+    );
+
+    public static readonly DiagnosticDescriptor PatternDisagrees = new(
+        "LPAD2026",
+        "The pattern means something else in the published documents",
+        "The [GeneratedRegex] pattern '{0}' of '{1}' {2}: {3}",
+        DesignCategory,
+        DiagnosticSeverity.Warning,
+        true,
+        "A schema's pattern is an ECMA-262 (JavaScript) expression, where \\d is 0 to 9 and $ is the end of the value only. LaunchPad checks a [Regex] with the published meaning, but it can't change what the regular expression generator builds for a [GeneratedRegex]."
+    );
 }
