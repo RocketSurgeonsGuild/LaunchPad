@@ -17,6 +17,8 @@ internal sealed class WaitingPushes
     private static readonly ConditionalWeakTable<DbTransaction, WaitingPushes> _transactions = [];
     private static readonly ConcurrentDictionary<string, WaitingPushes> _ambient = [];
 
+    private static readonly TimeSpan PushTimeout = TimeSpan.FromSeconds(10);
+
     private readonly Lock _lock = new();
     // Each event with its place among those that were added.
     private readonly Dictionary<WaitingPush, int> _waiting = [];
@@ -34,11 +36,8 @@ internal sealed class WaitingPushes
     /// <summary>Whether everything was checked that can be, and the transaction is being committed now.</summary>
     public bool IsCommitting { get; set; }
 
-    /// <summary>
-    ///     Whether a statement failed in it, after which PostgreSQL turns a commit into a rollback without an error. Only needed for a
-    ///     <see cref="TransactionScope" />, which can't be asked before it commits.
-    /// </summary>
-    public bool MayBeAborted { get; set; }
+    /// <summary>Whether the database rolls it back although it says it is committed.</summary>
+    public bool IsAborted { get; set; }
 
     /// <summary>
     ///     A context began a transaction, so nothing waits for it yet. Npgsql uses the object of a transaction again for the next one on the same
@@ -99,17 +98,28 @@ internal sealed class WaitingPushes
         {
             _ambient.TryRemove(id, out var _);
             var pushes = created.End();
-            if (completed.Transaction?.TransactionInformation.Status != TransactionStatus.Committed) return;
-            if (created.MayBeAborted)
+            var status = completed.Transaction?.TransactionInformation.Status;
+            if (status == TransactionStatus.InDoubt)
             {
-                foreach (var push in pushes) push.Logger.LogMayBeAborted(push.EventType, push.EventId);
-                return;
+                foreach (var push in pushes) push.Logger.LogCommitUnknown(null, push.EventType, push.EventId);
             }
+
+            if (status != TransactionStatus.Committed || created.IsAborted) return;
 
             // The transaction that has ended can still be the ambient one here, and a push must not try to join it.
             using var suppressed = ExecutionContext.IsFlowSuppressed() ? default(AsyncFlowControl?) : ExecutionContext.SuppressFlow();
             Report(pushes);
         };
+        try
+        {
+            // Asked before the others commit, and not one of them, so a transaction of one connection still commits in one step.
+            transaction.EnlistVolatile(new AbortedTransaction(created), EnlistmentOptions.EnlistDuringPrepareRequired);
+        }
+        catch (Exception e) when (e is TransactionException or InvalidOperationException)
+        {
+            // It is over already, or about to be.
+        }
+
         return created;
     }
 
@@ -123,7 +133,10 @@ internal sealed class WaitingPushes
     /// <summary>Reports the commit of events, in the order they were published.</summary>
     public static async Task ReportAsync(IReadOnlyCollection<WaitingPush> pushes)
     {
-        foreach (var push in pushes.OrderBy(push => push.Order)) await push.ReportAsync().ConfigureAwait(false);
+        if (pushes.Count == 0) return;
+        // One limit for all of them, as the commit and its connection wait.
+        using var limit = new CancellationTokenSource(PushTimeout);
+        foreach (var push in pushes.OrderBy(push => push.Order)) await push.ReportAsync(limit.Token).ConfigureAwait(false);
     }
 
     public void Add(WaitingPush push)
@@ -164,6 +177,15 @@ internal sealed class WaitingPushes
         {
             lock (_lock) return [.. _waiting.Keys];
         }
+    }
+
+    /// <summary>
+    ///     The events that may have been undone without anyone saying so, but have a row that tells: by a rollback to a savepoint, or by the
+    ///     driver when the transaction is its own. The others aren't read, as reading the table is a conflict between serializable transactions.
+    /// </summary>
+    public IReadOnlyList<WaitingPush> ToRead()
+    {
+        lock (_lock) return [.. _waiting.Keys.Where(push => push.Message is { } && ( !IsObserved || _inDoubt.Contains(push) ))];
     }
 
     /// <summary>Events that were undone, so they don't wait any more.</summary>

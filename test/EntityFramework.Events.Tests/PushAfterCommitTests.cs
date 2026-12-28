@@ -223,6 +223,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
     [Arguments("statement", true)]
     [Arguments("cancelled query", false)]
     [Arguments("save", false)]
+    [Arguments("reading", false)]
     public async Task Should_Not_Push_When_The_Database_Turns_The_Commit_Into_A_Rollback(string failure, bool sync)
     {
         var clients = new Clients();
@@ -244,11 +245,12 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         await ( await Waiting(host) ).Should().BeEqualTo(0);
     }
 
-    // The same, where nothing can be asked before the commit. With the connection open the scope completes without an error.
+    // The same, where no DbContext commits. With the connection open the scope completes without an error.
     [Test]
     [Arguments("statement")]
     [Arguments("cancelled query")]
     [Arguments("save")]
+    [Arguments("reading")]
     public async Task Should_Not_Push_When_The_Database_Rolls_A_TransactionScope_Back(string failure)
     {
         var clients = new Clients();
@@ -266,27 +268,116 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
 
         await clients.Pushed.Should().BeEmpty();
         await ( await Waiting(host) ).Should().BeEqualTo(0);
-        await Logs.Of(LogLevel.Warning).Should().HaveSingleItem();
     }
 
+    // The statement failed, and the application went back to before it.
     [Test]
-    public async Task Should_Not_Push_What_The_Driver_Rolled_Back_To_A_Savepoint()
+    public async Task Should_Push_When_A_TransactionScope_Recovered_From_A_Failure()
     {
         var clients = new Clients();
         using var host = Build(clients);
         await using var app = new Scope(host);
-        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
-        var driver = transaction.GetDbTransaction();
+        using (var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        {
+            await app.Context.Database.OpenConnectionAsync(Cancellation);
+            await app.Publish("39A");
+            await app.Save();
+            await app.Context.Database.ExecuteSqlRawAsync("SAVEPOINT pad", Cancellation);
+            await Assert.That(() => Fail(app.Context, "statement")).Throws<Exception>();
+            await app.Context.Database.ExecuteSqlRawAsync("ROLLBACK TO SAVEPOINT pad", Cancellation);
+            transaction.Complete();
+        }
 
-        await driver.SaveAsync("pad", Cancellation);
-        await app.Publish("undone");
-        await app.Save();
-        await driver.RollbackAsync("pad", Cancellation);
-        await app.Publish("after");
-        await app.Save();
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
+    }
+
+    // Looking whether a transaction was aborted reads no table: each would have read the other's row, and one of them would fail.
+    [Test]
+    public async Task Should_Not_Make_Serializable_Transactions_Conflict()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var first = new Scope(host);
+        await using var second = new Scope(host);
+        await using var one = await first.Context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, Cancellation);
+        await using var other = await second.Context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, Cancellation);
+        // Takes its snapshot.
+        await second.Context.Database.ExecuteSqlRawAsync("SELECT 1", Cancellation);
+
+        await first.Publish("39A");
+        await first.Save();
+        await one.CommitAsync(Cancellation);
+        await second.Publish("40");
+        await second.Save();
+        await other.CommitAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A", "40"]);
+    }
+
+    // It refuses a query in a transaction it didn't begin, which must not become the commit's failure.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Commit_Outside_The_Strategy_That_Retries(bool inDoubt)
+    {
+        var clients = new Clients();
+        using var host = Build(clients, services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(npgsql => npgsql.EnableRetryOnFailure())));
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            var begun = await app.Context.Database.BeginTransactionAsync(Cancellation);
+            await begun.CreateSavepointAsync("pad", Cancellation);
+            await app.Publish("39A");
+            await app.Save();
+            return begun;
+        });
+        if (inDoubt)
+        {
+            await transaction.CreateSavepointAsync("next", Cancellation);
+            await transaction.RollbackToSavepointAsync("next", Cancellation);
+        }
+
         await transaction.CommitAsync(Cancellation);
 
-        await clients.Pushed.Should().BeEquivalentTo(["after"]);
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+        await clients.Pushed.Should().BeEquivalentTo(inDoubt ? [] : (string[])["39A"]);
+        await Logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(inDoubt ? 1 : 0);
+    }
+
+    // The table isn't migrated yet, and the application's own changes have nothing to do with it.
+    [Test]
+    public async Task Should_Not_Need_The_Table_For_Events_Only_Clients_Get()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await host.WithContext(context => context.Database.ExecuteSqlRawAsync("DROP TABLE \"LaunchPadOutbox\"", Cancellation));
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+
+        await app.PublishOnlyToClients("39A");
+        await transaction.CommitAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+    }
+
+    // The connection is held until the commit returns, however many events there are.
+    [Test]
+    public async Task Should_Give_Up_On_All_The_Pushes_Of_A_Commit_Together()
+    {
+        var clients = new Clients { OnPush = _ => new TaskCompletionSource().Task };
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await app.Publish("1");
+        await app.Publish("2");
+        await app.Publish("3");
+
+        var started = Stopwatch.GetTimestamp();
+        await app.Save();
+
+        await ( Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(19) ).Should().BeTrue();
+        await Logs.Of(LogLevel.Error).Count().Should().BeEqualTo(3);
+        await ( await Waiting(host) ).Should().BeEqualTo(3);
     }
 
     // The scope that published is gone by the time its row is looked for.
@@ -841,6 +932,10 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
             case "save":
                 context.Launches.Add(new() { Id = 7, Pad = "39A" });
                 await context.SaveChangesAsync(Cancellation);
+                break;
+            case "reading":
+                // The third row fails, when the statement has begun to answer.
+                await context.Database.SqlQueryRaw<int>("SELECT 10 / (3 - g) AS \"Value\" FROM generate_series(1, 3) g").ToListAsync(Cancellation);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(how), how, null);

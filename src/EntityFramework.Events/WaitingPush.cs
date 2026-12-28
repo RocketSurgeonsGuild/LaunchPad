@@ -47,9 +47,9 @@ internal sealed class WaitingPush(EventCommit commit, OutboxMessage? message, Db
 
     public void Saved(long sequence) => (IsSaved, Sequence) = (true, sequence);
 
-    public ValueTask ReportAsync()
+    public ValueTask ReportAsync(CancellationToken giveUp)
     {
         IsReported = true;
-        return commit.CommittedAsync();
+        return commit.CommittedAsync(giveUp);
     }
 }

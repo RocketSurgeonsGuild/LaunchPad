@@ -46,7 +46,7 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
             return;
         }
 
-        var pushes = pushers is [] ? null : new EventPushes(typeof(TEvent), published.Id, () => PushCommittedAsync(pushers, published));
+        var pushes = pushers is [] ? null : new EventPushes(typeof(TEvent), published.Id, giveUp => PushCommittedAsync(pushers, published, giveUp));
         // An outbox that fails to keep the event never reports a commit, so the event isn't pushed either: nobody could say whether it happened.
         var failures = await ForEachAsync(outboxes, outbox => outbox.AddAsync(published, pushes?.WaitForCommit(), cancellationToken), cancellationToken)
            .ConfigureAwait(false);
@@ -70,19 +70,20 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
     }
 
     // The request may be over or cancelled by now, and what it did is committed: nothing here may stop it or fail it.
-    private async ValueTask PushCommittedAsync<TEvent>(IEventPusher<TEvent>[] pushers, PublishedEvent<TEvent> published)
+    private async ValueTask PushCommittedAsync<TEvent>(IEventPusher<TEvent>[] pushers, PublishedEvent<TEvent> published, CancellationToken giveUp)
         where TEvent : notnull
     {
-        foreach (var failure in await ForEachAsync(pushers, pusher => PushInTimeAsync(pusher, published), CancellationToken.None).ConfigureAwait(false))
+        foreach (var failure in await ForEachAsync(pushers, pusher => PushInTimeAsync(pusher, published, giveUp), CancellationToken.None).ConfigureAwait(false))
         {
             LogNotPushed(failure, typeof(TEvent), published.Id);
         }
     }
 
-    private async ValueTask PushInTimeAsync<TEvent>(IEventPusher<TEvent> pusher, PublishedEvent<TEvent> published)
+    private async ValueTask PushInTimeAsync<TEvent>(IEventPusher<TEvent> pusher, PublishedEvent<TEvent> published, CancellationToken giveUp)
         where TEvent : notnull
     {
-        using var limit = new CancellationTokenSource(PushTimeout, timeProvider);
+        using var timeout = new CancellationTokenSource(PushTimeout, timeProvider);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, giveUp);
         try
         {
             // One that doesn't look at its token is left to itself.
@@ -90,7 +91,7 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
         }
         catch (OperationCanceledException e) when (limit.IsCancellationRequested)
         {
-            throw new TimeoutException($"{pusher.GetType()} took longer than {PushTimeout.TotalSeconds} seconds.", e);
+            throw new TimeoutException($"{pusher.GetType()} did not push it in time.", e);
         }
     }
 

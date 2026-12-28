@@ -66,12 +66,6 @@ internal static partial class Log
     )]
     public static partial void LogInDoubt(this ILogger logger, Type eventType, string eventId);
 
-    [LoggerMessage(
-        LogLevel.Warning,
-        "{EventType} ({EventId}) was not pushed to clients: a statement failed in its TransactionScope, and the database then rolls the transaction back even when the scope completes"
-    )]
-    public static partial void LogMayBeAborted(this ILogger logger, Type eventType, string eventId);
-
     [LoggerMessage(LogLevel.Warning, "{EventType} ({EventId}) was not pushed to clients: the commit of its transaction failed without saying whether it happened")]
-    public static partial void LogCommitUnknown(this ILogger logger, Exception exception, Type eventType, string eventId);
+    public static partial void LogCommitUnknown(this ILogger logger, Exception? exception, Type eventType, string eventId);
 }

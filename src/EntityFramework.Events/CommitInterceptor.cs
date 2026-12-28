@@ -15,11 +15,8 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 ///     Sees when a DbContext commits what it saves, and pushes the events that wait for it to clients. Every context with an outbox has one of its
 ///     own, among Entity Framework Core's services for it, where it comes before the interceptors an application adds.
 /// </summary>
-internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactionInterceptor, IDbCommandInterceptor, IResettableService
+internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactionInterceptor, IResettableService
 {
-    // PostgreSQL's in_failed_sql_transaction.
-    private const string TransactionAborted = "25P02";
-
     // Published, and not saved yet. An event saved with acceptAllChangesOnSuccess: false stays, as it is saved again when its transaction fails.
     private readonly List<WaitingPush> _unsaved = [];
 
@@ -71,38 +68,6 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         return result;
     }
 
-    void ISaveChangesInterceptor.SaveChangesFailed(DbContextErrorEventData eventData) => StatementFailed(eventData.Context, eventData.Exception);
-
-    Task ISaveChangesInterceptor.SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken)
-    {
-        StatementFailed(eventData.Context, eventData.Exception);
-        return Task.CompletedTask;
-    }
-
-    void ISaveChangesInterceptor.SaveChangesCanceled(DbContextEventData eventData) => StatementFailed(eventData.Context);
-
-    Task ISaveChangesInterceptor.SaveChangesCanceledAsync(DbContextEventData eventData, CancellationToken cancellationToken)
-    {
-        StatementFailed(eventData.Context);
-        return Task.CompletedTask;
-    }
-
-    void IDbCommandInterceptor.CommandFailed(DbCommand command, CommandErrorEventData eventData) => StatementFailed(eventData.Context, eventData.Exception);
-
-    Task IDbCommandInterceptor.CommandFailedAsync(DbCommand command, CommandErrorEventData eventData, CancellationToken cancellationToken)
-    {
-        StatementFailed(eventData.Context, eventData.Exception);
-        return Task.CompletedTask;
-    }
-
-    void IDbCommandInterceptor.CommandCanceled(DbCommand command, CommandEndEventData eventData) => StatementFailed(eventData.Context);
-
-    Task IDbCommandInterceptor.CommandCanceledAsync(DbCommand command, CommandEndEventData eventData, CancellationToken cancellationToken)
-    {
-        StatementFailed(eventData.Context);
-        return Task.CompletedTask;
-    }
-
     DbTransaction IDbTransactionInterceptor.TransactionStarted(DbConnection connection, TransactionEndEventData eventData, DbTransaction result)
     {
         WaitingPushes.Began(result, eventData.Context);
@@ -129,16 +94,24 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
 
     InterceptionResult IDbTransactionInterceptor.TransactionCommitting(DbTransaction transaction, TransactionEventData eventData, InterceptionResult result)
     {
-        if (WaitingPushes.Find(transaction) is not { } waiting) return result;
-        HashSet<WaitingPush> read = [];
-        try
-        {
-            foreach (var (pushes, query) in Rows(waiting.Waiting, transaction, eventData.Context)) Check(waiting, pushes, [.. query], read);
-        }
-        catch (DbException e) when (e.SqlState == TransactionAborted)
+        if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
+        if (AbortedTransaction.Check(transaction.Connection, transaction))
         {
             waiting.End();
             return result;
+        }
+
+        HashSet<WaitingPush> read = [];
+        foreach (var (pushes, query) in Rows(waiting.ToRead(), transaction, eventData.Context))
+        {
+            try
+            {
+                Check(waiting, pushes, [.. query], read);
+            }
+            catch (InvalidOperationException e) when (e.InnerException is null)
+            {
+                // A strategy that retries, outside of which the transaction is being committed, refuses the query. Nothing was sent.
+            }
         }
 
         waiting.DropInDoubt(read);
@@ -153,19 +126,24 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         CancellationToken cancellationToken
     )
     {
-        if (WaitingPushes.Find(transaction) is not { } waiting) return result;
-        HashSet<WaitingPush> read = [];
-        try
-        {
-            foreach (var (pushes, query) in Rows(waiting.Waiting, transaction, eventData.Context))
-            {
-                Check(waiting, pushes, await query.ToListAsync(cancellationToken).ConfigureAwait(false), read);
-            }
-        }
-        catch (DbException e) when (e.SqlState == TransactionAborted)
+        if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
+        if (await AbortedTransaction.CheckAsync(transaction.Connection, transaction, cancellationToken).ConfigureAwait(false))
         {
             waiting.End();
             return result;
+        }
+
+        HashSet<WaitingPush> read = [];
+        foreach (var (pushes, query) in Rows(waiting.ToRead(), transaction, eventData.Context))
+        {
+            try
+            {
+                Check(waiting, pushes, await query.ToListAsync(cancellationToken).ConfigureAwait(false), read);
+            }
+            catch (InvalidOperationException e) when (e.InnerException is null)
+            {
+                // As above.
+            }
         }
 
         waiting.DropInDoubt(read);
@@ -262,27 +240,21 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         return [];
     }
 
-    /// <summary>
-    ///     The queries that say which rows of the waiting events are there. One is run even for events without a row: it is refused when the
-    ///     transaction was aborted, which its commit doesn't say.
-    /// </summary>
-    private static IEnumerable<(IReadOnlyList<WaitingPush> Pushes, IQueryable<long> Query)> Rows(IReadOnlyList<WaitingPush> waiting, DbTransaction transaction, DbContext? committing)
+    /// <summary>The queries that say which rows of events in doubt are there.</summary>
+    private static IEnumerable<(IReadOnlyList<WaitingPush> Pushes, IQueryable<long> Query)> Rows(IReadOnlyList<WaitingPush> inDoubt, DbTransaction transaction, DbContext? committing)
     {
-        if (waiting is []) yield break;
-        if (committing?.Model.FindEntityType(typeof(OutboxMessage)) is null) committing = null;
-
         // The context that saved a row can be gone, and then another of its type reads the same table.
-        var readers = waiting
+        var readers = inDoubt
            .Select(push => (Push: push, Reader: push.Context is { } own && WaitingPushes.Uses(own, transaction) ? own : committing?.GetType() == push.ContextType ? committing : null))
            .Where(push => push.Reader is { })
-           .ToLookup(push => push.Reader!, push => push.Push);
-        foreach (var pushes in readers) yield return Query(pushes.Key, [.. pushes.Where(push => push.Message is { })]);
-        if (readers.Count == 0 && committing is { }) yield return Query(committing, []);
-
-        static (IReadOnlyList<WaitingPush> Pushes, IQueryable<long> Query) Query(DbContext context, WaitingPush[] pushes)
+           .GroupBy(push => push.Reader!, push => push.Push);
+        foreach (var pushes in readers)
         {
-            var keys = Array.ConvertAll(pushes, push => push.Sequence);
-            return (pushes, context.Set<OutboxMessage>().IgnoreQueryFilters().AsNoTracking().Where(message => keys.Contains(message.Sequence)).Select(message => message.Sequence));
+            var keys = pushes.Select(push => push.Sequence).ToArray();
+            yield return (
+                [.. pushes],
+                pushes.Key.Set<OutboxMessage>().IgnoreQueryFilters().AsNoTracking().Where(message => keys.Contains(message.Sequence)).Select(message => message.Sequence)
+            );
         }
     }
 
@@ -299,13 +271,6 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         waiting.IsCommitting = false;
         if (IsAnswer(exception)) return;
         foreach (var push in waiting.Waiting) push.Logger.LogCommitUnknown(exception, push.EventType, push.EventId);
-    }
-
-    // A transaction of the database is asked before its commit. Without an exception the statement was cancelled.
-    private static void StatementFailed(DbContext? context, Exception? exception = null)
-    {
-        if (context is null || ( exception is { } && !IsAnswer(exception) ) || context.Database.CurrentTransaction is { }) return;
-        if (CurrentTransaction(context) is { } scope) scope.MayBeAborted = true;
     }
 
     private static bool IsAnswer(Exception? exception)

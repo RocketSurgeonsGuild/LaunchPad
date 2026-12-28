@@ -14,7 +14,7 @@ override Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Equals(object? o
 override Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.ToString() -> string!
 Rocket.Surgery.LaunchPad.Events.EventCommit
-Rocket.Surgery.LaunchPad.Events.EventCommit.CommittedAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.EventCommit.CommittedAsync(System.Threading.CancellationToken giveUp = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.EventCommit.EventId.get -> string!
 Rocket.Surgery.LaunchPad.Events.EventCommit.EventType.get -> System.Type!
 Rocket.Surgery.LaunchPad.Events.EventDeprecation
