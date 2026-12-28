@@ -23,6 +23,10 @@ exclude_paths:
     # The documentation site, its design notes and ADRs, and the guidance for coding agents.
     - 'docs/**'
     - 'AGENTS.md'
+    # The Floci skill, which apm deploys as its authors release it. Its Azure Compose template holds the storage emulator's account key,
+    # which Microsoft publishes and which opens nothing.
+    - '.agents/skills/floci/**'
+    - '.claude/skills/floci/**'
 engines:
     opengrep:
         exclude_paths:

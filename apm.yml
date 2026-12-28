@@ -13,6 +13,7 @@ dependencies:
         - github/awesome-copilot/plugins/csharp-dotnet-development
         - dotnet/modernize-dotnet/plugins/modernize-dotnet
         - dotnet/skills
+        - floci-io/floci-cli/skills/floci#1.1.5
     mcp:
         - io.github.upstash/context7
         - name: nuget
