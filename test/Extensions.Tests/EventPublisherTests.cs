@@ -88,6 +88,33 @@ public class EventPublisherTests
         await second.Pushed.Should().BeEmpty();
     }
 
+    // What an outbox keeps can still be rolled back, and what a client got can't be taken back.
+    [Test]
+    public async Task Should_Give_An_Event_To_The_Outboxes_First()
+    {
+        var outbox = new Outbox();
+        var kept = -1;
+        var pusher = new Pusher { OnPush = () => kept = outbox.Added.Count };
+        await using var services = Services([outbox], [pusher]);
+
+        await Publish(services, new Launched("39A"));
+
+        await kept.Should().BeEqualTo(1);
+        await outbox.Added.Should().BeEquivalentTo(pusher.Pushed);
+    }
+
+    [Test]
+    public async Task Should_Throw_When_An_Outbox_Can_Not_Keep_An_Event()
+    {
+        var (failure, pusher) = (new InvalidOperationException("no JSON metadata"), new Pusher());
+        await using var services = Services([new Outbox(failure)], [pusher]);
+
+        var thrown = await Assert.That(async () => await Publish(services, new Launched("39A"))).Throws<InvalidOperationException>();
+
+        await thrown.Should().BeSameReferenceAs(failure);
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
     [Test]
     public async Task Should_Refuse_Null()
     {
@@ -96,12 +123,15 @@ public class EventPublisherTests
         await Assert.That(async () => await Publish<Launched>(services, null!)).Throws<ArgumentNullException>();
     }
 
-    private static ServiceProvider Services(params Pusher[] pushers)
+    private static ServiceProvider Services(params Pusher[] pushers) => Services([], pushers);
+
+    private static ServiceProvider Services(Outbox[] outboxes, Pusher[] pushers)
     {
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(new FakeTimeProvider(_now));
         // As each event host does: adding the publisher again changes nothing, and the application's own clock stays.
         services.AddLaunchPadEvents().AddLaunchPadEvents();
+        foreach (var outbox in outboxes) services.AddSingleton<IEventOutbox<Launched>>(outbox);
         foreach (var pusher in pushers) services.AddSingleton<IEventPusher<Launched>>(pusher);
         return services.BuildServiceProvider(validateScopes: true);
     }
@@ -114,6 +144,18 @@ public class EventPublisherTests
     }
 
     private sealed record Launched(string Pad);
+
+    private sealed class Outbox(Exception? failure = null) : IEventOutbox<Launched>
+    {
+        public List<PublishedEvent<Launched>> Added { get; } = [];
+
+        public ValueTask AddAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
+        {
+            if (failure is { }) throw failure;
+            Added.Add(published);
+            return ValueTask.CompletedTask;
+        }
+    }
 
     private sealed class Pusher(Exception? failure = null) : IEventPusher<Launched>
     {

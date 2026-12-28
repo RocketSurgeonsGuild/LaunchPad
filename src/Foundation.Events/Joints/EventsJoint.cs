@@ -1,8 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-using Rocket.Surgery.LaunchPad.Events;
-
-namespace Rocket.Surgery.LaunchPad.Foundation.Joints;
+namespace Rocket.Surgery.LaunchPad.Events.Joints;
 
 /// <summary>
 ///     A joint that registers the <see cref="IEventPublisher" />, so any code can publish an event whether or not an event host lists it.

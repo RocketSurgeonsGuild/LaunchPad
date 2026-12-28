@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- An instance of an application with an outbox, as a process of its own, so a test can kill it. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <OutputType>Exe</OutputType>
+        <IsTestProject>false</IsTestProject>
+        <IsTestSupportProject>true</IsTestSupportProject>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <ProjectReference Include="..\..\src\EntityFramework.Events\Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
+    </ItemGroup>
+</Project>

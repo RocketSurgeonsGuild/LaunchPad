@@ -1,0 +1,212 @@
+using System.Diagnostics;
+
+using Microsoft.Extensions.Logging;
+
+namespace Rocket.Surgery.LaunchPad.Events;
+
+/// <summary>
+///     Sends the committed events of one outbox while it holds the outbox's lease.
+/// </summary>
+/// <remarks>
+///     Only the broker's refusal of an event itself sets that event aside. Whatever else goes wrong says nothing about the event, so its message
+///     stays, and the events of that name on that host wait before they are tried again. The others go on.
+/// </remarks>
+internal sealed partial class OutboxSender(
+    string outbox,
+    IOutboxStore store,
+    IServiceProvider services,
+    IEnumerable<OutboxRegistration> registrations,
+    OutboxOptions options,
+    ILogger<OutboxSender> logger
+) : IOutboxSender, IDisposable
+{
+    // How often an instance that doesn't hold the lease asks for it, so it takes over soon after one that stopped, however long the lease is.
+    private static readonly TimeSpan _longestStandby = TimeSpan.FromSeconds(5);
+
+    // The background service and a timer of the same application share this sender, and so its lease.
+    private readonly SemaphoreSlim _turn = new(1, 1);
+    private readonly Dictionary<OutboxRoute, IEventSender> _senders = [];
+    private readonly Dictionary<OutboxRoute, Delay> _delays = [];
+    private readonly List<OutboxMessage> _sent = [];
+    private readonly HeldLease _lease = new(store, options.LeaseDuration);
+    private bool _verified;
+    private bool _sending;
+
+    public string Outbox => outbox;
+
+    public Task VerifyAsync(CancellationToken cancellationToken) => InTurnAsync(VerifyOnceAsync, cancellationToken);
+
+    public async Task<TimeSpan> SendBatchAsync(CancellationToken cancellationToken)
+    {
+        var wait = TimeSpan.Zero;
+        await InTurnAsync(async token => wait = await SendNextAsync(token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return wait;
+    }
+
+    public Task SendAllAsync(CancellationToken cancellationToken) =>
+        InTurnAsync(
+            async token =>
+            {
+                try
+                {
+                    while (await SendNextAsync(token).ConfigureAwait(false) == TimeSpan.Zero) token.ThrowIfCancellationRequested();
+                }
+                finally
+                {
+                    await GiveUpLeaseAsync().ConfigureAwait(false);
+                }
+            },
+            cancellationToken
+        );
+
+    public Task ReleaseAsync() => InTurnAsync(_ => GiveUpLeaseAsync(), CancellationToken.None);
+
+    public void Dispose() => _turn.Dispose();
+
+    private async Task InTurnAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    {
+        await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await action(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
+    private async Task VerifyOnceAsync(CancellationToken cancellationToken)
+    {
+        if (_verified) return;
+
+        foreach (var (_, route, create) in registrations.Where(registration => registration.Outbox == outbox))
+        {
+            if (!_senders.TryGetValue(route, out var sender)) _senders.Add(route, sender = create(services));
+            if (sender.MaxSendDuration < options.LeaseDuration) continue;
+            throw new InvalidOperationException(
+                $"Sending {route.EventName} of {route.EventHost} can take {sender.MaxSendDuration}, but the outbox is leased for {options.LeaseDuration}: another instance could send at the same time. Raise {nameof(OutboxOptions)}.{nameof(OutboxOptions.LeaseDuration)} or lower the transport's timeout."
+            );
+        }
+
+        await store.VerifyAsync(cancellationToken).ConfigureAwait(false);
+        _verified = true;
+    }
+
+    private async Task GiveUpLeaseAsync()
+    {
+        try
+        {
+            await _lease.ReleaseAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            LogReleaseFailed(e, outbox);
+        }
+    }
+
+    private async Task<TimeSpan> SendNextAsync(CancellationToken cancellationToken)
+    {
+        await VerifyOnceAsync(cancellationToken).ConfigureAwait(false);
+        var holds = await _lease.HoldAsync(options.LeaseDuration / 2, cancellationToken).ConfigureAwait(false);
+        if (holds != _sending) LogSending(outbox, holds ? "sends" : "no longer sends");
+        _sending = holds;
+        if (!holds) return options.LeaseDuration / 4 < _longestStandby ? options.LeaseDuration / 4 : _longestStandby;
+
+        // Sent earlier, when the database could not be told: they must not be read again.
+        await DeleteSentAsync(cancellationToken).ConfigureAwait(false);
+
+        var now = Stopwatch.GetTimestamp();
+        var messages = await store.ReadAsync(options.BatchSize, [.. _delays.Where(delay => delay.Value.Until > now).Select(delay => delay.Key)], cancellationToken).ConfigureAwait(false);
+        foreach (var route in messages.GroupBy(message => new OutboxRoute(message.EventHost, message.EventName)))
+        {
+            if (cancellationToken.IsCancellationRequested) break;
+            await SendAsync(route.Key, [.. route]).ConfigureAwait(false);
+        }
+
+        return messages.Count >= options.BatchSize ? TimeSpan.Zero : options.PollingInterval;
+    }
+
+    // What is on its way when the application stops is waited for, for MaxSendDuration at most: a cancelled send may have arrived.
+    private async Task SendAsync(OutboxRoute route, OutboxMessage[] messages)
+    {
+        if (!_senders.TryGetValue(route, out var sender))
+        {
+            // An instance of a newer version can have published it. This one leaves it for an instance that knows it.
+            LogUnknown(route.EventName, route.EventHost, Postpone(route));
+            return;
+        }
+
+        OutgoingEvent[] events = [.. messages.Select(Outgoing)];
+        for (var next = 0; next < events.Length;)
+        {
+            if (!await _lease.RenewAsync(sender.MaxSendDuration, CancellationToken.None).ConfigureAwait(false)) return;
+            int sent;
+            try
+            {
+                sent = await sender.SendAsync(events.AsMemory(next).ToArray(), CancellationToken.None).ConfigureAwait(false);
+                if (sent < 1 || sent > events.Length - next) throw new InvalidOperationException($"{sender.GetType()} says it sent {sent} of {events.Length - next} events.");
+            }
+            catch (EventRefusedException e)
+            {
+                LogRefused(e, route.EventName, events[next].Id, route.EventHost);
+                await store.RefuseAsync(messages[next], e.Message, CancellationToken.None).ConfigureAwait(false);
+                next++;
+                continue;
+            }
+            catch (Exception e)
+            {
+                LogNotSent(e, route.EventName, route.EventHost, Postpone(route));
+                return;
+            }
+
+            _delays.Remove(route);
+            _sent.AddRange(messages.Skip(next).Take(sent));
+            await DeleteSentAsync(CancellationToken.None).ConfigureAwait(false);
+            next += sent;
+        }
+    }
+
+    private async Task DeleteSentAsync(CancellationToken cancellationToken)
+    {
+        if (_sent.Count == 0) return;
+        await store.DeleteAsync(_sent, cancellationToken).ConfigureAwait(false);
+        _sent.Clear();
+    }
+
+    private TimeSpan Postpone(OutboxRoute route)
+    {
+        var failures = _delays.TryGetValue(route, out var delay) ? delay.Failures + 1 : 1;
+        var wait = options.RetryDelay(failures);
+        _delays[route] = new(failures, Stopwatch.GetTimestamp() + (long)( wait.TotalSeconds * Stopwatch.Frequency ));
+        return wait;
+    }
+
+    private static OutgoingEvent Outgoing(OutboxMessage message) =>
+        new()
+        {
+            Id = message.EventId,
+            Name = message.EventName,
+            Time = message.Time,
+            TraceParent = message.TraceParent,
+            TraceState = message.TraceState,
+            Content = message.Content,
+        };
+
+    [LoggerMessage(LogLevel.Information, "This instance {Sends} the outbox of {Outbox}")]
+    private partial void LogSending(string outbox, string sends);
+
+    [LoggerMessage(LogLevel.Warning, "{EventName} of {EventHost} could not be sent; its events stay in the outbox and are tried again in {Delay}")]
+    private partial void LogNotSent(Exception exception, string eventName, string eventHost, TimeSpan delay);
+
+    [LoggerMessage(LogLevel.Error, "{EventName} ({EventId}) of {EventHost} was refused and is not sent again; it stays in the outbox with the reason")]
+    private partial void LogRefused(Exception exception, string eventName, string eventId, string eventHost);
+
+    [LoggerMessage(LogLevel.Warning, "The outbox has {EventName} of {EventHost}, which this instance has no event host for; it looks again in {Delay}")]
+    private partial void LogUnknown(string eventName, string eventHost, TimeSpan delay);
+
+    [LoggerMessage(LogLevel.Warning, "The lease on the outbox of {Outbox} could not be given up; another instance takes over when it ends")]
+    private partial void LogReleaseFailed(Exception exception, string outbox);
+
+    private readonly record struct Delay(int Failures, long Until);
+}

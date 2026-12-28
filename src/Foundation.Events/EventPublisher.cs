@@ -22,7 +22,7 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
         var published = new PublishedEvent<TEvent> { Id = id, Time = now, TraceParent = trace?.Id, TraceState = trace?.TraceStateString, Event = @event };
         try
         {
-            await PushAsync(published, cancellationToken).ConfigureAwait(false);
+            await SendAsync(published, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception e)
         {
@@ -31,17 +31,21 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
         }
     }
 
-    private async ValueTask PushAsync<TEvent>(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+    private async ValueTask SendAsync<TEvent>(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
         where TEvent : notnull
     {
-        var hosts = 0;
+        // The outboxes first: what they keep can still be rolled back, and a push can't.
+        var hosts = services.GetServices<IEventOutbox<TEvent>>()
+                            .Select(outbox => (Func<ValueTask>)( () => outbox.AddAsync(published, cancellationToken) ))
+                            .Concat(services.GetServices<IEventPusher<TEvent>>().Select(pusher => (Func<ValueTask>)( () => pusher.PushAsync(published, cancellationToken) )));
+        var count = 0;
         List<Exception>? failures = null;
-        foreach (var pusher in services.GetServices<IEventPusher<TEvent>>())
+        foreach (var send in hosts)
         {
-            hosts++;
+            count++;
             try
             {
-                await pusher.PushAsync(published, cancellationToken).ConfigureAwait(false);
+                await send().ConfigureAwait(false);
             }
             // One host that fails doesn't keep the event from the others.
             catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
@@ -50,7 +54,7 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
             }
         }
 
-        if (hosts == 0) LogNotListed(typeof(TEvent));
+        if (count == 0) LogNotListed(typeof(TEvent));
         if (failures is [var only]) ExceptionDispatchInfo.Throw(only);
         if (failures is { }) throw new AggregateException($"{failures.Count} event hosts could not take {typeof(TEvent)}.", failures);
     }

@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4031,
+      Title: Event host names a type that can't keep its events,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,25)-(4,92),
+      MessageFormat: {0} names {1} as its DbContext, which is not a DbContext the application can have: a class derived from Microsoft.EntityFrameworkCore.DbContext that isn't abstract and that the host can name,
+      Message: LaunchEvents names Base as its DbContext, which is not a DbContext the application can have: a class derived from Microsoft.EntityFrameworkCore.DbContext that isn't abstract and that the host can name,
+      Category: LaunchPad.Events
+    }
+  ]
+}

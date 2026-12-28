@@ -5,9 +5,9 @@ name: samples
 # The worker, the console app (the project SDK syntax) and the file-based app print their health (and the file-based app its NodaTime
 # clock), which this checks; the web app only builds.
 # It also publishes the native AOT check (test/Api/Aot): LaunchPad's native AOT compatible packages (ASP.NET Core, gRPC, server-sent
-# events, StrawberryShake, NodaTime, Spatial), which must publish without a trimming or AOT warning outside
+# events, Azure Service Bus, StrawberryShake, NodaTime, Spatial), which must publish without a trimming or AOT warning outside
 # Packages.Aot/dependency-warnings.txt, and the API generators' server, which must publish without any and answer a round trip over HTTP
-# and send its events.
+# and send its events, to a client and to a topic.
 
 on:
     push:
@@ -66,17 +66,20 @@ jobs:
                       api-aot:
                           - 'src/Analyzers/**'
                           - 'src/Foundation/**'
+                          - 'src/Foundation.Events/**'
                           - 'src/Hosting/**'
                           - 'src/AspNetCore/**'
                           - 'src/AsyncApi/**'
                           - 'src/Grpc/**'
                           - 'src/Scalar/**'
                           - 'src/ServerSentEvents/**'
+                          - 'src/AzureServiceBus/**'
                           - 'src/SignalR/**'
                           - 'src/StrawberryShake/**'
                           - 'src/NodaTime/**'
                           - 'src/Spatial/**'
                           - 'test/Api/Aot/**'
+                          - 'test/AzureServiceBus.Tests.Broker/**'
                           - 'Directory.*.props'
                           - 'Directory.*.targets'
                           - '.config/mise.toml'

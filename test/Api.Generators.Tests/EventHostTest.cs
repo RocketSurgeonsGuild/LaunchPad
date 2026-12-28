@@ -55,6 +55,6 @@ public abstract class EventHostTest() : GeneratorTest()
            .WithGenerator<SignalRGenerator>()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
-           .AddReferences(typeof(IEventPublisher).Assembly)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(IEventPublisher).Assembly)
            .AddReferences(withPackages ? [typeof(ServerSentEventsClients).Assembly, typeof(SignalREventHost).Assembly] : []);
 }
