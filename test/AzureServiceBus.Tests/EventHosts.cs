@@ -31,3 +31,8 @@ public static partial class LaunchEvents;
 [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
 [Sends<RocketLaunched>]
 public static partial class LaunchStream;
+
+/// <summary>What it tells the same clients over SignalR.</summary>
+[EventHost(EventTransport.SignalR, AllowAnonymous = true)]
+[Sends<RocketLaunched>]
+public static partial class LaunchUpdates;
