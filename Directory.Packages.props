@@ -177,8 +177,7 @@
         <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.TUnit" Version="11.0.3" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" Version="11.0.3" />
-        <!-- 8 is the last version under the MIT license; 9 has a EULA with a maintenance fee (.github/renovate.json keeps it there) -->
-        <PackageVersion Include="JsonSchema.Net" Version="8.0.5" />
+        <PackageVersion Include="Corvus.Text.Json.Validator" Version="5.8.19" />
         <PackageVersion Include="TUnit" Version="1.95.10" />
         <PackageVersion Include="TUnit.Mocks" Version="1.95.10" />
         <!-- the Should syntax ships as a beta beside each TUnit release -->

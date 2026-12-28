@@ -27,11 +27,6 @@
       "groupName": "aspire monorepo"
     },
     {
-      "description": "Only the tests use it, and 8 is the last version under the MIT license",
-      "matchDepNames": ["JsonSchema.Net"],
-      "allowedVersions": "<9.0.0"
-    },
-    {
       "matchCategories": ["js"],
       "automerge": true,
       "labels": [":truck: private-dependencies"]
@@ -55,7 +50,7 @@
         "ZeroAlloc.Mapping",
         "Optionary",
         "Chirograph",
-        "JsonSchema.Net",
+        "Corvus.Text.Json.Validator",
         "Riok.Mapperly",
         "Swashbuckle.AspNetCore",
         "Swashbuckle.AspNetCore.*",

@@ -1,6 +1,5 @@
-using System.Text.Json;
-
-using Json.Schema;
+using Corvus.Text.Json;
+using Corvus.Text.Json.Validator;
 
 namespace AsyncApi.Tests;
 
@@ -13,33 +12,26 @@ internal static class AsyncApiSchema
         static () =>
         {
             using var stream = typeof(AsyncApiSchema).Assembly.GetManifestResourceStream("asyncapi-3.1.0.json")!;
-            using var reader = new StreamReader(stream);
-            // The file has a copy of JSON Schema's own draft 7 schema in it, which the library's shared registry has already.
-            return JsonSchema.FromText(reader.ReadToEnd(), new BuildOptions { SchemaRegistry = new() });
+            // The file holds every schema it refers to, so nothing is fetched. A format such as uri is checked, not only noted.
+            return JsonSchema.FromStream(stream, options: new JsonSchema.Options(allowFileSystemAndHttpResolution: false, alwaysAssertFormat: true));
         }
     );
 
     /// <summary>What is wrong with a document; empty for a valid one.</summary>
     public static IReadOnlyList<string> Errors(string document)
     {
-        using var json = JsonDocument.Parse(document);
-        var results = Schema.Value.Evaluate(json.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
-        if (results.IsValid)
+        using var collector = JsonSchemaResultsCollector.Create(JsonSchemaResultsLevel.Detailed);
+        if (Schema.Value.Validate(document, collector))
         {
             return [];
         }
 
         var errors = new List<string>();
-        foreach (var detail in results.Details ?? [])
+        foreach (var result in collector.EnumerateResults())
         {
-            if (detail.Errors is null)
+            if (!result.IsMatch)
             {
-                continue;
-            }
-
-            foreach (var error in detail.Errors)
-            {
-                errors.Add($"{detail.InstanceLocation}: {error.Value} ({detail.EvaluationPath})");
+                errors.Add($"{result.GetDocumentEvaluationLocationText()}: {result.GetMessageText()} ({result.GetSchemaEvaluationLocationText()})");
             }
         }
 
