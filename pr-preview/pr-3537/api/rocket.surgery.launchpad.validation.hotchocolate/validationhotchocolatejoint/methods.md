@@ -13,7 +13,7 @@ Reports each failure of a request LaunchPad's validators rejected as a GraphQL `
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.c5e24821db863a0ba0e633b537e00bbe493df21a/src/Validation.HotChocolate/Joints/ValidationHotChocolateJoint.cs#L29-L34)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.12d4759fea9fc204b51e4bc86d614f1fb1b47239/src/Validation.HotChocolate/Joints/ValidationHotChocolateJoint.cs#L29-L34)
 
 Register the Service part.
 

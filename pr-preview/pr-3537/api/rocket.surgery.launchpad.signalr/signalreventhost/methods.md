@@ -15,7 +15,7 @@ Registers and maps the hub of an event host over SignalR. The code LaunchPad's a
 - Name: `AddHub(IServiceCollection)`
 - Modifiers: `static`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.c5e24821db863a0ba0e633b537e00bbe493df21a/src/SignalR/SignalREventHost.cs#L35-L41)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.12d4759fea9fc204b51e4bc86d614f1fb1b47239/src/SignalR/SignalREventHost.cs#L35-L41)
 
 Adds SignalR with the application's JSON contexts, and lets the clients of the hub speak JSON only, which is what an event is written as.
 
@@ -47,7 +47,7 @@ public static class SignalREventHost
 - Name: `MapHub(IEndpointRouteBuilder, string, EventHostMetadata, Action<HttpConnectionDispatcherOptions>)`
 - Modifiers: `static`
 - Returns: `IEndpointConventionBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.c5e24821db863a0ba0e633b537e00bbe493df21a/src/SignalR/SignalREventHost.cs#L61-L73)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.12d4759fea9fc204b51e4bc86d614f1fb1b47239/src/SignalR/SignalREventHost.cs#L61-L73)
 
 Maps the hub of an event host.
 
