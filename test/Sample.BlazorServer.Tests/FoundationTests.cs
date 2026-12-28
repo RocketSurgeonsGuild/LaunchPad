@@ -27,4 +27,7 @@ public class FoundationTests : WebAppFixtureTest
         await result.Failures.ToArray().Select(z => z.Path).Should().Contain(nameof(CreateRocket.RequestViewModel.SerialNumber));
         await scope.ServiceProvider.GetService<IValidator<EditRocket.RequestViewModel>>().Should().NotBeNull();
     }
+
+    [Test]
+    public Task OpenApiDocuments_Match_The_Official_Schema() => OpenApiSchema.Check(AlbaHost.Server.CreateClient(), AlbaHost.Services, "v1", TestContext.CancellationToken);
 }
