@@ -197,7 +197,7 @@ public class EventSchemaTests
         await Matches("launchPlanned", plan with { Spare = plan.Pad, Fallback = LaunchWindow.Backup, Reserve = pilot, Rank = null, Previous = lost }).Should().BeTrue();
         // Null is the type's own there too.
         await Matches("launchPlanned", plan with { Delay = null }).Should().BeTrue();
-        await Matches("launchPlanned", plan with { Delay = (int?)null }).Should().BeTrue();
+        await Matches("launchPlanned", plan with { Delay = null }).Should().BeTrue();
         // The rule of the member, which its type doesn't have.
         await Matches("launchPlanned", plan with { Rank = (Rank)9 }).Should().BeFalse();
 
