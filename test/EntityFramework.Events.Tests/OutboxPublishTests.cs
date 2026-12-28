@@ -108,6 +108,20 @@ public class OutboxPublishTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         await thrown!.Message.Should().Contain("modelBuilder.AddLaunchPadEvents()");
     }
 
+    // The outbox doesn't read ASP.NET Core's HTTP JSON options, where an application may have put its context.
+    [Test]
+    public async Task Should_Say_What_To_Do_When_No_Context_Declares_The_Event()
+    {
+        var sender = new FakeSender();
+        using var host = Build(sender, services: services => services.AddOutboxEvent<LaunchContext, Unknown>(Application.EventHost, nameof(Unknown), _ => sender));
+        await using var scope = host.Services.CreateAsyncScope();
+
+        var thrown = await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Unknown(), Cancellation))
+                                 .Throws<NotSupportedException>();
+
+        await thrown!.Message.Should().Contain("services.AddJsonTypeInfoResolver(...)");
+    }
+
     [Test]
     public async Task Should_Register_An_Event_Of_A_Host_Once()
     {
@@ -118,4 +132,6 @@ public class OutboxPublishTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         await host.Launch("39A", Cancellation);
         await ( await Waiting(host) ).Should().BeEqualTo(1);
     }
+
+    private sealed record Unknown;
 }

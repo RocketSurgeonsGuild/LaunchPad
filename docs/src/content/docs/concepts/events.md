@@ -146,6 +146,9 @@ private static async ValueTask<Response> Handle(Request request, LaunchContext c
 - **Every committed event is sent at least once.** An instance that dies between sending an event and deleting its row leaves it to the
   next, which sends it again with the same ID. A receiver that can't handle an event twice remembers the IDs it has seen, or its topic has
   duplicate detection on.
+- **An event's JSON context is registered with `AddJsonTypeInfoResolver`**, like
+  [any context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own). One added to ASP.NET Core's HTTP JSON options
+  alone doesn't reach the outbox, and publishing throws. The context LaunchPad writes needs nothing.
 - **The order is not promised.** Events are read in the order they were saved, but a transaction that commits late, a retry or a second
   topic changes it.
 

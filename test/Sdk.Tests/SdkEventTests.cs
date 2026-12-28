@@ -125,7 +125,7 @@ public class SdkEventTests(string targetFramework)
             """
             LaunchPadOutbox
             LaunchPadOutboxLease
-            Throwaway.PadEvents PadCleaned {"pad":"39A"}
+            PadEvents PadCleaned {"pad":"39A"}
             """
         );
     }
@@ -142,11 +142,12 @@ public class SdkEventTests(string targetFramework)
         using Microsoft.Extensions.Logging;
         using Rocket.Surgery.LaunchPad.EntityFramework.Events;
         using Rocket.Surgery.LaunchPad.Events;
+        using Rocket.Surgery.LaunchPad.Foundation;
         using Throwaway;
 
         var builder = WebApplication.CreateBuilder(args);
         builder.Logging.ClearProviders();
-        builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJson.Default));
+        builder.Services.AddJsonTypeInfoResolver(AppJson.Default);
         builder.Services.AddDbContext<PadContext>(options => options.UseNpgsql("Host=nowhere.invalid"));
         await using var app = await builder.ConfigureDovetail();
         await using var scope = app.Services.CreateAsyncScope();
