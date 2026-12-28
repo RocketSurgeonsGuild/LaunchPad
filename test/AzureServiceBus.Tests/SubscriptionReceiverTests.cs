@@ -155,11 +155,11 @@ public partial class SubscriptionReceiverTests
 
     // What the compiler warns about is what the test is for.
 #pragma warning disable SYSLIB1227
-    public union Ambiguous(RocketLaunched, CountdownHeld);
+    public readonly union Ambiguous(RocketLaunched, CountdownHeld);
 #pragma warning restore SYSLIB1227
 
     [JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
-    public union Classified(RocketLaunched, CountdownHeld);
+    public readonly union Classified(RocketLaunched, CountdownHeld);
 
     [JsonPolymorphic]
     [JsonDerivedType(typeof(Polygon), "polygon")]
