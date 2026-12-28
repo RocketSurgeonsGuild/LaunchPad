@@ -11,15 +11,22 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 internal sealed class OutboxTransaction<TContext>(TContext context, ILogger<OutboxTransaction<TContext>> logger) : IEventTransaction, IDisposable
     where TContext : DbContext
 {
+    // Events that only clients get can be published in parallel, and a DbContext can't be used so.
+    private readonly Lock _lock = new();
     private readonly List<WaitingPush> _pushes = [];
 
     public bool TryJoin(EventCommit commit)
+    {
+        lock (_lock) return Join(commit);
+    }
+
+    private bool Join(EventCommit commit)
     {
         if (CurrentTransaction() is not { } transaction) return false;
 
         // Without it nothing would report the commit.
         CommitInterceptor.Of(context);
-        var push = new WaitingPush(commit);
+        var push = new WaitingPush(commit, null, context, logger);
         transaction.Add(push);
         _pushes.Add(push);
         return true;
@@ -52,4 +59,19 @@ internal static partial class Log
         "{EventType} ({EventId}) was published in a transaction that was not begun by a DbContext with an outbox, and nothing reported that it was committed, so it was not pushed to clients; commit it with the DbContext's Database.CommitTransactionAsync"
     )]
     public static partial void LogCommitNotSeen(this ILogger logger, Type eventType, string eventId);
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "{EventType} ({EventId}) was not pushed to clients: its transaction was committed, but a rollback to a savepoint may have undone it, or it was published before another DbContext joined the transaction, and it has no row in an outbox that says it is still there"
+    )]
+    public static partial void LogInDoubt(this ILogger logger, Type eventType, string eventId);
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "{EventType} ({EventId}) was not pushed to clients: a statement failed in its TransactionScope, and the database then rolls the transaction back even when the scope completes"
+    )]
+    public static partial void LogMayBeAborted(this ILogger logger, Type eventType, string eventId);
+
+    [LoggerMessage(LogLevel.Warning, "{EventType} ({EventId}) was not pushed to clients: the commit of its transaction failed without saying whether it happened")]
+    public static partial void LogCommitUnknown(this ILogger logger, Exception exception, Type eventType, string eventId);
 }

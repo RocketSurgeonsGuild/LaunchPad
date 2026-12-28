@@ -8,6 +8,9 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 internal sealed partial class EventPublisher(IServiceProvider services, TimeProvider timeProvider, ILogger<EventPublisher> logger) : IEventPublisher
 {
+    // Longer than a client or a backplane that works takes, as a commit waits for it.
+    internal static readonly TimeSpan PushTimeout = TimeSpan.FromSeconds(10);
+
     public async ValueTask PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken)
         where TEvent : notnull
     {
@@ -70,9 +73,24 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
     private async ValueTask PushCommittedAsync<TEvent>(IEventPusher<TEvent>[] pushers, PublishedEvent<TEvent> published)
         where TEvent : notnull
     {
-        foreach (var failure in await ForEachAsync(pushers, pusher => pusher.PushAsync(published, CancellationToken.None), CancellationToken.None).ConfigureAwait(false))
+        foreach (var failure in await ForEachAsync(pushers, pusher => PushInTimeAsync(pusher, published), CancellationToken.None).ConfigureAwait(false))
         {
             LogNotPushed(failure, typeof(TEvent), published.Id);
+        }
+    }
+
+    private async ValueTask PushInTimeAsync<TEvent>(IEventPusher<TEvent> pusher, PublishedEvent<TEvent> published)
+        where TEvent : notnull
+    {
+        using var limit = new CancellationTokenSource(PushTimeout, timeProvider);
+        try
+        {
+            // One that doesn't look at its token is left to itself.
+            await pusher.PushAsync(published, limit.Token).AsTask().WaitAsync(limit.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException e) when (limit.IsCancellationRequested)
+        {
+            throw new TimeoutException($"{pusher.GetType()} took longer than {PushTimeout.TotalSeconds} seconds.", e);
         }
     }
 

@@ -29,8 +29,8 @@ public sealed class EventCommit
     /// </summary>
     /// <remarks>
     ///     It never throws, as the commit can't be undone: a push that fails is logged, and marks the span of its event host as failed. It takes
-    ///     no cancellation token for the same reason. Commits of one transaction are reported in the order the events were published, each once
-    ///     the one before it has completed.
+    ///     no cancellation token for the same reason, but gives up on a push that takes longer than ten seconds. Commits of one transaction are
+    ///     reported in the order the events were published, each once the one before it has completed.
     /// </remarks>
     /// <returns>A task that completes when every host has pushed the event.</returns>
     public ValueTask CommittedAsync() => Interlocked.Exchange(ref _committed, 1) == 0 && _pushes.Release() ? _pushes.PushAsync() : ValueTask.CompletedTask;

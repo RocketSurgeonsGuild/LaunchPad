@@ -166,6 +166,26 @@ public class EventPublisherTests
         await error.Message.Should().Contain(outbox.Added.Single().Id);
     }
 
+    // The commit waits for the push, and with it the request and its database connection.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Give_Up_On_A_Push_That_Takes_Too_Long_After_The_Commit(bool looksAtItsToken)
+    {
+        var (logs, time) = (new Logs(), new FakeTimeProvider(_now));
+        var (outbox, hanging, second) = (new Outbox(), new Pusher { Hangs = looksAtItsToken ? token => Task.Delay(Timeout.Infinite, token) : _ => new TaskCompletionSource().Task }, new Pusher());
+        await using var services = Services([outbox], [hanging, second], collection => collection.AddSingleton<TimeProvider>(time).AddLogging(logging => logging.AddProvider(logs)));
+        await Publish(services, new Launched("39A"));
+
+        var committed = outbox.Commits.Single()!.CommittedAsync().AsTask();
+        await committed.IsCompleted.Should().BeFalse();
+        time.Advance(TimeSpan.FromSeconds(10));
+        await committed.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+
+        await second.Pushed.Count.Should().BeEqualTo(1);
+        await ( logs.Errors.Single().Exception is TimeoutException ).Should().BeTrue();
+    }
+
     // Nothing will say whether what the event is about was saved.
     [Test]
     public async Task Should_Throw_And_Not_Push_When_An_Outbox_Can_Not_Keep_An_Event()
@@ -301,13 +321,15 @@ public class EventPublisherTests
 
         public Action? OnPush { get; init; }
 
-        public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
+        public Func<CancellationToken, Task>? Hangs { get; init; }
+
+        public async ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
         {
             OnPush?.Invoke();
+            if (Hangs is { }) await Hangs(cancellationToken);
             if (failure is { }) throw failure;
             Pushed.Add(published);
             cancellationToken.ThrowIfCancellationRequested();
-            return ValueTask.CompletedTask;
         }
     }
 }

@@ -23,7 +23,7 @@ public interface IEventPusher<TEvent>
     ///     Pushes an event to the clients that are connected now.
     /// </summary>
     /// <param name="published">The event, with the ID and time of its publish.</param>
-    /// <param name="cancellationToken">The publisher's token when the event is pushed at once. After a commit it is never cancelled.</param>
+    /// <param name="cancellationToken">The publisher's token when the event is pushed at once. After a commit it is one that is cancelled when the push takes too long, and never the request's.</param>
     /// <returns>A task that completes when the event is on its way to every client.</returns>
     ValueTask PushAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken);
 }

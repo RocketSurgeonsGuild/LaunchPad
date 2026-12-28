@@ -117,22 +117,30 @@ published in.
 - **A push can be lost.** When the process dies right after the commit, clients never get the event, though Service Bus still does. A client
   that needs the current state [reads it after connecting](#what-a-client-can-rely-on).
 - **A push that fails doesn't fail the save.** The changes are committed by then, so `SaveChangesAsync` and `CommitAsync` succeed, the
-  failure is logged as an error, and the span of that event host is marked as failed. A request that is cancelled after the commit doesn't stop the
-  push either.
-- **The commit waits for the pushes.** That is short, as a push doesn't wait for clients, only for a SignalR
-  [backplane](#several-instances). The events of one transaction are pushed in the order they were published.
+  failure is logged as an error, and the span of that event host is marked as failed. A request that is cancelled after the commit doesn't
+  stop the push either.
+- **The save or commit waits for the pushes**, and a transaction of your own keeps its database connection meanwhile. That is short, as a push
+  doesn't wait for clients, only for a SignalR [backplane](#several-instances). A push that takes longer than 10 seconds is given up and
+  logged. The events of one transaction are pushed in the order they were published.
 - **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
+- **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an
+  error. So before a transaction with waiting events is committed, LaunchPad reads which of their rows are still there: one more query.
 - **Don't change an event after publishing it.** Clients get the object as it is at the commit; Service Bus gets it as it was published.
 
-Three cases need care with transactions of your own:
+Some cases need care with transactions of your own. Where LaunchPad can't tell whether an event was committed, clients don't get it, and a
+warning is logged except where noted:
 
-- **Commit through the `DbContext`.** One that was given a transaction of another library with `Database.UseTransactionAsync` has to commit it
-  too, with `Database.CommitTransactionAsync`. LaunchPad doesn't see a commit on the `DbTransaction` itself: clients then don't get the
-  event, and a warning is logged when the scope ends.
-- **A rollback to a savepoint** takes back the events saved since it was made. An event with no row in an outbox has nothing that says on
-  which side of the savepoint it was, so after any such rollback clients don't get those published since the first savepoint.
+- **Begin and commit through the `DbContext`.** LaunchPad doesn't see what is done on the `DbTransaction` itself. Give the `DbContext` a
+  transaction of another library with `Database.UseTransactionAsync`, and commit it with `Database.CommitTransactionAsync`. Without the
+  first, the save counts as the commit, and clients get an event that can still be rolled back. A transaction begun with
+  `Database.BeginTransactionAsync` and committed on its `DbTransaction` pushes nothing, without a warning.
+- **A rollback to a savepoint** takes back the events saved since it was made. An event only push hosts list has no row that says on which side
+  of the savepoint it was, so clients don't get those published since the first savepoint that wasn't released.
 - **A commit that fails without saying whether it happened**, because the connection was lost, pushes nothing. If it did happen, Service Bus
   still gets the event.
+- **A `TransactionScope` can't be asked before it commits.** When a statement of the `DbContext` failed in it, nothing is pushed. A statement
+  another library ran on the same connection isn't seen, so let its failure end the scope without `Complete()`. Publish before
+  `Complete()`: an event only push hosts list goes out at once after it.
 
 ## Azure Service Bus
 

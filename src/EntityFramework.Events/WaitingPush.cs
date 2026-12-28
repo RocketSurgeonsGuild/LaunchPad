@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -7,12 +8,13 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 /// <summary>An event that is pushed to clients once a commit is seen.</summary>
 /// <param name="commit">What pushes it.</param>
 /// <param name="message">Its row in the outbox, or null when no outbox lists it and only the transaction matters.</param>
-/// <param name="context">The context that saves that row, or null when there is none.</param>
-internal sealed class WaitingPush(EventCommit commit, OutboxMessage? message = null, DbContext? context = null)
+/// <param name="context">The context it was published with.</param>
+/// <param name="logger">Where to say that it is not pushed, when nobody can know whether it was committed.</param>
+internal sealed class WaitingPush(EventCommit commit, OutboxMessage? message, DbContext context, ILogger logger)
 {
     private static long _published;
 
-    private readonly WeakReference<DbContext?> _context = new(context);
+    private readonly WeakReference<DbContext> _context = new(context);
 
     public string EventId => commit.EventId;
 
@@ -20,7 +22,11 @@ internal sealed class WaitingPush(EventCommit commit, OutboxMessage? message = n
 
     public OutboxMessage? Message => message;
 
-    /// <summary>The context that saves that row, as long as something else has it: what waits for a transaction can outlive its scope.</summary>
+    public ILogger Logger => logger;
+
+    public Type ContextType { get; } = context.GetType();
+
+    /// <summary>The context it was published with, as long as something else has it: what waits for a transaction can outlive its scope.</summary>
     public DbContext? Context => _context.TryGetTarget(out var target) ? target : null;
 
     /// <summary>The place of its publish among all others, since one that is published first can be saved last.</summary>

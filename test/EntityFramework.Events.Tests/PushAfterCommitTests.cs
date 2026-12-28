@@ -130,8 +130,8 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         }
 
         await clients.Pushed.Should().BeEquivalentTo(how == "scope ends" ? [] : (string[])["41"]);
-        // The application decided that itself.
-        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
+        // The application decided the others itself. Nobody knows what became of a commit whose answer was lost.
+        await Logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(how == "failed commit" ? 2 : 0);
     }
 
     [Test]
@@ -211,6 +211,210 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         await transaction.CommitAsync(Cancellation);
 
         await clients.Pushed.Should().BeEquivalentTo(["after"]);
+        await Logs.Of(LogLevel.Warning).Should().HaveSingleItem();
+    }
+
+    // PostgreSQL answers the commit of a transaction in which a statement failed with a rollback, and Npgsql doesn't say so.
+    [Test]
+    [Arguments("statement", false)]
+    [Arguments("statement", true)]
+    [Arguments("cancelled query", false)]
+    [Arguments("save", false)]
+    public async Task Should_Not_Push_When_The_Database_Turns_The_Commit_Into_A_Rollback(string failure, bool sync)
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await host.WithContext(context => { context.Launches.Add(new() { Id = 7, Pad = "taken" }); return context.SaveChangesAsync(Cancellation); });
+        await using var app = new Scope(host);
+        app.Context.Database.AutoSavepointsEnabled = false;
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+        await app.Publish("39A");
+        await app.Save();
+        await app.PublishOnlyToClients("40");
+
+        await Assert.That(() => Fail(app.Context, failure)).Throws<Exception>();
+        // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+        if (sync) transaction.Commit();
+        else await transaction.CommitAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEmpty();
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
+    }
+
+    // The same, where nothing can be asked before the commit. With the connection open the scope completes without an error.
+    [Test]
+    [Arguments("statement")]
+    [Arguments("cancelled query")]
+    [Arguments("save")]
+    public async Task Should_Not_Push_When_The_Database_Rolls_A_TransactionScope_Back(string failure)
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await host.WithContext(context => { context.Launches.Add(new() { Id = 7, Pad = "taken" }); return context.SaveChangesAsync(Cancellation); });
+        await using var app = new Scope(host);
+        using (var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        {
+            await app.Context.Database.OpenConnectionAsync(Cancellation);
+            await app.Publish("39A");
+            await app.Save();
+            await Assert.That(() => Fail(app.Context, failure)).Throws<Exception>();
+            transaction.Complete();
+        }
+
+        await clients.Pushed.Should().BeEmpty();
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
+        await Logs.Of(LogLevel.Warning).Should().HaveSingleItem();
+    }
+
+    [Test]
+    public async Task Should_Not_Push_What_The_Driver_Rolled_Back_To_A_Savepoint()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+        var driver = transaction.GetDbTransaction();
+
+        await driver.SaveAsync("pad", Cancellation);
+        await app.Publish("undone");
+        await app.Save();
+        await driver.RollbackAsync("pad", Cancellation);
+        await app.Publish("after");
+        await app.Save();
+        await transaction.CommitAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEquivalentTo(["after"]);
+    }
+
+    // The scope that published is gone by the time its row is looked for.
+    [Test]
+    public async Task Should_Push_What_A_Savepoint_Did_Not_Undo_When_Its_Scope_Is_Gone()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var outer = new Scope(host);
+        await using var transaction = await outer.Context.Database.BeginTransactionAsync(Cancellation);
+        await transaction.CreateSavepointAsync("first", Cancellation);
+        await using (var inner = new Scope(host))
+        {
+            inner.Context.Database.SetDbConnection(outer.Context.Database.GetDbConnection());
+            await inner.Context.Database.UseTransactionAsync(transaction.GetDbTransaction(), Cancellation);
+            await inner.Publish("inner");
+            await inner.Save();
+        }
+
+        await transaction.CreateSavepointAsync("second", Cancellation);
+        await transaction.RollbackToSavepointAsync("second", Cancellation);
+        await transaction.CommitAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEquivalentTo(["inner"]);
+    }
+
+    // The first save isn't accepted, and the row it wrote is rolled back. The next writes another.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Push_What_Is_Saved_Again_After_A_Rollback(bool inTransaction)
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await app.Publish("39A");
+        await using (var first = await app.Context.Database.BeginTransactionAsync(Cancellation))
+        {
+            await app.Context.SaveChangesAsync(false, Cancellation);
+            await first.RollbackAsync(Cancellation);
+        }
+
+        await clients.Pushed.Should().BeEmpty();
+        await using (var second = inTransaction ? await app.Context.Database.BeginTransactionAsync(Cancellation) : null)
+        {
+            await app.Save();
+            if (second is { }) await second.CommitAsync(Cancellation);
+        }
+
+        await app.Save();
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+    }
+
+    // The context still shows the transaction that is over.
+    [Test]
+    public async Task Should_Push_At_Once_What_Is_Published_After_The_Commit()
+    {
+        var clients = new Clients();
+        var hook = new AfterCommit();
+        using var host = Build(clients, services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(hook)));
+        await using var outer = new Scope(host);
+        await using var inner = new Scope(host);
+        hook.Action = () => outer.PublishOnlyToClients("hook");
+        await using var transaction = await outer.Context.Database.BeginTransactionAsync(Cancellation);
+        inner.Context.Database.SetDbConnection(outer.Context.Database.GetDbConnection());
+        await inner.Context.Database.UseTransactionAsync(transaction.GetDbTransaction(), Cancellation);
+
+        await transaction.CommitAsync(Cancellation);
+        await inner.PublishOnlyToClients("inner");
+
+        await clients.Pushed.Should().BeEquivalentTo(["hook", "inner"], CollectionOrdering.Matching);
+    }
+
+    // Nothing says any more which transaction it is.
+    [Test]
+    public async Task Should_Push_At_Once_What_Is_Published_After_A_TransactionScope_Is_Complete()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        transaction.Complete();
+        clients.IsScopeComplete = true;
+
+        await app.PublishOnlyToClients("39A");
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+    }
+
+    // The one that joined doesn't hear that the first context gave its transaction up, and the driver uses the object again.
+    [Test]
+    public async Task Should_Forget_A_Transaction_That_Was_Given_Up_While_Another_Context_Has_It()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        await using var first = new Scope(host);
+        await using var joined = new Scope(host);
+        await using var next = new Scope(host);
+        foreach (var scope in new[] { first, joined, next }) scope.Context.Database.SetDbConnection(connection);
+        await using (var transaction = await first.Context.Database.BeginTransactionAsync(Cancellation))
+        {
+            await joined.Context.Database.UseTransactionAsync(transaction.GetDbTransaction(), Cancellation);
+            await joined.Publish("undone");
+            await joined.Save();
+            await joined.PublishOnlyToClients("undone too");
+        }
+
+        await next.Context.Database.UseTransactionAsync(await connection.BeginTransactionAsync(Cancellation), Cancellation);
+        await next.Publish("39A");
+        await next.Save();
+        await next.Context.Database.CommitTransactionAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+    }
+
+    [Test]
+    public async Task Should_Take_Events_Only_Clients_Get_In_Parallel()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        for (var round = 0; round < 25; round++)
+        {
+            await using var app = new Scope(host);
+            await Parallel.ForAsync(0, 8, new ParallelOptions { MaxDegreeOfParallelism = 8 }, (pad, _) => app.PublishOnlyToClients($"{pad}"));
+        }
+
+        await clients.Pushed.Count.Should().BeEqualTo(200);
     }
 
     // Entity Framework Core has a savepoint of its own for every save in a transaction, and rolls back to it when the save fails.
@@ -554,7 +758,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
 
         await request.IsCancellationRequested.Should().BeTrue();
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
-        await clients.Tokens.Any(token => token.CanBeCanceled).Should().BeFalse();
+        await clients.Tokens.Any(token => token.IsCancellationRequested).Should().BeFalse();
     }
 
     [Test]
@@ -616,6 +820,28 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
             }
         );
 
+    /// <summary>Makes a statement fail, after which PostgreSQL refuses every other one in the transaction.</summary>
+    private static async Task Fail(LaunchContext context, string how)
+    {
+        switch (how)
+        {
+            case "statement":
+                await context.Database.ExecuteSqlRawAsync("SELECT 1/0", Cancellation);
+                break;
+            case "cancelled query":
+                using (var soon = new CancellationTokenSource(TimeSpan.FromMilliseconds(200)))
+                {
+                    await context.Database.ExecuteSqlRawAsync("SELECT pg_sleep(10)", soon.Token);
+                }
+
+                break;
+            case "save":
+                context.Launches.Add(new() { Id = 7, Pad = "39A" });
+                await context.SaveChangesAsync(Cancellation);
+                break;
+        }
+    }
+
     /// <summary>No broker's host lists it.</summary>
     private sealed record Counted(string Pad);
 
@@ -654,6 +880,9 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
 
         public Func<string, Task>? OnPush { get; set; }
 
+        /// <summary>Whether the push is in a TransactionScope that is complete, where asking for the transaction throws.</summary>
+        public bool IsScopeComplete { get; set; }
+
         public void Register(IServiceCollection services) => services.AddSingleton<IEventPusher<Launched>>(this).AddSingleton<IEventPusher<Counted>>(this);
 
         public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken) => Push(published, published.Event.Pad, cancellationToken);
@@ -666,7 +895,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
             using var send = EventsInstrumentation.StartSend("test", "clients", typeof(TEvent).Name, published);
             Sends.Enqueue(send);
             Tokens.Enqueue(cancellationToken);
-            if (Transaction.Current is { }) Interlocked.Increment(ref _ambient);
+            if (!IsScopeComplete && Transaction.Current is { }) Interlocked.Increment(ref _ambient);
             // Not done at once, as a backplane isn't.
             await Task.Yield();
             if (OnPush is { }) await OnPush(pad);
@@ -685,6 +914,17 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
             InterceptionResult result,
             CancellationToken cancellationToken = default
         ) => ++Commits == 1 ? throw new TimeoutException("The connection is gone.") : new(result);
+    }
+
+    /// <summary>Publishes while the end of the transaction is being reported.</summary>
+    private sealed class AfterCommit : DbTransactionInterceptor
+    {
+        public Func<ValueTask>? Action { get; set; }
+
+        public override async Task TransactionCommittedAsync(System.Data.Common.DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+        {
+            if (Action is { }) await Action();
+        }
     }
 
     /// <summary>Commits, and then the caller is gone before anyone hears of it.</summary>

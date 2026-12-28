@@ -31,6 +31,15 @@ internal sealed class WaitingPushes
 
     public bool HasEnded { get; private set; }
 
+    /// <summary>Whether everything was checked that can be, and the transaction is being committed now.</summary>
+    public bool IsCommitting { get; set; }
+
+    /// <summary>
+    ///     Whether a statement failed in it, after which PostgreSQL turns a commit into a rollback without an error. Only needed for a
+    ///     <see cref="TransactionScope" />, which can't be asked before it commits.
+    /// </summary>
+    public bool MayBeAborted { get; set; }
+
     /// <summary>
     ///     A context began a transaction, so nothing waits for it yet. Npgsql uses the object of a transaction again for the next one on the same
     ///     connection, whichever scope that is in, so what waited for one that was never committed has to go.
@@ -38,12 +47,12 @@ internal sealed class WaitingPushes
     public static void Began(DbTransaction transaction, DbContext? context) => _transactions.AddOrUpdate(transaction, new() { IsObserved = true, _users = { new(context) } });
 
     /// <summary>
-    ///     A context uses a transaction something else began. It is one that is known already only when a context that used it still does;
-    ///     otherwise the object is that of a new transaction.
+    ///     A context uses a transaction something else began. It is one that is known already only when the context that began it still uses it,
+    ///     or any other when none did; otherwise the object is that of a new transaction.
     /// </summary>
     public static void Used(DbTransaction transaction, DbContext? context)
     {
-        if (Find(transaction) is not { HasEnded: false } known || !known._users.Exists(user => user.TryGetTarget(out var other) && other != context && Uses(other, transaction)))
+        if (Find(transaction) is not { HasEnded: false } known || !known.IsUsed(context, transaction))
         {
             _transactions.AddOrUpdate(transaction, new() { _users = { new(context) } });
             return;
@@ -52,7 +61,7 @@ internal sealed class WaitingPushes
         lock (known._lock)
         {
             known._users.Add(new(context));
-            // Even then it can be the next one, if the driver ended the one before and that context wasn't told.
+            // When the driver began it, it can be the next one even then, if it ended the one before and that context wasn't told.
             if (!known.IsObserved) known._inDoubt.UnionWith(known._waiting.Keys);
         }
     }
@@ -91,6 +100,12 @@ internal sealed class WaitingPushes
             _ambient.TryRemove(id, out var _);
             var pushes = created.End();
             if (completed.Transaction?.TransactionInformation.Status != TransactionStatus.Committed) return;
+            if (created.MayBeAborted)
+            {
+                foreach (var push in pushes) push.Logger.LogMayBeAborted(push.EventType, push.EventId);
+                return;
+            }
+
             // The transaction that has ended can still be the ambient one here, and a push must not try to join it.
             using var suppressed = ExecutionContext.IsFlowSuppressed() ? default(AsyncFlowControl?) : ExecutionContext.SuppressFlow();
             Report(pushes);
@@ -142,20 +157,38 @@ internal sealed class WaitingPushes
         }
     }
 
-    /// <summary>
-    ///     Takes out the events that may have been undone without anyone saying so, for the caller to look for their rows: by a rollback to a
-    ///     savepoint, or by the driver when the transaction is its own.
-    /// </summary>
-    public IReadOnlyList<WaitingPush> TakeInDoubt()
+    /// <summary>The events that wait now.</summary>
+    public IReadOnlyList<WaitingPush> Waiting
+    {
+        get
+        {
+            lock (_lock) return [.. _waiting.Keys];
+        }
+    }
+
+    /// <summary>Events that were undone, so they don't wait any more.</summary>
+    public void Drop(IEnumerable<WaitingPush> undone)
     {
         lock (_lock)
         {
-            if (!IsObserved) _inDoubt.UnionWith(_waiting.Keys.Where(push => push.Message is { }));
-            WaitingPush[] inDoubt = [.. _inDoubt];
-            _inDoubt.Clear();
-            foreach (var push in inDoubt) _waiting.Remove(push);
-            return inDoubt;
+            foreach (var push in undone) _waiting.Remove(push);
         }
+    }
+
+    /// <summary>
+    ///     Drops the events that may have been undone without anything that says so: they have no row, or none that could be read.
+    /// </summary>
+    /// <param name="read">The events whose row was read, which are in no doubt.</param>
+    public void DropInDoubt(IReadOnlySet<WaitingPush> read)
+    {
+        WaitingPush[] inDoubt;
+        lock (_lock)
+        {
+            inDoubt = [.. _waiting.Keys.Where(push => !read.Contains(push) && ( _inDoubt.Contains(push) || ( !IsObserved && push.Message is { } ) ))];
+            foreach (var push in inDoubt) _waiting.Remove(push);
+        }
+
+        foreach (var push in inDoubt) push.Logger.LogInDoubt(push.EventType, push.EventId);
     }
 
     /// <summary>The transaction is over. What becomes of the events that waited for it is the caller's to say.</summary>
@@ -167,6 +200,14 @@ internal sealed class WaitingPushes
             WaitingPush[] waiting = [.. _waiting.Keys];
             _waiting.Clear();
             return waiting;
+        }
+    }
+
+    private bool IsUsed(DbContext? besides, DbTransaction transaction)
+    {
+        lock (_lock)
+        {
+            return ( IsObserved ? _users.Take(1) : _users ).Any(user => user.TryGetTarget(out var other) && other != besides && Uses(other, transaction));
         }
     }
 }

@@ -34,7 +34,7 @@ internal sealed partial class Outbox<TContext, TEvent>(TContext context, string 
         _added.Add(message);
         if (commit is { })
         {
-            var push = new WaitingPush(commit, message, context);
+            var push = new WaitingPush(commit, message, context, logger);
             interceptor!.WaitForSave(push);
             _pushes.Add(push);
         }
