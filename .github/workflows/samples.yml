@@ -72,6 +72,7 @@ jobs:
                           - 'src/Grpc/**'
                           - 'src/Scalar/**'
                           - 'src/ServerSentEvents/**'
+                          - 'src/SignalR/**'
                           - 'src/StrawberryShake/**'
                           - 'src/NodaTime/**'
                           - 'src/Spatial/**'

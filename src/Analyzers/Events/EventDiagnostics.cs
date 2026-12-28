@@ -4,7 +4,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 /// <summary>
 ///     The diagnostics of event hosts, LPAD4001 and up. <see cref="EventHostAnalyzer" /> reports them, apart from
-///     <see cref="DuplicateRoute" />, which takes every host of the project and which the generator reports.
+///     <see cref="DuplicateRoute" />, which takes every host of the project and which the generators report.
 /// </summary>
 internal static class EventDiagnostics
 {
@@ -95,6 +95,15 @@ internal static class EventDiagnostics
         "LPAD4010",
         "Event host both allows anonymous clients and asks for authorization",
         "{0} sets AllowAnonymous together with {1}; keep one of them, as AllowAnonymous turns every other authorization setting off",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor EventNameDiffersOnlyInCase = new(
+        "LPAD4020",
+        "Two events of a SignalR event host have names that differ only in case",
+        "{0} lists {1} and {2}, which are named '{3}' and '{4}' on the wire, but SignalR's clients ignore case, so they can't tell them apart; name one of them with [Event(Name = \"...\")] on its type",
         Category,
         DiagnosticSeverity.Error,
         true

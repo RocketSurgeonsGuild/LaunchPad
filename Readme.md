@@ -81,6 +81,7 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them and other packages' documents, in every environment     |
 | Rocket.Surgery.LaunchPad.AsyncApi | not published yet | An AsyncAPI document of each audience and version of an application's events, served, listed in Scalar and written by the build |
 | Rocket.Surgery.LaunchPad.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
+| Rocket.Surgery.LaunchPad.SignalR | not published yet | Event hosts over SignalR: a published event calls the method of its name on the connected clients that pass the host's authorization |
 
 ### Domain primitives
 

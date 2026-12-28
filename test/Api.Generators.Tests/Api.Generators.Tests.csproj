@@ -31,6 +31,7 @@
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- What the generated event hosts derive from and register. -->
         <ProjectReference Include="..\..\src\ServerSentEvents\Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+        <ProjectReference Include="..\..\src\SignalR\Rocket.Surgery.LaunchPad.SignalR.csproj" />
         <ProjectReference Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />
     </ItemGroup>
 </Project>

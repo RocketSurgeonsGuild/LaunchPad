@@ -1,0 +1,39 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.ToString() -> string!
+override Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.ApplicationJsonOptions
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.ApplicationJsonOptions.ApplicationJsonOptions(Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions!>! http) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.ApplicationJsonOptions.PostConfigure(string? name, Microsoft.AspNetCore.SignalR.JsonHubProtocolOptions! options) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.<Clone>$() -> Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes!
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.Deconstruct(out string! Id, out string! Type, out System.DateTimeOffset Time, out string? TraceParent) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.Equals(Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes? other) -> bool
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.EventAttributes(string! Id, string! Type, System.DateTimeOffset Time, string? TraceParent) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.Id.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.Id.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.Time.get -> System.DateTimeOffset
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.Time.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.TraceParent.get -> string?
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.TraceParent.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.Type.get -> string!
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.Type.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext.EventsJsonContext() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext.EventsJsonContext(System.Text.Json.JsonSerializerOptions! options) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.SignalR.Log
+Rocket.Surgery.LaunchPad.SignalR.AssemblyInfo
+Rocket.Surgery.LaunchPad.SignalR.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.SignalR.AssemblyInfo.Strings
+static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.operator !=(Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes? left, Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes? right) -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes.operator ==(Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes? left, Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes? right) -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext.Default.get -> Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext!
+static Rocket.Surgery.LaunchPad.AspNetCore.SignalR.Log.FailureAsync(System.Threading.Tasks.Task! sending, Microsoft.Extensions.Logging.ILogger! logger, string! eventHost, string! eventName) -> System.Threading.Tasks.Task!
+~Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext.DateTimeOffset.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.DateTimeOffset>
+~Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext.EventAttributes.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventAttributes>
+~Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext.JsonElement.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Text.Json.JsonElement>
+~Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext.Object.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<object>
+~Rocket.Surgery.LaunchPad.AspNetCore.SignalR.EventsJsonContext.String.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string>

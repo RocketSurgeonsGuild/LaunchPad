@@ -1,6 +1,6 @@
 # Design: events and AsyncAPI
 
-Status: designed 2026-12-20, part of LaunchPad 2.0. Built so far: event hosts, the publish API and server-sent events ([#3500](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3500)), which push at once, as nothing ties a publish to a transaction yet, and the AsyncAPI documents ([#3501](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3501)). [The docs](../src/content/docs/concepts/events.md) describe both. Everything else here is still a plan. The decisions are [ADR-0019](../adr/0019-events-are-declared-on-event-hosts.md), [ADR-0020](../adr/0020-launchpad-carries-events-itself.md), [ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md) and the amended [ADR-0018](../adr/0018-an-operation-declares-its-audience.md). The facts behind them, with their sources and what the spikes found, are in [`asyncapi-research.md`](asyncapi-research.md).
+Status: designed 2026-12-20, part of LaunchPad 2.0. Built so far: event hosts, the publish API, server-sent events ([#3500](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3500)) and SignalR ([#3502](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3502)), which push at once, as nothing ties a publish to a transaction yet, and the AsyncAPI documents ([#3501](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3501)). [The docs](../src/content/docs/concepts/events.md) describe them. The documents leave SignalR hosts out until that transport describes itself. Everything else here is still a plan. The decisions are [ADR-0019](../adr/0019-events-are-declared-on-event-hosts.md), [ADR-0020](../adr/0020-launchpad-carries-events-itself.md), [ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md) and the amended [ADR-0018](../adr/0018-an-operation-declares-its-audience.md). The facts behind them, with their sources and what the spikes found, are in [`asyncapi-research.md`](asyncapi-research.md).
 
 ## Objective
 
@@ -42,7 +42,7 @@ public static partial class LaunchUpdates;
 
 - **After commit, without the outbox.** The publishing instance pushes the event to its own connected clients once the transaction commits. SignalR's backplane, if the application configures one, carries it to other instances. Server-sent events reach only the publishing instance's clients. A push can be lost if the process dies right after commit.
 - **Recipients.** Every client connected to the host and passing its authorization policy gets every event the host lists.
-- **SignalR.** LaunchPad generates the hub of each event host and a sender that calls `SendAsync` by method name, so no `Hub<T>` is involved and it can run under native AOT. The method is the event's name. Its first argument is the event, its second the CloudEvents ID, type, time and `traceparent`. SignalR's JSON options get the application's JSON context. A client can't call the server over the hub.
+- **SignalR.** LaunchPad generates the hub of each event host and a sender that calls `SendAsync` by method name, so no `Hub<T>` is involved and it can run under native AOT. The method is the event's name. Its first argument is the event, its second the CloudEvents ID, type, time and `traceparent`. Both arguments are JSON before SignalR gets them, written with the HTTP JSON options, so an event that can't be written fails its publish instead of disconnecting the clients. SignalR's JSON options get the application's JSON context too, for the application's own hubs. The hub speaks the JSON protocol only. A client can't call the server over the hub.
 - **Server-sent events.** One endpoint per event host, where the event name is the event's name. It is described in the AsyncAPI document only, and left out of OpenAPI.
 
 ## Receiving (Azure Service Bus)
@@ -101,7 +101,7 @@ The request that publishes an event, the event's sending and its handling are on
 | The SignalR package            | The generated hubs and senders                                                                                 |
 | The AsyncAPI package           | The Bielu adapter, the module initializer's template, the Scalar listing                                       |
 
-The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents` and the AsyncAPI package `Rocket.Surgery.LaunchPad.AsyncApi`; the other names are not chosen yet.
+The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`, the SignalR package `Rocket.Surgery.LaunchPad.SignalR` and the AsyncAPI package `Rocket.Surgery.LaunchPad.AsyncApi`; the other names are not chosen yet.
 
 ## Testing
 
@@ -113,7 +113,7 @@ The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-o
 
 - **Keryx** needs no change for events. Its draft PR 11, which removes `IStreamRequest<T>`, is open.
 - **Untested:**
-    - the generated SignalR sender, the startup check on SQL Server and the analyzer for design-time factories
+    - the SignalR sender with a real backplane, the startup check on SQL Server and the analyzer for design-time factories
     - the AsyncAPI document of a worker service, written by its build
     - the emulator, the client and the outbox on linux-x64, which LaunchPad's CI runs on, and anything against a real Azure namespace
     - tracing across the Service Bus emulator, and beside the spans of Azure's client

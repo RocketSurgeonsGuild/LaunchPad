@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publishes Packages.Aot, which roots LaunchPad's packages, and fails on a trimming/AOT warning from LaunchPad or from a dependency
 # Packages.Aot/dependency-warnings.txt doesn't list. Then publishes the AOT server, fails on any trimming/AOT warning, and runs a round trip
-# against the native binary with curl, as any client generated from its OpenAPI document would, while another curl listens to its event host.
+# against the native binary with curl, as any client generated from its OpenAPI document would, while other curls listen to its event hosts.
 # Last, builds the application, whose joints wire it, checks the OpenAPI and AsyncAPI files its build writes, and asks its JIT binary and its
 # native one for each document: both answer, and alike.
 set -euo pipefail
@@ -10,7 +10,7 @@ rid="${RID:-$(dotnet --info | awk '/ RID:/ {print $2; exit}')}"
 out="$(mktemp -d)"
 base=http://127.0.0.1:5098
 # (Not kill 0, the whole process group, when the server never started.)
-trap '[[ -n "${events_pid:-}" ]] && kill "$events_pid" 2>/dev/null; [[ -n "${server_pid:-}" ]] && kill "$server_pid" 2>/dev/null; rm -rf "$out"' EXIT
+trap '[[ -n "${events_pid:-}" ]] && kill "$events_pid" 2>/dev/null; [[ -n "${hub_pid:-}" ]] && kill "$hub_pid" 2>/dev/null; [[ -n "${server_pid:-}" ]] && kill "$server_pid" 2>/dev/null; rm -rf "$out"' EXIT
 
 known="$(grep -vE '^\s*(#|$)' Packages.Aot/dependency-warnings.txt)"
 # IL2104/IL3053 name the assembly; every other warning starts with the type or member it is in (or the assembly, for IL2101).
@@ -56,22 +56,46 @@ events_pid=$!
 heard() { for _ in $(seq 1 40); do grep -qxF -- "$1" "$out/events.log" && return; sleep 0.25; done; fail "expected '$1' in the event stream: $(cat "$out/events.log")"; }
 heard ': connected'
 
-created="$(call -X POST "$base/api/rockets" -d '{"name":"Falcon"}')"
+# An event host over SignalR does the same by calling the client's methods. curl speaks enough of SignalR for that: it negotiates, reads what
+# the server sends as server-sent events, and sends messages, each of which ends with a record separator, with a POST.
+expect "$(call -X POST "$base/events/rocket-updates/negotiate?negotiateVersion=1")" 401
+expect "$(call -X POST -H 'X-Role: tourist' "$base/events/rocket-updates/negotiate?negotiateVersion=1")" 403
+negotiated="$(call -X POST -H 'X-Role: crew' "$base/events/rocket-updates/negotiate?negotiateVersion=1")"
+expect "$negotiated" 200 '"connectionToken"'
+hub="$base/events/rocket-updates?id=$(sed -n 's/.*"connectionToken":"\([^"]*\)".*/\1/p' <<< "$negotiated")"
+curl -sN -H 'X-Role: crew' -H 'Accept: text/event-stream' "$hub" > "$out/hub.log" &
+hub_pid=$!
+# Waits for a message of the hub that matches a pattern, for ten seconds at most.
+called() { for _ in $(seq 1 40); do grep -qE -- "$1" "$out/hub.log" && return; sleep 0.25; done; fail "expected '$1' from the hub: $(cat "$out/hub.log")"; }
+# The connection takes a message once its event stream is open, which the comment SignalR starts it with says.
+called '^:'
+tell() { expect "$(printf '%s\036' "$1" | curl -s -w '\n%{http_code}' -H 'X-Role: crew' --data-binary @- "$hub")" 200; }
+tell '{"protocol":"json","version":1}'
+called '^data: \{\}'
+# There is nothing to call on the server.
+tell '{"type":1,"invocationId":"1","target":"OnConnectedAsync","arguments":[]}'
+called '"type":3,"invocationId":"1","error":'
+
+trace=0af7651916cd43dd8448eb211c80319c
+created="$(call -X POST -H "traceparent: 00-$trace-b7ad6b7169203331-01" "$base/api/rockets" -d '{"name":"Falcon"}')"
 expect "$created" 201 '"id"'
 id="$(sed -n 's/.*"id":"\([0-9a-f-]*\)".*/\1/p' <<< "$created" | head -n1)"
 expect "$(call "$base/api/rockets/$id")" 200 '"name":"Falcon"'
 heard 'event: rocket.added'
 heard "data: {\"id\":\"$id\",\"name\":\"Falcon\"}"
+# The event and its CloudEvents attributes, with the trace of the request that published it.
+called "\"target\":\"rocket.added\",\"arguments\":\[\{\"id\":\"$id\",\"name\":\"Falcon\"\},\{\"id\":\"[0-9a-f-]+\",\"type\":\"rocket.added\",\"time\":\"[^\"]+\",\"traceparent\":\"00-$trace-[0-9a-f]{16}-01\"\}\]"
 expect "$(call -X PUT "$base/api/rockets/$id" -d '{"name":"Falcon 9"}')" 200 '"name":"Falcon 9"'
 expect "$(call "$base/api/rockets?name=Falcon%209")" 200 "\"id\":\"$id\""
 expect "$(call -X DELETE "$base/api/rockets/$id")" 204
 heard 'event: RocketFate'
 heard "data: {\"id\":\"$id\"}"
+called "\"target\":\"RocketFate\",\"arguments\":\[\{\"id\":\"$id\"\},"
 expect "$(call "$base/api/rockets/$id")" 404
 if grep -q 'fail:' "$out/server.log"; then fail "server logged failures"; fi
-echo "native AOT round trip and event stream OK ($rid)"
-kill "$events_pid" "$server_pid"; wait "$events_pid" "$server_pid" 2>/dev/null || true
-events_pid=""; server_pid=""
+echo "native AOT round trip, event stream and SignalR hub OK ($rid)"
+kill "$events_pid" "$hub_pid" "$server_pid"; wait "$events_pid" "$hub_pid" "$server_pid" 2>/dev/null || true
+events_pid=""; hub_pid=""; server_pid=""
 
 # The build writes the files only when its own output changed, which it reads from this cache.
 rm -f Api.Aot.Application/obj/*.OpenApiFiles.cache

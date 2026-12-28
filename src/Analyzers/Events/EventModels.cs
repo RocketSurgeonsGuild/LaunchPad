@@ -8,6 +8,7 @@ internal enum EventTransportKind
 {
     Unknown,
     ServerSentEvents,
+    SignalR,
 }
 
 /// <summary>One event an event host lists with <c>[Sends&lt;T&gt;]</c>.</summary>
@@ -63,6 +64,12 @@ internal static class EventNames
 
     public const string ServerSentEventsNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents";
     public const string ServerSentEventsClients = ServerSentEventsNamespace + ".ServerSentEventsClients";
+
+    /// <summary>The package an event host over SignalR needs, and the type that says it is referenced.</summary>
+    public const string SignalRPackage = "Rocket.Surgery.LaunchPad.SignalR";
+
+    public const string SignalRNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.SignalR";
+    public const string SignalREventHost = SignalRNamespace + ".SignalREventHost";
 
     /// <summary>The events a type lists: its <c>[Sends&lt;T&gt;]</c> attributes, in the order they are written.</summary>
     public static IEnumerable<AttributeData> Listings(ITypeSymbol type) =>

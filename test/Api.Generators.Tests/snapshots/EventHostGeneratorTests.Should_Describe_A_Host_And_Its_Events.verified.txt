@@ -6,6 +6,7 @@
   FinalDiagnostics: [],
   GeneratorDiagnostics: {
     Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostsGenerator: [],
-    Rocket.Surgery.LaunchPad.Analyzers.Events.ServerSentEventsGenerator: []
+    Rocket.Surgery.LaunchPad.Analyzers.Events.ServerSentEventsGenerator: [],
+    Rocket.Surgery.LaunchPad.Analyzers.Events.SignalRGenerator: []
   }
 }
