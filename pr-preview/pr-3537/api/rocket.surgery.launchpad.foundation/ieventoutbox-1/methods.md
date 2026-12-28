@@ -1,0 +1,42 @@
+# IEventOutbox<TEvent> Methods
+
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3537/api/rocket.surgery.launchpad.foundation.md)
+- Type: [IEventOutbox<TEvent>](/LaunchPad/pr-preview/pr-3537/api/rocket.surgery.launchpad.foundation/ieventoutbox-1.md)
+- Kind: `Methods`
+- Members: `1`
+
+Keeps a published event together with the application's own changes, to be sent once they are committed. LaunchPad's analyzer registers one for each event an event host over a broker lists; an application publishes with [IEventPublisher](/LaunchPad/pr-preview/pr-3537/api/rocket.surgery.launchpad.foundation/ieventpublisher.md) instead.
+
+<a id="addasync"></a>
+<a id="addasync-publishedevent-tevent-cancellationtoken"></a>
+
+## AddAsync(PublishedEvent<TEvent>, CancellationToken)
+
+- Name: `AddAsync(PublishedEvent<TEvent>, CancellationToken)`
+- Modifiers: `abstract`
+- Returns: `ValueTask`
+
+Adds an event to the changes the application is about to save.
+
+```csharp
+public interface IEventOutbox<TEvent>
+{
+    public abstract ValueTask AddAsync(
+        PublishedEvent<TEvent> published,
+        CancellationToken cancellationToken)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `published` ([PublishedEvent<TEvent>](/LaunchPad/pr-preview/pr-3537/api/rocket.surgery.launchpad.foundation/publishedevent-1.md))
+  The event, with the ID, time and trace of its publish.
+- `cancellationToken` (`CancellationToken`)
+  The cancellation token.
+
+## Returns
+
+`ValueTask` -- A task that completes when the event will be saved with the application's changes.
