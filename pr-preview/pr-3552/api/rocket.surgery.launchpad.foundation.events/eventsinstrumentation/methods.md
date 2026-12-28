@@ -14,7 +14,7 @@ The traces of events. Publishing one is a span of the trace it is published in, 
 
 - Name: `Fail(Activity?, Exception)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.37ea04c26bb2325cabfb67a55260920f744eec9f/src/Foundation.Events/EventsInstrumentation.cs#L65-L71)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.937cd0d828b6f765016a96b8afe8fe4963f8720d/src/Foundation.Events/EventsInstrumentation.cs#L65-L71)
 
 Records on a span that what it describes failed.
 
@@ -45,7 +45,7 @@ public static class EventsInstrumentation
 - Name: `StartSend(string, string, string, PublishedEvent<TEvent>)`
 - Modifiers: `static` `nullable`
 - Returns: `Activity?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.37ea04c26bb2325cabfb67a55260920f744eec9f/src/Foundation.Events/EventsInstrumentation.cs#L38-L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.937cd0d828b6f765016a96b8afe8fe4963f8720d/src/Foundation.Events/EventsInstrumentation.cs#L38-L39)
 
 Starts the span of one event host sending an event. A transport calls it. The span belongs to the publish and not to what is running now, so an event that is sent later, or from a background service, stays in the trace of its publish.
 
@@ -85,7 +85,7 @@ public static class EventsInstrumentation
 - Name: `StartSend(string, string, OutgoingEvent)`
 - Modifiers: `static` `nullable`
 - Returns: `Activity?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.37ea04c26bb2325cabfb67a55260920f744eec9f/src/Foundation.Events/EventsInstrumentation.cs#L53-L54)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.937cd0d828b6f765016a96b8afe8fe4963f8720d/src/Foundation.Events/EventsInstrumentation.cs#L53-L54)
 
 Starts the span of one event host sending an event an outbox kept. A transport calls it. The span belongs to the trace the event was published in, however long ago that was, and not to the outbox that sends it.
 

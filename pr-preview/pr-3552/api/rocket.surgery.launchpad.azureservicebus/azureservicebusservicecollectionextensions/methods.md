@@ -15,7 +15,7 @@ Registers what the event hosts over Azure Service Bus send with.
 - Name: `AddAzureServiceBusTopic(IServiceCollection, string)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.37ea04c26bb2325cabfb67a55260920f744eec9f/src/AzureServiceBus/AzureServiceBusServiceCollectionExtensions.cs#L25-L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.937cd0d828b6f765016a96b8afe8fe4963f8720d/src/AzureServiceBus/AzureServiceBusServiceCollectionExtensions.cs#L25-L32)
 
 Registers a topic an event host sends to, and the application's connection to the namespace. The `Add{Host}` LaunchPad's analyzer writes for the host calls it for each event the host lists. Adding a topic again changes nothing.
 
