@@ -143,13 +143,17 @@ warning is logged except where noted:
 
 ## Azure Service Bus
 
-Reference two packages in the application, which the LaunchPad SDK doesn't add, and the PostgreSQL provider of Entity Framework Core:
+In an ASP.NET Core application, reference Azure's client library and the PostgreSQL provider of Entity Framework Core:
 
 ```xml
-<PackageReference Include="Rocket.Surgery.LaunchPad.AzureServiceBus" Version="1.0.0" />
-<PackageReference Include="Rocket.Surgery.LaunchPad.EntityFramework.Events" Version="1.0.0" />
+<PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
+
+For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.AzureServiceBus` and
+`Rocket.Surgery.LaunchPad.EntityFramework.Events`. A worker, or a library that has the event host, references
+`Rocket.Surgery.LaunchPad.AzureServiceBus` in place of Azure's library, and the SDK adds the outbox. Without the SDK, reference both packages
+yourself.
 
 Declare the event host, and say which namespace it sends to:
 
@@ -319,7 +323,8 @@ receive events yet ([#3506](https://github.com/RocketSurgeonsGuild/LaunchPad/iss
 
 ## Server-sent events
 
-Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` in the application; the LaunchPad SDK doesn't add it. Then map each event host:
+Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` in the application. The LaunchPad SDK can't add it, since every ASP.NET Core application
+has server-sent events without a reference. Then map each event host:
 
 ```csharp
 var app = await builder.ConfigureDovetail();
@@ -409,8 +414,8 @@ public static partial class LaunchEvents
 
 ## SignalR
 
-Reference `Rocket.Surgery.LaunchPad.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, a Joint
-registers what the host needs:
+Reference `Rocket.Surgery.LaunchPad.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, the SDK
+can't add the package, and a Joint registers what the host needs:
 
 ```csharp
 [EventHost(EventTransport.SignalR, Policy = ["launch-control"])]
@@ -539,8 +544,9 @@ that adds it warns (IL2026, IL2104, IL3053). Event hosts over JSON publish witho
 
 ## AsyncAPI documents
 
-[AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. Reference `Rocket.Surgery.LaunchPad.AsyncApi` in
-the application, or in the library that has its event hosts; the LaunchPad SDK doesn't add it. A Joint does the rest:
+[AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. The LaunchPad SDK adds
+`Rocket.Surgery.LaunchPad.AsyncApi` to a project, application or library, that references the package of a transport; `LaunchPadEnableAsyncApi=false`
+[leaves it out](../integration-packages/#events). Without the SDK, reference it yourself. A Joint does the rest:
 
 - The application serves an AsyncAPI 3.1 document for each audience and version its event hosts list events for, at
   `/asyncapi/{documentName}.json`: `/asyncapi/internal.json`, `/asyncapi/public-v2.json`. They have the names of the
@@ -603,7 +609,8 @@ services.Configure<AsyncApiOptions>("public-v2", options => options
 
 Without a server of the transport's protocol, a document names the one it was asked from.
 
-A worker serves nothing, so ask for its document in the process:
+A worker serves nothing, so ask for its document in the process. With the package it
+[needs the ASP.NET Core runtime](../integration-packages/#events):
 
 ```csharp
 var provider = host.Services.GetRequiredKeyedService<IAsyncApiDocumentProvider>("internal");
@@ -631,6 +638,8 @@ that name. The build doesn't know where the application will run, so its files h
 
 - `--openapi-version` in `OpenApiGenerateDocumentsOptions` has no effect in an application with this package. Set the version in the
   application: `services.ConfigureAll<OpenApiOptions>(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0)`.
+- An application with this package that applies no Joints calls `services.AddLaunchPadAsyncApi()` even without an event host, or this build step
+  fails ("Unable to find service type"). `LaunchPadEnableAsyncApi=false` leaves the package out instead.
 - A project with `<TargetFrameworks>` that is built or published with `-f` gets no files of either kind. Build it without `-f`.
 
 ## Tracing

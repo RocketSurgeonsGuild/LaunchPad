@@ -4,6 +4,8 @@ using System.Runtime.CompilerServices;
 
 using Bielu.AspNetCore.ApiDescriptions;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi;
 
 /// <summary>
@@ -24,12 +26,30 @@ public static class BuildTimeDocuments
     /// </remarks>
     public static void Initialize()
     {
-        // The documented way to tell this run from others:
-        // https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#customize-runtime-behavior-during-build-time-document-generation
-        if (Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider") Load();
+        if (AreWritten) Load();
     }
+
+    // The documented way to tell this run from others:
+    // https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#customize-runtime-behavior-during-build-time-document-generation
+    internal static bool AreWritten => Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+
+    /// <summary>
+    ///     Registers the document provider the build asks, for an application that has no AsyncAPI document: without it the build fails, and
+    ///     writes no OpenAPI document either.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    internal static void AddProvider(IServiceCollection services) => services.AddBuildTimeDocumentSource<NoDocuments>();
 
     // In a method of its own, so that the assembly is not loaded in any other run.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Load() => RuntimeHelpers.RunModuleConstructor(typeof(IBuildTimeDocumentSource).Module.ModuleHandle);
+
+    private sealed class NoDocuments : IBuildTimeDocumentSource
+    {
+        public string Kind => "LaunchPad";
+        public string NamePrefix => "launchpad-";
+        public int Order => 0;
+        public IEnumerable<BuildTimeDocument> GetDocuments() => [];
+        public Task GenerateAsync(string documentName, TextWriter writer) => throw new InvalidOperationException($"There is no document '{documentName}'.");
+    }
 }
