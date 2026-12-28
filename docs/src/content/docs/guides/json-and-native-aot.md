@@ -107,6 +107,7 @@ the AOT compatible one. A package whose dependencies aren't usable under native 
 | `Rocket.Surgery.LaunchPad.AspNetCore`       | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
 | `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`   | **no**     | MVC Core with application parts, the MVC API explorer, MVC's JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn't support MVC with native AOT. |
 | `Rocket.Surgery.LaunchPad.Grpc`             | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net's runtime model, which doesn't.                                              |
+| `Rocket.Surgery.LaunchPad.AsyncApi`         | yes        | The library that writes the documents warns (below).                                                                                                                                         |
 | `Rocket.Surgery.LaunchPad.ServerSentEvents` | yes        | The event hosts' endpoints.                                                                                                                                                                  |
 | `Rocket.Surgery.LaunchPad.SignalR`          | yes        | The event hosts' hubs over JSON. ASP.NET Core's MessagePack protocol for SignalR doesn't support native AOT.                                                                                 |
 | `Rocket.Surgery.LaunchPad.StrawberryShake`  | yes        |                                                                                                                                                                                              |
@@ -116,6 +117,8 @@ the AOT compatible one. A package whose dependencies aren't usable under native 
 
 `test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them.
 It fails on any warning except the dependency warnings `test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below.
+`test/Api/Aot/Api.Aot.Application` is an application wired by its Joints, whose OpenAPI and AsyncAPI documents have to be the same under
+native AOT as under JIT.
 
 ### What isn't supported under native AOT
 
@@ -135,6 +138,11 @@ safe; its converters for `IFeature`, `FeatureCollection` and `IAttributesTable` 
 `JsonSerializer` by their runtime type, so a native AOT publish warns (IL2104, IL3053 for `NetTopologySuite.IO.GeoJSON4STJ`). Under native AOT
 they only work for values a JSON context in the options knows, and anything else throws `NotSupportedException`. Serialize geometries, or a
 type of your own that holds one, rather than features. No System.Text.Json GeoJSON library is AOT compatible today.
+
+**AsyncAPI documents** work, but publishing an application that references `Rocket.Surgery.LaunchPad.AsyncApi` prints warnings (IL2104,
+IL3053) for `Bielu.AspNetCore.AsyncApi`, `ByteBard.AsyncAPI` and `System.Reflection.DispatchProxy`. They are about attributes, comments and
+settings those libraries read through reflection, which LaunchPad doesn't use. An application that turns warnings into errors has to leave
+these two out (`WarningsNotAsErrors`).
 
 **Code first gRPC services.** The gRPC services LaunchPad generates from operation hosts serialize with protobuf-net's runtime model, which
 reflects over contracts and emits IL, so they don't work under native AOT. `Rocket.Surgery.LaunchPad.Grpc` itself is AOT compatible.

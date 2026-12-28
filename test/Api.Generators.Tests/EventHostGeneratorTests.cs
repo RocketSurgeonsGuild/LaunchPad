@@ -173,6 +173,50 @@ public class EventHostGeneratorTests() : EventHostTest()
         await Source(result.FinalCompilation, $"LaunchEvents.{transport}.g.cs")!.Should().Contain("#pragma warning disable CS1591, CS0612, CS0618");
     }
 
+    // What the AsyncAPI documents say: the documentation of the host and its events, a message and dates with quotes in them, and the dates
+    // that count (LPAD1052 and LPAD1053 report the others).
+    [Test]
+    public async Task Should_Describe_A_Host_And_Its_Events()
+    {
+        var result = await ( await EventServer() ).AddSources(
+                                                       Usings + """
+                                                       #pragma warning disable CS0612, CS0618
+                                                       /// <summary>Tells <see cref="RocketLaunched" /> and "the rest".</summary>
+                                                       [EventHost(EventTransport.ServerSentEvents)]
+                                                       [Sends<Documented>]
+                                                       [Sends<Dated>]
+                                                       [Sends<Undated>]
+                                                       [Sends<NotObsolete>]
+                                                       [Sends<Wrong>]
+                                                       [Sends<Old.Nested>]
+                                                       public static partial class LaunchEvents;
+
+                                                       /// <summary>An event with a summary.</summary>
+                                                       public record Documented(string Pad);
+
+                                                       [System.Obsolete("Use \"RocketLaunched\"."), Rocket.Surgery.LaunchPad.Foundation.Deprecated("2026-01-31", Sunset = "2026-12-31", Link = "https://example.com/liftoff")]
+                                                       public record Dated(string Pad);
+
+                                                       [System.Obsolete]
+                                                       public record Undated(string Pad);
+
+                                                       [Rocket.Surgery.LaunchPad.Foundation.Deprecated("2026-01-31")]
+                                                       public record NotObsolete(string Pad);
+
+                                                       [System.Obsolete("Dates that are not valid."), Rocket.Surgery.LaunchPad.Foundation.Deprecated("31-01-2026")]
+                                                       public record Wrong(string Pad);
+
+                                                       [System.Obsolete("The type it is nested in.")]
+                                                       public static class Old { public record Nested(string Pad); }
+                                                       """
+                                                   )
+                                                  .Build()
+                                                  .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Verify(result);
+    }
+
     // Every project with Foundation has the joint, so it has to have the method the joint calls.
     [Test]
     public async Task Should_Write_An_Empty_Registration_Without_Hosts()

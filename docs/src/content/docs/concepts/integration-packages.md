@@ -30,6 +30,8 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 The SDK doesn't add `Rocket.Surgery.LaunchPad.ServerSentEvents` and `Rocket.Surgery.LaunchPad.SignalR`, which carry the
 [events](../events/) of an application's event hosts to its clients: reference the one for the host's transport in an application that
 declares one. LPAD4002 says so where it is missing.
+Nor does it add `Rocket.Surgery.LaunchPad.AsyncApi`, which serves the [AsyncAPI documents](../events/#asyncapi-documents) of those
+hosts.
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
 case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The

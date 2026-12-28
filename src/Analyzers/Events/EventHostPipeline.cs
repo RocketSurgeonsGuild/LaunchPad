@@ -22,14 +22,16 @@ internal static class EventHostPipeline
                .Select(static (hosts, _) => hosts.Distinct().OrderBy(n => n, StringComparer.Ordinal).ToEquatableArray())
                .WithTrackingName("EventHostNames")
                .Combine(context.CompilationProvider)
+               .Combine(Documentation.Provider(context))
                .Select(
                     static (pair, cancellationToken) =>
                     {
-                        var (names, compilation) = pair;
+                        var ((names, compilation), entries) = pair;
+                        var documentation = Documentation.ById(entries);
                         return names.Select(name => compilation.Assembly.GetTypeByMetadataName(name))
                                     .OfType<INamedTypeSymbol>()
                                     // EventHostAnalyzer reports what is wrong with a host.
-                                    .Select(host => EventHostReader.Read(host, compilation, null, cancellationToken))
+                                    .Select(host => EventHostReader.Read(host, compilation, null, cancellationToken, documentation))
                                     .OfType<EventHostModel>()
                                     .ToEquatableArray();
                     }

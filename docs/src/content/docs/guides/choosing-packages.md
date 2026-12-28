@@ -33,6 +33,9 @@ Server-sent events and SignalR are part of ASP.NET Core, so there is no library 
 <PackageReference Include="Rocket.Surgery.LaunchPad.SignalR" Version="1.0.0" />
 ```
 
+`Rocket.Surgery.LaunchPad.AsyncApi`, which describes those events in [AsyncAPI documents](../../concepts/events/#asyncapi-documents), is
+referenced the same way.
+
 ## Seeing what was added
 
 The packages the SDK adds are ordinary `PackageReference` items marked `IsImplicitlyDefined`, so they show up in
