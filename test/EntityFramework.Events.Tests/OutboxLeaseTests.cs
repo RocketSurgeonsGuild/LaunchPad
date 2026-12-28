@@ -78,7 +78,8 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Send_Each_Event_From_One_Instance_Only()
     {
         var senders = Enumerable.Range(0, 4).Select(_ => new FakeSender()).ToArray();
-        var hosts = senders.Select(sender => Build(sender)).ToArray();
+        // Longer than the test: one that lost its lease before it deleted what it sent would rightly leave those events to the next.
+        var hosts = senders.Select(sender => Build(sender, options => options.LeaseDuration = TimeSpan.FromMinutes(1))).ToArray();
         foreach (var host in hosts) await host.StartAsync(Cancellation);
 
         await Parallel.ForAsync(0, 200, Cancellation, async (i, token) => await hosts[i % 4].Launch($"{i}", token));

@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 using EntityFramework.Events.Tests.Sender;
 
 using Microsoft.EntityFrameworkCore;
@@ -279,39 +277,28 @@ public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
             }
         }
 
-        using var first = Start(lease, hangAfter);
-        await HostExtensions.Until(async () => await Received(hangAfter * RecordingSender.EventsPerSend), Cancellation);
-        var second = Start(lease, int.MaxValue);
-        try
+        await using var first = SenderProcess.Start(ConnectionString, lease, hangAfter);
+        await first.Until(async () => await Received() >= hangAfter * RecordingSender.EventsPerSend, Cancellation);
+        var holder = await Holder();
+        await using (var second = SenderProcess.Start(ConnectionString, lease))
         {
-            // The first still holds the lease, so the second sends nothing.
+            // While the first holds the lease, the second sends nothing. On a slow machine the lease can have ended by now.
             await Task.Delay(500, Cancellation);
-            await ( await publisher.WithContext(context => context.Received.CountAsync(Cancellation)) ).Should().BeEqualTo(hangAfter * RecordingSender.EventsPerSend);
-            first.Kill();
-            await first.WaitForExitAsync(Cancellation);
-            await HostExtensions.Until(async () => await Waiting(publisher) == 0, Cancellation);
-        }
-        finally
-        {
-            second.Kill();
-            await second.WaitForExitAsync(CancellationToken.None);
-            second.Dispose();
+            var received = await Received();
+            if (await Holder() == holder) await received.Should().BeEqualTo(hangAfter * RecordingSender.EventsPerSend);
+            await first.Kill();
+            await second.Until(async () => await Waiting(publisher) == 0, Cancellation);
         }
 
-        var received = await publisher.WithContext(context => context.Received.AsNoTracking().ToListAsync(Cancellation));
-        await received.Select(r => r.EventId).Distinct().Should().BeEquivalentTo(committed);
+        var all = await publisher.WithContext(context => context.Received.AsNoTracking().ToListAsync(Cancellation));
+        await all.Select(r => r.EventId).Distinct().Should().BeEquivalentTo(committed);
         // What the killed process sent last came again, and nothing else.
-        var again = received.GroupBy(r => r.EventId).Where(group => group.Count() > 1).Select(group => group.Key);
-        await again.Should().BeEquivalentTo(received.Where(r => r.Process == first.Id && r.Send == hangAfter).Select(r => r.EventId));
-        await received.Select(r => r.Process).Distinct().Count().Should().BeEqualTo(2);
+        var again = all.GroupBy(r => r.EventId).Where(group => group.Count() > 1).Select(group => group.Key);
+        await again.Should().BeEquivalentTo(all.Where(r => r.Process == first.Id && r.Send == hangAfter).Select(r => r.EventId));
+        await all.Select(r => r.Process).Distinct().Count().Should().BeEqualTo(2);
 
-        async Task<bool> Received(int count) => await publisher.WithContext(context => context.Received.CountAsync(Cancellation)) >= count;
-    }
+        async Task<int> Received() => await publisher.WithContext(context => context.Received.CountAsync(Cancellation));
 
-    private Process Start(TimeSpan lease, int hangAfter)
-    {
-        var start = new ProcessStartInfo(Environment.ProcessPath is { } path && Path.GetFileNameWithoutExtension(path) == "dotnet" ? path : "dotnet") { UseShellExecute = false };
-        foreach (var argument in new[] { typeof(LaunchContext).Assembly.Location, ConnectionString, lease.ToString(), $"{hangAfter}" }) start.ArgumentList.Add(argument);
-        return Process.Start(start)!;
+        async Task<Guid?> Holder() => await publisher.WithContext(context => context.Set<OutboxLease>().Select(lease => (Guid?)lease.Holder).SingleAsync(Cancellation));
     }
 }

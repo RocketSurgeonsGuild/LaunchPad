@@ -48,6 +48,19 @@ public partial class DocumentOutboxTests
         await database.Documents["39A"].Outbox.Single().RefusedReason.Should().BeEqualTo("too large");
     }
 
+    // The first question to a database can take long, as it opens the connection. Nobody else has the lease, so the run has to send.
+    [Test]
+    public async Task Should_Send_When_The_Lease_Took_Long_To_Get()
+    {
+        var (database, broker) = (new DocumentDatabase { FirstLeaseTakes = TimeSpan.FromSeconds(1.2) }, new Broker());
+        await using var services = Services(database, broker, options => options.LeaseDuration = TimeSpan.FromSeconds(2));
+
+        await Launch(services, "39A", save: true);
+        await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
+
+        await broker.Sent.Should().BeEquivalentTo(["""{"pad":"39A"}"""]);
+    }
+
     [Test]
     public async Task Should_Have_One_Sender_For_Each_Outbox()
     {
@@ -64,9 +77,10 @@ public partial class DocumentOutboxTests
         await provider.GetServices<IOutboxSender>().Select(sender => sender.Outbox).Should().BeEquivalentTo(["launches", "rockets"]);
     }
 
-    private static ServiceProvider Services(DocumentDatabase database, Broker broker)
+    private static ServiceProvider Services(DocumentDatabase database, Broker broker, Action<OutboxOptions>? configure = null)
     {
         var services = new ServiceCollection();
+        if (configure is { }) services.Configure(configure);
         services.Configure<JsonSerializerOptions>(
             options =>
             {
@@ -132,7 +146,15 @@ public partial class DocumentOutboxTests
 
         public Task VerifyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken) => Task.FromResult(( Holder ??= holder ) == holder);
+        public TimeSpan FirstLeaseTakes { get; set; }
+
+        public async Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken)
+        {
+            var takes = FirstLeaseTakes;
+            FirstLeaseTakes = TimeSpan.Zero;
+            await Task.Delay(takes, cancellationToken);
+            return ( Holder ??= holder ) == holder;
+        }
 
         public Task ReleaseLeaseAsync(Guid holder, CancellationToken cancellationToken)
         {
