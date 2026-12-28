@@ -42,7 +42,7 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Logger.get -> Micros
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.MayBeLost.get -> bool
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Message.get -> Rocket.Surgery.LaunchPad.Events.OutboxMessage?
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Order.get -> long
-Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.ReportAsync(System.Threading.CancellationToken giveUp) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Report() -> Rocket.Surgery.LaunchPad.Events.EventCommit!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Saved(long sequence) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Sequence.get -> long
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Transaction.get -> Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes?
