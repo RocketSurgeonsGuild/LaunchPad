@@ -18,6 +18,7 @@
         <ProjectReference Include="../../../../src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
         <ProjectReference Include="../../../../src/Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
         <ProjectReference Include="../../../../src/ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+        <ProjectReference Include="../../../../src/SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
         <PackageReference Include="Joinery.Dovetail" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Specular" />

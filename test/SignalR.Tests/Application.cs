@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -69,11 +70,22 @@ internal static class Application
         return builder.Build();
     }
 
+    /// <summary>
+    ///     Connects a client, and returns once the hub sends it events. StartAsync returns with the answer to the handshake, which the server gives
+    ///     before the client is one of the hub's: an event sent in between does not reach it. The server reads what a client sends only after that,
+    ///     so the answer to a call says it is, here the error that there is no such method.
+    /// </summary>
+    public static async Task Connect(this HubConnection connection)
+    {
+        await connection.StartAsync(Cancellation);
+        await Assert.That(async () => await connection.InvokeAsync("None", Cancellation)).Throws<HubException>();
+    }
+
     /// <summary>Connects to an event host and listens to events by their names.</summary>
     public static async Task<Listener> Connect(this WebApplication app, string route, string? role, HttpTransportType transport, params string[] events)
     {
         var listener = new Listener(app.Client(route, role, transport), events);
-        await listener.Connection.StartAsync(Cancellation);
+        await listener.Connection.Connect();
         return listener;
     }
 

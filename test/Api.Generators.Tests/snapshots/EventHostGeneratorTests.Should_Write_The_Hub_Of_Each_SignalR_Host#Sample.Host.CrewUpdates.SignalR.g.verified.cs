@@ -27,6 +27,7 @@ namespace Sample.Host
         {
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
+            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
             global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.AddHub<__Hub>(services);
             services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.RocketLaunched>(provider, "RocketLaunched")));
             return services;
@@ -39,7 +40,7 @@ namespace Sample.Host
         public static IEndpointConventionBuilder MapCrewUpdates(this IEndpointRouteBuilder endpoints)
         {
             ArgumentNullException.ThrowIfNull(endpoints);
-            var endpoint = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/crew", new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("CrewUpdates", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.RocketLaunched), Name = "RocketLaunched", DocumentName = "private" } }), static options => ConfigureConnections(options));
+            var endpoint = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/crew", __Metadata, static options => ConfigureConnections(options));
             endpoint.RequireAuthorization(new AuthorizeAttribute() { Roles = "director,engineer", AuthenticationSchemes = "Bearer" });
             ConfigureEndpoint(endpoint);
             return endpoint;
@@ -50,6 +51,13 @@ namespace Sample.Host
         {
         }
 
+        /// <summary>What <see cref="CrewUpdates" /> sends, how, and where.</summary>
+        private static readonly global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata __Metadata = new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("CrewUpdates", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.RocketLaunched), Name = "RocketLaunched", DocumentName = "private", MessageBindings = "{\"x-signalr\":{\"method\":\"RocketLaunched\",\"arguments\":[\"payload\",\"headers\"]}}", Headers = "{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"The ID of the publish, the same on every event host.\"},\"type\":{\"type\":\"string\",\"const\":\"RocketLaunched\"},\"time\":{\"type\":\"string\",\"format\":\"date-time\",\"description\":\"When the event was published.\"},\"traceparent\":{\"type\":\"string\",\"description\":\"The trace the event was published in, if there was one.\"}},\"required\":[\"id\",\"type\",\"time\"]}" } })
+        {
+            Protocol = "wss",
+            Route = "/crew",
+            AddressBindingsFactory = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.AddressBindings
+        };
         /// <summary>Customises the hub's endpoints, for example with CORS or a rate limit. Implement it in your part of <see cref="CrewUpdates" />.</summary>
         static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint);
         /// <summary>Customises the hub's connections, for example their transports or whether they end with the client's token. Implement it in your part of <see cref="CrewUpdates" />.</summary>
