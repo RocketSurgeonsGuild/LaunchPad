@@ -126,6 +126,12 @@ internal static class EventHostReader
             : null;
     }
 
+    /// <summary>The DbContext whose outbox keeps a host's events, or null for a host that has none.</summary>
+    public static INamedTypeSymbol? OutboxContext(INamedTypeSymbol host, Compilation compilation, CancellationToken cancellationToken) =>
+        EventNames.EventHost(host) is { ConstructorArguments: [{ Value: int transport }] } attribute && Transport(transport) is EventTransportKind.AzureServiceBus
+            ? DbContext(host, attribute, compilation, static (_, _, _) => { }, null, cancellationToken)
+            : null;
+
     // The DbContext a host names, or the only one there is: of the project, or of what it references when it has none itself.
     private static INamedTypeSymbol? DbContext(
         INamedTypeSymbol host,
@@ -157,12 +163,7 @@ internal static class EventHostReader
         var found = Find([compilation.Assembly]);
         if (found.Length == 0)
         {
-            // Only an assembly that references Entity Framework Core has one, and those of Microsoft's own packages are to be derived from.
-            found = Find(
-                compilation.SourceModule.ReferencedAssemblySymbols.Where(
-                    a => !a.Name.StartsWith("Microsoft.", StringComparison.Ordinal) && a.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == dbContext.ContainingAssembly.Name))
-                )
-            );
+            found = Find(EntityFrameworkAssemblies(compilation, dbContext));
         }
 
         if (found is [var only]) return only;
@@ -185,7 +186,17 @@ internal static class EventHostReader
             ? name
             : DefaultName(type);
 
-    private static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container, CancellationToken cancellationToken)
+    /// <summary>
+    ///     The referenced assemblies that can have an application's DbContext or what makes one: those that reference Entity Framework Core. The
+    ///     ones of Microsoft's own packages are to be derived from.
+    /// </summary>
+    public static IEnumerable<IAssemblySymbol> EntityFrameworkAssemblies(Compilation compilation, INamedTypeSymbol dbContext) =>
+        compilation.SourceModule.ReferencedAssemblySymbols.Where(
+            a => !a.Name.StartsWith("Microsoft.", StringComparison.Ordinal) && a.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == dbContext.ContainingAssembly.Name))
+        );
+
+    /// <summary>Every type of a namespace, nested ones included.</summary>
+    public static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         foreach (var member in container.GetMembers().OfType<INamespaceOrTypeSymbol>())

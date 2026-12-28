@@ -1,0 +1,44 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4035,
+      Title: Design-time factory leaves the outbox out of the migrations,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input0.cs: (14,17)-(14,37),
+      MessageFormat: {0} makes {1} without the application's joints, so its next migration leaves out the outbox of {2} or drops its tables; call modelBuilder.AddLaunchPadEvents() in the OnModelCreating of {1},
+      Message: LaunchContextFactory makes LaunchContext without the application's joints, so its next migration leaves out the outbox of LaunchEvents or drops its tables; call modelBuilder.AddLaunchPadEvents() in the OnModelCreating of LaunchContext,
+      Category: LaunchPad.Events
+    }
+  ],
+  CodeFixes: [
+    {
+      Title: Add the outbox to the model of the DbContext,
+      Document:
+#nullable enable
+using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Events;
+using Sample.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+
+namespace Sample.Host
+{
+    public class Launch { public int Id { get; set; } }
+
+    public class LaunchContext : DbContext
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.AddLaunchPadEvents();
+        }
+    }
+
+    [EventHost(EventTransport.AzureServiceBus)] [Sends<RocketLaunched>] public static partial class LaunchEvents;
+    public class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext> { public LaunchContext CreateDbContext(string[] args) => new(); }
+}
+    }
+  ]
+}

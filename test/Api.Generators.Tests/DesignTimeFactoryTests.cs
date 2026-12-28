@@ -1,0 +1,129 @@
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.EntityFrameworkCore;
+
+using Rocket.Surgery.Extensions.Testing.SourceGenerators;
+using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+
+namespace Api.Generators.Tests;
+
+/// <summary>
+///     LPAD4035: an <c>IDesignTimeDbContextFactory</c> makes an event host's DbContext without the joints, so the context has to add the outbox
+///     to its model itself, or the next migration drops the tables.
+/// </summary>
+public class DesignTimeFactoryTests() : EventHostTest()
+{
+    private const string Host = "[EventHost(EventTransport.AzureServiceBus)] [Sends<RocketLaunched>] public static partial class LaunchEvents;";
+    private const string Factory = "public class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext> { public LaunchContext CreateDbContext(string[] args) => new(); }";
+    private const string Context = "public class LaunchContext : DbContext;";
+
+    [Test]
+    [Arguments("Factory", $"{Host} {Context} {Factory}")]
+    // A base class of the application's own, and one that says nothing about the outbox.
+    [Arguments("BaseFactory", $"{Host} public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) {{ model.HasAnnotation(\"Launch\", 1); base.OnModelCreating(model); }} }} public abstract class Base<T> : IDesignTimeDbContextFactory<T> where T : DbContext, new() {{ public T CreateDbContext(string[] args) => new(); }} public class LaunchContextFactory : Base<LaunchContext>;")]
+    public async Task Should_Report(string name, string source)
+    {
+        var result = await ( await Server() ).AddSources(Source(source)).Build().GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD4035.{name}"));
+    }
+
+    [Test]
+    // The call, wherever OnModelCreating reaches it.
+    [Arguments($"{Host} {Factory} public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.HasAnnotation(\"Launch\", 1).AddLaunchPadEvents(); }}")]
+    [Arguments($"{Host} {Factory} public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => EventsModelBuilderExtensions.AddLaunchPadEvents(model); }}")]
+    [Arguments($"{Host} {Factory} public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.AddTables(); }} public static class Tables {{ public static void AddTables(this ModelBuilder model) {{ model.AddTables(); model.AddLaunchPadEvents(); }} }}")]
+    [Arguments($"{Host} {Factory} public abstract class Base : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.AddLaunchPadEvents(); }} public class LaunchContext : Base;")]
+    [Arguments($"{Host} {Factory} public abstract class Base : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.AddLaunchPadEvents(); }} public class LaunchContext : Base {{ protected override void OnModelCreating(ModelBuilder model) => base.OnModelCreating(model); }}")]
+    // No factory, one Entity Framework Core's tools can't make, one of another DbContext, and no host that has an outbox.
+    [Arguments($"{Host} {Context}")]
+    [Arguments($"{Host} {Context} public abstract class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext> {{ public abstract LaunchContext CreateDbContext(string[] args); }}")]
+    [Arguments($"[EventHost(EventTransport.AzureServiceBus, DbContext = typeof(CrewContext))] [Sends<RocketLaunched>] public static partial class LaunchEvents; public class CrewContext : DbContext; {Context} {Factory}")]
+    [Arguments($"[EventHost(EventTransport.ServerSentEvents)] [Sends<RocketLaunched>] public static partial class LaunchEvents; {Context} {Factory}")]
+    public async Task Should_Not_Report(string source)
+    {
+        var result = await ( await Server() ).AddSources(Source(source)).Build().GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Ids(result).Should().BeEmpty();
+    }
+
+    // The DbContext and its factory are in a library, whose own build knows of no event host. What its OnModelCreating does can't be read, but
+    // one that calls AddLaunchPadEvents references the package.
+    [Test]
+    [Arguments("public class LaunchContext : DbContext;", "", true)]
+    [Arguments("public class LaunchContext : DbContext { protected override void OnModelCreating(ModelBuilder model) => model.AddLaunchPadEvents(); }", "", false)]
+    [Arguments("public class LaunchContext : DbContext;", Factory, true)]
+    public async Task Should_Report_A_Host_Whose_Library_Has_The_Factory(string context, string factory, bool reported)
+    {
+        var library = LibraryUsings + Events.Replace("#nullable enable", "", StringComparison.Ordinal) + $"\nnamespace Sample.Contracts {{ {context} {( factory.Length == 0 ? Factory : "" )} }}";
+        var result = await ( await Server(library) )
+                          .AddSources(Source($"{Host} {factory}"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Ids(result).Should().BeEquivalentTo(reported ? ["LPAD4035"] : Array.Empty<string>());
+    }
+
+    [Test]
+    [Arguments("NoBody", "public class LaunchContext : DbContext;")]
+    [Arguments("NoOnModelCreating", "public class LaunchContext : DbContext\n    {\n        public DbSet<Launch> Launches => Set<Launch>();\n    }")]
+    [Arguments("Body", "public class LaunchContext : DbContext\n    {\n        // The launches.\n        protected override void OnModelCreating(ModelBuilder builder)\n        {\n            base.OnModelCreating(builder);\n            builder.Entity<Launch>();\n        }\n    }")]
+    [Arguments("Expression", "public class LaunchContext : DbContext\n    {\n        protected override void OnModelCreating(ModelBuilder builder) => builder.Entity<Launch>();\n    }")]
+    public async Task Should_Add_The_Call(string name, string context)
+    {
+        AttributesInHostSource = true;
+        var source = Usings + $$"""
+            using Microsoft.EntityFrameworkCore;
+            using Microsoft.EntityFrameworkCore.Design;
+
+            namespace Sample.Host
+            {
+                public class Launch { public int Id { get; set; } }
+
+                {{context}}
+
+                {{Host}}
+                {{Factory}}
+            }
+            """;
+        var result = await ( await Server() ).WithCodeFix<AddOutboxToModelCodeFix>()
+                                             .AddSources(source + "\n" + AttributeSources)
+                                             .Build()
+                                             .GenerateAsync(TestContext.CancellationToken);
+
+        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD4035.CodeFix.{name}"));
+    }
+
+    private const string LibraryUsings = """
+        #nullable enable
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.EntityFrameworkCore.Design;
+        using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+
+        """;
+
+    private static string Source(string source) =>
+        Usings + $$"""
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.EntityFrameworkCore.Design;
+        using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+
+        namespace Sample.Host { {{source}} }
+        """;
+
+    private static IEnumerable<string> Ids(GeneratorTestResults result) => result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Distinct();
+
+    private async Task<GeneratorTestContextBuilder> Server(string events = Events) =>
+        Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events, typeof(DbContext).Assembly, typeof(EventsModelBuilderExtensions).Assembly), withMinimalApi: false)
+           .WithLanguageVersion(LanguageVersion.Preview)
+           .WithGenerator<AzureServiceBusGenerator>()
+           .WithGenerator<ServerSentEventsGenerator>()
+           .WithGenerator<EventHostsGenerator>()
+           .WithAnalyzer<EventHostAnalyzer>()
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(AzureServiceBusOptions).Assembly, typeof(EventsModelBuilderExtensions).Assembly);
+}

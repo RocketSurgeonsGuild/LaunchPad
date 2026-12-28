@@ -165,7 +165,8 @@ dotnet ef migrations add AddOutbox
 ```
 
 - **A context made without the application's services** doesn't have them, such as one an `IDesignTimeDbContextFactory` makes for the
-  migrations. Call `modelBuilder.AddLaunchPadEvents()` in its `OnModelCreating`. Doing both changes nothing.
+  migrations: its next migration would drop them. LPAD4035 warns about such a factory, and its code fix calls
+  `modelBuilder.AddLaunchPadEvents()` in the context's `OnModelCreating`. The tables are added once, even with the event host's registration.
 - **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two
   contexts on the same database, each with an event host, need tables with different names.
 - **A row says which event host and event it is for.** Renaming an event host's class, or an event, leaves the rows that weren't sent yet
@@ -616,3 +617,4 @@ apart either: list the cases as events of their own when it has to.
 | LPAD4032 | an event's name can't be the name of a topic                                                         |
 | LPAD4033 | two events have the same topic, or two Service Bus hosts list one event                              |
 | LPAD4034 | a host has a setting its transport doesn't use, such as `Policy` over Service Bus                    |
+| LPAD4035 | a design-time factory makes a host's `DbContext` without the outbox (a warning)                      |
