@@ -55,6 +55,20 @@ internal static class ControllerActionTypes
     private static readonly string[] ResolvedTypes = ["System.IO.Stream", "System.IO.Pipelines.PipeReader", "System.Threading.CancellationToken"];
     private static readonly string[] ResolvedNamespaces = ["Microsoft.AspNetCore.Http", "NodaTime", "NetTopologySuite", "System.Net.ServerSentEvents"];
 
+    /// <summary>Whether a result states its value's type: <c>Ok&lt;T&gt;</c>, but not <c>JsonHttpResult&lt;T&gt;</c>.</summary>
+    public static bool IsTypedResult(INamedTypeSymbol result) => TypedResults.ContainsKey(result.MetadataName());
+
+    /// <summary>Whether a result is one of several: <c>Results&lt;Ok&lt;T&gt;, NotFound&gt;</c>.</summary>
+    public static bool IsResults(INamedTypeSymbol result) => result.MetadataName().StartsWith(HttpResults + "Results`", StringComparison.Ordinal);
+
+    /// <summary>Whether ASP.NET Core or one of LaunchPad's packages has the metadata of a type, without a context a compilation could read.</summary>
+    public static bool IsResolved(ITypeSymbol type)
+    {
+        var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+        var ns = value.ContainingNamespace?.ToDisplayString() ?? "";
+        return value.Is(Mvc + "ProblemDetails") || ResolvedNamespaces.Any(n => ns == n || ns.StartsWith(n + ".", StringComparison.Ordinal));
+    }
+
     /// <summary>Whether MVC takes a class for a controller, as its <c>ControllerFeatureProvider</c> does.</summary>
     public static bool IsController(INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Class, IsAbstract: false, IsStatic: false, IsGenericType: false, ContainingType: null, DeclaredAccessibility: Accessibility.Public }
@@ -308,7 +322,7 @@ internal static class ControllerActionTypes
     ///     for one; which are registered only the running application knows, so this takes only what JSON could create: a type with a public
     ///     constructor whose parameters are all properties of it (a record), or without parameters and with a property to set.
     /// </summary>
-    private static class InferredBody
+    internal static class InferredBody
     {
         private const string Json = "System.Text.Json.Serialization.";
 
@@ -356,9 +370,9 @@ internal static class ControllerActionTypes
         private static bool IsPositional(IMethodSymbol constructor, IPropertySymbol[] properties) =>
             constructor.Parameters.All(p => properties.Any(property => string.Equals(property.Name, p.Name, StringComparison.OrdinalIgnoreCase)));
 
-        private static IEnumerable<IPropertySymbol> Properties(INamedTypeSymbol type)
+        public static IEnumerable<IPropertySymbol> Properties(ITypeSymbol type)
         {
-            for (var current = type; current is { SpecialType: SpecialType.None }; current = current.BaseType)
+            for (var current = type as INamedTypeSymbol; current is { SpecialType: SpecialType.None }; current = current.BaseType)
             {
                 foreach (var property in current.GetMembers().OfType<IPropertySymbol>())
                 {

@@ -25,3 +25,11 @@ context declares. Likewise LPAD1030, which names the Minimal API body and respon
 than only trimmed and native AOT ones; `LaunchPadApiRequireJsonContext=false` turns it off. LPAD1055 names the types of hand-written
 controller actions: MVC serializes them through reflection, but the OpenAPI documents, written with the HTTP JSON options, can't describe
 them without a context.
+
+## Amendment, 2026-12-28
+
+LPAD1030 covers hand-written Minimal API endpoints too. Without the reflection resolver, a handler that returns or reads a type no context
+declares fails while ASP.NET Core builds its endpoints, which it does for all of them together, so every endpoint of the application answers
+500 and the message doesn't name the endpoint. The check only reports what the source shows: which parameters are the body depends on the
+services the application registers, so a parameter that may be a service is left alone, since a warning about working code in every
+application costs more than a missed one.

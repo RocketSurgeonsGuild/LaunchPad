@@ -11,6 +11,8 @@ override Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerJsonMetada
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerJsonMetadataAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointJsonMetadataAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointJsonMetadataAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
@@ -50,6 +52,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc.GrpcProtoServiceGenerator.Initialize
 Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc.GrpcServiceGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc.GrpcServiceGenerator.GrpcServiceGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc.GrpcServiceGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointJsonMetadataAnalyzer
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointJsonMetadataAnalyzer.EndpointJsonMetadataAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.MinimalApiGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.MinimalApiGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.MinimalApiGenerator.MinimalApiGenerator() -> void
