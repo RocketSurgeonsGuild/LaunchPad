@@ -49,18 +49,13 @@ public sealed class RemoveDesignTimeFactoryCodeFix : CodeFixProvider
         }
     }
 
-    private static Solution Remove(Document document, SyntaxNode root, ClassDeclarationSyntax factory)
-    {
-        var solution = document.Project.Solution;
-        return root is CompilationUnitSyntax unit && IsAlone(unit, factory)
-            ? solution.RemoveDocument(document.Id)
-            : root.RemoveNode(factory, SyntaxRemoveOptions.KeepUnbalancedDirectives) is { } updated ? solution.WithDocumentSyntaxRoot(document.Id, updated) : solution;
-    }
+    private static Solution Remove(Document document, SyntaxNode root, ClassDeclarationSyntax factory) =>
+        root is CompilationUnitSyntax unit && IsAlone(unit, factory)
+            ? document.Project.Solution.RemoveDocument(document.Id)
+            : document.Project.Solution.WithDocumentSyntaxRoot(document.Id, root.RemoveNode(factory, SyntaxRemoveOptions.KeepUnbalancedDirectives)!);
 
-    private static bool IsAlone(CompilationUnitSyntax unit, ClassDeclarationSyntax factory)
-    {
-        return  unit is not { AttributeLists.Count: 0, Members: [var member] } || unit.Usings.Any(u => u.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword)) 
-            ?  false 
-            :  member == factory || ( member is BaseNamespaceDeclarationSyntax { Members: [var only] } && only == factory );
-    }
+    private static bool IsAlone(CompilationUnitSyntax unit, ClassDeclarationSyntax factory) =>
+        unit is { AttributeLists.Count: 0, Members: [var member] }
+     && unit.Usings.All(u => u.GlobalKeyword.IsKind(SyntaxKind.None))
+     && ( member == factory || ( member is BaseNamespaceDeclarationSyntax { Members: [var only] } && only == factory ) );
 }
