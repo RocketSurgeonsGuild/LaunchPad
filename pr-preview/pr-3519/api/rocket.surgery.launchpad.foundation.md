@@ -1,12 +1,22 @@
 # Rocket.Surgery.LaunchPad.Foundation
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation`
-- Version: `2.0.1-pr.1424`
+- Version: `2.0.1-pr.1440`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3519-merge.Sha.d6d0bac198451a980d6996692d7d69e2d6b69345/src/Foundation)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3519-merge.Sha.dc30c5060cadc2f1084c66cf01cba0dcfe9eb174/src/Foundation)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation)
 
 ## Namespaces
+
+### Rocket.Surgery.LaunchPad.Events
+
+- [EventHostMetadata](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/eventhostmetadata.md) -- `class` `sealed` -- What an event host sends. The endpoint an event host is mapped to carries it as metadata.
+- [EventListing](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/eventlisting.md) -- `record` `sealed` -- An event as one event host lists it.
+- [EventServiceCollectionExtensions](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/eventservicecollectionextensions.md) -- `class` `static` -- Registers what an application publishes events with.
+- [EventsInstrumentation](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/eventsinstrumentation.md) -- `class` `static` -- The traces of events. Publishing one is a span of the trace it is published in, such as an HTTP request's, and each event host that sends it adds a span below that. Nothing is recorded until a listener subscribes to [EventsInstrumentation.Name](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/eventsinstrumentation/fields.md#name), which `LaunchPadEventsInstrumentationJoint` does in an application with OpenTelemetry.
+- [IEventPublisher](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/ieventpublisher.md) -- `interface` -- Publishes events: plain types that say something happened. One publish sends the event over every event host that lists it with `[Sends<T>]`.
+- [IEventPusher<TEvent>](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/ieventpusher-1.md) -- `interface` -- Pushes an event to the clients that are connected to one event host. LaunchPad's analyzer registers one for each event an event host over a client transport lists; an application publishes with [IEventPublisher](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/ieventpublisher.md) instead.
+- [PublishedEvent<TEvent>](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/publishedevent-1.md) -- `record` `sealed` -- One publish of an event, as every transport gets it.
 
 ### Rocket.Surgery.LaunchPad.Foundation
 
@@ -65,6 +75,7 @@
 ### Rocket.Surgery.LaunchPad.Foundation.Joints
 
 - [DefaultJoint](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/defaultjoint.md) -- `class` -- The joint every LaunchPad application starts from. Implements the `Joints.IServiceJoint`
+- [EventsJoint](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/eventsjoint.md) -- `class` -- A joint that registers the [IEventPublisher](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/ieventpublisher.md), so any code can publish an event whether or not an event host lists it. Implements the `Joints.IServiceJoint`
 - [ServiceDiscoveryCoreJoint](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/servicediscoverycorejoint.md) -- `class` -- A joint that registers service discovery and adds it to every `Http.HttpClient` the application creates.
 - [StandardResilienceJoint](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/standardresiliencejoint.md) -- `class` -- A joint that adds the standard resilience handler to every `Http.HttpClient` the application creates.
 - [SystemTextJsonJoint](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/systemtextjsonjoint.md) -- `class` -- A joint that configures `Json.JsonSerializerOptions` the LaunchPad way: camel case names, camel case enums, and a `JsonSerializerOptions.TypeInfoResolverChain` built from every registered [JsonTypeInfoResolverRegistration](/LaunchPad/pr-preview/pr-3519/api/rocket.surgery.launchpad.foundation/jsontypeinforesolverregistration.md). Implements the `Joints.IServiceJoint`
