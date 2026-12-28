@@ -371,7 +371,8 @@ native AOT ([ADR-0007](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/mai
   context of your own.
 - ASP.NET Core's reflection resolver is taken out of the HTTP JSON options too, so a missing type fails during development.
   `LaunchPadAspNetCoreJsonReflection=true` keeps it while you migrate.
-- LPAD1030 names each Minimal API body or response type that no JSON context declares.
+- LPAD1030 names each Minimal API body or response type that no JSON context declares, and LPAD1055 those of your own controllers' actions,
+  without which the OpenAPI document answers 500.
 
 See [JSON and native AOT](../json-and-native-aot/).
 

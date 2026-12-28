@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1447`
+- Version: `2.0.1-pr.1452`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventHostMetadata.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.e761e06c1b6798f2514b4690e194025534f8d12c/src/Foundation/Events/EventHostMetadata.cs)
 
 What an event host sends, how, and where. The code LaunchPad's analyzer writes for the host registers it as a service ( [EventServiceCollectionExtensions.AddEventHost(IServiceCollection, EventHostMetadata)](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventservicecollectionextensions/methods.md#addeventhost-iservicecollection-eventhostmetadata)), and the endpoint of a host that has one carries the same object as metadata.
 
@@ -31,6 +31,7 @@ It is what the AsyncAPI documents are written from, and it names nothing of thei
 ## Properties
 
 - [AddressBindings](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#addressbindings) : `string?` `get; init` -- What only the transport knows about the endpoint, as the JSON of the document's `bindings`: `{"x-sse":{"method":"GET"}}`.
+- [AddressBindingsFactory](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#addressbindingsfactory) : `Func<IServiceProvider, string>` `get; init` -- Makes the [EventHostMetadata.AddressBindings](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#addressbindings) from the services of the running application, for a transport whose clients have to know something the application decides, such as the protocols of a hub. It is used in place of [EventHostMetadata.AddressBindings](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#addressbindings).
 - [Description](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#description) : `string?` `get; init` -- What the host is for: the summary of its documentation.
 - [Events](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#events) : [IReadOnlyList<EventListing>](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventlisting.md) `get` -- The events the host lists, in the order it lists them.
 - [Name](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#name) : `string` `get` -- The name of the event host.

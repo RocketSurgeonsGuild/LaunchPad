@@ -979,9 +979,12 @@ public sealed class CountdownHeldMessage
 * The application serves an AsyncAPI 3.1 document for each audience and version its event hosts list events for, at `/asyncapi/{documentName}.json`: `/asyncapi/internal.json`, `/asyncapi/public-v2.json`. They have the names of the [OpenAPI documents](../../guides/api-generators/#audiences), and like those they are served in every environment and to anyone.
 * The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
 
-Hosts over [SignalR](#signalr) are not in the documents yet.
+A document has the address of each event host the application maps, and its events with their JSON schemas. The descriptions are the XML documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its cases. An `[Obsolete]` event is marked deprecated, with the dates of its [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport knows is under `bindings`, in a field of its own:
 
-A document has the address of each event host the application maps, and its events with their JSON schemas. The descriptions are the XML documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its cases. An `[Obsolete]` event is marked deprecated, with the dates of its [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport knows is under `bindings`; for server-sent events that is `x-sse`, with the name a client listens for.
+* `x-sse`, for server-sent events, has the name a client listens for.
+* `x-signalr`, for SignalR, has the `protocols` a client of the hub can speak and the `method` each event calls. The method’s two `arguments` are the message’s payload, which is the event, and its headers, which are the CloudEvents attributes. `messagepack` is one of the protocols only when the application [adds it](#messagepack).
+
+An event that is on hosts of both transports is in the document once for each.
 
 [Validation rules](../validation/) are not written into these schemas, unlike in OpenAPI.
 
@@ -2927,7 +2930,7 @@ builder.Services.AddJsonTypeInfoResolver(RocketsJsonContext.Default);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, RocketsJsonContext.Default));
 ```
 
-LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerializable]` entry needs its own `TypeInfoPropertyName`; without it, SYSLIB1031 silently skips the type. LPAD1030 names each body and response type no context in the project or its references declares, or reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code fix writes the missing entries, each with a `TypeInfoPropertyName`, onto the project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint filters don’t apply. `test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP.
+LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerializable]` entry needs its own `TypeInfoPropertyName`; without it, SYSLIB1031 silently skips the type. LPAD1030 names each body and response type no context in the project or its references declares, or reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code fix writes the missing entries, each with a `TypeInfoPropertyName`, onto the project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1055 is the same check for the actions of [controllers you write yourself](../json-and-native-aot/#controllers). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint filters don’t apply. `test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP.
 
 ## Diagnostics
 
@@ -2975,6 +2978,7 @@ LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerial
 | LPAD1052 | Error    | A request with `[Deprecated]` isn’t `[Obsolete]`.                                                          |
 | LPAD1053 | Error    | A `[Deprecated]` date isn’t a day (`yyyy-MM-dd`), or its sunset comes before its deprecation.              |
 | LPAD1054 | Warning  | A `[Deprecated]` request is on an HTTP host whose server doesn’t reference `Asp.Versioning.Http`.          |
+| LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller’s action.                    |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren’t reused.
 
@@ -3393,6 +3397,31 @@ Rocket.Surgery.LaunchPad.Foundation ships a generator that registers a camel cas
 
 The generated Minimal API endpoints read and write through the HTTP JSON options. Generators can’t see each other’s output, so they can’t declare a context for you; **LPAD1030** names each body and response type, and each event an event host sends, that no context in the project or its references declares, in every project, and its code fix adds them to the project’s context (or creates one). Set `LaunchPadApiRequireJsonContext` to `false` to turn the check off. See [API generators](../api-generators/#native-aot).
 
+## Controllers
+
+[Section titled “Controllers”](#controllers)
+
+MVC’s own JSON options keep the reflection resolver, so an action of a hand-written controller answers without a JSON context. ASP.NET Core writes the OpenAPI documents with the HTTP JSON options though, where LaunchPad takes that resolver out: one body or response type no context declares, and the whole document that lists the action answers 500. **LPAD1055** names those types while you build, and LPAD1030’s code fix adds them to the project’s context:
+
+```csharp
+[JsonSerializable(typeof(IEnumerable<WeatherForecast>))]
+internal sealed partial class WeatherForecastJsonContext : JsonSerializerContext;
+
+
+builder.Services.AddJsonTypeInfoResolver(WeatherForecastJsonContext.Default);
+```
+
+The generated JSON context can’t declare them for you: the build writes it from the libraries an application references, before the application itself, where controllers usually are, is compiled. A controller’s types that come from such a library can say `[IncludeInJsonContext]` there instead, but a collection of one (`IEnumerable<WeatherForecast>`) is a type of its own and needs its own entry.
+
+The check reads what ASP.NET Core reads: the return type (inside `Task`, `ValueTask`, `ActionResult<T>` and typed results such as `Ok<T>`), `[ProducesResponseType]`, `[Produces(typeof(T))]`, `[ProducesDefaultResponseType]`, `[ProducesErrorResponseType]` and the body parameter. It says nothing where the source doesn’t tell:
+
+* An action that only returns `IActionResult` or `IResult`, without an attribute that names a type, has no type in the document.
+* An action no document lists: one with `[ApiExplorerSettings(IgnoreApi = true)]`, or of a controller without `[ApiController]`.
+* Files, streams and uploads, and the types of query, route and form parameters.
+* A parameter without a binding attribute that may be a service: an interface, or a class JSON couldn’t create. A service that looks like data, a class with a property to set, is taken for the body of a `POST`; `[FromServices]` says what it is.
+
+`LaunchPadApiRequireJsonContext=false` turns this check off too, and a project that keeps the reflection resolver (`LaunchPadAspNetCoreJsonReflection=true`) doesn’t get it.
+
 ## Package compatibility
 
 [Section titled “Package compatibility”](#package-compatibility)
@@ -3766,7 +3795,7 @@ LaunchPad 2.0 reads and writes JSON only with System.Text.Json source generated 
 * Newtonsoft.Json is no longer supported: `Foundation.NewtonsoftJson`, `AspNetCore.NewtonsoftJson`, `Spatial.NewtonsoftJson` and `Mapping.NewtonsoftJson` are gone. Move to System.Text.Json.
 * An executable gets a JSON context written for it from the JSON context manifests of the libraries it references: every Keryx request and its response, every patch type and every type marked `[IncludeInJsonContext]`. A type that crosses the wire any other way needs a context of your own.
 * ASP.NET Core’s reflection resolver is taken out of the HTTP JSON options too, so a missing type fails during development. `LaunchPadAspNetCoreJsonReflection=true` keeps it while you migrate.
-* LPAD1030 names each Minimal API body or response type that no JSON context declares.
+* LPAD1030 names each Minimal API body or response type that no JSON context declares, and LPAD1055 those of your own controllers’ actions, without which the OpenAPI document answers 500.
 
 See [JSON and native AOT](../json-and-native-aot/).
 
