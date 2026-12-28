@@ -36,6 +36,13 @@ public class FoundationTests() : LoggerTest<TestRecord>(TestRecord.Create())
     }
 
     [Test]
+    public async Task OpenApiDocuments_Match_The_Official_Schema()
+    {
+        await using var host = await AlbaHost.For<Program>(new SqliteExtension<RocketDbContext>());
+        await OpenApiSchema.Check(host.Server.CreateClient(), host.Services, "v1", TestContext.CancellationToken);
+    }
+
+    [Test]
     public async Task GraphqlSchema()
     {
         await using var host = await AlbaHost.For<Program>(

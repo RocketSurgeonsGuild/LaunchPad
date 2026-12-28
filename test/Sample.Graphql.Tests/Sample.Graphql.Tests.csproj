@@ -7,6 +7,8 @@
         <GraphQLClientStore>enable</GraphQLClientStore>
         <GraphQLRazorComponents>enable</GraphQLRazorComponents>
     </PropertyGroup>
+    <!-- the official schemas its OpenAPI documents are checked against -->
+    <Import Project="../Shared/OpenApi/OpenApiSchema.props" />
     <ItemGroup>
 
         <PackageReference Include="StrawberryShake.Transport.Http" />

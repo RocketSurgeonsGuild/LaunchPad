@@ -13,11 +13,6 @@ public class ClassicFoundationTests : WebAppFixtureTest
         await response.StatusCode.Should().BeEqualTo(HttpStatusCode.NotFound);
     }
 
-    //    [Fact]
-    //    public async Task OpenApiDocument()
-    //    {
-    //        var response = await AlbaHost.Server.CreateClient().GetAsync("/openapi/v1.json");
-    //        var document = await response.Content.ReadAsStringAsync();
-    //        await VerifyJson(document);
-    //    }
+    [Test]
+    public Task OpenApiDocuments_Match_The_Official_Schema() => OpenApiSchema.Check(AlbaHost.Server.CreateClient(), AlbaHost.Services, "internal, v1", TestContext.CancellationToken);
 }
