@@ -12,9 +12,9 @@ Rocket.Surgery.LaunchPad.Events.EventPublisher.EventPublisher(System.IServicePro
 Rocket.Surgery.LaunchPad.Events.EventPublisher.PublishAsync<TEvent>(TEvent event, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.EventPushes
 Rocket.Surgery.LaunchPad.Events.EventPushes.EventId.get -> string!
-Rocket.Surgery.LaunchPad.Events.EventPushes.EventPushes(System.Type! eventType, string! eventId, System.Func<System.Threading.Tasks.ValueTask>! push) -> void
+Rocket.Surgery.LaunchPad.Events.EventPushes.EventPushes(System.Type! eventType, string! eventId, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! push) -> void
 Rocket.Surgery.LaunchPad.Events.EventPushes.EventType.get -> System.Type!
-Rocket.Surgery.LaunchPad.Events.EventPushes.PushAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.EventPushes.PushAsync(System.Threading.CancellationToken giveUp) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.EventPushes.Release() -> bool
 Rocket.Surgery.LaunchPad.Events.EventPushes.WaitForCommit() -> Rocket.Surgery.LaunchPad.Events.EventCommit!
 Rocket.Surgery.LaunchPad.Events.HeldLease
