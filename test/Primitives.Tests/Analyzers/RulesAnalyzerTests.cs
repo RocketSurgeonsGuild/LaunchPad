@@ -10,7 +10,8 @@ using static Primitives.Tests.Analyzers.AnalyzerTestSources;
 namespace Primitives.Tests.Analyzers;
 
 /// <summary>
-///     LPAD2004 (regex), LPAD2005 (casing, with its fix), LPAD2006 (bounds), LPAD2020 (PastOnly and FutureOnly) and LPAD2022 (rule and kind).
+///     LPAD2004 (regex), LPAD2005 (casing, with its fix), LPAD2006 (bounds), LPAD2020 (PastOnly and FutureOnly),
+///     LPAD2022 (rule and kind), LPAD2025 (a pattern no document can state) and LPAD2026 (a [GeneratedRegex] that disagrees with its document).
 /// </summary>
 public class RulesAnalyzerTests
 {
@@ -530,6 +531,110 @@ public class RulesAnalyzerTests
 
     // The NodaTime members of DatePrimitiveKind, which Primitives' targets turn on when the project references NodaTime.
     private static GeneratorTestContextBuilder NodaTime(GeneratorTestContextBuilder builder) => builder.AddPreprocessorSymbol("LAUNCHPAD_PRIMITIVES_NODATIME");
+
+    // LPAD2025: the rule is checked, but a schema can't state it.
+    [Test]
+    public async Task Should_Report_A_Pattern_No_Document_Can_State()
+    {
+        var result = await Analyze<RulesAnalyzer>(
+            Usings
+          + """
+            [StringPrimitive, Regex("(?i)^abc$"), Regex(@"^\p{IsGreek}+$")]
+            public readonly partial record struct Code;
+
+            [StringPrimitive]
+            public readonly partial record struct Name
+            {
+                [System.Text.RegularExpressions.GeneratedRegex("^[a-z]+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+                private static partial System.Text.RegularExpressions.Regex Format { get; }
+            }
+
+            [StrongId<string>, Regex("^(?>a+)$")]
+            public readonly partial record struct Id;
+            """
+        );
+
+        await VerifyAnalysis(result);
+    }
+
+    // LPAD2026: the regular expression generator builds a [GeneratedRegex] as it is written, so one that accepts another value than its
+    // published pattern is reported with that value.
+    [Test]
+    public async Task Should_Report_A_GeneratedRegex_That_Disagrees_With_Its_Published_Pattern()
+    {
+        var result = await Analyze<RulesAnalyzer>(
+            Usings
+          + """
+            using System.Text.RegularExpressions;
+
+            [StringPrimitive]
+            public readonly partial record struct Digits
+            {
+                [GeneratedRegex(@"^\d+\z")]
+                private static partial Regex Format { get; }
+            }
+
+            [StringPrimitive]
+            public readonly partial record struct Letters
+            {
+                [GeneratedRegex("^[a-z]+$")]
+                private static partial Regex Format();
+            }
+
+            // Trimmed first, but \d still takes the digits of other scripts.
+            [StringPrimitive, Trim]
+            public readonly partial record struct Trimmed
+            {
+                [GeneratedRegex(@"^\d+$")]
+                private static partial Regex Format { get; }
+            }
+
+            // A whole character is two of .NET's: no short expression says so.
+            [StringPrimitive]
+            public readonly partial record struct Single
+            {
+                [GeneratedRegex(@"^.\z")]
+                private static partial Regex Format { get; }
+            }
+            """
+        );
+
+        await VerifyAnalysis(result);
+    }
+
+    // The two agree on every value, or on every one that is left after the normalizations, which run first.
+    [Test]
+    public async Task Should_Not_Report_A_Pattern_That_Agrees_With_Its_Published_One()
+    {
+        (string Rules, string Pattern)[] agreeing =
+        [
+            ("", @"^[A-Z]{3}\z"), ("", @"\A[0-9]+\z"), ("", "^[A-Z]"), ("", @"[02468]\z"), ("", @"^(?:a|b)*\z"), ("", @"^[a-zA-Z0-9._-]+\z"),
+            ("", @"^(?=.*[0-9])(?=.*[a-z])[a-z0-9]{8,}\z"), ("", @"^([a-z])\1\z"), ("", @"^\p{L}+\z"), ("", @"^[^/]+/[^/]+\z"), ("", "^.*"), ("", "^A.*"), ("", @"^\+[1-9][0-9]{1,14}\z"),
+            // A line feed can't end a trimmed value.
+            (", Trim", "^[A-Z]{3}$"), (", TrimEnd", "^[a-z0-9]+(-[a-z0-9]+)*$"), (", Trim, UpperCase", "^#[0-9A-F]{6}$"), (", Trim, LowerCase", "^[a-z]{2}$"),
+        ];
+        var types = agreeing.Select(
+            static (z, i) => $$"""
+                               [StringPrimitive{{z.Rules}}]
+                               public readonly partial record struct Generated{{i}}
+                               {
+                                   [System.Text.RegularExpressions.GeneratedRegex(@"{{z.Pattern}}")]
+                                   private static partial System.Text.RegularExpressions.Regex Format { get; }
+                               }
+
+                               [StringPrimitive, Regex(@"{{z.Pattern}}")]
+                               public readonly partial record struct Built{{i}};
+                               """
+        );
+        // A [Regex] is checked the way it is published, so nothing is reported for the ones a [GeneratedRegex] is reported for.
+        string[] rewritten = [@"^\d+$", "^[a-z]+$", @"^\w+$", @"^\S+$", "^.$", @"^[\w-.]+$", @"^\w+\@\w+$", "^x{,2}$"];
+        var regexes = rewritten.Select(static (z, i) => $"[StringPrimitive, Regex(@\"{z}\")]\npublic readonly partial record struct Rewritten{i};\n");
+
+        var result = await Analyze<RulesAnalyzer>(Usings + string.Join("\n\n", [.. types, .. regexes]));
+
+        var reported = result.AnalyzerResults.Values.SelectMany(static z => z.Diagnostics).Where(static z => z.Id is "LPAD2025" or "LPAD2026" or "AD0001");
+        await reported.Select(static z => z.GetMessage(System.Globalization.CultureInfo.InvariantCulture)).Should().BeEmpty();
+    }
 }
 
 /// <summary>LPAD2009: a domain primitive with no rules, and its fix.</summary>

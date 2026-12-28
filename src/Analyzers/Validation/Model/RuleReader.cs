@@ -186,7 +186,7 @@ internal sealed class RuleReader
         {
             if (attribute.ConstructorArguments is not [{ Value: string pattern }]) return;
             var options = Named(attribute, "Options") is { Value: int value } ? value : 0;
-            AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, pattern, options)]);
+            AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, pattern, pattern, options)]);
             return;
         }
 
@@ -330,7 +330,7 @@ internal sealed class RuleReader
                 break;
             case "RegularExpressionAttribute" when arguments is [{ Value: string pattern }]:
                 // The attribute matches the whole value.
-                AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, "^(?:" + pattern + ")$", 0)]);
+                AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, pattern, "^(?:" + pattern + ")$", 0)]);
                 break;
             case "EmailAddressAttribute":
                 AddRule(context, attribute, Rule, "EmailAddress", []);
@@ -380,12 +380,12 @@ internal sealed class RuleReader
     }
 
     // A Regex that matches what the published pattern matches, and the published pattern for the manifest: none where it can't be written.
-    private Argument AddRegex(MemberContext context, AttributeData attribute, string pattern, int options)
+    private Argument AddRegex(MemberContext context, AttributeData attribute, string written, string pattern, int options)
     {
         var published = PublishedPattern.Read(pattern, (RegexOptions)options);
         // A warning or information is not something a schema states.
         if (published.Problem is { } problem && Named(attribute, "Severity") is not { Value: int and not 0 })
-            Report(Diagnostics.PatternNotPublished, LocationOf(attribute), pattern, context.Member.Name, problem);
+            Report(Diagnostics.PatternNotPublished, LocationOf(attribute), written, context.Member.Name, problem);
         var field = context.Member.Name + "Pattern" + ( context.Regexes.Count == 0 ? "" : context.Regexes.Count.ToString(CultureInfo.InvariantCulture) );
         context.Regexes.Add(
             new(field, SymbolDisplay.FormatLiteral(published.Checked, true), "(global::System.Text.RegularExpressions.RegexOptions)" + ( (int)published.Options ).ToString(CultureInfo.InvariantCulture))

@@ -1046,7 +1046,8 @@ document is built.
 
     A warning or information (`Severity`) doesn't reject the value and is left out, as are a comparison with another member (`Member`), a
     bound that is not a number, and rules a schema can't state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`,
-    `[NotEqual]`, `[Null]`, `[Empty]`). The rules a `Validate` function declares reach the document through
+    `[NotEqual]`, `[Null]`, `[Empty]`). A pattern is written as ECMA-262 says it, and left out where it can't
+    ([patterns](../../concepts/validation/#patterns)). The rules a `Validate` function declares reach the document through
     `Rocket.Surgery.LaunchPad.Validation.AspNetCore`. The rules constrain the request type's schema in the
     components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 

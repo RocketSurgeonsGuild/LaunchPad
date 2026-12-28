@@ -82,7 +82,10 @@ public static class MemberRulesExtensions
 
     /// <summary>The string must match a regular expression.</summary>
     /// <param name="rules">The rules of the member.</param>
-    /// <param name="pattern">The pattern, a constant.</param>
+    /// <param name="pattern">
+    ///     The pattern, a constant. It is checked the way the published documents state it, as an ECMA-262 expression: <c>\d</c> is 0 to 9, and
+    ///     <c>$</c> is the end of the value only. One ECMA-262 can't express is left out of them (LPAD3113).
+    /// </param>
     /// <param name="options">The pattern's options, a constant.</param>
     /// <returns>The rules of the member.</returns>
     [ValidationRule(typeof(Rule), nameof(Rule.Matches))]
@@ -91,7 +94,9 @@ public static class MemberRulesExtensions
 
     /// <summary>The string must match a regular expression.</summary>
     /// <param name="rules">The rules of the member.</param>
-    /// <param name="pattern">The regular expression: a property or method the regular expression generator writes.</param>
+    /// <param name="pattern">
+    ///     The regular expression: a property or method the regular expression generator writes. It is used as it is, and no document states it.
+    /// </param>
     /// <returns>The rules of the member.</returns>
     [ValidationRule(typeof(Rule), nameof(Rule.Matches))]
     public static IMemberRules<T, TMember> Matches<T, TMember>(this IMemberRules<T, TMember> rules, Regex pattern)
