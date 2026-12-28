@@ -716,7 +716,7 @@ An application may declare as many event hosts as it has groups of clients.
 
 [Section titled “Publishing”](#publishing)
 
-Inject `IEventPublisher`, which every LaunchPad application has:
+Inject `IEventPublisher`, which the package of any transport brings. A library that publishes and has no event host references `Rocket.Surgery.LaunchPad.Foundation.Events` itself:
 
 ```csharp
 public static partial class LaunchRocket
@@ -792,7 +792,7 @@ private static async ValueTask<Response> Handle(Request request, LaunchContext c
 ```
 
 * **An event is sent if its changes are committed, and never if they aren’t**: not when the save fails, and not when a transaction around it is rolled back. Publish before you save, on the `DbContext` of the same scope. An event that was published and never saved is logged as a warning when the scope ends.
-* **Every committed event is sent at least once.** An instance that dies between sending an event and deleting its row leaves it to the next, which sends it again with the same ID. A receiver that can’t handle an event twice remembers the IDs it has seen, or its topic has duplicate detection on.
+* **Every committed event is sent at least once.** An instance that dies between sending an event and deleting its row leaves it to the next, which sends it again with the same ID. So does one whose lease ends in between, because the database is very slow. A receiver that can’t handle an event twice remembers the IDs it has seen, or its topic has duplicate detection on.
 * **An event’s JSON context is registered with `AddJsonTypeInfoResolver`**, like [any context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own). One added to ASP.NET Core’s HTTP JSON options alone doesn’t reach the outbox, and publishing throws. The context LaunchPad writes needs nothing.
 * **The order is not promised.** Events are read in the order they were saved, but a transaction that commits late, a retry or a second topic changes it.
 
@@ -810,7 +810,7 @@ dotnet ef migrations add AddOutbox
 * **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two contexts on the same database, each with an event host, need tables with different names.
 * **A row says which event host and event it is for.** Renaming an event host’s class, or an event, leaves the rows that weren’t sent yet behind: they are logged and stay in the table. Send them first, or rename them there with a migration.
 
-The outbox needs PostgreSQL. With another provider the application stops when it starts. SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
+This outbox needs PostgreSQL. With another provider the application stops when it starts. SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
 
 ### Who sends
 
@@ -821,12 +821,13 @@ Every instance of the application has a background service for the outbox. One o
 * **A broker that can’t be reached costs no event.** The events stay in the table, and are tried again after one second, then two, up to `MaxRetryDelay`. The events of other topics go on.
 * **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and set aside, so the ones behind it are sent. Its row stays, with `RefusedAt` and `RefusedReason`; set `RefusedAt` to null to try it again.
 
-| `OutboxOptions`   | Default    | Meaning                                                                                                                                                |
-| ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `LeaseDuration`   | 1 minute   | How long an instance is the one that sends after it last said so. It has to be longer than one send may take, or the application stops when it starts. |
-| `PollingInterval` | 1 second   | How often the sending instance looks for new events                                                                                                    |
-| `BatchSize`       | 100        | How many events it reads at a time                                                                                                                     |
-| `MaxRetryDelay`   | 30 seconds | The longest it waits before it tries again                                                                                                             |
+| `OutboxOptions`    | Default    | Meaning                                                                                                                                                |
+| ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LeaseDuration`    | 1 minute   | How long an instance is the one that sends after it last said so. It has to be longer than one send may take, or the application stops when it starts. |
+| `PollingInterval`  | 1 second   | How often the sending instance looks for new events                                                                                                    |
+| `BatchSize`        | 100        | How many events it reads at a time                                                                                                                     |
+| `MaxRetryDelay`    | 30 seconds | The longest it waits before it tries again                                                                                                             |
+| `SendInBackground` | on         | Whether this application’s background service sends. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions).             |
 
 | `AzureServiceBusOptions`                | Default              | Meaning                                                                                                  |
 | --------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -837,6 +838,40 @@ Every instance of the application has a background service for the outbox. One o
 | `CreateTopics`                          | off                  | Creates the topics that don’t exist when the application starts                                          |
 | `AdministrationConnectionString`        | `ConnectionString`   | What `CreateTopics` uses, where it is another one: the emulator manages its topics on another port       |
 | `ConfigureClient`                       |                      | Changes the other options of Azure’s client, such as `TransportType`                                     |
+
+### Sending from Azure Functions
+
+[Section titled “Sending from Azure Functions”](#sending-from-azure-functions)
+
+An Azure Functions application can send the outbox on a timer: beside the background service of another application, or in its place where no application is always running. Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` in it, along with the packages and the event hosts of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application setting `LaunchPadOutboxSchedule`:
+
+```json
+{
+    "Values": {
+        "LaunchPadOutboxSchedule": "0 * * * * *"
+    }
+}
+```
+
+* **The setting is required.** Without it, Azure Functions logs an error and disables the function, and the application runs on without sending. It is an [NCRONTAB expression](https://learn.microsoft.com/azure/azure-functions/functions-bindings-timer#ncrontab-expressions), here every minute.
+* **A run sends everything that waits**, then gives the lease up. While another application holds the lease the run does nothing, so an application whose background service sends all the time leaves the function nothing to do. To leave sending to the function alone, set `SendInBackground` to `false` in the other applications.
+* **The background service is off in the application that has the function**, since Azure Functions may stop it while no function runs. Set `SendInBackground` to `true` to have both, on a plan that is always on.
+* **An event waits for the next run** when it can’t be sent. A run fails only when the database can’t be reached or used.
+* **A run that Azure Functions ends**, because it takes longer than the application’s `functionTimeout`, loses no event. The lease ends by itself, and a later run goes on.
+
+Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `SendAllAsync` on each.
+
+### An outbox of your own
+
+[Section titled “An outbox of your own”](#an-outbox-of-your-own)
+
+The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Foundation.Events` describes. Another database can have one, such as a document database whose documents hold their own events:
+
+* an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves;
+* an `IOutboxStore` reads the committed messages, deletes the sent ones, and keeps the lease. Its messages can derive from `OutboxMessage`, to say which document they are in;
+* `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
+
+The lease, the retries and the background service are LaunchPad’s for all of them. The generated event hosts over Azure Service Bus use the one on Entity Framework Core.
 
 ### Topics
 
@@ -1040,9 +1075,43 @@ Only the publishing instance’s clients get an event, unless the application ad
 
 [Section titled “JSON”](#json)
 
-An event is written with the application’s HTTP JSON options, so it is the same JSON over both transports. The hub speaks SignalR’s JSON protocol only: a client that asks for MessagePack is refused.
+An event is written with the application’s HTTP JSON options, so it is the same JSON over both transports.
 
-**This also changes the hubs an application writes itself.** SignalR’s own JSON options get the JSON contexts and converters of the HTTP JSON options after those they have, so that those hubs don’t use reflection either. An argument or result of such a hub that no JSON context declares can’t be written any more. `LaunchPadAspNetCoreJsonReflection=true` keeps reflection for both.
+**This also changes the hubs an application writes itself.** LaunchPad [doesn’t use JSON reflection](../../guides/json-and-native-aot/), and SignalR has one set of JSON options for every hub. They get the JSON contexts and converters of the HTTP JSON options after those they have, and no longer fall back to reflection: declare the arguments and results of your own hubs in a JSON context, as you do the bodies of endpoints. The MSBuild property `LaunchPadAspNetCoreJsonReflection=true` brings reflection back, for the endpoints and the hubs.
+
+### MessagePack
+
+[Section titled “MessagePack”](#messagepack)
+
+JSON is the default. Clients can use SignalR’s [MessagePack protocol](https://learn.microsoft.com/aspnet/core/signalr/messagepackhubprotocol) too when the application references `Microsoft.AspNetCore.SignalR.Protocols.MessagePack` and adds it:
+
+```csharp
+builder.Services.AddSignalR().AddMessagePackProtocol();
+```
+
+A client gets the same two arguments with the same names, whichever protocol it uses. The events need no MessagePack attributes: LaunchPad turns the event’s JSON into MessagePack itself, without MessagePack’s serializer. So a value has the type it has in JSON:
+
+| JSON                                        | MessagePack                                                            |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| an object, by the names the JSON has        | a map with the same names                                              |
+| a string, also for a date, an ID or an enum | a string, not MessagePack’s timestamp                                  |
+| a whole number that fits in 64 bits         | an integer                                                             |
+| any other number                            | a 64-bit float, so a `decimal` of more than about 15 digits is rounded |
+
+In JavaScript, with `@microsoft/signalr-protocol-msgpack`, add `.withHubProtocol(new signalR.protocols.msgpack.MessagePackHubProtocol())` to the builder. The handlers stay the same.
+
+**A .NET client can’t read an event’s own type over MessagePack.** MessagePack for C# looks for `Reason` where the event has `reason`, finds nothing and gives an event with empty values, without an error. Declare a type with the names of the wire, or let the client use JSON:
+
+```csharp
+[MessagePackObject]
+public sealed class CountdownHeldMessage
+{
+    [Key("reason")]
+    public string? Reason { get; set; }
+}
+```
+
+**MessagePack is for applications that don’t use native AOT.** ASP.NET Core doesn’t support its MessagePack protocol there: publishing one that adds it warns (IL2026, IL2104, IL3053). Event hosts over JSON publish without a warning.
 
 ## AsyncAPI documents
 
@@ -3098,7 +3167,9 @@ Server-sent events and SignalR are part of ASP.NET Core, so there is no library 
 <PackageReference Include="Rocket.Surgery.LaunchPad.SignalR" Version="1.0.0" />
 ```
 
-An event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) needs two: `Rocket.Surgery.LaunchPad.AzureServiceBus`, which sends, and `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application’s own changes.
+An event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) needs two: `Rocket.Surgery.LaunchPad.AzureServiceBus`, which sends, and `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application’s own changes. `Rocket.Surgery.LaunchPad.AzureFunctions.Events` sends that outbox [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions).
+
+Each of these packages brings `Rocket.Surgery.LaunchPad.Foundation.Events`, which has `IEventPublisher`. Reference that one alone in a library that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.
 
 `Rocket.Surgery.LaunchPad.AsyncApi`, which describes those events in [AsyncAPI documents](../../concepts/events/#asyncapi-documents), is referenced the same way.
 
@@ -3492,10 +3563,12 @@ What works under native AOT lives in its own packages. A package that sets `IsAo
 | `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`         | **no**     | MVC Core with application parts, the MVC API explorer, MVC’s JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn’t support MVC with native AOT. |
 | `Rocket.Surgery.LaunchPad.Grpc`                   | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t.                                              |
 | `Rocket.Surgery.LaunchPad.AsyncApi`               | yes        | The library that writes the documents warns (below).                                                                                                                                         |
+| `Rocket.Surgery.LaunchPad.Foundation.Events`      | yes        |                                                                                                                                                                                              |
 | `Rocket.Surgery.LaunchPad.ServerSentEvents`       | yes        | The event hosts’ endpoints.                                                                                                                                                                  |
-| `Rocket.Surgery.LaunchPad.SignalR`                | yes        | The event hosts’ hubs, with SignalR’s JSON protocol.                                                                                                                                         |
+| `Rocket.Surgery.LaunchPad.SignalR`                | yes        | The event hosts’ hubs over JSON. ASP.NET Core’s MessagePack protocol for SignalR doesn’t support native AOT.                                                                                 |
 | `Rocket.Surgery.LaunchPad.AzureServiceBus`        | yes        | The sender. An event host over Azure Service Bus needs the outbox too, which isn’t supported (below).                                                                                        |
 | `Rocket.Surgery.LaunchPad.EntityFramework.Events` | **no**     | The outbox: Entity Framework Core doesn’t support native AOT yet (below).                                                                                                                    |
+| `Rocket.Surgery.LaunchPad.AzureFunctions.Events`  | **no**     | The timer that sends the outbox, which isn’t supported (below).                                                                                                                              |
 | `Rocket.Surgery.LaunchPad.StrawberryShake`        | yes        |                                                                                                                                                                                              |
 | `Rocket.Surgery.LaunchPad.NodaTime`               | yes        | LaunchPad’s own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn’t AOT compatible yet.                                                         |
 | `Rocket.Surgery.LaunchPad.Spatial`                | yes        | Geometries only: GeoJSON features aren’t supported under native AOT (below).                                                                                                                 |
@@ -3918,7 +3991,7 @@ The package of the same ID published as `2.0.1-beta` held something else; see th
 [Section titled “AutoMapper and Azure Functions are gone”](#automapper-and-azure-functions-are-gone)
 
 * **AutoMapper.** The `Mapping` packages, which held AutoMapper profiles and converters, are gone, and nothing in LaunchPad uses AutoMapper. The samples map with [Mapperly](https://github.com/riok/mapperly), a source generator that works under native AOT; any mapper, or a hand-written `ToModel()`, works.
-* **Azure Functions.** The `Functions` package is gone, and LaunchPad has no Azure Functions host model.
+* **Azure Functions.** The `Functions` package is gone, and LaunchPad has no host model of its own for Azure Functions. What LaunchPad has for them is a timer that [sends the outbox of event hosts](../../concepts/events/#sending-from-azure-functions).
 
 ## Testing
 
