@@ -14,7 +14,7 @@ The member, a string or a collection, must have at most this many characters or 
 - Name: `Max`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.7bfad2aaa35abab3c9b2d76c3657fe0c7d4a9612/src/Foundation/Validation/Rules/RuleAttributes.cs#L233)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.113d8bea24446fb59ee42f42fe9aa59b09d7a466/src/Foundation/Validation/Rules/RuleAttributes.cs#L233)
 
 The length.
 
