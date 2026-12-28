@@ -25,4 +25,7 @@ public class FoundationTests : WebAppFixtureTest
         // one snapshot per target framework: each ASP.NET Core release serves its own OpenAPI version (3.2 on .NET 11)
         await VerifyJson(document).UseParameters(name).UniqueForTargetFrameworkAndVersion();
     }
+
+    [Test]
+    public Task OpenApiDocuments_Match_The_Official_Schema() => OpenApiSchema.Check(AlbaHost.Server.CreateClient(), AlbaHost.Services, "private-v1, v1", TestContext.CancellationToken);
 }

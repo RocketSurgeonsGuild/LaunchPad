@@ -8,7 +8,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!!**/*.verified.*", "!!**/*.received.*", "!!docs/src/content/docs/api", "!!test/AsyncApi.Tests/Schema"]
+    "includes": ["**", "!!**/*.verified.*", "!!**/*.received.*", "!!docs/src/content/docs/api", "!!test/AsyncApi.Tests/Schema", "!!test/Shared/OpenApi/Schema"]
   },
   "formatter": {
     "enabled": true,

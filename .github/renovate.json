@@ -27,6 +27,11 @@
       "groupName": "aspire monorepo"
     },
     {
+      "description": "The JSON schema validator of the tests. It releases about twice a week, so its packages move in one PR",
+      "matchDepNames": ["Corvus.*"],
+      "groupName": "corvus"
+    },
+    {
       "matchCategories": ["js"],
       "automerge": true,
       "labels": [":truck: private-dependencies"]

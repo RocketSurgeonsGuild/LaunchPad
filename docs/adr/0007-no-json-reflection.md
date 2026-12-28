@@ -22,4 +22,6 @@ type no JSON context knows under JIT the way they would under native AOT. A refl
 property `LaunchPadAspNetCoreJsonReflection=true` (the `AppContext` switch `Rocket.Surgery.LaunchPad.AspNetCore.KeepJsonReflection`) keeps
 ASP.NET Core's resolver. MVC's JSON options keep theirs: MVC doesn't support native AOT, and its formatters and model binding read types no
 context declares. Likewise LPAD1030, which names the Minimal API body and response types no context declares, runs in every project rather
-than only trimmed and native AOT ones; `LaunchPadApiRequireJsonContext=false` turns it off.
+than only trimmed and native AOT ones; `LaunchPadApiRequireJsonContext=false` turns it off. LPAD1055 names the types of hand-written
+controller actions: MVC serializes them through reflection, but the OpenAPI documents, written with the HTTP JSON options, can't describe
+them without a context.

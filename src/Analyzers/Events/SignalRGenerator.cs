@@ -88,6 +88,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
                 ),
             Class(Hub, Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.SealedKeyword), [], Type("global::Microsoft.AspNetCore.SignalR.Hub"))
                .Summary($"The hub of <see cref=\"{host.Identifier}\" />. It has no methods, so a client can't call the server."),
+            EventHostDescriptionEmit.Member(host, Description(host)),
             PartialHook("ConfigureEndpoint", true, Parameter(Type(EndpointBuilder), "endpoint"))
                .Summary($"Customises the hub's endpoints, for example with CORS or a rate limit. Implement it in your part of <see cref=\"{host.Identifier}\" />."),
             PartialHook("ConfigureConnections", true, Parameter(Type(ConnectionOptions), "options"))
@@ -98,6 +99,24 @@ public sealed class SignalRGenerator : IIncrementalGenerator
         return Render(host.Namespace, [type]).AllowObsolete(host.Events.Any(e => e.IsObsolete));
     }
 
+    // What a client that reads the AsyncAPI document has to know: the protocols it can speak, which only the running application knows, the method
+    // each event calls, and its two arguments. The first is the payload; the second, EventAttributes of the runtime half, is what the document
+    // calls headers.
+    private static EventHostDescription Description(EventHostModel host) =>
+        new(
+            "wss",
+            // An event's name on the wire needs no escaping in JSON (EventHostReader).
+            static listing => new()
+            {
+                MessageBindings = $$$"""{"x-signalr":{"method":"{{{listing.Name}}}","arguments":["payload","headers"]}}""",
+                Headers = $$$"""{"type":"object","properties":{"id":{"type":"string","description":"The ID of the publish, the same on every event host."},"type":{"type":"string","const":"{{{listing.Name}}}"},"time":{"type":"string","format":"date-time","description":"When the event was published."},"traceparent":{"type":"string","description":"The trace the event was published in, if there was one."}},"required":["id","type","time"]}""",
+            }
+        )
+        {
+            Route = host.Route,
+            AddressBindingsFactory = Member(Runtime, "AddressBindings"),
+        };
+
     // One pusher for each event. TryAddEnumerable tells them apart by the type each factory returns, which takes in the host's hub and the
     // event, so the hosts that list one event each have theirs and a second call adds nothing.
     private static IEnumerable<CodeStatement> Registrations(EventHostModel host)
@@ -105,6 +124,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
         var services = Id("services");
         yield return ThrowIfNull("services");
         yield return Statement(Invoke(Member($"{Events}.EventServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        yield return EventHostDescriptionEmit.Register(services);
         yield return Statement(Invoke(GenericMember(Name(Runtime), "AddHub", Type(Hub)), services));
         foreach (var listing in host.Events)
         {
@@ -134,7 +154,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
                 GenericMember(Name(Runtime), "MapHub", Type(Hub)),
                 Id("endpoints"),
                 Literal(host.Route),
-                EventHostEndpoint.Metadata(host),
+                Id(EventHostDescriptionEmit.Field),
                 // Not a method group: a partial method nobody implements has none.
                 StaticLambda("options", Invoke(Id("ConfigureConnections"), Id("options")))
             )

@@ -132,5 +132,7 @@ for document in $documents; do
     diff "$out/jit-${document//\//-}.json" "$out/native-${document//\//-}.json" || { echo "::error::/$document.json differs between JIT (<) and native AOT (>)"; exit 1; }
 done
 grep -q '"/tenants/{tenant}/events/tenant"' "$out/native-asyncapi-public-v2.json" || fail "expected the event host in its AsyncAPI document"
+grep -q '"/events/rocket-updates"' "$out/native-asyncapi-internal.json" && grep -q '"method": "rocket.added"' "$out/native-asyncapi-internal.json" || fail "expected the SignalR event host in its AsyncAPI document"
+if grep -q 'messagepack' "$out/native-asyncapi-internal.json"; then fail "expected no MessagePack in an application that doesn't add it"; fi
 if grep -q '/events/' "$out"/native-openapi-*.json; then fail "expected no event host in the OpenAPI documents"; fi
 echo "OpenAPI and AsyncAPI documents OK: written by the build, and the same under JIT and native AOT ($rid)"

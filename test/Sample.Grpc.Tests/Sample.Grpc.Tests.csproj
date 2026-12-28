@@ -2,6 +2,8 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
     </PropertyGroup>
+    <!-- the official schemas its OpenAPI documents are checked against -->
+    <Import Project="../Shared/OpenApi/OpenApiSchema.props" />
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     </ItemGroup>

@@ -52,4 +52,10 @@ public sealed class EventHostMetadata(string name, IReadOnlyList<EventListing> e
     /// </summary>
     [StringSyntax(StringSyntaxAttribute.Json)]
     public string? AddressBindings { get; init; }
+
+    /// <summary>
+    ///     Makes the <see cref="AddressBindings" /> from the services of the running application, for a transport whose clients have to know
+    ///     something the application decides, such as the protocols of a hub. It is used in place of <see cref="AddressBindings" />.
+    /// </summary>
+    public Func<IServiceProvider, string>? AddressBindingsFactory { get; init; }
 }
