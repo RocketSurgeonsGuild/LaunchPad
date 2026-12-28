@@ -86,20 +86,20 @@ public class OutboxMessage
         ArgumentNullException.ThrowIfNull(json);
 
         // An event published over server-sent events alone can have its context in ASP.NET Core's HTTP JSON options, which a worker doesn't have.
-        return  !json.TryGetTypeInfo(typeof(TEvent), out var typeInfo) 
+        return !json.TryGetTypeInfo(typeof(TEvent), out var typeInfo)
             ? throw new NotSupportedException(
                 $"No JSON context registered in the application's services has metadata for {typeof(TEvent)}; add [JsonSerializable(typeof({typeof(TEvent).Name}))] to a context and register it with services.AddJsonTypeInfoResolver(...). The HTTP JSON options are not used for the outbox."
             )
-            :   new()
-        {
-            EventId = published.Id,
-            EventHost = eventHost,
-            EventName = eventName,
-            // PostgreSQL's timestamp with time zone takes UTC only.
-            Time = published.Time.ToUniversalTime(),
-            TraceParent = published.TraceParent,
-            TraceState = published.TraceState,
-            Content = JsonSerializer.SerializeToUtf8Bytes(published.Event, (JsonTypeInfo<TEvent>)typeInfo),
-        };
+            : new()
+            {
+                EventId = published.Id,
+                EventHost = eventHost,
+                EventName = eventName,
+                // PostgreSQL's timestamp with time zone takes UTC only.
+                Time = published.Time.ToUniversalTime(),
+                TraceParent = published.TraceParent,
+                TraceState = published.TraceState,
+                Content = JsonSerializer.SerializeToUtf8Bytes(published.Event, (JsonTypeInfo<TEvent>)typeInfo),
+            };
     }
 }
