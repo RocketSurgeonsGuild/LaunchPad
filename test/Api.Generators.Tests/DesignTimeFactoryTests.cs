@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.EntityFrameworkCore;
 
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
+using Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.EntityFramework.Events;
@@ -9,8 +10,9 @@ using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 namespace Api.Generators.Tests;
 
 /// <summary>
-///     LPAD4035: an <c>IDesignTimeDbContextFactory</c> makes an event host's DbContext without the joints, so either it applies them or the
-///     context adds the outbox to its model itself, or the next migration drops the tables.
+///     LPAD5001 for the outbox of an event host: an <c>IDesignTimeDbContextFactory</c> makes the DbContext without the joints, so either it applies
+///     them or the context adds the outbox to its model itself, or the next migration drops the tables. <see cref="DesignTimeFactoryFixTests" />
+///     has the fixes in an application.
 /// </summary>
 public class DesignTimeFactoryTests() : EventHostTest()
 {
@@ -27,7 +29,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
         var result = await ( await Server() ).AddSources(Source(source)).Build().GenerateAsync(TestContext.CancellationToken);
 
         AssertCompiles(result);
-        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD4035.{name}"));
+        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD5001.{name}"));
     }
 
     [Test]
@@ -69,9 +71,10 @@ public class DesignTimeFactoryTests() : EventHostTest()
                           .GenerateAsync(TestContext.CancellationToken);
 
         AssertCompiles(result);
-        await Ids(result).Should().BeEquivalentTo(reported ? ["LPAD4035"] : Array.Empty<string>());
+        await Ids(result).Should().BeEquivalentTo(reported ? ["LPAD5001"] : Array.Empty<string>());
     }
 
+    // In a library, whose factory can't apply the joints of an application.
     [Test]
     [Arguments("NoBody", "public class LaunchContext : DbContext;")]
     [Arguments("NoOnModelCreating", "public class LaunchContext : DbContext\n    {\n        public DbSet<Launch> Launches => Set<Launch>();\n    }")]
@@ -99,40 +102,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
                                              .Build()
                                              .GenerateAsync(TestContext.CancellationToken);
 
-        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD4035.CodeFix.{name}"));
-    }
-
-    [Test]
-    [Arguments("Generic", "public LaunchContext CreateDbContext(string[] args)\n        {\n            // The design-time database.\n            var options = new DbContextOptionsBuilder<LaunchContext>().EnableDetailedErrors();\n            return new(options.Options);\n        }", true)]
-    [Arguments("TargetTyped", "public LaunchContext CreateDbContext(string[] arguments)\n        {\n            DbContextOptionsBuilder options = new();\n            options.EnableDetailedErrors();\n            return new(options.Options);\n        }", true)]
-    // Only the DbContext can be fixed: a library, which doesn't have the builder, and a factory that makes no options of its own.
-    [Arguments("Library", "public LaunchContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<LaunchContext>().Options);", false)]
-    [Arguments("NoOptions", "public LaunchContext CreateDbContext(string[] args) => new(new DbContextOptions<LaunchContext>());", true)]
-    public async Task Should_Apply_The_Joints(string name, string method, bool application)
-    {
-        AttributesInHostSource = true;
-        var source = Usings + $$"""
-            using Microsoft.EntityFrameworkCore;
-            using Microsoft.EntityFrameworkCore.Design;
-
-            namespace Sample.Host
-            {
-                public class LaunchContext(DbContextOptions options) : DbContext(options);
-
-                {{Host}}
-
-                public class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext>
-                {
-                    {{method}}
-                }
-            }
-            """;
-        var result = await ( await Server() ).WithCodeFix<ApplyJointsInFactoryCodeFix>()
-                                             .AddSources(source + "\n" + ( application ? JointBuilder : "" ) + "\n" + AttributeSources)
-                                             .Build()
-                                             .GenerateAsync(TestContext.CancellationToken);
-
-        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD4035.Joints.{name}"));
+        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD5001.CodeFix.{name}"));
     }
 
     private const string LibraryUsings = """
@@ -167,6 +137,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
            .WithGenerator<ServerSentEventsGenerator>()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
+           .WithAnalyzer<DesignTimeFactoryAnalyzer>()
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly)
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(AzureServiceBusOptions).Assembly, typeof(EventsModelBuilderExtensions).Assembly);
 }

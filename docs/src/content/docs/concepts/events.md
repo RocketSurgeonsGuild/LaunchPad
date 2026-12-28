@@ -164,8 +164,8 @@ has them:
 dotnet ef migrations add AddOutbox
 ```
 
-- **An `IDesignTimeDbContextFactory` has to [apply the application's Joints](#a-design-time-factory)**, or its next migration drops the tables.
-  LPAD4035 warns about one that doesn't.
+- **You need no `IDesignTimeDbContextFactory`.** `dotnet ef` takes the `DbContext` from the application, with the tables. If you have one, it
+  has to [apply the application's Joints](#a-design-time-factory), or its next migration drops them.
 - **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two
   contexts on the same database, each with an event host, need tables with different names.
 - **A row says which event host and event it is for.** Renaming an event host's class, or an event, leaves the rows that weren't sent yet
@@ -173,9 +173,12 @@ dotnet ef migrations add AddOutbox
 
 #### A design-time factory
 
-Often none is needed: without one, `dotnet ef` builds the application's host and takes the `DbContext` from its services, Joints included. Where
-the application has one, for another database say, it makes the options with a `JointDbContextOptionsBuilder`, which has everything the
-Joints configure for that `DbContext`: the outbox, and the columns of [domain primitives](../domain-primitives/).
+Most applications need none. `dotnet ef` builds the application's host, without starting it, and takes the `DbContext` from its services, with
+everything the Joints configure: the outbox, and the columns of [domain primitives](../domain-primitives/). An
+`IDesignTimeDbContextFactory` replaces that with a `DbContext` that has none of it.
+
+Keep a factory where the application doesn't register the `DbContext`, such as in an application of its own for the migrations, or where the
+migrations need other options. Make them with a `JointDbContextOptionsBuilder`, which applies the Joints first:
 
 ```csharp
 using Rocket.Surgery.LaunchPad.EntityFramework;
@@ -192,11 +195,17 @@ public sealed class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchCon
 - **Nothing starts.** The Joints that configure services run, with the application's configuration and `args` as its command line. What
   `Program.cs` registers itself isn't there.
 - **Only an application has it.** It is a [template](../templates/#the-foundation-templates) written into a project on the generic host or
-  ASP.NET Core that references Entity Framework Core. A factory in a class library can't know the Joints of the applications that use it: put the
-  factory in the application, or call `modelBuilder.AddLaunchPadEvents()` in the context's `OnModelCreating`. With the event host's
-  registration as well, the tables are still added once.
+  ASP.NET Core that references Entity Framework Core. A class library can't know the Joints of the applications that use it. A factory there needs
+  `modelBuilder.AddLaunchPadEvents()` in the context's `OnModelCreating`; with the event host's registration as well, the tables are still
+  added once.
 
-LPAD4035 accepts either, and has a code fix for each.
+**LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox of an event host, the domain primitives of
+its entities, or a Joint of the project that calls `ConfigureDbContext`. It has two fixes:
+
+- **Remove the factory.** Offered only when the application registers the `DbContext` in `Program.cs` or in a Joint of the same project, the
+  factory sets nothing the registration doesn't, and nothing else uses it. When the factory names another database, the fix says so:
+  `dotnet ef database update` then changes the application's. `dotnet format` never removes a factory.
+- **Apply the Joints**, as above.
 
 This outbox needs PostgreSQL. With another provider the application stops when it starts.
 SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
@@ -643,4 +652,3 @@ apart either: list the cases as events of their own when it has to.
 | LPAD4032 | an event's name can't be the name of a topic                                                         |
 | LPAD4033 | two events have the same topic, or two Service Bus hosts list one event                              |
 | LPAD4034 | a host has a setting its transport doesn't use, such as `Policy` over Service Bus                    |
-| LPAD4035 | a design-time factory makes a host's `DbContext` without the outbox (a warning)                      |

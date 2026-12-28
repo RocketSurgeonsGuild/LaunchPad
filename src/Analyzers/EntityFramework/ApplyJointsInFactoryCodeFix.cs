@@ -8,10 +8,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Formatting;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
+namespace Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
 
 /// <summary>
-///     Fixes LPAD4035 by making the options of the design-time factory with a <c>JointDbContextOptionsBuilder</c>, which applies the
+///     Fixes LPAD5001 by making the options of the design-time factory with a <c>JointDbContextOptionsBuilder</c>, which applies the
 ///     application's joints. Offered where the project has that type, which a library doesn't, and the factory makes a
 ///     <c>DbContextOptionsBuilder</c> where the arguments of <c>CreateDbContext</c> are at hand.
 /// </summary>
@@ -23,7 +23,7 @@ public sealed class ApplyJointsInFactoryCodeFix : CodeFixProvider
     private const string OptionsBuilder = "Microsoft.EntityFrameworkCore.DbContextOptionsBuilder";
 
     /// <inheritdoc />
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [EventDiagnostics.FactoryLeavesOutTheOutbox.Id];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [DesignTimeFactoryAnalyzer.FactoryWithoutJoints.Id];
 
     /// <inheritdoc />
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
@@ -33,7 +33,7 @@ public sealed class ApplyJointsInFactoryCodeFix : CodeFixProvider
     {
         var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
         var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root is null || model?.Compilation.GetTypeByMetadataName($"{DesignTimeFactoryReader.JointBuilderNamespace}.{DesignTimeFactoryReader.JointBuilder}`1") is null) return;
+        if (root is null || model is null || !DesignTimeFactoryReader.HasJointBuilder(model.Compilation)) return;
 
         foreach (var diagnostic in context.Diagnostics)
         {

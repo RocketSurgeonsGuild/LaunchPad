@@ -170,10 +170,11 @@ public class SdkEventTests(string targetFramework)
         );
     }
 
-    // The migration of a design-time factory that applies the joints is the one Entity Framework Core's tool makes of the application itself, with
-    // the outbox and the columns of a domain primitive, and the database is the factory's, not the one a joint registered.
+    // LPAD5001's fixes, with the tools a developer uses. A design-time factory is without the joints, dotnet format applies them, and the
+    // migration is then the one dotnet ef makes of the application itself once the factory is removed: with the outbox and the columns of a
+    // domain primitive. While there is a factory, the database is the factory's, not the one a joint registered.
     [Test]
-    public async Task Should_Have_What_The_Joints_Add_In_The_Migration_Of_A_Design_Time_Factory()
+    public async Task Should_Have_What_The_Joints_Add_In_The_Migrations_Of_A_Design_Time_Factory_And_Without_One()
     {
         var packed = await PackedSdk.Pack();
         using var tree = new SdkTree(packed, targetFramework);
@@ -191,16 +192,15 @@ public class SdkEventTests(string targetFramework)
         var factory = Path.Combine(folder, "PadContextFactory.cs");
         await File.WriteAllTextAsync(Path.Combine(folder, "Program.cs"), MigratedApp, Cancellation);
         await File.WriteAllTextAsync(factory, PadContextFactory, Cancellation);
-        Directory.CreateDirectory(Path.Combine(tree.Directory, ".config"));
-        await File.WriteAllTextAsync(
-            Path.Combine(tree.Directory, ".config", "dotnet-tools.json"),
-            $$"""{ "version": 1, "isRoot": true, "tools": { "dotnet-ef": { "version": "{{Repository.PackageVersion(design, targetFramework)}}", "commands": ["dotnet-ef"] } } }""",
-            Cancellation
-        );
-        await DotnetCli.Run("tool restore", tree.Directory, null, Cancellation);
+        // In a folder of its own: a tool of a manifest is remembered for the whole machine, in a folder that goes with this tree.
+        var tools = Path.Combine(tree.Directory, "tools");
+        await DotnetCli.Run($"tool install dotnet-ef --version {Repository.PackageVersion(design, targetFramework)} --tool-path \"{tools}\"", tree.Directory, null, Cancellation);
+        var ef = Directory.GetFiles(tools, "dotnet-ef.dll", SearchOption.AllDirectories).Single();
 
-        var build = await tree.Build("app", Cancellation);
-        await build.Should().NotContain("LPAD4035");
+        await ( await tree.Build("app", Cancellation) ).Should().Contain("LPAD5001: PadContextFactory makes PadContext without the application's joints, so its migrations don't have the outbox of PadEvents and the mapping of its domain primitives; remove it");
+        await DotnetCli.Run("format analyzers app/app.csproj --diagnostics LPAD5001 --severity warn --no-restore", tree.Directory, null, Cancellation);
+        await ( await File.ReadAllTextAsync(factory, Cancellation) ).Should().Contain("new(new JointDbContextOptionsBuilder<PadContext>(args).UseNpgsql(");
+        await ( await tree.Build("app", Cancellation) ).Should().NotContain("LPAD5001");
         var database = await Database();
         var migration = await Migration();
         File.Delete(factory);
@@ -208,17 +208,17 @@ public class SdkEventTests(string targetFramework)
 
         await ( await Migration() ).Should().BeEqualTo(migration);
         await migration.Should().Contain("LaunchPadOutboxLease");
-        await migration.Should().Contain("Name = table.Column<string>(type: \"character varying(40)\", maxLength: 40, nullable: false)");
+        await migration.Should().Contain("Name = table.Column<string>(type: \"character varying(40)\", nullable: false)");
         await database.Should().Contain("Database name: factory");
         await ( await Database() ).Should().Contain("Database name: joint");
 
-        Task<string> Database() => DotnetCli.Run("ef dbcontext info --no-build --project app", tree.Directory, null, Cancellation);
+        Task<string> Database() => DotnetCli.Run($"\"{ef}\" dbcontext info --no-build --project app", tree.Directory, null, Cancellation);
 
         // The migration and the snapshot of the model, without the time in the migration's name.
         async Task<string> Migration()
         {
             var migrations = Path.Combine(folder, "Migrations");
-            await DotnetCli.Run("ef migrations add Initial --no-build --project app", tree.Directory, null, Cancellation);
+            await DotnetCli.Run($"\"{ef}\" migrations add Initial --no-build --project app", tree.Directory, null, Cancellation);
             var files = Directory.GetFiles(migrations).Where(file => !file.EndsWith(".Designer.cs", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
             var text = string.Concat(await Task.WhenAll(files.Select(file => File.ReadAllTextAsync(file, Cancellation))));
             Directory.Delete(migrations, recursive: true);
@@ -401,14 +401,13 @@ public class SdkEventTests(string targetFramework)
         #nullable enable
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Design;
-        using Rocket.Surgery.LaunchPad.EntityFramework;
 
         namespace Throwaway;
 
         public sealed class PadContextFactory : IDesignTimeDbContextFactory<PadContext>
         {
             public PadContext CreateDbContext(string[] args) =>
-                new(new JointDbContextOptionsBuilder<PadContext>(args).UseNpgsql("Host=nowhere.invalid;Database=factory").Options);
+                new(new DbContextOptionsBuilder<PadContext>().UseNpgsql("Host=nowhere.invalid;Database=factory").Options);
         }
         """;
 

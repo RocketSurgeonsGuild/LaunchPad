@@ -8,12 +8,14 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Simplification;
+using Rocket.Surgery.LaunchPad.Analyzers.Events;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
+namespace Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
 
 /// <summary>
-///     Fixes LPAD4035 by calling <c>modelBuilder.AddLaunchPadEvents()</c> in the DbContext's <c>OnModelCreating</c>, which it writes where the
-///     DbContext has none. A DbContext in another assembly is not fixed.
+///     Fixes LPAD5001 by calling <c>modelBuilder.AddLaunchPadEvents()</c> in the DbContext's <c>OnModelCreating</c>, which it writes where the
+///     DbContext has none. Offered only in a library, whose factory can't apply the joints of an application. A DbContext in another assembly is
+///     not fixed.
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(AddOutboxToModelCodeFix))]
 [Shared]
@@ -23,7 +25,7 @@ public sealed class AddOutboxToModelCodeFix : CodeFixProvider
     private const string OnModelCreating = "OnModelCreating";
 
     /// <inheritdoc />
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [EventDiagnostics.FactoryLeavesOutTheOutbox.Id];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [DesignTimeFactoryAnalyzer.FactoryWithoutJoints.Id];
 
     /// <inheritdoc />
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
@@ -35,7 +37,7 @@ public sealed class AddOutboxToModelCodeFix : CodeFixProvider
         var compilation = await project.GetCompilationAsync(context.CancellationToken).ConfigureAwait(false);
         foreach (var diagnostic in context.Diagnostics)
         {
-            if (!diagnostic.Properties.TryGetValue(EventHostAnalyzer.DbContextProperty, out var name) || name is null) continue;
+            if (!diagnostic.Properties.TryGetValue(DesignTimeFactoryAnalyzer.DbContextProperty, out var name) || name is null) continue;
             if (compilation?.GetTypeByMetadataName(name) is not { } type) continue;
 
             // The OnModelCreating the DbContext has, or a declaration that can take one; a generated file is no document of the project.
@@ -72,7 +74,7 @@ public sealed class AddOutboxToModelCodeFix : CodeFixProvider
         return document.WithSyntaxRoot(root);
     }
 
-    private static StatementSyntax Call(string modelBuilder) => Statement($"{modelBuilder}.{DesignTimeFactoryReader.Method}();");
+    private static StatementSyntax Call(string modelBuilder) => Statement($"{modelBuilder}.{DesignTimeFactoryReader.AddLaunchPadEvents}();");
 
     // On a line of its own, whose ending the formatter makes the document's.
     private static StatementSyntax Statement(string text) => SyntaxFactory.ParseStatement(text).WithTrailingTrivia(SyntaxFactory.ElasticCarriageReturnLineFeed);

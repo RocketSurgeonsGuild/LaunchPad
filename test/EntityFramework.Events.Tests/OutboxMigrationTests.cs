@@ -54,7 +54,7 @@ public class OutboxMigrationTests
         await context.Model.GetEntityTypes().Select(entity => entity.ClrType).Should().BeEquivalentTo([typeof(OutboxMessage), typeof(OutboxLease)]);
     }
 
-    // A factory makes the context without the joint, so its own OnModelCreating has the tables (LPAD4035). With the joint too they are added
+    // A factory makes the context without the joint, so its own OnModelCreating has the tables (LPAD5001). With the joint too they are added
     // once: the application makes the same migration.
     [Test]
     public async Task Should_Be_In_A_Migration_Made_Through_A_Design_Time_Factory()

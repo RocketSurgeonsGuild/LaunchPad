@@ -27,6 +27,9 @@
         <!-- Proto-first gRPC hosts: Grpc.Tools' service bases (Grpc.Core.Api), proto messages (Google.Protobuf), MapGrpcService, and the mappings. -->
         <PackageReference Include="Grpc.AspNetCore" />
         <PackageReference Include="ZeroAlloc.Mapping" ExcludeAssets="analyzers" />
+        <!-- The database providers of the design-time factories. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
         <!-- The rule attributes, which the transformers state in the schemas. -->
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- What the generated event hosts derive from and register. -->

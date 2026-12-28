@@ -160,10 +160,10 @@ internal static class EventHostReader
         }
 
         INamedTypeSymbol[] Find(IEnumerable<IAssemblySymbol> assemblies) => [.. assemblies.SelectMany(a => Types(a.GlobalNamespace, cancellationToken)).Where(t => !t.IsGenericType && IsUsable(t))];
-        var found = Find([compilation.Assembly]);
+        var found = Find([host.ContainingAssembly]);
         if (found.Length == 0)
         {
-            found = Find(EntityFrameworkAssemblies(compilation, dbContext));
+            found = Find(EntityFrameworkAssemblies(compilation, dbContext).Where(a => !SymbolEqualityComparer.Default.Equals(a, host.ContainingAssembly)));
         }
 
         if (found is [var only]) return only;

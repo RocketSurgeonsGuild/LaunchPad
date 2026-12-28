@@ -1,14 +1,15 @@
 ﻿{
   Diagnostics: [
     {
-      Id: LPAD4035,
-      Title: Design-time factory leaves the outbox out of the migrations,
+      Id: LPAD5001,
+      Title: Design-time factory leaves out the application's joints,
       Severity: Warning,
       WarningLevel: 1,
-      Location: Input0.cs: (17,17)-(17,37),
-      MessageFormat: {0} makes {1} without the application's joints, so its next migration leaves out the outbox of {2} or drops its tables; in an application, make the options with new JointDbContextOptionsBuilder<{1}>(args), which applies the joints, or call modelBuilder.AddLaunchPadEvents() in the OnModelCreating of {1},
-      Message: LaunchContextFactory makes LaunchContext without the application's joints, so its next migration leaves out the outbox of LaunchEvents or drops its tables; in an application, make the options with new JointDbContextOptionsBuilder<LaunchContext>(args), which applies the joints, or call modelBuilder.AddLaunchPadEvents() in the OnModelCreating of LaunchContext,
-      Category: LaunchPad.Events
+      Location: Input0.cs: (22,17)-(22,37),
+      Description: dotnet ef takes a DbContext from the application, with everything its joints configure, unless there is an IDesignTimeDbContextFactory for it. A factory that is needed makes the options with a JointDbContextOptionsBuilder, which applies the joints.,
+      MessageFormat: {0} makes {1} without the application's joints, so its migrations don't have {2}; {3},
+      Message: LaunchContextFactory makes LaunchContext without the application's joints, so its migrations don't have the outbox of LaunchEvents; call modelBuilder.AddLaunchPadEvents() in the OnModelCreating of LaunchContext, or have a factory in the application apply the joints,
+      Category: LaunchPad.EntityFramework
     }
   ],
   CodeFixes: [
@@ -29,8 +30,10 @@ namespace Sample.Host
 
     public class LaunchContext : DbContext
     {
+        // The launches.
         protected override void OnModelCreating(ModelBuilder builder)
         {
+            base.OnModelCreating(builder);
             builder.AddLaunchPadEvents();
             builder.Entity<Launch>();
         }
