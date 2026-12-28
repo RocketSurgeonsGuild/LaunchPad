@@ -14,7 +14,7 @@ Says which method checks a rule. It goes on the two ways a rule is declared: the
 - Name: `Method`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3551-merge.Sha.3f44bcb278ba5fc08b5c2f15e142aaa007e2d66d/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3551-merge.Sha.4715f9190e2017124c4c2bcb211f15fda6f7fcf9/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L27)
 
 The method's name.
 
@@ -29,7 +29,7 @@ public string Method { get; }
 - Name: `Type`
 - Modifiers: `get`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3551-merge.Sha.3f44bcb278ba5fc08b5c2f15e142aaa007e2d66d/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3551-merge.Sha.4715f9190e2017124c4c2bcb211f15fda6f7fcf9/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L22)
 
 The type that declares the method.
 

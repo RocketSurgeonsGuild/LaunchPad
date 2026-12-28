@@ -13,7 +13,7 @@ What an event host sends, how, and where. The code LaunchPad's analyzer writes f
 ## EventHostMetadata(string, IReadOnlyList<EventListing>)
 
 - Name: `Constructor(string, IReadOnlyList<EventListing>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3551-merge.Sha.3f44bcb278ba5fc08b5c2f15e142aaa007e2d66d/src/Foundation/Events/EventHostMetadata.cs#L15-L25)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3551-merge.Sha.4715f9190e2017124c4c2bcb211f15fda6f7fcf9/src/Foundation/Events/EventHostMetadata.cs#L15-L25)
 
 What an event host sends, how, and where. The code LaunchPad's analyzer writes for the host registers it as a service ( [EventServiceCollectionExtensions.AddEventHost(IServiceCollection, EventHostMetadata)](/LaunchPad/pr-preview/pr-3551/api/rocket.surgery.launchpad.foundation/eventservicecollectionextensions/methods.md#addeventhost-iservicecollection-eventhostmetadata)), and the endpoint of a host that has one carries the same object as metadata.
 
