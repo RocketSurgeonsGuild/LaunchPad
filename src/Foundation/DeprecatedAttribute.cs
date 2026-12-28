@@ -3,7 +3,8 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 /// <summary>
 ///     The dates of a deprecated operation: on an <c>[Obsolete]</c> request, the generated HTTP servers send its <c>Deprecation</c> header, and
 ///     its <c>Sunset</c> and <c>Link</c> headers when they are given, in place of the policies of its API version. The OpenAPI document states
-///     them as <c>x-deprecation-date</c>, <c>x-sunset-date</c> and the operation's <c>externalDocs</c>.
+///     them as <c>x-deprecation-date</c>, <c>x-sunset-date</c> and the operation's <c>externalDocs</c>. On an <c>[Obsolete]</c> event, the
+///     AsyncAPI document states them the same way.
 /// </summary>
 /// <remarks>
 ///     Each date is a day, <c>yyyy-MM-dd</c>, read as midnight UTC. The request must also be <c>[Obsolete]</c> (LPAD1052), the dates must parse

@@ -380,7 +380,8 @@ internal static class HostReader
 
     // [Obsolete] on the request, or on a type it is nested in (GetRocket.Request in an obsolete GetRocket warns as well): the operation is
     // deprecated.
-    private static AttributeData? Obsolete(INamedTypeSymbol request)
+    /// <summary>The <c>[Obsolete]</c> on a type or the nearest type it is nested in.</summary>
+    public static AttributeData? Obsolete(INamedTypeSymbol request)
     {
         for (ITypeSymbol? type = request; type is { }; type = type.ContainingType)
         {

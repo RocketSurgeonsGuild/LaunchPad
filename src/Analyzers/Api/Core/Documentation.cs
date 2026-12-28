@@ -34,6 +34,10 @@ internal static class Documentation
                .Select(static (files, _) => files.SelectMany(f => f).OrderBy(e => e.Id, StringComparer.Ordinal).ToEquatableArray())
                .WithTrackingName("Documentation");
 
+    /// <summary>The entries of <see cref="Provider" /> by documentation id; the first of two assemblies that document the same id wins.</summary>
+    public static IReadOnlyDictionary<string, DocumentationEntry> ById(EquatableArray<DocumentationEntry> entries) =>
+        entries.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
     public static string? Read(INamedTypeSymbol request, string element, IReadOnlyDictionary<string, DocumentationEntry> referenced)
     {
         for (var type = request; type is { }; type = type.ContainingType)
