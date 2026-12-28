@@ -29,9 +29,9 @@ public sealed class Handling
     /// <summary>Waits until a handler has started.</summary>
     public async Task<Handled> Next(int seconds = 30)
     {
-        return  !await _handled.WaitAsync(TimeSpan.FromSeconds(seconds)) 
+        return !await _handled.WaitAsync(TimeSpan.FromSeconds(seconds))
             ? throw new TimeoutException($"No event was handled; {All.Count} were before.")
-            :  All.Last();
+            : All.Last();
     }
 }
 
