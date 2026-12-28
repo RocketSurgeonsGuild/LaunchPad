@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Rocket.Surgery.LaunchPad.Patterns;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
@@ -87,7 +89,8 @@ internal sealed class RuleReader
         public NestedModel? Nested { get; set; }
     }
 
-    // An argument of a rule: what the generated call passes, what stands in for it when the call is bound, and how the manifest states it.
+    // An argument of a rule: what the generated call passes, what stands in for it when the call is bound, and how the manifest states it, if it
+    // does.
     private readonly record struct Argument(string Expression, string Binding, string Manifest)
     {
         public static Argument Constant(string expression, string? manifest = null) => new(expression, expression, manifest ?? expression);
@@ -183,7 +186,7 @@ internal sealed class RuleReader
         {
             if (attribute.ConstructorArguments is not [{ Value: string pattern }]) return;
             var options = Named(attribute, "Options") is { Value: int value } ? value : 0;
-            AddRule(context, attribute, Rule, "Matches", [AddRegex(context, pattern, options)]);
+            AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, pattern, options)]);
             return;
         }
 
@@ -327,7 +330,7 @@ internal sealed class RuleReader
                 break;
             case "RegularExpressionAttribute" when arguments is [{ Value: string pattern }]:
                 // The attribute matches the whole value.
-                AddRule(context, attribute, Rule, "Matches", [AddRegex(context, "^(?:" + pattern + ")$", 0)]);
+                AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, "^(?:" + pattern + ")$", 0)]);
                 break;
             case "EmailAddressAttribute":
                 AddRule(context, attribute, Rule, "EmailAddress", []);
@@ -376,13 +379,18 @@ internal sealed class RuleReader
         return null;
     }
 
-    private Argument AddRegex(MemberContext context, string pattern, int options)
+    // A Regex that matches what the published pattern matches, and the published pattern for the manifest: none where it can't be written.
+    private Argument AddRegex(MemberContext context, AttributeData attribute, string pattern, int options)
     {
+        var published = PublishedPattern.Read(pattern, (RegexOptions)options);
+        // A warning or information is not something a schema states.
+        if (published.Problem is { } problem && Named(attribute, "Severity") is not { Value: int and not 0 })
+            Report(Diagnostics.PatternNotPublished, LocationOf(attribute), pattern, context.Member.Name, problem);
         var field = context.Member.Name + "Pattern" + ( context.Regexes.Count == 0 ? "" : context.Regexes.Count.ToString(CultureInfo.InvariantCulture) );
         context.Regexes.Add(
-            new(field, SymbolDisplay.FormatLiteral(pattern, true), "(global::System.Text.RegularExpressions.RegexOptions)" + options.ToString(CultureInfo.InvariantCulture))
+            new(field, SymbolDisplay.FormatLiteral(published.Checked, true), "(global::System.Text.RegularExpressions.RegexOptions)" + ( (int)published.Options ).ToString(CultureInfo.InvariantCulture))
         );
-        return new(field, "default(" + Regex + ")", SymbolDisplay.FormatLiteral(pattern, true));
+        return new(field, "default(" + Regex + ")", published.Text is { } text ? SymbolDisplay.FormatLiteral(text, true) : "");
     }
 
     private Argument? ReadOther(MemberContext context, AttributeData attribute, string name)
@@ -484,7 +492,8 @@ internal sealed class RuleReader
         }
 
         var check = container + "." + method + "(" + string.Join(", ", first.Concat(arguments.Select(static z => z.Expression))) + ")";
-        var manifest = arguments.Count == 0 ? code : code + "(" + string.Join(", ", arguments.Select(static z => z.Manifest)) + ")";
+        var stated = arguments.Select(static z => z.Manifest).Where(static z => z.Length > 0).ToArray();
+        var manifest = stated.Length == 0 ? code : code + "(" + string.Join(", ", stated) + ")";
         context.Rules.Add(Finish(attribute, new(check, code, message, "Error", placeholders.ToEquatableArray(), manifest), placeholders));
     }
 

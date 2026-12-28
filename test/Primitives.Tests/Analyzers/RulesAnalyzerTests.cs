@@ -163,14 +163,14 @@ public class RulesAnalyzerTests
             [StringPrimitive]
             public readonly partial record struct Code
             {
-                [GeneratedRegex("^[A-Z]{3}$")]
+                [GeneratedRegex(@"^[A-Z]{3}\z")]
                 private static partial Regex Format { get; }
             }
 
             [StrongId<string>]
             public readonly partial record struct CodeId
             {
-                [GeneratedRegex("^[A-Z]{3}$")]
+                [GeneratedRegex(@"^[A-Z]{3}\z")]
                 private static partial Regex Format();
             }
             """

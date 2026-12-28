@@ -109,7 +109,7 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
             typeof(global::Sample.Operations.BuildLauncher.Request),
-            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty", "MaxLength(10)", "Matches(\"^[A-Z]\")"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty", "MaxLength(10)", "Matches"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Serial", "NotNull", "when Matches(SerialPattern)"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Seats", "when NotNull", "when InclusiveBetween(1, 7)", "when Null"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Built", "LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))"),
@@ -142,7 +142,7 @@ namespace Sample.Operations
         /// <summary>
         ///     The rules of <see cref="Sample.Operations.BuildLauncher.Request.Name" />.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Name", "NotEmpty", "MaxLength(10)", "Matches(\"^[A-Z]\")")]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Name", "NotEmpty", "MaxLength(10)", "Matches")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureName(string value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {

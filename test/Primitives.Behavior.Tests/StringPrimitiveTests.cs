@@ -90,7 +90,7 @@ public class StringPrimitiveTests
         await format.Message.Should().BeEqualTo("SkuCode has an invalid format.");
         await Rejects<SkuCode, string>("ABC-1233", "FORMAT");
 
-        await SkuCode.Description.Patterns.Should().BeEquivalentTo(["^[A-Z]", @"^[A-Z]{3}-\d{4}$", "[02468]$"], CollectionOrdering.Matching);
+        await SkuCode.Description.Patterns.Should().BeEquivalentTo(["^[A-Z]", "^[A-Z]{3}-[0-9]{4}$", "[02468]$"], CollectionOrdering.Matching);
     }
 
     // The kinds match the [GeneratedRegex] patterns of Primitives, which describe them.

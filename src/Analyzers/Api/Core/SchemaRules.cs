@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
+using Rocket.Surgery.LaunchPad.Patterns;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
@@ -14,7 +16,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 ///         <c>[NotNull]</c> makes the member required; <c>[NotEmpty]</c> required and at least one character or item; <c>[MinLength]</c>,
 ///         <c>[MaxLength]</c> and <c>[Length]</c> lengths (items for a collection); <c>[InclusiveBetween]</c>, <c>[ExclusiveBetween]</c>,
 ///         <c>[GreaterThan]</c>, <c>[GreaterThanOrEqualTo]</c>, <c>[LessThan]</c> and <c>[LessThanOrEqualTo]</c> bounds;
-///         <c>[Matches]</c> a pattern; <c>[EmailAddress]</c> the <c>email</c> format; <c>[Url]</c> the <c>uri</c> format.
+///         <c>[Matches]</c> a pattern, where ECMA-262 has one that means the same; <c>[EmailAddress]</c> the <c>email</c> format; <c>[Url]</c> the <c>uri</c> format.
 ///     </para>
 ///     <para>
 ///         Left out: rules a schema can't state (<c>[Must]</c>, <c>[ValidateWith]</c>, <c>[IsEnumName]</c>, <c>[PrecisionScale]</c>,
@@ -39,10 +41,32 @@ internal static class SchemaRules
             if (attribute.AttributeConstructor is null) continue;
             // A warning doesn't reject the value, and a comparison with another member has no constant to state.
             if (attribute.NamedArguments.Any(a => ( a.Key == "Severity" && a.Value.Value is int and not 0 ) || ( a.Key == "Member" && a.Value.Value is string ))) continue;
+            if (rule.Name == "MatchesAttribute")
+            {
+                // The pattern as ECMA-262 says it; nothing where it can't.
+                if (attribute.ConstructorArguments is [{ Value: string pattern }]
+                 && PublishedPattern.Read(pattern, Options(attribute)).Text is { } published)
+                {
+                    rules.Add(Rule("Pattern", published));
+                }
+
+                continue;
+            }
+
             rules.AddRange(LaunchPadRules(rule.Name, attribute.ConstructorArguments));
         }
 
         return rules.ToEquatableArray();
+    }
+
+    private static RegexOptions Options(AttributeData attribute)
+    {
+        foreach (var argument in attribute.NamedArguments)
+        {
+            if (argument is { Key: "Options", Value.Value: int options }) return (RegexOptions)options;
+        }
+
+        return RegexOptions.None;
     }
 
     private static IEnumerable<SchemaRuleModel> Rules(string name, ImmutableArray<TypedConstant> arguments)
@@ -85,9 +109,6 @@ internal static class SchemaRules
                 break;
             case "LessThanAttribute":
                 yield return Rule("ExclusiveMaximum", Number(arguments, 0));
-                break;
-            case "MatchesAttribute" when arguments is [{ Value: string pattern }]:
-                yield return Rule("Pattern", pattern);
                 break;
             case "EmailAddressAttribute":
                 yield return Rule("Format", "email");
