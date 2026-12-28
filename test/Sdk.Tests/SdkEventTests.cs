@@ -14,6 +14,8 @@ public class SdkEventTests(string targetFramework)
 {
     private const string Foundation = "Rocket.Surgery.LaunchPad.Foundation";
     private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.ServerSentEvents";
+    private const string AsyncApi = "Rocket.Surgery.LaunchPad.AsyncApi";
+    private const string DocumentsAtBuild = "Microsoft.Extensions.ApiDescription.Server";
     private const string SignalR = "Rocket.Surgery.LaunchPad.SignalR";
     private const string SignalRClient = "Microsoft.AspNetCore.SignalR.Client";
 
@@ -133,6 +135,92 @@ public class SdkEventTests(string targetFramework)
             """
         );
     }
+
+    // The library brings the event host and the package that describes it; the application says nothing of either but the mapping. The build
+    // runs the application to write the documents, so what makes it write both kinds has to reach the application through the library.
+    [Test]
+    public async Task Should_Describe_The_Events_In_AsyncApi_Documents_And_Write_Them_At_Build()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+
+        var library = HostModelShape
+                     .Project(HostModel.None, targetFramework)
+                     .Property("RootNamespace", "Throwaway.Pads")
+                     .ItemInclude("FrameworkReference", "Microsoft.AspNetCore.App")
+                     .ItemPackageReference(ServerSentEvents, packed.Version)
+                     .ItemPackageReference(AsyncApi, packed.Version);
+        tree.AddProject("pads", HostModel.None, library);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "pads", "Program.cs"), Pads, Cancellation);
+
+        var application = HostModelShape
+                         .Project(HostModel.AspNetCore, targetFramework)
+                         .Property("OpenApiGenerateDocumentsOnBuild", "true")
+                         .Property("OpenApiDocumentsDirectory", "documents")
+                         .ItemProjectReference("../pads/pads.csproj")
+                         .ItemPackageReference(DocumentsAtBuild, Repository.PackageVersion(DocumentsAtBuild, targetFramework));
+        tree.AddProject("app", HostModel.AspNetCore, application);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), DescribedApp, Cancellation);
+
+        await tree.Build("app", Cancellation);
+
+        var documents = Path.Combine(tree.Directory, "app", "documents");
+        await Directory.GetFiles(documents).Select(Path.GetFileName).Should().BeEquivalentTo(["app.json", "app_internal.json"]);
+        await ( await File.ReadAllTextAsync(Path.Combine(documents, "app.json"), Cancellation) ).Should().Contain("\"openapi\"");
+        var written = await File.ReadAllTextAsync(Path.Combine(documents, "app_internal.json"), Cancellation);
+        await written.Should().Contain("\"asyncapi\": \"3.1.0\"");
+        await written.Should().Contain("\"PadCleaned\"");
+
+        var output = await tree.Run("app", Cancellation, "print");
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            /openapi/v1.json: openapi, without the event host
+            /asyncapi/internal.json: asyncapi, with the event host
+            the viewer lists "internal events"
+            """
+        );
+    }
+
+    private const string DescribedApp = """
+        #nullable enable
+        using System;
+        using System.Linq;
+        using System.Net.Http;
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.AspNetCore.Http;
+        using Microsoft.Extensions.Logging;
+        using Throwaway;
+        using Throwaway.Pads;
+
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Logging.ClearProviders();
+        await using var app = await builder.ConfigureDovetail();
+        app.MapPadEvents();
+        app.MapGet("/pads", () => Results.Ok());
+        // The build runs the application up to here, and starts it itself.
+        if (args is not ["print"])
+        {
+            await app.RunAsync();
+            return;
+        }
+
+        app.Urls.Add("http://127.0.0.1:0");
+        await app.StartAsync();
+        using (var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) })
+        {
+            foreach (var path in new[] { "/openapi/v1.json", "/asyncapi/internal.json" })
+            {
+                var document = await client.GetStringAsync(path);
+                var kind = document.Contains("\"asyncapi\"") ? "asyncapi" : "openapi";
+                Console.WriteLine($"{path}: {kind}, {(document.Contains("/events/pad") ? "with" : "without")} the event host");
+            }
+
+            if ((await client.GetStringAsync("/scalar/")).Contains("internal events")) Console.WriteLine("the viewer lists \"internal events\"");
+        }
+
+        await app.StopAsync();
+        """;
 
     private const string TracedApp = """
         #nullable enable

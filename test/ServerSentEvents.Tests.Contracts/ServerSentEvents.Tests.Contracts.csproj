@@ -9,6 +9,9 @@
         <IsPackable>false</IsPackable>
         <IsTestSupportProject>true</IsTestSupportProject>
         <IsTestProject>false</IsTestProject>
+        <!-- The documentation of the hosts and events is what the AsyncAPI documents describe them with. -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />

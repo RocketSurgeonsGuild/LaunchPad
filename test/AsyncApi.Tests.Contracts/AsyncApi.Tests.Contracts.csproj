@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        The events of an application, as its contracts assembly declares them: plain types, with no reference to a mediator or to ASP.NET Core.
+        AsyncApi.Tests is the application: its event hosts list them, and its build writes its JSON context from this assembly's manifest.
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+        <IsTestSupportProject>true</IsTestSupportProject>
+        <IsTestProject>false</IsTestProject>
+        <!-- The documentation of the events is what the documents describe them with. -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+        <ProjectReference
+            Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="false"
+        />
+    </ItemGroup>
+</Project>

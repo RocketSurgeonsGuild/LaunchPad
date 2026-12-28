@@ -70,6 +70,7 @@ internal sealed record PackedSdk(
         Path.Combine("src", "AspNetCore.Mvc", "Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj"),
         Path.Combine("src", "Scalar", "Rocket.Surgery.LaunchPad.Scalar.csproj"),
         // Not ones the SDK adds: SdkEventTests references them, as an application does.
+        Path.Combine("src", "AsyncApi", "Rocket.Surgery.LaunchPad.AsyncApi.csproj"),
         Path.Combine("src", "ServerSentEvents", "Rocket.Surgery.LaunchPad.ServerSentEvents.csproj"),
         Path.Combine("src", "SignalR", "Rocket.Surgery.LaunchPad.SignalR.csproj"),
         Path.Combine("src", "NodaTime", "Rocket.Surgery.LaunchPad.NodaTime.csproj"),

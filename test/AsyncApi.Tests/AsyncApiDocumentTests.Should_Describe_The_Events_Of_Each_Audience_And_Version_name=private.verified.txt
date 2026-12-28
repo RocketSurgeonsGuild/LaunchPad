@@ -1,0 +1,112 @@
+﻿{
+  asyncapi: 3.1.0,
+  info: {
+    title: AsyncApi.Tests | private,
+    version: 1.0.0
+  },
+  id: urn:private,
+  defaultContentType: application/json,
+  servers: {
+    sse: {
+      host: localhost,
+      protocol: sse
+    }
+  },
+  channels: {
+    CrewEvents: {
+      address: /events/crew,
+      messages: {
+        RocketLaunched: {
+          payload: {
+            $ref: #/components/schemas/rocketLaunched
+          },
+          contentType: application/json,
+          name: RocketLaunched,
+          description: A rocket left its pad.,
+          bindings: {
+            x-sse: {
+              event: RocketLaunched
+            }
+          }
+        }
+      },
+      description: What the crew sees.,
+      servers: [
+        {
+          $ref: #/servers/sse
+        }
+      ],
+      bindings: {
+        x-sse: {
+          method: GET,
+          contentType: text/event-stream
+        }
+      }
+    }
+  },
+  operations: {
+    CrewEvents.send.RocketLaunched: {
+      action: send,
+      channel: {
+        $ref: #/channels/CrewEvents
+      },
+      description: A rocket left its pad.,
+      messages: [
+        {
+          $ref: #/channels/CrewEvents/messages/RocketLaunched
+        }
+      ]
+    }
+  },
+  components: {
+    schemas: {
+      rocketLaunched: {
+        type: object,
+        description: A rocket left its pad.,
+        required: [
+          rocketId,
+          pad,
+          window,
+          crew
+        ],
+        properties: {
+          rocketId: {
+            type: string,
+            format: uuid
+          },
+          pad: {
+            type: string
+          },
+          window: {
+            enum: [
+              primary,
+              backup
+            ]
+          },
+          crew: {
+            type: [
+              null,
+              array
+            ],
+            items: {
+              type: object,
+              required: [
+                name,
+                born
+              ],
+              properties: {
+                name: {
+                  type: string
+                },
+                born: {
+                  type: string,
+                  format: date
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

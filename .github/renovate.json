@@ -50,6 +50,7 @@
         "ZeroAlloc.Mapping",
         "Optionary",
         "Chirograph",
+        "Corvus.Text.Json.Validator",
         "Riok.Mapperly",
         "Swashbuckle.AspNetCore",
         "Swashbuckle.AspNetCore.*",

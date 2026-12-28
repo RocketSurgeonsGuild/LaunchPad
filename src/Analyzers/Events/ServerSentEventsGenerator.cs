@@ -86,6 +86,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
                     Type("global::" + EventNames.ServerSentEventsClients)
                 )
                .Summary($"The clients connected to <see cref=\"{host.Identifier}\" />."),
+            EventHostDescriptionEmit.Member(host, Description(host)),
             PartialHook("ConfigureEndpoint", true, Parameter(Type(EndpointBuilder), "endpoint"))
                .Summary($"Customises the generated endpoint, for example with CORS or a rate limit. Implement it in your part of <see cref=\"{host.Identifier}\" />."),
         };
@@ -95,6 +96,18 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
         return Render(host.Namespace, [type], ["Microsoft.AspNetCore.Builder"]).AllowObsolete(host.Events.Any(e => e.IsObsolete));
     }
 
+    // What a client that reads the AsyncAPI document has to know: how to ask for the stream, and which of its events is which.
+    private static EventHostDescription Description(EventHostModel host) =>
+        new(
+            "sse",
+            // An event's name on the wire needs no escaping in JSON (EventHostReader).
+            static listing => new() { MessageBindings = $$$"""{"x-sse":{"event":"{{{listing.Name}}}"}}""" }
+        )
+        {
+            Route = host.Route,
+            AddressBindings = """{"x-sse":{"method":"GET","contentType":"text/event-stream"}}""",
+        };
+
     // One pusher for each event. TryAddEnumerable tells them apart by the type each factory returns, which takes in the host's clients and the
     // event, so the hosts that list one event each have theirs and a second call adds nothing.
     private static IEnumerable<CodeStatement> Registrations(EventHostModel host)
@@ -102,6 +115,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
         var services = Id("services");
         yield return ThrowIfNull("services");
         yield return Statement(Invoke(Member($"{Events}.EventServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        yield return EventHostDescriptionEmit.Register(services);
         yield return Statement(Invoke(GenericMember(Name(ServiceCollectionDescriptors), "TryAddSingleton", Type(Clients)), services));
         foreach (var listing in host.Events)
         {
@@ -135,12 +149,8 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
             Invoke(Member(Id("endpoints"), "MapGet"), Literal(host.Route), New(Type("global::Microsoft.AspNetCore.Http.RequestDelegate"), Member(Id("clients"), "ConnectAsync")))
         );
         yield return Configure(Endpoints, "WithDisplayName", Literal($"{host.Name} (server-sent events)"));
-        yield return Configure(
-            Endpoints,
-            "WithMetadata",
-            EventHostEndpoint.Metadata(host)
-        );
-        // OpenAPI describes operations; a stream of events is neither one nor over in time.
+        yield return Configure(Endpoints, "WithMetadata", Id(EventHostDescriptionEmit.Field));
+        // OpenAPI describes operations; a stream of events is neither one nor over in time. The AsyncAPI documents describe it.
         yield return Configure("global::Microsoft.AspNetCore.Http.OpenApiRouteHandlerBuilderExtensions", "ExcludeFromDescription");
         yield return Configure("global::Microsoft.AspNetCore.Builder.RequestTimeoutsIEndpointConventionBuilderExtensions", "DisableRequestTimeout");
         // A client that is not signed in is answered 401, not sent to a login page it can't read events from.
