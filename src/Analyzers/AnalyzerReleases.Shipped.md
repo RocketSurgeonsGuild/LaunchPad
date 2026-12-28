@@ -31,3 +31,4 @@ LPAD4007 | LaunchPad.Events | Error | EventHostAnalyzer, the version of a listed
 LPAD4008 | LaunchPad.Events | Error | ServerSentEventsGenerator, two event hosts have the same route
 LPAD4009 | LaunchPad.Events | Warning | EventHostAnalyzer, an event host lists no event, or a class lists events without [EventHost]
 LPAD4010 | LaunchPad.Events | Error | EventHostAnalyzer, an event host sets AllowAnonymous together with Policy, Roles or AuthenticationSchemes
+LPAD4020 | LaunchPad.Events | Error | EventDiagnostics

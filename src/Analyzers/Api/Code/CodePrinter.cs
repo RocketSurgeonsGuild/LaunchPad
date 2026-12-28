@@ -49,6 +49,7 @@ internal sealed class CodePrinter
         "Microsoft.AspNetCore.Authorization",
         "Microsoft.AspNetCore.Builder",
         "Microsoft.AspNetCore.Http",
+        "Microsoft.AspNetCore.Http.Connections",
         "Microsoft.AspNetCore.Http.HttpResults",
         "Microsoft.AspNetCore.Http.Metadata",
         "Microsoft.AspNetCore.Mvc",

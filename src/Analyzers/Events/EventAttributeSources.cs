@@ -22,6 +22,11 @@ namespace Rocket.Surgery.LaunchPad.Events
         ///     connected to it when the event is published.
         /// </summary>
         ServerSentEvents = 0,
+        /// <summary>
+        ///     SignalR, with Rocket.Surgery.LaunchPad.SignalR: a hub that calls the method named after each event on every client that is
+        ///     connected to it when the event is published. A client can't call the server.
+        /// </summary>
+        SignalR = 1,
     }
 
     /// <summary>

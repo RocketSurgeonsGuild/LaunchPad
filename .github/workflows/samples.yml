@@ -70,6 +70,7 @@ jobs:
                           - 'src/AspNetCore/**'
                           - 'src/Grpc/**'
                           - 'src/ServerSentEvents/**'
+                          - 'src/SignalR/**'
                           - 'src/StrawberryShake/**'
                           - 'src/NodaTime/**'
                           - 'src/Spatial/**'

@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4008,
+      Title: Two event hosts have the same route,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,5)-(7,47),
+      MessageFormat: {0} and {1} are both mapped to GET {2}; give one of them another Group or RoutePrefix in its [EventHost],
+      Message: CrewEvents and LaunchEvents are both mapped to GET /events/launch; give one of them another Group or RoutePrefix in its [EventHost],
+      Category: LaunchPad.Events
+    }
+  ]
+}

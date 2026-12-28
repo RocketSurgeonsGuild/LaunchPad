@@ -1,0 +1,75 @@
+using System.ComponentModel;
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+
+using Rocket.Surgery.LaunchPad.Events;
+
+namespace Rocket.Surgery.LaunchPad.AspNetCore.SignalR;
+
+/// <summary>
+///     Registers and maps the hub of an event host over SignalR. The code LaunchPad's analyzer writes for the host calls it.
+/// </summary>
+[PublicAPI]
+[EditorBrowsable(EditorBrowsableState.Never)]
+public static class SignalREventHost
+{
+    // The name of SignalR's JSON protocol on the wire.
+    private const string JsonProtocol = "json";
+
+    /// <summary>
+    ///     Adds SignalR with the application's JSON contexts, and lets the clients of the hub speak JSON only, which is what an event is
+    ///     written as.
+    /// </summary>
+    /// <typeparam name="THub">The hub of the event host.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddHub<THub>(IServiceCollection services)
+        where THub : Hub
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSignalR();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<JsonHubProtocolOptions>, ApplicationJsonOptions>());
+        // Not AddHubOptions, which copies the application's settings for every hub and leaves some out: what isn't set here is theirs.
+        services.Configure<HubOptions<THub>>(static options => options.SupportedProtocols = [JsonProtocol]);
+        return services;
+    }
+
+    /// <summary>
+    ///     Maps the hub of an event host.
+    /// </summary>
+    /// <typeparam name="THub">The hub of the event host.</typeparam>
+    /// <param name="endpoints">The application's endpoints.</param>
+    /// <param name="route">The route of the hub.</param>
+    /// <param name="host">What the host sends. Only the endpoint clients connect to carries it, not the one they negotiate with first.</param>
+    /// <param name="configureConnections">Configures the connections of the hub.</param>
+    /// <returns>The endpoints of the hub.</returns>
+    public static IEndpointConventionBuilder MapHub<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicMethods)] THub>(
+        IEndpointRouteBuilder endpoints,
+        [StringSyntax("Route")] string route,
+        EventHostMetadata host,
+        Action<HttpConnectionDispatcherOptions> configureConnections
+    )
+        where THub : Hub
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        ArgumentNullException.ThrowIfNull(host);
+
+        var hub = endpoints.MapHub<THub>(route, configureConnections);
+        hub.Add(
+            endpoint =>
+            {
+                if (endpoint.Metadata.Any(m => m is NegotiateMetadata or AuthenticationRefreshMetadata)) return;
+                endpoint.DisplayName = $"{host.Name} (SignalR)";
+                endpoint.Metadata.Add(host);
+            }
+        );
+        return hub;
+    }
+}
