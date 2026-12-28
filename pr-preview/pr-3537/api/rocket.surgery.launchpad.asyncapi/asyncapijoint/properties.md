@@ -14,7 +14,7 @@ Serves an AsyncAPI document for each audience and version of the events the appl
 - Name: `Priority`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.5fa6f4f91a070d3f32d3d5b28426ced5aac354cf/src/AsyncApi/Joints/AsyncApiJoint.cs#L38)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.abae6e48570bd63837c968fdc03fd431a2ae6fff/src/AsyncApi/Joints/AsyncApiJoint.cs#L38)
 
 Runs after every joint that doesn't say when it runs.
 

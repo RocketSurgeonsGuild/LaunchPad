@@ -13,7 +13,7 @@ Leaves sending the outbox to the [OutboxTimer](/LaunchPad/pr-preview/pr-3537/api
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.5fa6f4f91a070d3f32d3d5b28426ced5aac354cf/src/AzureFunctions.Events/Joints/OutboxTimerJoint.cs#L24-L33)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3537-merge.Sha.abae6e48570bd63837c968fdc03fd431a2ae6fff/src/AzureFunctions.Events/Joints/OutboxTimerJoint.cs#L24-L33)
 
 Register the Service part.
 

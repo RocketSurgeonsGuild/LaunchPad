@@ -531,14 +531,17 @@ the application, or in the library that has its event hosts; the LaunchPad SDK d
 <li>The Scalar viewer lists them after the OpenAPI documents, as <code dir="auto">internal events</code> and <code dir="auto">public-v2 events</code>.</li>
 </ul>
 <p>A document has the address of each event host the application maps and the topic of each event it sends to Azure Service Bus, and the events
-with their JSON schemas. An event that is on both kinds of host is an operation of each. SignalR hosts are not in the documents yet. The descriptions are the XML
+with their JSON schemas. An event that is on several hosts is an operation of each. The descriptions are the XML
 documentation of the hosts and events, in projects that set <code dir="auto">GenerateDocumentationFile</code>. A union is one message whose schema is any of its
 cases. An <code dir="auto">[Obsolete]</code> event is marked deprecated, with the dates of its
 <a href="../../guides/api-generators/#dated-deprecation-of-one-operation"><code dir="auto">[Deprecated]</code></a> as <code dir="auto">x-deprecation-date</code> and <code dir="auto">x-sunset-date</code>. What only the transport
-knows is under <code dir="auto">bindings</code>:</p>
+knows is under <code dir="auto">bindings</code>, in a field of its own:</p>
 <ul>
-<li><strong><code dir="auto">x-sse</code></strong> for server-sent events, with the name a client listens for.</li>
-<li><strong><code dir="auto">x-servicebus</code></strong> for Azure Service Bus, with the <code dir="auto">Subject</code> of the message. The <a href="#the-message">properties</a> beside the body are the message’s
+<li><strong><code dir="auto">x-sse</code></strong>, for server-sent events, has the name a client listens for.</li>
+<li><strong><code dir="auto">x-signalr</code></strong>, for SignalR, has the <code dir="auto">protocols</code> a client of the hub can speak and the <code dir="auto">method</code> each event calls. The method’s two
+<code dir="auto">arguments</code> are the message’s payload, which is the event, and its headers, which are the CloudEvents attributes. <code dir="auto">messagepack</code> is one of the
+protocols only when the application <a href="#messagepack">adds it</a>.</li>
+<li><strong><code dir="auto">x-servicebus</code></strong>, for Azure Service Bus, has the <code dir="auto">Subject</code> of the message. The <a href="#the-message">properties</a> beside the body are the message’s
 <code dir="auto">headers</code>. The server is <code dir="auto">{namespace}.servicebus.windows.net</code>, as only a deployment knows its namespace.</li>
 </ul>
 <p><a href="../validation/">Validation rules</a> are not written into these schemas, unlike in OpenAPI.</p>
