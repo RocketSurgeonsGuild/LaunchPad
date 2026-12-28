@@ -1,6 +1,6 @@
 # Design: events and AsyncAPI
 
-Status: designed 2026-12-20, part of LaunchPad 2.0. Built so far: event hosts, the publish API and server-sent events ([#3500](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3500), described in [the docs](../src/content/docs/concepts/events.md)), which push at once, as nothing ties a publish to a transaction yet. Everything else here is still a plan. The decisions are [ADR-0019](../adr/0019-events-are-declared-on-event-hosts.md), [ADR-0020](../adr/0020-launchpad-carries-events-itself.md), [ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md) and the amended [ADR-0018](../adr/0018-an-operation-declares-its-audience.md). The facts behind them, with their sources and what the spikes found, are in [`asyncapi-research.md`](asyncapi-research.md).
+Status: designed 2026-12-20, part of LaunchPad 2.0. Built so far: event hosts, the publish API and server-sent events ([#3500](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3500)), which push at once, as nothing ties a publish to a transaction yet, and the AsyncAPI documents ([#3501](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3501)). [The docs](../src/content/docs/concepts/events.md) describe both. Everything else here is still a plan. The decisions are [ADR-0019](../adr/0019-events-are-declared-on-event-hosts.md), [ADR-0020](../adr/0020-launchpad-carries-events-itself.md), [ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md) and the amended [ADR-0018](../adr/0018-an-operation-declares-its-audience.md). The facts behind them, with their sources and what the spikes found, are in [`asyncapi-research.md`](asyncapi-research.md).
 
 ## Objective
 
@@ -82,8 +82,11 @@ The request that publishes an event, the event's sending and its handling are on
 - **Service Bus.** Protocol `amqp`. The topic is the channel, and the subscription is an `x-servicebus` field on the receive operation. Filters and sessions are not described.
 - **Extensions.** `x-servicebus`, `x-signalr` and `x-sse` under `bindings`, and `x-deprecation-date` and `x-sunset-date` as in OpenAPI. Dates are written as raw strings, since the object model rewrites date-like strings in the build machine's time zone.
 - **Union events.** One message whose schema is `anyOf` the cases.
-- **Registration.** AsyncAPI is registered before OpenAPI, with a module initializer the AsyncAPI package writes into the application and the services Bielu removed put back (ADR-0021). In throwaway applications every endpoint worked under native AOT and the build wrote both kinds of file; inside LaunchPad it is untested. Known costs: the initializer relies on the undocumented order of `AppDomain.GetAssemblies()`, the build's `--openapi-version` is not passed on (the OpenAPI file came out as 3.2.0, not 3.0.4), and no files are written when building with `-f`, which LaunchPad's AOT sample publish passes.
-- **Worker services** write their document at build time, through `Microsoft.Extensions.ApiDescription.Server`, which no LaunchPad package adds today. Receivers and the outbox sender must not start during that build.
+- **What a transport adds.** Its generator describes the host in Foundation's `EventHostMetadata` and each event in an `EventListing`: protocol, server, address, direction, headers, and its `x-` fields as JSON text for the document's `bindings`. The AsyncAPI package writes them without knowing the transport.
+- **Hosts that aren't mapped** are left out, as nobody can connect to them. A host with no endpoint of its own, as on a broker, is always in.
+- **Schemas** come from the application's HTTP JSON options. The rules of a validator are not written into them, unlike in OpenAPI.
+- **Registration.** The package puts back the services Bielu removes, so the order of registration doesn't matter, and writes a module initializer into the application (ADR-0021). `test/Api/Aot/verify.sh` proves inside a LaunchPad application that the build writes both kinds of file and that every document answers under native AOT, the same as under JIT. Known costs: the initializer relies on the undocumented order of `AppDomain.GetAssemblies()`, the build's `--openapi-version` is not passed on (the OpenAPI file comes out as 3.2.0), and a project with `TargetFrameworks` gets no files of either kind when it is built with `-f`, which LaunchPad's AOT sample publish passes.
+- **Worker services** should write their document at build time, through `Microsoft.Extensions.ApiDescription.Server`, which no LaunchPad package adds today. A test writes the document of an application without endpoints; its build is untested, and comes with the first transport a worker service can use. Receivers and the outbox sender must not start during that build.
 - **Vocabulary.** AsyncAPI's channel and operation appear only inside the document and the code that writes it.
 
 ## Packages
@@ -96,9 +99,9 @@ The request that publishes an event, the event's sending and its handling are on
 | The outbox and inbox package   | Tables, lease, background sender, inbox behavior (a template, as Keryx behaviors are); not tied to Service Bus |
 | The server-sent events package | The endpoint of each event host                                                                                |
 | The SignalR package            | The generated hubs and senders                                                                                 |
-| The AsyncAPI package           | The Bielu adapter, the registration order and its template, the Scalar listing                                 |
+| The AsyncAPI package           | The Bielu adapter, the module initializer's template, the Scalar listing                                       |
 
-The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`; the other names are not chosen yet.
+The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents` and the AsyncAPI package `Rocket.Surgery.LaunchPad.AsyncApi`; the other names are not chosen yet.
 
 ## Testing
 
@@ -111,7 +114,7 @@ The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-o
 - **Keryx** needs no change for events. Its draft PR 11, which removes `IStreamRequest<T>`, is open.
 - **Untested:**
     - the generated SignalR sender, the startup check on SQL Server and the analyzer for design-time factories
-    - Bielu and the module initializer inside a LaunchPad application, under native AOT
+    - the AsyncAPI document of a worker service, written by its build
     - the emulator, the client and the outbox on linux-x64, which LaunchPad's CI runs on, and anything against a real Azure namespace
     - tracing across the Service Bus emulator, and beside the spans of Azure's client
     - the inbox on PostgreSQL when a handler catches a failed SQL statement, which aborts the whole transaction and fails at every delivery
