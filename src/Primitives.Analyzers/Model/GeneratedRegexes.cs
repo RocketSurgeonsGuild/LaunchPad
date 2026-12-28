@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
+using Rocket.Surgery.LaunchPad.Patterns;
 
 namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model;
 
@@ -39,20 +41,21 @@ internal static class GeneratedRegexes
     public static bool Any(INamedTypeSymbol type) => Members(type).Any();
 
     /// <summary>
-    ///     The pattern of a <c>[GeneratedRegex]</c> as it describes the values it accepts: its options that change what matches (IgnoreCase,
-    ///     Multiline, Singleline, ExplicitCapture, IgnorePatternWhitespace) written in front of it inline, <c>(?i)</c> and so on, since
-    ///     <c>Regex.ToString()</c> and a schema's pattern carry no options.
+    ///     The pattern of a <c>[GeneratedRegex]</c>, its options, and what a schema says of them; null when the attribute has no pattern.
     /// </summary>
-    public static string? Describe(AttributeData attribute)
+    public static (string Pattern, RegexOptions Options, PublishedPattern Published)? Read(AttributeData attribute)
     {
         if (attribute.ConstructorArguments is not [{ Value: string pattern }, ..]) return null;
-        var options = attribute.ConstructorArguments is [_, { Value: int value }, ..] ? value : 0;
-        var inline = string.Concat(InlineOptions.Where(z => ( options & z.Option ) != 0).Select(z => z.Letter));
-        return inline.Length == 0 ? pattern : $"(?{inline}){pattern}";
+        var options = attribute.ConstructorArguments is [_, { Value: int value }, ..] ? (RegexOptions)value : RegexOptions.None;
+        return (pattern, options, PublishedPattern.Read(pattern, options));
     }
 
-    // RegexOptions.IgnoreCase = 1, Multiline = 2, ExplicitCapture = 4, Singleline = 16, IgnorePatternWhitespace = 32.
-    private static readonly (int Option, char Letter)[] InlineOptions = [(1, 'i'), (2, 'm'), (16, 's'), (4, 'n'), (32, 'x')];
+    /// <summary>
+    ///     The pattern a <c>[GeneratedRegex]</c> is written with to match what the published one matches: the same one where it has no other, and
+    ///     null where it takes a longer expression than an application should read, which is what a <c>[Regex]</c> is for.
+    /// </summary>
+    public static string? Rewrite(PublishedPattern published) =>
+        published.Text is null || PublishedPattern.Read(published.Checked) is { Text: { } } again && again.Checked == published.Checked ? published.Checked : null;
 
     private static AttributeData? Attribute(ISymbol member) =>
         member.GetAttributes().FirstOrDefault(z => IsRegularExpressions(z.AttributeClass, "GeneratedRegexAttribute"));

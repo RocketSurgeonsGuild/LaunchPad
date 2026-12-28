@@ -20,7 +20,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
 ///     The rules come from the <see cref="ValidationManifest" /> the generator writes for every validated type, whichever way they were
 ///     declared: attributes, a <c>Validate</c> function, a base class, an interface, <c>[InheritFrom]</c>. A schema property is matched
 ///     to its member through the member System.Text.Json serializes it from. Rules a schema can't state (<c>Must</c>, a comparison with
-///     another member, a rule under a condition, a warning) are left out.
+///     another member, a rule under a condition, a warning, a pattern ECMA-262 can't express) are left out.
 /// </remarks>
 /// <param name="manifests">The manifests of the validated types, which the generated registrations add to the services.</param>
 [PublicAPI]
@@ -46,6 +46,8 @@ public sealed class ValidationOpenApiSchemaTransformer(IEnumerable<ValidationMan
             foreach (var validated in manifest.Members)
             {
                 if (validated.Name != member.Name) continue;
+                // ASP.NET Core copies the pattern of a [RegularExpression] as it is: one that ECMA-262 can't express, which its rule leaves out, goes.
+                if (validated.Rules.Any(static z => z is { Name: "Matches", ForEachItem: false, Arguments.Count: 0 })) property.Pattern = null;
                 foreach (var rule in validated.Rules)
                 {
                     if (rule.IsConditional) continue;

@@ -59,7 +59,7 @@ The official OpenAPI 3.2 schema accepted `Sample.Minimal`'s document and rejecte
 
 **At run time, Corvus's validation overlaps with LaunchPad's** and would be a second answer to the same question. LaunchPad's rules have codes, messages, severities, conditions and services, run on the application's types, and reach every transport ([ADR-0013](../adr/0013-launchpad-owns-validation.md)). A JSON Schema can say only part of that. LaunchPad's validation stays as it is.
 
-**In tests it can check that LaunchPad publishes what it enforces.** A `pattern` in JSON Schema is a JavaScript (ECMA-262) expression, and LaunchPad copies the .NET one into the document unchanged. The two don't always agree:
+**In tests it can check that LaunchPad publishes what it enforces.** A `pattern` in JSON Schema is a JavaScript (ECMA-262) expression, and LaunchPad copied the .NET one into the document unchanged. The two don't always agree:
 
 | Pattern          | Value                        | LaunchPad (.NET)         | Published schema    |
 | ---------------- | ---------------------------- | ------------------------ | ------------------- |
@@ -68,7 +68,7 @@ The official OpenAPI 3.2 schema accepted `Sample.Minimal`'s document and rejecte
 | `(?i)^abc$`      | `ABC`                        | accepted                 | not a valid pattern |
 | `^\p{IsGreek}+$` | `αβ`                         | accepted                 | rejected            |
 
-The first was `PhoneNumber.TryCreate` in the primitives' behavior tests, and is fixed: `[Phone]` now takes the digits 0 to 9 only. It was the only published one of the `PrimitivePatterns` with a class that means something else in .NET, and all of them are valid ECMA-262. The other rows are expressions an application can still write itself. The trial is a test that sends the same values through a domain primitive or validator and through the schema LaunchPad publishes for it. `CsCheck`, already used there, can make the values.
+The first was `PhoneNumber.TryCreate` in the primitives' behavior tests, and is fixed: `[Phone]` now takes the digits 0 to 9 only. It was the only published one of the `PrimitivePatterns` with a class that means something else in .NET, and all of them are valid ECMA-262. The other rows are expressions an application writes itself. Since [#3544](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3544) LaunchPad checks the second as the schema reads it, and leaves the last two out of the document with a warning. The trial is a test that sends the same values through a domain primitive or validator and through the schema LaunchPad publishes for it. `CsCheck`, already used there, can make the values.
 
 ## Events
 
@@ -188,7 +188,7 @@ Everything ran on macOS arm64 with the .NET SDK 11.0.101, in throwaway applicati
 | `{}`, the converter, `true`, the union                                               | Run, with System.Text.Json's generator alone, not through LaunchPad's own context                                                                       |
 | Corvus's AsyncAPI generator                                                          | Run, as it is and with `--specVersion 3.0`. With the dots taken out of the names, it compiled                                                           |
 | OpenAPI document and client                                                          | Run: validated and compiled. The client wasn't called                                                                                                   |
-| Patterns                                                                             | Run, except that no test sent a value through a whole published document                                                                                |
+| Patterns                                                                             | Run. #3544 added the tests that send values through a whole published document                                                                          |
 | Service Bus transport, LaunchPad's generators on a Corvus type, Chirograph's changes | Read only                                                                                                                                               |
 | Corvus's speed claims                                                                | Not checked, and nothing here rests on them                                                                                                             |
 

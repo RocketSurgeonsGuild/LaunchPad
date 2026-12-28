@@ -25,7 +25,7 @@ namespace Sample;
 [StringPrimitive, Trim]
 public readonly partial record struct Code
 {
-    [GeneratedRegex(@"^[A-Z]{3}$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex(@"^[A-Z]{3}\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Format { get; }
 }
         }

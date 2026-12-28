@@ -198,20 +198,14 @@ internal sealed class LaunchPadPrimitivesOpenApiTransformer(bool inline) : IOpen
         schema.MaxLength = primitive.MaxLength ?? value.MaxLength;
         schema.Properties?.Clear();
 
-        // A value must match every pattern of the rules, which one pattern cannot say. .NET's start and end of input anchors become ^ and $.
-        var patterns = primitive.Patterns.Select(Pattern).ToArray();
+        // A value must match every pattern of the rules, which one pattern cannot say. They are ECMA-262 expressions already.
+        var patterns = primitive.Patterns.ToArray();
         if (patterns is [var pattern]) schema.Pattern = pattern;
         else if (patterns.Length > 1) schema.AllOf = [.. patterns.Select(static z => (IOpenApiSchema)new OpenApiSchema { Pattern = z })];
 
         if (primitive.AllowedValues is { Count: > 0 } allowed)
             schema.Enum = [.. allowed.Select(z => Literal(z, schema.Type))];
     }
-
-    // A backslash cannot be written in a template, so the anchors are built from its character code.
-    private static readonly string StartOfInput = (char)92 + "A";
-    private static readonly string EndOfInput = (char)92 + "z";
-
-    private static string Pattern(string pattern) => pattern.Replace(StartOfInput, "^", StringComparison.Ordinal).Replace(EndOfInput, "$", StringComparison.Ordinal);
 
     private static System.Text.Json.Nodes.JsonNode Literal(string value, JsonSchemaType? type) =>
         type is { } t && ( t.HasFlag(JsonSchemaType.Integer) || t.HasFlag(JsonSchemaType.Number) ) && decimal.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var number)

@@ -61,13 +61,14 @@ internal sealed record Check(string Code, string? Message);
 ///     The C# expression of its <c>Regex</c>: a <c>[GeneratedRegex]</c> property of the kind in <c>PrimitivePatterns</c>, a <c>[GeneratedRegex]</c>
 ///     member of the domain primitive, or for a <c>[Regex]</c> the field the generator writes.
 /// </param>
-/// <param name="Pattern">The pattern of a <c>[Regex]</c>, which the generator builds into its field; null for a <c>[GeneratedRegex]</c>.</param>
+/// <param name="Pattern">The pattern of a <c>[Regex]</c>, as the .NET expression that matches what the published one matches, which the generator builds into its field; null for a <c>[GeneratedRegex]</c>.</param>
 /// <param name="Error">The error a value that doesn't match reports.</param>
 /// <param name="Described">
-///     What describes it in <c>Description.Patterns</c>: the pattern, with its options inline; null for the pattern of a kind, described by
-///     its <c>Regex</c>.
+///     What describes it in <c>Description.Patterns</c>, as an ECMA-262 expression; null when it can't be written as one, and for the pattern of
+///     a kind.
 /// </param>
-internal sealed record RegexRule(string Expression, string? Pattern, Check Error, string? Described);
+/// <param name="IsKind">Whether it is the pattern of a kind, which its <c>Regex</c> describes.</param>
+internal sealed record RegexRule(string Expression, string? Pattern, Check Error, string? Described, bool IsKind = false);
 
 internal sealed record StringRules(
     bool Trim,

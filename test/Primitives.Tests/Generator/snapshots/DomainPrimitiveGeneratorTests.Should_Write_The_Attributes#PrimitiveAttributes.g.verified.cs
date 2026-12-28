@@ -609,7 +609,7 @@ namespace Rocket.Surgery.LaunchPad.Primitives
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal sealed class NotEmptyAttribute : PrimitiveValidationAttribute;
 
-    /// <summary>The value matches <paramref name="pattern" />.</summary>
+    /// <summary>The value matches <paramref name="pattern" />, as the published documents read it: <c>\d</c> is 0 to 9, and <c>$</c> is the end of the value only.</summary>
     [global::System.AttributeUsage(global::System.AttributeTargets.Struct | global::System.AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     [global::System.Diagnostics.Conditional("CodeGeneration")]
     [global::Microsoft.CodeAnalysis.Embedded]

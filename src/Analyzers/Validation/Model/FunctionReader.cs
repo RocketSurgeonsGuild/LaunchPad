@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rocket.Surgery.LaunchPad.Patterns;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
@@ -90,6 +92,7 @@ internal sealed class FunctionReader
         public List<(string Name, string Expression)> Placeholders { get; } = [];
         public List<string> Conditions { get; } = [];
         public string Manifest { get; set; } = "";
+        public (ExpressionSyntax Expression, string Pattern, string Problem)? NotPublished { get; set; }
     }
 
     private void Report(DiagnosticDescriptor descriptor, SyntaxNode? node, params string[] arguments) =>
@@ -576,6 +579,8 @@ internal sealed class FunctionReader
         {
             // A rule about a member of an item is not about the item: nothing that describes the collection can state it.
             var sometimes = rule.Conditions.Count > 0 || scope.Conditions.Count > 0 || rule.Severity != "Error" || ( scope.Into is not null && member.Length > 0 );
+            if (!sometimes && rule.NotPublished is var (expression, pattern, problem))
+                Report(Diagnostics.PatternNotPublished, expression, pattern, member.Length > 0 ? member : into.Method, problem);
             into.Manifest.Add(( forEach ? "each " : "" ) + ( sometimes ? "when " : "" ) + rule.Manifest);
         }
 
@@ -650,8 +655,10 @@ internal sealed class FunctionReader
         var bindings = new List<string> { "default(" + valueType + ")", };
         var shown = new List<bool>();
         var manifest = new List<string>();
+        (ExpressionSyntax Expression, string Pattern, string Problem)? notPublished = null;
 
-        // A pattern written as a string is held as a Regex by the type the rules are written into.
+        // A pattern written as a string is held as a Regex by the type the rules are written into: one that matches what the published pattern
+        // matches. A Regex the application passes is its own, and no schema states it.
         var isPattern = method == "Matches"
          && container == "global::" + ValidationSymbols.RulesNamespace + ".Rule"
          && symbol.Parameters is [{ Type.SpecialType: SpecialType.System_String }, ..];
@@ -670,20 +677,22 @@ internal sealed class FunctionReader
                 options = given;
             }
 
+            var published = PublishedPattern.Read(pattern, (RegexOptions)options);
+            if (published.Problem is { } problem) notPublished = (arguments[0].Expression, pattern, problem);
             var field = into.Method + "Pattern" + _fields.Count.ToString(CultureInfo.InvariantCulture);
             _fields.Add(
                 "private static readonly global::System.Text.RegularExpressions.Regex "
               + field
               + " = new("
-              + Literal(pattern)
+              + Literal(published.Checked)
               + ", (global::System.Text.RegularExpressions.RegexOptions)"
-              + options.ToString(CultureInfo.InvariantCulture)
+              + ( (int)published.Options ).ToString(CultureInfo.InvariantCulture)
               + " | global::System.Text.RegularExpressions.RegexOptions.CultureInvariant, global::System.TimeSpan.FromSeconds(2));"
             );
             expressions.Add(field);
             bindings.Add("default(global::System.Text.RegularExpressions.Regex)");
             shown.Add(false);
-            manifest.Add(Literal(pattern));
+            if (published.Text is { } text) manifest.Add(Literal(text));
         }
         else
         {
@@ -721,6 +730,7 @@ internal sealed class FunctionReader
             IsAsync = bound.IsAsync,
             Code = bound.Code,
             Message = bound.Message,
+            NotPublished = notPublished,
         };
         for (var i = 0; i < expressions.Count && i < bound.Placeholders.Count; i++)
         {

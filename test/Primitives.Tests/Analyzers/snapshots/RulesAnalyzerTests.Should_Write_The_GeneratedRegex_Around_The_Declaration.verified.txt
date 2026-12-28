@@ -26,7 +26,7 @@ public interface IMarker;
 [StringPrimitive]
 public readonly partial record struct Format : IMarker
 {
-    [GeneratedRegex("^[a-z]+$", RegexOptions.CultureInvariant, 1000)] // lower case letters
+    [GeneratedRegex(@"^[a-z]+\z", RegexOptions.CultureInvariant, 1000)] // lower case letters
     private static partial Regex Format2 { get; }
 }
         }
