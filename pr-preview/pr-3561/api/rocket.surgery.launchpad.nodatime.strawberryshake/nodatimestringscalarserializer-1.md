@@ -1,0 +1,31 @@
+# NodaTimeStringScalarSerializer<TRuntime>
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake](/LaunchPad/pr-preview/pr-3561/api/rocket.surgery.launchpad.nodatime.strawberryshake.md)
+- Version: `2.0.1-pr.1452`
+- Namespace: `Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3561-merge.Sha.416ab1e402a2409d00f7d15f7f9181e3a18ee2ca/src/NodaTime.StrawberryShake/NodaTimeStringScalarSerializer.cs)
+- Inherits: `ScalarSerializer<string, TRuntime>`
+
+Shared base class for NodaTime string serializers
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake;
+
+public abstract class NodaTimeStringScalarSerializer<TRuntime>
+    : StrawberryShake.Serialization.ScalarSerializer<string, TRuntime>
+{
+    // ...
+}
+```
+
+## Type Parameters
+
+- `TRuntime` -- The NodaTime type.
+
+## Methods
+
+- [Parse(string)](/LaunchPad/pr-preview/pr-3561/api/rocket.surgery.launchpad.nodatime.strawberryshake/nodatimestringscalarserializer-1/methods.md#parse-string) : `TRuntime` -- Parses the serialized value to the runtime representation.
