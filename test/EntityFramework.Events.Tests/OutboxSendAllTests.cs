@@ -36,7 +36,7 @@ public class OutboxSendAllTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Leave_The_Events_To_The_Instance_That_Has_The_Lease()
     {
         var (background, timer) = (new FakeSender(), new FakeSender());
-        using var application = Build(background, options => options.LeaseDuration = TimeSpan.FromMinutes(1));
+        using var application = Build(background);
         using var function = Build(timer, NotInBackground);
         await application.StartAsync(Cancellation);
         await application.Launch("39A", Cancellation);

@@ -55,6 +55,13 @@ public sealed record Held(string Reason);
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 public sealed partial class LaunchJsonContext : JsonSerializerContext;
 
+/// <summary>What the sender's process writes for the test to read.</summary>
+public static class SenderOutput
+{
+    /// <summary>It has started and used the database, and waits to be told to send.</summary>
+    public const string Ready = "ready to send";
+}
+
 public static class Application
 {
     public const string EventHost = "Tests.LaunchEvents";

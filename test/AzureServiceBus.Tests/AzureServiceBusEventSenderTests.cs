@@ -1,6 +1,12 @@
 using System.Diagnostics;
+using System.Net.Sockets;
 using System.Text;
+
+using Amqp;
 using Amqp.Framing;
+using Amqp.Listener;
+
+using Azure.Messaging.ServiceBus;
 
 using AzureServiceBus.Tests.Broker;
 
@@ -120,6 +126,20 @@ public class AzureServiceBusEventSenderTests
         await using var services = Services(broker);
 
         await Assert.That(async () => await Sender(services).SendAsync([Event("1")], Cancellation)).Throws<Exception>().And.IsNotTypeOf<EventRefusedException>();
+
+        // It was the topic's answer that was thrown, and not a connection that failed.
+        await broker.Transfers.Should().BeEqualTo(1);
+        await broker.Messages.Should().BeEmpty();
+    }
+
+    // Two brokers on one port would share the connections between them, so that one takes what the other was told to refuse.
+    [Test]
+    public async Task Should_Test_With_A_Broker_That_Has_Its_Port_Alone()
+    {
+        using var broker = new FakeServiceBus();
+        var port = ServiceBusConnectionStringProperties.Parse(broker.ConnectionString).Endpoint.Port;
+
+        await Assert.That(() => new ContainerHost(new Address("127.0.0.1", port, scheme: "amqp")).Open()).Throws<SocketException>();
     }
 
     [Test]
@@ -160,9 +180,15 @@ public class AzureServiceBusEventSenderTests
     [Test]
     public async Task Should_Give_Up_In_Time_When_Nothing_Listens()
     {
-        var broker = new FakeServiceBus();
-        broker.Dispose();
-        await using var services = Services(broker, options => options.SendTimeout = TimeSpan.FromSeconds(1));
+        await using var services = Services(
+            null,
+            options =>
+            {
+                // A port that was only free a moment ago can be another test's broker by now; nothing is given this one.
+                options.ConnectionString = FakeServiceBus.ConnectionStringFor(1);
+                options.SendTimeout = TimeSpan.FromSeconds(1);
+            }
+        );
         var start = Stopwatch.GetTimestamp();
 
         await Assert.That(async () => await Sender(services).SendAsync([Event("1"), Event("2")], Cancellation)).Throws<Exception>().And.IsNotTypeOf<EventRefusedException>();
@@ -234,7 +260,7 @@ public class AzureServiceBusEventSenderTests
 
     private static AzureServiceBusEventSender Sender(IServiceProvider services) => AzureServiceBusEventSender.Create(services, "rocket.launched");
 
-    private static ServiceProvider Services(FakeServiceBus broker, Action<AzureServiceBusOptions>? configure = null) => Application(broker, configure).Services.BuildServiceProvider();
+    private static ServiceProvider Services(FakeServiceBus? broker, Action<AzureServiceBusOptions>? configure = null) => Application(broker, configure).Services.BuildServiceProvider();
 
     private static HostApplicationBuilder Application(FakeServiceBus? broker, Action<AzureServiceBusOptions>? configure = null)
     {
