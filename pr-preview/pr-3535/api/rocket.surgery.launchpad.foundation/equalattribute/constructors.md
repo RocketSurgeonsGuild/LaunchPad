@@ -12,7 +12,7 @@ The member must equal a constant, or another member.
 ## EqualAttribute
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.adb50e01dfa8fe3ac64df6d64ef5d313c16d3418/src/Foundation/Validation/Rules/RuleAttributes.cs#L122)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.bab81c7c13be83c65b8ccb62f61256f7dd81dd02/src/Foundation/Validation/Rules/RuleAttributes.cs#L122)
 
 Compares with the member named by [ComparisonRuleAttribute.Member](/LaunchPad/pr-preview/pr-3535/api/rocket.surgery.launchpad.foundation/comparisonruleattribute/properties.md#member).
 
@@ -31,7 +31,7 @@ public sealed class EqualAttribute
 ## EqualAttribute(object)
 
 - Name: `Constructor(object)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.adb50e01dfa8fe3ac64df6d64ef5d313c16d3418/src/Foundation/Validation/Rules/RuleAttributes.cs#L125)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.bab81c7c13be83c65b8ccb62f61256f7dd81dd02/src/Foundation/Validation/Rules/RuleAttributes.cs#L125)
 
 ```csharp
 public sealed class EqualAttribute

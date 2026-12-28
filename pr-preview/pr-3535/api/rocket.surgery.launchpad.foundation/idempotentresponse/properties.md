@@ -14,7 +14,7 @@ A stored response: the name of its case and the case's value, written and read t
 - Name: `Case`
 - Modifiers: `nullable` `get`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.adb50e01dfa8fe3ac64df6d64ef5d313c16d3418/src/Foundation/Idempotency/IdempotentResponse.cs#L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.bab81c7c13be83c65b8ccb62f61256f7dd81dd02/src/Foundation/Idempotency/IdempotentResponse.cs#L23)
 
 The name of the case the stored response is, or null when the entry is not a stored response.
 

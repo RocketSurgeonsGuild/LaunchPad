@@ -14,7 +14,7 @@ The dates of a deprecated operation: on an `[Obsolete]` request, the generated H
 - Name: `Date`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.adb50e01dfa8fe3ac64df6d64ef5d313c16d3418/src/Foundation/DeprecatedAttribute.cs#L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.bab81c7c13be83c65b8ccb62f61256f7dd81dd02/src/Foundation/DeprecatedAttribute.cs#L21)
 
 The day the operation is deprecated from, `yyyy-MM-dd`, at midnight UTC.
 
@@ -29,7 +29,7 @@ public string Date { get; }
 - Name: `Link`
 - Modifiers: `nullable` `get; set`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.adb50e01dfa8fe3ac64df6d64ef5d313c16d3418/src/Foundation/DeprecatedAttribute.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.bab81c7c13be83c65b8ccb62f61256f7dd81dd02/src/Foundation/DeprecatedAttribute.cs)
 
 Where a caller reads about the deprecation and what replaces the operation.
 
@@ -44,7 +44,7 @@ public string? Link { get; set; }
 - Name: `Sunset`
 - Modifiers: `nullable` `get; set`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.adb50e01dfa8fe3ac64df6d64ef5d313c16d3418/src/Foundation/DeprecatedAttribute.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3535-merge.Sha.bab81c7c13be83c65b8ccb62f61256f7dd81dd02/src/Foundation/DeprecatedAttribute.cs)
 
 The day the operation stops answering, `yyyy-MM-dd`, at midnight UTC; none when it isn't known yet.
 
