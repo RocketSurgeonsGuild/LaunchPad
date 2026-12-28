@@ -208,6 +208,7 @@ public class SdkEventTests(string targetFramework)
 
         await ( await Migration() ).Should().BeEqualTo(migration);
         await migration.Should().Contain("LaunchPadOutboxLease");
+        // The joint gives the length to the value converter and not to the model, so there is no maxLength beside the type.
         await migration.Should().Contain("Name = table.Column<string>(type: \"character varying(40)\", nullable: false)");
         await database.Should().Contain("Database name: factory");
         await ( await Database() ).Should().Contain("Database name: joint");
