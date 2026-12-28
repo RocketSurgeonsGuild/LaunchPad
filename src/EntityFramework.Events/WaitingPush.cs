@@ -15,6 +15,7 @@ internal sealed class WaitingPush(EventCommit commit, OutboxMessage? message, Db
     private static long _published;
 
     private readonly WeakReference<DbContext> _context = new(context);
+    private readonly DbContextId _contextId = context.ContextId;
 
     public string EventId => commit.EventId;
 
@@ -26,8 +27,11 @@ internal sealed class WaitingPush(EventCommit commit, OutboxMessage? message, Db
 
     public Type ContextType { get; } = context.GetType();
 
-    /// <summary>The context it was published with, as long as something else has it: what waits for a transaction can outlive its scope.</summary>
-    public DbContext? Context => _context.TryGetTarget(out var target) ? target : null;
+    /// <summary>
+    ///     The context it was published with, or null when its scope is gone, which what waits for a transaction can outlive. A pooled context
+    ///     can be another scope's by then, with a connection that is none of this event's business.
+    /// </summary>
+    public DbContext? Context => _context.TryGetTarget(out var target) && target.ContextId == _contextId ? target : null;
 
     /// <summary>The place of its publish among all others, since one that is published first can be saved last.</summary>
     public long Order { get; } = Interlocked.Increment(ref _published);
@@ -47,9 +51,9 @@ internal sealed class WaitingPush(EventCommit commit, OutboxMessage? message, Db
 
     public void Saved(long sequence) => (IsSaved, Sequence) = (true, sequence);
 
-    public ValueTask ReportAsync(CancellationToken giveUp)
+    public EventCommit Report()
     {
         IsReported = true;
-        return commit.CommittedAsync(giveUp);
+        return commit;
     }
 }

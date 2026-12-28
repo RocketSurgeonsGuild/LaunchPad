@@ -292,16 +292,58 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         await Logs.Of(LogLevel.Warning).Should().BeEmpty();
     }
 
+    // A pooled context can have gone to another request before the transaction it published in is over.
+    [Test]
+    public async Task Should_Not_Ask_The_Connection_Of_The_Next_Request_With_A_Pooled_Context()
+    {
+        var clients = new Clients();
+        using var host = Build(
+            clients,
+            services =>
+            {
+                services.RemoveAll<LaunchContext>();
+                services.RemoveAll<DbContextOptions<LaunchContext>>();
+                services.AddDbContextPool<LaunchContext>(_ => { }, poolSize: 1);
+            }
+        );
+        Scope next;
+        using (var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        {
+            LaunchContext first;
+            await using (var app = new Scope(host))
+            {
+                first = app.Context;
+                await app.Publish("39A");
+                await app.Save();
+            }
+
+            using (new TransactionScope(TransactionScopeOption.Suppress, TransactionScopeAsyncFlowOption.Enabled))
+            {
+                next = new(host);
+                await next.Context.Should().BeSameReferenceAs(first);
+                await next.Context.Database.BeginTransactionAsync(Cancellation);
+                await Assert.That(() => Fail(next.Context, "statement")).Throws<Exception>();
+            }
+
+            transaction.Complete();
+        }
+
+        await next.DisposeAsync();
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+    }
+
     // Looking whether a transaction was aborted reads no table: each would have read the other's row, and one of them would fail.
     [Test]
-    public async Task Should_Not_Make_Serializable_Transactions_Conflict()
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Not_Make_Serializable_Transactions_Conflict(bool begunElsewhere)
     {
         var clients = new Clients();
         using var host = Build(clients);
         await using var first = new Scope(host);
         await using var second = new Scope(host);
-        await using var one = await first.Context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, Cancellation);
-        await using var other = await second.Context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, Cancellation);
+        await using var one = await Begin(first.Context);
+        await using var other = await Begin(second.Context);
         // Takes its snapshot.
         await second.Context.Database.ExecuteSqlRawAsync("SELECT 1", Cancellation);
 
@@ -313,6 +355,13 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         await other.CommitAsync(Cancellation);
 
         await clients.Pushed.Should().BeEquivalentTo(["39A", "40"]);
+
+        async Task<IDbContextTransaction> Begin(LaunchContext context)
+        {
+            if (!begunElsewhere) return await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, Cancellation);
+            await context.Database.OpenConnectionAsync(Cancellation);
+            return ( await context.Database.UseTransactionAsync(await context.Database.GetDbConnection().BeginTransactionAsync(System.Data.IsolationLevel.Serializable, Cancellation), Cancellation) )!;
+        }
     }
 
     // It refuses a query in a transaction it didn't begin, which must not become the commit's failure.

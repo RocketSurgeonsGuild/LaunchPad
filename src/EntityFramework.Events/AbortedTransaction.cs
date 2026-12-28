@@ -47,7 +47,8 @@ internal sealed class AbortedTransaction(WaitingPushes waiting) : IEnlistmentNot
         }
     }
 
-    // Only on a connection that is open: a closed one was given back to its pool, whose own statement then makes the commit fail aloud.
+    // Only on a connection that is open: a closed one was given back to its pool, which resets it, and that makes the commit fail aloud. With
+    // "No Reset On Close" it doesn't, and nothing says so.
     void IEnlistmentNotification.Prepare(PreparingEnlistment preparingEnlistment)
     {
         try

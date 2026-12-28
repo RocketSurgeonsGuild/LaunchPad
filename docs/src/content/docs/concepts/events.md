@@ -278,7 +278,7 @@ The outbox on Entity Framework Core is one implementation of what `Rocket.Surger
 can have one, such as a document database whose documents hold their own events:
 
 - an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it
-  is given with it. Call its `CommittedAsync()` once the changes are committed, and never when they aren't: that is what
+  is given with it. Call its `CommittedAsync()`, or `EventCommit.AllCommittedAsync()` for several, once the changes are committed, and never when they aren't: that is what
   [pushes the event to clients](#when-clients-get-an-event). It is null when no host does;
 - an `IEventTransaction`, registered as a scoped service, is optional. It makes an event no outbox keeps wait for a transaction that is open;
 - an `IOutboxStore` reads the committed messages, deletes the sent ones, and keeps the lease. Its messages can derive from `OutboxMessage`,

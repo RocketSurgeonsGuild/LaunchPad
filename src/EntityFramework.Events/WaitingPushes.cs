@@ -6,6 +6,8 @@ using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
+using Rocket.Surgery.LaunchPad.Events;
+
 namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
 /// <summary>
@@ -16,8 +18,6 @@ internal sealed class WaitingPushes
 {
     private static readonly ConditionalWeakTable<DbTransaction, WaitingPushes> _transactions = [];
     private static readonly ConcurrentDictionary<string, WaitingPushes> _ambient = [];
-
-    private static readonly TimeSpan PushTimeout = TimeSpan.FromSeconds(10);
 
     private readonly Lock _lock = new();
     // Each event with its place among those that were added.
@@ -134,9 +134,7 @@ internal sealed class WaitingPushes
     public static async Task ReportAsync(IReadOnlyCollection<WaitingPush> pushes)
     {
         if (pushes.Count == 0) return;
-        // One limit for all of them, as the commit and its connection wait.
-        using var limit = new CancellationTokenSource(PushTimeout);
-        foreach (var push in pushes.OrderBy(push => push.Order)) await push.ReportAsync(limit.Token).ConfigureAwait(false);
+        await EventCommit.AllCommittedAsync(pushes.OrderBy(push => push.Order).Select(push => push.Report())).ConfigureAwait(false);
     }
 
     public void Add(WaitingPush push)
@@ -180,12 +178,12 @@ internal sealed class WaitingPushes
     }
 
     /// <summary>
-    ///     The events that may have been undone without anyone saying so, but have a row that tells: by a rollback to a savepoint, or by the
-    ///     driver when the transaction is its own. The others aren't read, as reading the table is a conflict between serializable transactions.
+    ///     The events that may have been undone without anyone saying so, but have a row that tells. The others aren't read, as reading the table
+    ///     is a conflict between serializable transactions.
     /// </summary>
     public IReadOnlyList<WaitingPush> ToRead()
     {
-        lock (_lock) return [.. _waiting.Keys.Where(push => push.Message is { } && ( !IsObserved || _inDoubt.Contains(push) ))];
+        lock (_lock) return [.. _waiting.Keys.Where(push => push.Message is { } && _inDoubt.Contains(push))];
     }
 
     /// <summary>Events that were undone, so they don't wait any more.</summary>
@@ -206,7 +204,7 @@ internal sealed class WaitingPushes
         WaitingPush[] inDoubt;
         lock (_lock)
         {
-            inDoubt = [.. _waiting.Keys.Where(push => !read.Contains(push) && ( _inDoubt.Contains(push) || ( !IsObserved && push.Message is { } ) ))];
+            inDoubt = [.. _waiting.Keys.Where(push => !read.Contains(push) && _inDoubt.Contains(push))];
             foreach (var push in inDoubt) _waiting.Remove(push);
         }
 
