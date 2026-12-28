@@ -50,8 +50,8 @@ internal static class ControllerActionTypes
         [HttpResults + "InternalServerError`1"] = 500,
     };
 
-    // Not JSON: files and what a request or a response is made of. ASP.NET Core has a context of its own for ProblemDetails. LaunchPad.NodaTime and LaunchPad.Spatial resolve the metadata of the types of
-    // their libraries at run time, from the converters in the options.
+    // Not JSON: files and what a request or a response is made of. LaunchPad.NodaTime and LaunchPad.Spatial resolve the metadata of the types of
+    // their libraries at run time, from the converters in the options, and ASP.NET Core has a context of its own for ProblemDetails.
     private static readonly string[] ResolvedTypes = ["System.IO.Stream", "System.IO.Pipelines.PipeReader", "System.Threading.CancellationToken"];
     private static readonly string[] ResolvedNamespaces = ["Microsoft.AspNetCore.Http", "NodaTime", "NetTopologySuite", "System.Net.ServerSentEvents"];
 
@@ -203,9 +203,9 @@ internal static class ControllerActionTypes
     private static ITypeSymbol? Returned(ITypeSymbol returnType)
     {
         var type = Awaited(returnType);
-        return  type is null || IsOrImplements(type, ActionResult) || IsOrImplements(type, MinimalApiResult) 
-            ?   null  
-            :  type is INamedTypeSymbol { TypeArguments: [var value] } && type.Is(Mvc + "ActionResult`1") ? value : type;
+        return type is null || IsOrImplements(type, ActionResult) || IsOrImplements(type, MinimalApiResult)
+            ? null
+            : type is INamedTypeSymbol { TypeArguments: [var value] } && type.Is(Mvc + "ActionResult`1") ? value : type;
     }
 
     private static ITypeSymbol? Awaited(ITypeSymbol type) =>
@@ -228,9 +228,9 @@ internal static class ControllerActionTypes
     {
         if (action.Parameters.FirstOrDefault(p => p.GetAttributes().Any(a => IsOrInherits(a.AttributeClass, Mvc + "FromBodyAttribute"))) is { } explicitBody) return explicitBody;
         // A complex type a GET takes without saying where from is more likely a service.
-        return  !IsApiController(controller) || !Attributes(action).Any(HasBody) 
-            ?   null  
-            :  action.Parameters.Where(p => !p.GetAttributes().Any(HasBindingSource) && InferredBody.Is(p.Type)).Take(2).ToArray() is [var inferred] ? inferred : null;
+        return !IsApiController(controller) || !Attributes(action).Any(HasBody)
+            ? null
+            : action.Parameters.Where(p => !p.GetAttributes().Any(HasBindingSource) && InferredBody.Is(p.Type)).Take(2).ToArray() is [var inferred] ? inferred : null;
     }
 
     private static bool HasBody(AttributeData attribute) =>
@@ -250,9 +250,9 @@ internal static class ControllerActionTypes
         if (type is null or IErrorTypeSymbol or ITypeParameterSymbol or IDynamicTypeSymbol or { SpecialType: SpecialType.System_Void or SpecialType.System_Object }) return null;
         if (IsOrImplements(type, ActionResult) || IsOrImplements(type, MinimalApiResult)) return null;
         var ns = type.ContainingNamespace?.ToDisplayString() ?? "";
-        return  ResolvedNamespaces.Any(n => ns == n || ns.StartsWith(n + ".", StringComparison.Ordinal)) 
-            ?   null  
-            :  type.Is(Mvc + "ProblemDetails") || ResolvedTypes.Any(name => IsOrInherits(type, name)) ? null : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        return ResolvedNamespaces.Any(n => ns == n || ns.StartsWith(n + ".", StringComparison.Ordinal))
+            ? null
+            : type.Is(Mvc + "ProblemDetails") || ResolvedTypes.Any(name => IsOrInherits(type, name)) ? null : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
     }
 
     private static bool IsGenerated(IMethodSymbol method, CancellationToken cancellationToken) =>
@@ -264,9 +264,9 @@ internal static class ControllerActionTypes
 
     private static Location LocationOf(AttributeData attribute, INamedTypeSymbol controller, bool own, Location inherited, CancellationToken cancellationToken)
     {
-        return  !own || attribute.ApplicationSyntaxReference is not { } reference 
+        return !own || attribute.ApplicationSyntaxReference is not { } reference
             ? inherited
-            :  controller.DeclaringSyntaxReferences.Any(d => d.SyntaxTree == reference.SyntaxTree && d.Span.Contains(reference.Span))
+            : controller.DeclaringSyntaxReferences.Any(d => d.SyntaxTree == reference.SyntaxTree && d.Span.Contains(reference.Span))
             ? reference.GetSyntax(cancellationToken).GetLocation()
             : inherited;
     }
