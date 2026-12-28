@@ -27,7 +27,7 @@ public static partial class PrimitivePatterns
     public static partial Regex Email { get; }
 
     /// <summary>An E.164 phone number: <c>[Phone]</c>.</summary>
-    [GeneratedRegex("""^\+[1-9]\d{1,14}$""", Options, Timeout)]
+    [GeneratedRegex("""^\+[1-9][0-9]{1,14}$""", Options, Timeout)]
     public static partial Regex Phone { get; }
 
     /// <summary>A URL slug: <c>[Slug]</c>.</summary>
