@@ -1,5 +1,7 @@
 using System.Diagnostics;
 
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -37,6 +39,30 @@ internal static class Application
     public static async Task<IHost> Start(PostgreSql postgreSql, string connectionString, string administrationConnectionString)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new() { ApplicationName = "Launch.Control" });
+        Configure(builder, postgreSql, connectionString, administrationConnectionString);
+        return await Start(await builder.ConfigureDovetail(Cancellation));
+    }
+
+    /// <summary>The same application with an endpoint that launches a rocket, and with its own clients over every client transport.</summary>
+    public static async Task<WebApplication> StartWeb(PostgreSql postgreSql, string connectionString, string administrationConnectionString)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production", ApplicationName = "Launch.Control" });
+        builder.WebHost.UseTestServer();
+        Configure(builder, postgreSql, connectionString, administrationConnectionString);
+        var app = await builder.ConfigureDovetail(Cancellation);
+        app.MapLaunchStream();
+        app.MapLaunchUpdates();
+        app.MapPost(
+            "/launch/{pad}",
+            static (string pad, bool rollBack, LaunchContext context, IEventPublisher events, CancellationToken cancellationToken) =>
+                Launch(context, events, new(Guid.NewGuid(), pad, LaunchWindow.Primary), rollBack, cancellationToken)
+        );
+        await Start(app);
+        return app;
+    }
+
+    private static void Configure(IHostApplicationBuilder builder, PostgreSql postgreSql, string connectionString, string administrationConnectionString)
+    {
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         var database = postgreSql.NewDatabase;
         builder.Services.AddDbContext<LaunchContext>(options => options.UseNpgsql(database));
@@ -49,7 +75,10 @@ internal static class Application
                 options.CreateTopics = true;
             }
         );
-        var host = await builder.ConfigureDovetail(Cancellation);
+    }
+
+    private static async Task<IHost> Start(IHost host)
+    {
         await using (var scope = host.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<LaunchContext>().Database.EnsureCreatedAsync(Cancellation);
@@ -72,22 +101,24 @@ internal static class Application
         request.Start();
         request.TraceStateString = "vendor=value";
         await using var scope = host.Services.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
-        await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
+        await Launch(scope.ServiceProvider.GetRequiredService<LaunchContext>(), scope.ServiceProvider.GetRequiredService<IEventPublisher>(), launched, rollBack, Cancellation);
+        return request.TraceId;
+    }
+
+    private static async Task Launch(LaunchContext context, IEventPublisher events, RocketLaunched launched, bool rollBack, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         context.Launches.Add(new() { Id = launched.RocketId, Pad = launched.Pad });
-        var publisher = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
-        await publisher.PublishAsync(launched, Cancellation);
-        await publisher.PublishAsync<MissionOutcome>(new Landed(launched.Pad), Cancellation);
-        await context.SaveChangesAsync(Cancellation);
+        await events.PublishAsync(launched, cancellationToken);
+        await events.PublishAsync<MissionOutcome>(new Landed(launched.Pad), cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
         if (rollBack)
         {
-            await transaction.RollbackAsync(Cancellation);
+            await transaction.RollbackAsync(cancellationToken);
         }
         else
         {
-            await transaction.CommitAsync(Cancellation);
+            await transaction.CommitAsync(cancellationToken);
         }
-
-        return request.TraceId;
     }
 }
