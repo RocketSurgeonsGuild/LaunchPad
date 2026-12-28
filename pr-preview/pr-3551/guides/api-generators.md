@@ -1043,7 +1043,8 @@ document is built.
 
     A warning or information (`Severity`) doesn't reject the value and is left out, as are a comparison with another member (`Member`), a
     bound that is not a number, and rules a schema can't state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`,
-    `[NotEqual]`, `[Null]`, `[Empty]`). The rules a `Validate` function declares reach the document through
+    `[NotEqual]`, `[Null]`, `[Empty]`). A pattern is written as ECMA-262 says it, and left out where it can't
+    ([patterns](../../concepts/validation/#patterns)). The rules a `Validate` function declares reach the document through
     `Rocket.Surgery.LaunchPad.Validation.AspNetCore`. The rules constrain the request type's schema in the
     components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 
@@ -1344,7 +1345,8 @@ LaunchPad's nested `X.Request` types share a simple name, so each `[JsonSerializ
 SYSLIB1031 silently skips the type. LPAD1030 names each body and response type no context in the project or its references declares, or
 reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in
 both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code fix writes the missing entries, each with a `TypeInfoPropertyName`, onto the
-project's own context, or creates one beside the host when the project has none (chain a created context in yourself). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint
+project's own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1055 is the same
+check for the actions of [controllers you write yourself](../json-and-native-aot/#controllers). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint
 filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP.
 
 ## Diagnostics
@@ -1391,6 +1393,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1052 | Error    | A request with `[Deprecated]` isn't `[Obsolete]`.                                                          |
 | LPAD1053 | Error    | A `[Deprecated]` date isn't a day (`yyyy-MM-dd`), or its sunset comes before its deprecation.              |
 | LPAD1054 | Warning  | A `[Deprecated]` request is on an HTTP host whose server doesn't reference `Asp.Versioning.Http`.          |
+| LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller's action.                    |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

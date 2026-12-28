@@ -67,51 +67,51 @@ as templates, was rejected for that reason (see
 <a href="https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0002-package-per-integration.md">ADR 0002</a>). The cost is many
 small packages, which the <a href="../launchpad-sdk/">LaunchPad SDK</a> chooses for you.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-packages-the-sdk-chooses">The packages the SDK chooses</h2><a class="sl-anchor-link" href="#the-packages-the-sdk-chooses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The packages the SDK chooses”</span></a></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>The project references</th><th>The SDK adds</th></tr></thead><tbody><tr><td>a <a href="../host-models/">host model</a></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Hosting</code></td></tr><tr><td>the <code dir="auto">WebApplication</code> host model</td><td><code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code>, <code dir="auto">.Scalar</code>, and <code dir="auto">.AspNetCore.Mvc</code> unless <code dir="auto">PublishAot</code> or <code dir="auto">IsAotCompatible</code></td></tr><tr><td><code dir="auto">NodaTime</code></td><td><code dir="auto">.NodaTime</code>, and <code dir="auto">.NodaTime.HotChocolate</code> / <code dir="auto">.NodaTime.StrawberryShake</code> with those libraries</td></tr><tr><td><code dir="auto">NetTopologySuite</code></td><td><code dir="auto">.Spatial</code>, and <code dir="auto">.StrawberryShake.Spatial</code> with StrawberryShake</td></tr><tr><td>LaunchPad’s validation (always)</td><td>the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those</td></tr><tr><td><code dir="auto">HotChocolate</code></td><td><code dir="auto">.HotChocolate</code></td></tr><tr><td><code dir="auto">StrawberryShake</code></td><td><code dir="auto">.StrawberryShake</code></td></tr><tr><td><code dir="auto">Grpc.AspNetCore</code></td><td><code dir="auto">.Grpc</code></td></tr></tbody></table>
-<p>The SDK doesn’t add <code dir="auto">Rocket.Surgery.LaunchPad.ServerSentEvents</code> and <code dir="auto">Rocket.Surgery.LaunchPad.SignalR</code>, which carry the
-<a href="../events/">events</a> of an application’s event hosts to its clients: reference the one for the host’s transport in an application that
-declares one. LPAD4002 says so where it is missing. Nor does it add
+<table>
+<thead>
+<tr>
+<th>The project references</th>
+<th>The SDK adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a <a href="../host-models/">host model</a></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Hosting</code></td>
+</tr>
+<tr>
+<td>the <code dir="auto">WebApplication</code> host model</td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code>, <code dir="auto">.Scalar</code>, and <code dir="auto">.AspNetCore.Mvc</code> unless <code dir="auto">PublishAot</code> or <code dir="auto">IsAotCompatible</code></td>
+</tr>
+<tr>
+<td><code dir="auto">NodaTime</code></td>
+<td><code dir="auto">.NodaTime</code>, and <code dir="auto">.NodaTime.HotChocolate</code> / <code dir="auto">.NodaTime.StrawberryShake</code> with those libraries</td>
+</tr>
+<tr>
+<td><code dir="auto">NetTopologySuite</code></td>
+<td><code dir="auto">.Spatial</code>, and <code dir="auto">.StrawberryShake.Spatial</code> with StrawberryShake</td>
+</tr>
+<tr>
+<td>LaunchPad’s validation (always)</td>
+<td>the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those</td>
+</tr>
+<tr>
+<td><code dir="auto">HotChocolate</code></td>
+<td><code dir="auto">.HotChocolate</code></td>
+</tr>
+<tr>
+<td><code dir="auto">StrawberryShake</code></td>
+<td><code dir="auto">.StrawberryShake</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Grpc.AspNetCore</code></td>
+<td><code dir="auto">.Grpc</code></td>
+</tr>
+</tbody>
+</table>
+<p>The SDK doesn’t add the packages that carry the <a href="../events/">events</a> of an application’s event hosts: reference
+<code dir="auto">Rocket.Surgery.LaunchPad.ServerSentEvents</code> or <code dir="auto">Rocket.Surgery.LaunchPad.SignalR</code> for clients, and <code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code> with
+<code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code> for other services. LPAD4002 says so where one is missing. Nor does it add
 <code dir="auto">Rocket.Surgery.LaunchPad.AsyncApi</code>, which serves the <a href="../events/#asyncapi-documents">AsyncAPI documents</a> of those hosts.</p>
 <p>LaunchPad has <a href="../validation/">validation of its own</a>, in <code dir="auto">Rocket.Surgery.LaunchPad.Foundation</code>, and a validation failure is an error
 case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The
@@ -126,47 +126,47 @@ which is no package reference for the SDK to detect.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="nodatime-with-hotchocolate-and-strawberryshake">NodaTime with HotChocolate and StrawberryShake</h3><a class="sl-anchor-link" href="#nodatime-with-hotchocolate-and-strawberryshake"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “NodaTime with HotChocolate and StrawberryShake”</span></a></div>
 <p><code dir="auto">Rocket.Surgery.LaunchPad.NodaTime.HotChocolate</code> adds HotChocolate 16’s own NodaTime scalars (<code dir="auto">AddNodaTime()</code> from
 <code dir="auto">HotChocolate.Types.NodaTime</code>), binds <code dir="auto">Instant</code> to the <code dir="auto">DateTime</code> scalar and binds all of these types to comparable filters:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>NodaTime type</th><th>GraphQL scalar</th><th>Format</th></tr></thead><tbody><tr><td><code dir="auto">OffsetDateTime</code></td><td><code dir="auto">DateTime</code></td><td><code dir="auto">2020-01-02T03:04:05.5+01:00</code>, <code dir="auto">Z</code> for UTC</td></tr><tr><td><code dir="auto">Instant</code></td><td><code dir="auto">DateTime</code></td><td>written in UTC, <code dir="auto">2020-01-02T02:04:05.5Z</code>; read with any offset</td></tr><tr><td><code dir="auto">Duration</code></td><td><code dir="auto">Duration</code></td><td>ISO 8601, <code dir="auto">P1DT2H3M4.5S</code></td></tr><tr><td><code dir="auto">LocalDate</code></td><td><code dir="auto">LocalDate</code></td><td><code dir="auto">2020-01-02</code></td></tr><tr><td><code dir="auto">LocalDateTime</code></td><td><code dir="auto">LocalDateTime</code></td><td><code dir="auto">2020-01-02T03:04:05.5</code></td></tr><tr><td><code dir="auto">LocalTime</code></td><td><code dir="auto">LocalTime</code></td><td><code dir="auto">03:04:05.5</code></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>NodaTime type</th>
+<th>GraphQL scalar</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">OffsetDateTime</code></td>
+<td><code dir="auto">DateTime</code></td>
+<td><code dir="auto">2020-01-02T03:04:05.5+01:00</code>, <code dir="auto">Z</code> for UTC</td>
+</tr>
+<tr>
+<td><code dir="auto">Instant</code></td>
+<td><code dir="auto">DateTime</code></td>
+<td>written in UTC, <code dir="auto">2020-01-02T02:04:05.5Z</code>; read with any offset</td>
+</tr>
+<tr>
+<td><code dir="auto">Duration</code></td>
+<td><code dir="auto">Duration</code></td>
+<td>ISO 8601, <code dir="auto">P1DT2H3M4.5S</code></td>
+</tr>
+<tr>
+<td><code dir="auto">LocalDate</code></td>
+<td><code dir="auto">LocalDate</code></td>
+<td><code dir="auto">2020-01-02</code></td>
+</tr>
+<tr>
+<td><code dir="auto">LocalDateTime</code></td>
+<td><code dir="auto">LocalDateTime</code></td>
+<td><code dir="auto">2020-01-02T03:04:05.5</code></td>
+</tr>
+<tr>
+<td><code dir="auto">LocalTime</code></td>
+<td><code dir="auto">LocalTime</code></td>
+<td><code dir="auto">03:04:05.5</code></td>
+</tr>
+</tbody>
+</table>
 <p>An <code dir="auto">Instant</code> is an <code dir="auto">OffsetDateTime</code> at UTC, so it travels as the <code dir="auto">DateTime</code> scalar without losing anything: the package converts
 it with <code dir="auto">instant.WithOffset(Offset.Zero)</code> on the way out and <code dir="auto">dateTime.ToInstant()</code> on the way in, so a <code dir="auto">DateTime</code> sent with an
 offset arrives as the same instant.</p>
@@ -181,48 +181,48 @@ client maps the scalars to the NodaTime types in its <code dir="auto">schema.ext
 <p>OpenTelemetry follows the host model rather than a reference: every application that gets <code dir="auto">Rocket.Surgery.LaunchPad.Hosting</code> gets
 its traces, metrics and logs, with the packages that turn on LaunchPad.Hosting’s OpenTelemetry joints
 (see <a href="../templates/#the-hosting-templates">templates</a>):</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Package</th><th>Host models</th></tr></thead><tbody><tr><td><code dir="auto">Joinery.Dovetail.OpenTelemetry</code></td><td>generic host, ASP.NET Core, Blazor WebAssembly</td></tr><tr><td><code dir="auto">OpenTelemetry.Instrumentation.Http</code></td><td>generic host, ASP.NET Core, Blazor WebAssembly</td></tr><tr><td><code dir="auto">OpenTelemetry.Exporter.OpenTelemetryProtocol</code></td><td>generic host, ASP.NET Core, Blazor WebAssembly</td></tr><tr><td><code dir="auto">OpenTelemetry.Extensions.Hosting</code></td><td>generic host, ASP.NET Core</td></tr><tr><td><code dir="auto">OpenTelemetry.Instrumentation.Runtime</code></td><td>generic host, ASP.NET Core</td></tr><tr><td><code dir="auto">OpenTelemetry.Instrumentation.Process</code></td><td>generic host, ASP.NET Core</td></tr><tr><td><code dir="auto">OpenTelemetry.Instrumentation.AspNetCore</code></td><td>ASP.NET Core</td></tr><tr><td><code dir="auto">Serilog.Sinks.OpenTelemetry</code></td><td>generic host, ASP.NET Core, when it references Serilog</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Host models</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">Joinery.Dovetail.OpenTelemetry</code></td>
+<td>generic host, ASP.NET Core, Blazor WebAssembly</td>
+</tr>
+<tr>
+<td><code dir="auto">OpenTelemetry.Instrumentation.Http</code></td>
+<td>generic host, ASP.NET Core, Blazor WebAssembly</td>
+</tr>
+<tr>
+<td><code dir="auto">OpenTelemetry.Exporter.OpenTelemetryProtocol</code></td>
+<td>generic host, ASP.NET Core, Blazor WebAssembly</td>
+</tr>
+<tr>
+<td><code dir="auto">OpenTelemetry.Extensions.Hosting</code></td>
+<td>generic host, ASP.NET Core</td>
+</tr>
+<tr>
+<td><code dir="auto">OpenTelemetry.Instrumentation.Runtime</code></td>
+<td>generic host, ASP.NET Core</td>
+</tr>
+<tr>
+<td><code dir="auto">OpenTelemetry.Instrumentation.Process</code></td>
+<td>generic host, ASP.NET Core</td>
+</tr>
+<tr>
+<td><code dir="auto">OpenTelemetry.Instrumentation.AspNetCore</code></td>
+<td>ASP.NET Core</td>
+</tr>
+<tr>
+<td><code dir="auto">Serilog.Sinks.OpenTelemetry</code></td>
+<td>generic host, ASP.NET Core, when it references Serilog</td>
+</tr>
+</tbody>
+</table>
 <p>The exporters only export once <code dir="auto">OTEL_EXPORTER_OTLP_ENDPOINT</code> is set, as Aspire sets it, so an application run on its own sends
 nothing. <code dir="auto">LaunchPadEnableOtlpExporter</code> set to <code dir="auto">false</code> leaves the exporter and Serilog’s sink out and keeps the instrumentation;
 <code dir="auto">LaunchPadEnableOpenTelemetry</code> set to <code dir="auto">false</code> (or Dovetail’s <code dir="auto">DovetailEnableOpenTelemetry</code>) leaves all of it out.</p>

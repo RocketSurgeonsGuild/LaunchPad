@@ -4,7 +4,13 @@ An **event** is a message that says something happened, sent to other processes 
 the events it sends on an **event host**, a class for one transport, the way an [operation host](../operations/) lists operations.
 LaunchPad writes the code that carries them. One publish sends the event over every event host that lists it.
 
-There are two transports so far: [server-sent events](#server-sent-events) and [SignalR](#signalr). The reasons behind the design are in
+| Transport                                 | For                                      | An event is sent                                                                     |
+| ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| [Azure Service Bus](#azure-service-bus)   | other services                           | once the application's changes are committed, and again until the namespace takes it |
+| [Server-sent events](#server-sent-events) | the browsers and other clients connected | at once, to whoever is connected                                                     |
+| [SignalR](#signalr)                       | the browsers and other clients connected | at once, to whoever is connected                                                     |
+
+The reasons behind the design are in
 [ADR 0019](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0019-events-are-declared-on-event-hosts.md) and
 [ADR 0020](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0020-launchpad-carries-events-itself.md).
 
@@ -54,7 +60,8 @@ An application may declare as many event hosts as it has groups of clients.
 
 ## Publishing
 
-Inject `IEventPublisher`, which every LaunchPad application has:
+Inject `IEventPublisher`, which the package of any transport brings. A library that publishes and has no event host references
+`Rocket.Surgery.LaunchPad.Foundation.Events` itself:
 
 ```csharp
 public static partial class LaunchRocket
@@ -72,18 +79,196 @@ public static partial class LaunchRocket
 }
 ```
 
-- **Publishing sends the event at once.** Publish after the transaction has committed: one that rolls back later doesn't take the event
-  back. Publishing with the transaction comes with a later release.
+- **When an event is sent depends on the transport.** Over Azure Service Bus it is
+  [saved with the application's changes](#publishing-with-the-applications-changes), so publish _before_ `SaveChangesAsync`. Server-sent
+  events are pushed at once, as above: publish after the transaction has committed, since one that rolls back later doesn't take the push
+  back.
+- **An event listed on both kinds of host** is published before the save, for the outbox. Clients then get it a moment before the commit, and
+  get it even when the commit fails. Pushing after the commit comes with a later release
+  ([#3508](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3508)). Until then, publish two events where that matters.
 - **Don't pass the request's cancellation token once something is saved.** `PublishAsync` stops when its token is cancelled, so a caller that
   disconnects between the commit and the publish would lose the event for everyone. Pass `CancellationToken.None`, as above: publishing
   doesn't wait for clients, so there is little to cancel.
 - **The type argument decides which hosts get the event**, not the type of the value. A union is listed and published as the union, and
   written as its case: `PublishAsync<MissionOutcome>(new Landed("LZ-1"))`.
-- **Publishing doesn't wait for clients.** The task completes when every host has queued the event for its clients, or has given it to
-  SignalR's [backplane](#several-instances).
+- **Publishing doesn't wait for clients or for a broker.** The task completes when every host has queued the event, given it to SignalR's
+  [backplane](#several-instances) or added it to its outbox.
 - **The publisher is a scoped service.** A singleton, such as a background service, creates a scope to publish.
 - When a host fails, for example because no JSON context declares the event, the other hosts still get the event, and `PublishAsync` throws
   the failure.
+
+## Azure Service Bus
+
+Reference two packages in the application, which the LaunchPad SDK doesn't add, and the PostgreSQL provider of Entity Framework Core:
+
+```xml
+<PackageReference Include="Rocket.Surgery.LaunchPad.AzureServiceBus" Version="1.0.0" />
+<PackageReference Include="Rocket.Surgery.LaunchPad.EntityFramework.Events" Version="1.0.0" />
+<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+```
+
+Declare the event host, and say which namespace it sends to:
+
+```csharp
+[EventHost(EventTransport.AzureServiceBus, DbContext = typeof(LaunchContext))]
+[Sends<RocketLaunched>]
+[Sends<CountdownHeld>]
+public static partial class LaunchEvents;
+
+services.AddDbContext<LaunchContext>(options => options.UseNpgsql(connectionString));
+services.Configure<AzureServiceBusOptions>(options =>
+{
+    options.FullyQualifiedNamespace = "launches.servicebus.windows.net";
+    options.Credential = new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
+});
+```
+
+[A Joint](../templates/) registers the rest; an application without Joints calls `services.AddLaunchEvents()`. There is nothing to map.
+`DbContext` can be left out when the application has only one. The identity needs the role **Azure Service Bus Data Sender**.
+
+### Publishing with the application's changes
+
+Publishing adds the event to the **outbox**, a table of the host's `DbContext`, and the application's own `SaveChangesAsync` writes it:
+
+```csharp
+private static async ValueTask<Response> Handle(Request request, LaunchContext context, IEventPublisher events, CancellationToken cancellationToken)
+{
+    context.Launches.Add(new() { RocketId = request.Id });
+    await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken);
+    await context.SaveChangesAsync(cancellationToken);
+    return new();
+}
+```
+
+- **An event is sent if its changes are committed, and never if they aren't**: not when the save fails, and not when a transaction around it
+  is rolled back. Publish before you save, on the `DbContext` of the same scope. An event that was published and never saved is logged as a
+  warning when the scope ends.
+- **Every committed event is sent at least once.** An instance that dies between sending an event and deleting its row leaves it to the
+  next, which sends it again with the same ID. So does one whose lease ends in between, because the database is very slow. A receiver that
+  can't handle an event twice remembers the IDs it has seen, or its topic has duplicate detection on.
+- **An event's JSON context is registered with `AddJsonTypeInfoResolver`**, like
+  [any context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own). One added to ASP.NET Core's HTTP JSON options
+  alone doesn't reach the outbox, and publishing throws. The context LaunchPad writes needs nothing.
+- **The order is not promised.** Events are read in the order they were saved, but a transaction that commits late, a retry or a second
+  topic changes it.
+
+### The tables and their migration
+
+The event host's registration adds two tables to the `DbContext`'s model, `LaunchPadOutbox` and `LaunchPadOutboxLease`, so the next migration
+has them:
+
+```bash
+dotnet ef migrations add AddOutbox
+```
+
+- **A context made without the application's services** doesn't have them, such as one an `IDesignTimeDbContextFactory` makes for the
+  migrations. Call `modelBuilder.AddLaunchPadEvents()` in its `OnModelCreating`. Doing both changes nothing.
+- **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two
+  contexts on the same database, each with an event host, need tables with different names.
+- **A row says which event host and event it is for.** Renaming an event host's class, or an event, leaves the rows that weren't sent yet
+  behind: they are logged and stay in the table. Send them first, or rename them there with a migration.
+
+This outbox needs PostgreSQL. With another provider the application stops when it starts.
+SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
+
+### Who sends
+
+Every instance of the application has a background service for the outbox. One of them sends at a time, the one that holds its **lease**, a
+row that says by the database's clock until when it does. It renews the lease while it runs, and gives it up when it stops. When it is
+killed, another one takes over once the lease has ended.
+
+- **A broker that can't be reached costs no event.** The events stay in the table, and are tried again after one second, then two, up to
+  `MaxRetryDelay`. The events of other topics go on.
+- **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and set aside, so the ones behind it
+  are sent. Its row stays, with `RefusedAt` and `RefusedReason`; set `RefusedAt` to null to try it again.
+
+| `OutboxOptions`    | Default    | Meaning                                                                                                                                                |
+| ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LeaseDuration`    | 1 minute   | How long an instance is the one that sends after it last said so. It has to be longer than one send may take, or the application stops when it starts. |
+| `PollingInterval`  | 1 second   | How often the sending instance looks for new events                                                                                                    |
+| `BatchSize`        | 100        | How many events it reads at a time                                                                                                                     |
+| `MaxRetryDelay`    | 30 seconds | The longest it waits before it tries again                                                                                                             |
+| `SendInBackground` | on         | Whether this application's background service sends. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions).             |
+
+| `AzureServiceBusOptions`                | Default              | Meaning                                                                                                  |
+| --------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `FullyQualifiedNamespace`, `Credential` |                      | The namespace, and who the application is to it                                                          |
+| `ConnectionString`                      |                      | Both in one, for the emulator                                                                            |
+| `Source`                                | `/{ApplicationName}` | The CloudEvents `source` of every event                                                                  |
+| `SendTimeout`                           | 10 seconds           | How long one send may take. The outbox tries again, not the client, so the client's own retries are off. |
+| `CreateTopics`                          | off                  | Creates the topics that don't exist when the application starts                                          |
+| `AdministrationConnectionString`        | `ConnectionString`   | What `CreateTopics` uses, where it is another one: the emulator manages its topics on another port       |
+| `ConfigureClient`                       |                      | Changes the other options of Azure's client, such as `TransportType`                                     |
+
+### Sending from Azure Functions
+
+An Azure Functions application can send the outbox on a timer: beside the background service of another application, or in its place where no
+application is always running. Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` in it, along with the packages and the event hosts
+of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application
+setting `LaunchPadOutboxSchedule`:
+
+```json
+{
+    "Values": {
+        "LaunchPadOutboxSchedule": "0 * * * * *"
+    }
+}
+```
+
+- **The setting is required.** Without it, Azure Functions logs an error and disables the function, and the application runs on without sending. It is an
+  [NCRONTAB expression](https://learn.microsoft.com/azure/azure-functions/functions-bindings-timer#ncrontab-expressions), here every minute.
+- **A run sends everything that waits**, then gives the lease up. While another application holds the lease the run does nothing, so an
+  application whose background service sends all the time leaves the function nothing to do. To leave sending to the function alone, set
+  `SendInBackground` to `false` in the other applications.
+- **The background service is off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
+  `SendInBackground` to `true` to have both, on a plan that is always on.
+- **An event waits for the next run** when it can't be sent. A run fails only when the database can't be reached or used.
+- **A run that Azure Functions ends**, because it takes longer than the application's `functionTimeout`, loses no event. The lease ends by itself,
+  and a later run goes on.
+
+Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `SendAllAsync` on each.
+
+### An outbox of your own
+
+The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Foundation.Events` describes. Another database
+can have one, such as a document database whose documents hold their own events:
+
+- an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves;
+- an `IOutboxStore` reads the committed messages, deletes the sent ones, and keeps the lease. Its messages can derive from `OutboxMessage`,
+  to say which document they are in;
+- `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
+
+The lease, the retries and the background service are LaunchPad's for all of them. The generated event hosts over Azure Service Bus use the
+one on Entity Framework Core.
+
+### Topics
+
+Each event goes to **a topic of its own, with the event's name**. The code that deploys the namespace creates the topics, and a subscription
+for each service that receives one. An application runs with the right to send and no more.
+
+For local development and tests, `CreateTopics = true` creates the topics that are missing, with the namespace's defaults. It needs the role
+**Azure Service Bus Data Owner**, so leave it off in production. It creates no subscriptions.
+
+An event can be listed on one Service Bus host only, since it has one topic (LPAD4033).
+
+### The message
+
+A message is a [CloudEvent](https://cloudevents.io) in binary mode, which any Service Bus client can read:
+
+| Part of the message                                       | Value                                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| the body                                                  | the event's JSON and nothing else, written with the application's JSON options |
+| `MessageId`, `cloudEvents_id`                             | the ID of the publish, the same however often the event is sent                |
+| `Subject`, `cloudEvents_type`                             | the event's name                                                               |
+| `ContentType`                                             | `application/json`                                                             |
+| `cloudEvents_specversion`                                 | `1.0`                                                                          |
+| `cloudEvents_source`                                      | which application it is from                                                   |
+| `cloudEvents_time`                                        | when it was published, as an AMQP timestamp                                    |
+| `cloudEvents_traceparent`, `traceparent`, `Diagnostic-Id` | the [trace](#tracing) it was published in                                      |
+| `cloudEvents_tracestate`, `tracestate`                    | the vendors' part of the trace, where there is one                             |
+
+The [AsyncAPI documents](#asyncapi-documents) describe the topics and these properties to the services that read them. LaunchPad doesn't
+receive events yet ([#3506](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3506)).
 
 ## Server-sent events
 
@@ -315,18 +500,19 @@ the application, or in the library that has its event hosts; the LaunchPad SDK d
   [OpenAPI documents](../../guides/api-generators/#audiences), and like those they are served in every environment and to anyone.
 - The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
 
-A document has the address of each event host the application maps, and its events with their JSON schemas. The descriptions are the XML
+A document has the address of each event host the application maps and the topic of each event it sends to Azure Service Bus, and the events
+with their JSON schemas. An event that is on several hosts is an operation of each. The descriptions are the XML
 documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its
 cases. An `[Obsolete]` event is marked deprecated, with the dates of its
 [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport
 knows is under `bindings`, in a field of its own:
 
-- `x-sse`, for server-sent events, has the name a client listens for.
-- `x-signalr`, for SignalR, has the `protocols` a client of the hub can speak and the `method` each event calls. The method's two `arguments`
-  are the message's payload, which is the event, and its headers, which are the CloudEvents attributes. `messagepack` is one of the protocols
-  only when the application [adds it](#messagepack).
-
-An event that is on hosts of both transports is in the document once for each.
+- **`x-sse`**, for server-sent events, has the name a client listens for.
+- **`x-signalr`**, for SignalR, has the `protocols` a client of the hub can speak and the `method` each event calls. The method's two
+  `arguments` are the message's payload, which is the event, and its headers, which are the CloudEvents attributes. `messagepack` is one of the
+  protocols only when the application [adds it](#messagepack).
+- **`x-servicebus`**, for Azure Service Bus, has the `Subject` of the message. The [properties](#the-message) beside the body are the message's
+  `headers`. The server is `{namespace}.servicebus.windows.net`, as only a deployment knows its namespace.
 
 Every event and every type inside one is a schema of its own, named after the type, so a client generator has a name for each: objects, enums,
 unions and their cases, and domain primitives. The OpenAPI documents name the same types the same way, starting with a capital:
@@ -370,6 +556,14 @@ services.Configure<AsyncApiOptions>("public-v2", options => options
 
 Without a server of the transport's protocol, a document names the one it was asked from.
 
+A worker serves nothing, so ask for its document in the process:
+
+```csharp
+var provider = host.Services.GetRequiredKeyedService<IAsyncApiDocumentProvider>("internal");
+var document = await provider.GetAsyncApiDocumentAsync(cancellationToken);
+var json = document.SerializeAsJson(AsyncApiVersion.AsyncApi3_0); // the 3.x format, which the document says is 3.1.0
+```
+
 An application that applies no Joints calls `services.AddLaunchPadAsyncApi()` after its hosts' `Add{Host}()`, and `app.MapAsyncApi()`.
 
 ### Files written by the build
@@ -407,6 +601,9 @@ POST /launch                    the HTTP request, in its caller's trace
   [a Joint](../templates/#the-foundation-templates) adds. An application without Joints calls `tracing.AddSource(EventsInstrumentation.Name)`.
 - `messaging.message.id` on the spans is the event's ID, the one a client gets as `id`. On the send span, `launchpad.event.clients` is how many clients
   were connected, over server-sent events; SignalR doesn't say. An event that could not be sent marks both spans as failed.
+- **An event sent from the outbox stays in the trace of its request**, however long ago that ended: its row keeps the `traceparent` and
+  `tracestate` of the publish. The message carries them under the names of CloudEvents, OpenTelemetry and the Azure SDKs, so a receiver
+  continues the trace.
 - **A SignalR client can continue the trace** with the `traceparent` it gets in the second argument.
 - **A client over server-sent events can't join the trace**, as the format has no place for it. Log the event's ID in the client to find
   the trace that sent it.
@@ -414,8 +611,12 @@ POST /launch                    the HTTP request, in its caller's trace
 
 ## Native AOT
 
-Event hosts and their AsyncAPI documents work under native AOT and use no reflection for JSON. Publishing an application with the documents
-prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot). LPAD1030 reports an event that no JSON context declares, and publishing
+Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox doesn't**, because
+[Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn't, so neither does an event host over Azure
+Service Bus. `Rocket.Surgery.LaunchPad.AzureServiceBus` itself does, which is the part that sends a message.
+Publishing an application with the documents prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot).
+
+LPAD1030 reports an event that no JSON context declares, and publishing
 one throws. The JSON context LaunchPad writes covers the events of referenced libraries: those marked `[Event]`, and those listed by an
 event host in a library. For an event declared in the application's own project, or one of a library that marks nothing, declare a
 [context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own). A library with an event host is told LPAD1030 all the
@@ -440,3 +641,8 @@ apart either: list the cases as events of their own when it has to.
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                     |
 | LPAD4010 | a host allows anonymous clients and asks for authorization                                           |
 | LPAD4020 | two events of a SignalR host have names that differ only in case                                     |
+| LPAD4030 | a Service Bus host names no `DbContext`, and the application has none or several                     |
+| LPAD4031 | the type a host names as its `DbContext` isn't one the application can have                          |
+| LPAD4032 | an event's name can't be the name of a topic                                                         |
+| LPAD4033 | two events have the same topic, or two Service Bus hosts list one event                              |
+| LPAD4034 | a host has a setting its transport doesn't use, such as `Policy` over Service Bus                    |

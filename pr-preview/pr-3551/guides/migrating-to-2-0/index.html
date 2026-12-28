@@ -102,44 +102,44 @@ references <code dir="auto">Rocket.Surgery.Conventions</code>, <code dir="auto">
 <p><code dir="auto">ConfigureDovetail()</code> runs every Joint and builds the host, so it takes the place of <code dir="auto">Build()</code>. <code dir="auto">[assembly: ImportConventions]</code> and
 the generated <code dir="auto">Imports</code> class are gone; there is nothing to import.</p>
 <p>Rewrite each convention as a Joint:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>1.x</th><th>2.0</th></tr></thead><tbody><tr><td><code dir="auto">[ExportConvention]</code></td><td><code dir="auto">[DovetailExport]</code> (<code dir="auto">Joinery.Dovetail.Attributes</code>)</td></tr><tr><td><code dir="auto">IServiceConvention</code></td><td><code dir="auto">IServiceJoint</code> (<code dir="auto">Joinery.Dovetail.Joints</code>)</td></tr><tr><td><code dir="auto">Register(IConventionContext, IConfiguration, services)</code></td><td><code dir="auto">Register(IDovetailContext context, IServiceCollection services)</code></td></tr><tr><td>the <code dir="auto">IConfiguration</code> parameter</td><td><code dir="auto">context.Get&#x3C;IConfiguration>()</code></td></tr><tr><td><code dir="auto">ISerilogConvention</code></td><td><code dir="auto">ISerilogJoint</code> (<code dir="auto">Joinery.Dovetail.Serilog</code>)</td></tr><tr><td><code dir="auto">[LiveConvention]</code></td><td><code dir="auto">[LiveJoint]</code></td></tr><tr><td>a convention’s options</td><td>an <code dir="auto">ISetupJoint</code> that puts defaults in the context (<code dir="auto">context.GetOrAdd</code>)</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>1.x</th>
+<th>2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">[ExportConvention]</code></td>
+<td><code dir="auto">[DovetailExport]</code> (<code dir="auto">Joinery.Dovetail.Attributes</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">IServiceConvention</code></td>
+<td><code dir="auto">IServiceJoint</code> (<code dir="auto">Joinery.Dovetail.Joints</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">Register(IConventionContext, IConfiguration, services)</code></td>
+<td><code dir="auto">Register(IDovetailContext context, IServiceCollection services)</code></td>
+</tr>
+<tr>
+<td>the <code dir="auto">IConfiguration</code> parameter</td>
+<td><code dir="auto">context.Get&#x3C;IConfiguration>()</code></td>
+</tr>
+<tr>
+<td><code dir="auto">ISerilogConvention</code></td>
+<td><code dir="auto">ISerilogJoint</code> (<code dir="auto">Joinery.Dovetail.Serilog</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">[LiveConvention]</code></td>
+<td><code dir="auto">[LiveJoint]</code></td>
+</tr>
+<tr>
+<td>a convention’s options</td>
+<td>an <code dir="auto">ISetupJoint</code> that puts defaults in the context (<code dir="auto">context.GetOrAdd</code>)</td>
+</tr>
+</tbody>
+</table>
 <div class="expressive-code"><figure class="frame has-title not-content"><figcaption class="header"><span class="title">1.x</span></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[ExportConvention]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">internal</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">DataConvention</span><span style="--0:#D6DEEB;--1:#403F53"> : IServiceConvention</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">void</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">Register</span><span style="--0:#D6DEEB;--1:#403F53">(IConventionContext context, IConfiguration configuration, IServiceCollection services) </span><span style="--0:#7FDBCA;--1:#096E72">=></span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#B2CCD6;--1:#3B61B0">services</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">AddDbContextPool</span><span style="--0:#D6DEEB;--1:#403F53">&#x3C;RocketDbContext>(x </span><span style="--0:#7FDBCA;--1:#096E72">=></span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">x</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">UseSqlite</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#B2CCD6;--1:#3B61B0">configuration</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">GetConnectionString</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Rockets</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)));</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// 2.0</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[DovetailExport]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">internal</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">DataJoint</span><span style="--0:#D6DEEB;--1:#403F53"> : IServiceJoint</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">void</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">Register</span><span style="--0:#D6DEEB;--1:#403F53">(IDovetailContext context, IServiceCollection services) </span><span style="--0:#7FDBCA;--1:#096E72">=></span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#B2CCD6;--1:#3B61B0">services</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">AddDbContextPool</span><span style="--0:#D6DEEB;--1:#403F53">&#x3C;RocketDbContext>(x </span><span style="--0:#7FDBCA;--1:#096E72">=></span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">x</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">UseSqlite</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#B2CCD6;--1:#3B61B0">context</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">Get</span><span style="--0:#D6DEEB;--1:#403F53">&#x3C;IConfiguration>()</span><span style="--0:#7FDBCA;--1:#096E72">?</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">GetConnectionString</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Rockets</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)));</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="[ExportConvention]internal class DataConvention : IServiceConvention{    public void Register(IConventionContext context, IConfiguration configuration, IServiceCollection services) =>        services.AddDbContextPool<RocketDbContext>(x => x.UseSqlite(configuration.GetConnectionString(&#x22;Rockets&#x22;)));}// 2.0[DovetailExport]internal class DataJoint : IServiceJoint{    public void Register(IDovetailContext context, IServiceCollection services) =>        services.AddDbContextPool<RocketDbContext>(x => x.UseSqlite(context.Get<IConfiguration>()?.GetConnectionString(&#x22;Rockets&#x22;)));}"><div></div></button></div></figure></div>
 <p>See <a href="../../concepts/joints/">Joints</a> and <a href="../writing-a-joint/">Writing a Joint</a>, and Dovetail’s
@@ -163,80 +163,80 @@ repository can apply it once in <code dir="auto">Directory.Build.props</code>. S
 <div class="sl-heading-wrapper level-h2"><h2 id="package-map">Package map</h2><a class="sl-anchor-link" href="#package-map"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Package map”</span></a></div>
 <p>Every 1.x package that is gone, and what takes its place. nuget.org marks each of these as deprecated, pointing to the package in the
 second column.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>1.x package (<code dir="auto">Rocket.Surgery.LaunchPad.</code>)</th><th>In 2.0</th></tr></thead><tbody><tr><td><code dir="auto">Telemetry</code></td><td><code dir="auto">Hosting</code>: its OpenTelemetry <a href="../../concepts/templates/#the-hosting-templates">templates</a> turn on each instrumentation and the OTLP exporter the application references</td></tr><tr><td><code dir="auto">Serilog</code></td><td><code dir="auto">Hosting</code>: its Serilog templates turn on each sink and enricher the application references</td></tr><tr><td><code dir="auto">Web.Hosting</code></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Web</code>, which adds <code dir="auto">Hosting</code> and <code dir="auto">AspNetCore</code></td></tr><tr><td><code dir="auto">WebAssembly.Hosting</code> (2.0.1-beta only)</td><td><code dir="auto">Hosting</code>, whose WebAssembly templates a <code dir="auto">Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly</code> application gets</td></tr><tr><td><code dir="auto">AspNetCore.Blazor</code></td><td><code dir="auto">Validation.Blazor</code> (form validation with <a href="#launchpad-owns-validation">LaunchPad’s validation</a>)</td></tr><tr><td><code dir="auto">AspNetCore.FluentValidation.OpenApi</code></td><td><code dir="auto">Validation.AspNetCore</code>, which writes the rules into the OpenAPI schemas</td></tr><tr><td><code dir="auto">AspNetCore.Spatial</code></td><td><code dir="auto">Spatial</code></td></tr><tr><td><code dir="auto">Spatial.NewtonsoftJson</code></td><td><code dir="auto">Spatial</code>, with System.Text.Json</td></tr><tr><td><code dir="auto">Foundation.NewtonsoftJson</code></td><td>None: <a href="#json-without-reflection">System.Text.Json only</a></td></tr><tr><td><code dir="auto">AspNetCore.NewtonsoftJson</code></td><td>None</td></tr><tr><td><code dir="auto">Mapping</code></td><td>None: <a href="#automapper-and-azure-functions-are-gone">AutoMapper is no longer supported</a></td></tr><tr><td><code dir="auto">Mapping.NewtonsoftJson</code></td><td>None</td></tr><tr><td><code dir="auto">Functions</code></td><td>None: <a href="#automapper-and-azure-functions-are-gone">Azure Functions are no longer supported</a></td></tr><tr><td><code dir="auto">Metadata</code></td><td>None: build information comes from <code dir="auto">Rocket.Surgery.Build.Information</code></td></tr><tr><td><code dir="auto">Testing</code></td><td>None: <a href="#testing">see testing</a></td></tr><tr><td><code dir="auto">AspNetCore.Testing</code></td><td>None: <a href="#testing">see testing</a></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>1.x package (<code dir="auto">Rocket.Surgery.LaunchPad.</code>)</th>
+<th>In 2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">Telemetry</code></td>
+<td><code dir="auto">Hosting</code>: its OpenTelemetry <a href="../../concepts/templates/#the-hosting-templates">templates</a> turn on each instrumentation and the OTLP exporter the application references</td>
+</tr>
+<tr>
+<td><code dir="auto">Serilog</code></td>
+<td><code dir="auto">Hosting</code>: its Serilog templates turn on each sink and enricher the application references</td>
+</tr>
+<tr>
+<td><code dir="auto">Web.Hosting</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Web</code>, which adds <code dir="auto">Hosting</code> and <code dir="auto">AspNetCore</code></td>
+</tr>
+<tr>
+<td><code dir="auto">WebAssembly.Hosting</code> (2.0.1-beta only)</td>
+<td><code dir="auto">Hosting</code>, whose WebAssembly templates a <code dir="auto">Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly</code> application gets</td>
+</tr>
+<tr>
+<td><code dir="auto">AspNetCore.Blazor</code></td>
+<td><code dir="auto">Validation.Blazor</code> (form validation with <a href="#launchpad-owns-validation">LaunchPad’s validation</a>)</td>
+</tr>
+<tr>
+<td><code dir="auto">AspNetCore.FluentValidation.OpenApi</code></td>
+<td><code dir="auto">Validation.AspNetCore</code>, which writes the rules into the OpenAPI schemas</td>
+</tr>
+<tr>
+<td><code dir="auto">AspNetCore.Spatial</code></td>
+<td><code dir="auto">Spatial</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Spatial.NewtonsoftJson</code></td>
+<td><code dir="auto">Spatial</code>, with System.Text.Json</td>
+</tr>
+<tr>
+<td><code dir="auto">Foundation.NewtonsoftJson</code></td>
+<td>None: <a href="#json-without-reflection">System.Text.Json only</a></td>
+</tr>
+<tr>
+<td><code dir="auto">AspNetCore.NewtonsoftJson</code></td>
+<td>None</td>
+</tr>
+<tr>
+<td><code dir="auto">Mapping</code></td>
+<td>None: <a href="#automapper-and-azure-functions-are-gone">AutoMapper is no longer supported</a></td>
+</tr>
+<tr>
+<td><code dir="auto">Mapping.NewtonsoftJson</code></td>
+<td>None</td>
+</tr>
+<tr>
+<td><code dir="auto">Functions</code></td>
+<td>None: <a href="#automapper-and-azure-functions-are-gone">Azure Functions are no longer supported</a></td>
+</tr>
+<tr>
+<td><code dir="auto">Metadata</code></td>
+<td>None: build information comes from <code dir="auto">Rocket.Surgery.Build.Information</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Testing</code></td>
+<td>None: <a href="#testing">see testing</a></td>
+</tr>
+<tr>
+<td><code dir="auto">AspNetCore.Testing</code></td>
+<td>None: <a href="#testing">see testing</a></td>
+</tr>
+</tbody>
+</table>
 <p>These keep their ID: <code dir="auto">Foundation</code>, <code dir="auto">Hosting</code>, <code dir="auto">AspNetCore</code>, <code dir="auto">EntityFramework</code>, <code dir="auto">Grpc</code>, <code dir="auto">HotChocolate</code>, <code dir="auto">StrawberryShake</code>,
 <code dir="auto">StrawberryShake.Spatial</code>, <code dir="auto">Spatial</code> and <code dir="auto">Analyzers</code>. Each changed with the rest of 2.0, and <code dir="auto">Spatial</code> is not deprecated.</p>
 <p><code dir="auto">Primitives</code> also keeps its ID, but it is a different package. The <code dir="auto">2.0.1-beta</code> builds of it held core types (the problem details
@@ -260,48 +260,48 @@ exceptions, NodaTime JSON support, options helpers); those are now in <code dir=
 <a href="https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0012-keryx-is-the-mediator.md">ADR-0012</a>). The API generators, the
 validation behavior and the JSON context manifest all work with Keryx requests, and a server in a project that doesn’t reference Keryx is
 LPAD1002.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>MediatR (1.x)</th><th>Keryx (2.0)</th></tr></thead><tbody><tr><td><code dir="auto">IRequest&#x3C;TResponse></code></td><td><code dir="auto">Keryx.IRequest&#x3C;TResponse></code></td></tr><tr><td><code dir="auto">IRequest</code> (answers <code dir="auto">Unit</code>)</td><td><code dir="auto">Keryx.IRequest</code>, which answers nothing; a union’s value case for nothing is <code dir="auto">NoContent</code></td></tr><tr><td><code dir="auto">IStreamRequest&#x3C;T></code></td><td><code dir="auto">Keryx.IStreamRequest&#x3C;T></code></td></tr><tr><td><code dir="auto">IRequestHandler&#x3C;TRequest, TResponse></code> class</td><td>a <code dir="auto">private</code> <code dir="auto">Handle</code> method on a <code dir="auto">partial</code> class, one per class, in the request’s assembly</td></tr><tr><td><code dir="auto">Task&#x3C;TResponse> Handle(...)</code></td><td><code dir="auto">ValueTask&#x3C;TResponse> Handle(...)</code></td></tr><tr><td><code dir="auto">IMediator.Send</code>, <code dir="auto">IMediator.CreateStream</code></td><td><code dir="auto">ISender.Send</code>, <code dir="auto">ISender.Stream</code></td></tr><tr><td><code dir="auto">services.AddMediatR(...)</code></td><td>nothing: <code dir="auto">LaunchPadKeryxJoint</code> calls <code dir="auto">AddKeryx()</code> in each Keryx host</td></tr><tr><td><code dir="auto">IPipelineBehavior&#x3C;,></code></td><td>a Keryx behavior</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>MediatR (1.x)</th>
+<th>Keryx (2.0)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">IRequest&#x3C;TResponse></code></td>
+<td><code dir="auto">Keryx.IRequest&#x3C;TResponse></code></td>
+</tr>
+<tr>
+<td><code dir="auto">IRequest</code> (answers <code dir="auto">Unit</code>)</td>
+<td><code dir="auto">Keryx.IRequest</code>, which answers nothing; a union’s value case for nothing is <code dir="auto">NoContent</code></td>
+</tr>
+<tr>
+<td><code dir="auto">IStreamRequest&#x3C;T></code></td>
+<td><code dir="auto">Keryx.IStreamRequest&#x3C;T></code></td>
+</tr>
+<tr>
+<td><code dir="auto">IRequestHandler&#x3C;TRequest, TResponse></code> class</td>
+<td>a <code dir="auto">private</code> <code dir="auto">Handle</code> method on a <code dir="auto">partial</code> class, one per class, in the request’s assembly</td>
+</tr>
+<tr>
+<td><code dir="auto">Task&#x3C;TResponse> Handle(...)</code></td>
+<td><code dir="auto">ValueTask&#x3C;TResponse> Handle(...)</code></td>
+</tr>
+<tr>
+<td><code dir="auto">IMediator.Send</code>, <code dir="auto">IMediator.CreateStream</code></td>
+<td><code dir="auto">ISender.Send</code>, <code dir="auto">ISender.Stream</code></td>
+</tr>
+<tr>
+<td><code dir="auto">services.AddMediatR(...)</code></td>
+<td>nothing: <code dir="auto">LaunchPadKeryxJoint</code> calls <code dir="auto">AddKeryx()</code> in each Keryx host</td>
+</tr>
+<tr>
+<td><code dir="auto">IPipelineBehavior&#x3C;,></code></td>
+<td>a Keryx behavior</td>
+</tr>
+</tbody>
+</table>
 <div class="expressive-code"><figure class="frame has-title not-content"><figcaption class="header"><span class="title">1.x</span></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">GetRocket</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">record</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">Request</span><span style="--0:#D6DEEB;--1:#403F53"> : IRequest&#x3C;RocketModel> { </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> RocketId Id { </span><span style="--0:#C792EA;--1:#8844AE">get</span><span style="--0:#D6DEEB;--1:#403F53">; </span><span style="--0:#C792EA;--1:#8844AE">set</span><span style="--0:#D6DEEB;--1:#403F53">; } }</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">private</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">Handler</span><span style="--0:#D6DEEB;--1:#403F53">(RocketDbContext dbContext, IMapper mapper) : IRequestHandler&#x3C;Request, RocketModel></span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">async</span><span style="--0:#D6DEEB;--1:#403F53"> Task&#x3C;RocketModel> </span><span style="--0:#82AAFF;--1:#3B61B0">Handle</span><span style="--0:#D6DEEB;--1:#403F53">(Request request, CancellationToken cancellationToken) </span><span style="--0:#7FDBCA;--1:#096E72">=></span></div></div><div class="ec-line"><div class="code"><span class="indent">            </span><span style="--0:#B2CCD6;--1:#3B61B0">mapper</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">Map</span><span style="--0:#D6DEEB;--1:#403F53">&#x3C;RocketModel>(</span><span style="--0:#7FDBCA;--1:#096E72">await</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">dbContext</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Rockets</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">FindAsync</span><span style="--0:#D6DEEB;--1:#403F53">([</span><span style="--0:#B2CCD6;--1:#3B61B0">request</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Id</span><span style="--0:#D6DEEB;--1:#403F53">], cancellationToken) </span><span style="--0:#7FDBCA;--1:#096E72">??</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">throw</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">new</span><span style="--0:#D6DEEB;--1:#403F53"> NotFoundException());</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// 2.0</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">partial</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">GetRocket</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">sealed</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">record</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">Request</span><span style="--0:#D6DEEB;--1:#403F53">(RocketId Id) : IRequest&#x3C;Result>;</span></div></div><div class="ec-line"><div class="code">
@@ -425,7 +425,8 @@ and its response, every patch type and every type marked <code dir="auto">[Inclu
 context of your own.</li>
 <li>ASP.NET Core’s reflection resolver is taken out of the HTTP JSON options too, so a missing type fails during development.
 <code dir="auto">LaunchPadAspNetCoreJsonReflection=true</code> keeps it while you migrate.</li>
-<li>LPAD1030 names each Minimal API body or response type that no JSON context declares.</li>
+<li>LPAD1030 names each Minimal API body or response type that no JSON context declares, and LPAD1055 those of your own controllers’ actions,
+without which the OpenAPI document answers 500.</li>
 </ul>
 <p>See <a href="../json-and-native-aot/">JSON and native AOT</a>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="logging-and-telemetry-come-from-the-hosting-templates">Logging and telemetry come from the Hosting templates</h2><a class="sl-anchor-link" href="#logging-and-telemetry-come-from-the-hosting-templates"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Logging and telemetry come from the Hosting templates”</span></a></div>
@@ -472,7 +473,8 @@ validation, parsing, JSON, OpenAPI, GraphQL and EF Core support. It depends on n
 <li><strong>AutoMapper.</strong> The <code dir="auto">Mapping</code> packages, which held AutoMapper profiles and converters, are gone, and nothing in LaunchPad uses
 AutoMapper. The samples map with <a href="https://github.com/riok/mapperly">Mapperly</a>, a source generator that works under native AOT; any
 mapper, or a hand-written <code dir="auto">ToModel()</code>, works.</li>
-<li><strong>Azure Functions.</strong> The <code dir="auto">Functions</code> package is gone, and LaunchPad has no Azure Functions host model.</li>
+<li><strong>Azure Functions.</strong> The <code dir="auto">Functions</code> package is gone, and LaunchPad has no host model of its own for Azure Functions. What LaunchPad has for
+them is a timer that <a href="../../concepts/events/#sending-from-azure-functions">sends the outbox of event hosts</a>.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="testing">Testing</h2><a class="sl-anchor-link" href="#testing"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Testing”</span></a></div>
 <p><code dir="auto">Rocket.Surgery.LaunchPad.Testing</code> and <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore.Testing</code> are gone, and LaunchPad ships no test package.</p>
