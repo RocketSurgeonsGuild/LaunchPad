@@ -1,0 +1,74 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4006,
+      Title: Type can't be an event,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,103)-(7,116),
+      MessageFormat: {0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name,
+      Message: LaunchEvents lists object, which can't be an event: it is a built-in type, which says nothing about what happened; an event is a class, record, struct, union or interface of its own that the host can name,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4006,
+      Title: Type can't be an event,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,119)-(7,132),
+      MessageFormat: {0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name,
+      Message: LaunchEvents lists string, which can't be an event: it is a built-in type, which says nothing about what happened; an event is a class, record, struct, union or interface of its own that the host can name,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4006,
+      Title: Type can't be an event,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,135)-(7,145),
+      MessageFormat: {0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name,
+      Message: LaunchEvents lists int, which can't be an event: it is a built-in type, which says nothing about what happened; an event is a class, record, struct, union or interface of its own that the host can name,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4006,
+      Title: Type can't be an event,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,148)-(7,159),
+      MessageFormat: {0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name,
+      Message: LaunchEvents lists int?, which can't be an event: it is a built-in type, which says nothing about what happened; an event is a class, record, struct, union or interface of its own that the host can name,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4006,
+      Title: Type can't be an event,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,162)-(7,185),
+      MessageFormat: {0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name,
+      Message: LaunchEvents lists RocketLaunched[], which can't be an event: it is not a type of its own; an event is a class, record, struct, union or interface of its own that the host can name,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4006,
+      Title: Type can't be an event,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,188)-(7,198),
+      MessageFormat: {0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name,
+      Message: LaunchEvents lists Pad, which can't be an event: it is not a class, struct or interface; an event is a class, record, struct, union or interface of its own that the host can name,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4006,
+      Title: Type can't be an event,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,201)-(7,214),
+      MessageFormat: {0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name,
+      Message: LaunchEvents lists Raised, which can't be an event: it is not a class, struct or interface; an event is a class, record, struct, union or interface of its own that the host can name,
+      Category: LaunchPad.Events
+    }
+  ]
+}

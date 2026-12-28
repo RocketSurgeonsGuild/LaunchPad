@@ -12,6 +12,46 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
         await Verify(result).UseParameters(mediator);
     }
 
+    // The @ of a keyword is no part of a name in metadata, by which a host is found, nor allowed in the name of a generated file, and two of
+    // those can't differ in case only.
+    [Test]
+    [Arguments("@event", "PadsEndpoints")]
+    [Arguments("Host", "rocketsEndpoints")]
+    public async Task Should_Generate_Endpoints_Whatever_Their_Name(string @namespace, string host)
+    {
+        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var result = await Server(Mediator.Keryx, contracts)
+                          .AddSources(
+                               $$"""
+                               using Rocket.Surgery.LaunchPad.Api;
+                               using Sample.Contracts.Rockets;
+
+                               namespace Sample.{{@namespace}}
+                               {
+                                   [Operation<GetRocket.Request>]
+                                   public static partial class RocketsEndpoints;
+
+                                   [OperationHost(RoutePrefix = "other")]
+                                   [Operation<CreateRocket.Request>]
+                                   public static partial class {{host}};
+
+                                   public static class Endpoints
+                                   {
+                                       public static void Map(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints)
+                                       {
+                                           endpoints.MapRocketsEndpoints();
+                                           endpoints.Map{{host}}();
+                                       }
+                                   }
+                               }
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+    }
+
     [Test]
     public async Task Should_Apply_Operation_And_Host_Settings()
     {

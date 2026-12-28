@@ -27,6 +27,9 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | `StrawberryShake`               | `.StrawberryShake`                                                                                               |
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
 
+The SDK doesn't add `Rocket.Surgery.LaunchPad.ServerSentEvents`, which carries the [events](../events/) of an application's event hosts to
+its clients: reference it in an application that declares one. LPAD4002 says so where it is missing.
+
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
 case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The
 behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of

@@ -426,22 +426,24 @@ internal sealed class CodeConversionOperator(
         new CodeConversionOperator(attributes, modifiers, documentation, Type, Parameters, ExpressionBody);
 }
 
-/// <summary>A constructor with a block body.</summary>
+/// <summary>A constructor with a block body, and the arguments it calls its base class's constructor with, if any.</summary>
 internal sealed class CodeConstructor(
     IReadOnlyList<CodeAttribute> attributes,
     CodeModifiers modifiers,
     string? documentation,
     string name,
     IReadOnlyList<CodeParameter> parameters,
-    CodeBlock body
+    CodeBlock body,
+    IReadOnlyList<CodeArgument>? baseArguments = null
 ) : CodeMember(attributes, modifiers, documentation)
 {
     public string Name { get; } = name;
     public IReadOnlyList<CodeParameter> Parameters { get; } = parameters;
     public CodeBlock Body { get; } = body;
+    public IReadOnlyList<CodeArgument>? BaseArguments { get; } = baseArguments;
 
     public override CodeMember With(IReadOnlyList<CodeAttribute> attributes, CodeModifiers modifiers, string? documentation) =>
-        new CodeConstructor(attributes, modifiers, documentation, Name, Parameters, Body);
+        new CodeConstructor(attributes, modifiers, documentation, Name, Parameters, Body, BaseArguments);
 }
 
 /// <summary><c>Type name = value;</c>.</summary>

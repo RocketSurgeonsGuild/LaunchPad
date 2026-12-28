@@ -290,17 +290,7 @@ internal sealed record HostModel(
     ///     The OpenAPI document that describes one of the host's operations: its audience, with the version after it when it has one
     ///     (<c>public-v2</c>, <c>internal</c>), whether the version is in the path or the query string.
     /// </summary>
-    public string DocumentName(OperationModel operation)
-    {
-        var audience = operation.Audience switch
-        {
-            OperationAudience.Internal => "internal",
-            OperationAudience.Private => "private",
-            OperationAudience.Public => "public",
-            _ => "internal",
-        };
-        return ( operation.Version ?? Version ) is { Length: > 0 } version ? audience + "-" + RouteText.VersionSegment(version) : audience;
-    }
+    public string DocumentName(OperationModel operation) => DocumentNames.For(operation.Audience, operation.Version ?? Version);
 
     /// <summary>
     ///     Whether an operation writes its API group's version headers and its version's sunset and deprecation policies itself: its version is
@@ -313,6 +303,23 @@ internal sealed record HostModel(
 
     /// <summary>Whether any operation of the host is mapped under a version segment.</summary>
     public bool HasVersionSegments => Operations.Any(o => VersionSegment(o) is { });
+}
+
+/// <summary>The names of the documents that describe an application's operations (OpenAPI) and events (AsyncAPI), which are the same (ADR-0018).</summary>
+internal static class DocumentNames
+{
+    /// <summary>The document of an audience and version: <c>public-v2</c>, or <c>internal</c> without a version.</summary>
+    public static string For(OperationAudience audience, string? version)
+    {
+        var name = audience switch
+        {
+            OperationAudience.Internal => "internal",
+            OperationAudience.Private => "private",
+            OperationAudience.Public => "public",
+            _ => "internal",
+        };
+        return version is { Length: > 0 } ? name + "-" + RouteText.VersionSegment(version) : name;
+    }
 }
 
 internal static class RouteText

@@ -137,6 +137,9 @@ internal static class ApiSyntax
     /// <summary><c>static parameter =&gt; { … }</c>.</summary>
     public static CodeExpression StaticLambda(string parameter, CodeBlock body) => new CodeLambda([parameter], parenthesized: false, ["static"], null, body);
 
+    /// <summary><c>static parameter =&gt; body</c>.</summary>
+    public static CodeExpression StaticLambda(string parameter, CodeExpression body) => new CodeLambda([parameter], parenthesized: false, ["static"], body, null);
+
     private static string[] Modifiers(bool isStatic, bool isAsync) =>
         (isStatic, isAsync) switch
         {
@@ -292,6 +295,10 @@ internal static class ApiSyntax
     public static CodeConstructor Constructor(string type, IReadOnlyList<CodeParameter> parameters, IEnumerable<CodeStatement> body) =>
         new([], Modifiers(SyntaxKind.PublicKeyword), null, type, parameters, Block(body));
 
+    /// <summary><c>public Type(parameters) : base(arguments) { }</c>.</summary>
+    public static CodeConstructor BaseConstructor(string type, IReadOnlyList<CodeParameter> parameters, params CodeExpression[] baseArguments) =>
+        new([], Modifiers(SyntaxKind.PublicKeyword), null, type, parameters, Block(), [.. baseArguments.Select(Argument)]);
+
     public static CodeTypeDeclaration Class(string name, CodeModifiers modifiers, IEnumerable<CodeMember> members, params CodeType[] bases) =>
         new([], modifiers, null, "class", name, [], bases, [.. members]);
 
@@ -325,10 +332,13 @@ internal static class ApiSyntax
     ///     A host's generated file with the obsolete warnings (CS0612, CS0618) turned off when one of its operations is deprecated: the server
     ///     names the <c>[Obsolete]</c> request on purpose, to expose it as a deprecated operation.
     /// </summary>
-    public static string AllowObsolete(this string text, HostModel host)
+    public static string AllowObsolete(this string text, HostModel host) => text.AllowObsolete(host.Operations.Any(o => o.IsDeprecated));
+
+    /// <summary>A generated file with the obsolete warnings turned off when it names an <c>[Obsolete]</c> type the application lists.</summary>
+    public static string AllowObsolete(this string text, bool obsolete)
     {
         const string Disabled = "#pragma warning disable CS1591\n";
-        var at = host.Operations.Any(o => o.IsDeprecated) ? text.IndexOf(Disabled, StringComparison.Ordinal) : -1;
+        var at = obsolete ? text.IndexOf(Disabled, StringComparison.Ordinal) : -1;
         return at < 0 ? text : text.Insert(at + Disabled.Length - 1, ", CS0612, CS0618");
     }
 }

@@ -1,6 +1,6 @@
 # Design: events and AsyncAPI
 
-Status: designed 2026-12-20, nothing built. Part of LaunchPad 2.0. The decisions are [ADR-0019](../adr/0019-events-are-declared-on-event-hosts.md), [ADR-0020](../adr/0020-launchpad-carries-events-itself.md), [ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md) and the amended [ADR-0018](../adr/0018-an-operation-declares-its-audience.md). The facts behind them, with their sources and what the spikes found, are in [`asyncapi-research.md`](asyncapi-research.md).
+Status: designed 2026-12-20, part of LaunchPad 2.0. Built so far: event hosts, the publish API and server-sent events ([#3500](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3500), described in [the docs](../src/content/docs/concepts/events.md)), which push at once, as nothing ties a publish to a transaction yet. Everything else here is still a plan. The decisions are [ADR-0019](../adr/0019-events-are-declared-on-event-hosts.md), [ADR-0020](../adr/0020-launchpad-carries-events-itself.md), [ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md) and the amended [ADR-0018](../adr/0018-an-operation-declares-its-audience.md). The facts behind them, with their sources and what the spikes found, are in [`asyncapi-research.md`](asyncapi-research.md).
 
 ## Objective
 
@@ -16,15 +16,15 @@ Out of scope for 2.0: other brokers, ordered delivery, sending an event to one u
 - One publish goes to every event host that lists the event. The application does not choose transports in code.
 - An event listed on no host never leaves the process. Nothing is found by scanning.
 
-The attribute and type names are not chosen yet. Illustration only:
+`[EventHost]`, `[Sends<T>]` and `[Event]` are the names that shipped. `[Receives<T>]`, the other transports and `DbContext` below are illustration only:
 
 ```csharp
-[EventHost(Transport.AzureServiceBus, DbContext = typeof(LaunchDbContext))]
+[EventHost(EventTransport.AzureServiceBus, DbContext = typeof(LaunchDbContext))]
 [Sends<RocketLaunched>(Audience = ApiAudience.Public)]
 [Receives<PaymentSettled>]
 public static partial class LaunchEvents;
 
-[EventHost(Transport.SignalR)]
+[EventHost(EventTransport.SignalR)]
 [Sends<RocketLaunched>]
 public static partial class LaunchUpdates;
 ```
@@ -98,7 +98,7 @@ The request that publishes an event, the event's sending and its handling are on
 | The SignalR package            | The generated hubs and senders                                                                                 |
 | The AsyncAPI package           | The Bielu adapter, the registration order and its template, the Scalar listing                                 |
 
-The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. Package names are not chosen yet.
+The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`; the other names are not chosen yet.
 
 ## Testing
 

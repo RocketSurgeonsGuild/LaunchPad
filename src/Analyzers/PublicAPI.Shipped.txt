@@ -1,5 +1,6 @@
 #nullable enable
 const Rocket.Surgery.LaunchPad.Analyzers.Api.OpenApiDocumentsGenerator.JointName = "Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadOpenApiDocumentsJoint" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostsGenerator.JointName = "Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadEventHostsJoint" -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes.AddJsonSerializableCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes.AddJsonSerializableCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes.AddJsonSerializableCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
@@ -10,6 +11,8 @@ override Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer.Initialize(Mi
 override Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Primitives.PrimitivesReferenceAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Analyzers.Primitives.PrimitivesReferenceAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.NestedValidationAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
@@ -54,6 +57,17 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.OperationHostAnalyz
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.PatchHandlerGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventAttributesGenerator
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventAttributesGenerator.EventAttributesGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventAttributesGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostAnalyzer
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostAnalyzer.EventHostAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostsGenerator
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostsGenerator.EventHostsGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostsGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.ServerSentEventsGenerator
+Rocket.Surgery.LaunchPad.Analyzers.Events.ServerSentEventsGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.ServerSentEventsGenerator.ServerSentEventsGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator
 Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator.GraphqlOptionalPropertyTrackingGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void

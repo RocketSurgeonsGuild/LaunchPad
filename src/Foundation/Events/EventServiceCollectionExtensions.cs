@@ -1,0 +1,27 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Rocket.Surgery.LaunchPad.Events;
+
+/// <summary>
+///     Registers what an application publishes events with.
+/// </summary>
+[PublicAPI]
+public static class EventServiceCollectionExtensions
+{
+    /// <summary>
+    ///     Adds the <see cref="IEventPublisher" />. <c>EventsJoint</c> calls it in every LaunchPad application, and so does the <c>Add{Host}</c>
+    ///     of every event host.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddLaunchPadEvents(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddLogging();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddScoped<IEventPublisher, EventPublisher>();
+        return services;
+    }
+}

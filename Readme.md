@@ -59,8 +59,8 @@ lists what the SDK adds for each technology.
 
 | Package                                                 | NuGet                                         | What it does                                                                                       |
 | ------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [Rocket.Surgery.LaunchPad.Foundation][nuget-foundation] | [![nuget-foundation-badge]][nuget-foundation] | JSON, resilience and service discovery joints, the standard error cases and the JSON context build |
-| [Rocket.Surgery.LaunchPad.Analyzers][nuget-analyzers]   | [![nuget-analyzers-badge]][nuget-analyzers]   | The source generators Foundation carries: operation hosts, property tracking, JSON converters      |
+| [Rocket.Surgery.LaunchPad.Foundation][nuget-foundation] | [![nuget-foundation-badge]][nuget-foundation] | JSON, resilience, service discovery and event publishing joints, the standard error cases and the JSON context build |
+| [Rocket.Surgery.LaunchPad.Analyzers][nuget-analyzers]   | [![nuget-analyzers-badge]][nuget-analyzers]   | The source generators Foundation carries: operation and event hosts, property tracking, JSON converters      |
 | [Rocket.Surgery.LaunchPad.Hosting][nuget-hosting]       | [![nuget-hosting-badge]][nuget-hosting]       | Health check, Serilog and OpenTelemetry joints, written into the application as templates          |
 | [Rocket.Surgery.LaunchPad.AspNetCore][nuget-aspnetcore] | [![nuget-aspnetcore-badge]][nuget-aspnetcore] | OpenAPI, problem details, request logging, health check endpoints and System.Text.Json for ASP.NET Core |
 | Rocket.Surgery.LaunchPad.AspNetCore.Mvc | not published yet | MVC controllers and Razor Pages: application parts, MVC JSON options, request logging filters |
@@ -79,6 +79,7 @@ lists what the SDK adds for each technology.
 | [Rocket.Surgery.LaunchPad.Spatial][nuget-spatial]                                 | [![nuget-spatial-badge]][nuget-spatial]                                 | NetTopologySuite GeoJSON and WKT serialization and a Serilog policy                                                                       |
 | [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial][nuget-strawberryshake-spatial] | [![nuget-strawberryshake-spatial-badge]][nuget-strawberryshake-spatial] | NetTopologySuite serializers for StrawberryShake                                                                                          |
 | Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them, served in every environment                           |
+| Rocket.Surgery.LaunchPad.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
 
 ### Domain primitives
 

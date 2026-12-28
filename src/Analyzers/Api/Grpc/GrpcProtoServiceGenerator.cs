@@ -104,6 +104,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
             if (!mappers.ContainsKey((mapping.Source, mapping.Destination))) mappers.Add((mapping.Source, mapping.Destination), mapping);
         }
 
+        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
             foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
@@ -114,7 +115,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
                 continue;
             }
 
-            output.AddSource(host.FullyQualifiedName.Replace("global::", "") + ".GrpcProto.g.cs", Write(host, host.Profile, mappers, output));
+            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GrpcProto.g.cs"), Write(host, host.Profile, mappers, output));
         }
     }
 
