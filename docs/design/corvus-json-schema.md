@@ -199,12 +199,12 @@ Made on 2026-12-28:
 3. The generator is built in LaunchPad for now. [Where it belongs](#where-the-event-generator-belongs) says when to look at Chirograph again.
 4. Where .NET and the published pattern disagree, the published one is right. `[Phone]` was changed to match.
 
-## Tickets to propose
+## Tickets
 
-Not created. S is about a day or less of review-sized work, M a few pull requests' worth, L more.
+S is about a day or less of review-sized work, M a few pull requests' worth, L more.
 
-1. **Check the AsyncAPI documents with Corvus instead of JsonSchema.Net** (S). After #3535 is merged.
-2. **Check the OpenAPI documents against the official 3.2 schema** (S), for the samples and the functional servers. After 1.
-3. **Name the cases of a union event in the AsyncAPI document** (S). Before 2.0, as it changes published documents, and the generated types take their names from it.
-4. **Make an application's own patterns mean what LaunchPad publishes** (M): the test above for primitives and validators, and either a diagnostic for an expression that means something else in ECMA-262 or a check that follows it. After 1.
-5. **Generate event types from a sender's AsyncAPI document** (M to design, L to build). After 2.0, and after 3 and #3506.
+1. [#3541](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3541): check the AsyncAPI documents with Corvus instead of JsonSchema.Net (S). After #3535 is merged.
+2. [#3542](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3542): check the OpenAPI documents against the official 3.2 schema (S), for the samples and the functional servers. After 1.
+3. [#3543](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3543): name the cases of a union event in the AsyncAPI document (S). Before 2.0, as it changes published documents, and the generated types take their names from it.
+4. [#3544](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3544): make an application's own patterns mean what LaunchPad publishes (M): the test above for primitives and validators, and either a diagnostic for an expression that means something else in ECMA-262 or a check that follows it. After 1.
+5. [#3545](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3545): generate event types from a sender's AsyncAPI document (M to design, L to build). After 2.0, and after 3 and #3506.
