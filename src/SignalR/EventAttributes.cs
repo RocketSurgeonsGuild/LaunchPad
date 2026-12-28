@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Rocket.Surgery.LaunchPad.AspNetCore.SignalR;
@@ -20,6 +19,6 @@ internal sealed record EventAttributes(
 
 /// <summary>What the arguments of a client's method are written with: SignalR asks for the metadata of <see cref="object" /> before that of the argument itself.</summary>
 [JsonSerializable(typeof(EventAttributes))]
-[JsonSerializable(typeof(JsonElement))]
+[JsonSerializable(typeof(EventArgument))]
 [JsonSerializable(typeof(object))]
 internal sealed partial class EventsJsonContext : JsonSerializerContext;
