@@ -33,7 +33,7 @@ internal static class HostPipeline
                              var ((hostNames, compilation), documentation) = pair;
                              if (hostNames.IsEmpty) return EquatableArray<HostModel>.Empty;
                              var profile = ProfileResolver.Resolve(compilation);
-                             var referenced = documentation.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+                             var referenced = Documentation.ById(documentation);
                              return hostNames
                                    .Select(name => compilation.GetTypeByMetadataName(name))
                                    .OfType<INamedTypeSymbol>()

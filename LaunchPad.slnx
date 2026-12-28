@@ -76,6 +76,7 @@
     <Project Path="src/Foundation.Tasks/Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj" />
     <Project Path="src/AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
     <Project Path="src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
+    <Project Path="src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
     <Project Path="src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
     <Project Path="src/EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
     <Project Path="src/EntityFramework/Rocket.Surgery.LaunchPad.EntityFramework.csproj" />
@@ -119,6 +120,8 @@
     <Project Path="test/Api.Functional.Tests/Api.Functional.Tests.csproj" />
     <Project Path="test/Api.Generators.Tests/Api.Generators.Tests.csproj" />
     <Project Path="test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
+    <Project Path="test/AsyncApi.Tests.Contracts/AsyncApi.Tests.Contracts.csproj" />
+    <Project Path="test/AsyncApi.Tests/AsyncApi.Tests.csproj" />
     <Project Path="test/Extensions.Tests/Extensions.Tests.csproj" />
     <Project Path="test/Graphql.Tests/Graphql.Tests.csproj" />
     <Project Path="test/Grpc.Tests/Grpc.Tests.csproj" />

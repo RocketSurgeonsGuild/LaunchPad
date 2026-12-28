@@ -26,3 +26,8 @@ public sealed class Launch
 [Sends<Rockets.Retired>]
 [Sends<MissionOutcome>]
 public static partial class LaunchEvents;
+
+/// <summary>What the application tells its own clients: one of the events other services get too.</summary>
+[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+[Sends<RocketLaunched>]
+public static partial class LaunchStream;

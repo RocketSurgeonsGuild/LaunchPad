@@ -29,6 +29,7 @@ namespace Sample.Host
         {
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
+            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
             services.TryAddSingleton<__Clients>();
             services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.CountdownHeld>(provider.GetRequiredService<__Clients>(), "countdown.held")));
             return services;
@@ -44,7 +45,7 @@ namespace Sample.Host
             var clients = endpoints.ServiceProvider.GetRequiredService<__Clients>();
             var endpoint = endpoints.MapGet("/events/pad-updates", new RequestDelegate(clients.ConnectAsync));
             endpoint.WithDisplayName("PadUpdates (server-sent events)");
-            endpoint.WithMetadata(new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("PadUpdates", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.CountdownHeld), Name = "countdown.held", DocumentName = "internal-v2.1-beta" } }));
+            endpoint.WithMetadata(__Metadata);
             endpoint.ExcludeFromDescription();
             endpoint.DisableRequestTimeout();
             endpoint.DisableCookieRedirect();
@@ -61,6 +62,13 @@ namespace Sample.Host
             }
         }
 
+        /// <summary>What <see cref="PadUpdates" /> sends, how, and where.</summary>
+        private static readonly global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata __Metadata = new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("PadUpdates", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.CountdownHeld), Name = "countdown.held", DocumentName = "internal-v2.1-beta", MessageBindings = "{\"x-sse\":{\"event\":\"countdown.held\"}}" } })
+        {
+            Protocol = "sse",
+            Route = "/events/pad-updates",
+            AddressBindings = "{\"x-sse\":{\"method\":\"GET\",\"contentType\":\"text/event-stream\"}}"
+        };
         /// <summary>Customises the generated endpoint, for example with CORS or a rate limit. Implement it in your part of <see cref="PadUpdates" />.</summary>
         static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint);
     }

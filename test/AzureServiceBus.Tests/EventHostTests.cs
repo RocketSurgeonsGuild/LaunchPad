@@ -49,7 +49,8 @@ public class EventHostTests(PostgreSql postgreSql)
 
         // The request was over before its event was sent.
         var publish = spans.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
-        var send = spans.Single(span => span.OperationName == "send RocketLaunched");
+        // LaunchStream sends it to its clients too.
+        var send = spans.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus");
         await send.TraceId.Should().BeEqualTo(trace);
         await send.ParentSpanId.Should().BeEqualTo(publish.SpanId);
         await launched.Properties["traceparent"].Should().BeEqualTo(publish.Id);

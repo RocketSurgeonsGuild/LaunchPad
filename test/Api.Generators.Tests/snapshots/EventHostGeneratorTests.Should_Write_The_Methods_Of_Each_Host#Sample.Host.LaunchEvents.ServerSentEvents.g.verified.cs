@@ -29,6 +29,7 @@ namespace Sample.Host
         {
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
+            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
             services.TryAddSingleton<__Clients>();
             services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>(provider.GetRequiredService<__Clients>(), "RocketLaunched")));
             services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Rockets.Retired>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.Rockets.Retired>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.Rockets.Retired>(provider.GetRequiredService<__Clients>(), "RocketsRetired")));
@@ -48,7 +49,7 @@ namespace Sample.Host
             var clients = endpoints.ServiceProvider.GetRequiredService<__Clients>();
             var endpoint = endpoints.MapGet("/events/launch", new RequestDelegate(clients.ConnectAsync));
             endpoint.WithDisplayName("LaunchEvents (server-sent events)");
-            endpoint.WithMetadata(new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("LaunchEvents", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.RocketLaunched), Name = "RocketLaunched", DocumentName = "public-v2" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Rockets.Retired), Name = "RocketsRetired", DocumentName = "internal" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.CountdownHeld), Name = "countdown.held", DocumentName = "private" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Outcome), Name = "Outcome", DocumentName = "internal" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>), Name = "ChangedOfRocketLaunched", DocumentName = "internal" } }));
+            endpoint.WithMetadata(__Metadata);
             endpoint.ExcludeFromDescription();
             endpoint.DisableRequestTimeout();
             endpoint.DisableCookieRedirect();
@@ -66,6 +67,13 @@ namespace Sample.Host
             }
         }
 
+        /// <summary>What <see cref="LaunchEvents" /> sends, how, and where.</summary>
+        private static readonly global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata __Metadata = new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("LaunchEvents", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.RocketLaunched), Name = "RocketLaunched", DocumentName = "public-v2", MessageBindings = "{\"x-sse\":{\"event\":\"RocketLaunched\"}}" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Rockets.Retired), Name = "RocketsRetired", DocumentName = "internal", MessageBindings = "{\"x-sse\":{\"event\":\"RocketsRetired\"}}" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.CountdownHeld), Name = "countdown.held", DocumentName = "private", MessageBindings = "{\"x-sse\":{\"event\":\"countdown.held\"}}" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Outcome), Name = "Outcome", DocumentName = "internal", MessageBindings = "{\"x-sse\":{\"event\":\"Outcome\"}}" }, new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>), Name = "ChangedOfRocketLaunched", DocumentName = "internal", MessageBindings = "{\"x-sse\":{\"event\":\"ChangedOfRocketLaunched\"}}" } })
+        {
+            Protocol = "sse",
+            Route = "/events/launch",
+            AddressBindings = "{\"x-sse\":{\"method\":\"GET\",\"contentType\":\"text/event-stream\"}}"
+        };
         /// <summary>Customises the generated endpoint, for example with CORS or a rate limit. Implement it in your part of <see cref="LaunchEvents" />.</summary>
         static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint);
     }

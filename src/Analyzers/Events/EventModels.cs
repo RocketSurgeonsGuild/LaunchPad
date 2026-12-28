@@ -17,7 +17,17 @@ internal enum EventTransportKind
 /// <param name="DocumentName">The document of its audience and version on this host: <c>internal</c>, <c>public-v2</c>.</param>
 /// <param name="IsObsolete">Whether the type is <c>[Obsolete]</c>, so naming it warns.</param>
 /// <param name="Location">Where the host lists it.</param>
-internal sealed record EventListingModel(string Type, string Name, string DocumentName, bool IsObsolete, LocationInfo? Location);
+internal sealed record EventListingModel(string Type, string Name, string DocumentName, bool IsObsolete, LocationInfo? Location)
+{
+    /// <summary>The summary of the type's documentation, when the compilation has it.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>The message and dates of an event that is <c>[Obsolete]</c> itself or through a type it is nested in.</summary>
+    public EventDeprecationModel? Deprecation { get; init; }
+}
+
+/// <summary>The <c>[Obsolete]</c> of an event, and the dates of its <c>[Deprecated]</c> when they are valid.</summary>
+internal sealed record EventDeprecationModel(string? Message, string? Date, string? Sunset, string? Link);
 
 /// <summary>An event host whose code can be generated.</summary>
 internal sealed record EventHostModel(
@@ -37,6 +47,9 @@ internal sealed record EventHostModel(
 {
     /// <summary>The DbContext whose outbox keeps the host's events, fully qualified; null for a transport that has no outbox.</summary>
     public string? DbContext { get; init; }
+
+    /// <summary>The summary of the host's documentation.</summary>
+    public string? Description { get; init; }
 
     /// <summary>The host's name as C# writes it: with an <c>@</c> when it is a keyword. A host is never nested or generic.</summary>
     public string Identifier => FullyQualifiedName[( FullyQualifiedName.LastIndexOfAny(['.', ':']) + 1 )..];

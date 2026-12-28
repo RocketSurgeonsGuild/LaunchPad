@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <!--
+        A LaunchPad application under native AOT: its joints wire it, and it serves its OpenAPI and AsyncAPI documents and the viewer that lists
+        them. verify.sh asks the native binary and the JIT one for each document, and looks at the files the build writes.
+    -->
+    <PropertyGroup>
+        <PublishAot>true</PublishAot>
+        <TrimmerSingleWarn>true</TrimmerSingleWarn>
+        <!-- As in Packages.Aot: verify.sh fails on every warning Packages.Aot/dependency-warnings.txt doesn't list. -->
+        <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
+        <OpenApiDocumentsDirectory Condition="'$(OpenApiDocumentsDirectory)' == ''">$(MSBuildProjectDirectory)/obj/documents</OpenApiDocumentsDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../Api.Aot.Contracts/Api.Aot.Contracts.csproj" />
+        <ProjectReference Include="../../../../src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
+        <ProjectReference Include="../../../../src/Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
+        <ProjectReference Include="../../../../src/ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+        <PackageReference Include="Joinery.Dovetail" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Specular" />
+        <PackageReference Include="Keryx" />
+        <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- ConfigureDovetail on the WebApplicationBuilder, as Dovetail's SDK gives it to an ASP.NET Core application -->
+        <DovetailHost
+            Include="WebApplication"
+            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+    </ItemGroup>
+</Project>

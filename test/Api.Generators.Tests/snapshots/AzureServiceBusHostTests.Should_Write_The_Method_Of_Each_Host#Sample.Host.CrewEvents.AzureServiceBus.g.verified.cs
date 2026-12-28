@@ -21,9 +21,17 @@ namespace Sample.Host
         {
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
+            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
             global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(services, "RocketsRetired");
             global::Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.CrewContext, global::Sample.Contracts.Rockets.Retired>(services, "Sample.Host.CrewEvents", "RocketsRetired", static provider => global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "RocketsRetired"));
             return services;
         }
+
+        /// <summary>What <see cref="CrewEvents" /> sends, how, and where.</summary>
+        private static readonly global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata __Metadata = new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("CrewEvents", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Rockets.Retired), Name = "RocketsRetired", DocumentName = "internal", Address = "RocketsRetired", AddressBindings = "{\"x-servicebus\":{\"type\":\"topic\"}}", MessageBindings = "{\"x-servicebus\":{\"subject\":\"RocketsRetired\"}}", Headers = "{\"type\":\"object\",\"properties\":{\"cloudEvents_specversion\":{\"type\":\"string\",\"const\":\"1.0\"},\"cloudEvents_id\":{\"type\":\"string\",\"description\":\"The ID of the publish, the same however often the event is sent. It is the MessageId too.\"},\"cloudEvents_type\":{\"type\":\"string\",\"const\":\"RocketsRetired\"},\"cloudEvents_source\":{\"type\":\"string\",\"format\":\"uri-reference\",\"description\":\"The application that published the event.\"},\"cloudEvents_time\":{\"type\":\"string\",\"format\":\"date-time\",\"description\":\"When the event was published, as an AMQP timestamp.\"},\"cloudEvents_traceparent\":{\"type\":\"string\",\"description\":\"The trace the event was published in, as W3C trace context.\"},\"cloudEvents_tracestate\":{\"type\":\"string\",\"description\":\"The vendors' part of the trace, where there is one.\"},\"traceparent\":{\"type\":\"string\",\"description\":\"The same as cloudEvents_traceparent.\"},\"tracestate\":{\"type\":\"string\",\"description\":\"The same as cloudEvents_tracestate.\"},\"Diagnostic-Id\":{\"type\":\"string\",\"description\":\"The same as cloudEvents_traceparent, under the name the Azure SDKs read.\"}},\"required\":[\"cloudEvents_specversion\",\"cloudEvents_id\",\"cloudEvents_type\",\"cloudEvents_source\",\"cloudEvents_time\"]}" } })
+        {
+            Protocol = "amqp",
+            Server = "{namespace}.servicebus.windows.net"
+        };
     }
 }

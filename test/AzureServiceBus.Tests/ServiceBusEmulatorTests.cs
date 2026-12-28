@@ -64,7 +64,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         // Nothing else comes: neither what was rolled back nor the same event again.
         await ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(3), Cancellation) is null ).Should().BeTrue();
         await host.StopAsync(Cancellation);
-        await spans.Single(span => span.OperationName == "send RocketLaunched").TraceId.Should().BeEqualTo(trace);
+        await spans.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus").TraceId.Should().BeEqualTo(trace);
     }
 
     // What a listener in the tests can't prove: that the namespace takes a batch, and what it says about an event that is too large.

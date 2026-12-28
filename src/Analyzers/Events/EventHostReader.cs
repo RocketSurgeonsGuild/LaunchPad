@@ -49,8 +49,16 @@ internal static class EventHostReader
     /// <param name="compilation">The compilation the host is in.</param>
     /// <param name="report">Takes what is wrong with the host.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public static EventHostModel? Read(INamedTypeSymbol host, Compilation compilation, Action<Diagnostic>? report, CancellationToken cancellationToken)
+    /// <param name="documentation">The documentation of the types in referenced assemblies (<see cref="Documentation.Provider" />).</param>
+    public static EventHostModel? Read(
+        INamedTypeSymbol host,
+        Compilation compilation,
+        Action<Diagnostic>? report,
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, DocumentationEntry>? documentation = null
+    )
     {
+        documentation ??= ImmutableDictionary<string, DocumentationEntry>.Empty;
         if (EventNames.EventHost(host) is not { } attribute) return null;
         var hostLocation = host.Locations.FirstOrDefault();
         var attributeLocation = Location(attribute, cancellationToken) ?? hostLocation;
@@ -100,7 +108,7 @@ internal static class EventHostReader
 
         var listings = EventNames.Listings(host).ToArray();
         if (listings.Length == 0) Report(EventDiagnostics.HostSendsNothing, hostLocation, host.Name, "is an event host that lists no event");
-        var events = ReadEvents(host, listings, hasOutbox, compilation, Report, cancellationToken);
+        var events = ReadEvents(host, listings, hasOutbox, compilation, Report, documentation, cancellationToken);
         return canEmit
             ? new EventHostModel(
                 host.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
@@ -116,7 +124,7 @@ internal static class EventHostReader
                 events.ToEquatableArray(),
                 LocationInfo.From(attributeLocation)
             )
-            { DbContext = dbContext?.FullyQualified() }
+            { DbContext = dbContext?.FullyQualified(), Description = Documentation.Summary(host, documentation) }
             : null;
     }
 
@@ -195,6 +203,7 @@ internal static class EventHostReader
         bool toTopics,
         Compilation compilation,
         Action<DiagnosticDescriptor, Location?, object[]> report,
+        IReadOnlyDictionary<string, DocumentationEntry> documentation,
         CancellationToken cancellationToken
     )
     {
@@ -250,7 +259,13 @@ internal static class EventHostReader
 
             names.Add(name, type);
             var audience = Argument(listing, "Audience") is int value ? (OperationAudience)value : OperationAudience.Internal;
-            events.Add(new(type.FullyQualified(), name, DocumentNames.For(audience, version), IsObsolete(type), LocationInfo.From(location)));
+            events.Add(
+                new(type.FullyQualified(), name, DocumentNames.For(audience, version), IsObsolete(type), LocationInfo.From(location))
+                {
+                    Description = Documentation.Summary(type.OriginalDefinition, documentation),
+                    Deprecation = Deprecation(type),
+                }
+            );
         }
 
         return events;
@@ -307,6 +322,18 @@ internal static class EventHostReader
         }
 
         return type is INamedTypeSymbol named && named.TypeArguments.Any(IsObsolete);
+    }
+
+    // DeprecatedAnalyzer reports a [Deprecated] that doesn't count: one without [Obsolete] (LPAD1052), or with dates that aren't valid (LPAD1053).
+    private static EventDeprecationModel? Deprecation(INamedTypeSymbol type)
+    {
+        if (HostReader.Obsolete(type) is not { } obsolete) return null;
+        var (date, sunset, link) = DeprecatedDates.Find(type) is var (deprecated, _)
+                                && DeprecatedDates.Values(deprecated) is var dates
+                                && DeprecatedDates.Problem(dates.Date, dates.Sunset) is null
+            ? dates
+            : (null, null, null);
+        return new(obsolete.ConstructorArguments.FirstOrDefault().Value as string, date, sunset, link);
     }
 
     private static Location? Location(AttributeData attribute, CancellationToken cancellationToken) => attribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation();

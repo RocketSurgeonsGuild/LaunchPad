@@ -148,6 +148,8 @@
         <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />
         <PackageVersion Include="Serilog.Enrichers.Span" Version="3.1.0" />
         <PackageVersion Include="Swashbuckle.AspNetCore.ReDoc" Version="11.0.1" />
+        <!-- writes the AsyncAPI documents of Rocket.Surgery.LaunchPad.AsyncApi (docs/adr/0021-bielu-writes-the-asyncapi-documents.md) -->
+        <PackageVersion Include="Bielu.AspNetCore.AsyncApi" Version="3.6.2" />
         <!-- the viewer Rocket.Surgery.LaunchPad.Scalar maps for the OpenAPI documents -->
         <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
         <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
@@ -181,6 +183,8 @@
         <PackageVersion Include="Testcontainers.ServiceBus" Version="4.17.0" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.TUnit" Version="11.0.3" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" Version="11.0.3" />
+        <!-- 8 is the last version under the MIT license; 9 has a EULA with a maintenance fee (.github/renovate.json keeps it there) -->
+        <PackageVersion Include="JsonSchema.Net" Version="8.0.5" />
         <PackageVersion Include="TUnit" Version="1.95.10" />
         <PackageVersion Include="TUnit.Mocks" Version="1.95.10" />
         <!-- the Should syntax ships as a beta beside each TUnit release -->

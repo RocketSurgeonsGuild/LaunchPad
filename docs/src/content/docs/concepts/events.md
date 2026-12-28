@@ -55,8 +55,8 @@ debug log message and does nothing else.
 
 Each listing has an **audience**, `Internal` by default, and can have a **version**, as an operation does (see
 [audiences](../../guides/api-generators/#audiences)). They belong to the listing and not to the event, so one event can be public on one host and
-internal on another. They are documentation: they name the document that describes the event (`internal`, `public-v2`), which LaunchPad
-doesn't write yet, and don't decide who receives it. The host's authorization does.
+internal on another. They are documentation: they name the [AsyncAPI document](#asyncapi-documents) that describes the event (`internal`,
+`public-v2`), and don't decide who receives it. The host's authorization does.
 
 An application may declare as many event hosts as it has groups of clients.
 
@@ -225,8 +225,8 @@ A message is a [CloudEvent](https://cloudevents.io) in binary mode, which any Se
 | `cloudEvents_traceparent`, `traceparent`, `Diagnostic-Id` | the [trace](#tracing) it was published in                                      |
 | `cloudEvents_tracestate`, `tracestate`                    | the vendors' part of the trace, where there is one                             |
 
-LaunchPad doesn't receive events yet ([#3506](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3506)), and doesn't describe them in an
-AsyncAPI document yet.
+The [AsyncAPI documents](#asyncapi-documents) describe the topics and these properties to the services that read them. LaunchPad doesn't
+receive events yet ([#3506](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3506)).
 
 ## Server-sent events
 
@@ -253,7 +253,7 @@ id: 0193f0c2-6d0e-7b1c-9c5e-2f7d1a3b4c5d
 ```
 
 The JSON is written with the application's HTTP JSON options. The endpoint is left out of the OpenAPI documents, which describe requests and
-their answers.
+their answers; an [AsyncAPI document](#asyncapi-documents) describes it instead.
 
 ### Who receives an event
 
@@ -318,6 +318,69 @@ public static partial class LaunchEvents
 }
 ```
 
+## AsyncAPI documents
+
+[AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. Reference `Rocket.Surgery.LaunchPad.AsyncApi` in
+the application, or in the library that has its event hosts; the LaunchPad SDK doesn't add it. A Joint does the rest:
+
+- The application serves an AsyncAPI 3.1 document for each audience and version its event hosts list events for, at
+  `/asyncapi/{documentName}.json`: `/asyncapi/internal.json`, `/asyncapi/public-v2.json`. They have the names of the
+  [OpenAPI documents](../../guides/api-generators/#audiences), and like those they are served in every environment and to anyone.
+- The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
+
+A document has the address of each event host the application maps and the topic of each event it sends to Azure Service Bus, and the events
+with their JSON schemas. An event that is on both kinds of host is an operation of each. The descriptions are the XML
+documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its
+cases. An `[Obsolete]` event is marked deprecated, with the dates of its
+[`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport
+knows is under `bindings`:
+
+- **`x-sse`** for server-sent events, with the name a client listens for.
+- **`x-servicebus`** for Azure Service Bus, with the `Subject` of the message. The [properties](#the-message) beside the body are the message's
+  `headers`. The server is `{namespace}.servicebus.windows.net`, as only a deployment knows its namespace.
+
+[Validation rules](../validation/) are not written into these schemas, unlike in OpenAPI.
+
+To change a document, configure it by its name:
+
+```csharp
+services.Configure<AsyncApiOptions>("public-v2", options => options
+    .WithInfo("Launches", "2.0")
+    .AddServer("production", "events.example.com", "sse"));
+```
+
+Without a server of the transport's protocol, a document names the one it was asked from.
+
+A worker serves nothing, so ask for its document in the process:
+
+```csharp
+var provider = host.Services.GetRequiredKeyedService<IAsyncApiDocumentProvider>("internal");
+var document = await provider.GetAsyncApiDocumentAsync(cancellationToken);
+var json = document.SerializeAsJson(AsyncApiVersion.AsyncApi3_0); // the 3.x format, which the document says is 3.1.0
+```
+
+An application that applies no Joints calls `services.AddLaunchPadAsyncApi()` after its hosts' `Add{Host}()`, and `app.MapAsyncApi()`.
+
+### Files written by the build
+
+An application that writes its OpenAPI documents at build time writes the AsyncAPI ones too:
+
+```xml
+<PropertyGroup>
+    <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
+</PropertyGroup>
+<ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+</ItemGroup>
+```
+
+An AsyncAPI document is written as `{project}_{documentName}.json`, or `{project}_asyncapi-{documentName}.json` where an OpenAPI document has
+that name. The build doesn't know where the application will run, so its files have the server `{host}`.
+
+- `--openapi-version` in `OpenApiGenerateDocumentsOptions` has no effect in an application with this package. Set the version in the
+  application: `services.ConfigureAll<OpenApiOptions>(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0)`.
+- A project with `<TargetFrameworks>` that is built or published with `-f` gets no files of either kind. Build it without `-f`.
+
 ## Tracing
 
 An application with [OpenTelemetry](../integration-packages/#opentelemetry), which the LaunchPad SDK adds, traces its events without any
@@ -342,9 +405,10 @@ POST /launch                    the HTTP request, in its caller's trace
 
 ## Native AOT
 
-Event hosts over server-sent events work under native AOT and use no reflection for JSON. **The outbox doesn't**, because
+Event hosts over server-sent events and the AsyncAPI documents work under native AOT and use no reflection for JSON. **The outbox doesn't**, because
 [Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn't, so neither does an event host over Azure
 Service Bus. `Rocket.Surgery.LaunchPad.AzureServiceBus` itself does, which is the part that sends a message.
+Publishing an application with the documents prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot).
 
 LPAD1030 reports an event that no JSON context declares, and publishing
 one throws. The JSON context LaunchPad writes covers the events of referenced libraries: those marked `[Event]`, and those listed by an

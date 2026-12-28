@@ -35,6 +35,9 @@ Server-sent events are part of ASP.NET Core, so there is no library to reference
 An event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) needs two: `Rocket.Surgery.LaunchPad.AzureServiceBus`, which
 sends, and `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application's own changes.
 
+`Rocket.Surgery.LaunchPad.AsyncApi`, which describes those events in [AsyncAPI documents](../../concepts/events/#asyncapi-documents), is
+referenced the same way.
+
 ## Seeing what was added
 
 The packages the SDK adds are ordinary `PackageReference` items marked `IsImplicitlyDefined`, so they show up in

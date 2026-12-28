@@ -187,6 +187,38 @@ public class EventHostTests
         );
     }
 
+    // The AsyncAPI documents are written from the services, and find the route each host is mapped to by the same object on its endpoint.
+    [Test]
+    public async Task Should_Register_What_Each_Host_Sends_Once()
+    {
+        await using var app = await Application.Start(builder => builder.Services.AddLaunchEvents());
+
+        var hosts = app.Services.GetServices<EventHostMetadata>().ToArray();
+        var mapped = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.Select(e => e.Metadata.GetMetadata<EventHostMetadata>()).OfType<EventHostMetadata>();
+
+        await hosts.Select(h => h.Name).Should().BeEquivalentTo(["LaunchEvents", "CrewEvents", "PublicEvents", "StaffEvents"]);
+        await mapped.All(host => hosts.Any(h => ReferenceEquals(h, host))).Should().BeTrue();
+    }
+
+    // The documentation of an event in a referenced library comes from the library's documentation file.
+    [Test]
+    public async Task Should_Describe_The_Transport_And_The_Events()
+    {
+        await using var app = await Application.Start();
+        var host = app.Services.GetServices<EventHostMetadata>().Single(h => h.Name == "PublicEvents");
+        var held = host.Events.Single();
+
+        await host.Description.Should().BeEqualTo("For everyone, on a route of its own.");
+        await host.Protocol.Should().BeEqualTo("sse");
+        await host.Server.Should().BeNull();
+        await host.Route.Should().BeEqualTo("/live/countdown");
+        await host.AddressBindings.Should().BeEqualTo("""{"x-sse":{"method":"GET","contentType":"text/event-stream"}}""");
+        await held.Direction.Should().BeEqualTo(EventDirection.Send);
+        await held.Description.Should().BeEqualTo("An event with a name of its own.");
+        await held.Deprecation.Should().BeNull();
+        await held.MessageBindings.Should().BeEqualTo("""{"x-sse":{"event":"countdown.held"}}""");
+    }
+
     [Test]
     public async Task Should_Let_The_Host_Configure_Its_Endpoint()
     {

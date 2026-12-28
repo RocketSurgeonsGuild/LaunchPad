@@ -6,7 +6,8 @@ namespace Rocket.Surgery.LaunchPad.AzureServiceBus;
 
 /// <summary>
 ///     An event as a Service Bus message: a CloudEvent in the binary mode of its AMQP binding, so the body is the event's JSON and nothing
-///     else, and the attributes are properties.
+///     else, and the attributes are properties. The AsyncAPI documents list them: a change here is one in LaunchPad's analyzer too
+///     (<c>AzureServiceBusGenerator.Properties</c>).
 /// </summary>
 internal static class EventMessage
 {
