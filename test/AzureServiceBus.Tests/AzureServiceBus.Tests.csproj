@@ -6,11 +6,13 @@
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <!-- An application's build writes its JSON context from the manifests of its references; a test project has to ask for it. -->
         <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
+        <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
+        <NoWarn>$(NoWarn);CTJ001</NoWarn>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="Corvus.Text.Json.Validator" />
         <PackageReference Include="Floci.Testcontainers.Az" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
-        <PackageReference Include="JsonSchema.Net" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

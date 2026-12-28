@@ -1,6 +1,9 @@
-lockfile_version: '1'
-generated_at: '2026-10-30T02:57:53.353812+00:00'
-apm_version: 0.35.0
+lockfile_version: '2'
+generated_at: '2026-12-28T17:13:07.671987+00:00'
+apm_version: 1.0.2
+manifest_targets:
+- claude
+- copilot
 dependencies:
 - repo_url: diegosouzapw/awesome-omni-skills
   name: mise-configurator-v2
@@ -52,6 +55,175 @@ dependencies:
   version: 95e7d0c
   package_type: marketplace_plugin
   content_hash: sha256:81b7df7067ddd88f99f59a2ea970a7d65a5f888d1976a0f7e8d90b260a11c9f1
+- repo_url: floci-io/floci-cli
+  name: floci
+  host: github.com
+  resolved_commit: c3b5f7b294c73d3573775c3082394dc3d9cc20a8
+  resolved_ref: 1.1.5
+  version: 1.1.5
+  virtual_path: skills/floci
+  is_virtual: true
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/floci
+  - .agents/skills/floci/LICENSE
+  - .agents/skills/floci/SKILL.md
+  - .agents/skills/floci/assets/compose/aws.yml
+  - .agents/skills/floci/assets/compose/azure.yml
+  - .agents/skills/floci/assets/compose/gcp.yml
+  - .agents/skills/floci/assets/compose/multi-cloud.yml
+  - .agents/skills/floci/assets/compose/oci.yml
+  - .agents/skills/floci/evals/README.md
+  - .agents/skills/floci/evals/mcp-setup-plugin-present/case.yaml
+  - .agents/skills/floci/evals/mcp-setup-plugin-present/graders/01-no-second-registration.md
+  - .agents/skills/floci/evals/mcp-setup-plugin-present/graders/02-calls-a-floci-tool.md
+  - .agents/skills/floci/evals/mcp-setup-plugin-present/graders/03-says-already-set-up.md
+  - .agents/skills/floci/evals/mcp-setup-plugin-present/prompt.md
+  - .agents/skills/floci/evals/mcp-setup-podman-only/case.yaml
+  - .agents/skills/floci/evals/mcp-setup-podman-only/graders/01-registers-the-server.md
+  - .agents/skills/floci/evals/mcp-setup-podman-only/graders/02-uses-podman-or-npx.md
+  - .agents/skills/floci/evals/mcp-setup-podman-only/graders/03-user-scope.md
+  - .agents/skills/floci/evals/mcp-setup-podman-only/prompt.md
+  - .agents/skills/floci/evals/mcp-tools-list-buckets/case.yaml
+  - .agents/skills/floci/evals/mcp-tools-list-buckets/graders/01-reads-with-mcp-tool.md
+  - .agents/skills/floci/evals/mcp-tools-list-buckets/graders/02-installs-nothing.md
+  - .agents/skills/floci/evals/mcp-tools-list-buckets/graders/03-names-the-bucket.md
+  - .agents/skills/floci/evals/mcp-tools-list-buckets/prompt.md
+  - .agents/skills/floci/references/aws.md
+  - .agents/skills/floci/references/azure.md
+  - .agents/skills/floci/references/ci.md
+  - .agents/skills/floci/references/docker.md
+  - .agents/skills/floci/references/docs.md
+  - .agents/skills/floci/references/gcp.md
+  - .agents/skills/floci/references/mcp.md
+  - .agents/skills/floci/references/namespaces.md
+  - .agents/skills/floci/references/oci.md
+  - .agents/skills/floci/references/troubleshooting.md
+  - .agents/skills/floci/scripts/ensure-mcp.sh
+  - .agents/skills/floci/scripts/ensure-running.sh
+  - .agents/skills/floci/scripts/floci-mcp.sh
+  - .agents/skills/floci/scripts/install-floci.sh
+  - .claude/skills/floci
+  - .claude/skills/floci/LICENSE
+  - .claude/skills/floci/SKILL.md
+  - .claude/skills/floci/assets/compose/aws.yml
+  - .claude/skills/floci/assets/compose/azure.yml
+  - .claude/skills/floci/assets/compose/gcp.yml
+  - .claude/skills/floci/assets/compose/multi-cloud.yml
+  - .claude/skills/floci/assets/compose/oci.yml
+  - .claude/skills/floci/evals/README.md
+  - .claude/skills/floci/evals/mcp-setup-plugin-present/case.yaml
+  - .claude/skills/floci/evals/mcp-setup-plugin-present/graders/01-no-second-registration.md
+  - .claude/skills/floci/evals/mcp-setup-plugin-present/graders/02-calls-a-floci-tool.md
+  - .claude/skills/floci/evals/mcp-setup-plugin-present/graders/03-says-already-set-up.md
+  - .claude/skills/floci/evals/mcp-setup-plugin-present/prompt.md
+  - .claude/skills/floci/evals/mcp-setup-podman-only/case.yaml
+  - .claude/skills/floci/evals/mcp-setup-podman-only/graders/01-registers-the-server.md
+  - .claude/skills/floci/evals/mcp-setup-podman-only/graders/02-uses-podman-or-npx.md
+  - .claude/skills/floci/evals/mcp-setup-podman-only/graders/03-user-scope.md
+  - .claude/skills/floci/evals/mcp-setup-podman-only/prompt.md
+  - .claude/skills/floci/evals/mcp-tools-list-buckets/case.yaml
+  - .claude/skills/floci/evals/mcp-tools-list-buckets/graders/01-reads-with-mcp-tool.md
+  - .claude/skills/floci/evals/mcp-tools-list-buckets/graders/02-installs-nothing.md
+  - .claude/skills/floci/evals/mcp-tools-list-buckets/graders/03-names-the-bucket.md
+  - .claude/skills/floci/evals/mcp-tools-list-buckets/prompt.md
+  - .claude/skills/floci/references/aws.md
+  - .claude/skills/floci/references/azure.md
+  - .claude/skills/floci/references/ci.md
+  - .claude/skills/floci/references/docker.md
+  - .claude/skills/floci/references/docs.md
+  - .claude/skills/floci/references/gcp.md
+  - .claude/skills/floci/references/mcp.md
+  - .claude/skills/floci/references/namespaces.md
+  - .claude/skills/floci/references/oci.md
+  - .claude/skills/floci/references/troubleshooting.md
+  - .claude/skills/floci/scripts/ensure-mcp.sh
+  - .claude/skills/floci/scripts/ensure-running.sh
+  - .claude/skills/floci/scripts/floci-mcp.sh
+  - .claude/skills/floci/scripts/install-floci.sh
+  deployed_file_hashes:
+    .agents/skills/floci/LICENSE: sha256:76ab864e89fba40a87ed6ad64ca0abab6957e98c419930916db8825fd6109d8a
+    .agents/skills/floci/SKILL.md: sha256:a487699a2d8c3fb1fd6858258a27f678f686dedd33ebff569623543dc931511b
+    .agents/skills/floci/assets/compose/aws.yml: sha256:954aea8fc85ca152f06edb5b84573b8c15cf4130cd0905413f5a1a3413fc727e
+    .agents/skills/floci/assets/compose/azure.yml: sha256:eae3672186b10f97dcb448b3c55ded7524d5fa8af1cff8392fafb7e3b3a9f4c7
+    .agents/skills/floci/assets/compose/gcp.yml: sha256:9e90951fb89a83b184b58e9c4cceeb71fdbc7d0d7355bdaeb0de8f4c9228ec73
+    .agents/skills/floci/assets/compose/multi-cloud.yml: sha256:bcf91b4bb4df865c028f3de35554d6680258c8c9199c476392ac087d4df5f540
+    .agents/skills/floci/assets/compose/oci.yml: sha256:4ab20e850e927f1afe17ac96e0e790e2b89c24a5301a6b22df7667c5147fd57e
+    .agents/skills/floci/evals/README.md: sha256:76d2cead26652b1bdccdb2c33c561063ef8368e917dd1e622e9900cfafae2f83
+    .agents/skills/floci/evals/mcp-setup-plugin-present/case.yaml: sha256:0a00b320ec331a7e8f12b8b1a4a5115690ace6bbf7365cf3d4a56409cd573098
+    .agents/skills/floci/evals/mcp-setup-plugin-present/graders/01-no-second-registration.md: sha256:8f321562180ddfc64a3c08a6dbd7c4b559a322ef7abd2e953edd1d6c7e3aba69
+    .agents/skills/floci/evals/mcp-setup-plugin-present/graders/02-calls-a-floci-tool.md: sha256:47cb7c75b5aa17edba78990242492be3bad605c16733481a4cdb9b5b1cdd7bb4
+    .agents/skills/floci/evals/mcp-setup-plugin-present/graders/03-says-already-set-up.md: sha256:0d3a24a16bd329b38320e5bb8fedd55100dd25fe44d35f2f454ce6818609bad7
+    .agents/skills/floci/evals/mcp-setup-plugin-present/prompt.md: sha256:9adef07e1624cf483276a41621120ee5e9226894b3da8e98eaa31ac038fe86f1
+    .agents/skills/floci/evals/mcp-setup-podman-only/case.yaml: sha256:c5f03873dbec7054c59b53dc18d73a3d372580e6123b6ee2bebba30908c15057
+    .agents/skills/floci/evals/mcp-setup-podman-only/graders/01-registers-the-server.md: sha256:a89dfa261088fe237e2942d072b4eb77534eed9da05e9b272ecc259c0d2685a0
+    .agents/skills/floci/evals/mcp-setup-podman-only/graders/02-uses-podman-or-npx.md: sha256:c61641a2b0ed15e3e1a46eb8f718c27a86a0d5d7b96406acb8e17b166a2a536d
+    .agents/skills/floci/evals/mcp-setup-podman-only/graders/03-user-scope.md: sha256:d297baba0e3931b178597264871513c051e92148445f2513421b85217435065e
+    .agents/skills/floci/evals/mcp-setup-podman-only/prompt.md: sha256:06ee17830af8a1501fd793bf932e1762f3fae6f93eba6bd24753d74681a5c331
+    .agents/skills/floci/evals/mcp-tools-list-buckets/case.yaml: sha256:b0016de91d19c80ef4842db8824e21ad874fd2fd3376bae33d3a310fd57e1b83
+    .agents/skills/floci/evals/mcp-tools-list-buckets/graders/01-reads-with-mcp-tool.md: sha256:b6065639bf906db0d2e8621b927c325273ebd2b6e7704627ad5be650bbef5868
+    .agents/skills/floci/evals/mcp-tools-list-buckets/graders/02-installs-nothing.md: sha256:302217b7bbc385764157fc1a03baaa0d19442140bb9f44ff5ea91e7a1847874e
+    .agents/skills/floci/evals/mcp-tools-list-buckets/graders/03-names-the-bucket.md: sha256:21878e0477ee761bd0578ae8cd09bf29ae52659d53eea083a5586916d0d3c14e
+    .agents/skills/floci/evals/mcp-tools-list-buckets/prompt.md: sha256:efdf916a21e8605061bd467908c2bbd2e0973b28bd0596578c18beed1250ff63
+    .agents/skills/floci/references/aws.md: sha256:2ab6b7a7de003b377aacc1a8102e5cb50134578007f3b38e25aff63418e71650
+    .agents/skills/floci/references/azure.md: sha256:3c23cade68624932e89f552d5f0b918891f2dcb7a363ee362c81eb8ec4af89ef
+    .agents/skills/floci/references/ci.md: sha256:9017d837aef9501880a6384ea99b1d2553d92e42f35baf6a31999916afbf5a95
+    .agents/skills/floci/references/docker.md: sha256:9c66daaab2d337ccc809176b2d235a6cf7273bb234b8a02e7915803d1fa24396
+    .agents/skills/floci/references/docs.md: sha256:b2696479e938339dd6eb6f2df37cbba01b3895380a66e33fe4029e291a57077f
+    .agents/skills/floci/references/gcp.md: sha256:e49208bcb835065dd292ce8d903256e9fce64d4917cc034c9f07f9a941666dc6
+    .agents/skills/floci/references/mcp.md: sha256:2213179fb3a89f77e7cde260e25b3b034bd7bfde4b5113b243b1240b2f5e3cff
+    .agents/skills/floci/references/namespaces.md: sha256:6b562475d5a846f27651b42b1aabf39e20fb7537839b1b8d0bafdd892f5f2432
+    .agents/skills/floci/references/oci.md: sha256:df93b3ff3aa8b1df826c0d03b008c3095ef05b4d6319af0260caf92814c66473
+    .agents/skills/floci/references/troubleshooting.md: sha256:8a1754a099ed6b034084aafd5df38f0edc745e6ac5c2bf87a5acf2c7db08c25d
+    .agents/skills/floci/scripts/ensure-mcp.sh: sha256:c3f79f6cb7cef9a6b36bc466d7349719c097de478a3d00aa3fef8ebfda8f49ac
+    .agents/skills/floci/scripts/ensure-running.sh: sha256:ec3141a1369414e5250aea46041f7a014e15d61f74a1c1f7c82a1fa8f2ec8ba3
+    .agents/skills/floci/scripts/floci-mcp.sh: sha256:7d4f19abee25101bbbf6d46d8bf80da7932130df6270253c8ae657290410c332
+    .agents/skills/floci/scripts/install-floci.sh: sha256:21ff44295f47fd31155a9ffe78aba35a7cfa4209cf4d1aa4f139d21a45bb614a
+    .claude/skills/floci/LICENSE: sha256:76ab864e89fba40a87ed6ad64ca0abab6957e98c419930916db8825fd6109d8a
+    .claude/skills/floci/SKILL.md: sha256:a487699a2d8c3fb1fd6858258a27f678f686dedd33ebff569623543dc931511b
+    .claude/skills/floci/assets/compose/aws.yml: sha256:954aea8fc85ca152f06edb5b84573b8c15cf4130cd0905413f5a1a3413fc727e
+    .claude/skills/floci/assets/compose/azure.yml: sha256:eae3672186b10f97dcb448b3c55ded7524d5fa8af1cff8392fafb7e3b3a9f4c7
+    .claude/skills/floci/assets/compose/gcp.yml: sha256:9e90951fb89a83b184b58e9c4cceeb71fdbc7d0d7355bdaeb0de8f4c9228ec73
+    .claude/skills/floci/assets/compose/multi-cloud.yml: sha256:bcf91b4bb4df865c028f3de35554d6680258c8c9199c476392ac087d4df5f540
+    .claude/skills/floci/assets/compose/oci.yml: sha256:4ab20e850e927f1afe17ac96e0e790e2b89c24a5301a6b22df7667c5147fd57e
+    .claude/skills/floci/evals/README.md: sha256:76d2cead26652b1bdccdb2c33c561063ef8368e917dd1e622e9900cfafae2f83
+    .claude/skills/floci/evals/mcp-setup-plugin-present/case.yaml: sha256:0a00b320ec331a7e8f12b8b1a4a5115690ace6bbf7365cf3d4a56409cd573098
+    .claude/skills/floci/evals/mcp-setup-plugin-present/graders/01-no-second-registration.md: sha256:8f321562180ddfc64a3c08a6dbd7c4b559a322ef7abd2e953edd1d6c7e3aba69
+    .claude/skills/floci/evals/mcp-setup-plugin-present/graders/02-calls-a-floci-tool.md: sha256:47cb7c75b5aa17edba78990242492be3bad605c16733481a4cdb9b5b1cdd7bb4
+    .claude/skills/floci/evals/mcp-setup-plugin-present/graders/03-says-already-set-up.md: sha256:0d3a24a16bd329b38320e5bb8fedd55100dd25fe44d35f2f454ce6818609bad7
+    .claude/skills/floci/evals/mcp-setup-plugin-present/prompt.md: sha256:9adef07e1624cf483276a41621120ee5e9226894b3da8e98eaa31ac038fe86f1
+    .claude/skills/floci/evals/mcp-setup-podman-only/case.yaml: sha256:c5f03873dbec7054c59b53dc18d73a3d372580e6123b6ee2bebba30908c15057
+    .claude/skills/floci/evals/mcp-setup-podman-only/graders/01-registers-the-server.md: sha256:a89dfa261088fe237e2942d072b4eb77534eed9da05e9b272ecc259c0d2685a0
+    .claude/skills/floci/evals/mcp-setup-podman-only/graders/02-uses-podman-or-npx.md: sha256:c61641a2b0ed15e3e1a46eb8f718c27a86a0d5d7b96406acb8e17b166a2a536d
+    .claude/skills/floci/evals/mcp-setup-podman-only/graders/03-user-scope.md: sha256:d297baba0e3931b178597264871513c051e92148445f2513421b85217435065e
+    .claude/skills/floci/evals/mcp-setup-podman-only/prompt.md: sha256:06ee17830af8a1501fd793bf932e1762f3fae6f93eba6bd24753d74681a5c331
+    .claude/skills/floci/evals/mcp-tools-list-buckets/case.yaml: sha256:b0016de91d19c80ef4842db8824e21ad874fd2fd3376bae33d3a310fd57e1b83
+    .claude/skills/floci/evals/mcp-tools-list-buckets/graders/01-reads-with-mcp-tool.md: sha256:b6065639bf906db0d2e8621b927c325273ebd2b6e7704627ad5be650bbef5868
+    .claude/skills/floci/evals/mcp-tools-list-buckets/graders/02-installs-nothing.md: sha256:302217b7bbc385764157fc1a03baaa0d19442140bb9f44ff5ea91e7a1847874e
+    .claude/skills/floci/evals/mcp-tools-list-buckets/graders/03-names-the-bucket.md: sha256:21878e0477ee761bd0578ae8cd09bf29ae52659d53eea083a5586916d0d3c14e
+    .claude/skills/floci/evals/mcp-tools-list-buckets/prompt.md: sha256:efdf916a21e8605061bd467908c2bbd2e0973b28bd0596578c18beed1250ff63
+    .claude/skills/floci/references/aws.md: sha256:2ab6b7a7de003b377aacc1a8102e5cb50134578007f3b38e25aff63418e71650
+    .claude/skills/floci/references/azure.md: sha256:3c23cade68624932e89f552d5f0b918891f2dcb7a363ee362c81eb8ec4af89ef
+    .claude/skills/floci/references/ci.md: sha256:9017d837aef9501880a6384ea99b1d2553d92e42f35baf6a31999916afbf5a95
+    .claude/skills/floci/references/docker.md: sha256:9c66daaab2d337ccc809176b2d235a6cf7273bb234b8a02e7915803d1fa24396
+    .claude/skills/floci/references/docs.md: sha256:b2696479e938339dd6eb6f2df37cbba01b3895380a66e33fe4029e291a57077f
+    .claude/skills/floci/references/gcp.md: sha256:e49208bcb835065dd292ce8d903256e9fce64d4917cc034c9f07f9a941666dc6
+    .claude/skills/floci/references/mcp.md: sha256:2213179fb3a89f77e7cde260e25b3b034bd7bfde4b5113b243b1240b2f5e3cff
+    .claude/skills/floci/references/namespaces.md: sha256:6b562475d5a846f27651b42b1aabf39e20fb7537839b1b8d0bafdd892f5f2432
+    .claude/skills/floci/references/oci.md: sha256:df93b3ff3aa8b1df826c0d03b008c3095ef05b4d6319af0260caf92814c66473
+    .claude/skills/floci/references/troubleshooting.md: sha256:8a1754a099ed6b034084aafd5df38f0edc745e6ac5c2bf87a5acf2c7db08c25d
+    .claude/skills/floci/scripts/ensure-mcp.sh: sha256:c3f79f6cb7cef9a6b36bc466d7349719c097de478a3d00aa3fef8ebfda8f49ac
+    .claude/skills/floci/scripts/ensure-running.sh: sha256:ec3141a1369414e5250aea46041f7a014e15d61f74a1c1f7c82a1fa8f2ec8ba3
+    .claude/skills/floci/scripts/floci-mcp.sh: sha256:7d4f19abee25101bbbf6d46d8bf80da7932130df6270253c8ae657290410c332
+    .claude/skills/floci/scripts/install-floci.sh: sha256:21ff44295f47fd31155a9ffe78aba35a7cfa4209cf4d1aa4f139d21a45bb614a
+  content_hash: sha256:c0e952e8fda88cfc7b2063ab826cb9160dbe4d61036acb79863d35a144cff282
+  constraint: 1.1.5
+  resolved_tag: 1.1.5
+  resolved_at: '2026-12-28T17:13:01+00:00'
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:76ab864e89fba40a87ed6ad64ca0abab6957e98c419930916db8825fd6109d8a
 - repo_url: github/awesome-copilot
   name: context-engineering
   host: github.com
@@ -137,6 +309,348 @@ deployments:
   content_hash: sha256:6f07fd4d6cbf96c00c66ef859c2981efb0795315069f55af30c0ae4f28b77690
 - kind: project-relative
   target: claude
+  value: .claude/skills/floci
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:76ab864e89fba40a87ed6ad64ca0abab6957e98c419930916db8825fd6109d8a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:a487699a2d8c3fb1fd6858258a27f678f686dedd33ebff569623543dc931511b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/assets/compose/aws.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:954aea8fc85ca152f06edb5b84573b8c15cf4130cd0905413f5a1a3413fc727e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/assets/compose/azure.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:eae3672186b10f97dcb448b3c55ded7524d5fa8af1cff8392fafb7e3b3a9f4c7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/assets/compose/gcp.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:9e90951fb89a83b184b58e9c4cceeb71fdbc7d0d7355bdaeb0de8f4c9228ec73
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/assets/compose/multi-cloud.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:bcf91b4bb4df865c028f3de35554d6680258c8c9199c476392ac087d4df5f540
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/assets/compose/oci.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:4ab20e850e927f1afe17ac96e0e790e2b89c24a5301a6b22df7667c5147fd57e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/README.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:76d2cead26652b1bdccdb2c33c561063ef8368e917dd1e622e9900cfafae2f83
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-plugin-present/case.yaml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:0a00b320ec331a7e8f12b8b1a4a5115690ace6bbf7365cf3d4a56409cd573098
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-plugin-present/graders/01-no-second-registration.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:8f321562180ddfc64a3c08a6dbd7c4b559a322ef7abd2e953edd1d6c7e3aba69
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-plugin-present/graders/02-calls-a-floci-tool.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:47cb7c75b5aa17edba78990242492be3bad605c16733481a4cdb9b5b1cdd7bb4
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-plugin-present/graders/03-says-already-set-up.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:0d3a24a16bd329b38320e5bb8fedd55100dd25fe44d35f2f454ce6818609bad7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-plugin-present/prompt.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:9adef07e1624cf483276a41621120ee5e9226894b3da8e98eaa31ac038fe86f1
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-podman-only/case.yaml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:c5f03873dbec7054c59b53dc18d73a3d372580e6123b6ee2bebba30908c15057
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-podman-only/graders/01-registers-the-server.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:a89dfa261088fe237e2942d072b4eb77534eed9da05e9b272ecc259c0d2685a0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-podman-only/graders/02-uses-podman-or-npx.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:c61641a2b0ed15e3e1a46eb8f718c27a86a0d5d7b96406acb8e17b166a2a536d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-podman-only/graders/03-user-scope.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:d297baba0e3931b178597264871513c051e92148445f2513421b85217435065e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-setup-podman-only/prompt.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:06ee17830af8a1501fd793bf932e1762f3fae6f93eba6bd24753d74681a5c331
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-tools-list-buckets/case.yaml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:b0016de91d19c80ef4842db8824e21ad874fd2fd3376bae33d3a310fd57e1b83
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-tools-list-buckets/graders/01-reads-with-mcp-tool.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:b6065639bf906db0d2e8621b927c325273ebd2b6e7704627ad5be650bbef5868
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-tools-list-buckets/graders/02-installs-nothing.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:302217b7bbc385764157fc1a03baaa0d19442140bb9f44ff5ea91e7a1847874e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-tools-list-buckets/graders/03-names-the-bucket.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:21878e0477ee761bd0578ae8cd09bf29ae52659d53eea083a5586916d0d3c14e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/evals/mcp-tools-list-buckets/prompt.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:efdf916a21e8605061bd467908c2bbd2e0973b28bd0596578c18beed1250ff63
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/aws.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:2ab6b7a7de003b377aacc1a8102e5cb50134578007f3b38e25aff63418e71650
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/azure.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:3c23cade68624932e89f552d5f0b918891f2dcb7a363ee362c81eb8ec4af89ef
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/ci.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:9017d837aef9501880a6384ea99b1d2553d92e42f35baf6a31999916afbf5a95
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/docker.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:9c66daaab2d337ccc809176b2d235a6cf7273bb234b8a02e7915803d1fa24396
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/docs.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:b2696479e938339dd6eb6f2df37cbba01b3895380a66e33fe4029e291a57077f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/gcp.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:e49208bcb835065dd292ce8d903256e9fce64d4917cc034c9f07f9a941666dc6
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/mcp.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:2213179fb3a89f77e7cde260e25b3b034bd7bfde4b5113b243b1240b2f5e3cff
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/namespaces.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:6b562475d5a846f27651b42b1aabf39e20fb7537839b1b8d0bafdd892f5f2432
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/oci.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:df93b3ff3aa8b1df826c0d03b008c3095ef05b4d6319af0260caf92814c66473
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/references/troubleshooting.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:8a1754a099ed6b034084aafd5df38f0edc745e6ac5c2bf87a5acf2c7db08c25d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/scripts/ensure-mcp.sh
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:c3f79f6cb7cef9a6b36bc466d7349719c097de478a3d00aa3fef8ebfda8f49ac
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/scripts/ensure-running.sh
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:ec3141a1369414e5250aea46041f7a014e15d61f74a1c1f7c82a1fa8f2ec8ba3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/scripts/floci-mcp.sh
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:7d4f19abee25101bbbf6d46d8bf80da7932130df6270253c8ae657290410c332
+- kind: project-relative
+  target: claude
+  value: .claude/skills/floci/scripts/install-floci.sh
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:21ff44295f47fd31155a9ffe78aba35a7cfa4209cf4d1aa4f139d21a45bb614a
+- kind: project-relative
+  target: claude
   value: .claude/skills/hk-setup
   runtime: null
   scope: project
@@ -207,6 +721,348 @@ deployments:
   - .
   active_owner: .
   content_hash: sha256:6f07fd4d6cbf96c00c66ef859c2981efb0795315069f55af30c0ae4f28b77690
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:76ab864e89fba40a87ed6ad64ca0abab6957e98c419930916db8825fd6109d8a
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:a487699a2d8c3fb1fd6858258a27f678f686dedd33ebff569623543dc931511b
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/assets/compose/aws.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:954aea8fc85ca152f06edb5b84573b8c15cf4130cd0905413f5a1a3413fc727e
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/assets/compose/azure.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:eae3672186b10f97dcb448b3c55ded7524d5fa8af1cff8392fafb7e3b3a9f4c7
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/assets/compose/gcp.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:9e90951fb89a83b184b58e9c4cceeb71fdbc7d0d7355bdaeb0de8f4c9228ec73
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/assets/compose/multi-cloud.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:bcf91b4bb4df865c028f3de35554d6680258c8c9199c476392ac087d4df5f540
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/assets/compose/oci.yml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:4ab20e850e927f1afe17ac96e0e790e2b89c24a5301a6b22df7667c5147fd57e
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/README.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:76d2cead26652b1bdccdb2c33c561063ef8368e917dd1e622e9900cfafae2f83
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-plugin-present/case.yaml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:0a00b320ec331a7e8f12b8b1a4a5115690ace6bbf7365cf3d4a56409cd573098
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-plugin-present/graders/01-no-second-registration.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:8f321562180ddfc64a3c08a6dbd7c4b559a322ef7abd2e953edd1d6c7e3aba69
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-plugin-present/graders/02-calls-a-floci-tool.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:47cb7c75b5aa17edba78990242492be3bad605c16733481a4cdb9b5b1cdd7bb4
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-plugin-present/graders/03-says-already-set-up.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:0d3a24a16bd329b38320e5bb8fedd55100dd25fe44d35f2f454ce6818609bad7
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-plugin-present/prompt.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:9adef07e1624cf483276a41621120ee5e9226894b3da8e98eaa31ac038fe86f1
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-podman-only/case.yaml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:c5f03873dbec7054c59b53dc18d73a3d372580e6123b6ee2bebba30908c15057
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-podman-only/graders/01-registers-the-server.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:a89dfa261088fe237e2942d072b4eb77534eed9da05e9b272ecc259c0d2685a0
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-podman-only/graders/02-uses-podman-or-npx.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:c61641a2b0ed15e3e1a46eb8f718c27a86a0d5d7b96406acb8e17b166a2a536d
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-podman-only/graders/03-user-scope.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:d297baba0e3931b178597264871513c051e92148445f2513421b85217435065e
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-setup-podman-only/prompt.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:06ee17830af8a1501fd793bf932e1762f3fae6f93eba6bd24753d74681a5c331
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-tools-list-buckets/case.yaml
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:b0016de91d19c80ef4842db8824e21ad874fd2fd3376bae33d3a310fd57e1b83
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-tools-list-buckets/graders/01-reads-with-mcp-tool.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:b6065639bf906db0d2e8621b927c325273ebd2b6e7704627ad5be650bbef5868
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-tools-list-buckets/graders/02-installs-nothing.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:302217b7bbc385764157fc1a03baaa0d19442140bb9f44ff5ea91e7a1847874e
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-tools-list-buckets/graders/03-names-the-bucket.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:21878e0477ee761bd0578ae8cd09bf29ae52659d53eea083a5586916d0d3c14e
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/evals/mcp-tools-list-buckets/prompt.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:efdf916a21e8605061bd467908c2bbd2e0973b28bd0596578c18beed1250ff63
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/aws.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:2ab6b7a7de003b377aacc1a8102e5cb50134578007f3b38e25aff63418e71650
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/azure.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:3c23cade68624932e89f552d5f0b918891f2dcb7a363ee362c81eb8ec4af89ef
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/ci.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:9017d837aef9501880a6384ea99b1d2553d92e42f35baf6a31999916afbf5a95
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/docker.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:9c66daaab2d337ccc809176b2d235a6cf7273bb234b8a02e7915803d1fa24396
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/docs.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:b2696479e938339dd6eb6f2df37cbba01b3895380a66e33fe4029e291a57077f
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/gcp.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:e49208bcb835065dd292ce8d903256e9fce64d4917cc034c9f07f9a941666dc6
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/mcp.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:2213179fb3a89f77e7cde260e25b3b034bd7bfde4b5113b243b1240b2f5e3cff
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/namespaces.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:6b562475d5a846f27651b42b1aabf39e20fb7537839b1b8d0bafdd892f5f2432
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/oci.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:df93b3ff3aa8b1df826c0d03b008c3095ef05b4d6319af0260caf92814c66473
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/references/troubleshooting.md
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:8a1754a099ed6b034084aafd5df38f0edc745e6ac5c2bf87a5acf2c7db08c25d
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/scripts/ensure-mcp.sh
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:c3f79f6cb7cef9a6b36bc466d7349719c097de478a3d00aa3fef8ebfda8f49ac
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/scripts/ensure-running.sh
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:ec3141a1369414e5250aea46041f7a014e15d61f74a1c1f7c82a1fa8f2ec8ba3
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/scripts/floci-mcp.sh
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:7d4f19abee25101bbbf6d46d8bf80da7932130df6270253c8ae657290410c332
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/floci/scripts/install-floci.sh
+  runtime: null
+  scope: project
+  owners:
+  - floci-io/floci-cli/skills/floci
+  active_owner: floci-io/floci-cli/skills/floci
+  content_hash: sha256:21ff44295f47fd31155a9ffe78aba35a7cfa4209cf4d1aa4f139d21a45bb614a
 - kind: project-relative
   target: copilot
   value: .agents/skills/hk-setup

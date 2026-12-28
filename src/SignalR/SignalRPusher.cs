@@ -75,8 +75,8 @@ public sealed class SignalRPusher<THub, TEvent> : IEventPusher<TEvent>
         cancellationToken.ThrowIfCancellationRequested();
         object?[] arguments =
         [
-            JsonSerializer.SerializeToElement(published.Event, _json.GetTypeInfo<TEvent>()),
-            JsonSerializer.SerializeToElement(new(published.Id, _name, published.Time, published.TraceParent), EventsJsonContext.Default.EventAttributes),
+            new EventArgument(JsonSerializer.SerializeToElement(published.Event, _json.GetTypeInfo<TEvent>())),
+            new EventArgument(JsonSerializer.SerializeToElement(new(published.Id, _name, published.Time, published.TraceParent), EventsJsonContext.Default.EventAttributes)),
         ];
         if (_hasBackplane)
         {

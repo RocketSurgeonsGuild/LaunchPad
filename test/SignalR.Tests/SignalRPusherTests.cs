@@ -161,9 +161,9 @@ public class SignalRPusherTests
         await Assert.That(async () => await Pusher<CountdownHeld>(app, "held").PushAsync(Publish(new CountdownHeld("weather")), new(true))).Throws<OperationCanceledException>();
     }
 
-    // An event is JSON, so the clients of an event host speak nothing else, whatever protocols the application adds for its own hubs.
+    // An event can be written as JSON and as MessagePack, whatever other protocols the application adds for its own hubs.
     [Test]
-    public async Task Should_Refuse_A_Client_That_Does_Not_Speak_Json()
+    public async Task Should_Refuse_A_Client_That_Speaks_Another_Protocol()
     {
         await using var app = await Application.Start(builder => builder.Services.AddSingleton<IHubProtocol, OtherProtocol>());
         await using var connection = app.Client("/live/countdown", configure: builder => builder.Services.AddSingleton<IHubProtocol, OtherProtocol>());
