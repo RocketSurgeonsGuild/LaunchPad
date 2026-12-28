@@ -224,6 +224,7 @@
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="11.1.0" />
         <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
