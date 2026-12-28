@@ -37,6 +37,7 @@ public partial class OpenApiJoint : IServiceJoint
                                                       : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
                                                   options.AddSchemaTransformer<AssignedSchemaFilter>();
                                                   options.AddSchemaTransformer<ProblemDetailsSchemaFilter>();
+                                                  options.AddSchemaTransformer<FileSchemaFilter>();
                                                   options.AddOperationTransformer<OperationIdFilter>();
                                                   options.AddOperationTransformer<StatusCode201Filter>();
                                                   options.AddOperationTransformer<OperationMediaTypesFilter>();

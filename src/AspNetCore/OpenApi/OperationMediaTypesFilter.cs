@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -14,7 +15,16 @@ internal class OperationMediaTypesFilter : IOpenApiOperationTransformer
         }
 
         RemoveMediaTypes(operation.RequestBody?.Content);
+        DescribeUpload(operation, context.Description);
         return Task.CompletedTask;
+    }
+
+    // Where an action doesn't say what it consumes, ASP.NET Core describes a form bound to a class as URL encoded, even one with a file in it,
+    // which only multipart/form-data carries.
+    private static void DescribeUpload(OpenApiOperation operation, ApiDescription description)
+    {
+        if (description.SupportedRequestFormats.Count > 0 || !description.ParameterDescriptions.Any(static z => FileTypes.IsUpload(z.Type))) return;
+        if (operation.RequestBody?.Content is { } content && content.Remove("application/x-www-form-urlencoded", out var form)) content["multipart/form-data"] = form;
     }
 
     private static void RemoveMediaTypes<TMediaType>(IDictionary<string, TMediaType>? content)

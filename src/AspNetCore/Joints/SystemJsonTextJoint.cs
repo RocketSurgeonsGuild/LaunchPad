@@ -3,6 +3,7 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
+using Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
 using Rocket.Surgery.LaunchPad.Foundation;
 using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
@@ -18,6 +19,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 ///     context knows fails the same way under JIT as under native AOT (ADR 0007). A reflection resolver the application adds itself stays. An
 ///     application that wants ASP.NET Core's resolver back sets the MSBuild property <c>LaunchPadAspNetCoreJsonReflection</c> to <c>true</c>, or
 ///     the <see cref="KeepReflectionSwitch" /> switch with <see cref="AppContext.SetSwitch" /> before the host is built.
+///     In its place comes the metadata of uploads, streams and file results, which are never JSON but which an OpenAPI document describes from it.
 /// </remarks>
 /// <seealso cref="IServiceJoint" />
 [PublicAPI]
@@ -45,6 +47,8 @@ public class SystemJsonTextJoint : IServiceJoint
                 {
                     if (AppContext.TryGetSwitch(KeepReflectionSwitch, out var keep) && keep) return;
                     RemoveAspNetCoreResolvers(options.SerializerOptions.TypeInfoResolverChain);
+                    // Last, so it only answers for what the application's resolvers don't know.
+                    options.SerializerOptions.TypeInfoResolverChain.Add(FileTypes.Resolver);
                 }
             );
     }

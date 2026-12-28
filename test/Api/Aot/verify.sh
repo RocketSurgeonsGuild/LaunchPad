@@ -135,4 +135,5 @@ grep -q '"/tenants/{tenant}/events/tenant"' "$out/native-asyncapi-public-v2.json
 grep -q '"/events/rocket-updates"' "$out/native-asyncapi-internal.json" && grep -q '"method": "rocket.added"' "$out/native-asyncapi-internal.json" || fail "expected the SignalR event host in its AsyncAPI document"
 if grep -q 'messagepack' "$out/native-asyncapi-internal.json"; then fail "expected no MessagePack in an application that doesn't add it"; fi
 if grep -q '/events/' "$out"/native-openapi-*.json; then fail "expected no event host in the OpenAPI documents"; fi
+grep -q '"multipart/form-data"' "$out/native-openapi-v1.json" && grep -q '"image/png"' "$out/native-openapi-v1.json" && grep -q '"format": "binary"' "$out/native-openapi-v1.json" || fail "expected the upload and the file in the OpenAPI document"
 echo "OpenAPI and AsyncAPI documents OK: written by the build, and the same under JIT and native AOT ($rid)"
