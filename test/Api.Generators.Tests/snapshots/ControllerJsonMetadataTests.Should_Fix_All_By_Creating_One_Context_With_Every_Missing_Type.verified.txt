@@ -1,0 +1,19 @@
+﻿{
+  Title: Add the missing types to the JSON context,
+  Documents: [
+    {
+      Name: ServerJsonContext.cs,
+      Text:
+using System.Text.Json.Serialization;
+
+namespace Sample.Server;
+
+/// <summary>The JSON metadata of the types this project's operations read and write; chain it into the JSON options with <c>AddJsonTypeInfoResolver(ServerJsonContext.Default)</c>.</summary>
+[JsonSerializable(typeof(Sample.Server.Settable), TypeInfoPropertyName = "Settable")]
+[JsonSerializable(typeof(Sample.Server.Failure), TypeInfoPropertyName = "Failure")]
+[JsonSerializable(typeof(System.Collections.Generic.IEnumerable<Sample.Server.Forecast>), TypeInfoPropertyName = "IEnumerableOfForecast")]
+internal sealed partial class ServerJsonContext : JsonSerializerContext;
+
+    }
+  ]
+}
