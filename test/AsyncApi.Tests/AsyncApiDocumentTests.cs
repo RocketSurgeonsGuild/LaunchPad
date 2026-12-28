@@ -35,12 +35,13 @@ public class AsyncApiDocumentTests
         await VerifyJson(document).UseParameters(name);
     }
 
-    // Guards the tests that find no errors.
+    // Guards the tests that find no errors. The schema takes an object or a reference to one, so the errors name the object, not its member.
     [Test]
-    [Arguments("operations/LaunchEvents.send.Liftoff/action", "shout")]
-    [Arguments("servers/sse/protocol", null)]
-    [Arguments("channels/LaunchEvents/bindings", "none")]
-    public async Task Should_Find_What_Is_Wrong_With_A_Document(string path, string? value)
+    [Arguments("operations/LaunchEvents.send.Liftoff/action", "shout", "/operations/LaunchEvents.send.Liftoff")]
+    [Arguments("servers/sse/protocol", null, "/servers/sse")]
+    [Arguments("channels/LaunchEvents/bindings", "none", "/channels/LaunchEvents")]
+    [Arguments("id", "not a uri", "/id")]
+    public async Task Should_Find_What_Is_Wrong_With_A_Document(string path, string? value, string location)
     {
         await using var app = await Application.Start();
         var document = await app.Read("public-v2");
@@ -50,7 +51,7 @@ public class AsyncApiDocumentTests
         if (value is null) parent.Remove(names[^1]);
         else parent[names[^1]] = value;
 
-        await AsyncApiSchema.Errors(document.ToJsonString()).Should().NotBeEmpty();
+        await AsyncApiSchema.Errors(document.ToJsonString()).Any(z => z.StartsWith($"{location}: ", StringComparison.Ordinal)).Should().BeTrue();
     }
 
     [Test]
