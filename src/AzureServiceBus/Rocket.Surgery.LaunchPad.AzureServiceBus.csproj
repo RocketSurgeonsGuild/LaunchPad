@@ -10,6 +10,6 @@
         <PackageReference Include="Azure.Messaging.ServiceBus" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+        <ProjectReference Include="..\Foundation.Events\Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
     </ItemGroup>
 </Project>

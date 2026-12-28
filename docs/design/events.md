@@ -37,7 +37,7 @@ public static partial class LaunchUpdates;
 - **Topology.** One topic per event. The application's infrastructure code creates topics and subscriptions; an application runs with send and receive rights only. LaunchPad can create them from the event hosts for local development and tests.
 - **On the wire.** The body is the event's JSON from the application's JSON context. The CloudEvents attributes are message properties in binary mode with the `cloudEvents_` prefix, written by hand, without JSON reflection. They include the [trace](#tracing).
 - **What is kept and what is not.** An outage, a missing topic or a missing right says nothing about an event, so its row stays and the events of that topic wait before the next try. Only an event the topic can never take, because it is too large, is set aside, with the reason in its row.
-- **The outbox knows no broker.** Foundation has the two seams: `IEventOutbox<TEvent>`, which `IEventPublisher` calls before any push, and `IEventSender`, which says how many of the events it was given it sent and how long one send can take at most. The outbox does not start when that is longer than its lease.
+- **The outbox knows no broker.** The events package under Foundation has the seams: `IEventOutbox<TEvent>`, which `IEventPublisher` calls before any push, and `IEventSender`, which says how many of the events it was given it sent and how long one send can take at most. The outbox does not start when that is longer than its lease. `IOutboxStore` is the third: where the committed events and the lease are kept, so an outbox needs no relational database. `IOutboxSender` sends from any of them, and is what the background service and a timer call.
 - **Edge cases the spikes found**, which the sender handles: delete sent rows one key at a time (one delete of many keys stalled the sender on SQL Server), never count a broker outage against an event, and keep the client's retry options inside the lease. The client's defaults held one send for 126 seconds.
 
 ### Server-sent events and SignalR
@@ -84,7 +84,7 @@ The request that publishes an event, the event's sending and its handling are on
 - **Service Bus.** Protocol `amqp`. The topic is the channel, and the subscription is an `x-servicebus` field on the receive operation. Filters and sessions are not described.
 - **Extensions.** `x-servicebus`, `x-signalr` and `x-sse` under `bindings`, and `x-deprecation-date` and `x-sunset-date` as in OpenAPI. Dates are written as raw strings, since the object model rewrites date-like strings in the build machine's time zone.
 - **Union events.** One message whose schema is `anyOf` the cases.
-- **What a transport adds.** Its generator describes the host in Foundation's `EventHostMetadata` and each event in an `EventListing`: protocol, server, address, direction, headers, and its `x-` fields as JSON text for the document's `bindings`. The AsyncAPI package writes them without knowing the transport.
+- **What a transport adds.** Its generator describes the host in `EventHostMetadata` and each event in an `EventListing`: protocol, server, address, direction, headers, and its `x-` fields as JSON text for the document's `bindings`. The AsyncAPI package writes them without knowing the transport.
 - **Hosts that aren't mapped** are left out, as nobody can connect to them. A host with no endpoint of its own, as on a broker, is always in.
 - **Schemas** come from the application's HTTP JSON options. The rules of a validator are not written into them, unlike in OpenAPI.
 - **Registration.** The package puts back the services Bielu removes, so the order of registration doesn't matter, and writes a module initializer into the application (ADR-0021). `test/Api/Aot/verify.sh` proves inside a LaunchPad application that the build writes both kinds of file and that every document answers under native AOT, the same as under JIT. Known costs: the initializer relies on the undocumented order of `AppDomain.GetAssemblies()`, the build's `--openapi-version` is not passed on (the OpenAPI file comes out as 3.2.0), and a project with `TargetFrameworks` gets no files of either kind when it is built with `-f`, which LaunchPad's AOT sample publish passes.
@@ -93,17 +93,18 @@ The request that publishes an event, the event's sending and its handling are on
 
 ## Packages
 
-| Package                        | Holds                                                                                                          |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Foundation                     | What an application declares events with, and the outcome union                                                |
-| The Azure Service Bus package  | Sender, receiver and the joints                                                                                |
-| The receiving package          | `Received<TEvent>`; the only one that depends on Keryx                                                         |
-| The outbox and inbox package   | Tables, lease, background sender, inbox behavior (a template, as Keryx behaviors are); not tied to Service Bus |
-| The server-sent events package | The endpoint of each event host                                                                                |
-| The SignalR package            | The generated hubs and senders                                                                                 |
-| The AsyncAPI package           | The Bielu adapter, the module initializer's template, the Scalar listing                                       |
+| Package                        | Holds                                                                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Foundation                     | What an application declares events with, and the outcome union                                                                    |
+| The events package             | The publisher, what a transport and an outbox implement, the sender of any outbox and its background service                       |
+| The Azure Service Bus package  | Sender, receiver and the joints                                                                                                    |
+| The receiving package          | `Received<TEvent>`; the only one that depends on Keryx                                                                             |
+| The outbox and inbox package   | The store on Entity Framework Core: tables and lease; inbox behavior (a template, as Keryx behaviors are); not tied to Service Bus |
+| The server-sent events package | The endpoint of each event host                                                                                                    |
+| The SignalR package            | The generated hubs and senders                                                                                                     |
+| The AsyncAPI package           | The Bielu adapter, the module initializer's template, the Scalar listing                                                           |
 
-The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`, the SignalR package `Rocket.Surgery.LaunchPad.SignalR`, the AsyncAPI package `Rocket.Surgery.LaunchPad.AsyncApi`, the Azure Service Bus package `Rocket.Surgery.LaunchPad.AzureServiceBus` and the outbox and inbox package `Rocket.Surgery.LaunchPad.EntityFramework.Events`; the other names are not chosen yet.
+The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The events package is `Rocket.Surgery.LaunchPad.Foundation.Events`, the server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`, the SignalR package `Rocket.Surgery.LaunchPad.SignalR`, the AsyncAPI package `Rocket.Surgery.LaunchPad.AsyncApi`, the Azure Service Bus package `Rocket.Surgery.LaunchPad.AzureServiceBus` and the outbox and inbox package `Rocket.Surgery.LaunchPad.EntityFramework.Events`; the other names are not chosen yet.
 
 ## Testing
 

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -28,25 +27,7 @@ internal sealed partial class Outbox<TContext, TEvent>(TContext context, string 
             );
         }
 
-        // An event published over server-sent events alone can have its context in ASP.NET Core's HTTP JSON options, which a worker doesn't have.
-        if (!json.Value.TryGetTypeInfo(typeof(TEvent), out var typeInfo))
-        {
-            throw new NotSupportedException(
-                $"No JSON context registered in the application's services has metadata for {typeof(TEvent)}; add [JsonSerializable(typeof({typeof(TEvent).Name}))] to a context and register it with services.AddJsonTypeInfoResolver(...). The HTTP JSON options are not used for the outbox."
-            );
-        }
-
-        var message = new OutboxMessage
-        {
-            EventId = published.Id,
-            EventHost = eventHost,
-            EventName = eventName,
-            // PostgreSQL's timestamp with time zone takes UTC only.
-            Time = published.Time.ToUniversalTime(),
-            TraceParent = published.TraceParent,
-            TraceState = published.TraceState,
-            Content = JsonSerializer.SerializeToUtf8Bytes(published.Event, (JsonTypeInfo<TEvent>)typeInfo),
-        };
+        var message = OutboxMessage.Create(published, eventHost, eventName, json.Value);
         context.Add(message);
         _added.Add(message);
         return ValueTask.CompletedTask;

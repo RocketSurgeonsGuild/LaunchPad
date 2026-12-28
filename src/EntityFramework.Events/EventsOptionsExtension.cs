@@ -42,10 +42,6 @@ internal sealed class EventsOptionsExtension : IDbContextOptionsExtension
 
     private sealed class OutboxConvention : IModelInitializedConvention
     {
-        public void ProcessModelInitialized(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
-        {
-            modelBuilder.Entity(typeof(OutboxMessage), fromDataAnnotation: true);
-            modelBuilder.Entity(typeof(OutboxLease), fromDataAnnotation: true);
-        }
+        public void ProcessModelInitialized(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context) => OutboxModel.Configure(modelBuilder);
     }
 }

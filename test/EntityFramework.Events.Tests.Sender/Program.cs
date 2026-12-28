@@ -3,7 +3,7 @@ using EntityFramework.Events.Tests.Sender;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events;
 
 // The database, how long the lease is, and the send after which this process hangs until it is killed.
 var (connectionString, lease, hangAfter) = (args[0], TimeSpan.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));

@@ -1,9 +1,5 @@
 #nullable enable
 const Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxLease.OutboxId = 1 -> int
-override Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.Equals(object? obj) -> bool
-override Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.GetHashCode() -> int
-override Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.ToString() -> string!
-override Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxSender<TContext>.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.AssemblyInfo
 Rocket.Surgery.LaunchPad.EntityFramework.Events.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.AssemblyInfo.Strings
@@ -16,26 +12,13 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>
 Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>.AddAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>.Dispose() -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>.Outbox(TContext! context, string! eventHost, string! eventName, Microsoft.Extensions.Options.IOptions<System.Text.Json.JsonSerializerOptions!>! json, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext!, TEvent>!>! logger) -> void
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.Deconstruct(out string! EventHost, out string! EventName, out System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventSender!>! Sender) -> void
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.EventHost.get -> string!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.EventHost.init -> void
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.EventName.get -> string!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.EventName.init -> void
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.OutboxRoute(string! EventHost, string! EventName, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventSender!>! Sender) -> void
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.Sender.get -> System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventSender!>!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.Sender.init -> void
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxSender<TContext>
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxSender<TContext>.OutboxSender(System.IServiceProvider! services, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext!>!>! routes, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxOptions!>! options, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxSender<TContext!>!>! logger) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxModel
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.DeleteAsync(System.Collections.Generic.IReadOnlyCollection<long>! sequences, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.HoldAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.OutboxStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, System.TimeSpan leaseDuration) -> void
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.ReadAsync(int count, System.Collections.Generic.IEnumerable<(string! EventHost, string! EventName)>! except, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.List<Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxMessage!>!>!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.RefuseAsync(long sequence, string! reason, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.ReleaseAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.RenewAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-~Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.<Clone>$() -> Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>!
-~Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.Equals(Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>? other) -> bool
-~static Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.operator !=(Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>? left, Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>? right) -> bool
-~static Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>.operator ==(Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>? left, Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxRoute<TContext>? right) -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.DeleteAsync(System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.Events.OutboxMessage!>! messages, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.OutboxStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.ReadAsync(int count, System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.Events.OutboxRoute>! except, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.OutboxMessage!>!>!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.RefuseAsync(Rocket.Surgery.LaunchPad.Events.OutboxMessage! message, string! reason, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.ReleaseLeaseAsync(System.Guid holder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.TakeLeaseAsync(System.Guid holder, System.TimeSpan duration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxModel.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! model) -> void

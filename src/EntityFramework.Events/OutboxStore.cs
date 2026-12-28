@@ -1,76 +1,56 @@
-using System.Diagnostics;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+
+using Rocket.Surgery.LaunchPad.Events;
 
 namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
 /// <summary>
-///     The outbox as one sender sees it: its lease and its rows. Everything is a query of Entity Framework Core's own, the same on every
-///     database, and every time that is compared or stored comes from the database's clock, as two instances' clocks can disagree.
+///     The outbox in the tables of a DbContext. Everything is a query of Entity Framework Core's own, the same on every database, and every time
+///     that is compared or stored comes from the database's clock.
 /// </summary>
-internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, TimeSpan leaseDuration)
+internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes) : IOutboxStore
     where TContext : DbContext
 {
-    private readonly Guid _holder = Guid.NewGuid();
+    private const string PostgreSql = "Npgsql.EntityFrameworkCore.PostgreSQL";
 
-    // When the lease this sender last took ends, by this process' monotonic clock. It is counted from before the database was asked, so it is
-    // never later than what the database has.
-    private long _leaseStart;
-    private bool _held;
-
-    private TimeSpan Remaining => _held ? leaseDuration - Stopwatch.GetElapsedTime(_leaseStart) : TimeSpan.Zero;
-
-    /// <summary>Makes sure this sender holds the lease for at least <paramref name="needed" />, or says that it doesn't.</summary>
-    public async Task<bool> HoldAsync(TimeSpan needed, CancellationToken cancellationToken)
-    {
-        if (Remaining >= needed) return true;
-
-        var start = Stopwatch.GetTimestamp();
-        _held = await WithContextAsync(TakeLeaseAsync, cancellationToken).ConfigureAwait(false);
-        _leaseStart = start;
-        return Remaining >= needed;
-    }
-
-    /// <summary>
-    ///     The same for a sender that has already read events. Once the lease has ended, another instance may have sent them, so they have to be
-    ///     read again even if this one gets the lease back.
-    /// </summary>
-    public Task<bool> RenewAsync(TimeSpan needed, CancellationToken cancellationToken) => Remaining > TimeSpan.Zero ? HoldAsync(needed, cancellationToken) : Task.FromResult(false);
-
-    /// <summary>Ends the lease, so another instance doesn't wait for it to run out.</summary>
-    public async Task ReleaseAsync(CancellationToken cancellationToken)
-    {
-        if (!_held) return;
-        _held = false;
-        await WithContextAsync(
-                (context, token) => context.Set<OutboxLease>()
-                                           .IgnoreQueryFilters()
-                                           .Where(lease => lease.Id == OutboxLease.OutboxId && lease.Holder == _holder)
-                                           .ExecuteUpdateAsync(set => set.SetProperty(lease => lease.ExpiresAt, _ => DateTimeOffset.UtcNow), token),
-                cancellationToken
-            )
-           .ConfigureAwait(false);
-    }
-
-    /// <summary>The first events to send, without those of the given hosts and names.</summary>
-    public Task<List<OutboxMessage>> ReadAsync(int count, IEnumerable<(string EventHost, string EventName)> except, CancellationToken cancellationToken) =>
+    // A sender on another database could read what isn't committed, or stop the application's writers.
+    public Task VerifyAsync(CancellationToken cancellationToken) =>
         WithContextAsync(
-            (context, token) => except.Aggregate(
+            static (context, _) => context.Database.ProviderName is var provider and not PostgreSql
+                ? throw new NotSupportedException($"The outbox of {typeof(TContext)} needs PostgreSQL ({PostgreSql}), but the context uses {provider}.")
+                : Task.FromResult(true),
+            cancellationToken
+        );
+
+    public Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken) =>
+        WithContextAsync((context, token) => TakeLeaseAsync(context, holder, duration, token), cancellationToken);
+
+    public Task ReleaseLeaseAsync(Guid holder, CancellationToken cancellationToken) =>
+        WithContextAsync(
+            (context, token) => context.Set<OutboxLease>()
+                                       .IgnoreQueryFilters()
+                                       .Where(lease => lease.Id == OutboxLease.OutboxId && lease.Holder == holder)
+                                       .ExecuteUpdateAsync(set => set.SetProperty(lease => lease.ExpiresAt, _ => DateTimeOffset.UtcNow), token),
+            cancellationToken
+        );
+
+    public Task<IReadOnlyList<OutboxMessage>> ReadAsync(int count, IReadOnlyCollection<OutboxRoute> except, CancellationToken cancellationToken) =>
+        WithContextAsync<IReadOnlyList<OutboxMessage>>(
+            async (context, token) => await except.Aggregate(
                                            Messages(context).AsNoTracking().Where(message => message.RefusedAt == null),
                                            static (messages, route) => messages.Where(message => message.EventHost != route.EventHost || message.EventName != route.EventName)
                                        )
                                       .OrderBy(message => message.Sequence)
                                       .Take(count)
-                                      .ToListAsync(token),
+                                      .ToListAsync(token)
+                                      .ConfigureAwait(false),
             cancellationToken
         );
 
-    /// <summary>
-    ///     Deletes sent events, one key at a time in one transaction: on SQL Server one delete of many keys waited for the rows of writers that
-    ///     had not committed yet, for longer than the lease.
-    /// </summary>
-    public Task DeleteAsync(IReadOnlyCollection<long> sequences, CancellationToken cancellationToken) =>
+    // One key at a time in one transaction: on SQL Server one delete of many keys waited for the rows of writers that had not committed yet, for
+    // longer than the lease.
+    public Task DeleteAsync(IReadOnlyCollection<OutboxMessage> messages, CancellationToken cancellationToken) =>
         WithContextAsync(
             async (context, token) =>
             {
@@ -80,7 +60,7 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, TimeSpa
                                   async retryToken =>
                                   {
                                       await using var transaction = await context.Database.BeginTransactionAsync(retryToken).ConfigureAwait(false);
-                                      foreach (var sequence in sequences)
+                                      foreach (var sequence in messages.Select(message => message.Sequence))
                                       {
                                           await Messages(context).Where(message => message.Sequence == sequence).ExecuteDeleteAsync(retryToken).ConfigureAwait(false);
                                       }
@@ -90,18 +70,17 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, TimeSpa
                                   token
                               )
                              .ConfigureAwait(false);
-                return sequences.Count;
+                return messages.Count;
             },
             cancellationToken
         );
 
-    /// <summary>Sets an event aside that the broker refused.</summary>
-    public Task RefuseAsync(long sequence, string reason, CancellationToken cancellationToken) =>
+    public Task RefuseAsync(OutboxMessage message, string reason, CancellationToken cancellationToken) =>
         WithContextAsync(
             (context, token) => Messages(context)
-                               .Where(message => message.Sequence == sequence)
+                               .Where(row => row.Sequence == message.Sequence)
                                .ExecuteUpdateAsync(
-                                    set => set.SetProperty(message => message.RefusedAt, _ => DateTimeOffset.UtcNow).SetProperty(message => message.RefusedReason, reason),
+                                    set => set.SetProperty(row => row.RefusedAt, _ => DateTimeOffset.UtcNow).SetProperty(row => row.RefusedReason, reason),
                                     token
                                 ),
             cancellationToken
@@ -109,9 +88,9 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, TimeSpa
 
     private static IQueryable<OutboxMessage> Messages(TContext context) => context.Set<OutboxMessage>().IgnoreQueryFilters();
 
-    private async Task<bool> TakeLeaseAsync(TContext context, CancellationToken cancellationToken)
+    private static async Task<bool> TakeLeaseAsync(TContext context, Guid holder, TimeSpan duration, CancellationToken cancellationToken)
     {
-        if (await UpdateLeaseAsync(context, cancellationToken).ConfigureAwait(false)) return true;
+        if (await UpdateLeaseAsync(context, holder, duration, cancellationToken).ConfigureAwait(false)) return true;
         var leases = context.Set<OutboxLease>().IgnoreQueryFilters().AsNoTracking().Where(lease => lease.Id == OutboxLease.OutboxId);
         if (await leases.AnyAsync(cancellationToken).ConfigureAwait(false)) return false;
 
@@ -126,18 +105,18 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, TimeSpa
             if (!await leases.AnyAsync(cancellationToken).ConfigureAwait(false)) throw;
         }
 
-        return await UpdateLeaseAsync(context, cancellationToken).ConfigureAwait(false);
+        return await UpdateLeaseAsync(context, holder, duration, cancellationToken).ConfigureAwait(false);
     }
 
     // One statement, so of several instances that ask at once the database lets one have it. SQL Server drops the fraction of AddSeconds.
-    private async Task<bool> UpdateLeaseAsync(TContext context, CancellationToken cancellationToken)
+    private static async Task<bool> UpdateLeaseAsync(TContext context, Guid holder, TimeSpan duration, CancellationToken cancellationToken)
     {
-        var milliseconds = leaseDuration.TotalMilliseconds;
+        var milliseconds = duration.TotalMilliseconds;
         return await context.Set<OutboxLease>()
                             .IgnoreQueryFilters()
-                            .Where(lease => lease.Id == OutboxLease.OutboxId && ( lease.Holder == _holder || lease.ExpiresAt < DateTimeOffset.UtcNow ))
+                            .Where(lease => lease.Id == OutboxLease.OutboxId && ( lease.Holder == holder || lease.ExpiresAt < DateTimeOffset.UtcNow ))
                             .ExecuteUpdateAsync(
-                                 set => set.SetProperty(lease => lease.Holder, _holder)
+                                 set => set.SetProperty(lease => lease.Holder, holder)
                                            .SetProperty(lease => lease.ExpiresAt, _ => DateTimeOffset.UtcNow.AddMilliseconds(milliseconds)),
                                  cancellationToken
                              )

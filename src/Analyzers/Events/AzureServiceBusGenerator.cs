@@ -139,7 +139,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
             );
             yield return Statement(
                 Invoke(
-                    GenericMember(Name($"global::{EventNames.OutboxPackage}.OutboxServiceCollectionExtensions"), "AddOutboxEvent", Type(host.DbContext!), Type(listing.Type)),
+                    GenericMember(Name($"global::{EventNames.OutboxExtensions}"), "AddOutboxEvent", Type(host.DbContext!), Type(listing.Type)),
                     services,
                     Literal(name),
                     Literal(listing.Name),

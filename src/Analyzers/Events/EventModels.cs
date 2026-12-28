@@ -80,7 +80,7 @@ internal static class EventNames
 
     public const string AzureServiceBusOptions = AzureServiceBusPackage + ".AzureServiceBusOptions";
     public const string OutboxPackage = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
-    public const string OutboxOptions = OutboxPackage + ".OutboxOptions";
+    public const string OutboxExtensions = OutboxPackage + ".OutboxServiceCollectionExtensions";
 
     /// <summary>The packages a transport needs: the transport as a sentence names it, the package, and a type the package has.</summary>
     public static (string Transport, string Package, string Type)[] Packages(EventTransportKind transport) =>
@@ -90,7 +90,7 @@ internal static class EventNames
             EventTransportKind.SignalR => [("SignalR", SignalRPackage, SignalREventHost)],
             EventTransportKind.AzureServiceBus =>
             [
-                ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions), ("Azure Service Bus", OutboxPackage, OutboxOptions),
+                ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions), ("Azure Service Bus", OutboxPackage, OutboxExtensions),
             ],
             EventTransportKind.Unknown => [],
             _ => [],

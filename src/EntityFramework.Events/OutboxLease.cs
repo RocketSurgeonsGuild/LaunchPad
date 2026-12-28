@@ -1,6 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-
 namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
 /// <summary>
@@ -8,7 +5,6 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 ///     row seeded by the model would be in every migration.
 /// </summary>
 [PublicAPI]
-[Table("LaunchPadOutboxLease")]
 public sealed class OutboxLease
 {
     /// <summary>
@@ -19,8 +15,6 @@ public sealed class OutboxLease
     /// <summary>
     ///     The row's key.
     /// </summary>
-    [Key]
-    [DatabaseGenerated(DatabaseGeneratedOption.None)]
     public int Id { get; init; }
 
     /// <summary>

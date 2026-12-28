@@ -10,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Design.Internal;
 
 using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events;
 
 namespace EntityFramework.Events.Tests;
 

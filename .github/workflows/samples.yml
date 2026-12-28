@@ -66,6 +66,7 @@ jobs:
                       api-aot:
                           - 'src/Analyzers/**'
                           - 'src/Foundation/**'
+                          - 'src/Foundation.Events/**'
                           - 'src/Hosting/**'
                           - 'src/AspNetCore/**'
                           - 'src/AsyncApi/**'

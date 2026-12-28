@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events;
 
 namespace EntityFramework.Events.Tests;
 
@@ -23,12 +24,12 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         using var host = Build(new FakeSender());
         for (var round = 0; round < 20; round++)
         {
-            var stores = Enumerable.Range(0, 16).Select(_ => Store(host, TimeSpan.FromMinutes(1))).ToArray();
+            var leases = Enumerable.Range(0, 16).Select(_ => Lease(host, TimeSpan.FromMinutes(1))).ToArray();
 
-            var held = await Task.WhenAll(stores.Select(store => store.HoldAsync(TimeSpan.FromSeconds(30), Cancellation)));
+            var held = await Task.WhenAll(leases.Select(lease => lease.HoldAsync(TimeSpan.FromSeconds(30), Cancellation)));
 
             await held.Count(h => h).Should().BeEqualTo(1);
-            await stores[Array.IndexOf(held, true)].ReleaseAsync(Cancellation);
+            await leases[Array.IndexOf(held, true)].ReleaseAsync(Cancellation);
         }
 
         await ( await host.WithContext(context => context.Set<OutboxLease>().CountAsync(Cancellation)) ).Should().BeEqualTo(1);
@@ -38,9 +39,9 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Take_Over_A_Lease_That_Ended()
     {
         using var host = Build(new FakeSender());
-        var (first, second) = (Store(host, TimeSpan.FromSeconds(5)), Store(host, TimeSpan.FromSeconds(5)));
+        var (first, second) = (Lease(host, TimeSpan.FromSeconds(5)), Lease(host, TimeSpan.FromSeconds(5)));
         // The first use of the context builds its model and connects, which would take its time out of the lease.
-        await Store(host, TimeSpan.FromMinutes(1)).ReadAsync(1, [], Cancellation);
+        await Store(host).ReadAsync(1, [], Cancellation);
 
         await ( await first.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeTrue();
         await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeFalse();
@@ -103,16 +104,18 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
                 options => options.LogTo(commands.Enqueue, [Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.CommandExecuted]).EnableSensitiveDataLogging()
             )
         );
-        var store = Store(host, TimeSpan.FromMinutes(1));
+        var (store, holder) = (Store(host), Guid.NewGuid());
 
-        await store.HoldAsync(TimeSpan.FromSeconds(1), Cancellation);
-        await store.RefuseAsync(1, "too large", Cancellation);
-        await store.ReleaseAsync(Cancellation);
+        await store.TakeLeaseAsync(holder, TimeSpan.FromMinutes(1), Cancellation);
+        await store.RefuseAsync(new() { Sequence = 1, EventId = "1", EventHost = "", EventName = "", Time = default, Content = [] }, "too large", Cancellation);
+        await store.ReleaseLeaseAsync(holder, Cancellation);
 
         var updates = commands.Where(command => command.Contains("UPDATE", StringComparison.Ordinal)).ToArray();
         await updates.Length.Should().BeGreaterThanOrEqualTo(3);
         await updates.Should().All(update => update.Contains("now()", StringComparison.Ordinal) && !update.Contains("DbType = DateTime", StringComparison.Ordinal));
     }
 
-    private static OutboxStore<LaunchContext> Store(IHost host, TimeSpan duration) => new(host.Services.GetRequiredService<IServiceScopeFactory>(), duration);
+    private static OutboxStore<LaunchContext> Store(IHost host) => new(host.Services.GetRequiredService<IServiceScopeFactory>());
+
+    private static HeldLease Lease(IHost host, TimeSpan duration) => new(Store(host), duration);
 }

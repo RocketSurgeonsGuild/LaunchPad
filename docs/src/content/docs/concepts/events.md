@@ -63,7 +63,8 @@ An application may declare as many event hosts as it has groups of clients.
 
 ## Publishing
 
-Inject `IEventPublisher`, which every LaunchPad application has:
+Inject `IEventPublisher`, which the package of any transport brings. A library that publishes and has no event host references
+`Rocket.Surgery.LaunchPad.Foundation.Events` itself:
 
 ```csharp
 public static partial class LaunchRocket
@@ -170,7 +171,7 @@ dotnet ef migrations add AddOutbox
 - **A row says which event host and event it is for.** Renaming an event host's class, or an event, leaves the rows that weren't sent yet
   behind: they are logged and stay in the table. Send them first, or rename them there with a migration.
 
-The outbox needs PostgreSQL. With another provider the application stops when it starts.
+This outbox needs PostgreSQL. With another provider the application stops when it starts.
 SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
 
 ### Who sends
@@ -184,12 +185,13 @@ killed, another one takes over once the lease has ended.
 - **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and set aside, so the ones behind it
   are sent. Its row stays, with `RefusedAt` and `RefusedReason`; set `RefusedAt` to null to try it again.
 
-| `OutboxOptions`   | Default    | Meaning                                                                                                                                                |
-| ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `LeaseDuration`   | 1 minute   | How long an instance is the one that sends after it last said so. It has to be longer than one send may take, or the application stops when it starts. |
-| `PollingInterval` | 1 second   | How often the sending instance looks for new events                                                                                                    |
-| `BatchSize`       | 100        | How many events it reads at a time                                                                                                                     |
-| `MaxRetryDelay`   | 30 seconds | The longest it waits before it tries again                                                                                                             |
+| `OutboxOptions`    | Default    | Meaning                                                                                                                                                |
+| ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LeaseDuration`    | 1 minute   | How long an instance is the one that sends after it last said so. It has to be longer than one send may take, or the application stops when it starts. |
+| `PollingInterval`  | 1 second   | How often the sending instance looks for new events                                                                                                    |
+| `BatchSize`        | 100        | How many events it reads at a time                                                                                                                     |
+| `MaxRetryDelay`    | 30 seconds | The longest it waits before it tries again                                                                                                             |
+| `SendInBackground` | on         | Whether this application's background service sends. Off, something else has to.                                                                       |
 
 | `AzureServiceBusOptions`                | Default              | Meaning                                                                                                  |
 | --------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -200,6 +202,19 @@ killed, another one takes over once the lease has ended.
 | `CreateTopics`                          | off                  | Creates the topics that don't exist when the application starts                                          |
 | `AdministrationConnectionString`        | `ConnectionString`   | What `CreateTopics` uses, where it is another one: the emulator manages its topics on another port       |
 | `ConfigureClient`                       |                      | Changes the other options of Azure's client, such as `TransportType`                                     |
+
+### An outbox of your own
+
+The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Foundation.Events` describes. Another database
+can have one, such as a document database whose documents hold their own events:
+
+- an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves;
+- an `IOutboxStore` reads the committed messages, deletes the sent ones, and keeps the lease. Its messages can derive from `OutboxMessage`,
+  to say which document they are in;
+- `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
+
+The lease, the retries and the background service are LaunchPad's for all of them. The generated event hosts over Azure Service Bus use the
+one on Entity Framework Core.
 
 ### Topics
 

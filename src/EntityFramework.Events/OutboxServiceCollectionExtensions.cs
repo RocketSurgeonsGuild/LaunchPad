@@ -3,8 +3,6 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -20,7 +18,7 @@ public static class OutboxServiceCollectionExtensions
 {
     /// <summary>
     ///     Keeps an event an event host lists in the outbox of <typeparamref name="TContext" />, adds the outbox to that context's model, and
-    ///     starts what sends it. The <c>Add{Host}</c> LaunchPad's analyzer writes for an event host over a broker calls it for each event the host
+    ///     registers what sends it (<see cref="IOutboxSender" />). The <c>Add{Host}</c> LaunchPad's analyzer writes for an event host over a broker calls it for each event the host
     ///     lists. Adding an event of a host again changes nothing.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -39,18 +37,14 @@ public static class OutboxServiceCollectionExtensions
         ArgumentException.ThrowIfNullOrEmpty(eventName);
         ArgumentNullException.ThrowIfNull(sender);
 
-        var routes = services.Select(service => service.IsKeyedService ? null : service.ImplementationInstance).OfType<OutboxRoute<TContext>>().ToArray();
-        if (Array.Exists(routes, route => route.EventHost == eventHost && route.EventName == eventName)) return services;
+        var outbox = typeof(TContext).ToString();
+        if (!services.TryAddOutboxRoute(outbox, new(eventHost, eventName), sender)) return services;
 
-        services.AddLaunchPadEvents();
-        services.AddOptions<OutboxOptions>();
-        if (routes.Length == 0)
+        if (services.TryAddOutbox(outbox, static provider => new OutboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>())))
         {
             services.ConfigureDbContext<TContext>(static options => ( (IDbContextOptionsBuilderInfrastructure)options ).AddOrUpdateExtension(new EventsOptionsExtension()));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, OutboxSender<TContext>>());
         }
 
-        services.AddSingleton(new OutboxRoute<TContext>(eventHost, eventName, sender));
         services.AddScoped<IEventOutbox<TEvent>>(
             provider => new Outbox<TContext, TEvent>(
                 provider.GetRequiredService<TContext>(),

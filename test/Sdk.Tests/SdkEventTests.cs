@@ -220,7 +220,6 @@ public class SdkEventTests(string targetFramework)
         using Microsoft.EntityFrameworkCore;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Logging;
-        using Rocket.Surgery.LaunchPad.EntityFramework.Events;
         using Rocket.Surgery.LaunchPad.Events;
         using Rocket.Surgery.LaunchPad.Foundation;
         using Throwaway;

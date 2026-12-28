@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
@@ -19,9 +20,7 @@ public static class EventsModelBuilderExtensions
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
-        // Everything about them is said by the attributes of the types.
-        modelBuilder.Entity<OutboxMessage>();
-        modelBuilder.Entity<OutboxLease>();
+        OutboxModel.Configure(modelBuilder.GetInfrastructure());
         return modelBuilder;
     }
 }
