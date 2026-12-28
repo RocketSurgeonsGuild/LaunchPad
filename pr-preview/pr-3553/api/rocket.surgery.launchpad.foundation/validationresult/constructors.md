@@ -13,7 +13,7 @@ What validating a value found: every rule it did not meet. A result with no [Val
 ## ValidationResult(ImmutableArray<ValidationFailure>)
 
 - Name: `Constructor(ImmutableArray<ValidationFailure>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Validation/ValidationResult.cs#L19-L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Validation/ValidationResult.cs#L19-L32)
 
 Creates a result from the failures found.
 

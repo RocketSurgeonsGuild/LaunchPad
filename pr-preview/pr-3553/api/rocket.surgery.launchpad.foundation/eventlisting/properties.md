@@ -14,7 +14,7 @@ An event as one event host lists it.
 - Name: `Address`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 Where the event goes when the host has no [EventHostMetadata.Route](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#route): the name of its topic, for one.
 
@@ -29,7 +29,7 @@ public string? Address { get; init; }
 - Name: `AddressBindings`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 What only the transport knows about the event's own [EventListing.Address](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#address), as the JSON of the document's `bindings`.
 
@@ -44,7 +44,7 @@ public string? AddressBindings { get; init; }
 - Name: `Bindings`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 What only the transport knows about how the event is sent or received, as the JSON of the document's `bindings`: `{"x-servicebus":{"subscription":"billing"}}`.
 
@@ -59,7 +59,7 @@ public string? Bindings { get; init; }
 - Name: `Deprecation`
 - Modifiers: `nullable` `get; init`
 - Returns: [EventDeprecation?](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventdeprecation.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 Set when the event's type is `[Obsolete]`.
 
@@ -74,7 +74,7 @@ public EventDeprecation? Deprecation { get; init; }
 - Name: `Description`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 What the event says: the summary of its type's documentation.
 
@@ -89,7 +89,7 @@ public string? Description { get; init; }
 - Name: `Direction`
 - Modifiers: `get; init`
 - Returns: [EventDirection](/LaunchPad/pr-preview/pr-3553/api/rocket.surgery.launchpad.foundation/eventdirection.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 Whether the application sends the event over the host, or receives it.
 
@@ -104,7 +104,7 @@ public EventDirection Direction { get; init; }
 - Name: `DocumentName`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 The document of the audience and version the event has on this host, named as an operation's OpenAPI document is: `internal`, `public-v2`.
 
@@ -119,7 +119,7 @@ public string DocumentName { get; init; }
 - Name: `EventType`
 - Modifiers: `get; init`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 The event's type.
 
@@ -134,7 +134,7 @@ public Type EventType { get; init; }
 - Name: `Headers`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 What travels beside the event, as a JSON schema whose properties are the headers: the CloudEvents attributes, for one.
 
@@ -149,7 +149,7 @@ public string? Headers { get; init; }
 - Name: `MessageBindings`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 What only the transport knows about the message that carries the event, as the JSON of the document's `bindings`: `{"x-sse":{"event":"RocketLaunched"}}`.
 
@@ -164,7 +164,7 @@ public string? MessageBindings { get; init; }
 - Name: `Name`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.071db1ce247cb3048c2e957351897e5f15590f9e/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3553-merge.Sha.728c74ae767d9d9adea153ff5a89810b3d7b0e90/src/Foundation/Events/EventListing.cs)
 
 The event's name on the wire.
 
