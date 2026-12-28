@@ -39,3 +39,18 @@ public static partial class PadUpdates;
 [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
 [Sends<CountdownHeld>(Version = "3")]
 public static partial class PadLogEvents;
+
+/// <summary>Events that are unions, or have one inside.</summary>
+[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+[Sends<LaunchReviewed>(Version = "4")]
+[Sends<RocketPart>(Version = "4")]
+[Sends<ConvoyLeft>(Version = "4")]
+[Sends<CountdownState>(Version = "4")]
+[Sends<Contracts.Weather.WeatherOutcome>(Version = "4")]
+[Sends<Lost>(Version = "4")]
+public static partial class UnionEvents;
+
+/// <summary>An event with a type in every place.</summary>
+[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+[Sends<LaunchPlanned>(Version = "5")]
+public static partial class PlanEvents;

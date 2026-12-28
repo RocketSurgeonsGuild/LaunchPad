@@ -23,6 +23,7 @@ namespace Api.Aot.Application
     [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
     [Sends<RocketAdded>]
     [Sends<RocketFate>]
+    [Sends<RocketReviewed>]
     public static partial class RocketEvents;
 
     /// <summary>What a customer hears of.</summary>

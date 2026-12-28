@@ -2,6 +2,9 @@
 Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.EventDocumentTransformer
 Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.EventDocumentTransformer.EventDocumentTransformer() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.EventDocumentTransformer.TransformAsync(ByteBard.AsyncAPI.Models.AsyncApiDocument! document, Bielu.AspNetCore.AsyncApi.Transformers.AsyncApiDocumentTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.EventSchemas
+Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.EventSchemas.Add(ByteBard.AsyncAPI.Models.AsyncApiDocument! document, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.EventListing!>! events) -> System.Threading.Tasks.Task<System.Collections.Generic.Dictionary<System.Type!, ByteBard.AsyncAPI.Models.AsyncApiMultiFormatSchema!>!>!
+Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.EventSchemas.EventSchemas(Bielu.AspNetCore.AsyncApi.Transformers.AsyncApiDocumentTransformerContext! context, Bielu.AspNetCore.AsyncApi.Services.AsyncApiOptions! options, System.Text.Json.JsonSerializerOptions! json, System.Threading.CancellationToken cancellationToken) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.JsonText
 Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.NoAsyncApiMetadata
 Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.NoAsyncApiMetadata.GetMetadata(string! documentName) -> System.Collections.Generic.IEnumerable<Bielu.AspNetCore.AsyncApi.Models.Metadata.AsyncApiTypeMetadata!>!

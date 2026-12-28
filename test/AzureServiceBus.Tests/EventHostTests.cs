@@ -38,7 +38,7 @@ public class EventHostTests(PostgreSql postgreSql)
         for (var i = 0; i < 2; i++) await ( await received.WaitAsync(TimeSpan.FromSeconds(30)) ).Should().BeTrue();
         await host.StopAsync();
 
-        await broker.Created.Should().BeEquivalentTo(["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome"]);
+        await broker.Created.Should().BeEquivalentTo(["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome", "CrewAssigned"]);
         await broker.Messages.Count.Should().BeEqualTo(2);
         var launched = broker.Messages.Single(message => message.Topic == "RocketLaunched");
         await launched.Body.Should().BeEqualTo($$"""{"rocketId":"{{rocket}}","pad":"39A","window":"backup"}""");

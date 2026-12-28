@@ -342,6 +342,87 @@
         }
       }
     },
+    CrewAssigned: {
+      address: CrewAssigned,
+      messages: {
+        CrewAssigned: {
+          headers: {
+            type: object,
+            properties: {
+              cloudEvents_specversion: {
+                type: string,
+                const: 1.0
+              },
+              cloudEvents_id: {
+                type: string,
+                description: The ID of the publish, the same however often the event is sent. It is the MessageId too.
+              },
+              cloudEvents_type: {
+                type: string,
+                const: CrewAssigned
+              },
+              cloudEvents_source: {
+                type: string,
+                format: uri-reference,
+                description: The application that published the event.
+              },
+              cloudEvents_time: {
+                type: string,
+                format: date-time,
+                description: When the event was published, as an AMQP timestamp.
+              },
+              cloudEvents_traceparent: {
+                type: string,
+                description: The trace the event was published in, as W3C trace context.
+              },
+              cloudEvents_tracestate: {
+                type: string,
+                description: The vendors' part of the trace, where there is one.
+              },
+              traceparent: {
+                type: string,
+                description: The same as cloudEvents_traceparent.
+              },
+              tracestate: {
+                type: string,
+                description: The same as cloudEvents_tracestate.
+              },
+              Diagnostic-Id: {
+                type: string,
+                description: The same as cloudEvents_traceparent, under the name the Azure SDKs read.
+              }
+            },
+            required: [
+              cloudEvents_specversion,
+              cloudEvents_id,
+              cloudEvents_type,
+              cloudEvents_source,
+              cloudEvents_time
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/crewAssigned
+          },
+          contentType: application/json,
+          name: CrewAssigned,
+          bindings: {
+            x-servicebus: {
+              subject: CrewAssigned
+            }
+          }
+        }
+      },
+      servers: [
+        {
+          $ref: #/servers/amqp
+        }
+      ],
+      bindings: {
+        x-servicebus: {
+          type: topic
+        }
+      }
+    },
     LaunchStream: {
       address: /events/launch-stream,
       messages: {
@@ -416,6 +497,17 @@
         }
       ]
     },
+    LaunchEvents.send.CrewAssigned: {
+      action: send,
+      channel: {
+        $ref: #/channels/CrewAssigned
+      },
+      messages: [
+        {
+          $ref: #/channels/CrewAssigned/messages/CrewAssigned
+        }
+      ]
+    },
     LaunchStream.send.RocketLaunched: {
       action: send,
       channel: {
@@ -430,6 +522,17 @@
   },
   components: {
     schemas: {
+      astronaut: {
+        type: object,
+        required: [
+          name
+        ],
+        properties: {
+          name: {
+            type: string
+          }
+        }
+      },
       countdownHeld: {
         type: object,
         required: [
@@ -441,28 +544,71 @@
           }
         }
       },
+      crewAssigned: {
+        type: object,
+        required: [
+          commander,
+          crew,
+          window
+        ],
+        properties: {
+          commander: {
+            $ref: #/components/schemas/astronaut
+          },
+          crew: {
+            type: array,
+            items: {
+              $ref: #/components/schemas/astronaut
+            }
+          },
+          window: {
+            anyOf: [
+              {
+                type: null
+              },
+              {
+                $ref: #/components/schemas/launchWindow
+              }
+            ]
+          }
+        }
+      },
+      landed: {
+        type: object,
+        required: [
+          site
+        ],
+        properties: {
+          site: {
+            type: string
+          }
+        }
+      },
+      launchWindow: {
+        enum: [
+          primary,
+          backup
+        ]
+      },
+      lost: {
+        type: object,
+        required: [
+          lastContact
+        ],
+        properties: {
+          lastContact: {
+            type: string
+          }
+        }
+      },
       missionOutcome: {
         type: object,
         anyOf: [
           {
-            required: [
-              site
-            ],
-            properties: {
-              site: {
-                type: string
-              }
-            }
+            $ref: #/components/schemas/landed
           },
           {
-            required: [
-              lastContact
-            ],
-            properties: {
-              lastContact: {
-                type: string
-              }
-            }
+            $ref: #/components/schemas/lost
           }
         ]
       },
@@ -482,10 +628,7 @@
             type: string
           },
           window: {
-            enum: [
-              primary,
-              backup
-            ]
+            $ref: #/components/schemas/launchWindow
           }
         }
       },

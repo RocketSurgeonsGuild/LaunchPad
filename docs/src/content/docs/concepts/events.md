@@ -523,7 +523,37 @@ knows is under `bindings`, in a field of its own:
 - **`x-servicebus`**, for Azure Service Bus, has the `Subject` of the message. The [properties](#the-message) beside the body are the message's
   `headers`. The server is `{namespace}.servicebus.windows.net`, as only a deployment knows its namespace.
 
-[Validation rules](../validation/) are not written into these schemas, unlike in OpenAPI.
+Every event and every type inside one is a schema of its own, named after the type, so a client generator has a name for each: objects, enums,
+unions and their cases, and domain primitives. The OpenAPI documents name the same types the same way, starting with a capital:
+
+```json
+"rocketLaunched": {
+  "type": "object",
+  "properties": {
+    "pad": { "type": "string" },
+    "window": { "$ref": "#/components/schemas/launchWindow" },
+    "crew": { "type": "array", "items": { "$ref": "#/components/schemas/astronaut" } },
+    "outcome": { "anyOf": [{ "type": "null" }, { "$ref": "#/components/schemas/missionOutcome" }] },
+    "commander": { "description": "Who leads the flight.", "allOf": [{ "$ref": "#/components/schemas/astronaut" }] }
+  }
+}
+```
+
+- **Text, numbers, dates, `Guid` and `Uri`, lists and dictionaries** have no name of their own and are written in place, as in OpenAPI. So is a
+  member with a `[JsonConverter]` of its own, which isn't written as its type is.
+- **What a member says of itself** (its description, that it can be null, its default and its `System.ComponentModel.DataAnnotations` rules)
+  is beside the reference, and not in the schema of the type.
+- **A domain primitive** has a name and no more: its schema allows any value. The OpenAPI documents describe its value too.
+- **A type derived from another** (`[JsonDerivedType]`) is named after both where the other is expected, `vesselTug`, since it is written with
+  its discriminator there.
+- **Two types of one name** (`Landed` in two namespaces) get a number, `landed` and `landed2`. A nested type has the name of its container
+  first, `countdownStateRunning`. Give them other names with `AsyncApiOptions.CreateSchemaReferenceId`.
+- **Mark such types `[Event]`**, each of them. The JSON context LaunchPad writes has room for only one type of a name otherwise, and an event
+  that needs the other can't be written, nor its document.
+- **A union can't contain itself through a nullable member** (`RocketPart? Next` in one of its cases). `System.Text.Json` can't describe it, and
+  the document answers 500. A list of the union, or a member of it that isn't nullable, works.
+
+The rules of a [validator](../validation/) are not written into these schemas, unlike in OpenAPI.
 
 To change a document, configure it by its name:
 
