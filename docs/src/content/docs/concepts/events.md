@@ -184,6 +184,8 @@ killed, another one takes over once the lease has ended.
   `MaxRetryDelay`. The events of other topics go on.
 - **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and set aside, so the ones behind it
   are sent. Its row stays, with `RefusedAt` and `RefusedReason`; set `RefusedAt` to null to try it again.
+- **A database that answers too slowly for the lease** costs no event either, but nothing is sent while it lasts. The instance logs a warning,
+  gives the lease up so that a faster one can take over, and keeps trying. Raise `LeaseDuration` when that goes on.
 
 | `OutboxOptions`    | Default    | Meaning                                                                                                                                                |
 | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
