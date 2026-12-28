@@ -1,6 +1,6 @@
 # Corvus.JsonSchema: where LaunchPad could use it
 
-Status: **analysis, 2026-12-28**. It decides nothing; the [questions](#questions) are at the end. LaunchPad was read at `2e850aa801`, the AsyncAPI branch ([#3535](https://github.com/RocketSurgeonsGuild/LaunchPad/pull/3535)) and the Service Bus branch ([#3537](https://github.com/RocketSurgeonsGuild/LaunchPad/pull/3537)) as pushed that day, and [Corvus.JsonSchema](https://github.com/corvus-dotnet/Corvus.JsonSchema) at version 5.8.19 (commit `8df6242534`).
+Status: **analysis, 2026-12-28**, with what was [decided](#decisions) that day at the end. LaunchPad was read at `2e850aa801`, the AsyncAPI branch ([#3535](https://github.com/RocketSurgeonsGuild/LaunchPad/pull/3535)) and the Service Bus branch ([#3537](https://github.com/RocketSurgeonsGuild/LaunchPad/pull/3537)) as pushed that day, and [Corvus.JsonSchema](https://github.com/corvus-dotnet/Corvus.JsonSchema) at version 5.8.19 (commit `8df6242534`).
 
 ## Recommendation
 
@@ -16,7 +16,7 @@ Status: **analysis, 2026-12-28**. It decides nothing; the [questions](#questions
 | --------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [AsyncAPI documents in tests](#tests)         | **Adopt**           | Same answers as JsonSchema.Net, stricter by default, and no version hold                                                                                 |
 | [OpenAPI documents in tests](#tests)          | **Adopt**           | New coverage: a sample's 3.2 document passes the official schema, and a broken one fails                                                                 |
-| [Published rules against validators](#rules)  | **Trial**, in tests | It found a real difference: `[Phone]` accepts digits its published pattern rejects                                                                       |
+| [Published rules against validators](#rules)  | **Trial**, in tests | It found a real difference: `[Phone]` accepted digits its published pattern rejects, now fixed                                                           |
 | [Event types for a receiver](#events)         | **No**              | The types don't work with JSON contexts, LaunchPad's unions or its validators, and the AsyncAPI generator refuses LaunchPad's documents                  |
 | [Corvus's Service Bus transport](#events)     | **No**              | [ADR-0020](../adr/0020-launchpad-carries-events-itself.md) and [ADR-0012](../adr/0012-keryx-is-the-mediator.md): LaunchPad carries events, through Keryx |
 | [A Chirograph generator](#chirograph)         | **No**, for now     | It handles more of OpenAPI than Refitter, but writes 164,300 lines where Refitter writes 1,176                                                           |
@@ -59,14 +59,14 @@ The official OpenAPI 3.2 schema accepted `Sample.Minimal`'s document and rejecte
 
 **In tests it can check that LaunchPad publishes what it enforces.** A `pattern` in JSON Schema is a JavaScript (ECMA-262) expression, and LaunchPad copies the .NET one into the document unchanged. The two don't always agree:
 
-| Pattern          | Value                        | LaunchPad (.NET) | Published schema    |
-| ---------------- | ---------------------------- | ---------------- | ------------------- |
-| `[Phone]`'s      | `+1` and Arabic-Indic digits | accepted         | rejected            |
-| `^[a-z]+$`       | `abc` and a line feed        | accepted         | rejected            |
-| `(?i)^abc$`      | `ABC`                        | accepted         | not a valid pattern |
-| `^\p{IsGreek}+$` | `αβ`                         | accepted         | rejected            |
+| Pattern          | Value                        | LaunchPad (.NET)         | Published schema    |
+| ---------------- | ---------------------------- | ------------------------ | ------------------- |
+| `[Phone]`'s      | `+1` and Arabic-Indic digits | accepted, before the fix | rejected            |
+| `^[a-z]+$`       | `abc` and a line feed        | accepted                 | rejected            |
+| `(?i)^abc$`      | `ABC`                        | accepted                 | not a valid pattern |
+| `^\p{IsGreek}+$` | `αβ`                         | accepted                 | rejected            |
 
-The first is `PhoneNumber.TryCreate` in the primitives' behavior tests; the others are the expressions alone. All 12 of `PrimitivePatterns` are valid ECMA-262. The trial is a test that sends the same values through a domain primitive or validator and through the schema LaunchPad publishes for it. `CsCheck`, already used there, can make the values.
+The first was `PhoneNumber.TryCreate` in the primitives' behavior tests, and is fixed: `[Phone]` now takes the digits 0 to 9 only. It was the only published one of the `PrimitivePatterns` with a class that means something else in .NET, and all of them are valid ECMA-262. The other rows are expressions an application can still write itself. The trial is a test that sends the same values through a domain primitive or validator and through the schema LaunchPad publishes for it. `CsCheck`, already used there, can make the values.
 
 ## Events
 
@@ -91,6 +91,35 @@ The question was whether a receiver could generate its event types from a sender
 **What would fit** is a build step that writes plain records and C# unions from a sender's document before the compiler runs, as Chirograph does for HTTP clients. LaunchPad's generators, the JSON context, Keryx and validation then see ordinary types. NJsonSchema, which Refitter uses, wrote plain classes for the simple events but an **empty class for the union**, so LaunchPad would probably write its own for the schemas its documents contain. Nothing in #3501, #3506, #3509 or #3510 depends on this, and a shared contracts project keeps working.
 
 One thing helps every reader of these documents, whatever generates the types: **name the cases of a union**. They have no name in the document today, so Corvus calls `Landed` and `Lost` `AnyOf0Entity` and `AnyOf1Entity`.
+
+## Where the event generator belongs
+
+The build step will live in LaunchPad for now. Should it be in Chirograph instead? **Not yet. Build it in LaunchPad so that it can move**, and look again when one of the signs below shows up.
+
+|                                                     | In LaunchPad                                                     | In Chirograph                                                                                                                                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finding the document                                | A file to start with; more has to be written                     | **Already there**: a file, a server project or a URL with a cache that can be committed, all incremental. Private to its OpenAPI targets                                           |
+| Writing the code                                    | LaunchPad already writes C# in generators and in an MSBuild task | It [writes no code itself](https://github.com/RocketSurgeonsGuild/Chirograph/blob/main/plans/chirograph.md#positioning), and runs tools others publish. None writes what is needed |
+| What it is for                                      | Events are LaunchPad's                                           | "Typed HTTP clients from OpenAPI documents": a second item, a second kind of document and nothing to register, so a change of its principles                                       |
+| Knowing LaunchPad (`[Event]`, `[Validate]`, unions) | Changes with the code it matches, in one pull request            | Would have to know LaunchPad, which it doesn't today, and be released first                                                                                                        |
+| Frameworks                                          | .NET 11 only, so C# unions are always there                      | .NET 10 too, where a union needs another shape                                                                                                                                     |
+| Who can use it                                      | LaunchPad applications                                           | Any .NET project. LaunchPad's SDK already chains Chirograph, so LaunchPad applications too                                                                                         |
+
+The strongest point for Chirograph is finding the document, and the strongest against it is that it would have to own a code generator.
+
+To keep the move cheap:
+
+- The generator takes a document, a namespace and an output folder, and depends on no LaunchPad package. What is LaunchPad's own (`[Event]`, `[Validate]`) is an option.
+- It runs before the compiler, and its files go to `obj`, as Chirograph's do.
+- The first version reads a file in the project. It doesn't copy Chirograph's handling of URLs and projects.
+
+Signs that it should move, or that Chirograph should run it as a tool LaunchPad publishes, as it runs Kiota:
+
+1. Receivers want the document from a URL or from the sender's project in the same build. Chirograph could also make that part public, for LaunchPad to use, without taking the generator.
+2. Someone wants the types without LaunchPad.
+3. Chirograph takes on generators of its own, or documents other than OpenAPI, for another reason.
+
+A generated type takes a member's `pattern` from the document as it is. The pattern is ECMA-262, so the rule on the generated type must check it that way and not as an ordinary .NET expression.
 
 ## Chirograph
 
@@ -161,19 +190,21 @@ Everything ran on macOS arm64 with the .NET SDK 11.0.101, in throwaway applicati
 | Service Bus transport, LaunchPad's generators on a Corvus type, Chirograph's changes | Read only                                                                                                                                               |
 | Corvus's speed claims                                                                | Not checked, and nothing here rests on them                                                                                                             |
 
+## Decisions
+
+Made on 2026-12-28:
+
+1. Corvus replaces JsonSchema.Net in the tests, and checks the OpenAPI documents too, once #3535 is merged.
+2. Receivers will be able to generate event types from a sender's document, after 2.0.
+3. The generator is built in LaunchPad for now. [Where it belongs](#where-the-event-generator-belongs) says when to look at Chirograph again.
+4. Where .NET and the published pattern disagree, the published one is right. `[Phone]` was changed to match.
+
 ## Tickets to propose
 
 Not created. S is about a day or less of review-sized work, M a few pull requests' worth, L more.
 
 1. **Check the AsyncAPI documents with Corvus instead of JsonSchema.Net** (S). After #3535 is merged.
 2. **Check the OpenAPI documents against the official 3.2 schema** (S), for the samples and the functional servers. After 1.
-3. **Name the cases of a union event in the AsyncAPI document** (S). Independent of Corvus; best before 2.0, as it changes published documents.
-4. **Make published patterns mean what LaunchPad checks** (M): the test above for primitives and validators, a fix for `[Phone]`, and a diagnostic or an omitted `pattern` for an expression only .NET understands. After 1.
-5. **Design event types generated from a sender's AsyncAPI document** (M to design, L to build). After 2.0, if it is wanted.
-
-## Questions
-
-1. Is it fine to swap JsonSchema.Net for Corvus in the tests once #3535 is merged (tickets 1 and 2)?
-2. Do you want receivers to generate event types from a sender's document at all, and if so after 2.0? A contracts project covers services of one organization.
-3. If yes to 2: plain records and unions from a build step of LaunchPad's own, or in Chirograph beside the HTTP clients?
-4. Where .NET and the published pattern disagree, which is right? For `[Phone]` the published one looks right, so the check would become stricter.
+3. **Name the cases of a union event in the AsyncAPI document** (S). Before 2.0, as it changes published documents, and the generated types take their names from it.
+4. **Make an application's own patterns mean what LaunchPad publishes** (M): the test above for primitives and validators, and either a diagnostic for an expression that means something else in ECMA-262 or a check that follows it. After 1.
+5. **Generate event types from a sender's AsyncAPI document** (M to design, L to build). After 2.0, and after 3 and #3506.
