@@ -36,6 +36,20 @@ public partial class DocumentOutboxTests
         await database.Holder.Should().BeNull();
     }
 
+    // A host that pushes to clients lists the event too. The session is what knows when the document, and the event in it, is saved.
+    [Test]
+    public async Task Should_Push_The_Events_Of_Saved_Documents()
+    {
+        var clients = new Clients();
+        await using var services = Services(new(), new Broker(), configureServices: collection => collection.AddSingleton<IEventPusher<Launched>>(clients));
+
+        await Launch(services, "39A", save: true);
+        await Launch(services, "40", save: false);
+        await Launch(services, "41", save: true);
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A", "41"], CollectionOrdering.Matching);
+    }
+
     [Test]
     public async Task Should_Keep_A_Refused_Event_In_Its_Document()
     {
@@ -77,7 +91,7 @@ public partial class DocumentOutboxTests
         await provider.GetServices<IOutboxSender>().Select(sender => sender.Outbox).Should().BeEquivalentTo(["launches", "rockets"]);
     }
 
-    private static ServiceProvider Services(DocumentDatabase database, Broker broker, Action<OutboxOptions>? configure = null)
+    private static ServiceProvider Services(DocumentDatabase database, Broker broker, Action<OutboxOptions>? configure = null, Action<IServiceCollection>? configureServices = null)
     {
         var services = new ServiceCollection();
         if (configure is { }) services.Configure(configure);
@@ -92,6 +106,7 @@ public partial class DocumentOutboxTests
         services.AddScoped<IEventOutbox<Launched>, DocumentOutbox>();
         services.TryAddOutbox("launches", _ => database);
         services.TryAddOutboxRoute("launches", new(EventHost, nameof(Launched)), _ => broker);
+        configureServices?.Invoke(services);
         return services.BuildServiceProvider();
     }
 
@@ -101,7 +116,7 @@ public partial class DocumentOutboxTests
         var session = scope.ServiceProvider.GetRequiredService<Session>();
         session.Document = new(pad);
         await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(pad), Cancellation);
-        if (save) session.Save();
+        if (save) await session.Save();
     }
 
     public sealed record Launched(string Pad);
@@ -120,14 +135,22 @@ public partial class DocumentOutboxTests
     {
         public Document? Document { get; set; }
 
-        public void Save() => database.Documents[Document!.Id] = Document;
+        public List<EventCommit> Commits { get; } = [];
+
+        public async Task Save()
+        {
+            database.Documents[Document!.Id] = Document;
+            foreach (var commit in Commits) await commit.CommittedAsync();
+            Commits.Clear();
+        }
     }
 
     private sealed class DocumentOutbox(Session session, Microsoft.Extensions.Options.IOptions<JsonSerializerOptions> json) : IEventOutbox<Launched>
     {
-        public ValueTask AddAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
+        public ValueTask AddAsync(PublishedEvent<Launched> published, EventCommit? commit, CancellationToken cancellationToken)
         {
             session.Document!.Outbox.Add(OutboxMessage.Create(published, EventHost, nameof(Launched), json.Value));
+            if (commit is { }) session.Commits.Add(commit);
             return ValueTask.CompletedTask;
         }
     }
@@ -199,6 +222,17 @@ public partial class DocumentOutboxTests
                 RefusedAt = refused is null ? message.RefusedAt : DateTimeOffset.UtcNow,
                 RefusedReason = refused ?? message.RefusedReason,
             };
+    }
+
+    private sealed class Clients : IEventPusher<Launched>
+    {
+        public List<string> Pushed { get; } = [];
+
+        public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
+        {
+            Pushed.Add(published.Event.Pad);
+            return ValueTask.CompletedTask;
+        }
     }
 
     private sealed class Broker : IEventSender

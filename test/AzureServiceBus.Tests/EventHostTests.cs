@@ -22,17 +22,18 @@ public class EventHostTests(PostgreSql postgreSql)
         using var host = await Application.Start(postgreSql, broker.ConnectionString, broker.AdministrationConnectionString);
         var rocket = Guid.NewGuid();
 
-        await host.Launch(new(Guid.NewGuid(), "rolled back", LaunchWindow.Primary), rollBack: true);
-        var trace = await host.Launch(new(rocket, "39A", LaunchWindow.Backup));
+        var rolledBack = await host.Launch(new(Guid.NewGuid(), "rolled back", LaunchWindow.Primary), rollBack: true);
+        // The application receives it too, and its handler publishes an event of its own for the backup window alone.
+        var trace = await host.Launch(new(rocket, "39A", LaunchWindow.Primary));
         for (var i = 0; i < 2; i++) await ( await received.WaitAsync(TimeSpan.FromSeconds(30)) ).Should().BeTrue();
         await host.StopAsync();
 
         await broker.Created.Should().BeEquivalentTo(
-            ["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome", "RocketLaunched/Subscriptions/launch-control", "countdown.held/Subscriptions/launch-control"]
+            ["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome", "CrewAssigned", "RocketLaunched/Subscriptions/launch-control", "countdown.held/Subscriptions/launch-control"]
         );
         await broker.Messages.Count.Should().BeEqualTo(2);
         var launched = broker.Messages.Single(message => message.Topic == "RocketLaunched");
-        await launched.Body.Should().BeEqualTo($$"""{"rocketId":"{{rocket}}","pad":"39A","window":"backup"}""");
+        await launched.Body.Should().BeEqualTo($$"""{"rocketId":"{{rocket}}","pad":"39A","window":"primary"}""");
         await launched.Properties["cloudEvents_source"].Should().BeEqualTo("/Launch.Control");
         await launched.Properties["tracestate"].Should().BeEqualTo("vendor=value");
         // A union is sent as the case it holds.
@@ -40,10 +41,12 @@ public class EventHostTests(PostgreSql postgreSql)
 
         // The request was over before its event was sent.
         var publish = spans.All.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
-        // LaunchStream sends it to its clients too.
+        // LaunchStream and LaunchUpdates push it to the application's own clients too.
         var send = spans.All.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus");
         await send.TraceId.Should().BeEqualTo(trace);
         await send.ParentSpanId.Should().BeEqualTo(publish.SpanId);
         await launched.Properties["traceparent"].Should().BeEqualTo(publish.Id);
+        await spans.All.Count(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == publish.SpanId).Should().BeEqualTo(3);
+        await spans.All.Any(span => span.TraceId == rolledBack && span.OperationName.StartsWith("send", StringComparison.Ordinal)).Should().BeFalse();
     }
 }

@@ -11,8 +11,10 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///         <c>SaveChangesAsync</c>, which saves both. The event is sent once they are committed, and never when they are rolled back.
 ///     </para>
 ///     <para>
-///         An event host over a client transport (server-sent events) pushes the event at once. A transaction that is still open when it is
-///         published can roll back after the event has gone out.
+///         An event host over a client transport (server-sent events, SignalR) pushes the event to the clients that are connected. When a broker's
+///         host lists the event too, that is once those changes are committed, and never when they are rolled back. Otherwise it is after the
+///         commit of the transaction that is open on a <c>DbContext</c> with an outbox, and at once when there is none. A push is not kept
+///         anywhere: it is lost if the process dies right after the commit.
 ///     </para>
 /// </remarks>
 [PublicAPI]
@@ -34,8 +36,11 @@ public interface IEventPublisher
     /// <typeparam name="TEvent">The event's type, as the event hosts list it.</typeparam>
     /// <param name="event">The event.</param>
     /// <param name="cancellationToken">Stops publishing: the hosts that have not taken the event yet don't get it.</param>
-    /// <returns>A task that completes when every host has taken the event, not when its clients have received it.</returns>
-    /// <exception cref="AggregateException">Several hosts could not take the event. One host's exception is thrown as it is. The other hosts still got it.</exception>
+    /// <returns>A task that completes when every host has taken the event or waits for the commit, not when its clients have received it.</returns>
+    /// <exception cref="AggregateException">
+    ///     Several hosts could not take the event. One host's exception is thrown as it is. The other hosts still got it, but nothing is
+    ///     pushed to clients when the outbox could not keep it. A push that fails after a commit is logged instead.
+    /// </exception>
     ValueTask PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
         where TEvent : notnull;
 }

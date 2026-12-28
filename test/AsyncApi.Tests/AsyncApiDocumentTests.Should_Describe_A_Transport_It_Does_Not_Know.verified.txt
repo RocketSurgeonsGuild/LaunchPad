@@ -90,6 +90,28 @@
   },
   components: {
     schemas: {
+      astronaut: {
+        type: object,
+        required: [
+          name,
+          born
+        ],
+        properties: {
+          name: {
+            type: string
+          },
+          born: {
+            type: string,
+            format: date
+          }
+        }
+      },
+      launchWindow: {
+        enum: [
+          primary,
+          backup
+        ]
+      },
       rocketLaunched: {
         type: object,
         description: A rocket left its pad.,
@@ -108,10 +130,7 @@
             type: string
           },
           window: {
-            enum: [
-              primary,
-              backup
-            ]
+            $ref: #/components/schemas/launchWindow
           },
           crew: {
             type: [
@@ -119,20 +138,7 @@
               array
             ],
             items: {
-              type: object,
-              required: [
-                name,
-                born
-              ],
-              properties: {
-                name: {
-                  type: string
-                },
-                born: {
-                  type: string,
-                  format: date
-                }
-              }
+              $ref: #/components/schemas/astronaut
             }
           }
         }

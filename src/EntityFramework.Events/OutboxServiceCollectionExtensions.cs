@@ -17,8 +17,8 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 public static class OutboxServiceCollectionExtensions
 {
     /// <summary>
-    ///     Keeps an event an event host lists in the outbox of <typeparamref name="TContext" />, adds the outbox to that context's model, and
-    ///     registers what sends it (<see cref="IOutboxSender" />). The <c>Add{Host}</c> LaunchPad's analyzer writes for an event host over a broker calls it for each event the host
+    ///     Keeps an event an event host lists in the outbox of <typeparamref name="TContext" />, adds the outbox to that context's model, pushes
+    ///     the events that go to connected clients once that context's changes are committed, and registers what sends it (<see cref="IOutboxSender" />). The <c>Add{Host}</c> LaunchPad's analyzer writes for an event host over a broker calls it for each event the host
     ///     lists. Adding an event of a host again changes nothing.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -43,6 +43,7 @@ public static class OutboxServiceCollectionExtensions
         if (services.TryAddOutbox(outbox, static provider => new OutboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>())))
         {
             services.ConfigureDbContext<TContext>(static options => ( (IDbContextOptionsBuilderInfrastructure)options ).AddOrUpdateExtension(new EventsOptionsExtension()));
+            services.AddScoped<IEventTransaction, OutboxTransaction<TContext>>();
         }
 
         services.AddScoped<IEventOutbox<TEvent>>(

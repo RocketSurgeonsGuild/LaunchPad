@@ -42,8 +42,11 @@ public static partial class HoldCountdown
     private static async ValueTask Handle(Request request, Inbox inbox, IEventPublisher publisher, LaunchContext context, CancellationToken cancellationToken)
     {
         inbox.Requests.Enqueue(Activity.Current);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await publisher.PublishAsync(new CountdownHeld($"{request.Pad} is in use"), cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
+        await inbox.BeforeCommit();
+        await transaction.CommitAsync(cancellationToken);
     }
 }
 
@@ -55,6 +58,9 @@ public sealed class Inbox
     public ConcurrentQueue<LaunchContext> Handlers { get; } = [];
 
     public ConcurrentQueue<Activity?> Requests { get; } = [];
+
+    /// <summary>What happens between a handler's save, with the event it publishes, and its commit.</summary>
+    public Func<Task> BeforeCommit { get; set; } = () => Task.CompletedTask;
 }
 
 [RequestBehavior, GlobalBehavior, BehaviorOrder(Phase.Caching)]

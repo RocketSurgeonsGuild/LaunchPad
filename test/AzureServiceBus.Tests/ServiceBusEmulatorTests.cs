@@ -1,11 +1,19 @@
 using System.Diagnostics;
+using System.Net.ServerSentEvents;
 using System.Text;
+using System.Text.Json;
+using System.Threading.Channels;
 
 using Azure.Messaging.ServiceBus;
 using Azure.Messaging.ServiceBus.Administration;
 
 using AzureServiceBus.Tests.Handlers;
 
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -61,6 +69,68 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(3), Cancellation) is null ).Should().BeTrue();
         await host.StopAsync(Cancellation);
         await spans.All.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus").TraceId.Should().BeEqualTo(trace);
+    }
+
+    // One request, one publish: a service behind the topic and the application's own clients get the same event, in the trace of the request.
+    [Test]
+    public async Task Should_Reach_Service_Bus_And_The_Applications_Clients_Once_Committed()
+    {
+        var spans = new System.Collections.Concurrent.ConcurrentQueue<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == EventsInstrumentation.Name,
+            Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = spans.Enqueue,
+        };
+        ActivitySource.AddActivityListener(listener);
+        await using var app = await Application.StartWeb(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
+        await using var client = new ServiceBusClient(emulator.ConnectionString);
+        await using var receiver = await Subscribe(client, "RocketLaunched");
+        using var http = app.GetTestClient();
+        await using var stream = await http.GetStreamAsync(new Uri("/events/launch-stream", UriKind.Relative), Cancellation);
+        await using var streamed = SseParser.Create(stream).EnumerateAsync(Cancellation).GetAsyncEnumerator(Cancellation);
+        await using var hub = Hub(app);
+        var called = Channel.CreateUnbounded<(JsonElement Event, JsonElement Attributes)>();
+        hub.On<JsonElement, JsonElement>("RocketLaunched", (launched, attributes) => called.Writer.TryWrite((launched, attributes)));
+        await hub.StartAsync(Cancellation);
+        // The answer to a call, here an error, says that the hub knows the client.
+        await Assert.That(async () => await hub.InvokeAsync("None", Cancellation)).Throws<HubException>();
+
+        await Launch("rolled-back", rollBack: true);
+        var trace = await Launch("39A", rollBack: false);
+
+        // The first event each of them gets is the committed one, so the other never came.
+        var message = await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(60), Cancellation);
+        await streamed.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        var (pushed, sent) = await called.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await message.Body.ToString().Should().Contain("\"pad\":\"39A\"");
+        await streamed.Current.Data.Should().BeEqualTo(message.Body.ToString());
+        await pushed.GetRawText().Should().BeEqualTo(message.Body.ToString());
+        await streamed.Current.EventId.Should().BeEqualTo(message.MessageId);
+        await sent.GetProperty("id").GetString().Should().BeEqualTo(message.MessageId);
+        await receiver.CompleteMessageAsync(message, Cancellation);
+
+        // Nor does anything come twice.
+        await ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(3), Cancellation) is null ).Should().BeTrue();
+        await called.Reader.TryRead(out _).Should().BeFalse();
+        await app.StopAsync(Cancellation);
+        var publish = spans.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
+        await spans.Where(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == publish.SpanId)
+                   .Select(span => (string)span.GetTagItem("messaging.system")!)
+                   .Should().BeEquivalentTo(["servicebus", "server_sent_events", "signalr"]);
+        await sent.GetProperty("traceparent").GetString().Should().BeEqualTo(publish.Id);
+
+        async Task<ActivityTraceId> Launch(string pad, bool rollBack)
+        {
+            Activity.Current = null;
+            using var request = new Activity("client") { ActivityTraceFlags = ActivityTraceFlags.Recorded }.SetIdFormat(ActivityIdFormat.W3C).Start();
+            using var message = new HttpRequestMessage(HttpMethod.Post, new Uri($"/launch/{pad}?rollBack={rollBack}", UriKind.Relative));
+            // The test server's client doesn't send the trace itself.
+            message.Headers.Add("traceparent", request.Id);
+            using var response = await http.SendAsync(message, Cancellation);
+            response.EnsureSuccessStatusCode();
+            return request.TraceId;
+        }
     }
 
     // What a listener in the tests can't prove: that the namespace takes a batch, and what it says about an event that is too large.
@@ -204,6 +274,12 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
             await handling.Next(60);
             if (handling.All.FirstOrDefault(expected) is { } handled) return handled;
         }
+    }
+
+    private static HubConnection Hub(WebApplication app)
+    {
+        var server = app.GetTestServer();
+        return new HubConnectionBuilder().WithUrl(new Uri(server.BaseAddress, "/events/launch-updates"), HttpTransportType.LongPolling, options => options.HttpMessageHandlerFactory = _ => server.CreateHandler()).Build();
     }
 
     private async Task<ServiceBusReceiver> Subscribe(ServiceBusClient client, string topic)

@@ -95,7 +95,8 @@ namespace Api.Aot.Server
     {
         private readonly AzureServiceBusEventSender _sender = AzureServiceBusEventSender.Create(services, "rocket.added");
 
-        public async ValueTask AddAsync(PublishedEvent<RocketAdded> published, CancellationToken cancellationToken) =>
+        public async ValueTask AddAsync(PublishedEvent<RocketAdded> published, EventCommit? commit, CancellationToken cancellationToken)
+        {
             await _sender.SendAsync(
                 [
                     new()
@@ -110,6 +111,9 @@ namespace Api.Aot.Server
                 ],
                 cancellationToken
             );
+            // Nothing is saved that could be rolled back, so the clients of the other hosts get it now.
+            if (commit is { }) await commit.CommittedAsync();
+        }
     }
 
     // Who a client is, as it says in a header.

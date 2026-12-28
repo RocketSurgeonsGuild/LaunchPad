@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 
 using Azure.Messaging.ServiceBus;
@@ -56,6 +57,50 @@ public class ReceivingTests(PostgreSql postgreSql)
         await broker.Settlement();
         await ReferenceEquals(inbox.Handlers.First(), inbox.Handlers.Last()).Should().BeFalse();
         await host.StopAsync(Cancellation);
+    }
+
+    // Neither Service Bus nor the application's own clients get what a handler publishes before its changes are committed, or when they never are.
+    [Test]
+    public async Task Should_Send_What_A_Handler_Publishes_Once_It_Commits_In_The_Trace_Of_Its_Event()
+    {
+        using var spans = new Spans();
+        using var broker = new FakeServiceBus();
+        var pusher = new HeldPusher();
+        using var host = await Start(broker, options => options.RetryDelay = TimeSpan.Zero, services => services.AddSingleton<IEventPusher<CountdownHeld>>(pusher));
+        var (saved, commit) = (new TaskCompletionSource(), new TaskCompletionSource());
+        var attempts = 0;
+        host.Services.GetRequiredService<Inbox>().BeforeCommit = () =>
+        {
+            if (++attempts == 1) throw new InvalidOperationException("The database is away.");
+            saved.SetResult();
+            return commit.Task;
+        };
+        var message = Message("launched", """{"rocketId":"00000000-0000-0000-0000-000000000000","pad":"39A","window":"backup"}""");
+        message.ApplicationProperties["cloudEvents_traceparent"] = TraceParent;
+
+        await Send(broker, message);
+        await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("abandoned");
+        await saved.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        // The outbox reads its table every 50 milliseconds.
+        await Task.Delay(500, Cancellation);
+        await pusher.Pushed.IsEmpty.Should().BeTrue();
+        await broker.Messages.Any(sent => sent.Topic == "countdown.held").Should().BeFalse();
+
+        commit.SetResult();
+        var settled = new[] { await broker.Settlement(), await broker.Settlement() };
+        await host.StopAsync(Cancellation);
+
+        // The event itself, and the one its handler published, which the application receives too.
+        await settled.Select(one => $"{one.Subscription} {one.Outcome}").Should().BeEquivalentTo(["RocketLaunched/Subscriptions/launch-control completed", "countdown.held/Subscriptions/launch-control completed"]);
+        var held = broker.Messages.Single(sent => sent.Topic == "countdown.held");
+        var pushed = pusher.Pushed.Single();
+        await pushed.Id.Should().BeEqualTo((string)held.Properties["cloudEvents_id"]);
+        await pushed.TraceParent.Should().BeEqualTo((string)held.Properties["traceparent"]);
+        // The first attempt published too, and was rolled back.
+        var publish = spans.All.Single(span => span.OperationName == "publish CountdownHeld" && span.Id == pushed.TraceParent);
+        var process = spans.All.Single(span => span.OperationName == "process RocketLaunched" && span.GetTagItem("messaging.servicebus.message.delivery_count") is 2);
+        await publish.TraceId.ToString().Should().BeEqualTo("0af7651916cd43dd8448eb211c80319c");
+        await publish.ParentSpanId.Should().BeEqualTo(process.SpanId);
     }
 
     [Test]
@@ -322,8 +367,20 @@ public class ReceivingTests(PostgreSql postgreSql)
         await handling.All.Select(handled => handled.Activity!.TraceId).Should().BeEquivalentTo(processed.Select(span => span.TraceId));
     }
 
-    private Task<IHost> Start(FakeServiceBus broker, Action<AzureServiceBusOptions>? configure = null) =>
-        Application.Start(postgreSql, broker.ConnectionString, broker.AdministrationConnectionString, configure);
+    private Task<IHost> Start(FakeServiceBus broker, Action<AzureServiceBusOptions>? configure = null, Action<IServiceCollection>? services = null) =>
+        Application.Start(postgreSql, broker.ConnectionString, broker.AdministrationConnectionString, configure, services);
+
+    /// <summary>Stands for the clients of an event host that pushes.</summary>
+    private sealed class HeldPusher : IEventPusher<CountdownHeld>
+    {
+        public ConcurrentQueue<PublishedEvent<CountdownHeld>> Pushed { get; } = [];
+
+        public ValueTask PushAsync(PublishedEvent<CountdownHeld> published, CancellationToken cancellationToken)
+        {
+            Pushed.Enqueue(published);
+            return ValueTask.CompletedTask;
+        }
+    }
 
     private static ServiceBusMessage Message(string id, string body = """{"rocketId":"00000000-0000-0000-0000-000000000000","pad":"39A","window":"primary"}""", string? type = "RocketLaunched")
     {

@@ -156,6 +156,10 @@ for document in $documents; do
     diff "$out/jit-${document//\//-}.json" "$out/native-${document//\//-}.json" || { echo "::error::/$document.json differs between JIT (<) and native AOT (>)"; exit 1; }
 done
 grep -q '"/tenants/{tenant}/events/tenant"' "$out/native-asyncapi-public-v2.json" || fail "expected the event host in its AsyncAPI document"
+for type in rocketRetired rocketLost reviewer reviewerRole; do
+    grep -q "\"\$ref\": \"#/components/schemas/$type\"" "$out/native-asyncapi-internal.json" || fail "expected $type to have a schema of its own"
+done
+grep -q '"description": "Who signs it off."' "$out/native-asyncapi-internal.json" || fail "expected a member's own description beside the reference to its type"
 grep -q '"/events/rocket-updates"' "$out/native-asyncapi-internal.json" && grep -q '"method": "rocket.added"' "$out/native-asyncapi-internal.json" || fail "expected the SignalR event host in its AsyncAPI document"
 if grep -q 'messagepack' "$out/native-asyncapi-internal.json"; then fail "expected no MessagePack in an application that doesn't add it"; fi
 if grep -q '/events/' "$out"/native-openapi-*.json; then fail "expected no event host in the OpenAPI documents"; fi
