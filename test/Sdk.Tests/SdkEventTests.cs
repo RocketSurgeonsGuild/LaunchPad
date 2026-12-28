@@ -449,6 +449,7 @@ public class SdkEventTests(string targetFramework)
         using System.Text.Json;
         using System.Threading.Tasks;
         using Microsoft.AspNetCore.Builder;
+        using Microsoft.AspNetCore.SignalR;
         using Microsoft.AspNetCore.SignalR.Client;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Logging;
@@ -468,6 +469,9 @@ public class SdkEventTests(string targetFramework)
             var received = new TaskCompletionSource<(JsonElement Event, JsonElement Attributes)>();
             client.On<JsonElement, JsonElement>("rocket.launched", (@event, attributes) => received.TrySetResult((@event, attributes)));
             await client.StartAsync();
+            // The hub has the client only after it answers the handshake, and before it answers a call, here with the error that there is no such method.
+            try { await client.InvokeAsync("None"); }
+            catch (HubException) { }
             await using var scope = app.Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync({{Launched}});
             var (launched, sent) = await received.Task.WaitAsync(TimeSpan.FromSeconds(30));

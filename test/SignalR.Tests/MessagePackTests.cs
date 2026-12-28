@@ -61,7 +61,7 @@ public class MessagePackTests
         await using var connection = app.Client("/events/launch", "director", configure: builder => builder.AddMessagePackProtocol());
         var called = new TaskCompletionSource<(LaunchedMessage Event, AttributesMessage Attributes)>();
         connection.On<LaunchedMessage, AttributesMessage>("RocketLaunched", (@event, attributes) => called.TrySetResult((@event, attributes)));
-        await connection.StartAsync(Cancellation);
+        await connection.Connect();
 
         await app.Publish(_launched);
 
@@ -115,7 +115,7 @@ public class MessagePackTests
         await using var connection = app.Client("/own", configure: builder => builder.AddMessagePackProtocol());
         var called = new TaskCompletionSource<Undeclared>();
         connection.On<Undeclared>("own", value => called.TrySetResult(value));
-        await connection.StartAsync(Cancellation);
+        await connection.Connect();
 
         await app.Services.GetRequiredService<IHubContext<OwnHub>>().Clients.All.SendAsync("own", new Undeclared("x"), Cancellation);
 
@@ -174,7 +174,7 @@ public class MessagePackTests
     private static async Task<Listener> Connect(WebApplication app, string route, string? role, params string[] events)
     {
         var listener = new Listener(app.Client(route, role, configure: builder => builder.AddMessagePackProtocol(options => options.SerializerOptions = RawResolver.Options)), events);
-        await listener.Connection.StartAsync(Cancellation);
+        await listener.Connection.Connect();
         return listener;
     }
 
@@ -195,7 +195,7 @@ public class MessagePackTests
         );
         var called = new TaskCompletionSource<byte[]>();
         connection.On<RawBytes, JsonElement>("raw", (raw, _) => called.TrySetResult(raw.Bytes));
-        await connection.StartAsync(Cancellation);
+        await connection.Connect();
         using var document = JsonDocument.Parse(json);
         await new SignalRPusher<TestHub, JsonElement>(app.Services, "raw").PushAsync(new() { Id = "1", Time = default, Event = document.RootElement }, Cancellation);
         return await called.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);

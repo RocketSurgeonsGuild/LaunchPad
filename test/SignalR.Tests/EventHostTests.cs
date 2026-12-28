@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.ServerSentEvents;
+using System.Text.Json;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -217,6 +218,41 @@ public class EventHostTests
                 "/events/staff StaffEvents (SignalR): countdown.held CountdownHeld internal",
             ]
         );
+    }
+
+    // What the AsyncAPI documents are written from. They take the route from the endpoint that carries the description that is registered.
+    [Test]
+    public async Task Should_Describe_The_Hub_And_Its_Events()
+    {
+        await using var app = await Application.Start();
+        var host = app.Services.GetServices<EventHostMetadata>().Single(h => h.Name == "PublicEvents");
+        var mapped = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.Select(e => e.Metadata.GetMetadata<EventHostMetadata>()).OfType<EventHostMetadata>();
+
+        await mapped.Count(h => ReferenceEquals(h, host)).Should().BeEqualTo(1);
+        await host.Protocol.Should().BeEqualTo("wss");
+        await host.Route.Should().BeEqualTo("/live/countdown");
+        await host.AddressBindingsFactory!(app.Services).Should().BeEqualTo("""{"x-signalr":{"protocols":["json"]}}""");
+        await host.Events.Single().MessageBindings.Should().BeEqualTo("""{"x-signalr":{"method":"countdown.held","arguments":["payload","headers"]}}""");
+    }
+
+    // The schema is written by the generator, and the argument by the package.
+    [Test]
+    public async Task Should_Describe_The_Second_Argument_As_It_Is()
+    {
+        await using var app = await Application.Start();
+        await using var client = await app.Connect("/live/countdown", null, "countdown.held");
+        var listing = app.Services.GetServices<EventHostMetadata>().Single(h => h.Name == "PublicEvents").Events.Single();
+        using var schema = JsonDocument.Parse(listing.Headers!);
+        var properties = schema.RootElement.GetProperty("properties");
+
+        await app.Publish(new CountdownHeld("weather"));
+
+        var received = ( await client.Next() ).Attributes;
+        await received.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(properties.EnumerateObject().Select(p => p.Name));
+        await received.EnumerateObject().Should().All(p => p.Value.ValueKind == JsonValueKind.String && properties.GetProperty(p.Name).GetProperty("type").GetString() == "string");
+        await received.GetProperty("type").GetString().Should().BeEqualTo(properties.GetProperty("type").GetProperty("const").GetString());
+        // There is no trace to name when nothing listens.
+        await schema.RootElement.GetProperty("required").EnumerateArray().Select(z => z.GetString()!).Should().BeEquivalentTo(["id", "type", "time"]);
     }
 
     [Test]

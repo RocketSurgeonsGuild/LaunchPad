@@ -31,6 +31,8 @@ Rocket.Surgery.LaunchPad.Events.EventDirection.Send = 0 -> Rocket.Surgery.Launch
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindings.get -> string?
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindings.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindingsFactory.get -> System.Func<System.IServiceProvider!, string!>?
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindingsFactory.init -> void
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Description.get -> string?
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Description.init -> void
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.EventHostMetadata(string! name, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.EventListing!>! events) -> void
