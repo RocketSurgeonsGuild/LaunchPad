@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.AspNetCore.Mvc
 
 - Package: `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`
-- Version: `2.0.1-beta.599`
+- Version: `2.0.1-beta.600`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.113d8bea24446fb59ee42f42fe9aa59b09d7a466/src/AspNetCore.Mvc)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/AspNetCore.Mvc)
 - NuGet: [Rocket.Surgery.LaunchPad.AspNetCore.Mvc](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AspNetCore.Mvc)
 
 ## Namespaces

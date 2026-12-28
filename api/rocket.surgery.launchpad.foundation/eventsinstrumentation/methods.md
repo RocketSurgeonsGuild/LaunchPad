@@ -14,7 +14,7 @@ The traces of events. Publishing one is a span of the trace it is published in, 
 
 - Name: `Fail(Activity?, Exception)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.113d8bea24446fb59ee42f42fe9aa59b09d7a466/src/Foundation/Events/EventsInstrumentation.cs#L64-L70)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Foundation/Events/EventsInstrumentation.cs#L64-L70)
 
 Records on a span that what it describes failed.
 
@@ -45,7 +45,7 @@ public static class EventsInstrumentation
 - Name: `StartSend(string, string, string, PublishedEvent<TEvent>)`
 - Modifiers: `static` `nullable`
 - Returns: `Activity?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.113d8bea24446fb59ee42f42fe9aa59b09d7a466/src/Foundation/Events/EventsInstrumentation.cs#L38-L53)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Foundation/Events/EventsInstrumentation.cs#L38-L53)
 
 Starts the span of one event host sending an event. A transport calls it. The span belongs to the publish and not to what is running now, so an event that is sent later, or from a background service, stays in the trace of its publish.
 

@@ -13,7 +13,7 @@ What an event host sends. The endpoint an event host is mapped to carries it as 
 ## EventHostMetadata(string, IReadOnlyList<EventListing>)
 
 - Name: `Constructor(string, IReadOnlyList<EventListing>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.113d8bea24446fb59ee42f42fe9aa59b09d7a466/src/Foundation/Events/EventHostMetadata.cs#L9-L19)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Foundation/Events/EventHostMetadata.cs#L9-L19)
 
 What an event host sends. The endpoint an event host is mapped to carries it as metadata.
 
