@@ -53,6 +53,8 @@ Pass `allowFileSystemAndHttpResolution: false`, or a `$ref` it can't find is fet
 
 The official OpenAPI 3.2 schema accepted `Sample.Minimal`'s document and rejected one with a misspelled member. It would be added to the tests as the AsyncAPI one was, with its licence. It checks the document but not the schemas inside it, which needs the OpenAPI dialect too (not tried).
 
+**Since then** ([#3542](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3542)), the tests check every OpenAPI document of the samples and the functional servers. The dialect works too, so the schemas inside a document are checked as well.
+
 ## Rules
 
 **At run time, Corvus's validation overlaps with LaunchPad's** and would be a second answer to the same question. LaunchPad's rules have codes, messages, severities, conditions and services, run on the application's types, and reach every transport ([ADR-0013](../adr/0013-launchpad-owns-validation.md)). A JSON Schema can say only part of that. LaunchPad's validation stays as it is.
