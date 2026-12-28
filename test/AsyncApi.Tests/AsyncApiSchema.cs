@@ -24,12 +24,25 @@ internal static class AsyncApiSchema
     {
         using var json = JsonDocument.Parse(document);
         var results = Schema.Value.Evaluate(json.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
-        return  results.IsValid 
-            ?   []  
-            :   [
-            .. ( results.Details ?? [] ).Where(static z => z.Errors is { })
-                                       .SelectMany(static z => z.Errors!.Select(error => $"{z.InstanceLocation}: {error.Value} ({z.EvaluationPath})"))
-                                       .DefaultIfEmpty("The document is not valid."),
-        ];
+        if (results.IsValid)
+        {
+            return [];
+        }
+
+        var errors = new List<string>();
+        foreach (var detail in results.Details ?? [])
+        {
+            if (detail.Errors is null)
+            {
+                continue;
+            }
+
+            foreach (var error in detail.Errors)
+            {
+                errors.Add($"{detail.InstanceLocation}: {error.Value} ({detail.EvaluationPath})");
+            }
+        }
+
+        return errors.Count > 0 ? errors : ["The document is not valid."];
     }
 }
