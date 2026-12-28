@@ -222,6 +222,9 @@ public class StringKindTests
         await Accepts<PhoneNumber, string>(" +14155552671 ", "+14155552671");
         await Rejects<PhoneNumber, string>("4155552671", "FORMAT");
         await Rejects<PhoneNumber, string>("+0123", "FORMAT");
+
+        // Arabic-Indic digits, which the published pattern (ECMA-262) rejects: \d would match them in .NET.
+        await Rejects<PhoneNumber, string>("+1\u0662\u0663\u0664\u0665\u0666", "FORMAT");
     }
 
     [Test]
