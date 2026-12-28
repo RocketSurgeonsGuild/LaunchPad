@@ -29,6 +29,7 @@ internal static class Application
         app.MapLaunchEvents();
         app.MapCrewEvents();
         app.MapUnionEvents();
+        app.MapPlanEvents();
     }
 
     /// <summary>Asks for a document.</summary>

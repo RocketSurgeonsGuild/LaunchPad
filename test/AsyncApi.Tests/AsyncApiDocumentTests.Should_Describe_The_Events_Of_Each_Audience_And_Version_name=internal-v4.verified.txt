@@ -193,15 +193,7 @@
         ],
         properties: {
           lead: {
-            type: object,
-            required: [
-              load
-            ],
-            properties: {
-              load: {
-                $ref: #/components/schemas/load
-              }
-            }
+            $ref: #/components/schemas/truck
           }
         }
       },
@@ -244,15 +236,7 @@
           holds: {
             type: array,
             items: {
-              type: object,
-              required: [
-                load
-              ],
-              properties: {
-                load: {
-                  $ref: #/components/schemas/load
-                }
-              }
+              $ref: #/components/schemas/truck
             }
           }
         }
@@ -313,7 +297,7 @@
             $ref: #/components/schemas/missionOutcome
           },
           previous: {
-            oneOf: [
+            anyOf: [
               {
                 type: null
               },
@@ -449,7 +433,7 @@
             $ref: #/components/schemas/rocketPart
           },
           below: {
-            oneOf: [
+            anyOf: [
               {
                 type: null
               },
@@ -469,6 +453,17 @@
           litres: {
             type: integer,
             format: int32
+          }
+        }
+      },
+      truck: {
+        type: object,
+        required: [
+          load
+        ],
+        properties: {
+          load: {
+            $ref: #/components/schemas/load
           }
         }
       },

@@ -21,9 +21,19 @@ public sealed record RocketRetired(Guid Id);
 
 public sealed record RocketLost(string LastContact);
 
-// A union inside an event, which the AsyncAPI documents describe.
+// Types inside an event, which the AsyncAPI documents name: a union, an object and an enum.
 [Event]
-public sealed record RocketReviewed(RocketFate Fate, RocketFate? Before, IReadOnlyList<RocketFate> Others);
+public sealed record RocketReviewed(
+    RocketFate Fate,
+    RocketFate? Before,
+    IReadOnlyList<RocketFate> Others,
+    [property: System.ComponentModel.Description("Who signs it off.")] Reviewer By,
+    IReadOnlyList<Reviewer> With
+);
+
+public sealed record Reviewer(string Name, ReviewerRole Role);
+
+public enum ReviewerRole { Engineer, Pilot }
 
 // Keryx handles a request in the assembly that declares it, so each handler is beside its request.
 public static partial class GetRocket

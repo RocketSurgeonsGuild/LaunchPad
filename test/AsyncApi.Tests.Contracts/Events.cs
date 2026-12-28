@@ -1,5 +1,11 @@
+using System.ComponentModel;
+using System.Text.Json.Serialization;
+
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Primitives;
+
+using Range = System.ComponentModel.DataAnnotations.RangeAttribute;
 
 namespace AsyncApi.Tests.Contracts
 {
@@ -56,7 +62,7 @@ namespace AsyncApi.Tests.Contracts
         MissionOutcome? Previous,
         IReadOnlyList<MissionOutcome> History,
         IReadOnlyDictionary<string, MissionOutcome> ByPad,
-        [property: System.ComponentModel.Description("What the weather did.")] Weather.WeatherOutcome Weather,
+        [property: Description("What the weather did.")] Weather.WeatherOutcome Weather,
         Inspection Inspection
     );
 
@@ -91,6 +97,66 @@ namespace AsyncApi.Tests.Contracts
 
     /// <summary>What an inspection found: cases that aren't objects.</summary>
     public readonly union Inspection(LaunchWindow, int, IReadOnlyList<MissionOutcome>);
+
+    /// <summary>A launch and everything around it: types with a name, and values without one, in every place a member can have them.</summary>
+    [Event]
+    public record LaunchPlanned(
+        PadCode Pad,
+        PadCode? Spare,
+        LaunchWindow Window,
+        LaunchWindow? Fallback,
+        [property: Description("Who leads the flight.")] Pilot Commander,
+        Pilot? Reserve,
+        IReadOnlyList<Pilot> Crew,
+        IReadOnlyDictionary<string, Pilot> Seats,
+        Vessel Vessel,
+        IReadOnlyList<Vessel> Escorts,
+        Vessel.Tug Tug,
+        ISignal Signal,
+        [property: Description("How it is ranked."), Range(1, 5), DefaultValue(Rank.Second)] Rank? Rank,
+        [property: JsonConverter(typeof(JsonStringEnumConverter<Rank>))] Rank RankName,
+        Step First,
+        MissionOutcome? Previous,
+        Delay? Delay,
+        DateOnly Day,
+        IReadOnlyList<string> Notes,
+        Uri? Stream
+    );
+
+    /// <summary>The code of a pad.</summary>
+    [StringPrimitive]
+    [MaxLength(4)]
+    public readonly partial record struct PadCode;
+
+    /// <summary>How long it waits: in minutes, when that is known, or until something is there.</summary>
+    public readonly union Delay(int?, Station);
+
+    public record Pilot(string Name, Station Station);
+
+    public record Station(string City);
+
+    [JsonConverter(typeof(JsonNumberEnumConverter<Rank>))]
+    public enum Rank { First = 1, Second = 2 }
+
+    [JsonDerivedType(typeof(Barge), "barge")]
+    [JsonDerivedType(typeof(Tug), "tug")]
+    public abstract record Vessel
+    {
+        public record Barge(double Length, Station Harbour) : Vessel;
+
+        public record Tug(Vessel? Tows, Tug? Behind) : Vessel;
+    }
+
+    // A relay contains itself only as a type derived from another, never as itself.
+    [JsonDerivedType(typeof(Relay), "relay")]
+    public interface ISignal;
+
+    [JsonDerivedType(typeof(Relay), "relay")]
+    public interface ISource;
+
+    public record Relay(ISource? From) : ISignal, ISource;
+
+    public record Step(string Name, [property: Description("What comes after it.")] Step? Next);
 
     /// <summary>No host lists it.</summary>
     [Event]

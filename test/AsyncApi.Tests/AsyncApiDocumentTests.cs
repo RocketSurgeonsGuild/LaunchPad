@@ -24,6 +24,7 @@ public class AsyncApiDocumentTests
     [Test]
     [Arguments("internal")]
     [Arguments("internal-v4")]
+    [Arguments("internal-v5")]
     [Arguments("private")]
     [Arguments("public-v2")]
     public async Task Should_Describe_The_Events_Of_Each_Audience_And_Version(string name)

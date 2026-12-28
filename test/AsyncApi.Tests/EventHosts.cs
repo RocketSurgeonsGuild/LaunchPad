@@ -37,3 +37,8 @@ public static partial class ForgottenEvents;
 [Sends<Contracts.Weather.WeatherOutcome>(Version = "4")]
 [Sends<Lost>(Version = "4")]
 public static partial class UnionEvents;
+
+/// <summary>An event with a type in every place.</summary>
+[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+[Sends<LaunchPlanned>(Version = "5")]
+public static partial class PlanEvents;

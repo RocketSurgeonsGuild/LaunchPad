@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
@@ -11,8 +12,9 @@ using Rocket.Surgery.LaunchPad.Events;
 namespace Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi;
 
 /// <summary>
-///     The schemas of one document. An event, a union and a case of a union each have one of their own under <c>components</c>, named after the
-///     type, as the OpenAPI documents name theirs, so a client generator names each type once and never has to invent a name.
+///     The schemas of one document. Every type with a name has one of its own under <c>components</c>, named as the OpenAPI documents name
+///     theirs, and is referred to wherever it is used, so a client generator names each type once and never has to invent a name. Simple values
+///     (text, numbers, dates), collections and dictionaries have no name, there or here, and are written in place.
 /// </summary>
 /// <remarks>
 ///     Bielu writes the schema of a type with everything in it. Only a type that contains itself is referred to, by the key
@@ -23,10 +25,7 @@ internal sealed class EventSchemas(AsyncApiDocumentTransformerContext context, A
     private readonly Dictionary<string, AsyncApiJsonSchema> _components = [with(StringComparer.Ordinal)];
 
     // An application's own names can be the same for two types; LaunchPad's never are.
-    private readonly Dictionary<Type, string> _keys = [];
-
-    // The names of the types that are written where they are used.
-    private readonly HashSet<string> _inline = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<(Type Type, Type? Base), string> _keys = [];
 
     private readonly Queue<(AsyncApiJsonSchema Schema, JsonTypeInfo Type)> _unread = [];
 
@@ -44,7 +43,7 @@ internal sealed class EventSchemas(AsyncApiDocumentTransformerContext context, A
             schema.Deprecated |= listing.Deprecation is { };
             schema.Description ??= listing.Description;
             var type = json.GetTypeInfo(Unwrap(listing.EventType));
-            var key = Key(type);
+            var key = Name(type) is { } name ? Key(type, null, name) : null;
             if (key is { }) _components[key] = schema;
             _unread.Enqueue((schema, type));
             payloads[listing.EventType] = new() { Schema = key is { } ? Reference(key) : schema };
@@ -52,13 +51,13 @@ internal sealed class EventSchemas(AsyncApiDocumentTransformerContext context, A
 
         while (_unread.TryDequeue(out var next)) await Read(next.Schema, next.Type).ConfigureAwait(false);
 
-        // What Bielu added for a type that contains itself, where the only way back to it was through a union: nothing refers to it now.
-        foreach (var name in _inline.Where(z => !before.Contains(z))) document.Components.Schemas.Remove(name);
+        // Bielu added a schema for each type that contains itself, which is one of these too, or one nothing refers to.
+        foreach (var added in document.Components.Schemas.Keys.Where(z => !before.Contains(z)).ToArray()) document.Components.Schemas.Remove(added);
         foreach (var (key, schema) in _components) document.Components.Schemas[key] = new() { Schema = schema };
         return payloads;
     }
 
-    // Finds the unions in a schema, which has the shape of its type.
+    // Puts a reference in place of every type with a name in a schema, which has the shape of its type.
     private async Task Read(AsyncApiJsonSchema schema, JsonTypeInfo type)
     {
         if (type is { Kind: JsonTypeInfoKind.Union, UnionCases: { Count: > 0 } cases })
@@ -69,7 +68,13 @@ internal sealed class EventSchemas(AsyncApiDocumentTransformerContext context, A
 
         if (type.PolymorphismOptions is { DerivedTypes: var derived } && schema.AnyOf is { } any)
         {
-            for (var index = 0; index < any.Count && index < derived.Count; index++) any[index] = await Member(any[index], derived[index].DerivedType).ConfigureAwait(false);
+            for (var index = 0; index < any.Count; index++)
+            {
+                // A base type that can be written itself comes last, and Bielu refers to the schema this is for it.
+                any[index] = any[index] is AsyncApiJsonSchemaReference
+                    ? await Member(any[index], type.Type).ConfigureAwait(false)
+                    : Derived(any[index], schema.Type, type, json.GetTypeInfo(derived[index].DerivedType));
+            }
         }
 
         if (type.ElementType is { } element)
@@ -82,7 +87,9 @@ internal sealed class EventSchemas(AsyncApiDocumentTransformerContext context, A
         foreach (var property in type.Properties)
         {
             if (!properties.TryGetValue(property.Name, out var member)) continue;
-            properties[property.Name] = await Member(member, property.PropertyType, property.IsGetNullable || property.IsSetNullable).ConfigureAwait(false);
+            // A converter of the member's own writes it another way than its type.
+            if (property.CustomConverter is { }) continue;
+            properties[property.Name] = await Member(member, property.PropertyType, property).ConfigureAwait(false);
         }
     }
 
@@ -112,51 +119,109 @@ internal sealed class EventSchemas(AsyncApiDocumentTransformerContext context, A
         schema.AnyOf = all;
     }
 
-    // A union where it is used: a member, an item, a value or a case without a name of its own.
-    private async Task<AsyncApiJsonSchema> Member(AsyncApiJsonSchema schema, Type memberType, bool nullable = false)
+    // A type derived from another is written with its discriminator, so it has another schema there than where it is used itself. It is named
+    // after both types, as in the OpenAPI documents.
+    private AsyncApiJsonSchema Derived(AsyncApiJsonSchema schema, SchemaType? shared, JsonTypeInfo baseType, JsonTypeInfo type)
+    {
+        _unread.Enqueue((schema, type));
+        if (Name(type) is not { } name || Name(baseType) is not { } first) return schema;
+        var key = Key(type, baseType, first + char.ToUpperInvariant(name[0]) + name[1..]);
+        // System.Text.Json writes the type they have in common on the base.
+        schema.Type ??= shared;
+        _components[key] = schema;
+        return Reference(key);
+    }
+
+    // What a type is where it is used: a member, an item, a value or a case without a name.
+    private async Task<AsyncApiJsonSchema> Member(AsyncApiJsonSchema schema, Type memberType, JsonPropertyInfo? property = null)
     {
         var type = json.GetTypeInfo(Unwrap(memberType));
-        // Bielu refers to a type that contains itself, and the schema it added can be from a place that isn't in the document any more.
-        var refers = schema is AsyncApiJsonSchemaReference;
-        if (( !refers && type.Kind != JsonTypeInfoKind.Union ) || await Component(type).ConfigureAwait(false) is not { } key)
+        if (await Component(type).ConfigureAwait(false) is not { } key)
         {
-            if (refers) return schema;
-            if (Name(type) is { } name) _inline.Add(name);
-            await Read(schema, type).ConfigureAwait(false);
+            if (schema is not AsyncApiJsonSchemaReference) await Read(schema, type).ConfigureAwait(false);
             return schema;
         }
 
         // A reference has no room for what the member says of itself, or for null.
-        nullable |= Unwrap(memberType) != memberType;
-        var description = refers || schema.Description == _components[key].Description ? null : schema.Description;
-        var deprecated = !refers && schema.Deprecated && !_components[key].Deprecated;
-        var value = refers ? null : schema.Default;
-        return nullable || description is { } || deprecated || value is { }
-            ? new AsyncApiJsonSchema
-            {
-                Description = description,
-                Deprecated = deprecated,
-                Default = value,
-                OneOf = nullable ? [Null(), Reference(key)] : [],
-                AllOf = nullable ? [] : [Reference(key)],
-            }
-            : Reference(key);
+        var nullable = Unwrap(memberType) != memberType || property is { IsGetNullable: true } or { IsSetNullable: true };
+        var own = Own(schema, _components[key], property);
+        if (own is null && !nullable) return Reference(key);
+        own ??= new();
+        // Not oneOf, which null fails when the type may be null itself, as a union with a nullable case may.
+        if (nullable) own.AnyOf = [Null(), Reference(key)];
+        else own.AllOf = [Reference(key)];
+        return own;
+    }
+
+    // What a member says that its type doesn't; null when that is nothing.
+    private static AsyncApiJsonSchema? Own(AsyncApiJsonSchema member, AsyncApiJsonSchema type, JsonPropertyInfo? property)
+    {
+        // Bielu writes only a reference for a member that leads back to the type that declares it.
+        if (member is AsyncApiJsonSchemaReference)
+        {
+            member = new() { Description = property?.AttributeProvider?.GetCustomAttributes(false).OfType<DescriptionAttribute>().LastOrDefault()?.Description };
+        }
+
+        var any = false;
+        var own = new AsyncApiJsonSchema
+        {
+            Title = Of(static z => z.Title),
+            Description = Of(static z => z.Description),
+            Default = Of(static z => z.Default),
+            Deprecated = Of(static z => z.Deprecated ? true : (bool?)null) ?? false,
+            ReadOnly = Of(static z => z.ReadOnly ? true : (bool?)null) ?? false,
+            WriteOnly = Of(static z => z.WriteOnly ? true : (bool?)null) ?? false,
+            Format = Of(static z => z.Format),
+            Pattern = Of(static z => z.Pattern),
+            MinLength = Of(static z => z.MinLength),
+            MaxLength = Of(static z => z.MaxLength),
+            Minimum = Of(static z => z.Minimum),
+            Maximum = Of(static z => z.Maximum),
+            ExclusiveMinimum = Of(static z => z.ExclusiveMinimum),
+            ExclusiveMaximum = Of(static z => z.ExclusiveMaximum),
+            MultipleOf = Of(static z => z.MultipleOf),
+            MinItems = Of(static z => z.MinItems),
+            MaxItems = Of(static z => z.MaxItems),
+            UniqueItems = Of(static z => z.UniqueItems),
+        };
+        // An application's schema transformer can have added these.
+        if (member.Examples is { Count: > 0 } examples && type.Examples is not { Count: > 0 })
+        {
+            own.Examples = examples;
+            any = true;
+        }
+
+        foreach (var (name, value) in member.Extensions?.Where(z => type.Extensions?.ContainsKey(z.Key) != true) ?? [])
+        {
+            own.Extensions[name] = value;
+            any = true;
+        }
+
+        return any ? own : null;
+
+        T? Of<T>(Func<AsyncApiJsonSchema, T?> value)
+        {
+            var said = value(member);
+            if (said is null || EqualityComparer<T?>.Default.Equals(said, value(type))) return default;
+            any = true;
+            return said;
+        }
     }
 
     // The key of the component of a type, made when it is first asked for; null for a type without a name.
     private async Task<string?> Component(JsonTypeInfo type)
     {
-        if (Key(type) is not { } key) return null;
+        if (Name(type) is not { } name) return null;
+        var key = Key(type, null, name);
         if (_components.ContainsKey(key)) return key;
         var schema = _components[key] = await Create(type.Type).ConfigureAwait(false);
         _unread.Enqueue((schema, type));
         return key;
     }
 
-    private string? Key(JsonTypeInfo type) =>
-        _keys.TryGetValue(type.Type, out var known) ? known
-        : Name(type) is { } name ? _keys[type.Type] = UniqueName.Of(name, _keys.ContainsValue)
-        : null;
+    // The key of a type, or of a type as one derived from another, which stays the same however often it is asked for.
+    private string Key(JsonTypeInfo type, JsonTypeInfo? baseType, string name) =>
+        _keys.TryGetValue((type.Type, baseType?.Type), out var known) ? known : _keys[(type.Type, baseType?.Type)] = UniqueName.Of(name, _keys.ContainsValue);
 
     // The key Bielu refers to a type that contains itself by.
     private string? Name(JsonTypeInfo type) =>

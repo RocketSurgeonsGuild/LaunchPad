@@ -132,8 +132,9 @@ for document in $documents; do
     diff "$out/jit-${document//\//-}.json" "$out/native-${document//\//-}.json" || { echo "::error::/$document.json differs between JIT (<) and native AOT (>)"; exit 1; }
 done
 grep -q '"/tenants/{tenant}/events/tenant"' "$out/native-asyncapi-public-v2.json" || fail "expected the event host in its AsyncAPI document"
-for case in rocketRetired rocketLost; do
-    grep -q "\"\$ref\": \"#/components/schemas/$case\"" "$out/native-asyncapi-internal.json" || fail "expected the case $case of a union event to have a schema of its own"
+for type in rocketRetired rocketLost reviewer reviewerRole; do
+    grep -q "\"\$ref\": \"#/components/schemas/$type\"" "$out/native-asyncapi-internal.json" || fail "expected $type to have a schema of its own"
 done
+grep -q '"description": "Who signs it off."' "$out/native-asyncapi-internal.json" || fail "expected a member's own description beside the reference to its type"
 if grep -q '/events/' "$out"/native-openapi-*.json; then fail "expected no event host in the OpenAPI documents"; fi
 echo "OpenAPI and AsyncAPI documents OK: written by the build, and the same under JIT and native AOT ($rid)"
