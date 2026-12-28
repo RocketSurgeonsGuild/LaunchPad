@@ -31,6 +31,6 @@ public static partial class ModuleInitializer
         );
     }
 
-    [GeneratedRegex("""(GeneratedCode(?:Attribute)?\("Rocket\.Surgery\.LaunchPad\.(?:Api|Analyzers)[^"]*", )"[^"]*"\)""")]
+    [GeneratedRegex("""(GeneratedCode(?:Attribute)?\("Rocket\.Surgery\.LaunchPad\.(?:Api|Analyzers|Events)[^"]*", )"[^"]*"\)""")]
     private static partial Regex GeneratedCodeVersion();
 }

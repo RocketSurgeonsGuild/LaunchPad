@@ -6,16 +6,17 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
 
-/// <summary>Adds the <c>partial</c> (and, for Minimal API hosts, <c>static</c>) modifiers that LPAD1010 asks for.</summary>
+/// <summary>Adds the <c>partial</c> (and, for Minimal API and event hosts, <c>static</c>) modifiers that LPAD1010 and LPAD4001 ask for.</summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MakeHostPartialCodeFix))]
 [Shared]
 public sealed class MakeHostPartialCodeFix : CodeFixProvider
 {
     /// <inheritdoc />
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [ApiDiagnostics.HostMustBePartial.Id];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [ApiDiagnostics.HostMustBePartial.Id, EventDiagnostics.HostMustBeStaticPartial.Id];
 
     /// <inheritdoc />
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
@@ -30,7 +31,8 @@ public sealed class MakeHostPartialCodeFix : CodeFixProvider
             if (diagnostic.Location.SourceTree?.FilePath is { } path && root?.SyntaxTree.FilePath is { } here && path != here) continue;
             if (root?.FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<ClassDeclarationSyntax>() is not { Parent: not ClassDeclarationSyntax } declaration) continue;
             var makeStatic = diagnostic.Properties.TryGetValue("static", out var value) && value == "true";
-            var title = makeStatic ? "Make the operation host static partial" : "Make the operation host partial";
+            var host = diagnostic.Id == EventDiagnostics.HostMustBeStaticPartial.Id ? "event host" : "operation host";
+            var title = makeStatic ? $"Make the {host} static partial" : $"Make the {host} partial";
             context.RegisterCodeFix(
                 CodeAction.Create(title, ct => Fix(context.Document, declaration, makeStatic, ct), title),
                 diagnostic

@@ -32,11 +32,12 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcHelpers.g.cs", GrpcHelpers);
+        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
             foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
             if (host.Profile is null) continue;
-            output.AddSource(host.FullyQualifiedName.Replace("global::", "") + ".Grpc.g.cs", Write(host, host.Profile, output));
+            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".Grpc.g.cs"), Write(host, host.Profile, output));
         }
     }
 

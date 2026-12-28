@@ -29,6 +29,8 @@
         <PackageReference Include="ZeroAlloc.Mapping" ExcludeAssets="analyzers" />
         <!-- The rule attributes, which the transformers state in the schemas. -->
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+        <!-- What the generated event hosts derive from and register. -->
+        <ProjectReference Include="..\..\src\ServerSentEvents\Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
         <ProjectReference Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />
     </ItemGroup>
 </Project>

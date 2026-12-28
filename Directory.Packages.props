@@ -45,7 +45,7 @@
         <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
         <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.1.0" />
         <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
-        <PackageVersion Include="Polyfill" Version="12.0.0" />
+        <PackageVersion Include="Polyfill" Version="12.2.0" />
 
         <!-- The mediator: the operations of the samples and the API generators dispatch through it. -->
         <PackageVersion Include="Keryx" Version="0.2.2" />
@@ -104,8 +104,8 @@
         <PackageVersion Include="NetTopologySuite.Features" Version="2.2.0" />
 
         <PackageVersion Include="NetTopologySuite.IO.GeoJSON4STJ" Version="4.0.0" />
-        <PackageVersion Include="NodaTime" Version="3.3.7" />
-        <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
+        <PackageVersion Include="NodaTime" Version="3.3.9" />
+        <PackageVersion Include="NodaTime.Testing" Version="3.3.9" />
 
         <PackageVersion Include="Rocket.Surgery.Build.Information" Version="3.3.11" />
         <PackageVersion Include="Joinery.Dovetail.OpenTelemetry" Version="0.10.0" />
@@ -170,7 +170,7 @@
         <PackageVersion Include="Alba" Version="9.0.1" />
         <PackageVersion Include="Bogus" Version="35.6.5" />
         <!-- test/Sample.BlazorServer.Tests renders the sample's forms and fills them in -->
-        <PackageVersion Include="bunit" Version="2.15.2" />
+        <PackageVersion Include="bunit" Version="2.16.3" />
         <PackageVersion Include="CsCheck" Version="5.0.2" />
         <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.TUnit" Version="11.0.3" />

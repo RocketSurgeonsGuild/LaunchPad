@@ -4,5 +4,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Keryx" />
+        <!-- IEventPublisher, which the handlers publish their events with. -->
+        <ProjectReference Include="../../../../src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     </ItemGroup>
 </Project>
