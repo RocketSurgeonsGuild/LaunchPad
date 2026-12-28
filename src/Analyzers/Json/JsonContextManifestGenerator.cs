@@ -16,8 +16,9 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Json;
 ///         response or stream item type (the cases of a union response, without LaunchPad's standard problems; a stream's
 ///         <c>IAsyncEnumerable&lt;T&gt;</c> too), every <c>IPropertyTracking&lt;T&gt;</c> type with its target, and every type marked
 ///         <c>[IncludeInJsonContext]</c>. So is every event: a type marked <c>[Event]</c>, and every type an event host lists with
-///         <c>[Sends&lt;T&gt;]</c>. An event that is a union is listed as the union, since it is written as one. A response that is a page (<c>CursorPage&lt;T&gt;</c>, <c>OffsetPage&lt;T&gt;</c>) lists its item type too. Only public types are listed, since the application's context names them.
+///         <c>[Sends&lt;T&gt;]</c> or <c>[Receives&lt;T&gt;]</c>. An event that is a union is listed as the union, since it is written as one. A response that is a page (<c>CursorPage&lt;T&gt;</c>, <c>OffsetPage&lt;T&gt;</c>) lists its item type too. Only public types are listed, since the application's context names them.
 ///     </para>
+///     <para>The request of a received event (<c>Received&lt;T&gt;</c>) and its outcome are not listed: only the event itself is read from JSON.</para>
 ///     <para>Nothing is written when the compilation doesn't reference Rocket.Surgery.LaunchPad.Foundation.</para>
 /// </remarks>
 [Generator]
@@ -69,8 +70,8 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
     {
         if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol type) return "";
         // An event host is a static class, and what it lists may be another assembly's type.
-        var sent = EventNames.EventHost(type) is { } ? EventNames.Listings(type).Select(a => a.AttributeClass!.TypeArguments[0]).ToArray() : [];
-        if (sent.Length == 0 && ( type.IsGenericType || type.IsStatic || type.TypeKind is not ( TypeKind.Class or TypeKind.Struct or TypeKind.Enum or TypeKind.Interface ) )) return "";
+        var events = EventNames.EventHost(type) is { } ? EventNames.Listings(type).Select(a => a.AttributeClass!.TypeArguments[0]).ToArray() : [];
+        if (events.Length == 0 && ( type.IsGenericType || type.IsStatic || type.TypeKind is not ( TypeKind.Class or TypeKind.Struct or TypeKind.Enum or TypeKind.Interface ) )) return "";
 
         var compilation = context.SemanticModel.Compilation;
         var listed = new SortedSet<string>(StringComparer.Ordinal);
@@ -82,7 +83,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
             if (unwrapped is INamedTypeSymbol { TypeArguments: [var item] } page && PageTypes.Contains(MetadataName(page.OriginalDefinition))) Add(item);
         }
 
-        foreach (var listing in sent) Add(listing);
+        foreach (var listing in events) Add(listing);
         if (type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() is IncludeAttribute or EventNames.EventAttribute)) Add(type);
 
         foreach (var implemented in type.AllInterfaces)
@@ -95,7 +96,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
                 continue;
             }
 
-            if (RequestInterface(name) is not { } request) continue;
+            if (RequestInterface(name) is not { } request || type.AllInterfaces.Any(i => i.ToDisplayString() == EventNames.ReceivedEvent)) continue;
             Add(type);
             if (request.Shape is MediatorRequestShape.Void || implemented.TypeArguments.Length <= request.ResponseTypeArgumentIndex) continue;
             var response = implemented.TypeArguments[request.ResponseTypeArgumentIndex];

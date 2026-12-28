@@ -101,7 +101,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
         new(
             "sse",
             // An event's name on the wire needs no escaping in JSON (EventHostReader).
-            static listing => new() { MessageBindings = $$$"""{"x-sse":{"event":"{{{listing.Name}}}"}}""" }
+            static (_, listing) => new() { MessageBindings = $$$"""{"x-sse":{"event":"{{{listing.Name}}}"}}""" }
         )
         {
             Route = host.Route,

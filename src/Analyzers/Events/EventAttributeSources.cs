@@ -29,8 +29,9 @@ namespace Rocket.Surgery.LaunchPad.Events
         SignalR = 1,
 
         /// <summary>
-        ///     Azure Service Bus, with Rocket.Surgery.LaunchPad.AzureServiceBus and Rocket.Surgery.LaunchPad.EntityFramework.Events: a topic for
-        ///     each event, named after it. Publishing an event saves it with the changes of a DbContext, and it is sent once they are committed.
+        ///     Azure Service Bus, with Rocket.Surgery.LaunchPad.AzureServiceBus: a topic for each event, named after it. Publishing an event saves
+        ///     it with the changes of a DbContext, and it is sent once they are committed, which needs
+        ///     Rocket.Surgery.LaunchPad.EntityFramework.Events. Receiving one needs Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.
         /// </summary>
         AzureServiceBus = 2,
     }
@@ -52,7 +53,8 @@ namespace Rocket.Surgery.LaunchPad.Events
     }
 
     /// <summary>
-    ///     On a static partial class: an event host, which lists one by one the events the application sends over one transport. A client that
+    ///     On a static partial class: an event host, which lists one by one the events the application sends over one transport with
+    ///     <c>[Sends&lt;T&gt;]</c>, and those it receives from a broker with <c>[Receives&lt;T&gt;]</c>. A client that
     ///     passes the host's authorization gets every event the host lists. A host that sets none of <c>Policy</c>, <c>Roles</c>,
     ///     <c>AuthenticationSchemes</c> and <c>AllowAnonymous</c> asks for an authenticated user. A broker decides itself who may read from it,
     ///     so a host over one has none of these, nor a route.
@@ -82,6 +84,11 @@ namespace Rocket.Surgery.LaunchPad.Events
         ///     sent. It can be left out when there is only one.
         /// </summary>
         public global::System.Type DbContext { get; set; }
+        /// <summary>
+        ///     For a host over a broker that receives events: the name of the application's subscription, the same on the topic of each event the
+        ///     host receives. Every instance of the application shares it, so each event is handled by one of them.
+        /// </summary>
+        public string Subscription { get; set; }
     }
 }
 
@@ -99,6 +106,23 @@ namespace Rocket.Surgery.LaunchPad.Events
         /// <summary>
         ///     Who the event is for on this host, <c>Internal</c> when unset. With the version it names the document that describes the event
         ///     (<c>internal</c>, <c>public-v2</c>). An audience is documentation: the host's authorization decides who receives the event.
+        /// </summary>
+        public global::Rocket.Surgery.LaunchPad.Api.ApiAudience Audience { get; set; }
+        /// <summary>The version of the event's contract, e.g. "2" or "2.1"; none when unset.</summary>
+        public string Version { get; set; }
+    }
+
+    /// <summary>
+    ///     On an event host over a broker: the application receives <typeparamref name="TEvent" /> from the host's subscription, and hands each
+    ///     delivery to the handler of the one request it derives from <c>Received&lt;TEvent&gt;</c>. That request can be in a library.
+    /// </summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    [global::System.AttributeUsage(global::System.AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+    internal sealed class ReceivesAttribute<TEvent> : global::System.Attribute
+    {
+        /// <summary>
+        ///     Whose event it is, <c>Internal</c> when unset. With the version it names the document that says the application receives the event
+        ///     (<c>internal</c>, <c>public-v2</c>).
         /// </summary>
         public global::Rocket.Surgery.LaunchPad.Api.ApiAudience Audience { get; set; }
         /// <summary>The version of the event's contract, e.g. "2" or "2.1"; none when unset.</summary>

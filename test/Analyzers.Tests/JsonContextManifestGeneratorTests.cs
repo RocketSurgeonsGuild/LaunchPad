@@ -214,4 +214,44 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
 
         await Verify(result);
     }
+
+    // Only the event is read from the message: the request LaunchPad makes from it, and the outcome of its handler, stay in the application.
+    [Test]
+    public async Task Should_List_Received_Events_Without_Their_Requests()
+    {
+        var result = await Builder
+                          .WithGenerator<JsonContextManifestGenerator>()
+                          .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
+                          .AddReferences(typeof(JsonContextTypeAttribute), typeof(Keryx.IRequest<>), typeof(Rocket.Surgery.LaunchPad.Events.Outcome), typeof(Rocket.Surgery.LaunchPad.Events.Received<>))
+                          .AddSources(
+                               """
+                               #nullable enable
+                               using Rocket.Surgery.LaunchPad.Events;
+
+                               namespace Sample.Core
+                               {
+                                   public record RocketLaunched(System.Guid Id);
+                                   public static class OnLaunched { public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }
+
+                                   [EventHost(EventTransport.AzureServiceBus)]
+                                   [Receives<RocketLaunched>]
+                                   public static partial class LaunchEvents;
+                               }
+                               """,
+                               // What LaunchPad writes into the project, which the harness doesn't show this generator.
+                               """
+                               namespace Rocket.Surgery.LaunchPad.Events
+                               {
+                                   internal enum EventTransport { AzureServiceBus }
+                                   internal sealed class EventHostAttribute(EventTransport transport) : System.Attribute { public EventTransport Transport { get; } = transport; }
+                                   [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
+                                   internal sealed class ReceivesAttribute<TEvent> : System.Attribute;
+                               }
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await Verify(result);
+    }
 }

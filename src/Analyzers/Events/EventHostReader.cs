@@ -35,6 +35,9 @@ internal static class EventHostReader
     // What a topic can be named: it starts and ends with a letter or a digit.
     private static readonly Regex ValidTopic = new("^[A-Za-z0-9]([A-Za-z0-9._-]{0,258}[A-Za-z0-9])?\\z", RegexOptions.CultureInvariant);
 
+    // What a subscription can be named, as a topic but shorter.
+    private static readonly Regex ValidSubscription = new("^[A-Za-z0-9]([A-Za-z0-9._-]{0,48}[A-Za-z0-9])?\\z", RegexOptions.CultureInvariant);
+
     // The settings of [EventHost] that are about the clients that connect to the application, which only some transports have.
     private static readonly string[] ClientSettings = ["Group", "RoutePrefix", "Policy", "Roles", "AuthenticationSchemes", "AllowAnonymous"];
 
@@ -69,24 +72,43 @@ internal static class EventHostReader
 
         var transport = attribute.ConstructorArguments is [{ Value: int value }] ? Transport(value) : EventTransportKind.Unknown;
         if (transport is EventTransportKind.Unknown) canEmit = false;
-        foreach (var (name, package, type) in EventNames.Packages(transport))
+        var listings = EventNames.Listings(host).ToArray();
+        if (listings.Length == 0) Report(EventDiagnostics.HostSendsNothing, hostLocation, host.Name, "is an event host that lists no event");
+        // A host that lists nothing yet is one that sends.
+        var sends = listings.Length == 0 || listings.Any(listing => !EventNames.IsReceived(listing));
+        var isBroker = transport is EventTransportKind.AzureServiceBus;
+        var receives = isBroker && listings.Any(EventNames.IsReceived);
+        foreach (var (name, package, type) in EventNames.Packages(transport, sends, receives))
         {
             if (compilation.GetTypeByMetadataName(type) is { }) continue;
-            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, name, package);
+            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, sends && package != EventNames.ReceivingPackage ? "sends" : "receives", name, package);
             canEmit = false;
         }
 
-        var hasOutbox = transport is EventTransportKind.AzureServiceBus;
-        string[] unused = [.. attribute.NamedArguments.Select(a => a.Key).Where(name => hasOutbox ? ClientSettings.Contains(name) : name == "DbContext")];
-        if (transport is not EventTransportKind.Unknown && unused.Length > 0)
+        var hasOutbox = isBroker && sends;
+        void ReportUnused(string reason, params string[] settings)
         {
-            Report(
-                EventDiagnostics.SettingNotUsed,
-                attributeLocation,
-                host.Name,
-                string.Join(" and ", unused),
-                hasOutbox ? "a broker, which decides itself who may read from it" : "a transport that keeps no outbox"
-            );
+            string[] unused = [.. attribute.NamedArguments.Select(a => a.Key).Where(settings.Contains)];
+            if (unused.Length > 0) Report(EventDiagnostics.SettingNotUsed, attributeLocation, host.Name, string.Join(" and ", unused), reason);
+        }
+
+        if (isBroker)
+        {
+            ReportUnused("over a broker, which decides itself who may read from it", ClientSettings);
+            if (!sends) ReportUnused("on a host that sends no event, as only sending needs an outbox", "DbContext");
+            if (!receives) ReportUnused("on a host that receives no event", "Subscription");
+        }
+        else if (transport is not EventTransportKind.Unknown)
+        {
+            ReportUnused("over a transport that keeps no outbox", "DbContext");
+            ReportUnused("over a transport that receives no events", "Subscription");
+        }
+
+        var subscription = receives ? Argument(attribute, "Subscription") as string : null;
+        if (receives && ( subscription is null || !ValidSubscription.IsMatch(subscription) ))
+        {
+            Report(EventDiagnostics.SubscriptionNotValid, attributeLocation, host.Name, subscription is null ? "names no subscription" : $"names the subscription '{subscription}'");
+            canEmit = false;
         }
 
         var dbContext = hasOutbox ? DbContext(host, attribute, compilation, Report, attributeLocation, cancellationToken) : null;
@@ -97,15 +119,13 @@ internal static class EventHostReader
         var schemes = Strings(attribute, "AuthenticationSchemes");
         var allowAnonymous = Argument(attribute, "AllowAnonymous") is true;
         string[] authorization = [.. new[] { ("Policy", policies), ("Roles", roles), ("AuthenticationSchemes", schemes) }.Where(s => s.Item2.Length > 0).Select(s => s.Item1)];
-        if (allowAnonymous && authorization.Length > 0 && !hasOutbox)
+        if (allowAnonymous && authorization.Length > 0 && !isBroker)
         {
             Report(EventDiagnostics.AnonymousWithAuthorization, attributeLocation, host.Name, string.Join(" and ", authorization));
             // Whatever becomes of the error, the host stays closed.
             allowAnonymous = false;
         }
 
-        var listings = EventNames.Listings(host).ToArray();
-        if (listings.Length == 0) Report(EventDiagnostics.HostSendsNothing, hostLocation, host.Name, "is an event host that lists no event");
         var events = ReadEvents(host, transport, listings, compilation, Report, documentation, cancellationToken);
         return canEmit
             ? new EventHostModel(
@@ -122,7 +142,7 @@ internal static class EventHostReader
                 events.ToEquatableArray(),
                 LocationInfo.From(attributeLocation)
             )
-            { DbContext = dbContext?.FullyQualified(), Description = Documentation.Summary(host, documentation) }
+            { DbContext = dbContext?.FullyQualified(), Subscription = subscription, Description = Documentation.Summary(host, documentation) }
             : null;
     }
 
@@ -185,7 +205,7 @@ internal static class EventHostReader
             ? name
             : DefaultName(type);
 
-    private static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container, CancellationToken cancellationToken)
+    internal static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         foreach (var member in container.GetMembers().OfType<INamespaceOrTypeSymbol>())
@@ -206,7 +226,9 @@ internal static class EventHostReader
     )
     {
         var events = new List<EventListingModel>();
-        var types = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var sent = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var received = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        ReceivedRequests? requests = null;
         var names = new Dictionary<string, INamedTypeSymbol>(StringComparer.Ordinal);
         foreach (var listing in listings)
         {
@@ -223,9 +245,28 @@ internal static class EventHostReader
             }
 
             var type = (INamedTypeSymbol)listed;
-            if (!types.Add(type))
+            var isReceived = EventNames.IsReceived(listing);
+            if (isReceived && transport is not EventTransportKind.AzureServiceBus)
             {
-                report(EventDiagnostics.EventListedTwice, location, [host.Name, display]);
+                // A transport this version doesn't know is the compiler's to report.
+                if (transport is not EventTransportKind.Unknown) report(EventDiagnostics.TransportReceivesNothing, location, [host.Name, display]);
+                continue;
+            }
+
+            // An application can receive what it sends, so an event can be listed once each way.
+            if (!( isReceived ? received : sent ).Add(type))
+            {
+                report(
+                    EventDiagnostics.EventListedTwice,
+                    location,
+                    [
+                        host.Name,
+                        display,
+                        isReceived
+                            ? $"a host receives an event once, from its one subscription; keep one [Receives<{display}>]"
+                            : $"one publish sends an event once to each host; keep one [Sends<{display}>], or list it on another event host for another audience or version",
+                    ]
+                );
                 continue;
             }
 
@@ -249,7 +290,7 @@ internal static class EventHostReader
                 continue;
             }
 
-            if (names.TryGetValue(name, out var first))
+            if (names.TryGetValue(name, out var first) && !SymbolEqualityComparer.Default.Equals(first, type))
             {
                 report(EventDiagnostics.EventNameNotUnique, location, [host.Name, first.ToDisplayString(), type.ToDisplayString(), name]);
                 continue;
@@ -262,13 +303,28 @@ internal static class EventHostReader
                 continue;
             }
 
-            names.Add(name, type);
+            names[name] = type;
+            INamedTypeSymbol? request = null;
+            if (isReceived)
+            {
+                // Without the package there is nothing to derive from, which is reported already.
+                requests ??= ReceivedRequests.Find(host, compilation, cancellationToken);
+                if (requests is null) continue;
+                request = requests.Single(type, out var problem);
+                if (request is null)
+                {
+                    report(problem.Descriptor, location, [host.Name, display, problem.Detail]);
+                    continue;
+                }
+            }
+
             var audience = Argument(listing, "Audience") is int value ? (OperationAudience)value : OperationAudience.Internal;
             events.Add(
                 new(type.FullyQualified(), name, DocumentNames.For(audience, version), IsObsolete(type), LocationInfo.From(location))
                 {
                     Description = Documentation.Summary(type.OriginalDefinition, documentation),
                     Deprecation = Deprecation(type),
+                    Request = request?.FullyQualified(),
                 }
             );
         }
@@ -304,7 +360,7 @@ internal static class EventHostReader
         };
 
     // RocketLaunched, or RocketsLaunched for Rockets.Launched, and ChangedOfRocket for Changed<Rocket>: as LaunchPad names a type in a JSON context.
-    private static string DefaultName(ITypeSymbol type)
+    internal static string DefaultName(ITypeSymbol type)
     {
         if (type is IArrayTypeSymbol array) return DefaultName(array.ElementType) + "Array";
         var nesting = new Stack<string>();

@@ -12,7 +12,7 @@ internal enum EventTransportKind
     AzureServiceBus,
 }
 
-/// <summary>One event an event host lists with <c>[Sends&lt;T&gt;]</c>.</summary>
+/// <summary>One event an event host lists with <c>[Sends&lt;T&gt;]</c> or <c>[Receives&lt;T&gt;]</c>.</summary>
 /// <param name="Type">The event's type, fully qualified.</param>
 /// <param name="Name">The event's name on the wire.</param>
 /// <param name="DocumentName">The document of its audience and version on this host: <c>internal</c>, <c>public-v2</c>.</param>
@@ -25,6 +25,12 @@ internal sealed record EventListingModel(string Type, string Name, string Docume
 
     /// <summary>The message and dates of an event that is <c>[Obsolete]</c> itself or through a type it is nested in.</summary>
     public EventDeprecationModel? Deprecation { get; init; }
+
+    /// <summary>For an event the host receives: the application's request derived from <c>Received&lt;T&gt;</c>, fully qualified.</summary>
+    public string? Request { get; init; }
+
+    /// <summary>Whether the host receives the event; it sends it otherwise.</summary>
+    public bool IsReceived => Request is { };
 }
 
 /// <summary>The <c>[Obsolete]</c> of an event, and the dates of its <c>[Deprecated]</c> when they are valid.</summary>
@@ -46,8 +52,11 @@ internal sealed record EventHostModel(
     LocationInfo? Location
 )
 {
-    /// <summary>The DbContext whose outbox keeps the host's events, fully qualified; null for a transport that has no outbox.</summary>
+    /// <summary>The DbContext whose outbox keeps the host's events, fully qualified; null for a host that has no outbox.</summary>
     public string? DbContext { get; init; }
+
+    /// <summary>The subscription the host receives its events from; null for a host that receives none.</summary>
+    public string? Subscription { get; init; }
 
     /// <summary>The summary of the host's documentation.</summary>
     public string? Description { get; init; }
@@ -62,6 +71,18 @@ internal static class EventNames
     public const string EventAttribute = Namespace + ".EventAttribute";
     public const string EventHostAttribute = Namespace + ".EventHostAttribute";
     public const string SendsAttribute = Namespace + ".SendsAttribute`1";
+    public const string ReceivesAttribute = Namespace + ".ReceivesAttribute`1";
+
+    /// <summary>The package an event host that receives events needs, and the request an application derives from for each.</summary>
+    public const string ReceivingPackage = "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving";
+
+    public const string Received = Namespace + ".Received`1";
+    public const string ReceivedEvent = Namespace + ".IReceivedEvent";
+
+    /// <summary>The union a handler of a received event answers, and what makes the rejection of an invalid event.</summary>
+    public const string Outcome = Namespace + ".Outcome";
+
+    public const string ReceivedEventRejection = Namespace + ".ReceivedEventRejection";
 
     /// <summary>The package an event host over server-sent events needs, and the type that says it is referenced.</summary>
     public const string ServerSentEventsPackage = "Rocket.Surgery.LaunchPad.ServerSentEvents";
@@ -75,30 +96,38 @@ internal static class EventNames
     public const string SignalRNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.SignalR";
     public const string SignalREventHost = SignalRNamespace + ".SignalREventHost";
 
-    /// <summary>The packages an event host over Azure Service Bus needs, and the types that say they are referenced.</summary>
+    /// <summary>The packages an event host over Azure Service Bus needs, the second to send events, and the types that say they are referenced.</summary>
     public const string AzureServiceBusPackage = "Rocket.Surgery.LaunchPad.AzureServiceBus";
 
     public const string AzureServiceBusOptions = AzureServiceBusPackage + ".AzureServiceBusOptions";
     public const string OutboxPackage = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
     public const string OutboxExtensions = OutboxPackage + ".OutboxServiceCollectionExtensions";
 
-    /// <summary>The packages a transport needs: the transport as a sentence names it, the package, and a type the package has.</summary>
-    public static (string Transport, string Package, string Type)[] Packages(EventTransportKind transport) =>
+    /// <summary>The packages a host needs: the transport as a sentence names it, the package, and a type the package has.</summary>
+    /// <param name="transport">The host's transport.</param>
+    /// <param name="sends">Whether it sends events.</param>
+    /// <param name="receives">Whether it receives events.</param>
+    public static (string Transport, string Package, string Type)[] Packages(EventTransportKind transport, bool sends, bool receives) =>
         transport switch
         {
             EventTransportKind.ServerSentEvents => [("server-sent events", ServerSentEventsPackage, ServerSentEventsClients)],
             EventTransportKind.SignalR => [("SignalR", SignalRPackage, SignalREventHost)],
             EventTransportKind.AzureServiceBus =>
             [
-                ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions), ("Azure Service Bus", OutboxPackage, OutboxExtensions),
+                ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions),
+                .. sends ? new[] { ("Azure Service Bus", OutboxPackage, OutboxExtensions) } : [],
+                .. receives ? new[] { ("Azure Service Bus", ReceivingPackage, Received) } : [],
             ],
             EventTransportKind.Unknown => [],
             _ => [],
         };
 
-    /// <summary>The events a type lists: its <c>[Sends&lt;T&gt;]</c> attributes, in the order they are written.</summary>
+    /// <summary>The events a type lists: its <c>[Sends&lt;T&gt;]</c> and <c>[Receives&lt;T&gt;]</c> attributes, in the order they are written.</summary>
     public static IEnumerable<AttributeData> Listings(ITypeSymbol type) =>
-        type.GetAttributes().Where(a => a.AttributeClass is { IsGenericType: true } c && c.Is(SendsAttribute));
+        type.GetAttributes().Where(a => a.AttributeClass is { IsGenericType: true } c && ( c.Is(SendsAttribute) || c.Is(ReceivesAttribute) ));
+
+    /// <summary>Whether a listing is a <c>[Receives&lt;T&gt;]</c>.</summary>
+    public static bool IsReceived(AttributeData listing) => listing.AttributeClass.Is(ReceivesAttribute);
 
     /// <summary>The <c>[EventHost]</c> of a type, or null when it isn't an event host.</summary>
     public static AttributeData? EventHost(ITypeSymbol type) => type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(EventHostAttribute));

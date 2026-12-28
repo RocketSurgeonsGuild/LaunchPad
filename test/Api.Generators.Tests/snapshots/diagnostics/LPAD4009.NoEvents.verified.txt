@@ -6,8 +6,8 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (7,77)-(7,89),
-      MessageFormat: {0} {1}, so it sends nothing; an event host has an [EventHost] and a [Sends<T>] for each event it sends,
-      Message: LaunchEvents is an event host that lists no event, so it sends nothing; an event host has an [EventHost] and a [Sends<T>] for each event it sends,
+      MessageFormat: {0} {1}, so it does nothing; an event host has an [EventHost], and a [Sends<T>] or [Receives<T>] for each of its events,
+      Message: LaunchEvents is an event host that lists no event, so it does nothing; an event host has an [EventHost], and a [Sends<T>] or [Receives<T>] for each of its events,
       Category: LaunchPad.Events
     }
   ]

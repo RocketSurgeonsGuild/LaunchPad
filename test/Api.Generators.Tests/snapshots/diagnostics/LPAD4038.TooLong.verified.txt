@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4038,
+      Title: Event host that receives events has no valid subscription,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,25)-(4,136),
+      MessageFormat: {0} receives events, but {1}; name the application's own with [EventHost(..., Subscription = "...")], which starts and ends with a letter or a digit, has letters (A-Z), digits, '.', '_' and '-' only and 50 characters at most,
+      Message: LaunchEvents receives events, but names the subscription 'crew-crew-crew-crew-crew-crew-crew-crew-crew-crew-1'; name the application's own with [EventHost(..., Subscription = "...")], which starts and ends with a letter or a digit, has letters (A-Z), digits, '.', '_' and '-' only and 50 characters at most,
+      Category: LaunchPad.Events
+    }
+  ]
+}

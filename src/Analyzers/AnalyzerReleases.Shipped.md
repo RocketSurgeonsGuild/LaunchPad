@@ -36,5 +36,9 @@ LPAD4020 | LaunchPad.Events | Error | EventDiagnostics
 LPAD4030 | LaunchPad.Events | Error | EventHostAnalyzer, an event host over a broker names no DbContext and there is not exactly one
 LPAD4031 | LaunchPad.Events | Error | EventHostAnalyzer, an event host names a type that is not a DbContext it can keep its events in
 LPAD4032 | LaunchPad.Events | Error | EventHostAnalyzer, an event's name can't be the name of a topic
-LPAD4033 | LaunchPad.Events | Error | AzureServiceBusGenerator, two events are sent to the same topic
+LPAD4033 | LaunchPad.Events | Error | AzureServiceBusGenerator, two events have the same topic
 LPAD4034 | LaunchPad.Events | Error | EventHostAnalyzer, an event host has a setting its transport doesn't use
+LPAD4036 | LaunchPad.Events | Error | EventHostAnalyzer, a received event has no request derived from Received<T>
+LPAD4037 | LaunchPad.Events | Error | EventHostAnalyzer, a received event has more than one request derived from Received<T>
+LPAD4038 | LaunchPad.Events | Error | EventHostAnalyzer, an event host that receives events names no valid subscription
+LPAD4039 | LaunchPad.Events | Error | EventHostAnalyzer, an event host lists a received event over a transport that only sends

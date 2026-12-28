@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
@@ -20,7 +21,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 ///     </para>
 ///     <para>
 ///         A request whose members carry rules and whose response can't carry the failure (it isn't a union, or the union has neither an
-///         <c>UnprocessableEntity</c> nor a <c>Problem</c> case) is LPAD1045: it would reach its handler unvalidated.
+///         <c>UnprocessableEntity</c> nor a <c>Problem</c> case) is LPAD1045: it would reach its handler unvalidated. The <c>Outcome</c> of a
+///         received event carries it as its <c>Reject</c>, which <c>ReceivedEventRejection</c> of Foundation.Events makes.
 ///     </para>
 /// </remarks>
 [Generator]
@@ -29,6 +31,7 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
     private const string UnprocessableEntity = "Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity";
     private const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
     private const string ResultInterface = "global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult";
+    private const string Outcome = "global::" + EventNames.Outcome;
     private const string RegistrationNamespace = "Rocket.Surgery.LaunchPad.Foundation.Generated";
     private const string RegistrationJoint = RegistrationNamespace + ".LaunchPadValidationResultsJoint";
 
@@ -101,7 +104,7 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
 
     // The union that carries the failures, or LPAD1045 for a response that can't.
     private static ValidatedRequestModel Read(INamedTypeSymbol request, ITypeSymbol response) =>
-        UnionResults.TryRead(response, out var union, out var cases, out _) && cases.Any(c => c.Is(UnprocessableEntity) || c.Is(Problem))
+        UnionResults.TryRead(response, out var union, out var cases, out _) && ( union.Is(EventNames.Outcome) || cases.Any(c => c.Is(UnprocessableEntity) || c.Is(Problem)) )
             ? new(union.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(), null)
             : new(
                 null,
@@ -142,8 +145,8 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
               .Append(ResultInterface)
               .Append('<')
               .Append(unions[index])
-              .Append(">, Result")
-              .Append(index)
+              .Append(">, ")
+              .Append(unions[index] == Outcome ? "global::" + EventNames.ReceivedEventRejection : $"Result{index}")
               .AppendLine(">(services);");
         }
 
@@ -151,6 +154,7 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
         sb.AppendLine("    }");
         for (var index = 0; index < unions.Length; index++)
         {
+            if (unions[index] == Outcome) continue;
             sb.AppendLine();
             sb.Append("    private sealed class Result").Append(index).Append(" : ").Append(ResultInterface).Append('<').Append(unions[index]).AppendLine(">");
             sb.AppendLine("    {");

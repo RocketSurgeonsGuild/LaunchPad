@@ -1,3 +1,7 @@
+using System.Diagnostics;
+using System.Globalization;
+
+using Azure.Core.Amqp;
 using Azure.Messaging.ServiceBus;
 
 using Rocket.Surgery.LaunchPad.Events;
@@ -12,6 +16,9 @@ namespace Rocket.Surgery.LaunchPad.AzureServiceBus;
 internal static class EventMessage
 {
     private const string Prefix = "cloudEvents_";
+
+    // The other prefix the AMQP binding allows, which a receiver has to know too.
+    private const string OtherPrefix = "cloudEvents:";
 
     public static ServiceBusMessage Create(OutgoingEvent outgoing, string source)
     {
@@ -42,4 +49,54 @@ internal static class EventMessage
         properties["tracestate"] = traceState;
         return message;
     }
+
+    /// <summary>
+    ///     Reads a delivery. Only <c>type</c> has to be there for the event to be handled; a message without an ID of its own is told apart by
+    ///     its place in the topic, which is the same for every delivery.
+    /// </summary>
+    public static IncomingEvent Read(ServiceBusReceivedMessage message)
+    {
+        var (traceParent, traceState) = Trace(message);
+        return new()
+        {
+            Id = Text(message, "id") ?? ( message.MessageId is { Length: > 0 } id ? id : message.EnqueuedSequenceNumber.ToString(CultureInfo.InvariantCulture) ),
+            Name = Text(message, "type"),
+            Source = Text(message, "source"),
+            Time = Attribute(message, "time") switch
+            {
+                DateTime time => new DateTimeOffset(time.ToUniversalTime()),
+                DateTimeOffset time => time,
+                string text when DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time) => time,
+                _ => null,
+            },
+            DeliveryCount = message.DeliveryCount,
+            TraceParent = traceParent,
+            TraceState = traceState,
+            // A body that isn't bytes, which other clients can send, is no JSON document either.
+            Content = message.GetRawAmqpMessage().Body.BodyType is AmqpMessageBodyType.Data ? message.Body.ToMemory() : default,
+        };
+    }
+
+    // The first that can be parsed, of the names Create writes: a sender without LaunchPad has the last ones only.
+    private static (string? TraceParent, string? TraceState) Trace(ServiceBusReceivedMessage message)
+    {
+        var own = message.ApplicationProperties;
+        foreach (var (parent, state) in new[]
+                 {
+                     ( Text(message, "traceparent"), Text(message, "tracestate") ),
+                     ( own.GetValueOrDefault("traceparent") as string, own.GetValueOrDefault("tracestate") as string ),
+                     ( own.GetValueOrDefault("Diagnostic-Id") as string, own.GetValueOrDefault("tracestate") as string ),
+                 })
+        {
+            if (ActivityContext.TryParse(parent, state, out _)) return (parent, state);
+        }
+
+        return default;
+    }
+
+    private static string? Text(ServiceBusReceivedMessage message, string attribute) =>
+        Attribute(message, attribute) switch { string { Length: > 0 } text => text, Uri uri => uri.OriginalString, _ => null };
+
+    private static object? Attribute(ServiceBusReceivedMessage message, string attribute) =>
+        message.ApplicationProperties.GetValueOrDefault(Prefix + attribute) ?? message.ApplicationProperties.GetValueOrDefault(OtherPrefix + attribute);
 }

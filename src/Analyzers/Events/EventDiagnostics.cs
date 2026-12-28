@@ -22,7 +22,7 @@ internal static class EventDiagnostics
     public static readonly DiagnosticDescriptor PackageNotReferenced = new(
         "LPAD4002",
         "The package of the event host's transport is not referenced",
-        "{0} sends its events over {1}, which needs a PackageReference to {2}",
+        "{0} {1} its events over {2}, which needs a PackageReference to {3}",
         Category,
         DiagnosticSeverity.Error,
         true
@@ -31,7 +31,7 @@ internal static class EventDiagnostics
     public static readonly DiagnosticDescriptor EventListedTwice = new(
         "LPAD4003",
         "Event is listed twice on an event host",
-        "{0} lists {1} twice, but one publish sends an event once to each host; keep one [Sends<{1}>], or list it on another event host for another audience or version",
+        "{0} lists {1} twice, but {2}",
         Category,
         DiagnosticSeverity.Error,
         true
@@ -85,7 +85,7 @@ internal static class EventDiagnostics
     public static readonly DiagnosticDescriptor HostSendsNothing = new(
         "LPAD4009",
         "Event declaration does nothing",
-        "{0} {1}, so it sends nothing; an event host has an [EventHost] and a [Sends<T>] for each event it sends",
+        "{0} {1}, so it does nothing; an event host has an [EventHost], and a [Sends<T>] or [Receives<T>] for each of its events",
         Category,
         DiagnosticSeverity.Warning,
         true
@@ -139,8 +139,8 @@ internal static class EventDiagnostics
 
     public static readonly DiagnosticDescriptor DuplicateTopic = new(
         "LPAD4033",
-        "Two events are sent to the same topic",
-        "{0} on {1} and {2} on {3} are both sent to the topic '{4}', whose name ignores case, but every event has a topic of its own; list an event on one host, and name different events differently with [Event(Name = \"...\")] on their types",
+        "Two events have the same topic",
+        "{0} on {1} and {2} on {3} are both {4} the topic '{5}', whose name ignores case, but every event has a topic of its own; list an event on one host, and name different events differently with [Event(Name = \"...\")] on their types",
         Category,
         DiagnosticSeverity.Error,
         true
@@ -149,7 +149,44 @@ internal static class EventDiagnostics
     public static readonly DiagnosticDescriptor SettingNotUsed = new(
         "LPAD4034",
         "Event host has a setting its transport doesn't use",
-        "{0} sets {1}, which does nothing over {2}; remove it",
+        "{0} sets {1}, which does nothing {2}; remove it",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    // LPAD4036 and up: the events a host receives.
+    public static readonly DiagnosticDescriptor ReceivedRequestNotFound = new(
+        "LPAD4036",
+        "Received event has no request",
+        "{0} receives {1}, but {2}; derive the one request its handler takes: public sealed record Message({1} Event) : Received<{1}>(Event)",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor ReceivedRequestNotUnique = new(
+        "LPAD4037",
+        "Received event has more than one request",
+        "{0} receives {1}, but several requests are derived from Received<{1}>: {2}; keep one, as an event is handed to one handler",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor SubscriptionNotValid = new(
+        "LPAD4038",
+        "Event host that receives events has no valid subscription",
+        "{0} receives events, but {1}; name the application's own with [EventHost(..., Subscription = \"...\")], which starts and ends with a letter or a digit, has letters (A-Z), digits, '.', '_' and '-' only and 50 characters at most",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor TransportReceivesNothing = new(
+        "LPAD4039",
+        "Event host can't receive events over its transport",
+        "{0} lists {1} with [Receives<T>], but its transport only sends events to clients; list it on an event host over a broker: [EventHost(EventTransport.AzureServiceBus, Subscription = \"...\")]",
         Category,
         DiagnosticSeverity.Error,
         true
