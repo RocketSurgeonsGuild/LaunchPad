@@ -3,28 +3,10 @@ using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 
-/// <summary>What the generated endpoint of an event host has whatever its transport: a description of its events, and its authorization.</summary>
+/// <summary>What the generated endpoint of an event host has whatever its transport: its authorization.</summary>
 internal static class EventHostEndpoint
 {
     private const string Authorization = "global::Microsoft.AspNetCore.Builder.AuthorizationEndpointConventionBuilderExtensions";
-    private const string Events = "global::" + EventNames.Namespace;
-
-    /// <summary>The <c>EventHostMetadata</c> of a host.</summary>
-    public static CodeExpression Metadata(EventHostModel host) =>
-        New(
-            Type($"{Events}.EventHostMetadata"),
-            Literal(host.Name),
-            NewArray(
-                Type($"{Events}.EventListing"),
-                host.Events.Select(
-                    listing => New(
-                        Type($"{Events}.EventListing"),
-                        [],
-                        [("EventType", TypeOf(Type(listing.Type))), ("Name", Literal(listing.Name)), ("DocumentName", Literal(listing.DocumentName))]
-                    )
-                )
-            )
-        );
 
     /// <summary>Every policy has to pass. A host that says nothing about who may connect is for authenticated users, rather than open.</summary>
     public static IEnumerable<CodeStatement> Authorize(EventHostModel host)
