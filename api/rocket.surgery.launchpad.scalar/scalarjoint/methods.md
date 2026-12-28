@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `2`
 
-Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and the Scalar viewer at `/scalar`, in every environment, with every document in the viewer: the `v1` document and one for each audience and version of the operations ( `LaunchPadOpenApiDocumentsJoint`). Implements the `Joints.IServiceJoint` and the `Joints.IHostCreatedJoint`1`
+Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and the Scalar viewer at `/scalar`, in every environment, with every document in the viewer: the `v1` document and one for each audience and version of the operations ( `LaunchPadOpenApiDocumentsJoint`), then each `AspNetCore.ApiDocument` another package or the application registered. Implements the `Joints.IServiceJoint` and the `Joints.IHostCreatedJoint`1`
 
 <a id="register"></a>
 <a id="register-idovetailcontext-iservicecollection"></a>
@@ -13,7 +13,7 @@ Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Scalar/Joints/ScalarJoint.cs#L41-L43)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c309df2b387375ac2a6c14214520ec285c6289c4/src/Scalar/Joints/ScalarJoint.cs#L44-L46)
 
 Register the Service part.
 
@@ -39,7 +39,7 @@ public class ScalarJoint
 ## Register(IDovetailContext, WebApplication)
 
 - Name: `Register(IDovetailContext, WebApplication)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Scalar/Joints/ScalarJoint.cs#L48-L55)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c309df2b387375ac2a6c14214520ec285c6289c4/src/Scalar/Joints/ScalarJoint.cs#L51-L64)
 
 Register the HostCreated part.
 

@@ -1,0 +1,48 @@
+# AsyncApiJoint
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.AsyncApi](/LaunchPad/api/rocket.surgery.launchpad.asyncapi.md)
+- Version: `2.0.1-beta.606`
+- Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Joints`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c309df2b387375ac2a6c14214520ec285c6289c4/src/AsyncApi/Joints/AsyncApiJoint.cs)
+- Implements: `IDovetailJoint`, `IHostCreatedJoint<WebApplication>`, `IServiceJoint`
+
+Serves an AsyncAPI document for each audience and version of the events the application's event hosts list, at `/asyncapi/{documentName}.json`, and lists them in the viewer of `Rocket.Surgery.LaunchPad.Scalar` as `{documentName} events`. Implements the `Joints.IServiceJoint` and the `Joints.IHostCreatedJoint`1`
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
+
+public class AsyncApiJoint
+    : Joinery.Dovetail.Infrastructure.IDovetailJoint,
+      Joinery.Dovetail.Joints.IHostCreatedJoint<Microsoft.AspNetCore.Builder.WebApplication>,
+      Joinery.Dovetail.Joints.IServiceJoint
+{
+    // ...
+}
+```
+
+## Remarks
+
+The documents are those of the `Events.EventHostMetadata` registered when the joint runs, so it runs last: a Joint that registers an event host has run by then. An application without Joints calls `AddLaunchPadAsyncApi()` after its hosts' `Add{Host}()`.
+
+An application that maps the documents itself ( `app.MapAsyncApi()`) keeps its own mapping: the joint maps them after the application's endpoints.
+
+## Constructors
+
+- [AsyncApiJoint](/LaunchPad/api/rocket.surgery.launchpad.asyncapi/asyncapijoint/constructors.md#constructor)
+
+## Properties
+
+- [Priority](/LaunchPad/api/rocket.surgery.launchpad.asyncapi/asyncapijoint/properties.md#priority) : `int` `get` -- Runs after every joint that doesn't say when it runs.
+
+## Methods
+
+- [Register(IDovetailContext, IServiceCollection)](/LaunchPad/api/rocket.surgery.launchpad.asyncapi/asyncapijoint/methods.md#register-idovetailcontext-iservicecollection) -- Register the Service part.
+- [Register(IDovetailContext, WebApplication)](/LaunchPad/api/rocket.surgery.launchpad.asyncapi/asyncapijoint/methods.md#register-idovetailcontext-webapplication) -- Register the HostCreated part.
+
+## See Also
+
+- `Joints.IServiceJoint`

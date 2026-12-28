@@ -2,13 +2,13 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Scalar](/LaunchPad/api/rocket.surgery.launchpad.scalar.md)
-- Version: `2.0.1-beta.600`
+- Version: `2.0.1-beta.606`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Scalar/Joints/ScalarJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c309df2b387375ac2a6c14214520ec285c6289c4/src/Scalar/Joints/ScalarJoint.cs)
 - Implements: `IDovetailJoint`, `IHostCreatedJoint<WebApplication>`, `IServiceJoint`
 
-Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and the Scalar viewer at `/scalar`, in every environment, with every document in the viewer: the `v1` document and one for each audience and version of the operations ( `LaunchPadOpenApiDocumentsJoint`). Implements the `Joints.IServiceJoint` and the `Joints.IHostCreatedJoint`1`
+Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and the Scalar viewer at `/scalar`, in every environment, with every document in the viewer: the `v1` document and one for each audience and version of the operations ( `LaunchPadOpenApiDocumentsJoint`), then each `AspNetCore.ApiDocument` another package or the application registered. Implements the `Joints.IServiceJoint` and the `Joints.IHostCreatedJoint`1`
 
 ## Definition
 
@@ -29,6 +29,8 @@ public class ScalarJoint
 Runs after the `Joints.OpenApiJoint`, which registers the OpenAPI document generation.
 
 An application that maps the documents itself ( `app.MapOpenApi()`) keeps its own mapping: the joint maps them after the application's endpoints, so they don't conflict. An application that doesn't want its documents published leaves this package out ( `LaunchPadEnableScalar=false`) and maps the documents it chooses.
+
+The viewer opens the first document it lists, so the OpenAPI documents come first whatever order the joints ran in.
 
 ## Constructors
 

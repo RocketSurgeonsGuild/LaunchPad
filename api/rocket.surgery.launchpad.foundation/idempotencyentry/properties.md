@@ -14,7 +14,7 @@ What the idempotency behavior keeps in the [IIdempotencyStore](/LaunchPad/api/ro
 - Name: `Hash`
 - Modifiers: `nullable` `get`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Foundation/Idempotency/IdempotencyEntry.cs#L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c309df2b387375ac2a6c14214520ec285c6289c4/src/Foundation/Idempotency/IdempotencyEntry.cs#L22)
 
 The hash of the request that first sent the key, or null when the entry is not one the behavior wrote.
 
@@ -29,7 +29,7 @@ public string? Hash { get; }
 - Name: `Response`
 - Modifiers: `nullable` `get`
 - Returns: `ReadOnlyMemory<byte>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Foundation/Idempotency/IdempotencyEntry.cs#L25)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c309df2b387375ac2a6c14214520ec285c6289c4/src/Foundation/Idempotency/IdempotencyEntry.cs#L25)
 
 The stored response, or null while the request that first sent the key is still running.
 

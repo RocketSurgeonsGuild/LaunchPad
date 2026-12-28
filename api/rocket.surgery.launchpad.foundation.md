@@ -1,16 +1,18 @@
 # Rocket.Surgery.LaunchPad.Foundation
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation`
-- Version: `2.0.1-beta.600`
+- Version: `2.0.1-beta.606`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Foundation)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.c309df2b387375ac2a6c14214520ec285c6289c4/src/Foundation)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation)
 
 ## Namespaces
 
 ### Rocket.Surgery.LaunchPad.Events
 
-- [EventHostMetadata](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventhostmetadata.md) -- `class` `sealed` -- What an event host sends. The endpoint an event host is mapped to carries it as metadata.
+- [EventDeprecation](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventdeprecation.md) -- `record` `sealed` -- Says that an event is deprecated: its type is `[Obsolete]`, and may have a [DeprecatedAttribute](/LaunchPad/api/rocket.surgery.launchpad.foundation/deprecatedattribute.md) with its dates.
+- [EventDirection](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventdirection.md) -- `enum` -- Which way an event goes, as the application that lists it sees it.
+- [EventHostMetadata](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventhostmetadata.md) -- `class` `sealed` -- What an event host sends, how, and where. The code LaunchPad's analyzer writes for the host registers it as a service ( [EventServiceCollectionExtensions.AddEventHost(IServiceCollection, EventHostMetadata)](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventservicecollectionextensions/methods.md#addeventhost-iservicecollection-eventhostmetadata)), and the endpoint of a host that has one carries the same object as metadata.
 - [EventListing](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting.md) -- `record` `sealed` -- An event as one event host lists it.
 - [EventServiceCollectionExtensions](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventservicecollectionextensions.md) -- `class` `static` -- Registers what an application publishes events with.
 - [EventsInstrumentation](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventsinstrumentation.md) -- `class` `static` -- The traces of events. Publishing one is a span of the trace it is published in, such as an HTTP request's, and each event host that sends it adds a span below that. Nothing is recorded until a listener subscribes to [EventsInstrumentation.Name](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventsinstrumentation/fields.md#name), which `LaunchPadEventsInstrumentationJoint` does in an application with OpenTelemetry.
@@ -24,7 +26,7 @@
 - [AssignedJsonConverter<T>](/LaunchPad/api/rocket.surgery.launchpad.foundation/assignedjsonconverter-1.md) -- `class` `sealed` -- Reads and writes an `Foundation.Assigned`1` as the bare `T`: a property that is in the JSON is assigned its value, one that isn't stays unassigned (the property's own `Assigned`1.Empty`).
 - [Conflict](/LaunchPad/api/rocket.surgery.launchpad.foundation/conflict.md) -- `record` `sealed` -- The request conflicts with the current state. HTTP 409, gRPC `FailedPrecondition`, GraphQL `CONFLICT`.
 - [CursorPage<T>](/LaunchPad/api/rocket.surgery.launchpad.foundation/cursorpage-1.md) -- `record` `sealed` -- One page of a list that is read with a cursor: the items, and the cursor of the next page. The HTTP servers send a `Link` header with `rel="next"` when there is a next page.
-- [DeprecatedAttribute](/LaunchPad/api/rocket.surgery.launchpad.foundation/deprecatedattribute.md) -- `class` `sealed` -- The dates of a deprecated operation: on an `[Obsolete]` request, the generated HTTP servers send its `Deprecation` header, and its `Sunset` and `Link` headers when they are given, in place of the policies of its API version. The OpenAPI document states them as `x-deprecation-date`, `x-sunset-date` and the operation's `externalDocs`.
+- [DeprecatedAttribute](/LaunchPad/api/rocket.surgery.launchpad.foundation/deprecatedattribute.md) -- `class` `sealed` -- The dates of a deprecated operation: on an `[Obsolete]` request, the generated HTTP servers send its `Deprecation` header, and its `Sunset` and `Link` headers when they are given, in place of the policies of its API version. The OpenAPI document states them as `x-deprecation-date`, `x-sunset-date` and the operation's `externalDocs`. On an `[Obsolete]` event, the AsyncAPI document states them the same way.
 - [ExcludeFromGenerationAttribute](/LaunchPad/api/rocket.surgery.launchpad.foundation/excludefromgenerationattribute.md) -- `class` `sealed` -- Exclude the given property from the generation via launch pad source generators
 - [ExistingValueOptions](/LaunchPad/api/rocket.surgery.launchpad.foundation/existingvalueoptions.md) -- `class` `static` -- Helper methods for creating `Foundation.ExistingValueOptionsFactory`1` instances.
 - [ExistingValueOptionsFactory<TOptions>](/LaunchPad/api/rocket.surgery.launchpad.foundation/existingvalueoptionsfactory-1.md) -- `class` -- Implementation of `Options.IOptionsFactory`1`.

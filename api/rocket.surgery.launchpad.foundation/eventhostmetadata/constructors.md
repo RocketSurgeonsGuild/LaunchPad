@@ -5,7 +5,7 @@
 - Kind: `Constructors`
 - Members: `1`
 
-What an event host sends. The endpoint an event host is mapped to carries it as metadata.
+What an event host sends, how, and where. The code LaunchPad's analyzer writes for the host registers it as a service ( [EventServiceCollectionExtensions.AddEventHost(IServiceCollection, EventHostMetadata)](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventservicecollectionextensions/methods.md#addeventhost-iservicecollection-eventhostmetadata)), and the endpoint of a host that has one carries the same object as metadata.
 
 <a id="constructor"></a>
 <a id="constructor-string-ireadonlylist-eventlisting"></a>
@@ -13,9 +13,9 @@ What an event host sends. The endpoint an event host is mapped to carries it as 
 ## EventHostMetadata(string, IReadOnlyList<EventListing>)
 
 - Name: `Constructor(string, IReadOnlyList<EventListing>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Foundation/Events/EventHostMetadata.cs#L9-L19)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c309df2b387375ac2a6c14214520ec285c6289c4/src/Foundation/Events/EventHostMetadata.cs#L15-L25)
 
-What an event host sends. The endpoint an event host is mapped to carries it as metadata.
+What an event host sends, how, and where. The code LaunchPad's analyzer writes for the host registers it as a service ( [EventServiceCollectionExtensions.AddEventHost(IServiceCollection, EventHostMetadata)](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventservicecollectionextensions/methods.md#addeventhost-iservicecollection-eventhostmetadata)), and the endpoint of a host that has one carries the same object as metadata.
 
 ```csharp
 public sealed class EventHostMetadata
@@ -35,3 +35,7 @@ public sealed class EventHostMetadata
   The name of the event host.
 - `events` ([IReadOnlyList<EventListing>](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting.md))
   The events it lists, in the order it lists them.
+
+## Remarks
+
+It is what the AsyncAPI documents are written from, and it names nothing of theirs: a transport describes itself with it, so that the package that writes the documents knows no transport. Every JSON text in it is an object.

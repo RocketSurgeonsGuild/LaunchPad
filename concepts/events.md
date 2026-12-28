@@ -4,7 +4,7 @@ An **event** is a message that says something happened, sent to other processes 
 the events it sends on an **event host**, a class for one transport, the way an [operation host](../operations/) lists operations.
 LaunchPad writes the code that carries them. One publish sends the event over every event host that lists it.
 
-Server-sent events are the one transport so far. The reasons behind the design are in
+There are two transports so far: [server-sent events](#server-sent-events) and [SignalR](#signalr). The reasons behind the design are in
 [ADR 0019](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0019-events-are-declared-on-event-hosts.md) and
 [ADR 0020](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0020-launchpad-carries-events-itself.md).
 
@@ -47,8 +47,8 @@ debug log message and does nothing else.
 
 Each listing has an **audience**, `Internal` by default, and can have a **version**, as an operation does (see
 [audiences](../../guides/api-generators/#audiences)). They belong to the listing and not to the event, so one event can be public on one host and
-internal on another. They are documentation: they name the document that describes the event (`internal`, `public-v2`), which LaunchPad
-doesn't write yet, and don't decide who receives it. The host's authorization does.
+internal on another. They are documentation: they name the [AsyncAPI document](#asyncapi-documents) that describes the event (`internal`,
+`public-v2`), and don't decide who receives it. The host's authorization does.
 
 An application may declare as many event hosts as it has groups of clients.
 
@@ -75,11 +75,12 @@ public static partial class LaunchRocket
 - **Publishing sends the event at once.** Publish after the transaction has committed: one that rolls back later doesn't take the event
   back. Publishing with the transaction comes with a later release.
 - **Don't pass the request's cancellation token once something is saved.** `PublishAsync` stops when its token is cancelled, so a caller that
-  disconnects between the commit and the publish would lose the event for everyone. Pass `CancellationToken.None`, as above: publishing over
-  server-sent events only queues the event, so there is nothing to wait for.
+  disconnects between the commit and the publish would lose the event for everyone. Pass `CancellationToken.None`, as above: publishing
+  doesn't wait for clients, so there is little to cancel.
 - **The type argument decides which hosts get the event**, not the type of the value. A union is listed and published as the union, and
   written as its case: `PublishAsync<MissionOutcome>(new Landed("LZ-1"))`.
-- **Publishing doesn't wait for clients.** The task completes when every host has queued the event.
+- **Publishing doesn't wait for clients.** The task completes when every host has queued the event for its clients, or has given it to
+  SignalR's [backplane](#several-instances).
 - **The publisher is a scoped service.** A singleton, such as a background service, creates a scope to publish.
 - When a host fails, for example because no JSON context declares the event, the other hosts still get the event, and `PublishAsync` throws
   the failure.
@@ -109,7 +110,7 @@ id: 0193f0c2-6d0e-7b1c-9c5e-2f7d1a3b4c5d
 ```
 
 The JSON is written with the application's HTTP JSON options. The endpoint is left out of the OpenAPI documents, which describe requests and
-their answers.
+their answers; an [AsyncAPI document](#asyncapi-documents) describes it instead.
 
 ### Who receives an event
 
@@ -174,6 +175,188 @@ public static partial class LaunchEvents
 }
 ```
 
+## SignalR
+
+Reference `Rocket.Surgery.LaunchPad.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, a Joint
+registers what the host needs:
+
+```csharp
+[EventHost(EventTransport.SignalR, Policy = ["launch-control"])]
+[Sends<RocketLaunched>]
+[Sends<CountdownHeld>]
+public static partial class LaunchUpdates;
+```
+
+```csharp
+app.MapLaunchUpdates();
+```
+
+LaunchPad writes the hub, here at `/events/launch-updates`. A published event calls the client's method with the event's name, on every client
+that is connected. The [settings of `[EventHost]`](#who-receives-an-event) say who may connect, as they do for server-sent events, and a host
+that says nothing asks for an authenticated user. **A client can't call the server**: the hub has no methods.
+
+The method gets two arguments, the event and its [CloudEvents](https://cloudevents.io) attributes:
+
+```json
+{ "reason": "weather" }
+```
+
+```json
+{
+    "id": "0193f0c2-6d0e-7b1c-9c5e-2f7d1a3b4c5d",
+    "type": "countdown.held",
+    "time": "2026-12-28T09:30:00+00:00",
+    "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+}
+```
+
+`id` is the ID of the publish, the same on every host. `traceparent` is left out when there is no trace.
+
+In a browser, with `@microsoft/signalr`:
+
+```js
+const connection = new signalR.HubConnectionBuilder().withUrl('/events/launch-updates').withAutomaticReconnect().build();
+connection.on('countdown.held', (event, { id, traceparent }) => console.log(id, event.reason));
+await connection.start();
+```
+
+In .NET, with `Microsoft.AspNetCore.SignalR.Client`:
+
+```csharp
+await using var connection = new HubConnectionBuilder().WithUrl("https://example.com/events/launch-updates").WithAutomaticReconnect().Build();
+connection.On<CountdownHeld, JsonElement>("countdown.held", (held, attributes) => Console.WriteLine(held.Reason));
+await connection.StartAsync();
+```
+
+- **A client gets the events published while it is connected**, as over server-sent events. A client that reconnects reads the current state
+  again.
+- **SignalR's clients ignore case in method names**, so two events of a host can't have names that differ only in case (LPAD4020).
+- **A slow client is disconnected** when a message to it takes longer than the connection's `TransportSendTimeout`, 10 seconds by default.
+- **A browser can't send an `Authorization` header with a WebSocket.** SignalR's client sends its access token as `access_token` in the query
+  string instead, which the application's bearer authentication has to
+  [read from there](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication).
+
+### Configuring the hub
+
+A host configures the hub's endpoints as over server-sent events, and its connections too:
+
+```csharp
+public static partial class LaunchUpdates
+{
+    static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint) => endpoint.RequireCors("dashboards");
+
+    static partial void ConfigureConnections(HttpConnectionDispatcherOptions options) => options.CloseOnAuthenticationExpiration = true;
+}
+```
+
+`CloseOnAuthenticationExpiration` disconnects a client when its token expires. Without it, a client keeps the connection it has.
+
+### Several instances
+
+Only the publishing instance's clients get an event, unless the application adds a SignalR backplane, such as
+`services.AddSignalR().AddStackExchangeRedis(...)`, which carries it to the clients of every instance. Publishing then waits until the
+backplane has taken the event, and throws when it fails to.
+
+### JSON
+
+An event is written with the application's HTTP JSON options, so it is the same JSON over both transports.
+
+**This also changes the hubs an application writes itself.** LaunchPad
+[doesn't use JSON reflection](../../guides/json-and-native-aot/), and SignalR has one set of JSON options for every hub. They get the JSON
+contexts and converters of the HTTP JSON options after those they have, and no longer fall back to reflection: declare the arguments and
+results of your own hubs in a JSON context, as you do the bodies of endpoints. The MSBuild property
+`LaunchPadAspNetCoreJsonReflection=true` brings reflection back, for the endpoints and the hubs.
+
+### MessagePack
+
+JSON is the default. Clients can use SignalR's
+[MessagePack protocol](https://learn.microsoft.com/aspnet/core/signalr/messagepackhubprotocol) too when the application references
+`Microsoft.AspNetCore.SignalR.Protocols.MessagePack` and adds it:
+
+```csharp
+builder.Services.AddSignalR().AddMessagePackProtocol();
+```
+
+A client gets the same two arguments with the same names, whichever protocol it uses. The events need no MessagePack attributes: LaunchPad
+turns the event's JSON into MessagePack itself, without MessagePack's serializer. So a value has the type it has in JSON:
+
+| JSON                                        | MessagePack                                                            |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| an object, by the names the JSON has        | a map with the same names                                              |
+| a string, also for a date, an ID or an enum | a string, not MessagePack's timestamp                                  |
+| a whole number that fits in 64 bits         | an integer                                                             |
+| any other number                            | a 64-bit float, so a `decimal` of more than about 15 digits is rounded |
+
+In JavaScript, with `@microsoft/signalr-protocol-msgpack`, add `.withHubProtocol(new signalR.protocols.msgpack.MessagePackHubProtocol())`
+to the builder. The handlers stay the same.
+
+**A .NET client can't read an event's own type over MessagePack.** MessagePack for C# looks for `Reason` where the event has `reason`, finds
+nothing and gives an event with empty values, without an error. Declare a type with the names of the wire, or let the client use JSON:
+
+```csharp
+[MessagePackObject]
+public sealed class CountdownHeldMessage
+{
+    [Key("reason")]
+    public string? Reason { get; set; }
+}
+```
+
+**MessagePack is for applications that don't use native AOT.** ASP.NET Core doesn't support its MessagePack protocol there: publishing one
+that adds it warns (IL2026, IL2104, IL3053). Event hosts over JSON publish without a warning.
+
+## AsyncAPI documents
+
+[AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. Reference `Rocket.Surgery.LaunchPad.AsyncApi` in
+the application, or in the library that has its event hosts; the LaunchPad SDK doesn't add it. A Joint does the rest:
+
+- The application serves an AsyncAPI 3.1 document for each audience and version its event hosts list events for, at
+  `/asyncapi/{documentName}.json`: `/asyncapi/internal.json`, `/asyncapi/public-v2.json`. They have the names of the
+  [OpenAPI documents](../../guides/api-generators/#audiences), and like those they are served in every environment and to anyone.
+- The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
+
+Hosts over [SignalR](#signalr) are not in the documents yet.
+
+A document has the address of each event host the application maps, and its events with their JSON schemas. The descriptions are the XML
+documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its
+cases. An `[Obsolete]` event is marked deprecated, with the dates of its
+[`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport
+knows is under `bindings`; for server-sent events that is `x-sse`, with the name a client listens for.
+
+[Validation rules](../validation/) are not written into these schemas, unlike in OpenAPI.
+
+To change a document, configure it by its name:
+
+```csharp
+services.Configure<AsyncApiOptions>("public-v2", options => options
+    .WithInfo("Launches", "2.0")
+    .AddServer("production", "events.example.com", "sse"));
+```
+
+Without a server of the transport's protocol, a document names the one it was asked from.
+
+An application that applies no Joints calls `services.AddLaunchPadAsyncApi()` after its hosts' `Add{Host}()`, and `app.MapAsyncApi()`.
+
+### Files written by the build
+
+An application that writes its OpenAPI documents at build time writes the AsyncAPI ones too:
+
+```xml
+<PropertyGroup>
+    <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
+</PropertyGroup>
+<ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+</ItemGroup>
+```
+
+An AsyncAPI document is written as `{project}_{documentName}.json`, or `{project}_asyncapi-{documentName}.json` where an OpenAPI document has
+that name. The build doesn't know where the application will run, so its files have the server `{host}`.
+
+- `--openapi-version` in `OpenApiGenerateDocumentsOptions` has no effect in an application with this package. Set the version in the
+  application: `services.ConfigureAll<OpenApiOptions>(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0)`.
+- A project with `<TargetFrameworks>` that is built or published with `-f` gets no files of either kind. Build it without `-f`.
+
 ## Tracing
 
 An application with [OpenTelemetry](../integration-packages/#opentelemetry), which the LaunchPad SDK adds, traces its events without any
@@ -188,14 +371,16 @@ POST /launch                    the HTTP request, in its caller's trace
 - The spans come from the activity source `EventsInstrumentation.Name` (`Rocket.Surgery.LaunchPad.Events`), which
   [a Joint](../templates/#the-foundation-templates) adds. An application without Joints calls `tracing.AddSource(EventsInstrumentation.Name)`.
 - `messaging.message.id` on the spans is the event's ID, the one a client gets as `id`. On the send span, `launchpad.event.clients` is how many clients
-  were connected. An event that could not be sent marks both spans as failed.
+  were connected, over server-sent events; SignalR doesn't say. An event that could not be sent marks both spans as failed.
+- **A SignalR client can continue the trace** with the `traceparent` it gets in the second argument.
 - **A client over server-sent events can't join the trace**, as the format has no place for it. Log the event's ID in the client to find
   the trace that sent it.
 - **Requests between services** carry the trace in their headers: ASP.NET Core and `HttpClient` do that, for HTTP and gRPC.
 
 ## Native AOT
 
-Event hosts work under native AOT and use no reflection for JSON. LPAD1030 reports an event that no JSON context declares, and publishing
+Event hosts and their AsyncAPI documents work under native AOT and use no reflection for JSON. Publishing an application with the documents
+prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot). LPAD1030 reports an event that no JSON context declares, and publishing
 one throws. The JSON context LaunchPad writes covers the events of referenced libraries: those marked `[Event]`, and those listed by an
 event host in a library. For an event declared in the application's own project, or one of a library that marks nothing, declare a
 [context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own). A library with an event host is told LPAD1030 all the
@@ -219,3 +404,4 @@ apart either: list the cases as events of their own when it has to.
 | LPAD4008 | two hosts have the same route                                                                        |
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                     |
 | LPAD4010 | a host allows anonymous clients and asks for authorization                                           |
+| LPAD4020 | two events of a SignalR host have names that differ only in case                                     |

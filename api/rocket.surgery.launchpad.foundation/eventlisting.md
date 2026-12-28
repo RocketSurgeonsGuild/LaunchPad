@@ -2,10 +2,10 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.600`
+- Version: `2.0.1-beta.606`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1c329603457b5b8e08768368318de61a704e0376/src/Foundation/Events/EventListing.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c309df2b387375ac2a6c14214520ec285c6289c4/src/Foundation/Events/EventListing.cs)
 - Implements: `IEquatable<EventListing>`
 
 An event as one event host lists it.
@@ -28,8 +28,16 @@ public sealed record EventListing
 
 ## Properties
 
+- [Address](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#address) : `string?` `get; init` -- Where the event goes when the host has no [EventHostMetadata.Route](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventhostmetadata/properties.md#route): the name of its topic, for one.
+- [AddressBindings](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#addressbindings) : `string?` `get; init` -- What only the transport knows about the event's own [EventListing.Address](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#address), as the JSON of the document's `bindings`.
+- [Bindings](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#bindings) : `string?` `get; init` -- What only the transport knows about how the event is sent or received, as the JSON of the document's `bindings`: `{"x-servicebus":{"subscription":"billing"}}`.
+- [Deprecation](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#deprecation) : [EventDeprecation?](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventdeprecation.md) `get; init` -- Set when the event's type is `[Obsolete]`.
+- [Description](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#description) : `string?` `get; init` -- What the event says: the summary of its type's documentation.
+- [Direction](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#direction) : [EventDirection](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventdirection.md) `get; init` -- Whether the application sends the event over the host, or receives it.
 - [DocumentName](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#documentname) : `string` `get; init` -- The document of the audience and version the event has on this host, named as an operation's OpenAPI document is: `internal`, `public-v2`.
 - [EventType](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#eventtype) : `Type` `get; init` -- The event's type.
+- [Headers](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#headers) : `string?` `get; init` -- What travels beside the event, as a JSON schema whose properties are the headers: the CloudEvents attributes, for one.
+- [MessageBindings](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#messagebindings) : `string?` `get; init` -- What only the transport knows about the message that carries the event, as the JSON of the document's `bindings`: `{"x-sse":{"event":"RocketLaunched"}}`.
 - [Name](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventlisting/properties.md#name) : `string` `get; init` -- The event's name on the wire.
 
 ## Methods
