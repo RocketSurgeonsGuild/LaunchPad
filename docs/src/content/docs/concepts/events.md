@@ -262,12 +262,51 @@ backplane has taken the event, and throws when it fails to.
 
 ### JSON
 
-An event is written with the application's HTTP JSON options, so it is the same JSON over both transports. The hub speaks SignalR's JSON
-protocol only: a client that asks for MessagePack is refused.
+An event is written with the application's HTTP JSON options, so it is the same JSON over both transports.
 
-**This also changes the hubs an application writes itself.** SignalR's own JSON options get the JSON contexts and converters of the HTTP JSON
-options after those they have, so that those hubs don't use reflection either. An argument or result of such a hub that no JSON context
-declares can't be written any more. `LaunchPadAspNetCoreJsonReflection=true` keeps reflection for both.
+**This also changes the hubs an application writes itself.** LaunchPad
+[doesn't use JSON reflection](../../guides/json-and-native-aot/), and SignalR has one set of JSON options for every hub. They get the JSON
+contexts and converters of the HTTP JSON options after those they have, and no longer fall back to reflection: declare the arguments and
+results of your own hubs in a JSON context, as you do the bodies of endpoints. The MSBuild property
+`LaunchPadAspNetCoreJsonReflection=true` brings reflection back, for the endpoints and the hubs.
+
+### MessagePack
+
+JSON is the default. Clients can use SignalR's
+[MessagePack protocol](https://learn.microsoft.com/aspnet/core/signalr/messagepackhubprotocol) too when the application references
+`Microsoft.AspNetCore.SignalR.Protocols.MessagePack` and adds it:
+
+```csharp
+builder.Services.AddSignalR().AddMessagePackProtocol();
+```
+
+A client gets the same two arguments with the same names, whichever protocol it uses. The events need no MessagePack attributes: LaunchPad
+turns the event's JSON into MessagePack itself, without MessagePack's serializer. So a value has the type it has in JSON:
+
+| JSON                                        | MessagePack                                                            |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| an object, by the names the JSON has        | a map with the same names                                              |
+| a string, also for a date, an ID or an enum | a string, not MessagePack's timestamp                                  |
+| a whole number that fits in 64 bits         | an integer                                                             |
+| any other number                            | a 64-bit float, so a `decimal` of more than about 15 digits is rounded |
+
+In JavaScript, with `@microsoft/signalr-protocol-msgpack`, add `.withHubProtocol(new signalR.protocols.msgpack.MessagePackHubProtocol())`
+to the builder. The handlers stay the same.
+
+**A .NET client can't read an event's own type over MessagePack.** MessagePack for C# looks for `Reason` where the event has `reason`, finds
+nothing and gives an event with empty values, without an error. Declare a type with the names of the wire, or let the client use JSON:
+
+```csharp
+[MessagePackObject]
+public sealed class CountdownHeldMessage
+{
+    [Key("reason")]
+    public string? Reason { get; set; }
+}
+```
+
+**MessagePack is for applications that don't use native AOT.** ASP.NET Core doesn't support its MessagePack protocol there: publishing one
+that adds it warns (IL2026, IL2104, IL3053). Event hosts over JSON publish without a warning.
 
 ## Tracing
 

@@ -6,6 +6,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+        <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <ProjectReference Include="..\..\src\SignalR\Rocket.Surgery.LaunchPad.SignalR.csproj" IncludeAssets="all" />

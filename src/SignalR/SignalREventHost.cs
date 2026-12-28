@@ -23,8 +23,8 @@ public static class SignalREventHost
     private const string JsonProtocol = "json";
 
     /// <summary>
-    ///     Adds SignalR with the application's JSON contexts, and lets the clients of the hub speak JSON only, which is what an event is
-    ///     written as.
+    ///     Adds SignalR with the application's JSON contexts, and lets the clients of the hub speak JSON, and MessagePack in an application that
+    ///     adds SignalR's MessagePack protocol: an event can be written as either.
     /// </summary>
     /// <typeparam name="THub">The hub of the event host.</typeparam>
     /// <param name="services">The service collection.</param>
@@ -37,8 +37,21 @@ public static class SignalREventHost
         services.AddSignalR();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<JsonHubProtocolOptions>, ApplicationJsonOptions>());
         // Not AddHubOptions, which copies the application's settings for every hub and leaves some out: what isn't set here is theirs.
-        services.Configure<HubOptions<THub>>(static options => options.SupportedProtocols = [JsonProtocol]);
+        services.Configure<HubOptions<THub>>(static options => options.SupportedProtocols = [JsonProtocol, EventMessagePackProtocol.ProtocolName]);
+        AddProtocolResolver(services);
         return services;
+    }
+
+    // Puts EventHubProtocolResolver over the resolver there is, once.
+    private static void AddProtocolResolver(IServiceCollection services)
+    {
+        if (services.Any(d => d.ServiceType == typeof(EventHubProtocolResolver))) return;
+        var resolver = services.Last(d => d.ServiceType == typeof(IHubProtocolResolver) && !d.IsKeyedService);
+        services.AddSingleton(provider => new EventHubProtocolResolver(Create(provider)));
+        services.Replace(ServiceDescriptor.Singleton<IHubProtocolResolver>(static provider => provider.GetRequiredService<EventHubProtocolResolver>()));
+
+        IHubProtocolResolver Create(IServiceProvider provider) =>
+            (IHubProtocolResolver)( resolver.ImplementationInstance ?? resolver.ImplementationFactory?.Invoke(provider) ?? ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!) );
     }
 
     /// <summary>
