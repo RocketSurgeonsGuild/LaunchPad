@@ -133,7 +133,7 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         HashSet<WaitingPush> read = [];
         try
         {
-            foreach (var rows in Rows(waiting.Waiting, transaction, eventData.Context)) Check(waiting, rows.Pushes, [.. rows.Query], read);
+            foreach (var (pushes, query) in Rows(waiting.Waiting, transaction, eventData.Context)) Check(waiting, pushes, [.. query], read);
         }
         catch (DbException e) when (e.SqlState == TransactionAborted)
         {
@@ -157,9 +157,9 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         HashSet<WaitingPush> read = [];
         try
         {
-            foreach (var rows in Rows(waiting.Waiting, transaction, eventData.Context))
+            foreach (var (pushes, query) in Rows(waiting.Waiting, transaction, eventData.Context))
             {
-                Check(waiting, rows.Pushes, await rows.Query.ToListAsync(cancellationToken).ConfigureAwait(false), read);
+                Check(waiting, pushes, await query.ToListAsync(cancellationToken).ConfigureAwait(false), read);
             }
         }
         catch (DbException e) when (e.SqlState == TransactionAborted)
@@ -246,7 +246,8 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
                 EntityState.Added => !sequence.IsTemporary,
                 EntityState.Detached => false,
                 // Saved before: either it was accepted later, in a save that didn't write it, or that row was rolled back and this is another.
-                _ => !push.IsSaved || push.Sequence != sequence.CurrentValue,
+                EntityState.Unchanged or EntityState.Modified or EntityState.Deleted => !push.IsSaved || push.Sequence != sequence.CurrentValue,
+                _ => false,
             };
             if (!isSaved) continue;
             push.Saved(sequence.CurrentValue);
@@ -272,7 +273,7 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
 
         // The context that saved a row can be gone, and then another of its type reads the same table.
         var readers = waiting
-           .Select(push => ( Push: push, Reader: push.Context is { } own && WaitingPushes.Uses(own, transaction) ? own : committing?.GetType() == push.ContextType ? committing : null ))
+           .Select(push => (Push: push, Reader: push.Context is { } own && WaitingPushes.Uses(own, transaction) ? own : committing?.GetType() == push.ContextType ? committing : null))
            .Where(push => push.Reader is { })
            .ToLookup(push => push.Reader!, push => push.Push);
         foreach (var pushes in readers) yield return Query(pushes.Key, [.. pushes.Where(push => push.Message is { })]);
@@ -281,7 +282,7 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         static (IReadOnlyList<WaitingPush> Pushes, IQueryable<long> Query) Query(DbContext context, WaitingPush[] pushes)
         {
             var keys = Array.ConvertAll(pushes, push => push.Sequence);
-            return ( pushes, context.Set<OutboxMessage>().IgnoreQueryFilters().AsNoTracking().Where(message => keys.Contains(message.Sequence)).Select(message => message.Sequence) );
+            return (pushes, context.Set<OutboxMessage>().IgnoreQueryFilters().AsNoTracking().Where(message => keys.Contains(message.Sequence)).Select(message => message.Sequence));
         }
     }
 

@@ -119,6 +119,9 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
                     await Assert.That(async () => await transaction.CommitAsync(Cancellation)).Throws<TimeoutException>();
                     await transaction.DisposeAsync();
                     break;
+                default:
+                    // The scope ends with it open.
+                    break;
             }
 
             if (how != "scope ends")
@@ -839,6 +842,8 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
                 context.Launches.Add(new() { Id = 7, Pad = "39A" });
                 await context.SaveChangesAsync(Cancellation);
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(how), how, null);
         }
     }
 
