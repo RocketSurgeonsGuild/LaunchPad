@@ -10,8 +10,8 @@ LaunchPad writes the code that carries them. One publish sends the event over ev
 | Transport                                 | For                                      | An event is sent                                                                     |
 | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |
 | [Azure Service Bus](#azure-service-bus)   | other services                           | once the application's changes are committed, and again until the namespace takes it |
-| [Server-sent events](#server-sent-events) | the browsers and other clients connected | at once, to whoever is connected                                                     |
-| [SignalR](#signalr)                       | the browsers and other clients connected | at once, to whoever is connected                                                     |
+| [Server-sent events](#server-sent-events) | the browsers and other clients connected | once the application's changes are committed, to whoever is connected then           |
+| [SignalR](#signalr)                       | the browsers and other clients connected | once the application's changes are committed, to whoever is connected then           |
 
 The reasons behind the design are in
 [ADR 0019](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0019-events-are-declared-on-event-hosts.md) and
@@ -73,32 +73,66 @@ public static partial class LaunchRocket
 
     public record Response(DateTimeOffset LaunchedAt);
 
-    private static async ValueTask<Response> Handle(Request request, IEventPublisher events, TimeProvider time, CancellationToken cancellationToken)
+    private static async ValueTask<Response> Handle(
+        Request request, LaunchContext context, IEventPublisher events, TimeProvider time, CancellationToken cancellationToken)
     {
-        // ... save the launch with cancellationToken, and commit it
-        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), CancellationToken.None);
+        context.Launches.Add(new() { RocketId = request.Id });
+        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
         return new(time.GetUtcNow());
     }
 }
 ```
 
-- **When an event is sent depends on the transport.** Over Azure Service Bus it is
-  [saved with the application's changes](#publishing-with-the-applications-changes), so publish _before_ `SaveChangesAsync`. Server-sent
-  events are pushed at once, as above: publish after the transaction has committed, since one that rolls back later doesn't take the push
-  back.
-- **An event listed on both kinds of host** is published before the save, for the outbox. Clients then get it a moment before the commit, and
-  get it even when the commit fails. Pushing after the commit comes with a later release
-  ([#3508](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3508)). Until then, publish two events where that matters.
-- **Don't pass the request's cancellation token once something is saved.** `PublishAsync` stops when its token is cancelled, so a caller that
-  disconnects between the commit and the publish would lose the event for everyone. Pass `CancellationToken.None`, as above: publishing
-  doesn't wait for clients, so there is little to cancel.
+- **An event an Azure Service Bus host lists is published before the save**, as above. It is
+  [saved with the application's changes](#publishing-with-the-applications-changes), and once they are committed it goes to Service Bus and
+  to every host over server-sent events and SignalR that lists it too. When they are rolled back, or never saved, nobody gets it.
+- **An event only hosts over server-sent events and SignalR list** [is pushed at once](#when-clients-get-an-event), unless a transaction is
+  open. Without one, publish it _after_ the save, and pass `CancellationToken.None`: `PublishAsync` stops when its token is cancelled, so a
+  caller that disconnects between the save and the publish would lose the event for everyone.
 - **The type argument decides which hosts get the event**, not the type of the value. A union is listed and published as the union, and
   written as its case: `PublishAsync<MissionOutcome>(new Landed("LZ-1"))`.
 - **Publishing doesn't wait for clients or for a broker.** The task completes when every host has queued the event, given it to SignalR's
   [backplane](#several-instances) or added it to its outbox.
 - **The publisher is a scoped service.** A singleton, such as a background service, creates a scope to publish.
-- When a host fails, for example because no JSON context declares the event, the other hosts still get the event, and `PublishAsync` throws
-  the failure.
+- **When a host fails**, for example because no JSON context declares the event, `PublishAsync` throws the failure. The other hosts still get
+  the event, except that clients don't get one the outbox could not take. A push that fails after the commit can't be thrown any more, so it
+  is [logged](#when-clients-get-an-event).
+
+### When clients get an event
+
+An outbox keeps an event for Azure Service Bus until it is sent. Clients connected over server-sent events and SignalR have none: the instance
+that published the event pushes it, once, when nothing can take the event back any more.
+
+| The event is listed                 | and it is published                                     | Clients get it                                 |
+| ----------------------------------- | ------------------------------------------------------- | ---------------------------------------------- |
+| on an Azure Service Bus host too    | outside a transaction                                   | when the next `SaveChangesAsync` has succeeded |
+| on an Azure Service Bus host too    | in a transaction, or saved in one                       | when that transaction is committed             |
+| on hosts that push to clients alone | in a transaction of a `DbContext` that has an outbox    | when that transaction is committed             |
+| on hosts that push to clients alone | anywhere else, such as in an application with no outbox | at once                                        |
+
+A transaction is one of `Database.BeginTransactionAsync`, or a `TransactionScope`. The `DbContext` is the one of the scope the event is
+published in.
+
+- **A push can be lost.** When the process dies right after the commit, clients never get the event, though Service Bus still does. A client
+  that needs the current state [reads it after connecting](#what-a-client-can-rely-on).
+- **A push that fails doesn't fail the save.** The changes are committed by then, so `SaveChangesAsync` and `CommitAsync` succeed, the
+  failure is logged as an error, and the span of that event host is marked as failed. A request that is cancelled after the commit doesn't stop the
+  push either.
+- **The commit waits for the pushes.** That is short, as a push doesn't wait for clients, only for a SignalR
+  [backplane](#several-instances). The events of one transaction are pushed in the order they were published.
+- **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
+- **Don't change an event after publishing it.** Clients get the object as it is at the commit; Service Bus gets it as it was published.
+
+Three cases need care with transactions of your own:
+
+- **Commit through the `DbContext`.** One that was given a transaction of another library with `Database.UseTransactionAsync` has to commit it
+  too, with `Database.CommitTransactionAsync`. LaunchPad doesn't see a commit on the `DbTransaction` itself: clients then don't get the
+  event, and a warning is logged when the scope ends.
+- **A rollback to a savepoint** takes back the events saved since it was made. An event with no row in an outbox has nothing that says on
+  which side of the savepoint it was, so after any such rollback clients don't get those published since the first savepoint.
+- **A commit that fails without saying whether it happened**, because the connection was lost, pushes nothing. If it did happen, Service Bus
+  still gets the event.
 
 ## Azure Service Bus
 
@@ -236,7 +270,10 @@ Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `S
 The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Foundation.Events` describes. Another database
 can have one, such as a document database whose documents hold their own events:
 
-- an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves;
+- an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it
+  is given with it. Call its `CommittedAsync()` once the changes are committed, and never when they aren't: that is what
+  [pushes the event to clients](#when-clients-get-an-event). It is null when no host does;
+- an `IEventTransaction`, registered as a scoped service, is optional. It makes an event no outbox keeps wait for a transaction that is open;
 - an `IOutboxStore` reads the committed messages, deletes the sent ones, and keeps the lease. Its messages can derive from `OutboxMessage`,
   to say which document they are in;
 - `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
@@ -442,8 +479,8 @@ public static partial class LaunchUpdates
 ### Several instances
 
 Only the publishing instance's clients get an event, unless the application adds a SignalR backplane, such as
-`services.AddSignalR().AddStackExchangeRedis(...)`, which carries it to the clients of every instance. Publishing then waits until the
-backplane has taken the event, and throws when it fails to.
+`services.AddSignalR().AddStackExchangeRedis(...)`, which carries it to the clients of every instance. The push then waits until the
+backplane has taken the event. When it fails to, `PublishAsync` throws, or [after a commit](#when-clients-get-an-event) the failure is logged.
 
 ### JSON
 
@@ -573,7 +610,8 @@ POST /launch                    the HTTP request, in its caller's trace
 - The spans come from the activity source `EventsInstrumentation.Name` (`Rocket.Surgery.LaunchPad.Events`), which
   [a Joint](../templates/#the-foundation-templates) adds. An application without Joints calls `tracing.AddSource(EventsInstrumentation.Name)`.
 - `messaging.message.id` on the spans is the event's ID, the one a client gets as `id`. On the send span, `launchpad.event.clients` is how many clients
-  were connected, over server-sent events; SignalR doesn't say. An event that could not be sent marks both spans as failed.
+  were connected, over server-sent events; SignalR doesn't say. An event that could not be sent marks both spans as failed, or its own alone after a commit,
+  when the publish has ended.
 - **An event sent from the outbox stays in the trace of its request**, however long ago that ended: its row keeps the `traceparent` and
   `tracestate` of the publish. The message carries them under the names of CloudEvents, OpenTelemetry and the Azure SDKs, so a receiver
   continues the trace.
