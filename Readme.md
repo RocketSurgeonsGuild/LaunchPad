@@ -78,7 +78,7 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake                                 | not published yet                                                       | NodaTime scalar serializers for StrawberryShake                                                                                           |
 | [Rocket.Surgery.LaunchPad.Spatial][nuget-spatial]                                 | [![nuget-spatial-badge]][nuget-spatial]                                 | NetTopologySuite GeoJSON and WKT serialization and a Serilog policy                                                                       |
 | [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial][nuget-strawberryshake-spatial] | [![nuget-strawberryshake-spatial-badge]][nuget-strawberryshake-spatial] | NetTopologySuite serializers for StrawberryShake                                                                                          |
-| Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them, served in every environment                           |
+| Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them and other packages' documents, in every environment     |
 | Rocket.Surgery.LaunchPad.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
 
 ### Domain primitives

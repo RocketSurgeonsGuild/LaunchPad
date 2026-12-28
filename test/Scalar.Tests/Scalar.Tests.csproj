@@ -6,6 +6,8 @@
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <ProjectReference Include="..\..\src\Scalar\Rocket.Surgery.LaunchPad.Scalar.csproj" IncludeAssets="all" />
+        <!-- a package that adds documents to the viewer, without a reference to the Scalar package -->
+        <ProjectReference Include="..\Scalar.Tests.Contributor\Scalar.Tests.Contributor.csproj" />
     </ItemGroup>
     <ItemGroup>
         <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
