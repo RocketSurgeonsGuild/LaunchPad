@@ -3,13 +3,17 @@ const Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxLease.OutboxId = 1 -
 Rocket.Surgery.LaunchPad.EntityFramework.Events.AssemblyInfo
 Rocket.Surgery.LaunchPad.EntityFramework.Events.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor
+Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.CommitInterceptor() -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.WaitForSave(Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush! push) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsOptionsExtension
 Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsOptionsExtension.ApplyServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsOptionsExtension.EventsOptionsExtension() -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsOptionsExtension.Info.get -> Microsoft.EntityFrameworkCore.Infrastructure.DbContextOptionsExtensionInfo!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsOptionsExtension.Validate(Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptions! options) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.Log
 Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>
-Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>.AddAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>.AddAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, Rocket.Surgery.LaunchPad.Events.EventCommit? commit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>.Dispose() -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>.Outbox(TContext! context, string! eventHost, string! eventName, Microsoft.Extensions.Options.IOptions<System.Text.Json.JsonSerializerOptions!>! json, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext!, TEvent>!>! logger) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxModel
@@ -21,4 +25,55 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.RefuseAsyn
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.ReleaseLeaseAsync(System.Guid holder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.TakeLeaseAsync(System.Guid holder, System.TimeSpan duration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>.Dispose() -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>.OutboxTransaction(TContext! context, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext!>!>! logger) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>.TryJoin(Rocket.Surgery.LaunchPad.Events.EventCommit! commit) -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Context.get -> Microsoft.EntityFrameworkCore.DbContext?
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.ContextType.get -> System.Type!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.EventId.get -> string!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.EventType.get -> System.Type!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.IsReported.get -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.IsSaved.get -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Logger.get -> Microsoft.Extensions.Logging.ILogger!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.MayBeLost.get -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Message.get -> Rocket.Surgery.LaunchPad.Events.OutboxMessage?
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Order.get -> long
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.ReportAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Saved(long sequence) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Sequence.get -> long
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Transaction.get -> Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes?
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Transaction.set -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.WaitingPush(Rocket.Surgery.LaunchPad.Events.EventCommit! commit, Rocket.Surgery.LaunchPad.Events.OutboxMessage? message, Microsoft.EntityFrameworkCore.DbContext! context, Microsoft.Extensions.Logging.ILogger! logger) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Add(Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush! push) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Drop(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush!>! undone) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.DropInDoubt(System.Collections.Generic.IReadOnlySet<Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush!>! read) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.End() -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush!>!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.HasEnded.get -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.IsCommitting.get -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.IsCommitting.set -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.IsObserved.get -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.MayBeAborted.get -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.MayBeAborted.set -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.RolledBackToSavepoint() -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.SavepointCreated() -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.SavepointReleased() -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Waiting.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush!>!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.WaitingPushes() -> void
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.CurrentTransaction(Microsoft.EntityFrameworkCore.DbContext! context) -> Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes?
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.Of(Microsoft.EntityFrameworkCore.DbContext! context) -> Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.Log.LogCommitNotSeen(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! eventId) -> void
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.Log.LogCommitUnknown(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception! exception, System.Type! eventType, string! eventId) -> void
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.Log.LogInDoubt(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! eventId) -> void
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.Log.LogMayBeAborted(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! eventId) -> void
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxModel.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! model) -> void
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Began(System.Data.Common.DbTransaction! transaction, Microsoft.EntityFrameworkCore.DbContext? context) -> void
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Find(System.Data.Common.DbTransaction! transaction) -> Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes?
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Of(System.Data.Common.DbTransaction! transaction) -> Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Of(System.Transactions.Transaction! transaction) -> Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Report(System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush!>! pushes) -> void
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.ReportAsync(System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush!>! pushes) -> System.Threading.Tasks.Task!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Used(System.Data.Common.DbTransaction! transaction, Microsoft.EntityFrameworkCore.DbContext? context) -> void
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Uses(Microsoft.EntityFrameworkCore.DbContext! context, System.Data.Common.DbTransaction! transaction) -> bool
