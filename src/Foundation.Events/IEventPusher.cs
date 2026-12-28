@@ -5,8 +5,14 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///     a client transport lists; an application publishes with <see cref="IEventPublisher" /> instead.
 /// </summary>
 /// <remarks>
-///     It is called when nothing can be rolled back any more. It must not wait for a client, and a push can be lost: a client that is not
-///     connected, or that can't keep up, does not get the event.
+///     <para>
+///         It is called when nothing can be rolled back any more: at once when the event is published outside any transaction, and after the
+///         commit otherwise. The scope that published the event can have ended by then, so a pusher is best a singleton.
+///     </para>
+///     <para>
+///         It must not wait for a client, and a push can be lost: a client that is not connected, or that can't keep up, does not get the event,
+///         and neither does anyone when the process dies right after the commit.
+///     </para>
 /// </remarks>
 /// <typeparam name="TEvent">The event's type.</typeparam>
 [PublicAPI]
@@ -17,7 +23,7 @@ public interface IEventPusher<TEvent>
     ///     Pushes an event to the clients that are connected now.
     /// </summary>
     /// <param name="published">The event, with the ID and time of its publish.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="cancellationToken">The publisher's token when the event is pushed at once. After a commit it is never cancelled.</param>
     /// <returns>A task that completes when the event is on its way to every client.</returns>
     ValueTask PushAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken);
 }

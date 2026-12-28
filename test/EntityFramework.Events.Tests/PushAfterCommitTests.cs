@@ -1,0 +1,710 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Transactions;
+
+using EntityFramework.Events.Tests.Sender;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+using Npgsql;
+
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events;
+
+namespace EntityFramework.Events.Tests;
+
+/// <summary>
+///     An event that is in the outbox and goes to connected clients too is pushed to them once its transaction is committed, once, and never when
+///     it isn't.
+/// </summary>
+[ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
+public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
+{
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Push_When_The_Changes_Are_Saved(bool sync)
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+
+        // Two rows, so the save is a transaction of Entity Framework Core's own.
+        app.Context.Launches.Add(new() { Pad = "39A" });
+        await app.Publish("39A");
+        await clients.Pushed.Should().BeEmpty();
+        await app.Save(sync);
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+
+        // One row, which needs none.
+        await app.Publish("40");
+        await app.Save(sync);
+        await app.Save(sync);
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
+        await ( await Waiting(host) ).Should().BeEqualTo(2);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Push_In_Order_When_A_Transaction_Of_Several_Saves_Is_Committed(bool sync)
+    {
+        var clients = new Clients();
+        var committed = -1;
+        using var host = Build(clients);
+        // Another connection sees what is committed already.
+        clients.OnPush = async _ => committed = await Waiting(host);
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+
+        await app.Publish("1");
+        await app.Publish("2");
+        await app.Save(sync);
+        // Only a client transport lists this one. The outbox saves the next one after it was published.
+        await app.PublishOnlyToClients("3");
+        await app.Publish("4");
+        await app.PublishOnlyToClients("5");
+        await app.Save(sync);
+        await clients.Pushed.Should().BeEmpty();
+        if (sync)
+        {
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+            transaction.Commit();
+        }
+        else
+        {
+            await transaction.CommitAsync(Cancellation);
+        }
+
+        await clients.Pushed.Should().BeEquivalentTo(["1", "2", "3", "4", "5"], CollectionOrdering.Matching);
+        await committed.Should().BeEqualTo(3);
+    }
+
+    [Test]
+    [Arguments("rollback")]
+    [Arguments("rollback sync")]
+    [Arguments("dispose")]
+    [Arguments("failed commit")]
+    [Arguments("scope ends")]
+    public async Task Should_Not_Push_What_Is_Not_Committed(string how)
+    {
+        var clients = new Clients();
+        using var host = Build(clients, how == "failed commit" ? services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(new FailingCommit())) : null);
+        await using (var app = new Scope(host))
+        {
+            var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+            await app.Publish("39A");
+            await app.Save();
+            await app.PublishOnlyToClients("40");
+            switch (how)
+            {
+                case "rollback":
+                    await transaction.RollbackAsync(Cancellation);
+                    break;
+                case "rollback sync":
+                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+                    transaction.Rollback();
+                    break;
+                case "dispose":
+                    await transaction.DisposeAsync();
+                    break;
+                case "failed commit":
+                    await Assert.That(async () => await transaction.CommitAsync(Cancellation)).Throws<TimeoutException>();
+                    await transaction.DisposeAsync();
+                    break;
+            }
+
+            if (how != "scope ends")
+            {
+                // The context goes on, and what it does next is pushed without what was undone.
+                await app.Publish("41");
+                await app.Save();
+            }
+        }
+
+        await clients.Pushed.Should().BeEquivalentTo(how == "scope ends" ? [] : (string[])["41"]);
+        // The application decided that itself.
+        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_Not_Push_When_The_Save_Fails()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+
+        await app.Publish("39A");
+        app.Context.Launches.AddRange(new Launch { Id = 7, Pad = "39A" });
+        await using (var other = new Scope(host))
+        {
+            other.Context.Launches.Add(new() { Id = 7, Pad = "taken" });
+            await other.Save();
+        }
+
+        await Assert.That(async () => await app.Save()).Throws<DbUpdateException>();
+        await clients.Pushed.Should().BeEmpty();
+
+        // The event is still an addition, so the next save has it.
+        app.Context.Entry(app.Context.Launches.Local.Single()).State = EntityState.Detached;
+        await app.Save();
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+    }
+
+    // The loop most applications use savepoints for: what fails is undone, and the rest goes on.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Not_Push_What_Is_Rolled_Back_To_A_Savepoint(bool sync)
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+
+        await app.PublishOnlyToClients("before");
+        foreach (var pad in new[] { "1", "2 fails", "3", "4 fails" })
+        {
+            await transaction.CreateSavepointAsync("pad", Cancellation);
+            await app.Publish(pad);
+            await app.Save();
+            if (pad.Contains("fails", StringComparison.Ordinal)) await transaction.RollbackToSavepointAsync("pad", Cancellation);
+        }
+
+        await app.Publish("5");
+        await app.Save();
+        if (sync)
+        {
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+            transaction.Commit();
+        }
+        else
+        {
+            await transaction.CommitAsync(Cancellation);
+        }
+
+        await clients.Pushed.Should().BeEquivalentTo(["before", "1", "3", "5"], CollectionOrdering.Matching);
+        await ( await Waiting(host) ).Should().BeEqualTo(3);
+    }
+
+    // Nothing says whether an event without a row was undone, and a push can't be taken back.
+    [Test]
+    public async Task Should_Not_Push_What_A_Savepoint_May_Have_Undone()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+
+        await transaction.CreateSavepointAsync("pad", Cancellation);
+        await app.PublishOnlyToClients("undone");
+        await transaction.RollbackToSavepointAsync("pad", Cancellation);
+        await transaction.ReleaseSavepointAsync("pad", Cancellation);
+        await app.PublishOnlyToClients("after");
+        await transaction.CommitAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEquivalentTo(["after"]);
+    }
+
+    // Entity Framework Core has a savepoint of its own for every save in a transaction, and rolls back to it when the save fails.
+    [Test]
+    public async Task Should_Push_What_Was_Saved_Before_A_Save_That_Failed()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+
+        app.Context.Launches.Add(new() { Id = 7, Pad = "39A" });
+        await app.Publish("39A");
+        await app.PublishOnlyToClients("40");
+        await app.Save();
+        app.Context.ChangeTracker.Clear();
+        app.Context.Launches.Add(new() { Id = 7, Pad = "taken" });
+        await app.Publish("fails");
+        await Assert.That(async () => await app.Save()).Throws<DbUpdateException>();
+        app.Context.ChangeTracker.Clear();
+        await transaction.CommitAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
+    }
+
+    // The pattern of Entity Framework Core's docs: the changes stay pending until the transaction is known to be committed.
+    [Test]
+    public async Task Should_Push_Once_When_A_Transaction_Is_Retried()
+    {
+        var clients = new Clients();
+        var failing = new FailingCommit();
+        using var host = Build(clients, services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString, npgsql => npgsql.EnableRetryOnFailure()).AddInterceptors(failing)));
+        await using var app = new Scope(host);
+        await app.Publish("39A");
+
+        await app.Context.Database.CreateExecutionStrategy()
+                 .ExecuteInTransactionAsync(async token => await app.Context.SaveChangesAsync(acceptAllChangesOnSuccess: false, token), _ => Task.FromResult(false), Cancellation);
+        app.Context.ChangeTracker.AcceptAllChanges();
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+
+        // Accepted now, but this save is not the one that wrote it.
+        await app.Publish("40");
+        await app.Save();
+
+        await failing.Commits.Should().BeEqualTo(2);
+        await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
+        await ( await Waiting(host) ).Should().BeEqualTo(2);
+    }
+
+    [Test]
+    public async Task Should_Push_Once_When_The_Whole_Work_Is_Retried()
+    {
+        var clients = new Clients();
+        using var host = Build(
+            clients,
+            services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString, npgsql => npgsql.EnableRetryOnFailure()).AddInterceptors(new FailingCommit()))
+        );
+        await using var app = new Scope(host);
+        var attempts = 0;
+
+        await app.Context.Database.CreateExecutionStrategy()
+                 .ExecuteAsync(
+                      async () =>
+                      {
+                          app.Context.ChangeTracker.Clear();
+                          await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+                          await app.Publish($"attempt {++attempts}");
+                          await app.Save();
+                          await transaction.CommitAsync(Cancellation);
+                      }
+                  );
+
+        await clients.Pushed.Should().BeEquivalentTo(["attempt 2"]);
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+    }
+
+    // The scope that published can be over when the context that began the transaction commits it.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Push_When_The_Context_That_Shares_Its_Transaction_Commits(bool commit)
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var outer = new Scope(host);
+        await using var transaction = await outer.Context.Database.BeginTransactionAsync(Cancellation);
+
+        await outer.Publish("outer 1");
+        await using (var inner = new Scope(host))
+        {
+            inner.Context.Database.SetDbConnection(outer.Context.Database.GetDbConnection());
+            await inner.Context.Database.UseTransactionAsync(transaction.GetDbTransaction(), Cancellation);
+            await inner.Publish("inner");
+            await inner.Save();
+        }
+
+        await outer.Save();
+        await clients.Pushed.Should().BeEmpty();
+        if (commit)
+        {
+            await transaction.CommitAsync(Cancellation);
+        }
+        else
+        {
+            await transaction.RollbackAsync(Cancellation);
+        }
+
+        await clients.Pushed.Should().BeEquivalentTo(commit ? ["outer 1", "inner"] : (string[])[], CollectionOrdering.Matching);
+        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
+    }
+
+    // A transaction of the driver. Only a commit through the context is seen.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Push_When_A_Transaction_Begun_Elsewhere_Is_Committed_By_The_Context(bool byContext)
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(Cancellation);
+        await using (var app = new Scope(host))
+        {
+            app.Context.Database.SetDbConnection(connection);
+            await app.Context.Database.UseTransactionAsync(transaction, Cancellation);
+            await app.Publish("39A");
+            await app.PublishOnlyToClients("40");
+            await app.Save();
+            if (byContext)
+            {
+                await app.Context.Database.CommitTransactionAsync(Cancellation);
+            }
+            else
+            {
+                await transaction.CommitAsync(Cancellation);
+            }
+        }
+
+        await clients.Pushed.Should().BeEquivalentTo(byContext ? ["39A", "40"] : (string[])[], CollectionOrdering.Matching);
+        await Logs.Of(LogLevel.Warning).Count(message => message.Contains("Database.CommitTransactionAsync", StringComparison.Ordinal)).Should().BeEqualTo(byContext ? 0 : 2);
+    }
+
+    // Npgsql has one object for all the transactions of a connection, so the object says nothing about which one it is.
+    [Test]
+    public async Task Should_Not_Take_The_Next_Transaction_Of_The_Driver_For_The_One_Before()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        await using var first = new Scope(host);
+        first.Context.Database.SetDbConnection(connection);
+        var undone = await connection.BeginTransactionAsync(Cancellation);
+        await first.Context.Database.UseTransactionAsync(undone, Cancellation);
+        await first.Publish("undone");
+        await first.PublishOnlyToClients("undone");
+        await first.Save();
+        await undone.RollbackAsync(Cancellation);
+
+        await using var second = new Scope(host);
+        second.Context.Database.SetDbConnection(connection);
+        var next = await connection.BeginTransactionAsync(Cancellation);
+        await next.Should().BeSameReferenceAs(undone);
+        await second.Context.Database.UseTransactionAsync(next, Cancellation);
+        await second.Publish("39A");
+        await second.PublishOnlyToClients("40");
+        await second.Save();
+        await second.Context.Database.CommitTransactionAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Push_When_A_TransactionScope_Completes(bool complete)
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+
+        using (var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        {
+            await app.Publish("1");
+            await app.Save();
+            await app.PublishOnlyToClients("2");
+            await app.Publish("3");
+            await app.Save();
+            await clients.Pushed.Should().BeEmpty();
+            if (complete) transaction.Complete();
+        }
+
+        await clients.Pushed.Should().BeEquivalentTo(complete ? ["1", "2", "3"] : (string[])[], CollectionOrdering.Matching);
+        await clients.Ambient.Should().BeEqualTo(0);
+        await ( await Waiting(host) ).Should().BeEqualTo(complete ? 2 : 0);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Push_When_The_Transaction_A_Context_Is_Enlisted_In_Commits(bool commit)
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        using var transaction = new CommittableTransaction();
+
+        await app.Context.Database.OpenConnectionAsync(Cancellation);
+        app.Context.Database.EnlistTransaction(transaction);
+        await app.Publish("39A");
+        await app.Save();
+        await clients.Pushed.Should().BeEmpty();
+        if (commit)
+        {
+            transaction.Commit();
+        }
+        else
+        {
+            transaction.Rollback();
+        }
+
+        await clients.Pushed.Should().BeEquivalentTo(commit ? ["39A"] : (string[])[]);
+    }
+
+    [Test]
+    public async Task Should_Not_Carry_Pushes_Over_To_The_Next_Use_Of_A_Pooled_Context()
+    {
+        var clients = new Clients();
+        using var host = Build(
+            clients,
+            services =>
+            {
+                services.RemoveAll<LaunchContext>();
+                services.RemoveAll<DbContextOptions<LaunchContext>>();
+                services.AddDbContextPool<LaunchContext>(_ => { }, poolSize: 1);
+            }
+        );
+        LaunchContext first;
+        await using (var app = new Scope(host))
+        {
+            first = app.Context;
+            await app.Publish("never saved");
+        }
+
+        await using (var app = new Scope(host))
+        {
+            await app.Context.Should().BeSameReferenceAs(first);
+            await app.Context.Database.BeginTransactionAsync(Cancellation);
+            await app.Publish("never committed");
+            await app.Save();
+            await app.PublishOnlyToClients("never committed");
+        }
+
+        await using (var app = new Scope(host))
+        {
+            await app.Context.Should().BeSameReferenceAs(first);
+            await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+            await app.Publish("39A");
+            await app.Save();
+            await transaction.CommitAsync(Cancellation);
+        }
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+    }
+
+    [Test]
+    public async Task Should_Keep_Scopes_Apart()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+
+        await Parallel.ForAsync(
+            0,
+            60,
+            new ParallelOptions { MaxDegreeOfParallelism = 12, CancellationToken = Cancellation },
+            async (i, token) =>
+            {
+                await using var app = new Scope(host);
+                await using var transaction = await app.Context.Database.BeginTransactionAsync(token);
+                await app.Publish($"{i}");
+                await app.Save();
+                await app.PublishOnlyToClients($"{i} clients");
+                if (i % 2 == 0) await transaction.CommitAsync(token);
+            }
+        );
+
+        await clients.Pushed.Should().BeEquivalentTo(Enumerable.Range(0, 60).Where(i => i % 2 == 0).SelectMany(i => new[] { $"{i}", $"{i} clients" }));
+    }
+
+    [Test]
+    public async Task Should_Push_At_Once_Outside_A_Transaction_What_Only_Clients_Get()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+
+        app.Context.Launches.Add(new() { Pad = "39A" });
+        await app.PublishOnlyToClients("39A");
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+
+        // Nor does a context the application is done with stand in its way.
+        await app.Context.DisposeAsync();
+        await app.PublishOnlyToClients("40");
+        await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Should_Not_Fail_A_Commit_When_A_Push_Fails()
+    {
+        var clients = new Clients { OnPush = pad => pad == "39A" ? throw new InvalidOperationException("no JSON metadata") : Task.CompletedTask };
+        var others = new Clients();
+        using var host = Build(clients, services => others.Register(services));
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+
+        await app.Publish("39A");
+        await app.Publish("40");
+        await app.Save();
+        await transaction.CommitAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEquivalentTo(["40"]);
+        await others.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
+        await ( await Waiting(host) ).Should().BeEqualTo(2);
+        await Logs.Of(LogLevel.Error).Single().Should().Contain("was committed, but an event host could not push it");
+    }
+
+    // The caller disconnects while its request commits.
+    [Test]
+    public async Task Should_Push_When_The_Request_Is_Cancelled_After_The_Commit()
+    {
+        var clients = new Clients();
+        using var request = new CancellationTokenSource();
+        using var host = Build(clients, services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(new CancelOnCommit(request))));
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(request.Token);
+
+        await app.Publisher.PublishAsync(new Launched("39A"), request.Token);
+        await app.Context.SaveChangesAsync(request.Token);
+        await transaction.CommitAsync(request.Token);
+
+        await request.IsCancellationRequested.Should().BeTrue();
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+        await clients.Tokens.Any(token => token.CanBeCanceled).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Should_Push_In_The_Trace_Of_The_Publish()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+        Activity.Current = null;
+        ActivityTraceId trace;
+        using (var request = new Activity("request") { ActivityTraceFlags = ActivityTraceFlags.Recorded }.SetIdFormat(ActivityIdFormat.W3C).Start())
+        {
+            trace = request.TraceId;
+            await app.Publish("39A");
+        }
+
+        using (new Activity("something else") { ActivityTraceFlags = ActivityTraceFlags.Recorded }.SetIdFormat(ActivityIdFormat.W3C).Start())
+        {
+            await app.Save();
+            await transaction.CommitAsync(Cancellation);
+        }
+
+        var message = await host.WithContext(context => context.Set<OutboxMessage>().SingleAsync(Cancellation));
+        var send = clients.Sends.Single()!;
+        await send.TraceId.Should().BeEqualTo(trace);
+        await send.ParentId.Should().BeEqualTo(message.TraceParent);
+    }
+
+    // A context the application makes itself, with the outbox in its model: the event would be sent, and nobody could say when to push it.
+    [Test]
+    public async Task Should_Say_What_To_Do_When_Nothing_Sees_The_Commit()
+    {
+        var clients = new Clients();
+        using var host = Build(
+            clients,
+            services =>
+            {
+                services.RemoveAll<LaunchContext>();
+                services.AddScoped<LaunchContext>(_ => new WithOutbox(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(ConnectionString).Options));
+            }
+        );
+        await using var app = new Scope(host);
+
+        var thrown = await Assert.That(async () => await app.Publish("39A")).Throws<InvalidOperationException>();
+
+        await thrown!.Message.Should().Contain("AddDbContext");
+        await app.Context.ChangeTracker.Entries().Should().BeEmpty();
+        await clients.Pushed.Should().BeEmpty();
+    }
+
+    private IHost Build(Clients clients, Action<IServiceCollection>? services = null) =>
+        Build(
+            new FakeSender(),
+            services: collection =>
+            {
+                clients.Register(collection);
+                services?.Invoke(collection);
+            }
+        );
+
+    /// <summary>No broker's host lists it.</summary>
+    private sealed record Counted(string Pad);
+
+    /// <summary>What a request has.</summary>
+    private sealed class Scope(IHost host) : IAsyncDisposable
+    {
+        private readonly AsyncServiceScope _scope = host.Services.CreateAsyncScope();
+
+        public LaunchContext Context => _scope.ServiceProvider.GetRequiredService<LaunchContext>();
+
+        public IEventPublisher Publisher => _scope.ServiceProvider.GetRequiredService<IEventPublisher>();
+
+        public ValueTask Publish(string pad) => Publisher.PublishAsync(new Launched(pad), Cancellation);
+
+        public ValueTask PublishOnlyToClients(string pad) => Publisher.PublishAsync(new Counted(pad), Cancellation);
+
+        // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+        public Task Save(bool sync = false) => sync ? Task.FromResult(Context.SaveChanges()) : Context.SaveChangesAsync(Cancellation);
+
+        public ValueTask DisposeAsync() => _scope.DisposeAsync();
+    }
+
+    /// <summary>The clients of an event host, in memory.</summary>
+    private sealed class Clients : IEventPusher<Launched>, IEventPusher<Counted>
+    {
+        private int _ambient;
+
+        public ConcurrentQueue<string> Pushed { get; } = [];
+
+        public ConcurrentQueue<Activity?> Sends { get; } = [];
+
+        public ConcurrentQueue<CancellationToken> Tokens { get; } = [];
+
+        /// <summary>How often a transaction was around a push.</summary>
+        public int Ambient => _ambient;
+
+        public Func<string, Task>? OnPush { get; set; }
+
+        public void Register(IServiceCollection services) => services.AddSingleton<IEventPusher<Launched>>(this).AddSingleton<IEventPusher<Counted>>(this);
+
+        public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken) => Push(published, published.Event.Pad, cancellationToken);
+
+        public ValueTask PushAsync(PublishedEvent<Counted> published, CancellationToken cancellationToken) => Push(published, published.Event.Pad, cancellationToken);
+
+        private async ValueTask Push<TEvent>(PublishedEvent<TEvent> published, string pad, CancellationToken cancellationToken)
+            where TEvent : notnull
+        {
+            using var send = EventsInstrumentation.StartSend("test", "clients", typeof(TEvent).Name, published);
+            Sends.Enqueue(send);
+            Tokens.Enqueue(cancellationToken);
+            if (Transaction.Current is { }) Interlocked.Increment(ref _ambient);
+            // Not done at once, as a backplane isn't.
+            await Task.Yield();
+            if (OnPush is { }) await OnPush(pad);
+            Pushed.Enqueue(pad);
+        }
+    }
+
+    /// <summary>The first commit fails before it reaches the database, in a way that is worth another try.</summary>
+    private sealed class FailingCommit : DbTransactionInterceptor
+    {
+        public int Commits { get; private set; }
+
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(
+            System.Data.Common.DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default
+        ) => ++Commits == 1 ? throw new TimeoutException("The connection is gone.") : new(result);
+    }
+
+    /// <summary>Commits, and then the caller is gone before anyone hears of it.</summary>
+    private sealed class CancelOnCommit(CancellationTokenSource request) : DbTransactionInterceptor
+    {
+        public override async ValueTask<InterceptionResult> TransactionCommittingAsync(
+            System.Data.Common.DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            await transaction.CommitAsync(cancellationToken);
+            await request.CancelAsync();
+            return InterceptionResult.Suppress();
+        }
+    }
+
+    private sealed class WithOutbox(DbContextOptions<LaunchContext> options) : LaunchContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddLaunchPadEvents();
+    }
+}

@@ -17,8 +17,9 @@ internal sealed partial class Outbox<TContext, TEvent>(TContext context, string 
     where TEvent : notnull
 {
     private readonly List<OutboxMessage> _added = [];
+    private readonly List<WaitingPush> _pushes = [];
 
-    public ValueTask AddAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+    public ValueTask AddAsync(PublishedEvent<TEvent> published, EventCommit? commit, CancellationToken cancellationToken)
     {
         if (context.Model.FindEntityType(typeof(OutboxMessage)) is null)
         {
@@ -27,9 +28,17 @@ internal sealed partial class Outbox<TContext, TEvent>(TContext context, string 
             );
         }
 
+        var interceptor = commit is null ? null : CommitInterceptor.Of(context);
         var message = OutboxMessage.Create(published, eventHost, eventName, json.Value);
         context.Add(message);
         _added.Add(message);
+        if (commit is { })
+        {
+            var push = new WaitingPush(commit, message, context);
+            interceptor!.WaitForSave(push);
+            _pushes.Add(push);
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -37,9 +46,11 @@ internal sealed partial class Outbox<TContext, TEvent>(TContext context, string 
     public void Dispose()
     {
         foreach (var message in _added.Where(message => message.Sequence == 0)) LogNotSaved(message.EventName, message.EventId, typeof(TContext));
+        foreach (var push in _pushes.Where(push => push.MayBeLost)) logger.LogCommitNotSeen(push.EventType, push.EventId);
         _added.Clear();
+        _pushes.Clear();
     }
 
-    [LoggerMessage(LogLevel.Warning, "{EventName} ({EventId}) was published but never saved, so it is not sent; call SaveChangesAsync on the scope's {DbContext} after publishing")]
+    [LoggerMessage(LogLevel.Warning, "{EventName} ({EventId}) was published but never saved, so it is not sent or pushed; call SaveChangesAsync on the scope's {DbContext} after publishing")]
     private partial void LogNotSaved(string eventName, string eventId, Type dbContext);
 }
