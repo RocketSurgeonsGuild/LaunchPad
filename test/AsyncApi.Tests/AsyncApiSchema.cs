@@ -1,5 +1,5 @@
-using Corvus.Text.Json;
 using Corvus.Text.Json.Validator;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace AsyncApi.Tests;
 
@@ -18,23 +18,5 @@ internal static class AsyncApiSchema
     );
 
     /// <summary>What is wrong with a document; empty for a valid one.</summary>
-    public static IReadOnlyList<string> Errors(string document)
-    {
-        using var collector = JsonSchemaResultsCollector.Create(JsonSchemaResultsLevel.Detailed);
-        if (Schema.Value.Validate(document, collector))
-        {
-            return [];
-        }
-
-        var errors = new List<string>();
-        foreach (var result in collector.EnumerateResults())
-        {
-            if (!result.IsMatch)
-            {
-                errors.Add($"{result.GetDocumentEvaluationLocationText()}: {result.GetMessageText()} ({result.GetSchemaEvaluationLocationText()})");
-            }
-        }
-
-        return errors.Count > 0 ? errors : ["The document is not valid."];
-    }
+    public static IReadOnlyList<string> Errors(string document) => Schema.Value.Errors(document);
 }
