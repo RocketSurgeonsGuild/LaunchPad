@@ -49,7 +49,7 @@ internal sealed class EventDocumentTransformer : IAsyncApiDocumentTransformer
 
         document.DefaultContentType ??= "application/json";
         var schemas = await Schemas(document, context, hosts, cancellationToken).ConfigureAwait(false);
-        var writer = new Writer(document, schemas, Web(document));
+        var writer = new Writer(document, schemas, Web(document), context.ApplicationServices);
         foreach (var host in hosts) writer.Write(host);
     }
 
@@ -91,7 +91,7 @@ internal sealed class EventDocumentTransformer : IAsyncApiDocumentTransformer
 
     private sealed record Host(EventHostMetadata Description, IReadOnlyList<EventListing> Events, IReadOnlyList<RoutePattern> Routes);
 
-    private sealed class Writer(AsyncApiDocument document, Dictionary<Type, AsyncApiMultiFormatSchema> schemas, AsyncApiServer web)
+    private sealed class Writer(AsyncApiDocument document, Dictionary<Type, AsyncApiMultiFormatSchema> schemas, AsyncApiServer web, IServiceProvider services)
     {
         // The servers of each protocol and server name, by their keys.
         private readonly Dictionary<(string Protocol, string? Server), string[]> _servers = [];
@@ -104,9 +104,10 @@ internal sealed class EventDocumentTransformer : IAsyncApiDocumentTransformer
         public void Write(Host host)
         {
             var name = host.Description.Name;
+            var bindings = host.Description.AddressBindingsFactory?.Invoke(services) ?? host.Description.AddressBindings;
             foreach (var route in host.Routes)
             {
-                var channel = Channel(host.Description, name, Address(route), host.Description.Description, host.Description.AddressBindings, route);
+                var channel = Channel(host.Description, name, Address(route), host.Description.Description, bindings, route);
                 foreach (var listing in host.Events) Operation(name, listing, channel);
             }
 

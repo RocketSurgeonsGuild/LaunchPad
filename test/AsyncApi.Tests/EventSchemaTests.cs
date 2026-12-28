@@ -25,9 +25,11 @@ public class EventSchemaTests
 {
     [Test]
     [Arguments("internal")]
+    [Arguments("internal-v3")]
     [Arguments("internal-v4")]
     [Arguments("internal-v5")]
     [Arguments("private")]
+    [Arguments("private-v3")]
     [Arguments("public-v2")]
     public async Task Should_Refer_To_Every_Schema_It_Has_And_Have_Every_Schema_It_Refers_To(string name)
     {
@@ -41,9 +43,11 @@ public class EventSchemaTests
     // properties; a dictionary has none.
     [Test]
     [Arguments("internal")]
+    [Arguments("internal-v3")]
     [Arguments("internal-v4")]
     [Arguments("internal-v5")]
     [Arguments("private")]
+    [Arguments("private-v3")]
     [Arguments("public-v2")]
     public async Task Should_Have_No_Object_Without_A_Name(string name)
     {

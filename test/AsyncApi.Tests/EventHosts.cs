@@ -28,6 +28,18 @@ public static partial class CrewEvents;
 [Sends<PadCleaned>(Audience = ApiAudience.Private)]
 public static partial class ForgottenEvents;
 
+/// <summary>What the pad's screens show.</summary>
+[EventHost(EventTransport.SignalR, AllowAnonymous = true)]
+[Sends<RocketLaunched>(Audience = ApiAudience.Private, Version = "3")]
+[Sends<CountdownHeld>(Version = "3")]
+[Sends<MissionOutcome>(Version = "3")]
+public static partial class PadUpdates;
+
+/// <summary>What the pad's log shows.</summary>
+[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+[Sends<CountdownHeld>(Version = "3")]
+public static partial class PadLogEvents;
+
 /// <summary>Events that are unions, or have one inside.</summary>
 [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
 [Sends<LaunchReviewed>(Version = "4")]

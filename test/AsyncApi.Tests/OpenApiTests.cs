@@ -40,7 +40,15 @@ public partial class OpenApiTests
 
         await sources[..2].Should().BeEquivalentTo(["v1: openapi/v1.json", "internal: openapi/internal.json"]);
         await sources[2..].Should().BeEquivalentTo(
-            ["internal events: asyncapi/internal.json", "internal-v4 events: asyncapi/internal-v4.json", "internal-v5 events: asyncapi/internal-v5.json", "private events: asyncapi/private.json", "public-v2 events: asyncapi/public-v2.json"]
+            [
+                "internal events: asyncapi/internal.json",
+                "internal-v3 events: asyncapi/internal-v3.json",
+                "internal-v4 events: asyncapi/internal-v4.json",
+                "internal-v5 events: asyncapi/internal-v5.json",
+                "private events: asyncapi/private.json",
+                "private-v3 events: asyncapi/private-v3.json",
+                "public-v2 events: asyncapi/public-v2.json",
+            ]
         );
     }
 

@@ -26,6 +26,7 @@ namespace Sample.Host
         {
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
+            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
             global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.AddHub<__Hub>(services);
             services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>(provider, "countdown.held")));
             return services;
@@ -38,7 +39,7 @@ namespace Sample.Host
         public static IEndpointConventionBuilder MapEvents(this IEndpointRouteBuilder endpoints)
         {
             ArgumentNullException.ThrowIfNull(endpoints);
-            var endpoint = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/live/v1/events", new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("Events", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.CountdownHeld), Name = "countdown.held", DocumentName = "internal" } }), static options => ConfigureConnections(options));
+            var endpoint = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/live/v1/events", __Metadata, static options => ConfigureConnections(options));
             endpoint.AllowAnonymous();
             ConfigureEndpoint(endpoint);
             return endpoint;
@@ -49,6 +50,13 @@ namespace Sample.Host
         {
         }
 
+        /// <summary>What <see cref="Events" /> sends, how, and where.</summary>
+        private static readonly global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata __Metadata = new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("Events", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.CountdownHeld), Name = "countdown.held", DocumentName = "internal", MessageBindings = "{\"x-signalr\":{\"method\":\"countdown.held\",\"arguments\":[\"payload\",\"headers\"]}}", Headers = "{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\",\"description\":\"The ID of the publish, the same on every event host.\"},\"type\":{\"type\":\"string\",\"const\":\"countdown.held\"},\"time\":{\"type\":\"string\",\"format\":\"date-time\",\"description\":\"When the event was published.\"},\"traceparent\":{\"type\":\"string\",\"description\":\"The trace the event was published in, if there was one.\"}},\"required\":[\"id\",\"type\",\"time\"]}" } })
+        {
+            Protocol = "wss",
+            Route = "/live/v1/events",
+            AddressBindingsFactory = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.AddressBindings
+        };
         /// <summary>Customises the hub's endpoints, for example with CORS or a rate limit. Implement it in your part of <see cref="Events" />.</summary>
         static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint);
         /// <summary>Customises the hub's connections, for example their transports or whether they end with the client's token. Implement it in your part of <see cref="Events" />.</summary>
