@@ -9,5 +9,14 @@
     "docs"
   ],
   "dependencies": {},
-  "devDependencies": {}
+  "devDependencies": {},
+  "overrides": {
+    "starlight-plugin-icons": {
+      "glob": "14.0.9"
+    },
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
+  }
 }
