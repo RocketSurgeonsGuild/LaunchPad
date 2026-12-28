@@ -80,6 +80,7 @@ lists what the SDK adds for each technology.
 | [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial][nuget-strawberryshake-spatial] | [![nuget-strawberryshake-spatial-badge]][nuget-strawberryshake-spatial] | NetTopologySuite serializers for StrawberryShake                                                                                          |
 | Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them and other packages' documents, in every environment     |
 | Rocket.Surgery.LaunchPad.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
+| Rocket.Surgery.LaunchPad.SignalR | not published yet | Event hosts over SignalR: a published event calls the method of its name on the connected clients that pass the host's authorization |
 
 ### Domain primitives
 

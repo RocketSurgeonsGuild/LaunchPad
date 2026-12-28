@@ -9,6 +9,7 @@ namespace Api.Generators.Tests;
 public class EventHostDiagnosticTests() : EventHostTest()
 {
     private const string Host = "[EventHost(EventTransport.ServerSentEvents)]";
+    private const string SignalR = "[EventHost(EventTransport.SignalR)]";
     private const string Launch = "public static partial class LaunchEvents;";
 
     [Test]
@@ -17,6 +18,7 @@ public class EventHostDiagnosticTests() : EventHostTest()
     [Arguments("LPAD4001", "Generic", $"{Host} [Sends<RocketLaunched>] public static partial class LaunchEvents<T>;")]
     [Arguments("LPAD4001", "Nested", $"public static partial class Hosts {{ {Host} [Sends<RocketLaunched>] {Launch} }}")]
     [Arguments("LPAD4002", "ServerSentEvents", $"{Host} [Sends<RocketLaunched>] {Launch}")]
+    [Arguments("LPAD4002", "SignalR", $"{SignalR} [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4003", "SameAudience", $"{Host} [Sends<RocketLaunched>] [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4003", "OtherVersion", $"{Host} [Sends<RocketLaunched>(Version = \"1\")] [Sends<RocketLaunched>(Audience = ApiAudience.Public, Version = \"2\")] {Launch}")]
     [Arguments("LPAD4004", "Characters", $"[Event(Name = \"rocket launched\")] public record Launched; [Event(Name = \"\")] public record Nameless; {Host} [Sends<Launched>] [Sends<Nameless>] {Launch}")]
@@ -27,12 +29,15 @@ public class EventHostDiagnosticTests() : EventHostTest()
     [Arguments("LPAD4007", "NotANumber", $"{Host} [Sends<RocketLaunched>(Version = \"two\")] [Sends<CountdownHeld>(Version = \"\")] [Sends<Rockets.Retired>(Version = \"1.2.3\")] {Launch}")]
     [Arguments("LPAD4007", "NotADate", $"{Host} [Sends<RocketLaunched>(Version = \"2024-13-01\")] [Sends<CountdownHeld>(Version = \"2024-12\")] [Sends<Rockets.Retired>(Version = \"2.1-beta.\")] {Launch}")]
     [Arguments("LPAD4008", "SameRoute", $"{Host} [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.ServerSentEvents, Group = \"Launch\")] [Sends<CountdownHeld>] public static partial class CrewEvents;")]
+    [Arguments("LPAD4008", "SameHubRoute", $"{SignalR} [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.SignalR, Group = \"Launch\")] [Sends<CountdownHeld>] public static partial class CrewEvents;")]
+    [Arguments("LPAD4008", "SameRouteOverTwoTransports", $"{Host} [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.SignalR, Group = \"launch\")] [Sends<CountdownHeld>] public static partial class CrewEvents;")]
     [Arguments("LPAD4009", "NoEvents", $"{Host} {Launch}")]
     [Arguments("LPAD4009", "NoHost", $"[Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4010", "Both", $"[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true, Policy = [\"badge\"], Roles = [\"director\"])] [Sends<RocketLaunched>] {Launch}")]
+    [Arguments("LPAD4020", "DiffersOnlyInCase", $"[Event(Name = \"Countdown.Held\")] public record Paused; {SignalR} [Sends<CountdownHeld>] [Sends<Paused>] {Launch}")]
     public async Task Should_Report(string id, string name, string source)
     {
-        var builder = await EventServer(withPackage: id != "LPAD4002");
+        var builder = await EventServer(withPackages: id != "LPAD4002");
         var result = await builder.AddSources(Source(source)).Build().GenerateAsync(TestContext.CancellationToken);
 
         await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"{id}.{name}"));
@@ -54,16 +59,31 @@ public class EventHostDiagnosticTests() : EventHostTest()
         await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD4001.CodeFix.{declaration.Replace(' ', '-')}"));
     }
 
-    // Whatever else is wrong with a host, what is right about it is generated, and a mistake never opens it to everyone.
+    // A client over server-sent events tells names that differ in case apart.
     [Test]
-    public async Task Should_Not_Allow_Anonymous_Clients_On_A_Host_That_Also_Asks_For_A_Policy()
+    public async Task Should_Allow_Names_That_Differ_Only_In_Case_Over_Server_Sent_Events()
     {
         var result = await ( await EventServer() )
-                          .AddSources(Source($"[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true, Policy = [\"badge\"])] [Sends<RocketLaunched>] {Launch}"))
+                          .AddSources(Source($"[Event(Name = \"Countdown.Held\")] public record Paused; {Host} [Sends<CountdownHeld>] [Sends<Paused>] {Launch}"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        var source = result.FinalCompilation.SyntaxTrees.Single(t => t.FilePath.EndsWith("LaunchEvents.ServerSentEvents.g.cs", StringComparison.Ordinal)).ToString();
+        AssertCompiles(result);
+        await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
+    }
+
+    // Whatever else is wrong with a host, what is right about it is generated, and a mistake never opens it to everyone.
+    [Test]
+    [Arguments("ServerSentEvents")]
+    [Arguments("SignalR")]
+    public async Task Should_Not_Allow_Anonymous_Clients_On_A_Host_That_Also_Asks_For_A_Policy(string transport)
+    {
+        var result = await ( await EventServer() )
+                          .AddSources(Source($"[EventHost(EventTransport.{transport}, AllowAnonymous = true, Policy = [\"badge\"])] [Sends<RocketLaunched>] {Launch}"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        var source = result.FinalCompilation.SyntaxTrees.Single(t => t.FilePath.EndsWith($"LaunchEvents.{transport}.g.cs", StringComparison.Ordinal)).ToString();
         await source.Should().Contain("RequireAuthorization(\"badge\")");
         await source.Should().NotContain("AllowAnonymous");
     }
@@ -82,13 +102,13 @@ public class EventHostDiagnosticTests() : EventHostTest()
 /// </summary>
 public class EventJsonMetadataTests() : EventHostTest()
 {
-    private const string Host = Usings + """
-        [EventHost(EventTransport.ServerSentEvents)]
+    private static string Host(string transport) => Usings + $"""
+        [EventHost(EventTransport.{transport})]
         [Sends<RocketLaunched>]
         [Sends<Outcome>]
         public static partial class LaunchEvents;
 
-        [EventHost(EventTransport.ServerSentEvents)]
+        [EventHost(EventTransport.{transport})]
         [Sends<RocketLaunched>]
         public static partial class CrewEvents;
         """;
@@ -101,7 +121,7 @@ public class EventJsonMetadataTests() : EventHostTest()
         AttributesInHostSource = true;
         var result = await ( await EventServer() )
                           .WithCodeFix<AddJsonSerializableCodeFix>()
-                          .AddSources(Host + "\n" + AttributeSources)
+                          .AddSources(Host("ServerSentEvents") + "\n" + AttributeSources)
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
@@ -109,11 +129,22 @@ public class EventJsonMetadataTests() : EventHostTest()
     }
 
     [Test]
-    public async Task Should_Not_Report_An_Event_A_Context_Declares()
+    public async Task Should_Report_An_Event_Of_A_SignalR_Host_No_Context_Declares()
+    {
+        var result = await ( await EventServer() ).AddSources(Host("SignalR")).Build().GenerateAsync(TestContext.CancellationToken);
+
+        // Each event once, however many hosts list it.
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Should().BeEquivalentTo(["LPAD1030", "LPAD1030"]);
+    }
+
+    [Test]
+    [Arguments("ServerSentEvents")]
+    [Arguments("SignalR")]
+    public async Task Should_Not_Report_An_Event_A_Context_Declares(string transport)
     {
         var result = await ( await EventServer() )
                           .AddSources(
-                               Host,
+                               Host(transport),
                                """
                                [System.Text.Json.Serialization.JsonSerializable(typeof(Sample.Contracts.RocketLaunched))]
                                [System.Text.Json.Serialization.JsonSerializable(typeof(Sample.Contracts.Outcome))]

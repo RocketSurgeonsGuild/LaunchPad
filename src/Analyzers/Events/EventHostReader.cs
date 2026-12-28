@@ -53,14 +53,14 @@ internal static class EventHostReader
         var canEmit = IsStaticPartial(host, cancellationToken);
         if (!canEmit) report?.Invoke(Diagnostic.Create(EventDiagnostics.HostMustBeStaticPartial, hostLocation, CodeFixProperties, host.Name));
 
-        var transport = attribute.ConstructorArguments is [{ Value: 0 }] ? EventTransportKind.ServerSentEvents : EventTransportKind.Unknown;
-        if (transport is EventTransportKind.Unknown)
+        var transport = attribute.ConstructorArguments is [{ Value: int value }] ? Transport(value) : EventTransportKind.Unknown;
+        if (RuntimeOf(transport) is not { } runtime)
         {
             canEmit = false;
         }
-        else if (compilation.GetTypeByMetadataName(EventNames.ServerSentEventsClients) is null)
+        else if (compilation.GetTypeByMetadataName(runtime.Type) is null)
         {
-            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, "server-sent events", EventNames.ServerSentEventsPackage);
+            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, runtime.Transport, runtime.Package);
             canEmit = false;
         }
 
@@ -78,7 +78,7 @@ internal static class EventHostReader
 
         var listings = EventNames.Listings(host).ToArray();
         if (listings.Length == 0) Report(EventDiagnostics.HostSendsNothing, hostLocation, host.Name, "is an event host that lists no event");
-        var events = ReadEvents(host, listings, compilation, Report, cancellationToken);
+        var events = ReadEvents(host, transport, listings, compilation, Report, cancellationToken);
         return canEmit
             ? new EventHostModel(
                 host.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
@@ -105,6 +105,7 @@ internal static class EventHostReader
 
     private static List<EventListingModel> ReadEvents(
         INamedTypeSymbol host,
+        EventTransportKind transport,
         IEnumerable<AttributeData> listings,
         Compilation compilation,
         Action<DiagnosticDescriptor, Location?, object[]> report,
@@ -155,6 +156,13 @@ internal static class EventHostReader
                 continue;
             }
 
+            // The .NET and the JavaScript client both look a method up without regard to case.
+            if (transport is EventTransportKind.SignalR && names.Keys.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) is { } similar)
+            {
+                report(EventDiagnostics.EventNameDiffersOnlyInCase, location, [host.Name, names[similar].ToDisplayString(), type.ToDisplayString(), similar, name]);
+                continue;
+            }
+
             names.Add(name, type);
             var audience = Argument(listing, "Audience") is int value ? (OperationAudience)value : OperationAudience.Internal;
             events.Add(new(type.FullyQualified(), name, DocumentNames.For(audience, version), IsObsolete(type), LocationInfo.From(location)));
@@ -162,6 +170,25 @@ internal static class EventHostReader
 
         return events;
     }
+
+    // The values of EventTransport, which EventAttributeSources declares.
+    private static EventTransportKind Transport(int value) =>
+        value switch
+        {
+            0 => EventTransportKind.ServerSentEvents,
+            1 => EventTransportKind.SignalR,
+            _ => EventTransportKind.Unknown,
+        };
+
+    // What a transport is called, the package that carries it and a type of that package.
+    private static (string Transport, string Package, string Type)? RuntimeOf(EventTransportKind transport) =>
+        transport switch
+        {
+            EventTransportKind.ServerSentEvents => ("server-sent events", EventNames.ServerSentEventsPackage, EventNames.ServerSentEventsClients),
+            EventTransportKind.SignalR => ("SignalR", EventNames.SignalRPackage, EventNames.SignalREventHost),
+            EventTransportKind.Unknown => null,
+            _ => null,
+        };
 
     private static bool IsVersion(string version) =>
         ValidVersion.Match(version) is { Success: true } match

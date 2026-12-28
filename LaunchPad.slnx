@@ -88,6 +88,7 @@
     <Project Path="src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
     <Project Path="src/Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
     <Project Path="src/ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+    <Project Path="src/SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
     <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
     <Project Path="src/Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
     <Project Path="src/Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
@@ -148,6 +149,7 @@
     <Project Path="test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
     <Project Path="test/ServerSentEvents.Tests.Contracts/ServerSentEvents.Tests.Contracts.csproj" />
     <Project Path="test/ServerSentEvents.Tests/ServerSentEvents.Tests.csproj" />
+    <Project Path="test/SignalR.Tests/SignalR.Tests.csproj" />
     <Project Path="test/Spatial.Serilog.Tests/Spatial.Serilog.Tests.csproj" />
     <Project Path="test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
     <Project Path="test/Validation.AspNetCore.Tests/Validation.AspNetCore.Tests.csproj" />

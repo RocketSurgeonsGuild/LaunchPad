@@ -2,13 +2,14 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents;
+using Rocket.Surgery.LaunchPad.AspNetCore.SignalR;
 using Rocket.Surgery.LaunchPad.Events;
 
 namespace Api.Generators.Tests;
 
 /// <summary>
-///     An event host over server-sent events lists the events it sends one by one, and gets the method that registers what pushes each of them and
-///     the one that maps its endpoint. Where Foundation's <c>LaunchPadEventHostsJoint</c> template is, the generator writes what registers every
+///     An event host lists the events it sends one by one, and gets the method that registers what pushes each of them and the one that maps its
+///     endpoint, or its hub over SignalR. Where Foundation's <c>LaunchPadEventHostsJoint</c> template is, the generator writes what registers every
 ///     host of the assembly.
 /// </summary>
 public class EventHostGeneratorTests() : EventHostTest()
@@ -48,6 +49,44 @@ public class EventHostGeneratorTests() : EventHostTest()
         await Verify(result);
     }
 
+    // As the hosts above, over SignalR, and one over server-sent events beside them.
+    private const string Hubs = Usings + """
+        namespace Sample.Host
+        {
+            [EventHost(EventTransport.SignalR, Policy = ["launch-control", "badge"])]
+            [Sends<RocketLaunched>(Audience = ApiAudience.Public, Version = "2")]
+            [Sends<Rockets.Retired>]
+            [Sends<CountdownHeld>(Audience = ApiAudience.Private)]
+            [Sends<Outcome>]
+            [Sends<Changed<RocketLaunched>>]
+            public static partial class LaunchEvents;
+
+            [EventHost(EventTransport.SignalR, Group = "crew", RoutePrefix = "", Roles = ["director", "engineer"], AuthenticationSchemes = ["Bearer"])]
+            [Sends<RocketLaunched>(Audience = ApiAudience.Private)]
+            internal static partial class CrewUpdates;
+
+            [EventHost(EventTransport.SignalR, AllowAnonymous = true, RoutePrefix = "live/v1")]
+            [Sends<CountdownHeld>]
+            public static partial class Events
+            {
+                static partial void ConfigureConnections(Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions options) => options.AllowStatefulReconnects = true;
+            }
+
+            [EventHost(EventTransport.ServerSentEvents)]
+            [Sends<CountdownHeld>]
+            public static partial class PadUpdates;
+        }
+        """;
+
+    [Test]
+    public async Task Should_Write_The_Hub_Of_Each_SignalR_Host()
+    {
+        var result = await ( await EventServer() ).AddSources(Hubs, Joint).Build().GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Verify(result);
+    }
+
     // An operation can have every one of these: Asp.Versioning's parser reads them.
     [Test]
     [Arguments("2", "v2")]
@@ -69,24 +108,29 @@ public class EventHostGeneratorTests() : EventHostTest()
         await Source(result.FinalCompilation, "LaunchEvents.ServerSentEvents.g.cs")!.Should().Contain($"DocumentName = \"internal-{expected}\"");
     }
 
-    // Legal names that have each kept the generator from writing a host, or every host.
+    // Legal names that have each kept the generator from writing a host, or every host, or would.
     [Test]
-    [Arguments("Host", "public static partial class @event;", "Mapevent")]
-    [Arguments("@event", "public static partial class PadEvents;", "MapPadEvents")]
-    [Arguments("Host", "public static partial class launchEvents;", "MaplaunchEvents")]
-    [Arguments("Host", "public static partial class Clients;", "MapClients")]
-    [Arguments("Host", "public static partial class PadEvents { public static int Clients => 1; }", "MapPadEvents")]
-    public async Task Should_Write_A_Host_Whatever_Its_Name(string @namespace, string host, string method)
+    [Arguments("ServerSentEvents", "Host", "public static partial class @event;", "Mapevent")]
+    [Arguments("ServerSentEvents", "@event", "public static partial class PadEvents;", "MapPadEvents")]
+    [Arguments("ServerSentEvents", "Host", "public static partial class launchEvents;", "MaplaunchEvents")]
+    [Arguments("ServerSentEvents", "Host", "public static partial class Clients;", "MapClients")]
+    [Arguments("ServerSentEvents", "Host", "public static partial class PadEvents { public static int Clients => 1; }", "MapPadEvents")]
+    [Arguments("SignalR", "Host", "public static partial class @event;", "Mapevent")]
+    [Arguments("SignalR", "SignalR", "public static partial class PadEvents;", "MapPadEvents")]
+    [Arguments("SignalR", "Host", "public static partial class Hub;", "MapHub")]
+    [Arguments("SignalR", "Host", "public static partial class SignalREventHost;", "MapSignalREventHost")]
+    [Arguments("SignalR", "Host", "public static partial class PadEvents { public static int Hub => 1; }", "MapPadEvents")]
+    public async Task Should_Write_A_Host_Whatever_Its_Name(string transport, string @namespace, string host, string method)
     {
         var result = await ( await EventServer() ).AddSources(
                                                        Usings + $$"""
                                                        namespace Sample.{{@namespace}}
                                                        {
-                                                           [EventHost(EventTransport.ServerSentEvents, Group = "other")]
+                                                           [EventHost(EventTransport.{{transport}}, Group = "other")]
                                                            [Sends<CountdownHeld>]
                                                            {{host}}
 
-                                                           [EventHost(EventTransport.ServerSentEvents)]
+                                                           [EventHost(EventTransport.{{transport}})]
                                                            [Sends<RocketLaunched>]
                                                            public static partial class LaunchEvents;
 
@@ -109,12 +153,14 @@ public class EventHostGeneratorTests() : EventHostTest()
     }
 
     [Test]
-    public async Task Should_Allow_An_Obsolete_Event()
+    [Arguments("ServerSentEvents")]
+    [Arguments("SignalR")]
+    public async Task Should_Allow_An_Obsolete_Event(string transport)
     {
         var result = await ( await EventServer() ).AddSources(
-                                                       Usings + """
+                                                       Usings + $"""
                                                        #pragma warning disable CS0618
-                                                       [EventHost(EventTransport.ServerSentEvents)]
+                                                       [EventHost(EventTransport.{transport})]
                                                        [Sends<Liftoff>]
                                                        public static partial class LaunchEvents;
                                                        """
@@ -124,7 +170,7 @@ public class EventHostGeneratorTests() : EventHostTest()
 
         AssertCompiles(result);
         await result.FinalDiagnostics.Where(d => d.Id is "CS0612" or "CS0618").Should().BeEmpty();
-        await Source(result.FinalCompilation, "LaunchEvents.ServerSentEvents.g.cs")!.Should().Contain("#pragma warning disable CS1591, CS0612, CS0618");
+        await Source(result.FinalCompilation, $"LaunchEvents.{transport}.g.cs")!.Should().Contain("#pragma warning disable CS1591, CS0612, CS0618");
     }
 
     // Every project with Foundation has the joint, so it has to have the method the joint calls.
@@ -153,7 +199,7 @@ public class EventHostGeneratorTests() : EventHostTest()
 
         driver = driver.RunGenerators(compilation.AddSyntaxTrees(Parse("public static class Unrelated { public const int Value = 1; }")), TestContext.CancellationToken);
 
-        foreach (var step in new[] { "EventHosts", "ServerSentEventHosts", "EventHostRegistrations" })
+        foreach (var step in new[] { "EventHosts", "ServerSentEventHosts", "SignalRHosts", "EventHostRegistrations" })
         {
             await Reasons(driver, step).Should().NotBeEmpty();
             await Reasons(driver, step).Should().All(reason => reason is IncrementalStepRunReason.Unchanged or IncrementalStepRunReason.Cached);
@@ -183,11 +229,11 @@ public class EventHostGeneratorTests() : EventHostTest()
         var compilation = CSharpCompilation.Create(
             "Server",
             [Parse(AttributeSources), Parse(Events), Parse(Hosts), Parse(Joint)],
-            FrameworkReferences.Concat(new[] { typeof(IEventPublisher), typeof(ServerSentEventsClients) }.Select(t => MetadataReference.CreateFromFile(t.Assembly.Location))),
+            FrameworkReferences.Concat(new[] { typeof(IEventPublisher), typeof(ServerSentEventsClients), typeof(SignalREventHost) }.Select(t => MetadataReference.CreateFromFile(t.Assembly.Location))),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         );
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            [new ServerSentEventsGenerator().AsSourceGenerator(), new EventHostsGenerator().AsSourceGenerator()],
+            [new ServerSentEventsGenerator().AsSourceGenerator(), new SignalRGenerator().AsSourceGenerator(), new EventHostsGenerator().AsSourceGenerator()],
             parseOptions: (CSharpParseOptions)compilation.SyntaxTrees[0].Options,
             driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true)
         );

@@ -20,7 +20,6 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
 {
     private const string ServiceCollection = "global::Microsoft.Extensions.DependencyInjection.IServiceCollection";
     private const string EndpointBuilder = "global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder";
-    private const string Authorization = "global::Microsoft.AspNetCore.Builder.AuthorizationEndpointConventionBuilderExtensions";
     private const string Endpoints = "global::Microsoft.AspNetCore.Builder.RoutingEndpointConventionBuilderExtensions";
     private const string Events = "global::" + EventNames.Namespace;
 
@@ -139,53 +138,15 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
         yield return Configure(
             Endpoints,
             "WithMetadata",
-            New(
-                Type($"{Events}.EventHostMetadata"),
-                Literal(host.Name),
-                NewArray(
-                    Type($"{Events}.EventListing"),
-                    host.Events.Select(
-                        listing => New(
-                            Type($"{Events}.EventListing"),
-                            [],
-                            [("EventType", TypeOf(Type(listing.Type))), ("Name", Literal(listing.Name)), ("DocumentName", Literal(listing.DocumentName))]
-                        )
-                    )
-                )
-            )
+            EventHostEndpoint.Metadata(host)
         );
         // OpenAPI describes operations; a stream of events is neither one nor over in time.
         yield return Configure("global::Microsoft.AspNetCore.Http.OpenApiRouteHandlerBuilderExtensions", "ExcludeFromDescription");
         yield return Configure("global::Microsoft.AspNetCore.Builder.RequestTimeoutsIEndpointConventionBuilderExtensions", "DisableRequestTimeout");
         // A client that is not signed in is answered 401, not sent to a login page it can't read events from.
         yield return Configure("global::Microsoft.AspNetCore.Builder.CookieRedirectEndpointConventionBuilderExtensions", "DisableCookieRedirect");
-        foreach (var statement in Authorize(host)) yield return statement;
+        foreach (var statement in EventHostEndpoint.Authorize(host)) yield return statement;
         yield return Statement(Invoke(Id("ConfigureEndpoint"), endpoint));
         yield return Return(endpoint);
-    }
-
-    // Every policy has to pass. A host that says nothing about who may connect is for authenticated users, rather than open.
-    private static IEnumerable<CodeStatement> Authorize(EventHostModel host)
-    {
-        static CodeStatement Call(string method, params CodeExpression[] arguments) => Statement(Invoke(Member(Authorization, method), [Id("endpoint"), .. arguments]));
-
-        if (host.AllowAnonymous)
-        {
-            yield return Call("AllowAnonymous");
-            yield break;
-        }
-
-        foreach (var policy in host.Policies) yield return Call("RequireAuthorization", Literal(policy));
-        if (host.Roles.Any() || host.AuthenticationSchemes.Any())
-        {
-            var settings = new List<(string, CodeExpression)>();
-            if (host.Roles.Any()) settings.Add(("Roles", Literal(string.Join(",", host.Roles))));
-            if (host.AuthenticationSchemes.Any()) settings.Add(("AuthenticationSchemes", Literal(string.Join(",", host.AuthenticationSchemes))));
-            yield return Call("RequireAuthorization", New(Type("global::Microsoft.AspNetCore.Authorization.AuthorizeAttribute"), [], settings));
-        }
-        else if (!host.Policies.Any())
-        {
-            yield return Call("RequireAuthorization");
-        }
     }
 }
