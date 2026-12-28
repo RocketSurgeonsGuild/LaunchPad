@@ -73,6 +73,7 @@ jobs:
                           - 'src/Scalar/**'
                           - 'src/ServerSentEvents/**'
                           - 'src/AzureServiceBus/**'
+                          - 'src/SignalR/**'
                           - 'src/StrawberryShake/**'
                           - 'src/NodaTime/**'
                           - 'src/Spatial/**'

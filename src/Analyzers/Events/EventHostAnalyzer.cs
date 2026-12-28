@@ -18,7 +18,7 @@ public sealed class EventHostAnalyzer : DiagnosticAnalyzer
         EventDiagnostics.HostMustBeStaticPartial, EventDiagnostics.PackageNotReferenced, EventDiagnostics.EventListedTwice, EventDiagnostics.EventNameNotValid,
         EventDiagnostics.EventNameNotUnique, EventDiagnostics.TypeNotAnEvent, EventDiagnostics.VersionNotValid, EventDiagnostics.HostSendsNothing,
         EventDiagnostics.AnonymousWithAuthorization, EventDiagnostics.DbContextNotFound, EventDiagnostics.NotADbContext, EventDiagnostics.TopicNameNotValid,
-        EventDiagnostics.SettingNotUsed,
+        EventDiagnostics.SettingNotUsed, EventDiagnostics.EventNameDiffersOnlyInCase,
     ];
 
     /// <inheritdoc />

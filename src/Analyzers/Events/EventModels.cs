@@ -8,6 +8,7 @@ internal enum EventTransportKind
 {
     Unknown,
     ServerSentEvents,
+    SignalR,
     AzureServiceBus,
 }
 
@@ -68,6 +69,12 @@ internal static class EventNames
     public const string ServerSentEventsNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents";
     public const string ServerSentEventsClients = ServerSentEventsNamespace + ".ServerSentEventsClients";
 
+    /// <summary>The package an event host over SignalR needs, and the type that says it is referenced.</summary>
+    public const string SignalRPackage = "Rocket.Surgery.LaunchPad.SignalR";
+
+    public const string SignalRNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.SignalR";
+    public const string SignalREventHost = SignalRNamespace + ".SignalREventHost";
+
     /// <summary>The packages an event host over Azure Service Bus needs, and the types that say they are referenced.</summary>
     public const string AzureServiceBusPackage = "Rocket.Surgery.LaunchPad.AzureServiceBus";
 
@@ -80,6 +87,7 @@ internal static class EventNames
         transport switch
         {
             EventTransportKind.ServerSentEvents => [("server-sent events", ServerSentEventsPackage, ServerSentEventsClients)],
+            EventTransportKind.SignalR => [("SignalR", SignalRPackage, SignalREventHost)],
             EventTransportKind.AzureServiceBus =>
             [
                 ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions), ("Azure Service Bus", OutboxPackage, OutboxOptions),

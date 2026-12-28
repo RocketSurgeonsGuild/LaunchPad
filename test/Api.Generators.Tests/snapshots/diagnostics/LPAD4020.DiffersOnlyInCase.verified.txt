@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4020,
+      Title: Two events of a SignalR event host have names that differ only in case,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,119)-(7,132),
+      MessageFormat: {0} lists {1} and {2}, which are named '{3}' and '{4}' on the wire, but SignalR's clients ignore case, so they can't tell them apart; name one of them with [Event(Name = "...")] on its type,
+      Message: LaunchEvents lists Sample.Contracts.CountdownHeld and Sample.Host.Paused, which are named 'countdown.held' and 'Countdown.Held' on the wire, but SignalR's clients ignore case, so they can't tell them apart; name one of them with [Event(Name = "...")] on its type,
+      Category: LaunchPad.Events
+    }
+  ]
+}

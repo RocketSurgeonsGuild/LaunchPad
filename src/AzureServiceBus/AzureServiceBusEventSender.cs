@@ -65,7 +65,8 @@ public sealed class AzureServiceBusEventSender : IEventSender
         {
             throw new EventRefusedException($"The event is larger than the topic {_sender.EntityPath} takes.", e);
         }
-        catch (OperationCanceledException e) when (!cancellationToken.IsCancellationRequested)
+        // The client's own timeout, which is as long, can end first while a connection or a link is being opened.
+        catch (Exception e) when (e is OperationCanceledException or ServiceBusException { Reason: ServiceBusFailureReason.ServiceTimeout } && !cancellationToken.IsCancellationRequested)
         {
             throw new TimeoutException($"The topic {_sender.EntityPath} did not take the events within {_connection.SendTimeout}.", e);
         }

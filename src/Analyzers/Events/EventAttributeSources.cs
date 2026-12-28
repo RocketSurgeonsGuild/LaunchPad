@@ -23,6 +23,12 @@ namespace Rocket.Surgery.LaunchPad.Events
         /// </summary>
         ServerSentEvents = 0,
         /// <summary>
+        ///     SignalR, with Rocket.Surgery.LaunchPad.SignalR: a hub that calls the method named after each event on every client that is
+        ///     connected to it when the event is published. A client can't call the server.
+        /// </summary>
+        SignalR = 1,
+
+        /// <summary>
         ///     Azure Service Bus, with Rocket.Surgery.LaunchPad.AzureServiceBus and Rocket.Surgery.LaunchPad.EntityFramework.Events: a topic for
         ///     each event, named after it. Publishing an event saves it with the changes of a DbContext, and it is sent once they are committed.
         /// </summary>

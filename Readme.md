@@ -83,6 +83,7 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.AzureServiceBus | not published yet | Event hosts over Azure Service Bus: a published event is a CloudEvents message on the event's own topic |
 | Rocket.Surgery.LaunchPad.EntityFramework.Events | not published yet | The outbox of event hosts: events are saved with an EF Core `DbContext`'s own changes on PostgreSQL, and sent once they are committed |
 | Rocket.Surgery.LaunchPad.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
+| Rocket.Surgery.LaunchPad.SignalR | not published yet | Event hosts over SignalR: a published event calls the method of its name on the connected clients that pass the host's authorization |
 
 ### Domain primitives
 

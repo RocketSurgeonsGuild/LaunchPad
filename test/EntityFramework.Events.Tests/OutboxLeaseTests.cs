@@ -38,11 +38,13 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Take_Over_A_Lease_That_Ended()
     {
         using var host = Build(new FakeSender());
-        var (first, second) = (Store(host, TimeSpan.FromSeconds(2)), Store(host, TimeSpan.FromSeconds(2)));
+        var (first, second) = (Store(host, TimeSpan.FromSeconds(5)), Store(host, TimeSpan.FromSeconds(5)));
+        // The first use of the context builds its model and connects, which would take its time out of the lease.
+        await Store(host, TimeSpan.FromMinutes(1)).ReadAsync(1, [], Cancellation);
 
         await ( await first.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeTrue();
         await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeFalse();
-        await Task.Delay(TimeSpan.FromSeconds(2.2), Cancellation);
+        await Task.Delay(TimeSpan.FromSeconds(5.2), Cancellation);
         await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeTrue();
 
         // The first knows it by itself, and doesn't end a lease that is no longer its own.

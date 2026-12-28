@@ -15,8 +15,9 @@ builder.Services.AddKeryx();
 builder.Services.AddSingleton(new ConcurrentDictionary<Guid, RocketModel>());
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, RocketsJsonContext.Default));
-// This server applies no joints, so it registers its event host itself.
+// This server applies no joints, so it registers its event hosts itself.
 builder.Services.AddRocketEvents();
+builder.Services.AddRocketUpdates();
 builder.Services.AddAuthentication("Header").AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>("Header", null);
 builder.Services.AddAuthorizationBuilder().AddPolicy("crew", policy => policy.RequireRole("crew"));
 // Where there is a namespace to send to: verify.sh starts something that looks like one.
@@ -37,6 +38,7 @@ if (builder.Configuration["ServiceBus:ConnectionString"] is { } connectionString
 var app = builder.Build();
 app.MapRocketsEndpoints();
 app.MapRocketEvents();
+app.MapRocketUpdates();
 app.Run();
 
 namespace Api.Aot.Server
@@ -52,6 +54,12 @@ namespace Api.Aot.Server
     [Sends<RocketAdded>]
     [Sends<RocketFate>]
     public static partial class RocketEvents;
+
+    // The same events over the other transport.
+    [EventHost(EventTransport.SignalR, Policy = ["crew"])]
+    [Sends<RocketAdded>]
+    [Sends<RocketFate>]
+    public static partial class RocketUpdates;
 
     // Entity Framework Core has no native AOT support to build an outbox on, so this server sends at once, as an application that can lose an
     // event may. It is what an event host over Azure Service Bus does, but for the row in between.

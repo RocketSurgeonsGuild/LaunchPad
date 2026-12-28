@@ -28,7 +28,7 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
 
 The SDK doesn't add the packages that carry the [events](../events/) of an application's event hosts: reference
-`Rocket.Surgery.LaunchPad.ServerSentEvents` for clients, and `Rocket.Surgery.LaunchPad.AzureServiceBus` with
+`Rocket.Surgery.LaunchPad.ServerSentEvents` or `Rocket.Surgery.LaunchPad.SignalR` for clients, and `Rocket.Surgery.LaunchPad.AzureServiceBus` with
 `Rocket.Surgery.LaunchPad.EntityFramework.Events` for other services. LPAD4002 says so where one is missing. Nor does it add
 `Rocket.Surgery.LaunchPad.AsyncApi`, which serves the [AsyncAPI documents](../events/#asyncapi-documents) of those hosts.
 

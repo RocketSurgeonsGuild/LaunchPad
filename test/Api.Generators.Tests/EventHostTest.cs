@@ -1,6 +1,7 @@
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents;
+using Rocket.Surgery.LaunchPad.AspNetCore.SignalR;
 using Rocket.Surgery.LaunchPad.Events;
 
 namespace Api.Generators.Tests;
@@ -47,12 +48,13 @@ public abstract class EventHostTest() : GeneratorTest()
         }
         """;
 
-    protected async Task<GeneratorTestContextBuilder> EventServer(bool withPackage = true, string events = Events) =>
+    protected async Task<GeneratorTestContextBuilder> EventServer(bool withPackages = true, string events = Events) =>
         Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events), withMinimalApi: false)
            .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
            .WithGenerator<ServerSentEventsGenerator>()
+           .WithGenerator<SignalRGenerator>()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
            .AddReferences(typeof(IEventPublisher).Assembly)
-           .AddReferences(withPackage ? [typeof(ServerSentEventsClients).Assembly] : []);
+           .AddReferences(withPackages ? [typeof(ServerSentEventsClients).Assembly, typeof(SignalREventHost).Assembly] : []);
 }

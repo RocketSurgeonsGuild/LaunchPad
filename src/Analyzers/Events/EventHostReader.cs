@@ -67,9 +67,7 @@ internal static class EventHostReader
         var canEmit = IsStaticPartial(host, cancellationToken);
         if (!canEmit) report?.Invoke(Diagnostic.Create(EventDiagnostics.HostMustBeStaticPartial, hostLocation, CodeFixProperties, host.Name));
 
-        var transport = attribute.ConstructorArguments is [{ Value: int value }]
-            ? value switch { 0 => EventTransportKind.ServerSentEvents, 2 => EventTransportKind.AzureServiceBus, _ => EventTransportKind.Unknown }
-            : EventTransportKind.Unknown;
+        var transport = attribute.ConstructorArguments is [{ Value: int value }] ? Transport(value) : EventTransportKind.Unknown;
         if (transport is EventTransportKind.Unknown) canEmit = false;
         foreach (var (name, package, type) in EventNames.Packages(transport))
         {
@@ -108,7 +106,7 @@ internal static class EventHostReader
 
         var listings = EventNames.Listings(host).ToArray();
         if (listings.Length == 0) Report(EventDiagnostics.HostSendsNothing, hostLocation, host.Name, "is an event host that lists no event");
-        var events = ReadEvents(host, listings, hasOutbox, compilation, Report, documentation, cancellationToken);
+        var events = ReadEvents(host, transport, listings, compilation, Report, documentation, cancellationToken);
         return canEmit
             ? new EventHostModel(
                 host.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
@@ -199,8 +197,8 @@ internal static class EventHostReader
 
     private static List<EventListingModel> ReadEvents(
         INamedTypeSymbol host,
+        EventTransportKind transport,
         IEnumerable<AttributeData> listings,
-        bool toTopics,
         Compilation compilation,
         Action<DiagnosticDescriptor, Location?, object[]> report,
         IReadOnlyDictionary<string, DocumentationEntry> documentation,
@@ -245,7 +243,7 @@ internal static class EventHostReader
                 continue;
             }
 
-            if (toTopics && !ValidTopic.IsMatch(name))
+            if (transport is EventTransportKind.AzureServiceBus && !ValidTopic.IsMatch(name))
             {
                 report(EventDiagnostics.TopicNameNotValid, location, [host.Name, display, name]);
                 continue;
@@ -254,6 +252,13 @@ internal static class EventHostReader
             if (names.TryGetValue(name, out var first))
             {
                 report(EventDiagnostics.EventNameNotUnique, location, [host.Name, first.ToDisplayString(), type.ToDisplayString(), name]);
+                continue;
+            }
+
+            // The .NET and the JavaScript client both look a method up without regard to case.
+            if (transport is EventTransportKind.SignalR && names.Keys.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) is { } similar)
+            {
+                report(EventDiagnostics.EventNameDiffersOnlyInCase, location, [host.Name, names[similar].ToDisplayString(), type.ToDisplayString(), similar, name]);
                 continue;
             }
 
@@ -270,6 +275,16 @@ internal static class EventHostReader
 
         return events;
     }
+
+    // The values of EventTransport, which EventAttributeSources declares.
+    private static EventTransportKind Transport(int value) =>
+        value switch
+        {
+            0 => EventTransportKind.ServerSentEvents,
+            1 => EventTransportKind.SignalR,
+            2 => EventTransportKind.AzureServiceBus,
+            _ => EventTransportKind.Unknown,
+        };
 
     private static bool IsVersion(string version) =>
         ValidVersion.Match(version) is { Success: true } match

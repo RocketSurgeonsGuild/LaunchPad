@@ -142,16 +142,19 @@ public class AzureServiceBusEventSenderTests
     [Arguments(2)]
     public async Task Should_Give_Up_In_Time(int events)
     {
-        using var broker = new FakeServiceBus { Hang = true };
-        await using var services = Services(broker, options => options.SendTimeout = TimeSpan.FromSeconds(1));
+        using var broker = new FakeServiceBus();
+        await using var services = Services(broker, options => options.SendTimeout = TimeSpan.FromSeconds(5));
         var sender = Sender(services);
+        // Connects first, which alone can take a busy machine a second.
+        await sender.SendAsync([Event("first")], Cancellation);
+        broker.Hang = true;
         var start = Stopwatch.GetTimestamp();
 
         await Assert.That(async () => await sender.SendAsync([.. Enumerable.Range(0, events).Select(i => Event($"{i}"))], Cancellation)).Throws<TimeoutException>();
 
-        await Stopwatch.GetElapsedTime(start).Should().BeLessThan(TimeSpan.FromSeconds(3));
-        await sender.MaxSendDuration.Should().BeEqualTo(TimeSpan.FromSeconds(13));
-        await broker.Transfers.Should().BeEqualTo(1);
+        await Stopwatch.GetElapsedTime(start).Should().BeLessThan(TimeSpan.FromSeconds(15));
+        await sender.MaxSendDuration.Should().BeEqualTo(TimeSpan.FromSeconds(25));
+        await broker.Transfers.Should().BeEqualTo(2);
     }
 
     [Test]

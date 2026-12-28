@@ -100,6 +100,15 @@ internal static class EventDiagnostics
         true
     );
 
+    public static readonly DiagnosticDescriptor EventNameDiffersOnlyInCase = new(
+        "LPAD4020",
+        "Two events of a SignalR event host have names that differ only in case",
+        "{0} lists {1} and {2}, which are named '{3}' and '{4}' on the wire, but SignalR's clients ignore case, so they can't tell them apart; name one of them with [Event(Name = \"...\")] on its type",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
     // LPAD4030 and up: the event hosts over a broker.
     public static readonly DiagnosticDescriptor DbContextNotFound = new(
         "LPAD4030",

@@ -71,6 +71,9 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostsGenerator.Initialize(Microso
 Rocket.Surgery.LaunchPad.Analyzers.Events.ServerSentEventsGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Events.ServerSentEventsGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.ServerSentEventsGenerator.ServerSentEventsGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.SignalRGenerator
+Rocket.Surgery.LaunchPad.Analyzers.Events.SignalRGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.SignalRGenerator.SignalRGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator
 Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator.GraphqlOptionalPropertyTrackingGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
