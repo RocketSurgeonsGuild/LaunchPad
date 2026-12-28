@@ -43,6 +43,8 @@ public partial class OpenApiTests
             [
                 "internal events: asyncapi/internal.json",
                 "internal-v3 events: asyncapi/internal-v3.json",
+                "internal-v4 events: asyncapi/internal-v4.json",
+                "internal-v5 events: asyncapi/internal-v5.json",
                 "private events: asyncapi/private.json",
                 "private-v3 events: asyncapi/private-v3.json",
                 "public-v2 events: asyncapi/public-v2.json",

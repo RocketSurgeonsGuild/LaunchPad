@@ -25,6 +25,7 @@ public sealed class Launch
 [Sends<CountdownHeld>]
 [Sends<Rockets.Retired>]
 [Sends<MissionOutcome>]
+[Sends<CrewAssigned>]
 public static partial class LaunchEvents;
 
 /// <summary>What the application tells its own clients: one of the events other services get too.</summary>
