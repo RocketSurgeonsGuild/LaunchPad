@@ -318,13 +318,18 @@ the application, or in the library that has its event hosts; the LaunchPad SDK d
   [OpenAPI documents](../../guides/api-generators/#audiences), and like those they are served in every environment and to anyone.
 - The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
 
-Hosts over [SignalR](#signalr) are not in the documents yet.
-
 A document has the address of each event host the application maps, and its events with their JSON schemas. The descriptions are the XML
 documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its
 cases. An `[Obsolete]` event is marked deprecated, with the dates of its
 [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport
-knows is under `bindings`; for server-sent events that is `x-sse`, with the name a client listens for.
+knows is under `bindings`, in a field of its own:
+
+- `x-sse`, for server-sent events, has the name a client listens for.
+- `x-signalr`, for SignalR, has the `protocols` a client of the hub can speak and the `method` each event calls. The method's two `arguments`
+  are the message's payload, which is the event, and its headers, which are the CloudEvents attributes. `messagepack` is one of the protocols
+  only when the application [adds it](#messagepack).
+
+An event that is on hosts of both transports is in the document once for each.
 
 [Validation rules](../validation/) are not written into these schemas, unlike in OpenAPI.
 
