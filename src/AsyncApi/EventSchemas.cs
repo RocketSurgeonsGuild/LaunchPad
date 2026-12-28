@@ -131,16 +131,16 @@ internal sealed class EventSchemas(AsyncApiDocumentTransformerContext context, A
         var description = refers || schema.Description == _components[key].Description ? null : schema.Description;
         var deprecated = !refers && schema.Deprecated && !_components[key].Deprecated;
         var value = refers ? null : schema.Default;
-        return  !nullable && description is null && !deprecated && value is null 
-            ?   Reference(key)  
-            : (AsyncApiJsonSchema)new()
-        {
-            Description = description,
-            Deprecated = deprecated,
-            Default = value,
-            OneOf = nullable ? [Null(), Reference(key)] : [],
-            AllOf = nullable ? [] : [Reference(key)],
-        };
+        return nullable || description is { } || deprecated || value is { }
+            ? new AsyncApiJsonSchema
+            {
+                Description = description,
+                Deprecated = deprecated,
+                Default = value,
+                OneOf = nullable ? [Null(), Reference(key)] : [],
+                AllOf = nullable ? [] : [Reference(key)],
+            }
+            : Reference(key);
     }
 
     // The key of the component of a type, made when it is first asked for; null for a type without a name.
@@ -153,12 +153,10 @@ internal sealed class EventSchemas(AsyncApiDocumentTransformerContext context, A
         return key;
     }
 
-    private string? Key(JsonTypeInfo type)
-    {
-        return  _keys.TryGetValue(type.Type, out var known) 
-            ? known
-            :  Name(type) is { } name ? _keys[type.Type] = UniqueName.Of(name, _keys.ContainsValue) : null;
-    }
+    private string? Key(JsonTypeInfo type) =>
+        _keys.TryGetValue(type.Type, out var known) ? known
+        : Name(type) is { } name ? _keys[type.Type] = UniqueName.Of(name, _keys.ContainsValue)
+        : null;
 
     // The key Bielu refers to a type that contains itself by.
     private string? Name(JsonTypeInfo type) =>
