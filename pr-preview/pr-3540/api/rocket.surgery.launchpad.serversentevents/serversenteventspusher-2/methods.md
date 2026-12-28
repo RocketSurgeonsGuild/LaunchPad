@@ -14,7 +14,7 @@ Pushes one event to the clients of one event host. The code LaunchPad's analyzer
 
 - Name: `PushAsync(PublishedEvent<TEvent>, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3540-merge.Sha.9223b6b026533ca7cac7831d006f1031536c8b68/src/ServerSentEvents/ServerSentEventsPusher.cs#L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3540-merge.Sha.31c744e6a4be354ccb382942f9982e6a316717da/src/ServerSentEvents/ServerSentEventsPusher.cs#L21)
 
 Pushes an event to the clients that are connected now.
 

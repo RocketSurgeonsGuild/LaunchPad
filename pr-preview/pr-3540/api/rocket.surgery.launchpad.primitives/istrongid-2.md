@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Primitives](/LaunchPad/pr-preview/pr-3540/api/rocket.surgery.launchpad.primitives.md)
-- Version: `2.0.1-pr.1470`
+- Version: `2.0.1-pr.1475`
 - Namespace: `Rocket.Surgery.LaunchPad.Primitives`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3540-merge.Sha.9223b6b026533ca7cac7831d006f1031536c8b68/src/Primitives/IStrongId.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3540-merge.Sha.31c744e6a4be354ccb382942f9982e6a316717da/src/Primitives/IStrongId.cs)
 - Implements: [IDomainPrimitive<TSelf, TValue>](/LaunchPad/pr-preview/pr-3540/api/rocket.surgery.launchpad.primitives/idomainprimitive-2.md), [IDomainPrimitive<TSelf>](/LaunchPad/pr-preview/pr-3540/api/rocket.surgery.launchpad.primitives/idomainprimitive-1.md)
 
 A strong ID: a domain primitive that identifies an entity.

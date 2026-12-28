@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3540/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1470`
+- Version: `2.0.1-pr.1475`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation.Rules`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3540-merge.Sha.9223b6b026533ca7cac7831d006f1031536c8b68/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3540-merge.Sha.31c744e6a4be354ccb382942f9982e6a316717da/src/Foundation/Validation/Rules/MemberRulesExtensions.cs)
 
 The built-in rules of a member, as a `Validate` function declares them. They are never run: the generator reads each call and writes a call to the [Rule](/LaunchPad/pr-preview/pr-3540/api/rocket.surgery.launchpad.foundation/rule.md) method its [ValidationRuleAttribute](/LaunchPad/pr-preview/pr-3540/api/rocket.surgery.launchpad.foundation/validationruleattribute.md) names.
 
