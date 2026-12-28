@@ -14,6 +14,7 @@ using Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
+using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using TUnit.Core.Interfaces;
 
 namespace Api.Generators.Tests;
@@ -66,7 +67,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     protected static readonly string AttributeSources = string.Join(
         "\n",
         CSharpGeneratorDriver
-           .Create(new AttributesGenerator())
+           .Create(new AttributesGenerator(), new EventAttributesGenerator())
            .RunGenerators(CSharpCompilation.Create("Attributes", references: FrameworkReferences))
            .GetRunResult()
            .GeneratedTrees
@@ -91,6 +92,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
                           .WithAssemblyLoadContext(AssemblyLoadContext)
                           .WithProjectName("Contracts")
                           .WithGenerator<AttributesGenerator>()
+                          .WithGenerator<EventAttributesGenerator>()
                           .AddReferences(MediatorAssemblies(mediator))
                           .AddReferences(references)
                           .AddSources(source)

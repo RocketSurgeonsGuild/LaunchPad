@@ -25,6 +25,13 @@ This project gets `Rocket.Surgery.LaunchPad.NodaTime`, `Rocket.Surgery.LaunchPad
 Only [direct references](../../concepts/integration-packages/#direct-references) count. If NodaTime reaches the project only
 through another library, the project gets no NodaTime package; reference NodaTime itself to get one.
 
+Server-sent events are part of ASP.NET Core, so there is no library to reference for them. An application that declares an
+[event host](../../concepts/events/) references LaunchPad's package itself, which has no property to turn it off:
+
+```xml
+<PackageReference Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Version="1.0.0" />
+```
+
 ## Seeing what was added
 
 The packages the SDK adds are ordinary `PackageReference` items marked `IsImplicitlyDefined`, so they show up in

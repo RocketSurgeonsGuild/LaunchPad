@@ -1,0 +1,38 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+
+namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
+
+/// <summary>
+///     The incremental pipeline the event host generators share. As <see cref="HostPipeline" /> does, it finds the hosts by their attribute and
+///     then reads them against the current compilation, since a listed event can change in another file than the host. Its output is equatable,
+///     so code is written again only when a host or an event it lists changed.
+/// </summary>
+internal static class EventHostPipeline
+{
+    /// <summary>The event hosts code can be generated for, ordered by name.</summary>
+    public static IncrementalValueProvider<EquatableArray<EventHostModel>> Hosts(IncrementalGeneratorInitializationContext context) =>
+        context.SyntaxProvider.ForAttributeWithMetadataName(
+                    EventNames.EventHostAttribute,
+                    static (node, _) => node is ClassDeclarationSyntax,
+                    static (host, _) => ( (INamedTypeSymbol)host.TargetSymbol ).MetadataName()
+                )
+               .Collect()
+               .Select(static (hosts, _) => hosts.Distinct().OrderBy(n => n, StringComparer.Ordinal).ToEquatableArray())
+               .WithTrackingName("EventHostNames")
+               .Combine(context.CompilationProvider)
+               .Select(
+                    static (pair, cancellationToken) =>
+                    {
+                        var (names, compilation) = pair;
+                        return names.Select(name => compilation.Assembly.GetTypeByMetadataName(name))
+                                    .OfType<INamedTypeSymbol>()
+                                    // EventHostAnalyzer reports what is wrong with a host.
+                                    .Select(host => EventHostReader.Read(host, compilation, null, cancellationToken))
+                                    .OfType<EventHostModel>()
+                                    .ToEquatableArray();
+                    }
+                )
+               .WithTrackingName("EventHosts");
+}

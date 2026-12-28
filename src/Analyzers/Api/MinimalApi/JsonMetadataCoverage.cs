@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 
@@ -55,6 +56,31 @@ internal static class JsonMetadataCoverage
                .Select(static (pair, cancellationToken) => pair.Left ? new(true, Covered(pair.Right, cancellationToken)) : JsonCoverage.NotRequired)
                .WithTrackingName("JsonCoverage");
 
+    /// <summary>The same for a project that has <paramref name="hosts" /> only, so no other project looks through its references for contexts.</summary>
+    public static IncrementalValueProvider<JsonCoverage> Provider<T>(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<EquatableArray<T>> hosts)
+        where T : IEquatable<T> =>
+        context.AnalyzerConfigOptionsProvider
+               .Select(static (options, _) => IsRequired(options.GlobalOptions))
+               .Combine(hosts.Select(static (hosts, _) => !hosts.IsEmpty))
+               .Combine(context.CompilationProvider)
+               .Select(static (pair, cancellationToken) => pair.Left is (true, true) ? new(true, Covered(pair.Right, cancellationToken)) : JsonCoverage.NotRequired)
+               .WithTrackingName("EventJsonCoverage");
+
+    /// <summary>Warns for each event a host sends that no context declares: publishing it would throw for want of a <c>JsonTypeInfo</c>.</summary>
+    public static void Report(SourceProductionContext output, EquatableArray<EventHostModel> hosts, JsonCoverage coverage)
+    {
+        if (!coverage.Required) return;
+        var covered = new HashSet<string>(coverage.Types, StringComparer.Ordinal);
+        var reported = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var host in hosts)
+        {
+            foreach (var listing in host.Events)
+            {
+                if (!covered.Contains(listing.Type) && reported.Add(listing.Type)) output.ReportDiagnostic(Missing(listing.Type, listing.Location, host.Name, listing.Name));
+            }
+        }
+    }
+
     public static void Report(SourceProductionContext output, EquatableArray<HostModel> hosts, JsonCoverage coverage)
     {
         if (!coverage.Required) return;
@@ -68,21 +94,22 @@ internal static class JsonMetadataCoverage
                 foreach (var type in JsonTypes(operation))
                 {
                     if (LaunchPadTypes.Contains(type) || covered.Contains(type) || !reported.Add(type)) continue;
-                    // The code fix (AddJsonSerializableCodeFix) reads the type from the properties, not the message.
-                    output.ReportDiagnostic(
-                        Diagnostic.Create(
-                            ApiDiagnostics.JsonMetadataMissing,
-                            operation.Location?.ToLocation() ?? Location.None,
-                            ImmutableDictionary<string, string?>.Empty.Add(TypeProperty, type),
-                            Display(type),
-                            host.Name,
-                            operation.Name
-                        )
-                    );
+                    output.ReportDiagnostic(Missing(type, operation.Location, host.Name, operation.Name));
                 }
             }
         }
     }
+
+    // The code fix (AddJsonSerializableCodeFix) reads the type from the properties, not the message.
+    private static Diagnostic Missing(string type, LocationInfo? location, string host, string member) =>
+        Diagnostic.Create(
+            ApiDiagnostics.JsonMetadataMissing,
+            location?.ToLocation() ?? Location.None,
+            ImmutableDictionary<string, string?>.Empty.Add(TypeProperty, type),
+            Display(type),
+            host,
+            member
+        );
 
     // The body the request delegate reads and the response it writes: the item type of a stream, nothing for a void operation.
     private static IEnumerable<string> JsonTypes(OperationModel operation)

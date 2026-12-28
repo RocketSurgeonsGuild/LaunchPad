@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Publishes Packages.Aot, which roots LaunchPad's packages, and fails on a trimming/AOT warning from LaunchPad or from a dependency
 # Packages.Aot/dependency-warnings.txt doesn't list. Then publishes the AOT server, fails on any trimming/AOT warning, and runs a round trip
-# against the native binary with curl, as any client generated from its OpenAPI document would.
+# against the native binary with curl, as any client generated from its OpenAPI document would, while another curl listens to its event host.
 set -euo pipefail
 cd "$(dirname "$0")"
 rid="${RID:-$(dotnet --info | awk '/ RID:/ {print $2; exit}')}"
 out="$(mktemp -d)"
 base=http://127.0.0.1:5098
 # (Not kill 0, the whole process group, when the server never started.)
-trap '[[ -n "${server_pid:-}" ]] && kill "$server_pid" 2>/dev/null; rm -rf "$out"' EXIT
+trap '[[ -n "${events_pid:-}" ]] && kill "$events_pid" 2>/dev/null; [[ -n "${server_pid:-}" ]] && kill "$server_pid" 2>/dev/null; rm -rf "$out"' EXIT
 
 packages_log="$out/packages.log"
 dotnet publish Packages.Aot -c Release -r "$rid" -o "$out/packages" > "$packages_log" 2>&1 || { cat "$packages_log"; exit 1; }
@@ -40,13 +40,26 @@ fail() { echo "::error::$1"; cat "$out/server.log"; exit 1; }
 call() { curl -s -w '\n%{http_code}' -H 'Content-Type: application/json' "$@"; }
 expect() { local response="$1" status="$2" text="${3:-}"; [[ "$(tail -n1 <<< "$response")" == "$status" ]] || fail "expected $status: $response"; [[ -z "$text" || "$response" == *"$text"* ]] || fail "expected '$text': $response"; }
 
+# An event host sends its events to the clients that pass its policy, from the moment it has answered them.
+expect "$(call "$base/events/rocket")" 401
+expect "$(call -H 'X-Role: tourist' "$base/events/rocket")" 403
+curl -sN -H 'X-Role: crew' "$base/events/rocket" > "$out/events.log" &
+events_pid=$!
+# Waits for a line of the event stream, for ten seconds at most.
+heard() { for _ in $(seq 1 40); do grep -qxF -- "$1" "$out/events.log" && return; sleep 0.25; done; fail "expected '$1' in the event stream: $(cat "$out/events.log")"; }
+heard ': connected'
+
 created="$(call -X POST "$base/api/rockets" -d '{"name":"Falcon"}')"
 expect "$created" 201 '"id"'
 id="$(sed -n 's/.*"id":"\([0-9a-f-]*\)".*/\1/p' <<< "$created" | head -n1)"
 expect "$(call "$base/api/rockets/$id")" 200 '"name":"Falcon"'
+heard 'event: rocket.added'
+heard "data: {\"id\":\"$id\",\"name\":\"Falcon\"}"
 expect "$(call -X PUT "$base/api/rockets/$id" -d '{"name":"Falcon 9"}')" 200 '"name":"Falcon 9"'
 expect "$(call "$base/api/rockets?name=Falcon%209")" 200 "\"id\":\"$id\""
 expect "$(call -X DELETE "$base/api/rockets/$id")" 204
+heard 'event: RocketFate'
+heard "data: {\"id\":\"$id\"}"
 expect "$(call "$base/api/rockets/$id")" 404
 if grep -q 'fail:' "$out/server.log"; then fail "server logged failures"; fi
-echo "native AOT round trip OK ($rid)"
+echo "native AOT round trip and event stream OK ($rid)"

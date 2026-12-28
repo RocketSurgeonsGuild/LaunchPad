@@ -43,13 +43,14 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
             foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
             if (host.Profile is null) continue;
             ServerEmit.ReportUnmappedVersions(output, host);
             ServerEmit.ReportDeprecatedWithoutVersioning(output, host);
-            output.AddSource(host.FullyQualifiedName.Replace("global::", "") + ".Controller.g.cs", Write(host, host.Profile, duplicateNames, groupVersions, output));
+            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".Controller.g.cs"), Write(host, host.Profile, duplicateNames, groupVersions, output));
         }
 
         foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))

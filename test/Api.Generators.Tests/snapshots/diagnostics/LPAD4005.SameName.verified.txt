@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4005,
+      Title: Two events of an event host have the same name,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,191)-(7,206),
+      MessageFormat: {0} lists {1} and {2}, which are both named '{3}' on the wire, so a client can't tell them apart; name one of them with [Event(Name = "...")] on its type,
+      Message: LaunchEvents lists Sample.Contracts.RocketLaunched and Sample.Host.Launched, which are both named 'RocketLaunched' on the wire, so a client can't tell them apart; name one of them with [Event(Name = "...")] on its type,
+      Category: LaunchPad.Events
+    }
+  ]
+}

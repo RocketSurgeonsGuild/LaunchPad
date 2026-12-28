@@ -1,0 +1,102 @@
+using Microsoft.CodeAnalysis;
+
+namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
+
+/// <summary>
+///     The diagnostics of event hosts, LPAD4001 and up. <see cref="EventHostAnalyzer" /> reports them, apart from
+///     <see cref="DuplicateRoute" />, which takes every host of the project and which the generator reports.
+/// </summary>
+internal static class EventDiagnostics
+{
+    public const string Category = "LaunchPad.Events";
+
+    public static readonly DiagnosticDescriptor HostMustBeStaticPartial = new(
+        "LPAD4001",
+        "Event host is not a static partial class",
+        "{0} is an event host, so it must be a top-level static partial class without type parameters: the generator writes its members",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor PackageNotReferenced = new(
+        "LPAD4002",
+        "The package of the event host's transport is not referenced",
+        "{0} sends its events over {1}, which needs a PackageReference to {2}",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor EventListedTwice = new(
+        "LPAD4003",
+        "Event is listed twice on an event host",
+        "{0} lists {1} twice, but one publish sends an event once to each host; keep one [Sends<{1}>], or list it on another event host for another audience or version",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor EventNameNotValid = new(
+        "LPAD4004",
+        "Event name is not valid",
+        "{0} lists {1}, whose name on the wire is '{2}'; a name has letters (A-Z), digits, '.', '_' and '-' only, and is not 'open' or 'error', which a browser's EventSource raises itself; name the event with [Event(Name = \"...\")] on its type",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor EventNameNotUnique = new(
+        "LPAD4005",
+        "Two events of an event host have the same name",
+        "{0} lists {1} and {2}, which are both named '{3}' on the wire, so a client can't tell them apart; name one of them with [Event(Name = \"...\")] on its type",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor TypeNotAnEvent = new(
+        "LPAD4006",
+        "Type can't be an event",
+        "{0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor VersionNotValid = new(
+        "LPAD4007",
+        "Event version is not valid",
+        "{0} lists {1} with the version '{2}'; a version is a number like \"2\" or \"2.1\", or a date like \"2024-12-01\", with an optional status like \"2.1-beta\"",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor DuplicateRoute = new(
+        "LPAD4008",
+        "Two event hosts have the same route",
+        "{0} and {1} are both mapped to GET {2}; give one of them another Group or RoutePrefix in its [EventHost]",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor HostSendsNothing = new(
+        "LPAD4009",
+        "Event declaration does nothing",
+        "{0} {1}, so it sends nothing; an event host has an [EventHost] and a [Sends<T>] for each event it sends",
+        Category,
+        DiagnosticSeverity.Warning,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor AnonymousWithAuthorization = new(
+        "LPAD4010",
+        "Event host both allows anonymous clients and asks for authorization",
+        "{0} sets AllowAnonymous together with {1}; keep one of them, as AllowAnonymous turns every other authorization setting off",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+}

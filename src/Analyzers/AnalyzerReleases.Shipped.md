@@ -21,3 +21,13 @@ LPAD3109 | LaunchPad.Validation | Error | ValidatorGenerator, the type that cont
 LPAD3110 | LaunchPad.Validation | Error | ValidatorGenerator, a Validate function for a type rules can't be declared for
 LPAD3111 | LaunchPad.Validation | Error | ValidatorGenerator, an argument that must be a constant is not
 LPAD3112 | LaunchPad.Validation | Warning | ValidatorGenerator, the rules of a member [InheritFrom] or Include copies can't be checked for the type that copies it
+LPAD4001 | LaunchPad.Events | Error | EventHostAnalyzer, an event host is not a top-level static partial class
+LPAD4002 | LaunchPad.Events | Error | EventHostAnalyzer, the package of an event host's transport is not referenced
+LPAD4003 | LaunchPad.Events | Error | EventHostAnalyzer, an event host lists an event twice
+LPAD4004 | LaunchPad.Events | Error | EventHostAnalyzer, an event's name on the wire is not valid
+LPAD4005 | LaunchPad.Events | Error | EventHostAnalyzer, two events of an event host have the same name on the wire
+LPAD4006 | LaunchPad.Events | Error | EventHostAnalyzer, a listed type can't be an event
+LPAD4007 | LaunchPad.Events | Error | EventHostAnalyzer, the version of a listed event is not valid
+LPAD4008 | LaunchPad.Events | Error | ServerSentEventsGenerator, two event hosts have the same route
+LPAD4009 | LaunchPad.Events | Warning | EventHostAnalyzer, an event host lists no event, or a class lists events without [EventHost]
+LPAD4010 | LaunchPad.Events | Error | EventHostAnalyzer, an event host sets AllowAnonymous together with Policy, Roles or AuthenticationSchemes
