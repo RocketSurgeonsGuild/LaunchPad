@@ -6,7 +6,14 @@ namespace Rocket.Surgery.LaunchPad.Events;
 /// </summary>
 /// <remarks>
 ///     <para>The publisher is a scoped service. A singleton, such as a background service, creates a scope to publish.</para>
-///     <para>Publishing sends the event at once. A transaction that is still open when it is called can roll back after the event has gone out.</para>
+///     <para>
+///         An event host over a broker (Azure Service Bus) keeps the event with the changes of its <c>DbContext</c>: publish before
+///         <c>SaveChangesAsync</c>, which saves both. The event is sent once they are committed, and never when they are rolled back.
+///     </para>
+///     <para>
+///         An event host over a client transport (server-sent events) pushes the event at once. A transaction that is still open when it is
+///         published can roll back after the event has gone out.
+///     </para>
 /// </remarks>
 [PublicAPI]
 public interface IEventPublisher

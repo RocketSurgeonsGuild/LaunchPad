@@ -102,6 +102,75 @@ public class SdkEventTests(string targetFramework)
         );
     }
 
+    // Neither a database nor a namespace: what is sent from the outbox is proven by the tests of the packages themselves. This is that an
+    // application gets there with the packages, a DbContext and an event host, and nothing registered by hand.
+    [Test]
+    public async Task Should_Put_An_Event_In_The_Outbox_Of_The_Application()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        const string npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
+        var application = HostModelShape
+                         .Project(HostModel.AspNetCore, targetFramework)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.EntityFramework.Events", packed.Version)
+                         .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework));
+        tree.AddProject("app", HostModel.AspNetCore, application);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), OutboxApp, Cancellation);
+
+        await tree.Build("app", Cancellation);
+        var output = await tree.Run("app", Cancellation);
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            LaunchPadOutbox
+            LaunchPadOutboxLease
+            Throwaway.PadEvents PadCleaned {"pad":"39A"}
+            """
+        );
+    }
+
+    private const string OutboxApp = """
+        #nullable enable
+        using System;
+        using System.Linq;
+        using System.Text;
+        using System.Text.Json.Serialization;
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging;
+        using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Throwaway;
+
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJson.Default));
+        builder.Services.AddDbContext<PadContext>(options => options.UseNpgsql("Host=nowhere.invalid"));
+        await using var app = await builder.ConfigureDovetail();
+        await using var scope = app.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<PadContext>();
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new PadCleaned("39A"));
+
+        foreach (var table in context.Model.GetEntityTypes().Select(z => z.GetTableName()).Order()) Console.WriteLine(table);
+        foreach (var row in context.ChangeTracker.Entries<OutboxMessage>().Select(z => z.Entity))
+        {
+            Console.WriteLine($"{row.EventHost} {row.EventName} {Encoding.UTF8.GetString(row.Content)}");
+        }
+
+        public sealed class PadContext(DbContextOptions<PadContext> options) : DbContext(options);
+
+        public record PadCleaned(string Pad);
+
+        [JsonSerializable(typeof(PadCleaned))]
+        internal sealed partial class AppJson : JsonSerializerContext;
+
+        [EventHost(EventTransport.AzureServiceBus)]
+        [Sends<PadCleaned>]
+        public static partial class PadEvents;
+        """;
+
     private const string TracedApp = """
         #nullable enable
         using System;

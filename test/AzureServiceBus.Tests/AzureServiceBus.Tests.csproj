@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        The outbox runs on PostgreSQL in a container, so it needs Docker. The tests on Microsoft's Service Bus emulator are skipped until its
+        licence is accepted: see ServiceBusEmulator.cs.
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- An application's build writes its JSON context from the manifests of its references; a test project has to ask for it. -->
+        <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <PackageReference Include="Testcontainers.PostgreSql" />
+        <PackageReference Include="Testcontainers.ServiceBus" />
+        <ProjectReference Include="..\AzureServiceBus.Tests.Broker\AzureServiceBus.Tests.Broker.csproj" />
+        <!-- The events of an application, in its contracts assembly. -->
+        <ProjectReference Include="..\ServerSentEvents.Tests.Contracts\ServerSentEvents.Tests.Contracts.csproj" />
+        <ProjectReference Include="..\..\src\AzureServiceBus\Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
+        <ProjectReference Include="..\..\src\EntityFramework.Events\Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- ConfigureDovetail on the HostApplicationBuilder, as an application on the generic host gets it -->
+        <DovetailHost
+            Include="GenericHost"
+            HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.Extensions.Hosting.IHost"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+    </ItemGroup>
+</Project>

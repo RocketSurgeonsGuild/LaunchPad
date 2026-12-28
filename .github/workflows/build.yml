@@ -90,6 +90,10 @@ jobs:
                   # than in build/appsettings.yaml, so `mise run build` on a dev machine still runs every test.
                   ExcludeTests__0: test/Sdk.Tests/**
                   ExcludeTests__1: test/Hosting.Tests/**
+                  # The tests of the outbox and of Azure Service Bus start PostgreSQL in a container, with the runner's Docker. Those on
+                  # Microsoft's Service Bus emulator are skipped until a maintainer accepts its licence terms, and those of the SQL Server
+                  # it needs, by setting this repository variable to Y (test/AzureServiceBus.Tests/ServiceBusEmulator.cs).
+                  LAUNCHPAD_ACCEPT_SERVICEBUS_EMULATOR_EULA: ${{ vars.LAUNCHPAD_ACCEPT_SERVICEBUS_EMULATOR_EULA }}
                   # The folder of the gh-pages branch these docs deploy to (see the docs job): a pull request's preview, a
                   # release's version folder, or (empty) the site root that holds latest main.
                   DOCS_BASE: >-

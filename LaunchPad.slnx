@@ -76,6 +76,8 @@
     <Project Path="src/Foundation.Tasks/Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj" />
     <Project Path="src/AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
     <Project Path="src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
+    <Project Path="src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
+    <Project Path="src/EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
     <Project Path="src/EntityFramework/Rocket.Surgery.LaunchPad.EntityFramework.csproj" />
     <Project Path="src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     <Project Path="src/Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
@@ -129,6 +131,10 @@
     <Project Path="test/Primitives.Json.Tests/Primitives.Json.Tests.csproj" />
     <Project Path="test/Primitives.Json.Types/Primitives.Json.Types.csproj" />
     <Project Path="test/Primitives.Tests/Primitives.Tests.csproj" />
+    <Project Path="test/AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
+    <Project Path="test/AzureServiceBus.Tests/AzureServiceBus.Tests.csproj" />
+    <Project Path="test/EntityFramework.Events.Tests.Sender/EntityFramework.Events.Tests.Sender.csproj" />
+    <Project Path="test/EntityFramework.Events.Tests/EntityFramework.Events.Tests.csproj" />
     <Project Path="test/EntityFramework.Tests/EntityFramework.Tests.csproj" />
     <Project Path="test/NodaTime.Serilog.Tests/NodaTime.Serilog.Tests.csproj" />
     <Project Path="test/Sample.BlazorServer.Tests/Sample.BlazorServer.Tests.csproj" />

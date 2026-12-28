@@ -1,0 +1,66 @@
+using EntityFramework.Events.Tests.Sender;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events;
+
+namespace EntityFramework.Events.Tests;
+
+/// <summary>A test with a database of its own and instances of an application on it.</summary>
+public abstract class OutboxTest(PostgreSql postgreSql)
+{
+    protected static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
+
+    protected string ConnectionString { get; private set; } = null!;
+
+    internal TestLogs Logs { get; } = new();
+
+    [Before(Test)]
+    public async Task CreateDatabase() => ConnectionString = await postgreSql.CreateDatabase(Cancellation);
+
+    /// <summary>An instance of the application, not started: it saves events and doesn't send any.</summary>
+    protected IHost Build(IEventSender sender, Action<OutboxOptions>? configure = null, Action<IServiceCollection>? services = null)
+    {
+        var builder = Application.CreateBuilder(ConnectionString, _ => sender);
+        builder.Logging.AddProvider(Logs);
+        builder.Services.Configure<OutboxOptions>(
+            options =>
+            {
+                options.LeaseDuration = TimeSpan.FromSeconds(2);
+                options.PollingInterval = TimeSpan.FromMilliseconds(20);
+                options.MaxRetryDelay = TimeSpan.FromMilliseconds(100);
+                configure?.Invoke(options);
+            }
+        );
+        services?.Invoke(builder.Services);
+        return builder.Build();
+    }
+
+    protected static Task<int> Waiting(IHost host) => host.WithContext(context => context.Set<OutboxMessage>().CountAsync(Cancellation));
+}
+
+/// <summary>What every logger of a test's hosts wrote.</summary>
+internal sealed class TestLogs : ILoggerProvider
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> _entries = [];
+
+    public IEnumerable<string> Of(LogLevel level) => _entries.Where(entry => entry.Level == level).Select(entry => entry.Message);
+
+    public ILogger CreateLogger(string categoryName) => new Logger(_entries);
+
+    public void Dispose() { }
+
+    private sealed class Logger(System.Collections.Concurrent.ConcurrentQueue<(LogLevel, string)> entries) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            entries.Enqueue((logLevel, formatter(state, exception)));
+    }
+}

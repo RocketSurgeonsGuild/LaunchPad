@@ -36,21 +36,22 @@ public static class EventsInstrumentation
         where TEvent : notnull
     {
         ArgumentNullException.ThrowIfNull(published);
-        if (!ActivitySource.HasListeners()) return null;
+        return StartSend(system, destination, eventName, published.Id, published.TraceParent, published.TraceState);
+    }
 
-        _ = ActivityContext.TryParse(published.TraceParent, published.TraceState, out var parent);
-        return ActivitySource.StartActivity(
-            $"send {eventName}",
-            ActivityKind.Client,
-            parent,
-            [
-                new("messaging.system", system),
-                new("messaging.operation.name", "send"),
-                new("messaging.operation.type", "send"),
-                new("messaging.destination.name", destination),
-                new("messaging.message.id", published.Id),
-            ]
-        );
+    /// <summary>
+    ///     Starts the span of one event host sending an event an outbox kept. A transport calls it. The span belongs to the trace the event was
+    ///     published in, however long ago that was, and not to the outbox that sends it.
+    /// </summary>
+    /// <param name="system">The transport, as <c>messaging.system</c>.</param>
+    /// <param name="destination">What the event is sent to, as <c>messaging.destination.name</c>.</param>
+    /// <param name="outgoing">The event.</param>
+    /// <returns>The span, or null when nothing listens or the trace isn't sampled.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static Activity? StartSend(string system, string destination, OutgoingEvent outgoing)
+    {
+        ArgumentNullException.ThrowIfNull(outgoing);
+        return StartSend(system, destination, outgoing.Name, outgoing.Id, outgoing.TraceParent, outgoing.TraceState);
     }
 
     /// <summary>
@@ -67,6 +68,25 @@ public static class EventsInstrumentation
         activity.SetStatus(ActivityStatusCode.Error, exception.Message);
         activity.SetTag("error.type", exception.GetType().FullName);
         activity.AddException(exception);
+    }
+
+    private static Activity? StartSend(string system, string destination, string eventName, string id, string? traceParent, string? traceState)
+    {
+        if (!ActivitySource.HasListeners()) return null;
+
+        _ = ActivityContext.TryParse(traceParent, traceState, out var parent);
+        return ActivitySource.StartActivity(
+            $"send {eventName}",
+            ActivityKind.Client,
+            parent,
+            [
+                new("messaging.system", system),
+                new("messaging.operation.name", "send"),
+                new("messaging.operation.type", "send"),
+                new("messaging.destination.name", destination),
+                new("messaging.message.id", id),
+            ]
+        );
     }
 
     internal static Activity? StartPublish(Type eventType, string id) =>

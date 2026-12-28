@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4033,
+      Title: Two events are sent to the same topic,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,69)-(4,90),
+      MessageFormat: {0} on {1} and {2} on {3} are both sent to the topic '{4}', whose name ignores case, but every event has a topic of its own; list an event on one host, and name different events differently with [Event(Name = "...")] on their types,
+      Message: Sample.Contracts.RocketLaunched on CrewEvents and Sample.Contracts.RocketLaunched on LaunchEvents are both sent to the topic 'RocketLaunched', whose name ignores case, but every event has a topic of its own; list an event on one host, and name different events differently with [Event(Name = "...")] on their types,
+      Category: LaunchPad.Events
+    }
+  ]
+}

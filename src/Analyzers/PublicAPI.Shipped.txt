@@ -57,6 +57,9 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.OperationHostAnalyz
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.PatchHandlerGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.AzureServiceBusGenerator
+Rocket.Surgery.LaunchPad.Analyzers.Events.AzureServiceBusGenerator.AzureServiceBusGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.AzureServiceBusGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventAttributesGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventAttributesGenerator.EventAttributesGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventAttributesGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void

@@ -1,0 +1,122 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events;
+
+namespace EntityFramework.Events.Tests.Sender;
+
+/// <summary>The application's own data, and what the test's broker received, which no transaction of the outbox covers.</summary>
+public sealed class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(options)
+{
+    public DbSet<Launch> Launches => Set<Launch>();
+
+    public DbSet<Received> Received => Set<Received>();
+}
+
+public sealed class Launch
+{
+    public int Id { get; init; }
+
+    public required string Pad { get; init; }
+}
+
+public sealed class Received
+{
+    public long Id { get; init; }
+
+    public required string EventId { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string Json { get; init; }
+
+    public string? TraceParent { get; init; }
+
+    public string? TraceState { get; init; }
+
+    public required int Process { get; init; }
+
+    public required int Send { get; init; }
+}
+
+public sealed record Launched(string Pad);
+
+public sealed record Held(string Reason);
+
+[JsonSerializable(typeof(Launched))]
+[JsonSerializable(typeof(Held))]
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+public sealed partial class LaunchJsonContext : JsonSerializerContext;
+
+public static class Application
+{
+    public const string EventHost = "Tests.LaunchEvents";
+
+    /// <summary>An application whose events go to <paramref name="sender" />.</summary>
+    public static HostApplicationBuilder CreateBuilder(string connectionString, Func<IServiceProvider, IEventSender> sender)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Services.AddLogging(logging => logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning));
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseNpgsql(connectionString));
+        ConfigureJson(builder.Services);
+        builder.Services.AddOutboxEvent<LaunchContext, Launched>(EventHost, nameof(Launched), sender);
+        builder.Services.AddOutboxEvent<LaunchContext, Held>(EventHost, nameof(Held), sender);
+        return builder;
+    }
+
+    /// <summary>The JSON options an application has from Foundation's joint, which these tests don't run.</summary>
+    public static void ConfigureJson(IServiceCollection services) =>
+        services.Configure<JsonSerializerOptions>(
+            options =>
+            {
+                options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+                options.TypeInfoResolverChain.Add(LaunchJsonContext.Default);
+            }
+        );
+}
+
+/// <summary>A broker that keeps what it is sent in a table, so what a killed process sent is known. It takes ten events at a time.</summary>
+/// <param name="connectionString">The database.</param>
+/// <param name="hangAfter">The send after which it never answers, as if the process had died before it knew the event was sent.</param>
+public sealed class RecordingSender(string connectionString, int hangAfter = int.MaxValue) : IEventSender
+{
+    public const int EventsPerSend = 10;
+
+    private int _sends;
+
+    public TimeSpan MaxSendDuration => TimeSpan.FromMilliseconds(500);
+
+    public async ValueTask<int> SendAsync(IReadOnlyList<OutgoingEvent> events, CancellationToken cancellationToken)
+    {
+        var send = Interlocked.Increment(ref _sends);
+        var sent = events.Take(EventsPerSend).ToArray();
+        await using (var context = new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(connectionString).Options))
+        {
+            context.Received.AddRange(
+                sent.Select(
+                    e => new Received
+                    {
+                        EventId = e.Id,
+                        Name = e.Name,
+                        Json = System.Text.Encoding.UTF8.GetString(e.Content.Span),
+                        TraceParent = e.TraceParent,
+                        TraceState = e.TraceState,
+                        Process = Environment.ProcessId,
+                        Send = send,
+                    }
+                )
+            );
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        if (send >= hangAfter) await Task.Delay(Timeout.Infinite, cancellationToken);
+        return sent.Length;
+    }
+}

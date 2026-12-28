@@ -4,7 +4,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 /// <summary>
 ///     The diagnostics of event hosts, LPAD4001 and up. <see cref="EventHostAnalyzer" /> reports them, apart from
-///     <see cref="DuplicateRoute" />, which takes every host of the project and which the generator reports.
+///     <see cref="DuplicateRoute" /> and <see cref="DuplicateTopic" />, which take every host of the project and which the generators report.
 /// </summary>
 internal static class EventDiagnostics
 {
@@ -95,6 +95,52 @@ internal static class EventDiagnostics
         "LPAD4010",
         "Event host both allows anonymous clients and asks for authorization",
         "{0} sets AllowAnonymous together with {1}; keep one of them, as AllowAnonymous turns every other authorization setting off",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    // LPAD4030 and up: the event hosts over a broker.
+    public static readonly DiagnosticDescriptor DbContextNotFound = new(
+        "LPAD4030",
+        "Event host has no single DbContext to keep its events in",
+        "{0} keeps its events in the outbox of a DbContext until they are sent, but {1}; name the one the application saves its changes with: [EventHost(..., DbContext = typeof(...))]",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor NotADbContext = new(
+        "LPAD4031",
+        "Event host names a type that can't keep its events",
+        "{0} names {1} as its DbContext, which is not a DbContext the application can have: a class derived from Microsoft.EntityFrameworkCore.DbContext that isn't abstract and that the host can name",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor TopicNameNotValid = new(
+        "LPAD4032",
+        "Event name is not valid as the name of a topic",
+        "{0} lists {1}, whose name '{2}' can't be the name of its topic: a topic's name starts and ends with a letter or a digit and has 260 characters at most; name the event with [Event(Name = \"...\")] on its type",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor DuplicateTopic = new(
+        "LPAD4033",
+        "Two events are sent to the same topic",
+        "{0} on {1} and {2} on {3} are both sent to the topic '{4}', whose name ignores case, but every event has a topic of its own; list an event on one host, and name different events differently with [Event(Name = \"...\")] on their types",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor SettingNotUsed = new(
+        "LPAD4034",
+        "Event host has a setting its transport doesn't use",
+        "{0} sets {1}, which does nothing over {2}; remove it",
         Category,
         DiagnosticSeverity.Error,
         true

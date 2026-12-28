@@ -1,6 +1,6 @@
 # Design: events and AsyncAPI
 
-Status: designed 2026-12-20, part of LaunchPad 2.0. Built so far: event hosts, the publish API and server-sent events ([#3500](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3500), described in [the docs](../src/content/docs/concepts/events.md)), which push at once, as nothing ties a publish to a transaction yet. Everything else here is still a plan. The decisions are [ADR-0019](../adr/0019-events-are-declared-on-event-hosts.md), [ADR-0020](../adr/0020-launchpad-carries-events-itself.md), [ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md) and the amended [ADR-0018](../adr/0018-an-operation-declares-its-audience.md). The facts behind them, with their sources and what the spikes found, are in [`asyncapi-research.md`](asyncapi-research.md).
+Status: designed 2026-12-20, part of LaunchPad 2.0. Built so far: event hosts, the publish API and server-sent events ([#3500](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3500), described in [the docs](../src/content/docs/concepts/events.md)), which push at once, as nothing ties a push to a transaction yet; and sending over Azure Service Bus through the outbox on PostgreSQL ([#3503](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3503)). Everything else here is still a plan. The decisions are [ADR-0019](../adr/0019-events-are-declared-on-event-hosts.md), [ADR-0020](../adr/0020-launchpad-carries-events-itself.md), [ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md) and the amended [ADR-0018](../adr/0018-an-operation-declares-its-audience.md). The facts behind them, with their sources and what the spikes found, are in [`asyncapi-research.md`](asyncapi-research.md).
 
 ## Objective
 
@@ -16,7 +16,7 @@ Out of scope for 2.0: other brokers, ordered delivery, sending an event to one u
 - One publish goes to every event host that lists the event. The application does not choose transports in code.
 - An event listed on no host never leaves the process. Nothing is found by scanning.
 
-`[EventHost]`, `[Sends<T>]` and `[Event]` are the names that shipped. `[Receives<T>]`, the other transports and `DbContext` below are illustration only:
+`[EventHost]`, its `DbContext`, `[Sends<T>]` and `[Event]` are the names that shipped. `[Receives<T>]` and SignalR below are illustration only:
 
 ```csharp
 [EventHost(EventTransport.AzureServiceBus, DbContext = typeof(LaunchDbContext))]
@@ -36,6 +36,8 @@ public static partial class LaunchUpdates;
 - **Outbox.** Publishing adds a row to the outbox in the host's `DbContext`, saved with the application's own changes. After commit, the one instance that holds the outbox's lease in the database sends it, with times taken from the database clock. Every committed event is sent at least once. Order is not promised. The sender deletes sent rows, and cleans up the inbox.
 - **Topology.** One topic per event. The application's infrastructure code creates topics and subscriptions; an application runs with send and receive rights only. LaunchPad can create them from the event hosts for local development and tests.
 - **On the wire.** The body is the event's JSON from the application's JSON context. The CloudEvents attributes are message properties in binary mode with the `cloudEvents_` prefix, written by hand, without JSON reflection. They include the [trace](#tracing).
+- **What is kept and what is not.** An outage, a missing topic or a missing right says nothing about an event, so its row stays and the events of that topic wait before the next try. Only an event the topic can never take, because it is too large, is set aside, with the reason in its row.
+- **The outbox knows no broker.** Foundation has the two seams: `IEventOutbox<TEvent>`, which `IEventPublisher` calls before any push, and `IEventSender`, which says how many of the events it was given it sent and how long one send can take at most. The outbox does not start when that is longer than its lease.
 - **Edge cases the spikes found**, which the sender handles: delete sent rows one key at a time (one delete of many keys stalled the sender on SQL Server), never count a broker outage against an event, and keep the client's retry options inside the lease. The client's defaults held one send for 126 seconds.
 
 ### Server-sent events and SignalR
@@ -98,7 +100,7 @@ The request that publishes an event, the event's sending and its handling are on
 | The SignalR package            | The generated hubs and senders                                                                                 |
 | The AsyncAPI package           | The Bielu adapter, the registration order and its template, the Scalar listing                                 |
 
-The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`; the other names are not chosen yet.
+The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)). The LaunchPad SDK adds the AsyncAPI package when a project references an event transport, and `LaunchPadEnableAsyncApi=false` leaves it out. The server-sent events package is `Rocket.Surgery.LaunchPad.ServerSentEvents`, the Azure Service Bus package `Rocket.Surgery.LaunchPad.AzureServiceBus` and the outbox and inbox package `Rocket.Surgery.LaunchPad.EntityFramework.Events`; the other names are not chosen yet.
 
 ## Testing
 

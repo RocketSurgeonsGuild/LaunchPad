@@ -1,0 +1,97 @@
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+
+#nullable disable
+
+namespace Sample.Migrations;
+
+/// <inheritdoc />
+public partial class _Initial : Migration
+{
+    /// <inheritdoc />
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: "Launches",
+            columns: table => new
+            {
+                Id = table.Column<int>(type: "integer", nullable: false)
+                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                Pad = table.Column<string>(type: "text", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_Launches", x => x.Id);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "LaunchPadOutbox",
+            columns: table => new
+            {
+                Sequence = table.Column<long>(type: "bigint", nullable: false)
+                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                EventId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                EventHost = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
+                EventName = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
+                Time = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                TraceParent = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                TraceState = table.Column<string>(type: "text", nullable: true),
+                Content = table.Column<byte[]>(type: "bytea", nullable: false),
+                RefusedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                RefusedReason = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_LaunchPadOutbox", x => x.Sequence);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "LaunchPadOutboxLease",
+            columns: table => new
+            {
+                Id = table.Column<int>(type: "integer", nullable: false),
+                Holder = table.Column<Guid>(type: "uuid", nullable: false),
+                ExpiresAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_LaunchPadOutboxLease", x => x.Id);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "Received",
+            columns: table => new
+            {
+                Id = table.Column<long>(type: "bigint", nullable: false)
+                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                EventId = table.Column<string>(type: "text", nullable: false),
+                Name = table.Column<string>(type: "text", nullable: false),
+                Json = table.Column<string>(type: "text", nullable: false),
+                TraceParent = table.Column<string>(type: "text", nullable: true),
+                TraceState = table.Column<string>(type: "text", nullable: true),
+                Process = table.Column<int>(type: "integer", nullable: false),
+                Send = table.Column<int>(type: "integer", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_Received", x => x.Id);
+            });
+    }
+
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(
+            name: "Launches");
+
+        migrationBuilder.DropTable(
+            name: "LaunchPadOutbox");
+
+        migrationBuilder.DropTable(
+            name: "LaunchPadOutboxLease");
+
+        migrationBuilder.DropTable(
+            name: "Received");
+    }
+}

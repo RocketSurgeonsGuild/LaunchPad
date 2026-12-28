@@ -32,6 +32,12 @@ internal static class EventHostReader
     // The events a browser's EventSource raises about the connection itself.
     private static readonly HashSet<string> ReservedNames = [with(StringComparer.OrdinalIgnoreCase), "open", "error"];
 
+    // What a topic can be named: it starts and ends with a letter or a digit.
+    private static readonly Regex ValidTopic = new("^[A-Za-z0-9]([A-Za-z0-9._-]{0,258}[A-Za-z0-9])?\\z", RegexOptions.CultureInvariant);
+
+    // The settings of [EventHost] that are about the clients that connect to the application, which only some transports have.
+    private static readonly string[] ClientSettings = ["Group", "RoutePrefix", "Policy", "Roles", "AuthenticationSchemes", "AllowAnonymous"];
+
     // What MakeHostPartialCodeFix reads: an event host is static too.
     private static readonly ImmutableDictionary<string, string?> CodeFixProperties = ImmutableDictionary<string, string?>.Empty.Add("static", "true");
 
@@ -53,23 +59,39 @@ internal static class EventHostReader
         var canEmit = IsStaticPartial(host, cancellationToken);
         if (!canEmit) report?.Invoke(Diagnostic.Create(EventDiagnostics.HostMustBeStaticPartial, hostLocation, CodeFixProperties, host.Name));
 
-        var transport = attribute.ConstructorArguments is [{ Value: 0 }] ? EventTransportKind.ServerSentEvents : EventTransportKind.Unknown;
-        if (transport is EventTransportKind.Unknown)
+        var transport = attribute.ConstructorArguments is [{ Value: int value }]
+            ? value switch { 0 => EventTransportKind.ServerSentEvents, 2 => EventTransportKind.AzureServiceBus, _ => EventTransportKind.Unknown }
+            : EventTransportKind.Unknown;
+        if (transport is EventTransportKind.Unknown) canEmit = false;
+        foreach (var (name, package, type) in EventNames.Packages(transport))
         {
+            if (compilation.GetTypeByMetadataName(type) is { }) continue;
+            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, name, package);
             canEmit = false;
         }
-        else if (compilation.GetTypeByMetadataName(EventNames.ServerSentEventsClients) is null)
+
+        var hasOutbox = transport is EventTransportKind.AzureServiceBus;
+        string[] unused = [.. attribute.NamedArguments.Select(a => a.Key).Where(name => hasOutbox ? ClientSettings.Contains(name) : name == "DbContext")];
+        if (transport is not EventTransportKind.Unknown && unused.Length > 0)
         {
-            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, "server-sent events", EventNames.ServerSentEventsPackage);
-            canEmit = false;
+            Report(
+                EventDiagnostics.SettingNotUsed,
+                attributeLocation,
+                host.Name,
+                string.Join(" and ", unused),
+                hasOutbox ? "a broker, which decides itself who may read from it" : "a transport that keeps no outbox"
+            );
         }
+
+        var dbContext = hasOutbox ? DbContext(host, attribute, compilation, Report, attributeLocation, cancellationToken) : null;
+        if (hasOutbox && dbContext is null) canEmit = false;
 
         var policies = Strings(attribute, "Policy");
         var roles = Strings(attribute, "Roles");
         var schemes = Strings(attribute, "AuthenticationSchemes");
         var allowAnonymous = Argument(attribute, "AllowAnonymous") is true;
         string[] authorization = [.. new[] { ("Policy", policies), ("Roles", roles), ("AuthenticationSchemes", schemes) }.Where(s => s.Item2.Length > 0).Select(s => s.Item1)];
-        if (allowAnonymous && authorization.Length > 0)
+        if (allowAnonymous && authorization.Length > 0 && !hasOutbox)
         {
             Report(EventDiagnostics.AnonymousWithAuthorization, attributeLocation, host.Name, string.Join(" and ", authorization));
             // Whatever becomes of the error, the host stays closed.
@@ -78,7 +100,7 @@ internal static class EventHostReader
 
         var listings = EventNames.Listings(host).ToArray();
         if (listings.Length == 0) Report(EventDiagnostics.HostSendsNothing, hostLocation, host.Name, "is an event host that lists no event");
-        var events = ReadEvents(host, listings, compilation, Report, cancellationToken);
+        var events = ReadEvents(host, listings, hasOutbox, compilation, Report, cancellationToken);
         return canEmit
             ? new EventHostModel(
                 host.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
@@ -94,7 +116,61 @@ internal static class EventHostReader
                 events.ToEquatableArray(),
                 LocationInfo.From(attributeLocation)
             )
+            { DbContext = dbContext?.FullyQualified() }
             : null;
+    }
+
+    // The DbContext a host names, or the only one there is: of the project, or of what it references when it has none itself.
+    private static INamedTypeSymbol? DbContext(
+        INamedTypeSymbol host,
+        AttributeData attribute,
+        Compilation compilation,
+        Action<DiagnosticDescriptor, Location?, object[]> report,
+        Location? location,
+        CancellationToken cancellationToken
+    )
+    {
+        // Without Entity Framework Core the outbox's package isn't referenced, which is reported already.
+        const string dbContextName = "Microsoft.EntityFrameworkCore.DbContext";
+        if (compilation.GetTypeByMetadataName(dbContextName) is not { } dbContext) return null;
+        bool IsUsable(INamedTypeSymbol type) =>
+            type is { TypeKind: TypeKind.Class, IsAbstract: false, IsFileLocal: false, IsUnboundGenericType: false }
+         && type.InheritsFrom(dbContextName)
+         && compilation.IsSymbolAccessibleWithin(type, host);
+
+        if (attribute.NamedArguments.FirstOrDefault(a => a.Key == "DbContext") is { Key: { }, Value.IsNull: false } setting)
+        {
+            // The compiler reports a type that isn't there.
+            if (setting.Value.Value is not ITypeSymbol { TypeKind: not TypeKind.Error } named) return null;
+            if (named is INamedTypeSymbol type && IsUsable(type)) return type;
+            report(EventDiagnostics.NotADbContext, location, [host.Name, named.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)]);
+            return null;
+        }
+
+        INamedTypeSymbol[] Find(IEnumerable<IAssemblySymbol> assemblies) => [.. assemblies.SelectMany(a => Types(a.GlobalNamespace, cancellationToken)).Where(t => !t.IsGenericType && IsUsable(t))];
+        var found = Find([compilation.Assembly]);
+        if (found.Length == 0)
+        {
+            // Only an assembly that references Entity Framework Core has one, and those of Microsoft's own packages are to be derived from.
+            found = Find(
+                compilation.SourceModule.ReferencedAssemblySymbols.Where(
+                    a => !a.Name.StartsWith("Microsoft.", StringComparison.Ordinal) && a.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == dbContext.ContainingAssembly.Name))
+                )
+            );
+        }
+
+        if (found is [var only]) return only;
+        report(
+            EventDiagnostics.DbContextNotFound,
+            location,
+            [
+                host.Name,
+                found.Length == 0
+                    ? "neither this project nor what it references has one"
+                    : $"there are several: {string.Join(", ", found.Select(t => t.ToDisplayString()).OrderBy(n => n, StringComparer.Ordinal))}",
+            ]
+        );
+        return null;
     }
 
     /// <summary>The event's name on the wire: <c>[Event(Name)]</c>, or its type's name with the names of the types it is nested in before it.</summary>
@@ -103,9 +179,20 @@ internal static class EventHostReader
             ? name
             : DefaultName(type);
 
+    private static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        foreach (var member in container.GetMembers().OfType<INamespaceOrTypeSymbol>())
+        {
+            if (member is INamedTypeSymbol type) yield return type;
+            foreach (var nested in Types(member, cancellationToken)) yield return nested;
+        }
+    }
+
     private static List<EventListingModel> ReadEvents(
         INamedTypeSymbol host,
         IEnumerable<AttributeData> listings,
+        bool toTopics,
         Compilation compilation,
         Action<DiagnosticDescriptor, Location?, object[]> report,
         CancellationToken cancellationToken
@@ -146,6 +233,12 @@ internal static class EventHostReader
             if (!ValidName.IsMatch(name) || ReservedNames.Contains(name))
             {
                 report(EventDiagnostics.EventNameNotValid, location, [host.Name, display, name]);
+                continue;
+            }
+
+            if (toTopics && !ValidTopic.IsMatch(name))
+            {
+                report(EventDiagnostics.TopicNameNotValid, location, [host.Name, display, name]);
                 continue;
             }
 

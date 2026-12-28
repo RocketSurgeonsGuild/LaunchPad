@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <PackageDescription>The outbox of LaunchPad's event hosts on Entity Framework Core: a published event is saved with the application's own changes, and sent to the broker once they are committed, by the one instance that holds a lease in the database.</PackageDescription>
+        <PackageTags>$(PackageTags);entityframeworkcore;efcore;events;outbox;postgresql</PackageTags>
+        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <Using Remove="Joinery.Dovetail" />
+        <Using Remove="Joinery.Dovetail.Attributes" />
+        <Using Remove="Joinery.Dovetail.Joints" />
+        <InternalsVisibleTo Include="EntityFramework.Events.Tests" />
+    </ItemGroup>
+</Project>
