@@ -37,7 +37,7 @@
       "labels": [":package: dependencies"]
     },
     {
-      "description": "Only the tests and samples use these (System.Reflection.Metadata only in the non-packable Foundation.Tasks): consumers of this repository's packages never get them",
+      "description": "Only the tests, samples and build pipeline use these (System.Reflection.Metadata only in the non-packable Foundation.Tasks): consumers of this repository's packages never get them",
       "matchDepNames": [
         "Alba",
         "Asp.Versioning.Http",
@@ -56,7 +56,8 @@
         "Swashbuckle.AspNetCore.*",
         "ConsoleAppFramework",
         "Microsoft.Bcl.AsyncInterfaces",
-        "System.Reflection.Metadata"
+        "System.Reflection.Metadata",
+        "YamlDotNet"
       ],
       "labels": [":truck: private-dependencies"]
     }
