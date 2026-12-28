@@ -14,7 +14,7 @@ A value did not meet its rules. It carries the result, which each transport answ
 - Name: `Result`
 - Modifiers: `get`
 - Returns: [ValidationResult](/LaunchPad/pr-preview/pr-3540/api/rocket.surgery.launchpad.foundation/validationresult.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3540-merge.Sha.31c744e6a4be354ccb382942f9982e6a316717da/src/Foundation/Validation/ValidationFailedException.cs#L37)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3540-merge.Sha.108f85834e430ec04272623b76766b4071e3c8b8/src/Foundation/Validation/ValidationFailedException.cs#L37)
 
 The result of the validation: its errors, and the warnings and information that came with them.
 
