@@ -1,0 +1,74 @@
+namespace Rocket.Surgery.LaunchPad.Events;
+
+/// <summary>
+///     Where an outbox is kept, as the one that sends it sees it: the committed messages, and the lease that says which instance of the
+///     application sends them. A package for a database implements it, and registers it with
+///     <see cref="OutboxRegistrationExtensions.TryAddOutbox" />.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Putting messages in is not part of it, as each database has its own way to save them with the application's changes: that is an
+///         <see cref="IEventOutbox{TEvent}" />.
+///     </para>
+///     <para>
+///         Every time it compares or stores has to come from one clock, the database's: the clocks of two instances can disagree by more than the
+///         lease. It is called by one caller at a time.
+///     </para>
+/// </remarks>
+[PublicAPI]
+public interface IOutboxStore
+{
+    /// <summary>
+    ///     Checks that the outbox can be sent from this database at all, when the application starts. The database may not be reachable yet, which
+    ///     is no reason to fail.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when it was checked.</returns>
+    /// <exception cref="NotSupportedException">The application is set up with a database the store doesn't support.</exception>
+    Task VerifyAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Takes the lease when nobody has it or it has ended, or renews it when <paramref name="holder" /> has it. Of several instances that ask at
+    ///     once only one may get it.
+    /// </summary>
+    /// <param name="holder">Who asks: an ID each sender makes for itself.</param>
+    /// <param name="duration">How long the lease lasts from now on.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether <paramref name="holder" /> has the lease now.</returns>
+    Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Ends the lease, so that another instance doesn't wait for it to run out. It does nothing when <paramref name="holder" /> doesn't have it.
+    /// </summary>
+    /// <param name="holder">Who gives it up.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when the lease has ended.</returns>
+    Task ReleaseLeaseAsync(Guid holder, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Reads the first messages to send, in their order: committed, and not refused.
+    /// </summary>
+    /// <param name="count">The most messages to return. Fewer than that means there are no others.</param>
+    /// <param name="except">The events to leave out.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The messages.</returns>
+    Task<IReadOnlyList<OutboxMessage>> ReadAsync(int count, IReadOnlyCollection<OutboxRoute> except, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Deletes messages that were sent. One that is gone already is no error.
+    /// </summary>
+    /// <param name="messages">The messages, as <see cref="ReadAsync" /> returned them.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when none of them is read again.</returns>
+    Task DeleteAsync(IReadOnlyCollection<OutboxMessage> messages, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Sets a message aside that the broker refused: it stays, with <see cref="OutboxMessage.RefusedAt" /> and
+    ///     <see cref="OutboxMessage.RefusedReason" />, and is not read again.
+    /// </summary>
+    /// <param name="message">The message, as <see cref="ReadAsync" /> returned it.</param>
+    /// <param name="reason">Why the broker refused it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when the message is set aside.</returns>
+    Task RefuseAsync(OutboxMessage message, string reason, CancellationToken cancellationToken);
+}

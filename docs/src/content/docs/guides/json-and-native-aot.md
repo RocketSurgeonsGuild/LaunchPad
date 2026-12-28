@@ -94,26 +94,61 @@ declare a context for you; **LPAD1030** names each body and response type, and e
 project or its references declares, in every project, and its code fix adds them to the project's context (or creates one). Set `LaunchPadApiRequireJsonContext` to `false` to turn
 the check off. See [API generators](../api-generators/#native-aot).
 
+## Controllers
+
+MVC's own JSON options keep the reflection resolver, so an action of a hand-written controller answers without a JSON context. ASP.NET Core
+writes the OpenAPI documents with the HTTP JSON options though, where LaunchPad takes that resolver out: one body or response type no context
+declares, and the whole document that lists the action answers 500. **LPAD1055** names those types while you build, and LPAD1030's code fix
+adds them to the project's context:
+
+```csharp
+[JsonSerializable(typeof(IEnumerable<WeatherForecast>))]
+internal sealed partial class WeatherForecastJsonContext : JsonSerializerContext;
+
+builder.Services.AddJsonTypeInfoResolver(WeatherForecastJsonContext.Default);
+```
+
+The generated JSON context can't declare them for you: the build writes it from the libraries an application references, before the
+application itself, where controllers usually are, is compiled. A controller's types that come from such a library can say
+`[IncludeInJsonContext]` there instead, but a collection of one (`IEnumerable<WeatherForecast>`) is a type of its own and needs its own entry.
+
+The check reads what ASP.NET Core reads: the return type (inside `Task`, `ValueTask`, `ActionResult<T>` and typed results such as `Ok<T>`),
+`[ProducesResponseType]`, `[Produces(typeof(T))]`, `[ProducesDefaultResponseType]`, `[ProducesErrorResponseType]` and the body parameter. It says
+nothing where the source doesn't tell:
+
+- An action that only returns `IActionResult` or `IResult`, without an attribute that names a type, has no type in the document.
+- An action no document lists: one with `[ApiExplorerSettings(IgnoreApi = true)]`, or of a controller without `[ApiController]`.
+- Files, streams and uploads, and the types of query, route and form parameters.
+- A parameter without a binding attribute that may be a service: an interface, or a class JSON couldn't create. A service that looks like
+  data, a class with a property to set, is taken for the body of a `POST`; `[FromServices]` says what it is.
+
+`LaunchPadApiRequireJsonContext=false` turns this check off too, and a project that keeps the reflection resolver
+(`LaunchPadAspNetCoreJsonReflection=true`) doesn't get it.
+
 ## Package compatibility
 
 What works under native AOT lives in its own packages. A package that sets `IsAotCompatible` has no trimming or native AOT warning in its
 own code; where a dependency can't be AOT compatible, the part that needs it is in a separate package named for what it is, which references
 the AOT compatible one. A package whose dependencies aren't usable under native AOT doesn't claim it.
 
-| Package                                     | Native AOT | Notes                                                                                                                                                                                        |
-| ------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Rocket.Surgery.LaunchPad.Foundation`       | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.Primitives`       | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.AspNetCore`       | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
-| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`   | **no**     | MVC Core with application parts, the MVC API explorer, MVC's JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn't support MVC with native AOT. |
-| `Rocket.Surgery.LaunchPad.Grpc`             | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net's runtime model, which doesn't.                                              |
-| `Rocket.Surgery.LaunchPad.AsyncApi`         | yes        | The library that writes the documents warns (below).                                                                                                                                         |
-| `Rocket.Surgery.LaunchPad.ServerSentEvents` | yes        | The event hosts' endpoints.                                                                                                                                                                  |
-| `Rocket.Surgery.LaunchPad.SignalR`          | yes        | The event hosts' hubs over JSON. ASP.NET Core's MessagePack protocol for SignalR doesn't support native AOT.                                                                                 |
-| `Rocket.Surgery.LaunchPad.StrawberryShake`  | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.NodaTime`         | yes        | LaunchPad's own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn't AOT compatible yet.                                                         |
-| `Rocket.Surgery.LaunchPad.Spatial`          | yes        | Geometries only: GeoJSON features aren't supported under native AOT (below).                                                                                                                 |
-| `Rocket.Surgery.LaunchPad.HotChocolate`     | **no**     | Hot Chocolate's server isn't usable under native AOT yet (below).                                                                                                                            |
+| Package                                           | Native AOT | Notes                                                                                                                                                                                        |
+| ------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Rocket.Surgery.LaunchPad.Foundation`             | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Primitives`             | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.AspNetCore`             | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
+| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`         | **no**     | MVC Core with application parts, the MVC API explorer, MVC's JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn't support MVC with native AOT. |
+| `Rocket.Surgery.LaunchPad.Grpc`                   | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net's runtime model, which doesn't.                                              |
+| `Rocket.Surgery.LaunchPad.AsyncApi`               | yes        | The library that writes the documents warns (below).                                                                                                                                         |
+| `Rocket.Surgery.LaunchPad.Foundation.Events`      | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.ServerSentEvents`       | yes        | The event hosts' endpoints.                                                                                                                                                                  |
+| `Rocket.Surgery.LaunchPad.SignalR`                | yes        | The event hosts' hubs over JSON. ASP.NET Core's MessagePack protocol for SignalR doesn't support native AOT.                                                                                 |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`        | yes        | The sender. An event host over Azure Service Bus needs the outbox too, which isn't supported (below).                                                                                        |
+| `Rocket.Surgery.LaunchPad.EntityFramework.Events` | **no**     | The outbox: Entity Framework Core doesn't support native AOT yet (below).                                                                                                                    |
+| `Rocket.Surgery.LaunchPad.AzureFunctions.Events`  | **no**     | The timer that sends the outbox, which isn't supported (below).                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.StrawberryShake`        | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.NodaTime`               | yes        | LaunchPad's own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn't AOT compatible yet.                                                         |
+| `Rocket.Surgery.LaunchPad.Spatial`                | yes        | Geometries only: GeoJSON features aren't supported under native AOT (below).                                                                                                                 |
+| `Rocket.Surgery.LaunchPad.HotChocolate`           | **no**     | Hot Chocolate's server isn't usable under native AOT yet (below).                                                                                                                            |
 
 `test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them.
 It fails on any warning except the dependency warnings `test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below.
@@ -124,6 +159,10 @@ native AOT as under JIT.
 
 **MVC.** ASP.NET Core doesn't support controllers, Razor Pages or views with native AOT. Reference `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`
 only in an application that uses them; `Rocket.Surgery.LaunchPad.AspNetCore` alone gives Minimal APIs, problem details and OpenAPI.
+
+**Entity Framework Core.** Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from
+the application's types at run time. `Rocket.Surgery.LaunchPad.EntityFramework.Events` is built on it, so an application with an event host over
+Azure Service Bus can't be published with `PublishAot`.
 
 **Hot Chocolate.** Most Hot Chocolate packages declare `IsAotCompatible`, but `HotChocolate.Types` still produces trimming and AOT warnings,
 `HotChocolate.Data` (filtering, sorting, projections) and `GreenDonut` declare nothing, and a native AOT server fails at startup unless

@@ -119,8 +119,8 @@ internal static class JsonMetadataCoverage
         if (operation.Kind == RequestKind.Stream || ( operation.Kind != RequestKind.Void && !operation.ResponseIsUnit )) yield return response;
     }
 
-    // On unless the project sets LaunchPadApiRequireJsonContext=false.
-    private static bool IsRequired(AnalyzerConfigOptions options) =>
+    /// <summary>On unless the project sets <c>LaunchPadApiRequireJsonContext=false</c>.</summary>
+    internal static bool IsRequired(AnalyzerConfigOptions options) =>
         !options.TryGetValue(RequireProperty, out var value) || !bool.TryParse(value, out var required) || required;
 
     // The types a context's [JsonSerializable] entries name.
@@ -130,7 +130,11 @@ internal static class JsonMetadataCoverage
                .Select(a => a.ConstructorArguments is [{ Value: ITypeSymbol declared }, ..] ? declared : null)
                .OfType<ITypeSymbol>();
 
-    private static EquatableArray<string> Covered(Compilation compilation, CancellationToken cancellationToken)
+    /// <summary>Whether LaunchPad's own context declares a type, named as <c>FullyQualified()</c> writes it.</summary>
+    internal static bool IsLaunchPadType(string type) => LaunchPadTypes.Contains(type);
+
+    /// <summary>The types the contexts of a compilation and its references declare, and those they reach.</summary>
+    internal static EquatableArray<string> Covered(Compilation compilation, CancellationToken cancellationToken)
     {
         if (compilation.GetTypeByMetadataName("System.Text.Json.Serialization.JsonSerializerContext") is not { } context
          || compilation.GetTypeByMetadataName("System.Text.Json.Serialization.JsonSerializableAttribute") is not { } serializable)

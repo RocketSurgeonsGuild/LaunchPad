@@ -374,7 +374,8 @@ native AOT ([ADR-0007](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/mai
   context of your own.
 - ASP.NET Core's reflection resolver is taken out of the HTTP JSON options too, so a missing type fails during development.
   `LaunchPadAspNetCoreJsonReflection=true` keeps it while you migrate.
-- LPAD1030 names each Minimal API body or response type that no JSON context declares.
+- LPAD1030 names each Minimal API body or response type that no JSON context declares, and LPAD1055 those of your own controllers' actions,
+  without which the OpenAPI document answers 500.
 
 See [JSON and native AOT](../json-and-native-aot/).
 
@@ -446,7 +447,8 @@ The package of the same ID published as `2.0.1-beta` held something else; see th
 - **AutoMapper.** The `Mapping` packages, which held AutoMapper profiles and converters, are gone, and nothing in LaunchPad uses
   AutoMapper. The samples map with [Mapperly](https://github.com/riok/mapperly), a source generator that works under native AOT; any
   mapper, or a hand-written `ToModel()`, works.
-- **Azure Functions.** The `Functions` package is gone, and LaunchPad has no Azure Functions host model.
+- **Azure Functions.** The `Functions` package is gone, and LaunchPad has no host model of its own for Azure Functions. What LaunchPad has for
+  them is a timer that [sends the outbox of event hosts](../../concepts/events/#sending-from-azure-functions).
 
 ## Testing
 

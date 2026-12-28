@@ -9,6 +9,7 @@ internal enum EventTransportKind
     Unknown,
     ServerSentEvents,
     SignalR,
+    AzureServiceBus,
 }
 
 /// <summary>One event an event host lists with <c>[Sends&lt;T&gt;]</c>.</summary>
@@ -45,6 +46,9 @@ internal sealed record EventHostModel(
     LocationInfo? Location
 )
 {
+    /// <summary>The DbContext whose outbox keeps the host's events, fully qualified; null for a transport that has no outbox.</summary>
+    public string? DbContext { get; init; }
+
     /// <summary>The summary of the host's documentation.</summary>
     public string? Description { get; init; }
 
@@ -70,6 +74,27 @@ internal static class EventNames
 
     public const string SignalRNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.SignalR";
     public const string SignalREventHost = SignalRNamespace + ".SignalREventHost";
+
+    /// <summary>The packages an event host over Azure Service Bus needs, and the types that say they are referenced.</summary>
+    public const string AzureServiceBusPackage = "Rocket.Surgery.LaunchPad.AzureServiceBus";
+
+    public const string AzureServiceBusOptions = AzureServiceBusPackage + ".AzureServiceBusOptions";
+    public const string OutboxPackage = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    public const string OutboxExtensions = OutboxPackage + ".OutboxServiceCollectionExtensions";
+
+    /// <summary>The packages a transport needs: the transport as a sentence names it, the package, and a type the package has.</summary>
+    public static (string Transport, string Package, string Type)[] Packages(EventTransportKind transport) =>
+        transport switch
+        {
+            EventTransportKind.ServerSentEvents => [("server-sent events", ServerSentEventsPackage, ServerSentEventsClients)],
+            EventTransportKind.SignalR => [("SignalR", SignalRPackage, SignalREventHost)],
+            EventTransportKind.AzureServiceBus =>
+            [
+                ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions), ("Azure Service Bus", OutboxPackage, OutboxExtensions),
+            ],
+            EventTransportKind.Unknown => [],
+            _ => [],
+        };
 
     /// <summary>The events a type lists: its <c>[Sends&lt;T&gt;]</c> attributes, in the order they are written.</summary>
     public static IEnumerable<AttributeData> Listings(ITypeSymbol type) =>

@@ -6,7 +6,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 /// <summary>
 ///     Reports what is wrong with an event host and the events it lists (LPAD4001 and up), read as the generators read them. Two hosts with one
-///     route (LPAD4008) and an event no JSON context declares (LPAD1030) take more than one host, and the generators report them.
+///     route (LPAD4008) or topic (LPAD4033) and an event no JSON context declares (LPAD1030) take more than one host, and the generators report
+///     them.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EventHostAnalyzer : DiagnosticAnalyzer
@@ -16,7 +17,8 @@ public sealed class EventHostAnalyzer : DiagnosticAnalyzer
     [
         EventDiagnostics.HostMustBeStaticPartial, EventDiagnostics.PackageNotReferenced, EventDiagnostics.EventListedTwice, EventDiagnostics.EventNameNotValid,
         EventDiagnostics.EventNameNotUnique, EventDiagnostics.TypeNotAnEvent, EventDiagnostics.VersionNotValid, EventDiagnostics.HostSendsNothing,
-        EventDiagnostics.AnonymousWithAuthorization, EventDiagnostics.EventNameDiffersOnlyInCase,
+        EventDiagnostics.AnonymousWithAuthorization, EventDiagnostics.DbContextNotFound, EventDiagnostics.NotADbContext, EventDiagnostics.TopicNameNotValid,
+        EventDiagnostics.SettingNotUsed, EventDiagnostics.EventNameDiffersOnlyInCase,
     ];
 
     /// <inheritdoc />

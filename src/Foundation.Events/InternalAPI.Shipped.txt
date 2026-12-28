@@ -1,0 +1,53 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.Events.OutboxBackgroundService.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Events.OutboxName.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.OutboxName.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.OutboxName.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.OutboxRegistration.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.OutboxRegistration.ToString() -> string!
+Rocket.Surgery.LaunchPad.Events.EventPublisher
+Rocket.Surgery.LaunchPad.Events.EventPublisher.EventPublisher(System.IServiceProvider! services, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.EventPublisher!>! logger) -> void
+Rocket.Surgery.LaunchPad.Events.EventPublisher.PublishAsync<TEvent>(TEvent event, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.HeldLease
+Rocket.Surgery.LaunchPad.Events.HeldLease.HeldLease(Rocket.Surgery.LaunchPad.Events.IOutboxStore! store, System.TimeSpan duration) -> void
+Rocket.Surgery.LaunchPad.Events.HeldLease.HoldAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Rocket.Surgery.LaunchPad.Events.HeldLease.ReleaseAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.HeldLease.RenewAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Rocket.Surgery.LaunchPad.Events.OutboxBackgroundService
+Rocket.Surgery.LaunchPad.Events.OutboxBackgroundService.OutboxBackgroundService(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.IOutboxSender!>! senders, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.OutboxOptions!>! options, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.OutboxBackgroundService!>! logger) -> void
+Rocket.Surgery.LaunchPad.Events.OutboxName
+Rocket.Surgery.LaunchPad.Events.OutboxName.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.OutboxName!
+Rocket.Surgery.LaunchPad.Events.OutboxName.Deconstruct(out string! Name) -> void
+Rocket.Surgery.LaunchPad.Events.OutboxName.Equals(Rocket.Surgery.LaunchPad.Events.OutboxName? other) -> bool
+Rocket.Surgery.LaunchPad.Events.OutboxName.Name.get -> string!
+Rocket.Surgery.LaunchPad.Events.OutboxName.Name.init -> void
+Rocket.Surgery.LaunchPad.Events.OutboxName.OutboxName(string! Name) -> void
+Rocket.Surgery.LaunchPad.Events.OutboxOptions.RetryDelay(int failures) -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.OutboxRegistration!
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Deconstruct(out string! Outbox, out Rocket.Surgery.LaunchPad.Events.OutboxRoute Route, out System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventSender!>! Sender) -> void
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Equals(Rocket.Surgery.LaunchPad.Events.OutboxRegistration? other) -> bool
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Outbox.get -> string!
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Outbox.init -> void
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.OutboxRegistration(string! Outbox, Rocket.Surgery.LaunchPad.Events.OutboxRoute Route, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventSender!>! Sender) -> void
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Route.get -> Rocket.Surgery.LaunchPad.Events.OutboxRoute
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Route.init -> void
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Sender.get -> System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventSender!>!
+Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Sender.init -> void
+Rocket.Surgery.LaunchPad.Events.OutboxSender
+Rocket.Surgery.LaunchPad.Events.OutboxSender.Dispose() -> void
+Rocket.Surgery.LaunchPad.Events.OutboxSender.Outbox.get -> string!
+Rocket.Surgery.LaunchPad.Events.OutboxSender.OutboxSender(string! outbox, Rocket.Surgery.LaunchPad.Events.IOutboxStore! store, System.IServiceProvider! services, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.OutboxRegistration!>! registrations, Rocket.Surgery.LaunchPad.Events.OutboxOptions! options, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.OutboxSender!>! logger) -> void
+Rocket.Surgery.LaunchPad.Events.OutboxSender.ReleaseAsync() -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.OutboxSender.SendAllAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.OutboxSender.SendBatchAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.TimeSpan>!
+Rocket.Surgery.LaunchPad.Events.OutboxSender.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Foundation.Events.AssemblyInfo
+Rocket.Surgery.LaunchPad.Foundation.Events.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Foundation.Events.AssemblyInfo.Strings
+static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.StartPublish(System.Type! eventType, string! id) -> System.Diagnostics.Activity?
+static Rocket.Surgery.LaunchPad.Events.OutboxName.operator !=(Rocket.Surgery.LaunchPad.Events.OutboxName? left, Rocket.Surgery.LaunchPad.Events.OutboxName? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.OutboxName.operator ==(Rocket.Surgery.LaunchPad.Events.OutboxName? left, Rocket.Surgery.LaunchPad.Events.OutboxName? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.OutboxRegistration.operator !=(Rocket.Surgery.LaunchPad.Events.OutboxRegistration? left, Rocket.Surgery.LaunchPad.Events.OutboxRegistration? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.OutboxRegistration.operator ==(Rocket.Surgery.LaunchPad.Events.OutboxRegistration? left, Rocket.Surgery.LaunchPad.Events.OutboxRegistration? right) -> bool

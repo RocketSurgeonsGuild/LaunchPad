@@ -1,0 +1,24 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4002,
+      Title: The package of the event host's transport is not referenced,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,25)-(4,66),
+      MessageFormat: {0} sends its events over {1}, which needs a PackageReference to {2},
+      Message: LaunchEvents sends its events over Azure Service Bus, which needs a PackageReference to Rocket.Surgery.LaunchPad.AzureServiceBus,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4002,
+      Title: The package of the event host's transport is not referenced,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,25)-(4,66),
+      MessageFormat: {0} sends its events over {1}, which needs a PackageReference to {2},
+      Message: LaunchEvents sends its events over Azure Service Bus, which needs a PackageReference to Rocket.Surgery.LaunchPad.EntityFramework.Events,
+      Category: LaunchPad.Events
+    }
+  ]
+}

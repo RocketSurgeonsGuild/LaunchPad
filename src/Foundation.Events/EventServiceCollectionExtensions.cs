@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 public static class EventServiceCollectionExtensions
 {
     /// <summary>
-    ///     Adds the <see cref="IEventPublisher" />. <c>EventsJoint</c> calls it in every LaunchPad application, and so does the <c>Add{Host}</c>
+    ///     Adds the <see cref="IEventPublisher" />. <c>EventsJoint</c> calls it in every application that references this package, and so does the <c>Add{Host}</c>
     ///     of every event host.
     /// </summary>
     /// <param name="services">The service collection.</param>

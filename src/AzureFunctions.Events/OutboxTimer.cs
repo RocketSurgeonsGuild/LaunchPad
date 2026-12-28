@@ -1,0 +1,39 @@
+using Microsoft.Azure.Functions.Worker;
+
+using Rocket.Surgery.LaunchPad.Events;
+
+namespace Rocket.Surgery.LaunchPad.AzureFunctions.Events;
+
+/// <summary>
+///     The function that sends the committed events of every outbox of the application. Azure Functions finds it in this package, so the
+///     application declares nothing; its schedule is the application setting <see cref="ScheduleSetting" />, which has to be set.
+/// </summary>
+/// <remarks>
+///     A run sends until nothing is left that can be sent, and gives the lease up. It does nothing while another instance, such as the
+///     background service of a web application on the same database, has the lease. An event that can't be sent waits for the next run; a run
+///     fails only when the database does.
+/// </remarks>
+/// <param name="outboxes">The outboxes of the application.</param>
+[PublicAPI]
+public sealed class OutboxTimer(IEnumerable<IOutboxSender> outboxes)
+{
+    /// <summary>
+    ///     The function's name.
+    /// </summary>
+    public const string FunctionName = "LaunchPadOutbox";
+
+    /// <summary>
+    ///     The application setting that holds the schedule, an NCRONTAB expression such as <c>0 * * * * *</c> for every minute.
+    /// </summary>
+    public const string ScheduleSetting = "LaunchPadOutboxSchedule";
+
+    /// <summary>
+    ///     Sends what waits.
+    /// </summary>
+    /// <param name="timer">The timer.</param>
+    /// <param name="cancellationToken">Cancelled when the application stops.</param>
+    /// <returns>A task that completes when nothing is left that can be sent now.</returns>
+    [Function(FunctionName)]
+    public Task RunAsync([TimerTrigger("%" + ScheduleSetting + "%")] TimerInfo timer, CancellationToken cancellationToken) =>
+        Task.WhenAll(outboxes.Select(outbox => outbox.SendAllAsync(cancellationToken)));
+}

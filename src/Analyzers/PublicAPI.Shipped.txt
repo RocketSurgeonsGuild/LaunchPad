@@ -7,6 +7,8 @@ override Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes.AddJsonSerializableCod
 override Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes.MakeHostPartialCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes.MakeHostPartialCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes.MakeHostPartialCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerJsonMetadataAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerJsonMetadataAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
@@ -35,6 +37,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes.MakeHostPartialCodeFix.MakeHost
 Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerGenerator.ControllerGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerJsonMetadataAnalyzer
+Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerJsonMetadataAnalyzer.ControllerJsonMetadataAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer
 Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer.DeprecatedAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL.GraphQLMutationGenerator
@@ -57,6 +61,9 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.OperationHostAnalyz
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.PatchHandlerGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.AzureServiceBusGenerator
+Rocket.Surgery.LaunchPad.Analyzers.Events.AzureServiceBusGenerator.AzureServiceBusGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.AzureServiceBusGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventAttributesGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventAttributesGenerator.EventAttributesGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventAttributesGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Publishes Packages.Aot, which roots LaunchPad's packages, and fails on a trimming/AOT warning from LaunchPad or from a dependency
 # Packages.Aot/dependency-warnings.txt doesn't list. Then publishes the AOT server, fails on any trimming/AOT warning, and runs a round trip
-# against the native binary with curl, as any client generated from its OpenAPI document would, while other curls listen to its event hosts.
+# against the native binary with curl, as any client generated from its OpenAPI document would, while other curls listen to its event hosts
+# and a process that speaks as much AMQP as an Azure Service Bus namespace (test/AzureServiceBus.Tests.Broker) takes what it sends to a topic.
 # Last, builds the application, whose joints wire it, checks the OpenAPI and AsyncAPI files its build writes, and asks its JIT binary and its
 # native one for each document: both answer, and alike.
 set -euo pipefail
@@ -10,7 +11,7 @@ rid="${RID:-$(dotnet --info | awk '/ RID:/ {print $2; exit}')}"
 out="$(mktemp -d)"
 base=http://127.0.0.1:5098
 # (Not kill 0, the whole process group, when the server never started.)
-trap '[[ -n "${events_pid:-}" ]] && kill "$events_pid" 2>/dev/null; [[ -n "${hub_pid:-}" ]] && kill "$hub_pid" 2>/dev/null; [[ -n "${server_pid:-}" ]] && kill "$server_pid" 2>/dev/null; rm -rf "$out"' EXIT
+trap '[[ -n "${hub_pid:-}" ]] && kill "$hub_pid" 2>/dev/null; [[ -n "${broker_pid:-}" ]] && kill "$broker_pid" 2>/dev/null; [[ -n "${events_pid:-}" ]] && kill "$events_pid" 2>/dev/null; [[ -n "${server_pid:-}" ]] && kill "$server_pid" 2>/dev/null; rm -rf "$out"' EXIT
 
 known="$(grep -vE '^\s*(#|$)' Packages.Aot/dependency-warnings.txt)"
 # IL2104/IL3053 name the assembly; every other warning starts with the type or member it is in (or the assembly, for IL2101).
@@ -38,6 +39,13 @@ echo "LaunchPad's packages publish with native AOT without warnings of their own
 log="$out/publish.log"
 dotnet publish Api.Aot.Server -c Release -r "$rid" -o "$out/server" > "$log" 2>&1 || { cat "$log"; exit 1; }
 if grep -E 'warning (IL[0-9]+|SYSLIB1[0-9]+)|analysis warning IL' "$log"; then echo "::error::Api.Aot.Server published with trimming/AOT warnings"; exit 1; fi
+broker_log="$out/broker.log"
+dotnet build ../../AzureServiceBus.Tests.Broker -c Release -o "$out/broker" > "$broker_log" 2>&1 || { cat "$broker_log"; exit 1; }
+dotnet "$out/broker/AzureServiceBus.Tests.Broker.dll" > "$broker_log" 2>&1 &
+broker_pid=$!
+# Its first two lines are where it listens.
+for _ in $(seq 1 40); do [[ "$(wc -l < "$broker_log")" -ge 2 ]] && break; sleep 0.25; done
+export ServiceBus__ConnectionString="$(sed -n 1p "$broker_log")" ServiceBus__AdministrationConnectionString="$(sed -n 2p "$broker_log")"
 "$out/server/Api.Aot.Server" --urls "$base" > "$out/server.log" 2>&1 &
 server_pid=$!
 for _ in $(seq 1 40); do curl -s -o /dev/null "$base/api/rockets" && break; sleep 0.25; done
@@ -83,6 +91,8 @@ id="$(sed -n 's/.*"id":"\([0-9a-f-]*\)".*/\1/p' <<< "$created" | head -n1)"
 expect "$(call "$base/api/rockets/$id")" 200 '"name":"Falcon"'
 heard 'event: rocket.added'
 heard "data: {\"id\":\"$id\",\"name\":\"Falcon\"}"
+# The request answers once the event is at its topic: this server has no outbox.
+grep -qxF "rocket.added application/json rocket.added {\"id\":\"$id\",\"name\":\"Falcon\"}" "$broker_log" || fail "expected the event at its topic: $(cat "$broker_log")"
 # The event and its CloudEvents attributes, with the trace of the request that published it.
 called "\"target\":\"rocket.added\",\"arguments\":\[\{\"id\":\"$id\",\"name\":\"Falcon\"\},\{\"id\":\"[0-9a-f-]+\",\"type\":\"rocket.added\",\"time\":\"[^\"]+\",\"traceparent\":\"00-$trace-[0-9a-f]{16}-01\"\}\]"
 expect "$(call -X PUT "$base/api/rockets/$id" -d '{"name":"Falcon 9"}')" 200 '"name":"Falcon 9"'
@@ -93,8 +103,8 @@ heard "data: {\"id\":\"$id\"}"
 called "\"target\":\"RocketFate\",\"arguments\":\[\{\"id\":\"$id\"\},"
 expect "$(call "$base/api/rockets/$id")" 404
 if grep -q 'fail:' "$out/server.log"; then fail "server logged failures"; fi
-echo "native AOT round trip, event stream and SignalR hub OK ($rid)"
-kill "$events_pid" "$hub_pid" "$server_pid"; wait "$events_pid" "$hub_pid" "$server_pid" 2>/dev/null || true
+echo "native AOT round trip, event stream, SignalR hub and topic OK ($rid)"
+kill "$events_pid" "$hub_pid" "$server_pid" 2>/dev/null || true; wait "$events_pid" "$hub_pid" "$server_pid" 2>/dev/null || true
 events_pid=""; hub_pid=""; server_pid=""
 
 # The build writes the files only when its own output changed, which it reads from this cache.

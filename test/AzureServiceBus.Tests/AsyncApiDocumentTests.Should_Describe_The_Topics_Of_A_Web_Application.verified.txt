@@ -1,0 +1,649 @@
+﻿{
+  asyncapi: 3.1.0,
+  info: {
+    title: Launch.Control | internal,
+    version: 1.0.0
+  },
+  id: urn:internal,
+  defaultContentType: application/json,
+  servers: {
+    amqp: {
+      host: {namespace}.servicebus.windows.net,
+      protocol: amqp,
+      variables: {}
+    },
+    sse: {
+      host: localhost,
+      protocol: sse
+    }
+  },
+  channels: {
+    RocketLaunched: {
+      address: RocketLaunched,
+      messages: {
+        RocketLaunched: {
+          headers: {
+            type: object,
+            properties: {
+              cloudEvents_specversion: {
+                type: string,
+                const: 1.0
+              },
+              cloudEvents_id: {
+                type: string,
+                description: The ID of the publish, the same however often the event is sent. It is the MessageId too.
+              },
+              cloudEvents_type: {
+                type: string,
+                const: RocketLaunched
+              },
+              cloudEvents_source: {
+                type: string,
+                format: uri-reference,
+                description: The application that published the event.
+              },
+              cloudEvents_time: {
+                type: string,
+                format: date-time,
+                description: When the event was published, as an AMQP timestamp.
+              },
+              cloudEvents_traceparent: {
+                type: string,
+                description: The trace the event was published in, as W3C trace context.
+              },
+              cloudEvents_tracestate: {
+                type: string,
+                description: The vendors' part of the trace, where there is one.
+              },
+              traceparent: {
+                type: string,
+                description: The same as cloudEvents_traceparent.
+              },
+              tracestate: {
+                type: string,
+                description: The same as cloudEvents_tracestate.
+              },
+              Diagnostic-Id: {
+                type: string,
+                description: The same as cloudEvents_traceparent, under the name the Azure SDKs read.
+              }
+            },
+            required: [
+              cloudEvents_specversion,
+              cloudEvents_id,
+              cloudEvents_type,
+              cloudEvents_source,
+              cloudEvents_time
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/rocketLaunched
+          },
+          contentType: application/json,
+          name: RocketLaunched,
+          bindings: {
+            x-servicebus: {
+              subject: RocketLaunched
+            }
+          }
+        }
+      },
+      servers: [
+        {
+          $ref: #/servers/amqp
+        }
+      ],
+      bindings: {
+        x-servicebus: {
+          type: topic
+        }
+      }
+    },
+    countdown.held: {
+      address: countdown.held,
+      messages: {
+        countdown.held: {
+          headers: {
+            type: object,
+            properties: {
+              cloudEvents_specversion: {
+                type: string,
+                const: 1.0
+              },
+              cloudEvents_id: {
+                type: string,
+                description: The ID of the publish, the same however often the event is sent. It is the MessageId too.
+              },
+              cloudEvents_type: {
+                type: string,
+                const: countdown.held
+              },
+              cloudEvents_source: {
+                type: string,
+                format: uri-reference,
+                description: The application that published the event.
+              },
+              cloudEvents_time: {
+                type: string,
+                format: date-time,
+                description: When the event was published, as an AMQP timestamp.
+              },
+              cloudEvents_traceparent: {
+                type: string,
+                description: The trace the event was published in, as W3C trace context.
+              },
+              cloudEvents_tracestate: {
+                type: string,
+                description: The vendors' part of the trace, where there is one.
+              },
+              traceparent: {
+                type: string,
+                description: The same as cloudEvents_traceparent.
+              },
+              tracestate: {
+                type: string,
+                description: The same as cloudEvents_tracestate.
+              },
+              Diagnostic-Id: {
+                type: string,
+                description: The same as cloudEvents_traceparent, under the name the Azure SDKs read.
+              }
+            },
+            required: [
+              cloudEvents_specversion,
+              cloudEvents_id,
+              cloudEvents_type,
+              cloudEvents_source,
+              cloudEvents_time
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/countdownHeld
+          },
+          contentType: application/json,
+          name: countdown.held,
+          bindings: {
+            x-servicebus: {
+              subject: countdown.held
+            }
+          }
+        }
+      },
+      servers: [
+        {
+          $ref: #/servers/amqp
+        }
+      ],
+      bindings: {
+        x-servicebus: {
+          type: topic
+        }
+      }
+    },
+    RocketsRetired: {
+      address: RocketsRetired,
+      messages: {
+        RocketsRetired: {
+          headers: {
+            type: object,
+            properties: {
+              cloudEvents_specversion: {
+                type: string,
+                const: 1.0
+              },
+              cloudEvents_id: {
+                type: string,
+                description: The ID of the publish, the same however often the event is sent. It is the MessageId too.
+              },
+              cloudEvents_type: {
+                type: string,
+                const: RocketsRetired
+              },
+              cloudEvents_source: {
+                type: string,
+                format: uri-reference,
+                description: The application that published the event.
+              },
+              cloudEvents_time: {
+                type: string,
+                format: date-time,
+                description: When the event was published, as an AMQP timestamp.
+              },
+              cloudEvents_traceparent: {
+                type: string,
+                description: The trace the event was published in, as W3C trace context.
+              },
+              cloudEvents_tracestate: {
+                type: string,
+                description: The vendors' part of the trace, where there is one.
+              },
+              traceparent: {
+                type: string,
+                description: The same as cloudEvents_traceparent.
+              },
+              tracestate: {
+                type: string,
+                description: The same as cloudEvents_tracestate.
+              },
+              Diagnostic-Id: {
+                type: string,
+                description: The same as cloudEvents_traceparent, under the name the Azure SDKs read.
+              }
+            },
+            required: [
+              cloudEvents_specversion,
+              cloudEvents_id,
+              cloudEvents_type,
+              cloudEvents_source,
+              cloudEvents_time
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/rocketsRetired
+          },
+          contentType: application/json,
+          name: RocketsRetired,
+          bindings: {
+            x-servicebus: {
+              subject: RocketsRetired
+            }
+          }
+        }
+      },
+      servers: [
+        {
+          $ref: #/servers/amqp
+        }
+      ],
+      bindings: {
+        x-servicebus: {
+          type: topic
+        }
+      }
+    },
+    MissionOutcome: {
+      address: MissionOutcome,
+      messages: {
+        MissionOutcome: {
+          headers: {
+            type: object,
+            properties: {
+              cloudEvents_specversion: {
+                type: string,
+                const: 1.0
+              },
+              cloudEvents_id: {
+                type: string,
+                description: The ID of the publish, the same however often the event is sent. It is the MessageId too.
+              },
+              cloudEvents_type: {
+                type: string,
+                const: MissionOutcome
+              },
+              cloudEvents_source: {
+                type: string,
+                format: uri-reference,
+                description: The application that published the event.
+              },
+              cloudEvents_time: {
+                type: string,
+                format: date-time,
+                description: When the event was published, as an AMQP timestamp.
+              },
+              cloudEvents_traceparent: {
+                type: string,
+                description: The trace the event was published in, as W3C trace context.
+              },
+              cloudEvents_tracestate: {
+                type: string,
+                description: The vendors' part of the trace, where there is one.
+              },
+              traceparent: {
+                type: string,
+                description: The same as cloudEvents_traceparent.
+              },
+              tracestate: {
+                type: string,
+                description: The same as cloudEvents_tracestate.
+              },
+              Diagnostic-Id: {
+                type: string,
+                description: The same as cloudEvents_traceparent, under the name the Azure SDKs read.
+              }
+            },
+            required: [
+              cloudEvents_specversion,
+              cloudEvents_id,
+              cloudEvents_type,
+              cloudEvents_source,
+              cloudEvents_time
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/missionOutcome
+          },
+          contentType: application/json,
+          name: MissionOutcome,
+          bindings: {
+            x-servicebus: {
+              subject: MissionOutcome
+            }
+          }
+        }
+      },
+      servers: [
+        {
+          $ref: #/servers/amqp
+        }
+      ],
+      bindings: {
+        x-servicebus: {
+          type: topic
+        }
+      }
+    },
+    CrewAssigned: {
+      address: CrewAssigned,
+      messages: {
+        CrewAssigned: {
+          headers: {
+            type: object,
+            properties: {
+              cloudEvents_specversion: {
+                type: string,
+                const: 1.0
+              },
+              cloudEvents_id: {
+                type: string,
+                description: The ID of the publish, the same however often the event is sent. It is the MessageId too.
+              },
+              cloudEvents_type: {
+                type: string,
+                const: CrewAssigned
+              },
+              cloudEvents_source: {
+                type: string,
+                format: uri-reference,
+                description: The application that published the event.
+              },
+              cloudEvents_time: {
+                type: string,
+                format: date-time,
+                description: When the event was published, as an AMQP timestamp.
+              },
+              cloudEvents_traceparent: {
+                type: string,
+                description: The trace the event was published in, as W3C trace context.
+              },
+              cloudEvents_tracestate: {
+                type: string,
+                description: The vendors' part of the trace, where there is one.
+              },
+              traceparent: {
+                type: string,
+                description: The same as cloudEvents_traceparent.
+              },
+              tracestate: {
+                type: string,
+                description: The same as cloudEvents_tracestate.
+              },
+              Diagnostic-Id: {
+                type: string,
+                description: The same as cloudEvents_traceparent, under the name the Azure SDKs read.
+              }
+            },
+            required: [
+              cloudEvents_specversion,
+              cloudEvents_id,
+              cloudEvents_type,
+              cloudEvents_source,
+              cloudEvents_time
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/crewAssigned
+          },
+          contentType: application/json,
+          name: CrewAssigned,
+          bindings: {
+            x-servicebus: {
+              subject: CrewAssigned
+            }
+          }
+        }
+      },
+      servers: [
+        {
+          $ref: #/servers/amqp
+        }
+      ],
+      bindings: {
+        x-servicebus: {
+          type: topic
+        }
+      }
+    },
+    LaunchStream: {
+      address: /events/launch-stream,
+      messages: {
+        RocketLaunched: {
+          payload: {
+            $ref: #/components/schemas/rocketLaunched
+          },
+          contentType: application/json,
+          name: RocketLaunched,
+          bindings: {
+            x-sse: {
+              event: RocketLaunched
+            }
+          }
+        }
+      },
+      servers: [
+        {
+          $ref: #/servers/sse
+        }
+      ],
+      bindings: {
+        x-sse: {
+          method: GET,
+          contentType: text/event-stream
+        }
+      }
+    }
+  },
+  operations: {
+    LaunchEvents.send.RocketLaunched: {
+      action: send,
+      channel: {
+        $ref: #/channels/RocketLaunched
+      },
+      messages: [
+        {
+          $ref: #/channels/RocketLaunched/messages/RocketLaunched
+        }
+      ]
+    },
+    LaunchEvents.send.countdown.held: {
+      action: send,
+      channel: {
+        $ref: #/channels/countdown.held
+      },
+      messages: [
+        {
+          $ref: #/channels/countdown.held/messages/countdown.held
+        }
+      ]
+    },
+    LaunchEvents.send.RocketsRetired: {
+      action: send,
+      channel: {
+        $ref: #/channels/RocketsRetired
+      },
+      messages: [
+        {
+          $ref: #/channels/RocketsRetired/messages/RocketsRetired
+        }
+      ]
+    },
+    LaunchEvents.send.MissionOutcome: {
+      action: send,
+      channel: {
+        $ref: #/channels/MissionOutcome
+      },
+      messages: [
+        {
+          $ref: #/channels/MissionOutcome/messages/MissionOutcome
+        }
+      ]
+    },
+    LaunchEvents.send.CrewAssigned: {
+      action: send,
+      channel: {
+        $ref: #/channels/CrewAssigned
+      },
+      messages: [
+        {
+          $ref: #/channels/CrewAssigned/messages/CrewAssigned
+        }
+      ]
+    },
+    LaunchStream.send.RocketLaunched: {
+      action: send,
+      channel: {
+        $ref: #/channels/LaunchStream
+      },
+      messages: [
+        {
+          $ref: #/channels/LaunchStream/messages/RocketLaunched
+        }
+      ]
+    }
+  },
+  components: {
+    schemas: {
+      astronaut: {
+        type: object,
+        required: [
+          name
+        ],
+        properties: {
+          name: {
+            type: string
+          }
+        }
+      },
+      countdownHeld: {
+        type: object,
+        required: [
+          reason
+        ],
+        properties: {
+          reason: {
+            type: string
+          }
+        }
+      },
+      crewAssigned: {
+        type: object,
+        required: [
+          commander,
+          crew,
+          window
+        ],
+        properties: {
+          commander: {
+            $ref: #/components/schemas/astronaut
+          },
+          crew: {
+            type: array,
+            items: {
+              $ref: #/components/schemas/astronaut
+            }
+          },
+          window: {
+            anyOf: [
+              {
+                type: null
+              },
+              {
+                $ref: #/components/schemas/launchWindow
+              }
+            ]
+          }
+        }
+      },
+      landed: {
+        type: object,
+        required: [
+          site
+        ],
+        properties: {
+          site: {
+            type: string
+          }
+        }
+      },
+      launchWindow: {
+        enum: [
+          primary,
+          backup
+        ]
+      },
+      lost: {
+        type: object,
+        required: [
+          lastContact
+        ],
+        properties: {
+          lastContact: {
+            type: string
+          }
+        }
+      },
+      missionOutcome: {
+        type: object,
+        anyOf: [
+          {
+            $ref: #/components/schemas/landed
+          },
+          {
+            $ref: #/components/schemas/lost
+          }
+        ]
+      },
+      rocketLaunched: {
+        type: object,
+        required: [
+          rocketId,
+          pad,
+          window
+        ],
+        properties: {
+          rocketId: {
+            type: string,
+            format: uuid
+          },
+          pad: {
+            type: string
+          },
+          window: {
+            $ref: #/components/schemas/launchWindow
+          }
+        }
+      },
+      rocketsRetired: {
+        type: object,
+        required: [
+          rocketId
+        ],
+        properties: {
+          rocketId: {
+            type: string,
+            format: uuid
+          }
+        }
+      }
+    }
+  }
+}

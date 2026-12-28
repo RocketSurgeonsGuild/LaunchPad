@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4034,
+      Title: Event host has a setting its transport doesn't use,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,25)-(4,102),
+      MessageFormat: {0} sets {1}, which does nothing over {2}; remove it,
+      Message: LaunchEvents sets DbContext, which does nothing over a transport that keeps no outbox; remove it,
+      Category: LaunchPad.Events
+    }
+  ]
+}

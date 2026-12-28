@@ -258,13 +258,20 @@ internal static class ApiDiagnostics
         "{0} lists {1}, whose request is [Deprecated], but the server doesn't reference Asp.Versioning.Http, so its Deprecation, Sunset and Link headers aren't sent; add a PackageReference to Asp.Versioning.Http"
     );
 
+    // The LPAD1030 of hand-written controllers.
+    public static DiagnosticDescriptor ControllerJsonMetadataMissing { get; } = Warning(
+        "LPAD1055",
+        "JSON type of a controller action has no source generated metadata",
+        "{0} is read or written by the controller action {1}.{2}, but no JsonSerializerContext in this project or its references declares it, so an OpenAPI document that lists the action can't be written and answers 500; add [JsonSerializable(typeof({0}))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions"
+    );
+
     public static IReadOnlyList<DiagnosticDescriptor> All { get; } =
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
         MemberNotParsable, DuplicateRoute, DuplicateGraphQLField, HostMustBePartial, GrpcSerialization, StreamOnGraphQL, FeatureSkipped, HostTransportUnknown, WrongGraphQLHostKind, InputWithoutCreate, HostSettingNotApplicable, CreatedLocationInvalid, VersionNotMapped,
         PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString, IdempotentRequestWithoutCases,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
-        DeprecatedWithoutObsolete, DeprecatedDatesInvalid, DeprecatedWithoutVersioning,
+        DeprecatedWithoutObsolete, DeprecatedDatesInvalid, DeprecatedWithoutVersioning, ControllerJsonMetadataMissing,
     ];
 
     public static DiagnosticDescriptor Find(string id) => All.First(d => d.Id == id);
