@@ -22,6 +22,9 @@ public static class SignalREventHost
     // The name of SignalR's JSON protocol on the wire.
     private const string JsonProtocol = "json";
 
+    // What an event can be written as, the default first.
+    private static readonly string[] Protocols = [JsonProtocol, EventMessagePackProtocol.ProtocolName];
+
     /// <summary>
     ///     Adds SignalR with the application's JSON contexts, and lets the clients of the hub speak JSON, and MessagePack in an application that
     ///     adds SignalR's MessagePack protocol: an event can be written as either.
@@ -37,7 +40,7 @@ public static class SignalREventHost
         services.AddSignalR();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<JsonHubProtocolOptions>, ApplicationJsonOptions>());
         // Not AddHubOptions, which copies the application's settings for every hub and leaves some out: what isn't set here is theirs.
-        services.Configure<HubOptions<THub>>(static options => options.SupportedProtocols = [JsonProtocol, EventMessagePackProtocol.ProtocolName]);
+        services.Configure<HubOptions<THub>>(static options => options.SupportedProtocols = [.. Protocols]);
         AddProtocolResolver(services);
         return services;
     }
@@ -52,6 +55,21 @@ public static class SignalREventHost
 
         IHubProtocolResolver Create(IServiceProvider provider) =>
             (IHubProtocolResolver)( resolver.ImplementationInstance ?? resolver.ImplementationFactory?.Invoke(provider) ?? ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!) );
+    }
+
+    /// <summary>
+    ///     What the AsyncAPI documents say of the hub of an event host: the protocols its clients can speak. MessagePack is one only in an
+    ///     application that adds it, before or after its event hosts, so the application has to be asked.
+    /// </summary>
+    /// <param name="services">The application's services.</param>
+    /// <returns>The JSON of the document's <c>bindings</c>.</returns>
+    public static string AddressBindings(IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        var resolver = services.GetRequiredService<IHubProtocolResolver>();
+        var protocols = Protocols.Where(protocol => resolver.GetProtocol(protocol, null) is { }).Select(static protocol => $"\"{protocol}\"");
+        return $$$"""{"x-signalr":{"protocols":[{{{string.Join(',', protocols)}}}]}}""";
     }
 
     /// <summary>

@@ -10,6 +10,7 @@ var app = await builder.ConfigureDovetail();
 app.MapRocketsEndpoints();
 app.MapRocketEvents();
 app.MapGroup("/tenants/{tenant}").MapTenantEvents();
+app.MapRocketUpdates();
 await app.RunAsync();
 
 namespace Api.Aot.Application
@@ -28,4 +29,9 @@ namespace Api.Aot.Application
     [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
     [Sends<RocketAdded>(Audience = ApiAudience.Public, Version = "2")]
     public static partial class TenantEvents;
+
+    /// <summary>The rockets, over the other transport.</summary>
+    [EventHost(EventTransport.SignalR, AllowAnonymous = true)]
+    [Sends<RocketAdded>]
+    public static partial class RocketUpdates;
 }
