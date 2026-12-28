@@ -21,10 +21,9 @@ internal sealed class HeldLease(IOutboxStore store, TimeSpan duration)
     {
         if (Remaining >= needed) return true;
 
-        var start = Stopwatch.GetTimestamp();
-        _held = await store.TakeLeaseAsync(_holder, duration, cancellationToken).ConfigureAwait(false);
-        _start = start;
-        return Remaining >= needed;
+        // The first question can use up the lease it gets, as it opens the connection. Nobody else has the lease then, so it is asked for again.
+        return await TakeAsync(cancellationToken).ConfigureAwait(false)
+         && ( Remaining >= needed || ( await TakeAsync(cancellationToken).ConfigureAwait(false) && Remaining >= needed ) );
     }
 
     /// <summary>
@@ -32,6 +31,14 @@ internal sealed class HeldLease(IOutboxStore store, TimeSpan duration)
     ///     read again even if this one gets the lease back.
     /// </summary>
     public Task<bool> RenewAsync(TimeSpan needed, CancellationToken cancellationToken) => Remaining > TimeSpan.Zero ? HoldAsync(needed, cancellationToken) : Task.FromResult(false);
+
+    private async Task<bool> TakeAsync(CancellationToken cancellationToken)
+    {
+        var start = Stopwatch.GetTimestamp();
+        _held = await store.TakeLeaseAsync(_holder, duration, cancellationToken).ConfigureAwait(false);
+        _start = start;
+        return _held;
+    }
 
     /// <summary>Ends the lease, so another instance doesn't wait for it to run out.</summary>
     public async Task ReleaseAsync(CancellationToken cancellationToken)

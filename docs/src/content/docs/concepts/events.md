@@ -147,8 +147,8 @@ private static async ValueTask<Response> Handle(Request request, LaunchContext c
   is rolled back. Publish before you save, on the `DbContext` of the same scope. An event that was published and never saved is logged as a
   warning when the scope ends.
 - **Every committed event is sent at least once.** An instance that dies between sending an event and deleting its row leaves it to the
-  next, which sends it again with the same ID. A receiver that can't handle an event twice remembers the IDs it has seen, or its topic has
-  duplicate detection on.
+  next, which sends it again with the same ID. So does one whose lease ends in between, because the database is very slow. A receiver that
+  can't handle an event twice remembers the IDs it has seen, or its topic has duplicate detection on.
 - **An event's JSON context is registered with `AddJsonTypeInfoResolver`**, like
   [any context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own). One added to ASP.NET Core's HTTP JSON options
   alone doesn't reach the outbox, and publishing throws. The context LaunchPad writes needs nothing.

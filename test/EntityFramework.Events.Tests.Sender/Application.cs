@@ -95,7 +95,7 @@ public sealed class RecordingSender(string connectionString, int hangAfter = int
 
     public async ValueTask<int> SendAsync(IReadOnlyList<OutgoingEvent> events, CancellationToken cancellationToken)
     {
-        var send = Interlocked.Increment(ref _sends);
+        var send = _sends + 1;
         var sent = events.Take(EventsPerSend).ToArray();
         await using (var context = new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(connectionString).Options))
         {
@@ -116,6 +116,8 @@ public sealed class RecordingSender(string connectionString, int hangAfter = int
             await context.SaveChangesAsync(cancellationToken);
         }
 
+        // Only what was recorded counts: a send that failed is tried again, and the test waits for what the sends before the last one recorded.
+        _sends = send;
         if (send >= hangAfter) await Task.Delay(Timeout.Infinite, cancellationToken);
         return sent.Length;
     }
