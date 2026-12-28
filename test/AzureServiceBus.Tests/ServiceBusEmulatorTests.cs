@@ -18,7 +18,7 @@ namespace AzureServiceBus.Tests;
 /// <summary>
 ///     What the application publishes, read back from a subscription with the Service Bus client alone, as a service without LaunchPad does.
 /// </summary>
-[NeedsServiceBusEmulator]
+[NeedsDocker]
 [ClassDataSource<PostgreSql, ServiceBusEmulator>(Shared = [SharedType.PerTestSession, SharedType.PerTestSession])]
 [NotInParallel]
 public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator emulator)

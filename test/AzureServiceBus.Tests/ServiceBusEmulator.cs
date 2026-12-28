@@ -1,48 +1,83 @@
-using Testcontainers.ServiceBus;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
+using DotNet.Testcontainers.Containers;
+using DotNet.Testcontainers.Networks;
+
+using Floci.Testcontainers.Az;
+
+using Microsoft.Extensions.Logging.Abstractions;
 
 using TUnit.Core.Interfaces;
 
 namespace AzureServiceBus.Tests;
 
 /// <summary>
-///     Microsoft's Service Bus emulator in a container, one for the whole run, with the SQL Server it needs in another.
+///     Floci's emulator of Azure (https://floci.io/floci-az/), with Service Bus alone, in a container, one for the whole run.
 /// </summary>
 /// <remarks>
-///     Both images start only when Microsoft's licence terms for them are accepted, which is for whoever runs the tests to do and not for the
-///     tests: set <see cref="AcceptLicences" /> to <c>Y</c>. Without it nothing is started and the tests are skipped. CI takes it from the
-///     repository variable of the same name.
+///     It gets the Docker socket, because it starts the broker, Apache Artemis, in a container of its own. Both are removed when the run ends
+///     or is killed. On Linux they are published to this machine only; Docker Desktop ignores the setting for that and publishes them on every
+///     interface while the tests run. The emulator proves nothing about authentication, roles, TLS or throttling.
 /// </remarks>
 public sealed class ServiceBusEmulator : IAsyncInitializer, IAsyncDisposable
 {
-    /// <summary>
-    ///     The environment variable that accepts the licence terms of the Service Bus emulator
-    ///     (https://github.com/Azure/azure-service-bus-emulator-installer/blob/main/EMULATOR_EULA.txt) and of SQL Server.
-    /// </summary>
-    public const string AcceptLicences = "LAUNCHPAD_ACCEPT_SERVICEBUS_EMULATOR_EULA";
+    private readonly INetwork _network;
+    private readonly FlociAzContainer _container;
 
-    private ServiceBusContainer? _container;
+    public ServiceBusEmulator()
+    {
+        // The emulator can't be told where to publish the broker, so the network both are on says it. A release after 0.20.0 has a setting:
+        // FLOCI_AZ_DOCKER_PUBLISH_LOOPBACK.
+        var network = $"launchpad-{Guid.NewGuid():n}";
+        _network = new NetworkBuilder()
+                  .WithName(network)
+                  .WithCreateParameterModifier(parameters => parameters.Options = new Dictionary<string, string> { ["com.docker.network.bridge.host_binding_ipv4"] = "127.0.0.1" })
+                  .Build();
+        _container = new FlociAzBuilder("floci/floci-az:0.20.0")
+                    .WithServiceBus(new() { Mocked = false, StartOnBoot = true, AmqpPort = 0, AmqpTlsPort = 0 })
+                    .WithNetwork(_network)
+                    .WithEnvironment("FLOCI_AZ_DOCKER_NETWORK", network)
+                    .Build();
+    }
 
-    public static bool LicencesAccepted => Environment.GetEnvironmentVariable(AcceptLicences) == "Y";
+    public string ConnectionString { get; private set; } = "";
 
-    public string ConnectionString => Container.GetConnectionString();
-
-    public string AdministrationConnectionString => Container.GetHttpConnectionString();
-
-    private ServiceBusContainer Container => _container ?? throw new InvalidOperationException($"The emulator is not started: {AcceptLicences} is not Y.");
+    public string AdministrationConnectionString { get; private set; } = "";
 
     public async Task InitializeAsync()
     {
-        if (!LicencesAccepted) return;
-        _container = new ServiceBusBuilder("mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1").WithAcceptLicenseAgreement(true).Build();
+        // Testcontainers' own cleanup knows the emulator, not the containers the emulator starts.
+        var reaper = await ResourceReaper.GetAndStartDefaultAsync(TestcontainersSettings.OS.DockerEndpointAuthConfig, NullLogger.Instance);
+        await reaper.RegisterFilterAsync($"label=floci_namespace={_container.ResourceNamespace}");
+        await _network.CreateAsync();
         await _container.StartAsync();
+        ConnectionString = await _container.GetServiceBusConnectionStringAsync("default");
+        AdministrationConnectionString = $"Endpoint=sb://{new Uri(_container.GetEndpoint()).Authority};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=devkey;UseDevelopmentEmulator=true;";
     }
 
-    public ValueTask DisposeAsync() => _container?.DisposeAsync() ?? ValueTask.CompletedTask;
+    public async ValueTask DisposeAsync()
+    {
+        await _container.DisposeAsync();
+        await _network.DisposeAsync();
+    }
 }
 
-/// <summary>Skips what runs on the emulator until its licence is accepted.</summary>
+/// <summary>Skips what needs containers on a machine where Docker doesn't run. CI always has it, so there the tests fail without it.</summary>
 [AttributeUsage(AttributeTargets.Class)]
-public sealed class NeedsServiceBusEmulatorAttribute() : SkipAttribute($"Microsoft's licence terms are not accepted: {ServiceBusEmulator.AcceptLicences} is not Y")
+public sealed class NeedsDockerAttribute() : SkipAttribute("Docker isn't running")
 {
-    public override Task<bool> ShouldSkip(TestRegisteredContext context) => Task.FromResult(!ServiceBusEmulator.LicencesAccepted);
+    public override async Task<bool> ShouldSkip(TestRegisteredContext context)
+    {
+        if (Environment.GetEnvironmentVariable("CI") is { Length: > 0 }) return false;
+        try
+        {
+            using var client = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
+            await client.System.PingAsync();
+            return false;
+        }
+        catch (Exception)
+        {
+            return true;
+        }
+    }
 }

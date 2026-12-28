@@ -107,7 +107,7 @@ The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-o
 
 ## Testing
 
-- Integration tests run on PostgreSQL and SQL Server and Microsoft's Service Bus emulator, in containers, in CI. The emulator needs an x64 SQL Server image, which runs under emulation on Apple computers.
+- Integration tests run on PostgreSQL and SQL Server and [Floci's Service Bus emulator](https://floci.io/floci-az/services/service-bus/), in containers, in CI. Unlike Microsoft's emulator, it needs no licence to be accepted and no SQL Server. It proves nothing about authentication, roles, TLS or throttling.
 - One sample shows events on PostgreSQL through Aspire.
 - The AOT tests list the known warnings of Bielu and its object model.
 

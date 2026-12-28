@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
-        The outbox runs on PostgreSQL in a container, so it needs Docker. The tests on Microsoft's Service Bus emulator are skipped until its
-        licence is accepted: see ServiceBusEmulator.cs.
+        The outbox runs on PostgreSQL in a container, so it needs Docker, and so does the Service Bus emulator (ServiceBusEmulator.cs).
     -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
@@ -9,13 +8,13 @@
         <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="Floci.Testcontainers.Az" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="JsonSchema.Net" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
         <PackageReference Include="Testcontainers.PostgreSql" />
-        <PackageReference Include="Testcontainers.ServiceBus" />
         <ProjectReference Include="..\AzureServiceBus.Tests.Broker\AzureServiceBus.Tests.Broker.csproj" />
         <!-- The events of an application, in its contracts assembly. -->
         <ProjectReference Include="..\ServerSentEvents.Tests.Contracts\ServerSentEvents.Tests.Contracts.csproj" />
