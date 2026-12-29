@@ -11,6 +11,7 @@ public class ProblemTests
     public static IEnumerable<Func<(ProblemDetailsException Exception, string Message)>> DefaultExceptions()
     {
         yield return () => (new NotFoundException(), "Not Found");
+        yield return () => (new NotAuthenticatedException(), "Not Authenticated");
         yield return () => (new NotAuthorizedException(), "Not Authorized");
         yield return () => (new RequestFailedException(), "");
     }
@@ -29,6 +30,7 @@ public class ProblemTests
     public static IEnumerable<Func<(Func<string, Exception, ProblemDetailsException> Create, Type Type)>> ExceptionsWithInnerExceptions()
     {
         yield return () => ((message, inner) => new NotFoundException(message, inner), typeof(NotFoundException));
+        yield return () => ((message, inner) => new NotAuthenticatedException(message, inner), typeof(NotAuthenticatedException));
         yield return () => ((message, inner) => new NotAuthorizedException(message, inner), typeof(NotAuthorizedException));
         yield return () => ((message, inner) => new RequestFailedException(message, inner), typeof(RequestFailedException));
     }

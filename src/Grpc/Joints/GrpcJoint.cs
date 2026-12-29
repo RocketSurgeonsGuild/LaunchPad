@@ -19,6 +19,7 @@ public class GrpcJoint : IServiceJoint
            .AddGrpc(
                 options =>
                 {
+                    options.Interceptors.Add<NotAuthenticatedInterceptor>();
                     options.Interceptors.Add<NotAuthorizedInterceptor>();
                     options.Interceptors.Add<NotFoundInterceptor>();
                     options.Interceptors.Add<RequestFailedInterceptor>();
