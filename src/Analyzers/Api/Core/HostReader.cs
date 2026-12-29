@@ -33,8 +33,9 @@ internal static class HostReader
                           .Where(a => a.AttributeClass is { IsGenericType: true } c && c.Is(KnownNames.OperationAttribute))
                           .ToArray();
 
-        // A host whose own authorization would be ignored serves nothing, as an error alone can be turned off.
-        var authorizes = CanAuthorize(host, kind, diagnostics);
+        // A host whose own authorization would be ignored serves nothing, as an error alone can be turned off. Nor does a nested host (LPAD1010):
+        // its server would be a class of its own, without the attributes of the one that was written.
+        var authorizes = CanAuthorize(host, kind, diagnostics) && host.ContainingType is null;
         var operations = new List<OperationModel>();
         if (authorizes && profile.Profile is { } mediator)
         {
@@ -386,14 +387,51 @@ internal static class HostReader
     // Whether the host can enforce the authorization settings of an operation, and they don't contradict each other.
     private static bool CanAuthorize(Dictionary<string, TypedConstant> args, string name, INamedTypeSymbol host, HostKind hostKind, LocationInfo? location, List<DiagnosticInfo> diagnostics)
     {
-        var set = AuthorizationSettings.Where(setting => Strings(args, setting) is { Length: > 0 }).ToArray();
-        var contradicts = Bool(args, "AllowAnonymous") is true && set.Length > 0;
-        if (contradicts) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AllowAnonymousWithAuthorization, location, name, string.Join(" and ", set), host.Name));
+        var readable = true;
+        foreach (var setting in args.Keys.Where(key => key == "AllowAnonymous" || AuthorizationSettings.Contains(key)))
+        {
+            if (Unreadable(setting, args[setting]) is not { } problem) continue;
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AuthorizationNotReadable, location, name, setting, host.Name, problem));
+            readable = false;
+        }
+
+        if (!readable) return false;
+
+        var set = AuthorizationSettings.Where(args.ContainsKey).ToArray();
+        var anonymous = Bool(args, "AllowAnonymous") is true ? "together with AllowAnonymous" : AnonymousHost(host, hostKind);
+        var contradicts = anonymous is { } && set.Length > 0;
+        if (contradicts) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AllowAnonymousWithAuthorization, location, name, string.Join(" and ", set), host.Name, anonymous!));
         // HotChocolate authorizes a field against the user its request was authenticated as; it has no scheme of its own.
         var unenforceable = hostKind is HostKind.GraphQLMutation or HostKind.GraphQLQuery && set.Contains("AuthenticationSchemes");
         if (unenforceable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AuthorizationNotEnforceable, location, name, "AuthenticationSchemes", host.Name, hostKind.Describe()));
         return !contradicts && !unenforceable;
     }
+
+    // Why a setting that is there would ask for less than it says, or null. A constant another source generator writes has no value here, though
+    // the application compiles; ASP.NET Core takes a blank policy or scheme for its default one, and splits roles and schemes at a comma, which
+    // HotChocolate doesn't.
+    private static string? Unreadable(string setting, TypedConstant value)
+    {
+        const string unknown = "its value can't be read when the server is generated; use a literal, or a constant that no source generator writes";
+        if (value.Kind == TypedConstantKind.Error) return unknown;
+        if (setting == "AllowAnonymous") return value.Value is bool ? null : unknown;
+        if (value.Kind != TypedConstantKind.Array) return unknown;
+        if (value.IsNull || value.Values.IsEmpty) return "it is empty; say what the caller has to have, or leave the setting out";
+        if (value.Values.Any(v => v.Kind == TypedConstantKind.Error)) return unknown;
+        return  value.Values.Any(v => string.IsNullOrWhiteSpace(v.Value as string)) 
+            ?  "one of its names is null or blank, which asks for nothing" 
+            :  setting != "Policy" && value.Values.Select(v => (string)v.Value!).FirstOrDefault(v => v.Contains(',')) is { } list
+            ? $"\"{list}\" has a comma, at which ASP.NET Core splits it; list each name on its own"
+            : null;
+    }
+
+    // ASP.NET Core puts the attributes of a controller's or a gRPC service's class, inherited ones included, on its endpoints, where one that
+    // allows anonymous callers wins over every authorization the operation asks for.
+    private static string? AnonymousHost(INamedTypeSymbol host, HostKind kind) =>
+        kind is HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService
+     && AttributesWithInherited(host).FirstOrDefault(a => a.AttributeClass?.AllInterfaces.Any(i => i.Is(KnownNames.AllowAnonymous)) is true) is { AttributeClass: { } attribute }
+            ? $"whose class has or inherits [{AttributeName(attribute)}]"
+            : null;
 
     // Whether the transport reads the authorization attributes on the host's class (or a class it derives from). MVC and gRPC put ASP.NET Core's
     // on every endpoint of the class and HotChocolate reads its own; a Minimal API has no class to read any from.
@@ -409,12 +447,11 @@ internal static class HostReader
                 HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService or HostKind.Unknown => "use ASP.NET Core's [Authorize]",
                 _ => throw new ArgumentOutOfRangeException(nameof(kind)),
             };
-            var name = attribute.AttributeClass!.Name;
             diagnostics.Add(
                 DiagnosticInfo.Create(
                     ApiDiagnostics.HostAuthorizationIgnored,
                     LocationInfo.From(attribute),
-                    name.EndsWith("Attribute", StringComparison.Ordinal) ? name[..^"Attribute".Length] : name,
+                    AttributeName(attribute.AttributeClass!),
                     host.Name,
                     kind.Describe(),
                     instead
@@ -431,16 +468,21 @@ internal static class HostReader
         // [Authorize], and an application's own attribute that derives from it or is a requirement itself.
         var isAspNetCore = attribute.AllInterfaces.Any(i => i.Is(KnownNames.AuthorizeData) || i.Is(KnownNames.AuthorizationRequirementData));
         var isHotChocolate = attribute.Is(KnownNames.GraphQLAuthorizeAttribute) || attribute.InheritsFrom(KnownNames.GraphQLAuthorizeAttribute);
+        var isMvc = attribute.AllInterfaces.Any(i => i.Is(KnownNames.MvcAuthorizationFilter) || i.Is(KnownNames.MvcAsyncAuthorizationFilter));
         return kind switch
         {
-            HostKind.MinimalApi => isAspNetCore || isHotChocolate,
-            HostKind.GraphQLMutation or HostKind.GraphQLQuery => isAspNetCore,
-            HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService => isHotChocolate,
+            HostKind.MinimalApi => isAspNetCore || isHotChocolate || isMvc,
+            HostKind.GraphQLMutation or HostKind.GraphQLQuery => isAspNetCore || isMvc,
+            HostKind.Controller => isHotChocolate,
+            HostKind.GrpcService or HostKind.GrpcProtoService => isHotChocolate || isMvc,
             // No server is generated for it (LPAD1017).
             HostKind.Unknown => false,
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
+
+    private static string AttributeName(INamedTypeSymbol attribute) =>
+        attribute.Name.EndsWith("Attribute", StringComparison.Ordinal) ? attribute.Name[..^"Attribute".Length] : attribute.Name;
 
     private static IEnumerable<AttributeData> AttributesWithInherited(INamedTypeSymbol type)
     {

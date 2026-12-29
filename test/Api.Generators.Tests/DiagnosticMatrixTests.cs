@@ -50,6 +50,7 @@ public class DiagnosticMatrixTests() : GeneratorTest()
         ("LPAD1056", [HostCase.GraphQLMutation], BuiltIn),
         ("LPAD1057", AllHosts, BuiltIn),
         ("LPAD1058", [HostCase.MinimalApi, HostCase.GraphQLMutation], BuiltIn),
+        ("LPAD1059", AllHosts, BuiltIn),
     ];
 
     public static IEnumerable<(string Id, HostCase Host, Mediator Mediator)> Cases() =>
@@ -118,6 +119,8 @@ public class DiagnosticMatrixTests() : GeneratorTest()
             "LPAD1057" => new($"[Operation<{op}.Request>(AllowAnonymous = true, Policy = [\"crew\"], Roles = [\"pilot\"])] [Operation<DeleteRocket.Request>(AllowAnonymous = true)] {Declare(host)}"),
             // Nothing of a host whose own authorization is ignored is served.
             "LPAD1058" => new($"[Microsoft.AspNetCore.Authorization.Authorize(\"crew\")] [Operation<{op}.Request>] {Declare(host)}"),
+            // The constant is one another source generator would write.
+            "LPAD1059" => new($"[Operation<{op}.Request>(Policy = [\"crew\", Policies.Admin])] [Operation<DeleteRocket.Request>(Policy = [\"crew\"])] {Declare(host)}"),
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
     }

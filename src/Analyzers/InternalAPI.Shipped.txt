@@ -8,6 +8,7 @@ const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax.Tasks = "global::Sys
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DeprecatedDates.Attribute = "Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DeprecatedDates.Format = "yyyy-MM-dd" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.Documentation.MetadataKey = "build_metadata.AdditionalFiles.LaunchPadApiDocumentation" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.AllowAnonymous = "Microsoft.AspNetCore.Authorization.IAllowAnonymous" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.ApiBodyAttribute = "Rocket.Surgery.LaunchPad.Api.ApiBodyAttribute" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.ApiErrorAttribute = "Rocket.Surgery.LaunchPad.Api.ApiErrorAttribute" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.ApiHeaderAttribute = "Rocket.Surgery.LaunchPad.Api.ApiHeaderAttribute" -> string!
@@ -33,6 +34,8 @@ const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.GrpcEndpointRouteBu
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.IdempotencyKeyAttribute = "Rocket.Surgery.LaunchPad.Api.IdempotencyKeyAttribute" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.IfMatchAttribute = "Rocket.Surgery.LaunchPad.Api.IfMatchAttribute" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.MapAttribute = "ZeroAlloc.Mapping.MapAttribute`2" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.MvcAsyncAuthorizationFilter = "Microsoft.AspNetCore.Mvc.Filters.IAsyncAuthorizationFilter" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.MvcAuthorizationFilter = "Microsoft.AspNetCore.Mvc.Filters.IAuthorizationFilter" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.Namespace = "Rocket.Surgery.LaunchPad.Api" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.ObsoleteAttribute = "System.ObsoleteAttribute" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.OffsetPage = "Rocket.Surgery.LaunchPad.Foundation.OffsetPage`1" -> string!
@@ -1948,6 +1951,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerJsonMetadata
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.All.get -> System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.DiagnosticDescriptor!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.AllowAnonymousWithAuthorization.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.AuthorizationNotEnforceable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.AuthorizationNotReadable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.ComplexMemberNotBindable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.ControllerJsonMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.CreatedLocationInvalid.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!

@@ -290,13 +290,19 @@ internal static class ApiDiagnostics
     public static DiagnosticDescriptor AllowAnonymousWithAuthorization { get; } = Error(
         "LPAD1057",
         "Operation both allows anonymous callers and asks for authorization",
-        "{0} sets AllowAnonymous together with {1} on {2}; keep one of them, as AllowAnonymous turns every other authorization setting off"
+        "{0} sets {1} on {2}, {3}; keep one of them, as AllowAnonymous turns every other authorization setting off"
     );
 
     public static DiagnosticDescriptor HostAuthorizationIgnored { get; } = Error(
         "LPAD1058",
         "Authorization attribute on an operation host has no effect",
         "[{0}] on {1} has no effect, as {1} is a {2} host; {3}"
+    );
+
+    public static DiagnosticDescriptor AuthorizationNotReadable { get; } = Error(
+        "LPAD1059",
+        "Authorization setting names nothing the server can enforce",
+        "{0} sets {1} on {2}, but {3}"
     );
 
     public static IReadOnlyList<DiagnosticDescriptor> All { get; } =
@@ -306,7 +312,7 @@ internal static class ApiDiagnostics
         PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString, IdempotentRequestWithoutCases,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
         DeprecatedWithoutObsolete, DeprecatedDatesInvalid, DeprecatedWithoutVersioning, ControllerJsonMetadataMissing,
-        AuthorizationNotEnforceable, AllowAnonymousWithAuthorization, HostAuthorizationIgnored,
+        AuthorizationNotEnforceable, AllowAnonymousWithAuthorization, HostAuthorizationIgnored, AuthorizationNotReadable,
     ];
 
     public static DiagnosticDescriptor Find(string id) => All.First(d => d.Id == id);

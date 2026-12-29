@@ -1,0 +1,30 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1059,
+      Title: Authorization setting names nothing the server can enforce,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (8,5)-(8,71),
+      MessageFormat: {0} sets {1} on {2}, but {3},
+      Message: CreateRocket sets Policy on RocketsMutations, but its value can't be read when the server is generated; use a literal, or a constant that no source generator writes,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: CS0103,
+      Title: ,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (8,55)-(8,63),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0103),
+      MessageFormat: The name '{0}' does not exist in the current context,
+      Message: The name 'Policies' does not exist in the current context,
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry,
+        NotConfigurable
+      ]
+    }
+  ]
+}

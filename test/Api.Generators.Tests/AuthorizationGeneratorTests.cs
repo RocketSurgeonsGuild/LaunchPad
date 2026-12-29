@@ -67,6 +67,75 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
         await VerifyDiagnostics(result, settings => settings.UseParameters(host));
     }
 
+    // Each would ask for less than it says, or fail the generator, if it were read as a setting that isn't there.
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Not_Serve_A_Setting_It_Cannot_Read(
+        [Matrix("MinimalApi", "Controller", "GrpcService", "GraphQLMutation")] string host,
+        [Matrix(
+            "Policy = [null!]",
+            "Policy = [\"\"]",
+            "Policy = [\"crew\", \" \"]",
+            "Policy = []",
+            "Policy = null!",
+            "Policy = [Missing.Policy]",
+            "Policy = [\"crew\", Missing.Policy + \"2\"]",
+            "Policy = Missing.Policies",
+            "Roles = [\"pilot,engineer\"]",
+            "Roles = [Missing.Role]",
+            "AuthenticationSchemes = [\" \"]",
+            "AuthenticationSchemes = [\"Badge,Bearer\"]",
+            "AuthenticationSchemes = [Missing.Scheme]",
+            "AllowAnonymous = Missing.Anonymous",
+            "AllowAnonymous = true, Policy = [Missing.Policy]"
+        )]
+        string settings
+    )
+    {
+        var generated = await Generated(host, "", settings, expected: "LPAD1059");
+
+        await generated.Contains("CreateRocket.Request", StringComparison.Ordinal).Should().BeFalse();
+        await generated.Contains("DeleteRocket.Request", StringComparison.Ordinal).Should().BeTrue();
+    }
+
+    // A policy is one name, whatever it holds.
+    [Test]
+    public async Task Should_Accept_A_Policy_With_A_Comma()
+    {
+        var generated = await Generated("GrpcService", "", "Policy = [\"crew, night\"]", expected: null);
+
+        await generated.Contains("Policy = \"crew, night\"", StringComparison.Ordinal).Should().BeTrue();
+    }
+
+    // [AllowAnonymous] on the class would win over the operation's own settings; an operation without any is what it says.
+    [Test]
+    [Arguments("Controller", "public partial class RocketsController;", "[Microsoft.AspNetCore.Authorization.AllowAnonymous]")]
+    [Arguments("Controller", "public partial class RocketsController : OpenHost;", "")]
+    [Arguments("GrpcService", "public partial class RocketsService;", "[Open]")]
+    [Arguments("GrpcService", "public partial class RocketsService : OpenHost;", "")]
+    public async Task Should_Not_Serve_A_Setting_The_Class_Turns_Off(string host, string declaration, string attribute)
+    {
+        const string types = """
+            [Open] public abstract class OpenHost;
+            [System.AttributeUsage(System.AttributeTargets.Class)] public sealed class OpenAttribute : System.Attribute, Microsoft.AspNetCore.Authorization.IAllowAnonymous;
+            """;
+        var generated = await Generated(host, attribute, "Policy = [\"crew\"]", expected: "LPAD1057", $"{declaration} {types}");
+
+        await generated.Contains("CreateRocket.Request", StringComparison.Ordinal).Should().BeFalse();
+        await generated.Contains("DeleteRocket.Request", StringComparison.Ordinal).Should().BeTrue();
+    }
+
+    // LPAD1010 can be turned off too, and the server of a nested host is a class without its attributes.
+    [Test]
+    [Arguments("Controller", "public partial class RocketsController;")]
+    [Arguments("GrpcService", "public partial class RocketsService;")]
+    public async Task Should_Not_Serve_A_Nested_Host(string host, string declaration)
+    {
+        var generated = await Generated(host, "public partial class Outer { [Microsoft.AspNetCore.Authorization.Authorize]", "Name = \"NewRocket\"", expected: null, declaration + " }");
+
+        await generated.Contains("CreateRocket.Request", StringComparison.Ordinal).Should().BeFalse();
+    }
+
     // The errors can be turned off, so what they are about is left out of the server as well; an operation beside it stays.
     [Test]
     [Arguments("MinimalApi", "", "AllowAnonymous = true, Policy = [\"crew\"]", true)]
@@ -84,6 +153,25 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
         await generated.Contains("DeleteRocket.Request", StringComparison.Ordinal).Should().BeEqualTo(servesOthers);
     }
 
+    // MVC's own authorization filters run for a controller only.
+    [Test]
+    [Arguments("MinimalApi", "public static partial class RocketsEndpoints;", "LPAD1058")]
+    [Arguments("GrpcService", "public partial class RocketsService;", "LPAD1058")]
+    [Arguments("GraphQLMutation", "public partial class RocketsMutations;", "LPAD1058")]
+    [Arguments("Controller", "public partial class RocketsController;", null)]
+    public async Task Should_Report_An_Mvc_Filter_Elsewhere_Than_On_A_Controller(string host, string declaration, string? expected)
+    {
+        const string filter = """
+            public sealed class CrewFilterAttribute : System.Attribute, Microsoft.AspNetCore.Mvc.Filters.IAuthorizationFilter
+            {
+                public void OnAuthorization(Microsoft.AspNetCore.Mvc.Filters.AuthorizationFilterContext context) { }
+            }
+            """;
+        var generated = await Generated(host, "[CrewFilter]", "Name = \"NewRocket\"", expected, $"{declaration} {filter}");
+
+        await generated.Contains("CreateRocket.Request", StringComparison.Ordinal).Should().BeEqualTo(expected is null);
+    }
+
     // The attributes a transport does read on the host's class are the application's to use.
     [Test]
     [Arguments("Controller", "[Microsoft.AspNetCore.Authorization.Authorize]")]
@@ -97,7 +185,7 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     }
 
     // What is generated for a host with CreateRocket, by the settings, and DeleteRocket, without any.
-    private async Task<string> Generated(string host, string attribute, string settings, string? expected)
+    private async Task<string> Generated(string host, string attribute, string settings, string? expected, string? declared = null)
     {
         var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
         var (builder, declaration) = host switch
@@ -107,7 +195,7 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
             "GrpcService" => (GrpcServer(Mediator.Keryx, contracts), "public partial class RocketsService;"),
             _ => (GraphQLServer(Mediator.Keryx, contracts), "public partial class RocketsMutations;"),
         };
-        var result = await builder.AddSources(Host($"{attribute} [Operation<CreateRocket.Request>({settings})] [Operation<DeleteRocket.Request>]", declaration)).Build().GenerateAsync(TestContext.CancellationToken);
+        var result = await builder.AddSources(Host($"{attribute} [Operation<CreateRocket.Request>({settings})] [Operation<DeleteRocket.Request>]", declared ?? declaration)).Build().GenerateAsync(TestContext.CancellationToken);
         await result.Results.Values.SelectMany(r => r.Diagnostics).Where(d => d.Id.StartsWith("LPAD105", StringComparison.Ordinal)).Select(d => d.Id).Should().BeEquivalentTo(expected is null ? [] : new[] { expected });
         return string.Concat(result.FinalCompilation.SyntaxTrees.Where(t => t.FilePath.EndsWith(".g.cs", StringComparison.Ordinal)).Select(t => t.ToString()));
     }

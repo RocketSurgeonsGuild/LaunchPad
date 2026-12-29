@@ -47,6 +47,9 @@ internal static class KnownNames
     public const string ExtendObjectTypeAttribute = "HotChocolate.Types.ExtendObjectTypeAttribute";
     public const string ServiceContractAttribute = "System.ServiceModel.ServiceContractAttribute";
     public const string AuthorizeData = "Microsoft.AspNetCore.Authorization.IAuthorizeData";
+    public const string AllowAnonymous = "Microsoft.AspNetCore.Authorization.IAllowAnonymous";
+    public const string MvcAuthorizationFilter = "Microsoft.AspNetCore.Mvc.Filters.IAuthorizationFilter";
+    public const string MvcAsyncAuthorizationFilter = "Microsoft.AspNetCore.Mvc.Filters.IAsyncAuthorizationFilter";
     public const string AuthorizationRequirementData = "Microsoft.AspNetCore.Authorization.IAuthorizationRequirementData";
     public const string GraphQLAuthorizeAttribute = "HotChocolate.Authorization.AuthorizeAttribute";
     public const string GrpcCallContext = "ProtoBuf.Grpc.CallContext";
