@@ -98,9 +98,15 @@ internal sealed partial class OutboxSender(
 
     private async Task GiveUpLeaseAsync()
     {
+        var isInDoubt = _lease.IsInDoubt;
         try
         {
             await _lease.ReleaseAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        // An application that stops while the database doesn't answer has most likely not got it.
+        catch (Exception e) when (isInDoubt)
+        {
+            LogReleaseInDoubt(e, outbox);
         }
         catch (Exception e)
         {
@@ -205,7 +211,8 @@ internal sealed partial class OutboxSender(
         {
             Id = message.EventId,
             Name = message.EventName,
-            Time = message.Time,
+            // A store can leave out that it is UTC, and then it would be taken for local time.
+            Time = new(DateTime.SpecifyKind(message.Time, DateTimeKind.Utc)),
             TraceParent = message.TraceParent,
             TraceState = message.TraceState,
             Content = message.Content,
@@ -231,6 +238,9 @@ internal sealed partial class OutboxSender(
 
     [LoggerMessage(LogLevel.Warning, "The lease on the outbox of {Outbox} could not be given up; another instance takes over when it ends")]
     private partial void LogReleaseFailed(Exception exception, string outbox);
+
+    [LoggerMessage(LogLevel.Information, "The database didn't say whether this instance has the lease on the outbox of {Outbox}, and it could not be given up; if it has, another instance takes over when it ends")]
+    private partial void LogReleaseInDoubt(Exception exception, string outbox);
 
     private readonly record struct Delay(int Failures, long Until);
 }

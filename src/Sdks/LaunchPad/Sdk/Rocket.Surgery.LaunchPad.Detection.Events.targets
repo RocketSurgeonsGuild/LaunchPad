@@ -3,8 +3,9 @@
         Events, imported by Rocket.Surgery.LaunchPad.Detection.targets. A project gets:
           - Rocket.Surgery.LaunchPad.AzureServiceBus, when it is an ASP.NET Core application that references Azure.Messaging.ServiceBus.
           - Rocket.Surgery.LaunchPad.EntityFramework.Events, the outbox and the inbox an event host over Azure Service Bus needs, when it has
-            that package, added or referenced itself, and references Npgsql.EntityFrameworkCore.PostgreSQL, the one provider they support. A
-            reference to Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions counts too, as what it receives has an inbox.
+            that package, added or referenced itself, and references one of the providers they are tested with:
+            Npgsql.EntityFrameworkCore.PostgreSQL, Microsoft.EntityFrameworkCore.SqlServer or Microsoft.EntityFrameworkCore.Sqlite. A reference
+            to Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions counts too, as what it receives has an inbox.
           - Rocket.Surgery.LaunchPad.Foundation.Events.Receiving, with which an event host over Azure Service Bus receives, when it has
             Rocket.Surgery.LaunchPad.AzureServiceBus, added or referenced itself, and references Keryx, which handles what is received. It has
             no joints: without an event host that receives it does nothing. A reference to
@@ -71,7 +72,9 @@
                      or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
                      or ('$(LaunchPadEnableAzureServiceBus)' != 'false'
                        and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions')) == 'true'))
-                   and @(PackageReference->AnyHaveMetadataValue('Identity', 'Npgsql.EntityFrameworkCore.PostgreSQL')) == 'true'"
+                   and (@(PackageReference->AnyHaveMetadataValue('Identity', 'Npgsql.EntityFrameworkCore.PostgreSQL')) == 'true'
+                     or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.SqlServer')) == 'true'
+                     or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.Sqlite')) == 'true')"
         />
         <DovetailSdkImplicitPackageReference
             Include="Rocket.Surgery.LaunchPad.Foundation.Events.Receiving"

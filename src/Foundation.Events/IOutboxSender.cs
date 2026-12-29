@@ -28,7 +28,7 @@ public interface IOutboxSender
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when they were checked.</returns>
-    /// <exception cref="InvalidOperationException">Sending can take longer than the lease lasts.</exception>
+    /// <exception cref="InvalidOperationException">Sending can take longer than the lease lasts, or the database lacks a setting the outbox needs.</exception>
     /// <exception cref="NotSupportedException">The outbox can't be sent from the application's database.</exception>
     Task VerifyAsync(CancellationToken cancellationToken);
 

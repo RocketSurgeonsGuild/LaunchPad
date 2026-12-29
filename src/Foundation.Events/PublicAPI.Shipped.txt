@@ -126,7 +126,7 @@ Rocket.Surgery.LaunchPad.Events.InboxMessage.EventId.get -> string!
 Rocket.Surgery.LaunchPad.Events.InboxMessage.EventId.init -> void
 Rocket.Surgery.LaunchPad.Events.InboxMessage.EventName.get -> string!
 Rocket.Surgery.LaunchPad.Events.InboxMessage.EventName.init -> void
-Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.get -> System.DateTimeOffset
+Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.get -> System.DateTime
 Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.init -> void
 Rocket.Surgery.LaunchPad.Events.InboxMessage.InboxMessage() -> void
 Rocket.Surgery.LaunchPad.Events.InboxMessage.Key.get -> byte[]!
@@ -192,13 +192,13 @@ Rocket.Surgery.LaunchPad.Events.OutboxMessage.EventId.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.EventName.get -> string!
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.EventName.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.OutboxMessage() -> void
-Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedAt.get -> System.DateTimeOffset?
+Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedAt.get -> System.DateTime?
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedAt.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedReason.get -> string?
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedReason.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Sequence.get -> long
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Sequence.init -> void
-Rocket.Surgery.LaunchPad.Events.OutboxMessage.Time.get -> System.DateTimeOffset
+Rocket.Surgery.LaunchPad.Events.OutboxMessage.Time.get -> System.DateTime
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Time.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.TraceParent.get -> string?
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.TraceParent.init -> void

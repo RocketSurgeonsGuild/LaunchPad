@@ -18,6 +18,7 @@ public interface IInboxStore
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when it was checked.</returns>
     /// <exception cref="NotSupportedException">The application is set up with a database the store doesn't support.</exception>
+    /// <exception cref="InvalidOperationException">The database lacks a setting it needs.</exception>
     Task VerifyAsync(CancellationToken cancellationToken);
 
     /// <summary>
@@ -27,6 +28,6 @@ public interface IInboxStore
     /// <param name="retention">How long an event stays.</param>
     /// <param name="count">The most events to delete.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>How many were deleted. Fewer than <paramref name="count" /> means there are no others.</returns>
+    /// <returns>How many were deleted. Fewer than <paramref name="count" /> means there are no others, or that another instance is deleting them.</returns>
     Task<int> DeleteAsync(TimeSpan retention, int count, CancellationToken cancellationToken);
 }

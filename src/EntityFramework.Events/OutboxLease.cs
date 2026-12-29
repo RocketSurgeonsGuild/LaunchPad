@@ -23,7 +23,7 @@ public sealed class OutboxLease
     public Guid Holder { get; init; }
 
     /// <summary>
-    ///     When the lease ends unless its holder renews it, by the database's clock.
+    ///     When the lease ends unless its holder renews it, in UTC, by the database's clock.
     /// </summary>
-    public DateTimeOffset ExpiresAt { get; init; }
+    public DateTime ExpiresAt { get; init; }
 }
