@@ -17,7 +17,7 @@ The rest follows from one principle: **it fails closed**. Whatever is missing (a
 
 - **The check is compiled into the package**, not a template. A template is written only into a project that LaunchPad's build files reach, and one that isn't written leaves no trace. Keryx composes a compiled `[GlobalBehavior]` into every host that has the package's assembly, also through a library.
 - **It runs before every other behavior**, at the very start of the pipeline, so a behavior of the application can't answer without it by accident.
-- **A caller belongs to a service scope.** A scope has the user of its own HTTP request or Blazor session, or the service identity it was opened with, or nobody. `HttpContext` is not trusted beyond its own scope, because work that one user's request sets off can run in another user's session.
+- **A caller belongs to a service scope.** A scope has the user of its own HTTP request or Blazor session, or the service identity it was opened with, or nobody, and its caller ends with it. `HttpContext` is not trusted beyond its own scope, because work that one user's request sets off can run in another user's session.
 - **The application tests itself when it starts.** The package sends itself requests that only the check answers correctly. An application whose pipelines don't have the check does not start.
 - **The rules are read from the request's attributes at run time**, not from a registration that can be forgotten. The attributes are the same ones the documents are generated from.
 - **The endpoint refuses first**, before the request is read, through ASP.NET Core's own authorization. That is for a better answer. The mediator is what guards the request.
@@ -35,13 +35,15 @@ The rest follows from one principle: **it fails closed**. Whatever is missing (a
 - **Give background work a service identity by default.** Rejected: a request that lost its user, through a new service scope or an expired connection, would gain rights by it.
 - **Scopes as constants of a type, or an enum.** Rejected: the application can still declare constants, and a type of LaunchPad's would add a second name for each scope.
 - **Ship the check as a template**, as LaunchPad does with validation and idempotency. Rejected, for the reasons above. A validation behavior that is missing is a bug; an authorization behavior that is missing is an open door.
+- **Let an application state the rules of a library's request**, with an attribute on its assembly. Left out of 2.0: no library needs it so far, the application couldn't add the refusals to the library's response, and it needs a registration that can go missing. It can be added later.
 - **Register the rules of each request from generated code.** Rejected: it adds a step that can be missing and gains nothing, since reading the attributes of a known type works under native AOT.
 
 ## Consequences
 
-- Every request of an application that uses the package states a rule, those of its test projects included, and so do the requests of the libraries it references. The application can add rules to a library's request, and can't take any away.
+- Every request of an application that uses the package states a rule, those of its test projects included, and so do the requests of the libraries it references. An application can't state or change the rules of a library's request: one without a rule stays refused until the library states it.
 - The response of a request that can be refused has the cases `Unauthorized` and `Forbidden`, or `Problem`. Streams and requests with no response throw instead ([ADR-0014](0014-a-stream-reports-a-failure-by-throwing.md)).
 - Code that opens a service scope within a request says whose it is, or its requests are refused. Existing code that does this has to change.
+- Keryx creates a handler's services before the check runs, so their constructors can't depend on there being a caller.
 - An application's own behaviors, such as its audit log, don't see a refused request. LaunchPad logs and counts refusals itself.
 - A handler that sends another guarded request needs a caller with the rights of both.
 - A request a handler refuses with a rule of its own is not stored for an idempotency key any more, which changes [ADR-0016](0016-idempotency-is-a-mediator-behavior.md).
