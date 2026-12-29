@@ -215,6 +215,12 @@ internal static class ApiDiagnostics
         "{0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3}"
     );
 
+    public static DiagnosticDescriptor EndpointFormMetadataMissing { get; } = Warning(
+        "LPAD1030",
+        "JSON type has no source generated metadata",
+        "{0} is read from a form by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3}"
+    );
+
     // Declaring a stream wouldn't help, so this one has no code fix.
     public static DiagnosticDescriptor EndpointReturnsStream { get; } = Warning(
         "LPAD1030",
