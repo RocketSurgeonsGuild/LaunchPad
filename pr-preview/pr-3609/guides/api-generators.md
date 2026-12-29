@@ -243,12 +243,15 @@ A caller that is turned away never reaches the handler:
   One that can't be read is LPAD1059, and so is an empty list, a blank name (ASP.NET Core would take it for its default policy or scheme) and
   a role or scheme with a comma in it (ASP.NET Core would split it).
 - The same goes for the settings that decide where an operation is served: `Group`, `RoutePrefix`, `Version` and `VersionInQueryString` of
-  `[OperationHost]`, the template of a controller's own `[Route]`, and `Route`, `Verb` and `Version` of an operation (or `Path` and `Verb` of
+  `[OperationHost]`, the template of a controller's `[Route]`, and `Route`, `Verb` and `Version` of an operation (or `Path` and `Verb` of
   `[ApiOperation]` on its request). One that can't be read is LPAD1059 instead of another address than the one you wrote. On gRPC it is the
   `Group` of a code-first service and the `Name` of a proto-first operation, and on GraphQL the `Name` of the field.
+- Over HTTP it also goes for the `Audience` of an operation, which would otherwise be described in the `internal` document, and for the
+  `Name` of `[ApiHeader]` or `[ApiQuery]` (or ASP.NET Core's `[FromHeader]` and `[FromQuery]`) on a member. Bound by the member's own name
+  instead, a header that only your gateway sets could be sent by any caller.
 
-Attributes you write on a host's class apply to all of its operations, if its transport reads them. One that says who may call and that the
-transport never reads is LPAD1058:
+Attributes you write on a host's class apply to all of its operations, if its transport reads them. One that says who may call, from where or
+how often and that the transport never reads is LPAD1058:
 
 | On the class of the host                                                                               | Controller | gRPC (code-first and proto-first) | Minimal API, GraphQL  |
 | ------------------------------------------------------------------------------------------------------ | ---------- | --------------------------------- | --------------------- |
@@ -257,11 +260,14 @@ transport never reads is LPAD1058:
 | `[RequiredScope]` and `[RequiredScopeOrAppPermission]` of Microsoft.Identity.Web                       | Enforced   | Enforced                          | LPAD1058              |
 | An MVC filter: `[TypeFilter]`, `[ServiceFilter]`, or your own authorization, action or resource filter | Enforced   | LPAD1058                          | LPAD1058              |
 | `[AllowAnonymous]`                                                                                     | Applies    | Applies                           | LPAD1058              |
+| `[EnableCors]`, `[DisableCors]`                                                                        | Applies    | Applies                           | LPAD1058              |
+| `[EnableRateLimiting]`, `[DisableRateLimiting]`                                                        | Applies    | Applies                           | LPAD1058              |
+| `[RequireAntiforgeryToken]`                                                                            | Enforced   | LPAD1058                          | LPAD1058              |
 | HotChocolate's `[Authorize]`                                                                           | LPAD1058   | LPAD1058                          | GraphQL only          |
 | HotChocolate's `[Authenticated]`, `[Policy]` and `[RequiresScopes]` for composite schemas              | LPAD1058   | LPAD1058                          | In the GraphQL schema |
 
-- A controller and a gRPC service have the attributes of the class they derive from, except one that isn't inherited, such as `[Host]`. That
-  is LPAD1058 on the base class; put it on the host itself.
+- A controller and a gRPC service have the attributes of the class they derive from, except one that isn't inherited, such as `[Host]` or
+  `[DisableCors]`. That is LPAD1058 on the base class; put it on the host itself.
 - An `[Authorize]` without a policy or roles asks for the default policy, which ASP.NET Core leaves out where the endpoint or its group has a
   policy of your own (`RequireAuthorization(policy => ...)`). Name a policy or a role on the class, or require the user in that policy too.
 - HotChocolate's attributes for composite schemas only put a directive in the GraphQL schema, which a gateway enforces and the server itself
@@ -270,6 +276,13 @@ transport never reads is LPAD1058:
   `[Authorize]` on one mutation host applies to the whole `Mutation` type, the fields of other hosts included.
 - For a Minimal API, call `RequireAuthorization(...)` or `RequireHost(...)` on the group `Map{Host}()` returns. An attribute on a
   `Configure{Operation}` hook is LPAD1058 too, as only the generated code calls the hook.
+- CORS and rate limiting go on the same group, or on what `MapGraphQL()` returns: `RequireCors(...)`, `RequireRateLimiting(...)`,
+  `DisableRateLimiting()`, and `WithMetadata(new DisableCorsAttribute())` to turn CORS off.
+- Only MVC turns a request with a wrong antiforgery token away, and a controller needs `AddControllersWithViews()` for it. Everywhere else
+  ASP.NET Core's middleware checks the token and leaves the rest to the endpoint, so `[RequireAntiforgeryToken]` does nothing, not even as
+  metadata of the group. Call `IAntiforgery.IsRequestValidAsync(...)` yourself: for a Minimal API in an endpoint filter on the group, for
+  GraphQL in a middleware that runs before `MapGraphQL()`. A gRPC service needs no token, as another site can only make a browser call it
+  where CORS allows that. `[RequireAntiforgeryToken(false)]` asks for nothing and is not reported.
 - `[RequiredScope]` is checked by the default policy, once `AddRequiredScopeAuthorization()` has added it there. Without `[Authorize]` beside it
   on the class nothing checks the scope, and no build can tell.
 - MVC's filters that are about the request or the response and not the caller, such as `[RequestSizeLimit]`, `[ResponseCache]` and
@@ -280,6 +293,19 @@ transport never reads is LPAD1058:
 
 LPAD1056 to LPAD1059 are errors, and what they are about is also left out of the generated server, so turning one of them off
 never opens an operation or moves it: the operation is not served, or none of the host's where it is the host's own attribute or setting.
+
+```csharp
+app.MapRocketsEndpoints()
+   .RequireCors("front-end")
+   .RequireRateLimiting("slow")
+   .AddEndpointFilter(
+        async (context, next) =>
+        {
+            var antiforgery = context.HttpContext.RequestServices.GetRequiredService<IAntiforgery>();
+            return await antiforgery.IsRequestValidAsync(context.HttpContext) ? await next(context) : TypedResults.BadRequest();
+        }
+    );
+```
 
 ### API versions
 
@@ -353,6 +379,9 @@ app.MapControllers();
 - The generator adds `[ApiController]`, `[Route("{RoutePrefix}/{Group}")]` and the `ControllerBase` base only when the host doesn't declare
   them. A host's own `[Route]` replaces prefix and group (`[controller]` is the host's noun), and its hand-written actions, filters and
   attributes stay as they are.
+- The `[Route]` of a class the host derives from replaces them as well, as for any controller, unless the host's `[OperationHost]` sets a
+  `Group` or `RoutePrefix`. An attribute of your own that derives from `[Route]` has its template in its code, where the generator can't read
+  it, and is LPAD1059: write `[Route("...")]` instead.
 - Actions return MVC results, so responses use MVC's formatters and `AddJsonOptions` settings, and carry `[ProducesResponseType]` for
   ApiExplorer. Binding failures answer 400 through `[ApiController]`.
 - Keryx's `ISender` is resolved inside the action, so the host's constructor is yours.
@@ -509,7 +538,8 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
   static `TryParse` (LPAD1007). [Domain primitives](../../concepts/domain-primitives/) of one value, strong IDs among them, and smart
   enums implement `IParsable<T>`, so they bind. A type may implement the interface explicitly, as `bool` and `char` do.
 - `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core's `[FromRoute]`
-  and friends are honoured too.
+  and friends are honoured too. The `Name` of the attribute that binds a member is its name on the wire, whatever name another attribute, such
+  as `[Display]`, gives it.
 
 | Response              | Server answers                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------ |
@@ -1490,8 +1520,8 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller's action.                    |
 | LPAD1056 | Error    | An operation sets `AuthenticationSchemes` on a GraphQL host, which can't enforce it.                       |
 | LPAD1057 | Error    | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone.          |
-| LPAD1058 | Error    | An attribute on a host's class says who may call, but its transport never reads it.                        |
-| LPAD1059 | Error    | An authorization setting is empty or blank, or it or a route can't be read by the generator.               |
+| LPAD1058 | Error    | An attribute on a host's class limits who may call it, but its transport never reads it.                   |
+| LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.           |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

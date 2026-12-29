@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions
 
 - Package: `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`
-- Version: `2.0.1-pr.1490`
+- Version: `2.0.1-pr.1493`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3609-merge.Sha.56dfef20e966ead754971595344c226e65ba5173/src/AzureServiceBus.AzureFunctions)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3609-merge.Sha.b784e23b6fa27b9a99a983fe068f6b1c9b8ad891/src/AzureServiceBus.AzureFunctions)
 - NuGet: [Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions)
 
 ## Namespaces

@@ -14,7 +14,7 @@ A published event on its way to a broker: its JSON, and what the outbox kept of 
 - Name: `Content`
 - Modifiers: `get; init`
 - Returns: `ReadOnlyMemory<byte>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.56dfef20e966ead754971595344c226e65ba5173/src/Foundation.Events/OutgoingEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.b784e23b6fa27b9a99a983fe068f6b1c9b8ad891/src/Foundation.Events/OutgoingEvent.cs)
 
 The event as JSON, in UTF-8.
 
@@ -29,7 +29,7 @@ public ReadOnlyMemory<byte> Content { get; init; }
 - Name: `Id`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.56dfef20e966ead754971595344c226e65ba5173/src/Foundation.Events/OutgoingEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.b784e23b6fa27b9a99a983fe068f6b1c9b8ad891/src/Foundation.Events/OutgoingEvent.cs)
 
 The ID of the publish, the same each time the event is sent.
 
@@ -44,7 +44,7 @@ public string Id { get; init; }
 - Name: `Name`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.56dfef20e966ead754971595344c226e65ba5173/src/Foundation.Events/OutgoingEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.b784e23b6fa27b9a99a983fe068f6b1c9b8ad891/src/Foundation.Events/OutgoingEvent.cs)
 
 The event's name on the wire.
 
@@ -59,7 +59,7 @@ public string Name { get; init; }
 - Name: `Time`
 - Modifiers: `get; init`
 - Returns: `DateTimeOffset`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.56dfef20e966ead754971595344c226e65ba5173/src/Foundation.Events/OutgoingEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.b784e23b6fa27b9a99a983fe068f6b1c9b8ad891/src/Foundation.Events/OutgoingEvent.cs)
 
 When the event was published, in UTC.
 
@@ -74,7 +74,7 @@ public DateTimeOffset Time { get; init; }
 - Name: `TraceParent`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.56dfef20e966ead754971595344c226e65ba5173/src/Foundation.Events/OutgoingEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.b784e23b6fa27b9a99a983fe068f6b1c9b8ad891/src/Foundation.Events/OutgoingEvent.cs)
 
 The W3C `traceparent` of the publish, or null when it was part of no trace.
 
@@ -89,7 +89,7 @@ public string? TraceParent { get; init; }
 - Name: `TraceState`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.56dfef20e966ead754971595344c226e65ba5173/src/Foundation.Events/OutgoingEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3609-merge.Sha.b784e23b6fa27b9a99a983fe068f6b1c9b8ad891/src/Foundation.Events/OutgoingEvent.cs)
 
 The W3C `tracestate` that goes with [OutgoingEvent.TraceParent](/LaunchPad/pr-preview/pr-3609/api/rocket.surgery.launchpad.foundation.events/outgoingevent/properties.md#traceparent), or null.
 
