@@ -116,6 +116,22 @@ public class SubscriptionFunctionsTests
         await logs.Warnings.Single().Should().Contain("Elsewhere__fullyQualifiedNamespace");
     }
 
+    // A host that stops would use up the deliveries of an event. On Kubernetes it needs no setting.
+    [Test]
+    [Arguments(Drain, null, 1)]
+    [Arguments(Drain, "false", 1)]
+    [Arguments(Drain, "True", 0)]
+    [Arguments("KUBERNETES_SERVICE_HOST", "10.0.0.1", 0)]
+    public async Task Should_Say_That_The_Host_Goes_On_Receiving_When_It_Stops(string setting, string? value, int warnings)
+    {
+        var logs = new Logs();
+        using var host = await Build(services => AsFunctions(services).AddSingleton<ILoggerProvider>(logs), setting: setting, value: value);
+
+        await host.StartAsync(Cancellation);
+
+        await logs.Warnings.Count(warning => warning.Contains(Drain, StringComparison.Ordinal)).Should().BeEqualTo(warnings);
+    }
+
     // The application's own functions are left to the executor the worker wrote for them.
     [Test]
     public async Task Should_Leave_Other_Functions_To_The_Application()
@@ -155,6 +171,8 @@ public class SubscriptionFunctionsTests
         await logs.Warnings.Should().BeEmpty();
     }
 
+    private const string Drain = "FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING";
+
     private static List<IFunctionMetadata> Transform(IHost host, params IFunctionMetadata[] own)
     {
         List<IFunctionMetadata> functions = [.. own];
@@ -165,10 +183,10 @@ public class SubscriptionFunctionsTests
     // What FunctionsApplication.CreateBuilder registers, as far as it matters here.
     private static IServiceCollection AsFunctions(IServiceCollection services) => services.AddSingleton<Ran>().AddSingleton<IFunctionExecutor, Executor>();
 
-    private static async Task<IHost> Build(Action<IServiceCollection>? configure = null, Action<IServiceCollection>? last = null)
+    private static async Task<IHost> Build(Action<IServiceCollection>? configure = null, Action<IServiceCollection>? last = null, string setting = Drain, string? value = "true")
     {
         var builder = Host.CreateApplicationBuilder();
-        builder.Configuration.AddInMemoryCollection([new("ServiceBus:fullyQualifiedNamespace", "launch.servicebus.windows.net")]);
+        builder.Configuration.AddInMemoryCollection([new("ServiceBus:fullyQualifiedNamespace", "launch.servicebus.windows.net"), new(setting, value)]);
         if (last is { }) builder.ConfigureContainer(new DefaultServiceProviderFactory(), last);
         builder.Services.AddAzureServiceBusSubscription("payment.settled", "billing", _ => new Receiver());
         builder.Services.AddAzureServiceBusSubscription("payment.refused", "billing", _ => new Receiver());

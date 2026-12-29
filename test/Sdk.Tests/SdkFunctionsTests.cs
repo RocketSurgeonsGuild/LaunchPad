@@ -80,8 +80,8 @@ public class SdkFunctionsTests(string targetFramework)
     }
 
     /// <summary>
-    ///     The host is stopped while a handler runs: the handler's token is canceled, the event isn't completed, and the application that starts next
-    ///     gets it, once all of it has started.
+    ///     The host is stopped while a handler runs: the handler's token is canceled, the event isn't completed and keeps most of its deliveries,
+    ///     and the application that starts next gets it, once all of it has started.
     /// </summary>
     [Test]
     public async Task Should_Not_Lose_What_It_Handles_When_The_Host_Stops()
@@ -90,7 +90,7 @@ public class SdkFunctionsTests(string targetFramework)
         using var broker = new FakeServiceBus();
         var written = Path.Combine(tree.Directory, $"{Guid.NewGuid():n}.txt");
         await using var client = new ServiceBusClient(broker.ConnectionString);
-        await using (var host = Start(tree, broker, written))
+        await using (var host = Start(tree, broker, written, ("HANG", "true")))
         {
             await host.Until(() => broker.Created.Count == 4, Cancellation);
             await Send(client, "payment.settled", "hang");
@@ -101,12 +101,14 @@ public class SdkFunctionsTests(string targetFramework)
 
         await broker.AllSettled.Count(settled => settled.Outcome is "completed").Should().BeEqualTo(0);
         await Read(written).Should().Contain("stopped PaymentSettled hang");
+        // A subscription allows ten by default, and then the event is a dead letter. Without the host's setting (Start) one stop takes 14 to 82.
+        await broker.AllSettled.Count.Should().BeLessThan(5);
 
         await using var next = Start(tree, broker, written, ("SLOW_START", "true"));
         await next.Until(() => broker.AllSettled.Any(settled => settled is { MessageId: "hang", Outcome: "completed" }), Cancellation);
         await string.Join(", ", Read(written).Where(line => !line.StartsWith("span", StringComparison.Ordinal)))
                     .Should()
-                    .BeEqualTo("handled PaymentSettled hang, stopped PaymentSettled hang, started, handled PaymentSettled hang");
+                    .EndWith("handled PaymentSettled hang, stopped PaymentSettled hang, started, handled PaymentSettled hang");
     }
 
     /// <summary>
@@ -162,6 +164,8 @@ public class SdkFunctionsTests(string targetFramework)
                 ["ServiceBus"] = connection,
                 ["ServiceBusAdministration"] = administration,
                 ["WRITTEN"] = written,
+                // As the application is told to when it starts without it.
+                ["FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING"] = "true",
             }
         );
 
@@ -319,7 +323,7 @@ public class SdkFunctionsTests(string targetFramework)
             {
                 Written.Line($"handled PaymentSettled {message.Event.What}");
                 if (message.Event.What == "slow") await Task.Delay(TimeSpan.FromSeconds(15), cancellationToken);
-                if (message.Event.What == "hang" && message.DeliveryCount == 1)
+                if (message.Event.What == "hang" && Environment.GetEnvironmentVariable("HANG") is not null)
                 {
                     try
                     {

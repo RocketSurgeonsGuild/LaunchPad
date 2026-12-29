@@ -32,6 +32,9 @@ internal sealed partial class SubscriptionFunctions(
             : []
     );
 
+    // Off unless the application sets it. The host doesn't need it on Kubernetes, where it always does so.
+    private const string DrainSetting = "FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING";
+
     private readonly Lazy<TimeSpan?> _maxDuration = new(() => FunctionTimeout.MaxDuration(configuration, configuration["FUNCTIONS_APPLICATION_DIRECTORY"] ?? AppContext.BaseDirectory));
 
     public string Name => "LaunchPad events";
@@ -65,8 +68,14 @@ internal sealed partial class SubscriptionFunctions(
         if (settings.MaxConcurrentEvents != defaults.MaxConcurrentEvents) LogConcurrency();
         if (settings.MaxHandlingTime != defaults.MaxHandlingTime && MaxDuration is { } limit && settings.MaxHandlingTime > limit) LogHandlingTime(settings.MaxHandlingTime, limit);
         if (!HasConnection(triggerOptions.Value.Connection)) LogConnection(triggerOptions.Value.Connection);
+        if (!StopsReceivingFirst) LogDrain(DrainSetting);
         return Task.CompletedTask;
     }
+
+    // A host that stops ends the worker first and its listeners after it. What it receives in between fails at once and is given back, many
+    // times in a fraction of a second, until the broker takes the event for one that can't be handled.
+    private bool StopsReceivingFirst =>
+        ( bool.TryParse(configuration[DrainSetting], out var drains) && drains ) || configuration["KUBERNETES_SERVICE_HOST"] is { Length: > 0 };
 
     // Where the host looks for it. The host only logs that it found nothing, and the application's other functions run on.
     private bool HasConnection(string name) =>
@@ -127,6 +136,9 @@ internal sealed partial class SubscriptionFunctions(
 
     [LoggerMessage(LogLevel.Warning, "The application receives events, but has no setting {Connection} that says from which namespace: set {Connection}__fullyQualifiedNamespace, or {Connection} to a connection string")]
     private partial void LogConnection(string connection);
+
+    [LoggerMessage(LogLevel.Warning, "Set the application setting {Setting} to true. Without it Azure Functions goes on receiving for a moment when it stops the application, and an event that waits or is handled then can use up its deliveries and end in the dead-letter queue")]
+    private partial void LogDrain(string setting);
 
     [LoggerMessage(LogLevel.Warning, "AzureServiceBusOptions.MaxConcurrentEvents has no effect in Azure Functions: extensions.serviceBus.maxConcurrentCalls in host.json says how many events an instance handles at a time")]
     private partial void LogConcurrency();

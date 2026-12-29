@@ -489,20 +489,28 @@ await host.RunAsync();
 LaunchPad adds the functions when the application starts, one for each event its hosts receive. You write none, and functions of your own work
 beside them. An application whose event hosts and handlers are all in a library needs no function of its own either.
 
-Tell Azure Functions where to receive from, in the application settings. The name is `ServiceBus`, unless `ServiceBusTriggerOptions.Connection`
-says another:
+Two application settings are needed. The first says where to receive from; its name is `ServiceBus`, unless `ServiceBusTriggerOptions.Connection`
+says another. The second makes Azure Functions stop receiving before it stops the application:
 
 ```json
 {
     "Values": {
-        "ServiceBus__fullyQualifiedNamespace": "my-namespace.servicebus.windows.net"
+        "ServiceBus__fullyQualifiedNamespace": "my-namespace.servicebus.windows.net",
+        "FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING": "true"
     }
 }
 ```
 
+:::caution
+Without `FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING` an event can end in the dead-letter queue without having been handled. Azure Functions then ends
+the application's process first and goes on receiving for a moment. Each delivery in that moment fails at once, and the ten that a
+subscription allows by default are used up. This is so for every Service Bus trigger, also those you write yourself. A warning when the application
+starts says that the setting is missing. On Kubernetes it isn't needed.
+:::
+
 - **The namespace of `AzureServiceBusOptions` isn't used for receiving**, as it is Azure Functions that connects. Set it too, to the same namespace, in
   an application that also sends, or that creates its topics.
-- **Without the setting nothing is received**, and the application runs on. A warning when it starts says so.
+- **Without the first setting nothing is received**, and the application runs on. A warning when it starts says so.
 - **A function is named after the topic and the subscription**, with an underscore for everything but letters and digits:
   `payment.settled` for `launch-control` is `payment_settled_launch_control`. That is the name in the portal and the logs, and in the setting
   `AzureWebJobs.payment_settled_launch_control.Disabled`. Where two names would be the same, each gets a hash at its end. An application with a function of
@@ -512,8 +520,8 @@ says another:
   then used up sooner.
 - **A run counts as a success whatever the handler answered**, since the function did its work. It fails only when the event could not be settled. Look at the logs, the `process` spans or the
   dead-letter queue for what failed, and not at the function's failures.
-- **When the instance stops**, the cancellation tokens of its handlers are canceled at once, and events that aren't done are delivered again. With the
-  application setting `FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING` set to `true`, Azure Functions lets them finish, and those that wait for a retry too.
+- **When the instance stops**, the cancellation tokens of its handlers are canceled, and events that aren't done are delivered again. That uses up
+  one delivery.
 
 What differs in the settings:
 
