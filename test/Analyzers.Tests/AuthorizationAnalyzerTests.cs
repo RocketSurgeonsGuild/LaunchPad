@@ -8,6 +8,9 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
 using Rocket.Surgery.LaunchPad.Analyzers.Api;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 
@@ -129,6 +132,37 @@ public class AuthorizationAnalyzerTests
     [Arguments("""[EventHost(EventTransport.ServerSentEvents), Sends<Launch>, RequireScope("a"), AllowAnonymousRequest] static partial class LaunchEvents;""", "LPAD6004 AllowAnonymousRequest")]
     public async Task Should_Report(string source, string expected) =>
         await string.Join("; ", ( await Report(source + Shared) ).Select(On)).Should().BeEqualTo(expected);
+
+    // One mistake is one report, whoever makes it: the generators and analyzers of the hosts (LPAD1058, LPAD4011) or that of the rules. Each host is
+    // the class around a handler too.
+    [Test]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [Authorize, Operation<Launching>] static partial class RocketsApi { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 Authorize")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [Authorize, Operation<Launching>] partial class RocketsMutations { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 Authorize")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [Authorize, EventHost(EventTransport.ServerSentEvents), Sends<Launch>] static partial class RocketEvents { static Result Handle(Launching request) => new Launch(""); }""", "LPAD4011 Authorize")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [AllowAnonymous, Operation<Launching>] static partial class RocketsApi { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 AllowAnonymous")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [AllowAnonymous, Operation<Launching>] partial class RocketsMutations { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 AllowAnonymous")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [AllowAnonymous, EventHost(EventTransport.ServerSentEvents), Sends<Launch>] static partial class RocketEvents { static Result Handle(Launching request) => new Launch(""); }""", "LPAD4011 AllowAnonymous")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn, Operation<Launching>] static partial class RocketsApi { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 RequireSignedIn")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn, Operation<Launching>] partial class RocketsMutations { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 RequireSignedIn")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn, EventHost(EventTransport.ServerSentEvents), Sends<Launch>] static partial class RocketEvents { static Result Handle(Launching request) => new Launch(""); }""", "LPAD4011 RequireSignedIn")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [Authorize] abstract class Base; [Operation<Launching>] partial class RocketsMutations : Base { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 Authorize")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn] abstract class Base; [Operation<Launching>] partial class RocketsMutations : Base { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 RequireSignedIn")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [HotChocolate.Authorization.Authorize] abstract class Base : Microsoft.AspNetCore.Mvc.ControllerBase; [Operation<Launching>] partial class RocketsController : Base { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 HotChocolate.Authorization.Authorize")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [Microsoft.AspNetCore.Cors.EnableCors("Pad"), Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("Pad"), Operation<Launching>] static partial class RocketsApi { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 Microsoft.AspNetCore.Cors.EnableCors(\"Pad\"); LPAD1058 Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(\"Pad\")")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn] abstract class Base; [Operation<Launching>] partial class RocketsMutations : Base { static class Handler { static Result Handle(Launching request) => new Launch(""); } }""", "LPAD1058 RequireSignedIn")]
+    public async Task Should_Report_A_Mistake_On_A_Host_Once(string source, string expected)
+    {
+        var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+        var compilation = Create("Application", source + Shared, true, "Program.cs");
+        var generators = CSharpGeneratorDriver.Create(
+            [new MinimalApiGenerator().AsSourceGenerator(), new ControllerGenerator().AsSourceGenerator(), new GraphQLMutationGenerator().AsSourceGenerator(), new ServerSentEventsGenerator().AsSourceGenerator(), new EventHostsGenerator().AsSourceGenerator()],
+            parseOptions: Parse
+        );
+        var generated = generators.RunGenerators(compilation, cancellationToken).GetRunResult().Diagnostics;
+        var analyzed = await compilation.WithAnalyzers([new AuthorizationAnalyzer(), new OperationHostAnalyzer(), new EventHostAnalyzer()]).GetAnalyzerDiagnosticsAsync(cancellationToken);
+        var reported = generated.Concat(analyzed).Where(it => it.Id is "LPAD1058" or "LPAD4011" || it.Id.StartsWith("LPAD6", StringComparison.Ordinal));
+        await string.Join("; ", reported.OrderBy(it => it.Location.SourceSpan.Start).Select(it => $"{it.Id} {compilation.SyntaxTrees[0].GetText(cancellationToken).ToString(it.Location.SourceSpan)}")).Should().BeEqualTo(expected);
+    }
 
     [Test]
     // LPAD6007: a phase before Keryx's first one, the check's own order, a method's order, one that says it comes after, and a notification's.

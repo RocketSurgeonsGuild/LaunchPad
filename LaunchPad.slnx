@@ -78,6 +78,7 @@
     <Project Path="src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
     <Project Path="src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
     <Project Path="src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
+    <Project Path="src/Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
     <Project Path="src/AzureFunctions.Events/Rocket.Surgery.LaunchPad.AzureFunctions.Events.csproj" />
     <Project Path="src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
     <Project Path="src/AzureServiceBus.AzureFunctions/Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj" />
@@ -142,6 +143,7 @@
     <Project Path="test/Primitives.Tests/Primitives.Tests.csproj" />
     <Project Path="test/AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
     <Project Path="test/AzureServiceBus.Tests.Handlers/AzureServiceBus.Tests.Handlers.csproj" />
+    <Project Path="test/Authorization.AspNetCore.Tests/Authorization.AspNetCore.Tests.csproj" />
     <Project Path="test/Authorization.Tests.Unchecked/Authorization.Tests.Unchecked.csproj" />
     <Project Path="test/Authorization.Tests/Authorization.Tests.csproj" />
     <Project Path="test/AzureFunctions.Events.Tests/AzureFunctions.Events.Tests.csproj" />

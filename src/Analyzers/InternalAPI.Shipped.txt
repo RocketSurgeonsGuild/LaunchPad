@@ -705,9 +705,14 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb.Post = 1 -> Rocket.Surgery.
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb.Put = 2 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute.Anonymous = 3 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute.Antiforgery = 8 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute.Authorization = 1 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute.Cors = 4 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute.HostName = 2 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute.NoCors = 5 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute.None = 0 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute.NoRateLimiting = 7 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute.RateLimiting = 6 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!
@@ -2257,7 +2262,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.ServiceName(Rocket.S
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.Signature(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation, bool withDefault) -> (Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeType! ReturnType, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeParameter!>! Parameters)
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.WireRequest(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeType!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.WireResponse(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeType!
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostAttributes.Ignored(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind kind) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostAttributes.Ignored(Microsoft.CodeAnalysis.AttributeData! data, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind kind) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostAttributes.IsInherited(Microsoft.CodeAnalysis.INamedTypeSymbol! attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostInference.Describe(this Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind kind) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostInference.Infer(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation) -> (Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, string? Problem)

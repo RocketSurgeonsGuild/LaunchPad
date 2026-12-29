@@ -327,7 +327,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             {
                 foreach (var attribute in type.GetAttributes().Where(AccessStatements.IsForeign))
                 {
-                    if (!IsReportedOnHost(type, attribute)) ReportForeign(attribute, Name(type), request, report, cancellationToken);
+                    if (!IsReportedOnHost(request, attribute)) ReportForeign(attribute, Name(type), request, report, cancellationToken);
                 }
             }
         }
@@ -347,7 +347,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             {
                 foreach (var attribute in current.GetAttributes().Where(AccessStatements.IsForeign))
                 {
-                    if (!IsReportedOnHost(current, attribute)) Report(attribute, Name(current));
+                    if (!IsReportedOnHost(type, attribute)) Report(attribute, Name(current));
                 }
             }
 
@@ -372,7 +372,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             {
                 foreach (var attribute in current.GetAttributes())
                 {
-                    if (AccessStatements.IsForeign(attribute) && !IsReportedOnHost(current, attribute)) ReportForeign(attribute, Name(current), type, report, cancellationToken);
+                    if (AccessStatements.IsForeign(attribute) && !IsReportedOnHost(type, attribute)) ReportForeign(attribute, Name(current), type, report, cancellationToken);
                 }
             }
 
@@ -395,7 +395,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
 
         private void ReportNotAsked(INamedTypeSymbol on, INamedTypeSymbol found, string reason, Action<Diagnostic> report, CancellationToken cancellationToken)
         {
-            foreach (var rule in on.GetAttributes().Where(AccessStatements.IsRule).Where(IsFirst))
+            foreach (var rule in on.GetAttributes().Where(AccessStatements.IsRule).Where(rule => !IsReportedOnHost(found, rule)).Where(IsFirst))
             {
                 report(Diagnostic.Create(AuthorizationDiagnostics.RuleNotAsked, At(rule, found, cancellationToken), HostReader.AttributeName(rule.AttributeClass!), Name(on), reason));
             }
@@ -432,10 +432,17 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                 ? request
                 : null;
 
-        // LPAD4011 and LPAD1058 report what a host's transport doesn't read. What it reads is no mistake of the host's.
+        // LPAD4011 and LPAD1058 report what a host's transport doesn't read, also on a class the host derives from. What it reads is no mistake of the
+        // host's.
         private bool IsReportedOnHost(INamedTypeSymbol type, AttributeData attribute) =>
-            EventNames.EventHost(type) is { } ? HostAttributes.Ignored(attribute.AttributeClass, HostKind.MinimalApi) is not IgnoredAttribute.None
-            : type.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.OperationAttribute)) && HostAttributes.Ignored(attribute.AttributeClass, HostInference.Infer(type, compilation).Kind) is not IgnoredAttribute.None;
+            AccessStatements.Around(type).Prepend(type).Any(host => IgnoredByHost(host).Contains(attribute));
+
+        private IEnumerable<AttributeData> IgnoredByHost(INamedTypeSymbol host)
+        {
+            if (EventNames.EventHost(host) is { }) return host.GetAttributes().Where(a => HostAttributes.Ignored(a, HostKind.MinimalApi) is not IgnoredAttribute.None);
+            var operations = host.GetAttributes().Where(a => a.AttributeClass.Is(KnownNames.OperationAttribute)).ToArray();
+            return operations is [] ? [] : HostReader.IgnoredAttributes(host, HostInference.Infer(host, compilation).Kind, operations).Select(ignored => ignored.Attribute);
+        }
 
         // With the classes around it: most requests are called Request.
         private static string Name(INamedTypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);

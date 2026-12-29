@@ -1,6 +1,8 @@
 using Api.Functional.Keryx.Contracts;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Identity.Web.Resource;
 using Rocket.Surgery.LaunchPad.Api;
@@ -26,3 +28,14 @@ public partial class ProtoGuardedLaunchesService : Launches.LaunchesBase;
 [RequestSizeLimit(1_000_000)]
 [Operation<CreateRocket.Request>]
 public partial class ProtoRestrictedRocketsService : Rockets.RocketsBase;
+
+// As LimitedRocketsService and UnlimitedRocketsService.
+[EnableCors(LimitedApp.Partners)]
+[EnableRateLimiting(LimitedApp.Once)]
+[Operation<CreateRocket.Request>]
+public partial class ProtoLimitedRocketsService : Rockets.RocketsBase;
+
+[DisableCors]
+[DisableRateLimiting]
+[Operation<CreateRocket.Request>]
+public partial class ProtoUnlimitedRocketsService : Rockets.RocketsBase;

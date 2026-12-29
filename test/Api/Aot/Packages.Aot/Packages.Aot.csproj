@@ -18,6 +18,7 @@
         <ProjectReference Include="../../../../src/AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
         <ProjectReference Include="../../../../src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
         <ProjectReference Include="../../../../src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
+        <ProjectReference Include="../../../../src/Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
         <ProjectReference Include="../../../../src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
         <ProjectReference Include="../../../../src/Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
         <ProjectReference Include="../../../../src/Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
@@ -31,6 +32,7 @@
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.AspNetCore" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.AsyncApi" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Authorization" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.AzureServiceBus" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Grpc" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.ServerSentEvents" />

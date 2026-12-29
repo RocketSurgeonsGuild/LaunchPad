@@ -5,7 +5,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// <summary>What an attribute on a host's class would do, if the host's transport read it.</summary>
 internal enum IgnoredAttribute
 {
-    /// <summary>The transport reads the attribute, or it doesn't say who may call.</summary>
+    /// <summary>The transport reads the attribute, or nobody would miss it.</summary>
     None,
 
     /// <summary>It keeps callers out.</summary>
@@ -16,11 +16,26 @@ internal enum IgnoredAttribute
 
     /// <summary>It lets everyone in.</summary>
     Anonymous,
+
+    /// <summary>It names the CORS policy.</summary>
+    Cors,
+
+    /// <summary>It turns CORS off.</summary>
+    NoCors,
+
+    /// <summary>It names the rate limiting policy.</summary>
+    RateLimiting,
+
+    /// <summary>It turns rate limiting off.</summary>
+    NoRateLimiting,
+
+    /// <summary>It asks for an antiforgery token.</summary>
+    Antiforgery,
 }
 
 /// <summary>
-///     Which attributes on a host's class say who may call it, and which of those its transport reads. Operation hosts (LPAD1058) and event
-///     hosts (LPAD4011) go by the same rules.
+///     Which attributes on a host's class say who may call it, from where or how often, and which of those its transport reads. Operation hosts
+///     (LPAD1058) and event hosts (LPAD4011) go by the same rules.
 /// </summary>
 internal static class HostAttributes
 {
@@ -46,6 +61,12 @@ internal static class HostAttributes
         "HotChocolate.Types.Composite.AuthenticatedAttribute", "HotChocolate.Types.Composite.PolicyAttribute", "HotChocolate.Types.Composite.RequiresScopesAttribute",
     ];
 
+    private const string Cors = "Microsoft.AspNetCore.Cors.Infrastructure.";
+    private const string RateLimiting = "Microsoft.AspNetCore.RateLimiting.";
+
+    // MVC's own filters that check the token, and don't have the metadata of [RequireAntiforgeryToken].
+    private static readonly HashSet<string> AntiforgeryFilters = [Mvc + "ValidateAntiForgeryTokenAttribute", Mvc + "AutoValidateAntiforgeryTokenAttribute"];
+
     // MVC's own filters that are about the request or the response and not about the caller. The limits on a request's size are metadata too,
     // which a gRPC service's endpoints have. Asp.Versioning's only writes headers.
     private static readonly HashSet<string> NotAboutTheCaller =
@@ -60,13 +81,16 @@ internal static class HostAttributes
     ///     controller's and a gRPC service's class on their endpoints, and MVC runs its filters for a controller only. HotChocolate reads its own
     ///     attributes. A Minimal API has no class to read any from.
     /// </summary>
-    public static IgnoredAttribute Ignored(INamedTypeSymbol? attribute, HostKind kind)
+    public static IgnoredAttribute Ignored(AttributeData data, HostKind kind)
     {
         // No server is generated for an unknown kind (LPAD1017).
-        if (attribute is null || kind is HostKind.Unknown) return IgnoredAttribute.None;
+        if (data.AttributeClass is not { } attribute || kind is HostKind.Unknown) return IgnoredAttribute.None;
         var interfaces = attribute.AllInterfaces.Select(i => i.MetadataName()).ToArray();
         var readsMetadata = kind is HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService;
         var readsHotChocolate = kind is HostKind.GraphQLMutation or HostKind.GraphQLQuery;
+
+        // ASP.NET Core's middleware checks the token and leaves it to who handles the request to turn a wrong one away, which only MVC does.
+        if (AsksForToken(data, interfaces)) return kind is HostKind.Controller ? IgnoredAttribute.None : IgnoredAttribute.Antiforgery;
 
         var isFilter = kind is not HostKind.Controller && interfaces.Any(MvcFilters.Contains) && !NotAboutTheCaller.Contains(attribute.MetadataName());
         var isHotChocolate = !readsHotChocolate
@@ -76,8 +100,18 @@ internal static class HostAttributes
             : interfaces.Any(AuthorizationMetadata.Contains) ? IgnoredAttribute.Authorization
             : interfaces.Contains(KnownNames.HostMetadata) ? IgnoredAttribute.HostName
             : interfaces.Contains(KnownNames.AllowAnonymous) ? IgnoredAttribute.Anonymous
+            : interfaces.Contains(Cors + "IEnableCorsAttribute") || interfaces.Contains(Cors + "ICorsPolicyMetadata") ? IgnoredAttribute.Cors
+            : interfaces.Contains(Cors + "IDisableCorsAttribute") ? IgnoredAttribute.NoCors
+            // Sealed, and the middleware looks for the classes themselves.
+            : attribute.Is(RateLimiting + "EnableRateLimitingAttribute") ? IgnoredAttribute.RateLimiting
+            : attribute.Is(RateLimiting + "DisableRateLimitingAttribute") ? IgnoredAttribute.NoRateLimiting
             : IgnoredAttribute.None;
     }
+
+    // [RequireAntiforgeryToken(false)] asks for nothing, which is what a host that ignores it does.
+    private static bool AsksForToken(AttributeData data, string[] interfaces) =>
+        AntiforgeryFilters.Contains(data.AttributeClass!.MetadataName())
+     || interfaces.Contains("Microsoft.AspNetCore.Antiforgery.IAntiforgeryMetadata") && data.ConstructorArguments is not [{ Value: false }];
 
     /// <summary>Whether a class has the attributes of the class it derives from, as the attribute's <c>[AttributeUsage]</c> says.</summary>
     public static bool IsInherited(INamedTypeSymbol attribute)

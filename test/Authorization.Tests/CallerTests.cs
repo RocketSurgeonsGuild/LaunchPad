@@ -113,6 +113,69 @@ public class CallerTests
     }
 
     [Test]
+    public async Task Should_Give_The_Caller_Of_A_Scope_To_Another_While_Both_Last()
+    {
+        await using var application = await Application.Create();
+        var scopes = application.Services.GetRequiredService<IServiceScopeFactory>();
+        var outer = application.Scope(Alice);
+        var caller = outer.ServiceProvider.GetRequiredService<ScopeCaller>();
+        var ended = scopes.CreateAsyncScopeWithCallerOf(outer.ServiceProvider);
+        await using var inner = scopes.CreateAsyncScopeWithCallerOf(outer.ServiceProvider);
+        await using var innermost = scopes.CreateAsyncScopeWithCallerOf(inner.ServiceProvider);
+        // The new scope's own provider says somebody else, whom nobody asked for.
+        inner.ServiceProvider.GetRequiredService<ScopeCaller>().User = Callers.Named("mallory", ("scope", "rockets:write"));
+        ISender[] senders = [.. new[] { ended, inner, innermost }.Select(scope => scope.ServiceProvider.GetRequiredService<ISender>())];
+        foreach (var sender in senders)
+        {
+            await ( ( await sender.Send(new NeedsScope.Request()) ).Value is Launch ).Should().BeTrue();
+            await ( await sender.Send(new Open.Request()) ).Should().BeEqualTo("alice");
+        }
+
+        // One scope ends, and the others go on.
+        await ended.DisposeAsync();
+        await ( ( await senders[0].Send(new NeedsScope.Request()) ).Value is Unauthorized ).Should().BeTrue();
+        await ( ( await senders[1].Send(new NeedsScope.Request()) ).Value is Launch ).Should().BeTrue();
+
+        // The caller is asked for again, and not kept.
+        caller.User = Callers.WithScopes("rockets:read");
+        foreach (var sender in senders[1..]) await ( ( await sender.Send(new NeedsScope.Request()) ).Value is Forbidden ).Should().BeTrue();
+        caller.User = Alice;
+
+        await outer.DisposeAsync();
+        foreach (var sender in senders[1..]) await ( ( await sender.Send(new NeedsScope.Request()) ).Value is Unauthorized ).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Should_Give_A_Scope_A_Caller_Once()
+    {
+        await using var application = await Application.Create();
+        await using var scope = application.Scope(null);
+        var guard = scope.ServiceProvider.GetRequiredService<AccessGuard>();
+        await guard.TryGive(_ => new(Alice)).Should().BeTrue();
+        await guard.TryGive(_ => new(Callers.Named("mallory"))).Should().BeFalse();
+        await ( await scope.ServiceProvider.GetRequiredService<ISender>().Send(new Open.Request()) ).Should().BeEqualTo("alice");
+
+        // Nor one that has ended.
+        await using var other = application.Scope(null);
+        var disposed = other.ServiceProvider.GetRequiredService<AccessGuard>();
+        disposed.Dispose();
+        await disposed.TryGive(_ => new(Alice)).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Should_Not_Give_The_Caller_Of_The_Root_Services()
+    {
+        await using var application = await Application.Create();
+        await Assert.That(() => application.Services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScopeWithCallerOf(application.Services)).Throws<InvalidOperationException>();
+
+        // Without scope validation, there is one, who is nobody's caller.
+        await using var unvalidated = await Application.Create(validateScopes: false);
+        unvalidated.Services.GetRequiredService<ScopeCaller>().User = Alice;
+        await using var scope = unvalidated.Services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScopeWithCallerOf(unvalidated.Services);
+        await ( await scope.ServiceProvider.GetRequiredService<ISender>().Send(new Open.Request()) ).Should().BeEqualTo("nobody");
+    }
+
+    [Test]
     public async Task Should_Ask_For_The_Caller_Of_Every_Request()
     {
         await using var application = await Application.Create();
