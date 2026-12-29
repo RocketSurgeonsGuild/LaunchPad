@@ -8,7 +8,10 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 ///     Writes <c>AddLaunchPadEventHosts</c>, which Foundation's <c>LaunchPadEventHostsJoint</c> template calls, where that joint is: it registers
 ///     every event host of the assembly, whatever its transport, by calling the <c>Add{Host}</c> its transport's generator writes.
 /// </summary>
-/// <remarks>Every assembly with event hosts has its own joint, which Dovetail runs, so an application gets the hosts of its libraries too.</remarks>
+/// <remarks>
+///     Every assembly with event hosts has its own joint, which Dovetail runs, so an application gets the hosts of its libraries too. This
+///     generator also reports the settings that none of the generators can read (LPAD4012), once for all transports.
+/// </remarks>
 [Generator]
 public sealed class EventHostsGenerator : IIncrementalGenerator
 {
@@ -28,6 +31,16 @@ public sealed class EventHostsGenerator : IIncrementalGenerator
             static (output, pair) =>
             {
                 if (pair.Right) output.AddSource("LaunchPadEventHosts.g.cs", Write(pair.Left));
+            }
+        );
+        context.RegisterSourceOutput(
+            EventHostPipeline.UnreadableSettings(context),
+            static (output, settings) =>
+            {
+                foreach (var (host, setting, problem, location) in settings)
+                {
+                    output.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.SettingNotReadable, location?.ToLocation() ?? Location.None, host, setting, problem));
+                }
             }
         );
     }

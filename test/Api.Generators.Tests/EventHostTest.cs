@@ -1,5 +1,6 @@
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.AspNetCore;
 using Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents;
 using Rocket.Surgery.LaunchPad.AspNetCore.SignalR;
 using Rocket.Surgery.LaunchPad.Events;
@@ -56,5 +57,5 @@ public abstract class EventHostTest() : GeneratorTest()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(IEventPublisher).Assembly)
-           .AddReferences(withPackages ? [typeof(ServerSentEventsClients).Assembly, typeof(SignalREventHost).Assembly] : []);
+           .AddReferences(withPackages ? [typeof(ServerSentEventsClients).Assembly, typeof(SignalREventHost).Assembly, typeof(EventHostAuthorization).Assembly] : []);
 }

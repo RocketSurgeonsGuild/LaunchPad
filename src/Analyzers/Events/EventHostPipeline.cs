@@ -13,14 +13,7 @@ internal static class EventHostPipeline
 {
     /// <summary>The event hosts code can be generated for, ordered by name.</summary>
     public static IncrementalValueProvider<EquatableArray<EventHostModel>> Hosts(IncrementalGeneratorInitializationContext context) =>
-        context.SyntaxProvider.ForAttributeWithMetadataName(
-                    EventNames.EventHostAttribute,
-                    static (node, _) => node is ClassDeclarationSyntax,
-                    static (host, _) => ( (INamedTypeSymbol)host.TargetSymbol ).MetadataName()
-                )
-               .Collect()
-               .Select(static (hosts, _) => hosts.Distinct().OrderBy(n => n, StringComparer.Ordinal).ToEquatableArray())
-               .WithTrackingName("EventHostNames")
+        Names(context)
                .Combine(context.CompilationProvider)
                .Combine(Documentation.Provider(context))
                .Select(
@@ -30,11 +23,33 @@ internal static class EventHostPipeline
                         var documentation = Documentation.ById(entries);
                         return names.Select(name => compilation.Assembly.GetTypeByMetadataName(name))
                                     .OfType<INamedTypeSymbol>()
-                                    // EventHostAnalyzer reports what is wrong with a host.
+                                    // EventHostAnalyzer reports what is wrong with a host, and EventHostsGenerator what only a generator can tell.
                                     .Select(host => EventHostReader.Read(host, compilation, null, cancellationToken, documentation))
                                     .OfType<EventHostModel>()
                                     .ToEquatableArray();
                     }
                 )
                .WithTrackingName("EventHosts");
+
+    /// <summary>The settings the generators can't read, which keep their hosts out of <see cref="Hosts" />.</summary>
+    public static IncrementalValueProvider<EquatableArray<UnreadableSetting>> UnreadableSettings(IncrementalGeneratorInitializationContext context) =>
+        Names(context)
+               .Combine(context.CompilationProvider)
+               .Select(
+                    static (pair, cancellationToken) => pair.Left.Select(name => pair.Right.Assembly.GetTypeByMetadataName(name))
+                                                            .OfType<INamedTypeSymbol>()
+                                                            .SelectMany(host => EventHostReader.UnreadableSettings(host, cancellationToken))
+                                                            .ToEquatableArray()
+                )
+               .WithTrackingName("EventHostUnreadableSettings");
+
+    private static IncrementalValueProvider<EquatableArray<string>> Names(IncrementalGeneratorInitializationContext context) =>
+        context.SyntaxProvider.ForAttributeWithMetadataName(
+                    EventNames.EventHostAttribute,
+                    static (node, _) => node is ClassDeclarationSyntax,
+                    static (host, _) => ( (INamedTypeSymbol)host.TargetSymbol ).MetadataName()
+                )
+               .Collect()
+               .Select(static (hosts, _) => hosts.Distinct().OrderBy(n => n, StringComparer.Ordinal).ToEquatableArray())
+               .WithTrackingName("EventHostNames");
 }
