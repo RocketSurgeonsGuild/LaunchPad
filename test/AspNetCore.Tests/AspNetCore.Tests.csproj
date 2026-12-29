@@ -10,6 +10,13 @@
     <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj"
       IncludeAssets="all" />
     <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
+    <!-- a domain primitive as a parameter: its joint describes it after LaunchPad's own transformers -->
+    <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />
+    <ProjectReference
+      Include="..\..\src\Primitives.Analyzers\Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"
+      ReferenceOutputAssembly="false"
+      OutputItemType="Analyzer"
+    />
   </ItemGroup>
   <ItemGroup>
     <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
@@ -23,6 +30,10 @@
   </ItemGroup>
   <!-- the official schemas its OpenAPI documents are checked against -->
   <Import Project="../Shared/OpenApi/OpenApiSchema.props" />
+  <ItemGroup>
+    <!-- Its OpenApiSchema would hide the one of Microsoft.OpenApi in what LaunchPad.Primitives writes into the project. -->
+    <Using Remove="Rocket.Surgery.LaunchPad.Tests" />
+  </ItemGroup>
   <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
   <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
     <ItemGroup>

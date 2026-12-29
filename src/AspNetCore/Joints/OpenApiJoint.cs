@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
+using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 
@@ -28,6 +31,17 @@ public partial class OpenApiJoint : IServiceJoint
         // The default document (v1), and LaunchPad's transformers on every document: each audience and version of the generated operations
         // has its own (LaunchPadOpenApiDocumentsJoint).
         services.AddOpenApi();
+        // The parameters of a type no JSON context declares, which would make the whole document answer 500.
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IApiDescriptionProvider, UndeclaredParameterProvider>());
+        services.PostConfigure<HttpJsonOptions>(static options => options.SerializerOptions.TypeInfoResolverChain.Add(new UndeclaredParameterTypes()));
+        services.PostConfigureAll<OpenApiOptions>(
+            static options =>
+            {
+                // They share the type that takes the place of their own, so none of them has a schema of that name.
+                var createSchemaReferenceId = options.CreateSchemaReferenceId;
+                options.CreateSchemaReferenceId = type => UndeclaredParameterTypes.Describe(type) ? null : createSchemaReferenceId(type);
+            }
+        );
         services.ConfigureAll<OpenApiOptions>(options =>
                                               {
                                                   // An operation's nested types (CreateRocket.Request) are named after their container: by their own name, every
@@ -35,6 +49,7 @@ public partial class OpenApiJoint : IServiceJoint
                                                   options.CreateSchemaReferenceId = static type => type.Type is { DeclaringType: { } container, IsGenericType: false, }
                                                       ? container.Name + type.Type.Name
                                                       : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
+                                                  options.AddSchemaTransformer<UndeclaredParameterFilter>();
                                                   options.AddSchemaTransformer<AssignedSchemaFilter>();
                                                   options.AddSchemaTransformer<ProblemDetailsSchemaFilter>();
                                                   options.AddSchemaTransformer<FileSchemaFilter>();

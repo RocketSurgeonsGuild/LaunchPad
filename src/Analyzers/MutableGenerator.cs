@@ -51,23 +51,28 @@ public class MutableGenerator : IIncrementalGenerator
     private static bool IsClass(SyntaxNode node) =>
         node is ClassDeclarationSyntax or RecordDeclarationSyntax { ClassOrStructKeyword.RawKind: not (int)SyntaxKind.StructKeyword };
 
-    private static MutableModel? Read(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken)
+    private static MutableModel? Read(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) =>
+        context.TargetSymbol is INamedTypeSymbol viewModel && context.Attributes is [var attribute, ..]
+            ? Read(viewModel, attribute, context.SemanticModel.Compilation, cancellationToken)
+            : null;
+
+    /// <summary>
+    ///     The text of the part this generator writes for a type of the compilation, for a generator that has to bind what it declares: one
+    ///     generator can't see what another writes.
+    /// </summary>
+    internal static string? PartOf(INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken) =>
+        type.GetAttributes().FirstOrDefault(MutableMembers.IsMutable) is { } attribute
+     && Read(type, attribute, compilation, cancellationToken) is { NonPartialType: null } model
+            ? Write(model)
+            : null;
+
+    private static MutableModel? Read(INamedTypeSymbol viewModel, AttributeData attribute, Compilation compilation, CancellationToken cancellationToken)
     {
-        if (context.TargetSymbol is not INamedTypeSymbol viewModel || context.Attributes is not [var attribute, ..])
-        {
-            return null;
-        }
-        if (attribute switch
-        {
-            { AttributeClass.TypeArguments: [INamedTypeSymbol argument] } => argument,
-            { ConstructorArguments: [{ Kind: TypedConstantKind.Type, Value: INamedTypeSymbol argument }] } => argument,
-            _ => null,
-        } is not { } type)
+        if (MutableMembers.Target(attribute) is not { } type)
         {
             return null;
         }
 
-        var compilation = context.SemanticModel.Compilation;
         var nonPartial = IsPartial(viewModel) ? FirstNonPartialContainer(viewModel) : viewModel;
         var properties = Properties(type, compilation);
         var constructor = Constructor(type, properties, compilation);

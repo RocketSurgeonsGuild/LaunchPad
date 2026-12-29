@@ -75,7 +75,17 @@
       Title: JSON type has no source generated metadata,
       Severity: Warning,
       WarningLevel: 1,
-      Location: Input2.cs: (29,4)-(29,10),
+      Location: Input2.cs: (29,33)-(29,41),
+      MessageFormat: {0} is read from a form by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
+      Message: Sample.Server.Settable is read from a form by the endpoint MapPost("/form"), but no JsonSerializerContext in this project or its references declares it, so the OpenAPI document that describes the endpoint answers 500; add [JsonSerializable(typeof(Sample.Server.Settable))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1030,
+      Title: JSON type has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (30,4)-(30,10),
       MessageFormat: {0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
       Message: Sample.Server.Status is read or written as JSON by the endpoint MapGet("/filtered"), but no JsonSerializerContext in this project or its references declares it, so the OpenAPI document that describes the endpoint answers 500; add [JsonSerializable(typeof(Sample.Server.Status))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
       Category: LaunchPad.Api
