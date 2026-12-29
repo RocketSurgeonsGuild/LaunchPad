@@ -531,7 +531,8 @@ internal static class HostReader
 
     private static bool IsUnreadable(Dictionary<string, TypedConstant> args, string name) => args.TryGetValue(name, out var value) && value.Kind == TypedConstantKind.Error;
 
-    // Whether the transport reads the attributes on the host's class (or a class it derives from) that say who may call it, from where or how often.
+    // Whether the transport reads the attributes on the host's class (or a class it derives from) that say who may call it, from where or how
+    // often.
     private static bool CanAuthorize(INamedTypeSymbol host, HostKind kind, AttributeData[] entries, List<DiagnosticInfo> diagnostics)
     {
         var canAuthorize = true;
@@ -545,8 +546,8 @@ internal static class HostReader
     }
 
     /// <summary>
-    ///     The attributes of a host that say who may call it, from where or how often, and that its transport never reads, each with the arguments of the message of
-    ///     <see cref="ApiDiagnostics.HostAuthorizationIgnored" />.
+    ///     The attributes of a host that say who may call it, from where or how often, and that its transport never reads, each with the
+    ///     arguments of the message of <see cref="ApiDiagnostics.HostAuthorizationIgnored" />.
     /// </summary>
     public static IEnumerable<(AttributeData Attribute, string[] Arguments)> IgnoredAttributes(INamedTypeSymbol host, HostKind kind, AttributeData[] entries)
     {
