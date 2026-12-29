@@ -1,0 +1,5 @@
+# The Azure Functions host, for the tests that run applications in it (SdkFunctionsTests in test/Sdk.Tests). It is in an environment of its
+# own because it is large, 600 MB to download on Linux, and nothing else needs it: MISE_ENV=functions mise install azure-functions-core-tools
+# puts it on this machine, and MISE_ENV=functions mise exec -- runs a command with it. Without it those tests are skipped, but not on CI.
+[tools]
+azure-functions-core-tools = "4.17.0"

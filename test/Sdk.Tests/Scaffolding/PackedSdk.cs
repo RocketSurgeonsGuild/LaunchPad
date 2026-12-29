@@ -77,6 +77,7 @@ internal sealed record PackedSdk(
         // Not ones the SDK adds: SdkEventTests references them, as an application does.
         Path.Combine("src", "ServerSentEvents", "Rocket.Surgery.LaunchPad.ServerSentEvents.csproj"),
         Path.Combine("src", "AzureFunctions.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events.csproj"),
+        Path.Combine("src", "AzureServiceBus.AzureFunctions", "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj"),
         Path.Combine("src", "SignalR", "Rocket.Surgery.LaunchPad.SignalR.csproj"),
         Path.Combine("src", "NodaTime", "Rocket.Surgery.LaunchPad.NodaTime.csproj"),
         Path.Combine("src", "NodaTime.HotChocolate", "Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj"),

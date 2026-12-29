@@ -16,6 +16,7 @@ public class SdkEventPackageTests(string targetFramework)
 {
     private const string AsyncApi = "Rocket.Surgery.LaunchPad.AsyncApi";
     private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.AzureServiceBus";
+    private const string AzureFunctions = "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions";
     private const string Outbox = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
     private const string Receiving = "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving";
     private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.ServerSentEvents";
@@ -55,6 +56,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(HostModel.AspNetCore, "Microsoft.AspNetCore.SignalR.StackExchangeRedis")]
     [Arguments(HostModel.None, "Rocket.Surgery.LaunchPad.Foundation.Events")]
     [Arguments(HostModel.GenericHost, "Rocket.Surgery.LaunchPad.AzureFunctions.Events")]
+    [Arguments(HostModel.GenericHost, "Microsoft.Azure.Functions.Worker.Extensions.ServiceBus")]
     public async Task Should_Not_Add_An_Event_Package_Without_A_Transport(HostModel host, string? package) =>
         await ( await Added(host, package is null ? [] : [package]) ).Should().BeEmpty();
 
@@ -69,6 +71,20 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments("Microsoft.EntityFrameworkCore.Sqlite", new[] { AzureServiceBus, AsyncApi })]
     public async Task Should_Add_The_Azure_Service_Bus_Packages_To_An_AspNetCore_Application(string? provider, string[] expected) =>
         await ( await Added(HostModel.AspNetCore, provider is null ? [ServiceBus] : [ServiceBus, provider]) ).Should().BeEquivalentTo(expected);
+
+    /// <summary>
+    ///     An Azure Functions application that references the package with the triggers receives, and is handled by Keryx as any other, once
+    ///     where it has a database.
+    /// </summary>
+    [Test]
+    [Arguments(Npgsql)]
+    [Arguments(SqlServer)]
+    public async Task Should_Add_Receiving_And_The_Inbox_Beside_The_Azure_Functions_Triggers(string provider)
+    {
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx]) ).Should().BeEquivalentTo([Receiving]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider]) ).Should().BeEquivalentTo([Outbox, Receiving]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableAzureServiceBus") ).Should().BeEmpty();
+    }
 
     /// <summary>
     ///     A worker or a library that uses Azure Service Bus is left as it is: LaunchPad's package would bring Foundation, which gives every
@@ -334,7 +350,7 @@ public class SdkEventPackageTests(string targetFramework)
         foreach (var package in packages) project.ItemPackageReference(package);
         tree.AddProject("app", host, project);
 
-        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Foundation.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events"];
+        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Foundation.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events", AzureFunctions];
         var references = ( await tree.Evaluate("app", Cancellation) ).PackageReferences;
         return [.. events.Where(z => references.Contains($"{z} {{LaunchPadVersion}} (SDK)"))];
     }
