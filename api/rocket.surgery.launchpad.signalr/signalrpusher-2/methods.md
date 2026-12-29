@@ -14,7 +14,7 @@ Pushes one event to the clients of one event host, by calling the client's metho
 
 - Name: `PushAsync(PublishedEvent<TEvent>, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c3b7004a2f3517b7e1acc5ea35e322833325ca97/src/SignalR/SignalRPusher.cs#L59-L71)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cfee52fc61008605b78cc1313e671493271cb71f/src/SignalR/SignalRPusher.cs#L59-L71)
 
 Pushes an event to the clients that are connected now.
 

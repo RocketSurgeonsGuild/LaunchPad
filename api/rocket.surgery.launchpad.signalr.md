@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.SignalR
 
 - Package: `Rocket.Surgery.LaunchPad.SignalR`
-- Version: `2.0.1-beta.623`
+- Version: `2.0.1-beta.626`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.c3b7004a2f3517b7e1acc5ea35e322833325ca97/src/SignalR)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.cfee52fc61008605b78cc1313e671493271cb71f/src/SignalR)
 - NuGet: [Rocket.Surgery.LaunchPad.SignalR](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.SignalR)
 
 ## Namespaces

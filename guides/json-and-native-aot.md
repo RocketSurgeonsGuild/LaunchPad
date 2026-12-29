@@ -115,12 +115,40 @@ nothing where the source doesn't tell:
 
 - An action that only returns `IActionResult` or `IResult`, without an attribute that names a type, has no type in the document.
 - An action no document lists: one with `[ApiExplorerSettings(IgnoreApi = true)]`, or of a controller without `[ApiController]`.
-- Files, streams and uploads, and the types of query, route and form parameters.
+- The [files and uploads](#files-and-uploads) LaunchPad describes itself, and the types of query, route and other form parameters.
 - A parameter without a binding attribute that may be a service: an interface, or a class JSON couldn't create. A service that looks like
   data, a class with a property to set, is taken for the body of a `POST`; `[FromServices]` says what it is.
 
 `LaunchPadApiRequireJsonContext=false` turns this check off too, and a project that keeps the reflection resolver
 (`LaunchPadAspNetCoreJsonReflection=true`) doesn't get it.
+
+## Files and uploads
+
+An upload or a file is never JSON, but ASP.NET Core still asks the HTTP JSON options for its metadata to describe it in an OpenAPI document.
+LaunchPad has that metadata, so an action or a Minimal API endpoint needs no JSON context for these types, and a document describes each as a
+binary string:
+
+- `IFormFile`, `IFormFileCollection` and an array, `List<IFormFile>` or one of the usual collection interfaces of `IFormFile`, in
+  `multipart/form-data`. A form read as `IFormCollection` is an object.
+- `Stream`, `MemoryStream`, `FileStream` and `PipeReader`.
+- `FileResult` and the file results of MVC (`FileContentResult`, `FileStreamResult`, `PhysicalFileResult`, `VirtualFileResult`) and of
+  Minimal APIs (`FileContentHttpResult`, `FileStreamHttpResult`, `PhysicalFileHttpResult`, `VirtualFileHttpResult`).
+
+ASP.NET Core leaves a file result out of the document unless an attribute names it, and takes a returned `Stream` for JSON unless the action
+says what it answers with:
+
+```csharp
+[HttpGet("{id}/patch")]
+[ProducesResponseType<FileResult>(200, "image/png")]
+public IActionResult GetPatch(Guid id) => File(patches.Open(id), "image/png");
+```
+
+LPAD1055 reports any other stream, result or collection of uploads: name one of the types above instead, such as `Stream` for a stream of your
+own. A class a Minimal API endpoint binds a form to (`[FromForm] Upload upload`) is your own type and needs a JSON context, with or without a
+file in it.
+
+The metadata is for the documents only. ASP.NET Core writes what a Minimal API handler returns as JSON, so a handler that returns a `Stream`
+answers 500; return `TypedResults.Stream` or `TypedResults.File`.
 
 ## Package compatibility
 

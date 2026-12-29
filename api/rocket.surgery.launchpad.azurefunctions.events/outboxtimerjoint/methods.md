@@ -13,7 +13,7 @@ Leaves sending the outbox to the [OutboxTimer](/LaunchPad/api/rocket.surgery.lau
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c3b7004a2f3517b7e1acc5ea35e322833325ca97/src/AzureFunctions.Events/Joints/OutboxTimerJoint.cs#L24-L33)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cfee52fc61008605b78cc1313e671493271cb71f/src/AzureFunctions.Events/Joints/OutboxTimerJoint.cs#L24-L33)
 
 Register the Service part.
 
