@@ -84,7 +84,7 @@ internal sealed class ReceivedRequests
         {
             // Received<T> has all of them itself, for the generated code to set.
             if (!SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, _received)
-             && current.GetMembers().FirstOrDefault(m => m.Name is "Id" or "Source" or "Time" or "DeliveryCount") is { } hiding)
+             && current.GetMembers().FirstOrDefault(m => m.Name is "Id" or "Source" or "Subscription" or "Time" or "DeliveryCount") is { } hiding)
             {
                 return $"its {hiding.Name} hides the one LaunchPad sets";
             }

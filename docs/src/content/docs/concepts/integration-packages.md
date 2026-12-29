@@ -26,7 +26,7 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | `HotChocolate`                  | `.HotChocolate`                                                                                                  |
 | `StrawberryShake`               | `.StrawberryShake`                                                                                               |
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
-| `Azure.Messaging.ServiceBus`    | `.AzureServiceBus`, its outbox and what receives, in an ASP.NET Core application (see [Events](#events))         |
+| `Azure.Messaging.ServiceBus`    | `.AzureServiceBus`, its outbox, inbox and what receives, in an ASP.NET Core application (see [Events](#events))  |
 | an event transport of LaunchPad | `.AsyncApi` (see [Events](#events))                                                                              |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
@@ -56,8 +56,9 @@ the project, or a library it uses, declares an event host.
 - **Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` and `Rocket.Surgery.LaunchPad.SignalR` yourself.** Every ASP.NET Core application has
   server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002
   says which package is missing.
-- **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the outbox's
-  background service off there, so the SDK never adds it.
+- **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the background
+  service of the outbox and the inbox off there, so the SDK never adds it.
+- **An application that only receives, without a database,** sets `Inbox = false` on its event hosts, as the [inbox](../events/#handled-once) needs a `DbContext`. LPAD4040 and LPAD4041 say so.
 - **A library that has only handlers of received events** references `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` itself, as it has no transport.
 - **`Rocket.Surgery.LaunchPad.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that
   library. A worker that references `Rocket.Surgery.LaunchPad.AzureServiceBus` therefore needs the ASP.NET Core runtime where it runs, such as

@@ -12,16 +12,8 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes) : IOutboxStore
     where TContext : DbContext
 {
-    private const string PostgreSql = "Npgsql.EntityFrameworkCore.PostgreSQL";
-
     // A sender on another database could read what isn't committed, or stop the application's writers.
-    public Task VerifyAsync(CancellationToken cancellationToken) =>
-        WithContextAsync(
-            static (context, _) => context.Database.ProviderName is var provider and not PostgreSql
-                ? throw new NotSupportedException($"The outbox of {typeof(TContext)} needs PostgreSQL ({PostgreSql}), but the context uses {provider}.")
-                : Task.FromResult(true),
-            cancellationToken
-        );
+    public Task VerifyAsync(CancellationToken cancellationToken) => scopes.VerifyAsync<TContext>("outbox", "", cancellationToken);
 
     public Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken) =>
         WithContextAsync((context, token) => TakeLeaseAsync(context, holder, duration, token), cancellationToken);
@@ -124,12 +116,5 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes) : IOutb
             == 1;
     }
 
-    private async Task<T> WithContextAsync<T>(Func<TContext, CancellationToken, Task<T>> action, CancellationToken cancellationToken)
-    {
-        var scope = scopes.CreateAsyncScope();
-        await using (scope.ConfigureAwait(false))
-        {
-            return await action(scope.ServiceProvider.GetRequiredService<TContext>(), cancellationToken).ConfigureAwait(false);
-        }
-    }
+    private Task<T> WithContextAsync<T>(Func<TContext, CancellationToken, Task<T>> action, CancellationToken cancellationToken) => scopes.WithContextAsync(action, cancellationToken);
 }
