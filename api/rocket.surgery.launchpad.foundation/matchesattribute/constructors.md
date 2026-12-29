@@ -13,7 +13,7 @@ The member, a string, must match a regular expression.
 ## MatchesAttribute(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e7e0a803f8bfe06e2dc43399df208d3f7128a586/src/Foundation/Validation/Rules/RuleAttributes.cs#L306-L312)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.12596222e99593cd12f9873a9bc09a285765273e/src/Foundation/Validation/Rules/RuleAttributes.cs#L306-L312)
 
 The member, a string, must match a regular expression.
 

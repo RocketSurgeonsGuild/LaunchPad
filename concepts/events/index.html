@@ -709,7 +709,7 @@ their answers; an <a href="#asyncapi-documents">AsyncAPI document</a> describes 
 </tr>
 <tr>
 <td><code dir="auto">AuthenticationSchemes</code></td>
-<td>to be authenticated by one of these, not the default scheme</td>
+<td>to be authenticated by one of these schemes, not the default</td>
 </tr>
 <tr>
 <td><code dir="auto">AllowAnonymous = true</code></td>
@@ -720,6 +720,24 @@ their answers; an <a href="#asyncapi-documents">AsyncAPI document</a> describes 
 <p>A host that says nothing asks for an authenticated user. An operation host that says nothing doesn’t: an operation can still refuse in its
 handler, and an event has none. The application needs <code dir="auto">AddAuthentication()</code> and <code dir="auto">AddAuthorization()</code> unless every host allows anonymous
 clients.</p>
+<p>A client of a host that names no policy or role has to pass the application’s default policy, which asks for an authenticated user unless the
+application changes it. That holds when you ask for more on the endpoint or a group it is in, as with
+<code dir="auto">RequireAuthorization(policy => ...)</code>, where ASP.NET Core would leave the default policy out. The fallback policy doesn’t apply, as every
+host has authorization of its own.</p>
+<p>A policy can name authentication schemes too, the default policy included. ASP.NET Core adds them to the host’s <code dir="auto">AuthenticationSchemes</code>, so
+a client signed in by any of them can connect. For a host that takes one scheme only, use policies that name no other.</p>
+<p>Each setting is enforced or is an error:</p>
+<ul>
+<li><strong>Attributes that say who may connect have no effect on a host.</strong> ASP.NET Core never sees the class, and SignalR reads the attributes of
+the hub LaunchPad generates. So <code dir="auto">[Authorize]</code>, <code dir="auto">[AllowAnonymous]</code>, <code dir="auto">[Host]</code>, an MVC filter such as a <code dir="auto">[TypeFilter]</code>, and
+Microsoft.Identity.Web’s <code dir="auto">[RequiredScope]</code> are LPAD4011 on the class of a host and on its <code dir="auto">ConfigureEndpoint</code>, whatever the transport. An
+attribute with an interface only your application knows isn’t recognised. Use the settings instead.</li>
+<li><strong>A setting has to name something.</strong> An empty list, a blank name and a role or scheme with a comma in it (ASP.NET Core would split it)
+are LPAD4012. So is a value that can’t be read while the host is generated: use a literal, or a constant that no other source generator
+writes. That goes for <code dir="auto">Group</code> and <code dir="auto">RoutePrefix</code> too, as a host on another path than you wrote may be out of reach of a rule in front of
+the application.</li>
+</ul>
+<p>A host with one of these errors gets no <code dir="auto">Add{Host}()</code> and no <code dir="auto">Map{Host}()</code>, so turning the error off never opens it.</p>
 <p>Authorization is checked when a client connects. A client whose token expires, or who loses a role, keeps the stream it has until it
 disconnects.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="what-a-client-can-rely-on">What a client can rely on</h3><a class="sl-anchor-link" href="#what-a-client-can-rely-on"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What a client can rely on”</span></a></div>
@@ -782,6 +800,8 @@ that says nothing asks for an authenticated user. <strong>A client can’t call 
 again.</li>
 <li><strong>SignalR’s clients ignore case in method names</strong>, so two events of a host can’t have names that differ only in case (LPAD4020).</li>
 <li><strong>A slow client is disconnected</strong> when a message to it takes longer than the connection’s <code dir="auto">TransportSendTimeout</code>, 10 seconds by default.</li>
+<li><strong>A WebSocket can come from a page of another site.</strong> CORS doesn’t cover WebSockets, so where users sign in with a cookie that browsers
+send across sites, list the origins you expect in <code dir="auto">WebSocketOptions.AllowedOrigins</code>.</li>
 <li><strong>A browser can’t send an <code dir="auto">Authorization</code> header with a WebSocket.</strong> SignalR’s client sends its access token as <code dir="auto">access_token</code> in the query
 string instead, which the application’s bearer authentication has to
 <a href="https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication">read from there</a>.</li>
@@ -1010,6 +1030,14 @@ has a classifier, such as <code dir="auto">[JsonUnion(TypeClassifier = typeof(Js
 <tr>
 <td>LPAD4010</td>
 <td>a host allows anonymous clients and asks for authorization</td>
+</tr>
+<tr>
+<td>LPAD4011</td>
+<td>a host has an attribute that says who may connect, such as <code dir="auto">[Authorize]</code>, which has no effect there</td>
+</tr>
+<tr>
+<td>LPAD4012</td>
+<td>a setting of a host is empty, blank or can’t be read when the host is generated</td>
 </tr>
 <tr>
 <td>LPAD4020</td>
