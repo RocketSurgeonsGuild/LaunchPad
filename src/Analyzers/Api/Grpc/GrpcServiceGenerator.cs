@@ -65,7 +65,8 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
                           Modifiers(Accessibility(host.Accessibility), SyntaxKind.PartialKeyword),
                           GrpcEmit.ModelConfiguration(host, operations.Select(o => o.Operation).ToArray())
                                   .Concat(host.CanExportProto ? [GetProto(host)] : [])
-                                  .Concat(operations.Select(o => Operation(host, profile, o.Operation, o.Service))),
+                                  // protobuf-net.Grpc puts the attributes of the implementation's method on its endpoint.
+                                  .Concat(operations.Select(o => Operation(host, profile, o.Operation, o.Service).WithAttributeLists(ServerEmit.AuthorizationAttributes(o.Operation)))),
                           Id(GrpcEmit.ContractName(host))
                       )
                      .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Grpc", version));
