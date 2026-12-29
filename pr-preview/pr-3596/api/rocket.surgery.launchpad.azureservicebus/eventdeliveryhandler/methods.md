@@ -14,7 +14,7 @@ Handles one delivery of an event and settles its message as the handler's outcom
 
 - Name: `HandleAsync(EventSubscription, IEventReceiver, EventDelivery)`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3596-merge.Sha.3d245e4ccfc14d3b512eef2ce3139538349c85c2/src/AzureServiceBus/EventDeliveryHandler.cs#L41-L49)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3596-merge.Sha.7fae3782a8971830669b6e47dba4d68f68804b5c/src/AzureServiceBus/EventDeliveryHandler.cs#L41-L49)
 
 Handles one delivery. It never throws for a handler that failed or a message that could not be settled: the event is delivered again.
 

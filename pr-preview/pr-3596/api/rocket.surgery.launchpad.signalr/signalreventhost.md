@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.SignalR](/LaunchPad/pr-preview/pr-3596/api/rocket.surgery.launchpad.signalr.md)
-- Version: `2.0.1-pr.1490`
+- Version: `2.0.1-pr.1494`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.SignalR`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3596-merge.Sha.3d245e4ccfc14d3b512eef2ce3139538349c85c2/src/SignalR/SignalREventHost.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3596-merge.Sha.7fae3782a8971830669b6e47dba4d68f68804b5c/src/SignalR/SignalREventHost.cs)
 
 Registers and maps the hub of an event host over SignalR. The code LaunchPad's analyzer writes for the host calls it.
 

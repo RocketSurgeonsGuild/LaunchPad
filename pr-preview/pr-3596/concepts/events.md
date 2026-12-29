@@ -642,17 +642,38 @@ their answers; an [AsyncAPI document](#asyncapi-documents) describes it instead.
 
 Every client that is connected to a host and passed its authorization gets every event the host lists. `[EventHost]` says who may connect:
 
-| Setting                 | A client needs                                              |
-| ----------------------- | ----------------------------------------------------------- |
-| none of them            | to be authenticated                                         |
-| `Policy`                | to pass every policy named                                  |
-| `Roles`                 | to have one of the roles                                    |
-| `AuthenticationSchemes` | to be authenticated by one of these, not the default scheme |
-| `AllowAnonymous = true` | nothing; it can't be combined with the others               |
+| Setting                 | A client needs                                               |
+| ----------------------- | ------------------------------------------------------------ |
+| none of them            | to be authenticated                                          |
+| `Policy`                | to pass every policy named                                   |
+| `Roles`                 | to have one of the roles                                     |
+| `AuthenticationSchemes` | to be authenticated by one of these schemes, not the default |
+| `AllowAnonymous = true` | nothing; it can't be combined with the others                |
 
 A host that says nothing asks for an authenticated user. An operation host that says nothing doesn't: an operation can still refuse in its
 handler, and an event has none. The application needs `AddAuthentication()` and `AddAuthorization()` unless every host allows anonymous
 clients.
+
+A client of a host that names no policy or role has to pass the application's default policy, which asks for an authenticated user unless the
+application changes it. That holds when you ask for more on the endpoint or a group it is in, as with
+`RequireAuthorization(policy => ...)`, where ASP.NET Core would leave the default policy out. The fallback policy doesn't apply, as every
+host has authorization of its own.
+
+A policy can name authentication schemes too, the default policy included. ASP.NET Core adds them to the host's `AuthenticationSchemes`, so
+a client signed in by any of them can connect. For a host that takes one scheme only, use policies that name no other.
+
+Each setting is enforced or is an error:
+
+- **Attributes that say who may connect have no effect on a host.** ASP.NET Core never sees the class, and SignalR reads the attributes of
+  the hub LaunchPad generates. So `[Authorize]`, `[AllowAnonymous]`, `[Host]`, an MVC filter such as a `[TypeFilter]`, and
+  Microsoft.Identity.Web's `[RequiredScope]` are LPAD4011 on the class of a host and on its `ConfigureEndpoint`, whatever the transport. An
+  attribute with an interface only your application knows isn't recognised. Use the settings instead.
+- **A setting has to name something.** An empty list, a blank name and a role or scheme with a comma in it (ASP.NET Core would split it)
+  are LPAD4012. So is a value that can't be read while the host is generated: use a literal, or a constant that no other source generator
+  writes. That goes for `Group` and `RoutePrefix` too, as a host on another path than you wrote may be out of reach of a rule in front of
+  the application.
+
+A host with one of these errors gets no `Add{Host}()` and no `Map{Host}()`, so turning the error off never opens it.
 
 Authorization is checked when a client connects. A client whose token expires, or who loses a role, keeps the stream it has until it
 disconnects.
@@ -758,6 +779,8 @@ await connection.StartAsync();
   again.
 - **SignalR's clients ignore case in method names**, so two events of a host can't have names that differ only in case (LPAD4020).
 - **A slow client is disconnected** when a message to it takes longer than the connection's `TransportSendTimeout`, 10 seconds by default.
+- **A WebSocket can come from a page of another site.** CORS doesn't cover WebSockets, so where users sign in with a cookie that browsers
+  send across sites, list the origins you expect in `WebSocketOptions.AllowedOrigins`.
 - **A browser can't send an `Authorization` header with a WebSocket.** SignalR's client sends its access token as `access_token` in the query
   string instead, which the application's bearer authentication has to
   [read from there](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication).
@@ -1032,6 +1055,8 @@ has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStruc
 | LPAD4008 | two hosts have the same route                                                                             |
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
 | LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
+| LPAD4011 | a host has an attribute that says who may connect, such as `[Authorize]`, which has no effect there       |
+| LPAD4012 | a setting of a host is empty, blank or can't be read when the host is generated                           |
 | LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
 | LPAD4030 | a Service Bus host that sends names no `DbContext`, and the application has none or several               |
 | LPAD4031 | the type a host names as its `DbContext` isn't one the application can have                               |
