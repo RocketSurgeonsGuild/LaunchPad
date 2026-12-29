@@ -24,6 +24,7 @@ internal sealed record RefusalCases(INamedTypeSymbol Union, string? Unauthorized
     private static bool CanBeMade(INamedTypeSymbol union)
     {
         if (union.IsAbstract) return false;
+        if (union.InstanceConstructors.Where(constructor => constructor.Parameters.Length == 1).All(constructor => constructor.GetAttributes().Any(a => a.AttributeClass.Is("System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute")))) return true;
         for (var type = union; type is { SpecialType: SpecialType.None }; type = type.BaseType)
         {
             if (type.GetMembers().Any(member => member is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true })) return false;

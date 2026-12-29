@@ -181,13 +181,14 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         private void ReadLibraryHandler(INamedTypeSymbol type, HashSet<(string Attribute, string On)> reported, CompilationAnalysisContext context)
         {
             // The handler's method is private, and missing where the library was compiled against as a reference assembly.
-            if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is("Keryx.Internal.KeryxHandlerAttribute")) is not { ConstructorArguments: [{ Value: INamedTypeSymbol handled }, ..] }) return;
+            if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is("Keryx.Internal.KeryxHandlerAttribute")) is not { ConstructorArguments: [{ Value: INamedTypeSymbol handled }, ..] } || !requests.Contains(handled)) return;
             foreach (var current in Concerning(type).Where(current => !requests.Contains(current) && requests.Within(current) is null))
             {
                 foreach (var attribute in current.GetAttributes())
                 {
                     var isRule = AccessStatements.IsRule(attribute);
-                    if (!isRule && !AccessStatements.IsForeign(attribute)) continue;
+                    // ASP.NET Core reads what the base of a page or a controller around the handler has.
+                    if (!isRule && ( !AccessStatements.IsForeign(attribute) || !AccessStatements.SelfAndBases(type).Concat(AccessStatements.Around(type)).Contains(current, SymbolEqualityComparer.Default) )) continue;
                     var name = HostReader.AttributeName(attribute.AttributeClass!);
                     var on = $"{current.ToDisplayString()} of {current.ContainingAssembly.Name}";
                     if (!reported.Add((name, on))) continue;
@@ -252,26 +253,15 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             if (Handled(type).FirstOrDefault() is { } handled) return $"it is on the handler, and only the rules of the request are asked; put it on {Name(handled)}";
             // The base class of requests, some of which may be in another project.
             var isBase = type is { IsAbstract: true, IsStatic: false } || _bases.Value.Contains(type.OriginalDefinition);
-            return  !isBase 
-                ?  "it is no request, and the mediator asks nothing about anything else; put it on the request it is meant for, and guard an endpoint or a page with [Authorize]" 
-                :  isRule ? null : "it isn't inherited, so that every open request says so itself; put it on each of them";
+            return !isBase ? "it is no request, and the mediator asks nothing about anything else; put it on the request it is meant for, and guard an endpoint or a page with [Authorize]"
+                : isRule ? null
+                : "it isn't inherited, so that every open request says so itself; put it on each of them";
         }
 
         // The rules of a base class, on a type whose rules nothing asks.
-        private void ReadInherited(INamedTypeSymbol type, bool isRequest, Action<Diagnostic> report)
+        private static void ReadInherited(INamedTypeSymbol type, bool isRequest, Action<Diagnostic> report)
         {
             if (type.IsAbstract) return;
-            // On a handler and on an operation host the attribute is reported where those are read.
-            if (!isRequest && !AccessStatements.IsNotification(type) && !AccessStatements.IsDelivered(type) && !Handled(type).Any() && !type.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.OperationAttribute)))
-            {
-                foreach (var @base in AccessStatements.SelfAndBases(type).Skip(1).Where(LooksLikeBaseOfRequests))
-                {
-                    ReportNotAsked(@base, type, $"{Name(type)} derives from it and is no request, and the mediator asks nothing about anything else; put it on the request it is meant for", report, CancellationToken.None);
-                }
-
-                return;
-            }
-
             var reason = AccessStatements.IsDelivered(type) ? "only LaunchPad delivers it, and a delivery has no caller to ask about"
                 : !isRequest && AccessStatements.IsNotification(type) ? "nobody sends a notification, a handler publishes it"
                 : null;
@@ -352,7 +342,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             }
 
             if (Handled(type).FirstOrDefault() is not { } handled) return;
-            foreach (var current in Concerning(type))
+            foreach (var current in AccessStatements.SelfAndBases(type).Concat(AccessStatements.Around(type)))
             {
                 foreach (var attribute in current.GetAttributes())
                 {
@@ -361,22 +351,21 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             }
 
             if (isRequest) return;
-            foreach (var current in Concerning(type).Skip(1).Where(LooksLikeBaseOfRequests))
+            foreach (var current in Concerning(type).Skip(1).Where(HasSilentRule))
             {
                 ReportNotAsked(current, type, $"it is on a base class of a handler or on a class around one, and only the rules of the request are asked; put it on {Name(handled)}", report, cancellationToken);
             }
         }
 
         // A class whose rules are not reported where they are written: an abstract one, which can be the base of requests in another project, and
-        // one of a library. Whoever finds that it isn't the base of a request reports them.
-        private bool LooksLikeBaseOfRequests(INamedTypeSymbol type) =>
+        // one of a library. A handler that has it shows that someone means it as protection, also where requests derive from it too.
+        private bool HasSilentRule(INamedTypeSymbol type) =>
             !requests.Contains(type)
          && requests.Within(type) is null
          && !Handled(type).Any()
          && !AccessStatements.IsNotification(type)
          && ( type is { IsAbstract: true, IsStatic: false } || !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly) )
-         && type.GetAttributes().Any(AccessStatements.IsRule)
-         && !_bases.Value.Contains(type.OriginalDefinition);
+         && type.GetAttributes().Any(AccessStatements.IsRule);
 
         private void ReportNotAsked(INamedTypeSymbol on, INamedTypeSymbol found, string reason, Action<Diagnostic> report, CancellationToken cancellationToken)
         {

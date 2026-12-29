@@ -67,6 +67,7 @@ public class AuthorizationAnalyzerTests
     [Arguments("union Any(Launch, Problem); static class A { [RequireSignedIn] public sealed record Request : IRequest<Any?>; }", "")]
     [Arguments("[RequireSignedIn] abstract record Base; static class A { public sealed record Request : Base, IRequest<int?>; }", "LPAD6002 Request")]
     [Arguments("[System.Runtime.CompilerServices.Union] sealed class Hand : System.Runtime.CompilerServices.IUnion { public Hand(Unauthorized value) => Value = value; public Hand(Forbidden value) => Value = value; public object? Value { get; } public required string Name { get; init; } } static class A { [RequireSignedIn] public sealed record Request : IRequest<Hand>; }", "LPAD6002 Request")]
+    [Arguments("[System.Runtime.CompilerServices.Union] sealed class Hand : System.Runtime.CompilerServices.IUnion { [System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public Hand(Unauthorized value) => Value = value; [System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public Hand(Forbidden value) => Value = value; public object? Value { get; } public required string Name { get; init; } } static class A { [RequireSignedIn] public sealed record Request : IRequest<Hand>; }", "")]
     // LPAD6003: names that can't exist, wherever the rule is.
     [Arguments("""static class A { [RequireScope("")] public sealed record Request : IRequest<Result>; }""", """LPAD6003 RequireScope("")""")]
     [Arguments("""static class A { [RequireScope] public sealed record Request : IRequest<Result>; }""", "LPAD6003 RequireScope")]
@@ -91,8 +92,9 @@ public class AuthorizationAnalyzerTests
     [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [RequireSignedIn] abstract class Base; sealed class Handler : Base { Result Handle(A.Request request) => new Launch(\"\"); }", "LPAD6004 RequireSignedIn")]
     [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [RequireSignedIn] abstract class Around { static class Handler { static Result Handle(A.Request request) => new Launch(\"\"); } }", "LPAD6004 RequireSignedIn")]
     [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [RequireSignedIn] abstract class Base; class Around : Base { static class Handler { static Result Handle(A.Request request) => new Launch(\"\"); } }", "LPAD6004 RequireSignedIn")]
-    [Arguments("[RequireSignedIn] abstract class Worker; sealed class Launcher : Worker; sealed class Lander : Worker;", "LPAD6004 RequireSignedIn")]
-    [Arguments("[RequireSignedIn] abstract record Base; sealed record Model : Base; static class A { public sealed record Request : Base, IRequest<Result>; }", "")]
+    [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [RequireSignedIn] abstract class Base; sealed class Other : Base, IRequest; class Handler : Base { static Result Handle(A.Request request) => new Launch(\"\"); }", "LPAD6004 RequireSignedIn")]
+    // The requests of this base class can be in another project.
+    [Arguments("[RequireSignedIn] public abstract record Base; public sealed record Draft : Base;", "")]
     [Arguments("[RequireSignedIn] public abstract record Base;", "")]
     // LPAD6005: a patch that tells more than its full request.
     [Arguments("""static class A { [RequireScope("a", "b"), RequirePolicy("Crew")] public sealed record Full : IRequest<Result>; [RequireScope("a")] public sealed record Patch : IRequest<Result>, IPropertyTracking<Full> { public Full ApplyChanges(Full state) => state; public void ResetChanges() { } } }""", "LPAD6005 Patch")]
@@ -114,6 +116,7 @@ public class AuthorizationAnalyzerTests
     [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [Authorize] abstract class Base; sealed class Handler : Base { Result Handle(A.Request request) => new Launch(\"\"); }", "LPAD6014 Authorize")]
     [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [Authorize] static class Around { static class Handler { static Result Handle(A.Request request) => new Launch(\"\"); } }", "LPAD6014 Authorize")]
     [Arguments("static class A { [HotChocolate.Authorization.Authorize, RequireSignedIn] public sealed record Request : IRequest<Result>; }", "LPAD6014 HotChocolate.Authorization.Authorize")]
+    [Arguments("[Authorize] abstract class Base : Microsoft.AspNetCore.Mvc.ControllerBase; sealed class LaunchController : Base { [RequireSignedIn] public sealed record Request : IRequest<Result>; static class Handler { static Result Handle(Request request) => new Launch(\"\"); } }", "")]
     [Arguments("[Authorize] sealed class LaunchController : Microsoft.AspNetCore.Mvc.ControllerBase;", "")]
     // Reported on the host already (LPAD4011), apart from what only this package knows.
     [Arguments("""[EventHost(EventTransport.ServerSentEvents), Sends<Launch>, RequireScope("a"), AllowAnonymousRequest] static partial class LaunchEvents;""", "LPAD6004 AllowAnonymousRequest")]
@@ -184,6 +187,8 @@ public class AuthorizationAnalyzerTests
               [assembly: Behavior(typeof(Log))]
               public sealed record Launch;
               [AllowAnonymousRequest] public sealed record Request : IRequest<Launch>;
+              public sealed record Launched : INotification;
+              [Authorize] public static class Page { [Keryx.Internal.KeryxHandler(typeof(Launched), Keryx.Internal.HandlerKind.Notification)] public static class Handler; }
               [RequireSignedIn] public class Base;
               [Authorize] public static class Around { [RequireScope("a"), Keryx.Internal.KeryxHandler(typeof(Request), Keryx.Internal.HandlerKind.Request)] public static class Handler; }
               {{Behavior("[BehaviorOrder((Phase)(-1))]", "").Replace("[GlobalBehavior]", "", StringComparison.Ordinal).Replace(", GlobalBehavior", "", StringComparison.Ordinal)}}
