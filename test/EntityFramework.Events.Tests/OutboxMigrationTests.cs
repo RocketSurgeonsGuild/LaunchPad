@@ -27,18 +27,7 @@ public class OutboxMigrationTests
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
 
-        // What dotnet ef migrations add does.
-#pragma warning disable EF1001 // Internal EF Core API usage: the only way to it but the tool itself.
-        var services = new ServiceCollection();
-        services.AddEntityFrameworkDesignTimeServices(new OperationReporter(null)).AddDbContextDesignTimeServices(context);
-        new NpgsqlDesignTimeServices().ConfigureDesignTimeServices(services);
-#pragma warning restore EF1001
-        await using var design = services.BuildServiceProvider();
-        await using var designScope = design.CreateAsyncScope();
-        var migration = designScope.ServiceProvider.GetRequiredService<IMigrationsScaffolder>().ScaffoldMigration("Initial", "Sample");
-
-        // The class is named after the time.
-        await Verify(migration.MigrationCode.Replace(migration.MigrationId, "Initial", StringComparison.Ordinal), "cs");
+        await Verify(Migration(context), "cs");
     }
 
     // The application's own configuration comes last, and asking for the tables twice is asking once.
@@ -63,6 +52,47 @@ public class OutboxMigrationTests
         await using var context = new ConfiguredContext(new DbContextOptionsBuilder<ConfiguredContext>().UseNpgsql("Host=nowhere").Options);
 
         await context.Model.GetEntityTypes().Select(entity => entity.ClrType).Should().BeEquivalentTo([typeof(OutboxMessage), typeof(OutboxLease)]);
+    }
+
+    // A factory makes the context without the joint, so its own OnModelCreating has the tables (LPAD5001). With the joint too they are added
+    // once: the application makes the same migration.
+    [Test]
+    public async Task Should_Be_In_A_Migration_Made_Through_A_Design_Time_Factory()
+    {
+        await using var made = new ConfiguredContextFactory().CreateDbContext([]);
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Services.AddDbContext<ConfiguredContext>(options => options.UseNpgsql("Host=nowhere"));
+        builder.Services.AddOutboxEvent<ConfiguredContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender());
+        using var host = builder.Build();
+        await using var scope = host.Services.CreateAsyncScope();
+
+        var migration = Migration(made);
+
+        await migration.Split("CreateTable(").Length.Should().BeEqualTo(3);
+        await migration.Should().Contain("name: \"outbox\"");
+        await migration.Should().Contain("name: \"LaunchPadOutboxLease\"");
+        await migration.Should().BeEqualTo(Migration(scope.ServiceProvider.GetRequiredService<ConfiguredContext>()));
+    }
+
+    // What dotnet ef migrations add does.
+    private static string Migration(DbContext context)
+    {
+#pragma warning disable EF1001 // Internal EF Core API usage: the only way to it but the tool itself.
+        var services = new ServiceCollection();
+        services.AddEntityFrameworkDesignTimeServices(new OperationReporter(null)).AddDbContextDesignTimeServices(context);
+        new NpgsqlDesignTimeServices().ConfigureDesignTimeServices(services);
+#pragma warning restore EF1001
+        using var design = services.BuildServiceProvider();
+        using var designScope = design.CreateScope();
+        var migration = designScope.ServiceProvider.GetRequiredService<IMigrationsScaffolder>().ScaffoldMigration("Initial", "Sample");
+
+        // The class is named after the time.
+        return migration.MigrationCode.Replace(migration.MigrationId, "Initial", StringComparison.Ordinal);
+    }
+
+    private sealed class ConfiguredContextFactory : IDesignTimeDbContextFactory<ConfiguredContext>
+    {
+        public ConfiguredContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<ConfiguredContext>().UseNpgsql("Host=nowhere").Options);
     }
 
     private sealed class ConfiguredContext(DbContextOptions<ConfiguredContext> options) : DbContext(options)
