@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,6 +69,34 @@ public class EventHostTests
         using var response = await app.Request(route, role);
 
         await response.StatusCode.Should().BeEqualTo(expected);
+    }
+
+    // ASP.NET Core leaves the default policy out where the endpoint, or a group it is in, has a policy written in place.
+    [Test]
+    [Arguments(false, null, HttpStatusCode.Unauthorized)]
+    [Arguments(false, "tourist", HttpStatusCode.OK)]
+    [Arguments(true, null, HttpStatusCode.Unauthorized)]
+    [Arguments(true, "tourist", HttpStatusCode.Forbidden)]
+    [Arguments(true, "director", HttpStatusCode.OK)]
+    public async Task Should_Keep_The_Default_Policy_Beside_One_Of_The_Application(bool strict, string? role, HttpStatusCode expected)
+    {
+        await using var app = await Application.Start(
+            builder =>
+            {
+                if (strict) builder.Services.AddAuthorizationBuilder().SetDefaultPolicy(new AuthorizationPolicyBuilder().RequireRole("director").Build());
+            },
+            app =>
+            {
+                app.MapGroup("/grouped").RequireAuthorization(policy => policy.RequireAssertion(_ => true)).MapCrewEvents();
+                app.MapGroup("/direct").MapCrewEvents().RequireAuthorization(policy => policy.RequireAssertion(_ => true));
+            }
+        );
+
+        using var grouped = await app.Request("/grouped/events/crew", role);
+        using var direct = await app.Request("/direct/events/crew", role);
+
+        await grouped.StatusCode.Should().BeEqualTo(expected);
+        await direct.StatusCode.Should().BeEqualTo(expected);
     }
 
     [Test]

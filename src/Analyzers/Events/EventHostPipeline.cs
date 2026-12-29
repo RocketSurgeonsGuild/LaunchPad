@@ -31,17 +31,17 @@ internal static class EventHostPipeline
                 )
                .WithTrackingName("EventHosts");
 
-    /// <summary>The authorization settings the generators can't read, which keep their hosts out of <see cref="Hosts" />.</summary>
-    public static IncrementalValueProvider<EquatableArray<UnreadableSetting>> UnreadableAuthorization(IncrementalGeneratorInitializationContext context) =>
+    /// <summary>The settings the generators can't read, which keep their hosts out of <see cref="Hosts" />.</summary>
+    public static IncrementalValueProvider<EquatableArray<UnreadableSetting>> UnreadableSettings(IncrementalGeneratorInitializationContext context) =>
         Names(context)
                .Combine(context.CompilationProvider)
                .Select(
                     static (pair, cancellationToken) => pair.Left.Select(name => pair.Right.Assembly.GetTypeByMetadataName(name))
                                                             .OfType<INamedTypeSymbol>()
-                                                            .SelectMany(host => EventHostReader.UnreadableAuthorization(host, cancellationToken))
+                                                            .SelectMany(host => EventHostReader.UnreadableSettings(host, cancellationToken))
                                                             .ToEquatableArray()
                 )
-               .WithTrackingName("EventHostUnreadableAuthorization");
+               .WithTrackingName("EventHostUnreadableSettings");
 
     private static IncrementalValueProvider<EquatableArray<string>> Names(IncrementalGeneratorInitializationContext context) =>
         context.SyntaxProvider.ForAttributeWithMetadataName(

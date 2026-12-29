@@ -99,7 +99,7 @@ public class EventHostDiagnosticTests() : EventHostTest()
     [MatrixDataSource]
     public async Task Should_Not_Generate_A_Host_With_An_Authorization_Attribute(
         [Matrix("ServerSentEvents", "SignalR")] string transport,
-        [Matrix("Microsoft.AspNetCore.Authorization.Authorize", "Microsoft.AspNetCore.Authorization.AllowAnonymous", "CrewOnly", "Badge", "Open", "CrewFilter")] string attribute
+        [Matrix("Microsoft.AspNetCore.Authorization.Authorize", "Microsoft.AspNetCore.Authorization.AllowAnonymous", "CrewOnly", "Badge", "Open", "CrewFilter", "Permission", "Scope", "Microsoft.AspNetCore.Routing.Host(\"*:9090\")")] string attribute
     )
     {
         const string attributes = """
@@ -113,9 +113,24 @@ public class EventHostDiagnosticTests() : EventHostTest()
             {
                 public void OnAuthorization(Microsoft.AspNetCore.Mvc.Filters.AuthorizationFilterContext context) { }
             }
+            public sealed class PermissionAttribute() : Microsoft.AspNetCore.Mvc.TypeFilterAttribute(typeof(CrewFilterAttribute));
+            public sealed class ScopeAttribute : System.Attribute, Microsoft.Identity.Web.IAuthRequiredScopeMetadata;
+            } namespace Microsoft.Identity.Web { public interface IAuthRequiredScopeMetadata;
             """;
         await ReportsAndLeavesOut(transport, $"[{attribute}] [EventHost(EventTransport.{transport}, Policy = [\"badge\"])]", "LPAD4011", attributes);
     }
+
+    // The hooks are methods nobody but the generated code calls.
+    [Test]
+    [Arguments("ServerSentEvents", "ConfigureEndpoint(Microsoft.AspNetCore.Builder.IEndpointConventionBuilder endpoint)")]
+    [Arguments("SignalR", "ConfigureConnections(Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions options)")]
+    public async Task Should_Not_Generate_A_Host_With_An_Authorization_Attribute_On_A_Hook(string transport, string hook) =>
+        await ReportsAndLeavesOut(
+            transport,
+            $"[EventHost(EventTransport.{transport})]",
+            "LPAD4011",
+            $"static partial class LaunchEvents {{ [Microsoft.AspNetCore.Authorization.Authorize(Roles = \"director\")] static partial void {hook} {{ }} }}"
+        );
 
     // Each would ask for less than it says if it were read as a setting that isn't there.
     [Test]
@@ -140,7 +155,9 @@ public class EventHostDiagnosticTests() : EventHostTest()
             "AuthenticationSchemes = [Missing.Scheme]",
             "AllowAnonymous = Missing.Anonymous",
             "AllowAnonymous = true, Policy = []",
-            "AllowAnonymous = true, Policy = [Missing.Policy]"
+            "AllowAnonymous = true, Policy = [Missing.Policy]",
+            "Group = Missing.Group",
+            "RoutePrefix = Missing.Prefix + \"/x\""
         )]
         string settings
     ) => await ReportsAndLeavesOut(transport, $"[EventHost(EventTransport.{transport}, {settings})]", "LPAD4012");

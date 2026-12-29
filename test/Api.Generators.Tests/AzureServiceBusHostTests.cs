@@ -115,7 +115,7 @@ public class AzureServiceBusHostTests() : EventHostTest()
            .WithGenerator<ServerSentEventsGenerator>()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients).Assembly)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
            .AddReferences(withPackages ? [typeof(AzureServiceBusOptions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly] : []);
 }
 

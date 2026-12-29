@@ -15,6 +15,7 @@ Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Title.get -> string!
 Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Title.init -> void
 Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Url.get -> string!
 Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Url.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.LaunchPadHealthCheckOptions() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.LivePath.get -> string!
@@ -61,6 +62,7 @@ Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.UserIdempotencyScope(Mi
 static Microsoft.Extensions.DependencyInjection.RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions.AddRocketSurgeryLaunchPadAspNetCoreValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.operator !=(Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? left, Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? right) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.operator ==(Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? left, Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? right) -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization.KeepDefaultPolicy(Microsoft.AspNetCore.Builder.IEndpointConventionBuilder! endpoint) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.EnsurePort(int? value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.Manifest.get -> Rocket.Surgery.LaunchPad.Validation.ValidationManifest!
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptionsGeneratedValidator.ValidateDeclared(Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! value, ref Rocket.Surgery.LaunchPad.Validation.ValidationSink sink) -> void

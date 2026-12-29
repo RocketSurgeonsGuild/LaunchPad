@@ -75,7 +75,10 @@ namespace Rocket.Surgery.LaunchPad.Events
         public string[] Policy { get; set; }
         /// <summary>The roles a client has to have one of.</summary>
         public string[] Roles { get; set; }
-        /// <summary>The authentication schemes that say who the client is. Defaults to the application's default scheme.</summary>
+        /// <summary>
+        ///     The authentication schemes that say who the client is, besides those a policy it has to pass names. Defaults to the application's
+        ///     default scheme.
+        /// </summary>
         public string[] AuthenticationSchemes { get; set; }
         /// <summary>Lets every client connect, whoever it is.</summary>
         public bool AllowAnonymous { get; set; }

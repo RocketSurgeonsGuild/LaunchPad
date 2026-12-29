@@ -114,8 +114,8 @@ internal static class EventHostReader
         if (hasOutbox && dbContext is null) canEmit = false;
 
         if (!CanAuthorize(host, transport, Report, cancellationToken)) canEmit = false;
-        // LPAD4012, which the generators report (UnreadableAuthorization).
-        var isReadable = !HostReader.UnreadableAuthorization(attribute.NamedArguments).Any();
+        // LPAD4012, which the generators report (UnreadableSettings).
+        var isReadable = !Unreadable(attribute).Any();
         if (!isBroker && !isReadable) canEmit = false;
         var policies = Strings(attribute, "Policy");
         var roles = Strings(attribute, "Roles");
@@ -150,16 +150,50 @@ internal static class EventHostReader
     }
 
     /// <summary>
-    ///     The authorization settings of a host that ask for less than they say. Only a generator can tell: it doesn't see a constant that
+    ///     The settings of a host that can't be read, or ask for less than they say. Only a generator can tell: it doesn't see a constant that
     ///     another one writes, which an analyzer does.
     /// </summary>
-    public static IEnumerable<UnreadableSetting> UnreadableAuthorization(INamedTypeSymbol host, CancellationToken cancellationToken)
+    public static IEnumerable<UnreadableSetting> UnreadableSettings(INamedTypeSymbol host, CancellationToken cancellationToken)
     {
         if (EventNames.EventHost(host) is not { ConstructorArguments: [{ Value: int transport }] } attribute) return [];
         // Over a broker they do nothing at all (LPAD4034).
         if (Transport(transport) is not ( EventTransportKind.ServerSentEvents or EventTransportKind.SignalR )) return [];
         var location = LocationInfo.From(Location(attribute, cancellationToken));
-        return HostReader.UnreadableAuthorization(attribute.NamedArguments).Select(s => new UnreadableSetting(host.Name, s.Setting, s.Problem, location));
+        return Unreadable(attribute).Select(s => new UnreadableSetting(host.Name, s.Setting, s.Problem, location));
+    }
+
+    // Something in front of the application can decide by its path who reaches an endpoint, so a host isn't mapped to another one either.
+    private static IEnumerable<(string Setting, string Problem)> Unreadable(AttributeData attribute) =>
+    [
+        .. HostReader.UnreadableAuthorization(attribute.NamedArguments),
+        .. attribute.NamedArguments.Where(a => a is { Key: "Group" or "RoutePrefix", Value.Kind: TypedConstantKind.Error }).Select(a => (a.Key, HostReader.ValueNotReadable)),
+    ];
+
+    // The hooks of the generated class, which the application implements.
+    private static readonly string[] Hooks = ["ConfigureEndpoint", "ConfigureConnections"];
+
+    // Attributes that decide who reaches an endpoint without being authorization to ASP.NET Core: MVC's filters, which a filter attribute can
+    // make authorize (TypeFilterAttribute), and the scopes of Microsoft.Identity.Web.
+    private static readonly string[] Restrictions =
+    [
+        "Microsoft.AspNetCore.Mvc.Filters.IFilterFactory", "Microsoft.AspNetCore.Mvc.Filters.IActionFilter", "Microsoft.AspNetCore.Mvc.Filters.IAsyncActionFilter",
+        "Microsoft.AspNetCore.Mvc.Filters.IResourceFilter", "Microsoft.AspNetCore.Mvc.Filters.IAsyncResourceFilter",
+        KnownNames.RequiredScopeMetadata, KnownNames.RequiredScopeOrAppPermissionMetadata,
+    ];
+
+    // What to do instead of putting an attribute that says who may connect on a host, or null for any other attribute.
+    private static string? Instead(INamedTypeSymbol? attribute, EventTransportKind transport)
+    {
+        if (attribute is null) return null;
+        bool Implements(string name) => attribute.AllInterfaces.Any(i => i.Is(name));
+
+        // An event host is as invisible to every framework as the class of a Minimal API host.
+        var instead = HostReader.IsIgnoredAuthorization(attribute, HostKind.MinimalApi) || Restrictions.Any(Implements)
+            ? "say who may connect with Policy, Roles or AuthenticationSchemes in its [EventHost] instead"
+            : Implements(KnownNames.HostMetadata) ? "call RequireHost(...) in ConfigureEndpoint instead"
+            : Implements(KnownNames.AllowAnonymous) ? "remove it, or set AllowAnonymous = true in its [EventHost] to let everyone connect"
+            : null;
+        return instead is { } && transport is EventTransportKind.AzureServiceBus ? "remove it, as a broker decides itself who may read from it" : instead;
     }
 
     // ASP.NET Core never sees the class, which is static and so has no base class either: an endpoint of server-sent events has no class, and
@@ -167,14 +201,10 @@ internal static class EventHostReader
     private static bool CanAuthorize(INamedTypeSymbol host, EventTransportKind transport, Action<DiagnosticDescriptor, Location?, object[]> report, CancellationToken cancellationToken)
     {
         var canAuthorize = true;
-        foreach (var attribute in host.GetAttributes())
+        var hooks = Hooks.SelectMany(name => host.GetMembers(name)).SelectMany(hook => hook.GetAttributes());
+        foreach (var attribute in host.GetAttributes().Concat(hooks))
         {
-            // An event host is as invisible to every framework as the class of a Minimal API host.
-            var authorizes = HostReader.IsIgnoredAuthorization(attribute.AttributeClass, HostKind.MinimalApi);
-            if (!authorizes && attribute.AttributeClass?.AllInterfaces.Any(i => i.Is(KnownNames.AllowAnonymous)) is not true) continue;
-            var instead = transport is EventTransportKind.AzureServiceBus ? "remove it, as a broker decides itself who may read from it"
-                : authorizes ? "set Policy, Roles or AuthenticationSchemes in its [EventHost] instead"
-                : "remove it, or set AllowAnonymous = true in its [EventHost] to let everyone connect";
+            if (Instead(attribute.AttributeClass, transport) is not { } instead) continue;
             report(EventDiagnostics.HostAuthorizationIgnored, Location(attribute, cancellationToken) ?? host.Locations.FirstOrDefault(), [HostReader.AttributeName(attribute.AttributeClass!), host.Name, instead]);
             canAuthorize = false;
         }

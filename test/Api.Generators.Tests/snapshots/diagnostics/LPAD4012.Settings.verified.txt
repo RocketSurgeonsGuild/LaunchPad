@@ -2,7 +2,7 @@
   Diagnostics: [
     {
       Id: LPAD4012,
-      Title: Authorization setting of an event host names nothing the server can enforce,
+      Title: Setting of an event host can't be read or names nothing,
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,116),
@@ -12,7 +12,7 @@
     },
     {
       Id: LPAD4012,
-      Title: Authorization setting of an event host names nothing the server can enforce,
+      Title: Setting of an event host can't be read or names nothing,
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,116),
@@ -22,7 +22,7 @@
     },
     {
       Id: LPAD4012,
-      Title: Authorization setting of an event host names nothing the server can enforce,
+      Title: Setting of an event host can't be read or names nothing,
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,116),

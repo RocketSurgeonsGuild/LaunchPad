@@ -2,12 +2,12 @@
   Diagnostics: [
     {
       Id: LPAD4011,
-      Title: Authorization attribute on an event host has no effect,
+      Title: Attribute that says who may connect has no effect on an event host,
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,107)-(7,156),
-      MessageFormat: [{0}] on {1} has no effect, as nothing reads the authorization attributes on the class of an event host; {2},
-      Message: [AllowAnonymous] on LaunchEvents has no effect, as nothing reads the authorization attributes on the class of an event host; remove it, or set AllowAnonymous = true in its [EventHost] to let everyone connect,
+      MessageFormat: [{0}] on {1} has no effect, as ASP.NET Core never sees the class of an event host; {2},
+      Message: [AllowAnonymous] on LaunchEvents has no effect, as ASP.NET Core never sees the class of an event host; remove it, or set AllowAnonymous = true in its [EventHost] to let everyone connect,
       Category: LaunchPad.Events
     }
   ]

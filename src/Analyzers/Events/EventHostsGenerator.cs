@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 /// </summary>
 /// <remarks>
 ///     Every assembly with event hosts has its own joint, which Dovetail runs, so an application gets the hosts of its libraries too. This
-///     generator also reports the authorization settings that none of the generators can read (LPAD4012), once for all transports.
+///     generator also reports the settings that none of the generators can read (LPAD4012), once for all transports.
 /// </remarks>
 [Generator]
 public sealed class EventHostsGenerator : IIncrementalGenerator
@@ -34,12 +34,12 @@ public sealed class EventHostsGenerator : IIncrementalGenerator
             }
         );
         context.RegisterSourceOutput(
-            EventHostPipeline.UnreadableAuthorization(context),
+            EventHostPipeline.UnreadableSettings(context),
             static (output, settings) =>
             {
                 foreach (var (host, setting, problem, location) in settings)
                 {
-                    output.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.AuthorizationNotReadable, location?.ToLocation() ?? Location.None, host, setting, problem));
+                    output.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.SettingNotReadable, location?.ToLocation() ?? Location.None, host, setting, problem));
                 }
             }
         );

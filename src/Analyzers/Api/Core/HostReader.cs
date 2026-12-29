@@ -413,19 +413,21 @@ internal static class HostReader
         }
     }
 
+    /// <summary>What is wrong with a setting whose value the generators don't have.</summary>
+    public const string ValueNotReadable = "its value can't be read when the server is generated; use a literal, or a constant that no source generator writes";
+
     // Why a setting that is there would ask for less than it says, or null. A constant another source generator writes has no value here, though
     // the application compiles; ASP.NET Core takes a blank policy or scheme for its default one, and splits roles and schemes at a comma, which
     // HotChocolate doesn't.
     private static string? Unreadable(string setting, TypedConstant value)
     {
-        const string unknown = "its value can't be read when the server is generated; use a literal, or a constant that no source generator writes";
         return value switch
         {
-            { Kind: TypedConstantKind.Error } => unknown,
-            _ when setting == "AllowAnonymous" => value.Value is bool ? null : unknown,
-            { Kind: not TypedConstantKind.Array } => unknown,
+            { Kind: TypedConstantKind.Error } => ValueNotReadable,
+            _ when setting == "AllowAnonymous" => value.Value is bool ? null : ValueNotReadable,
+            { Kind: not TypedConstantKind.Array } => ValueNotReadable,
             { IsNull: true } or { Values.IsEmpty: true } => "it is empty; say what the caller has to have, or leave the setting out",
-            _ when value.Values.Any(v => v.Kind == TypedConstantKind.Error) => unknown,
+            _ when value.Values.Any(v => v.Kind == TypedConstantKind.Error) => ValueNotReadable,
             _ when value.Values.Any(v => string.IsNullOrWhiteSpace(v.Value as string)) => "one of its names is null or blank, which asks for nothing",
             _ when setting != "Policy" && value.Values.Select(v => (string)v.Value!).FirstOrDefault(v => v.Contains(',')) is { } list => $"\"{list}\" has a comma, at which ASP.NET Core splits it; list each name on its own",
             _ => null,

@@ -36,7 +36,7 @@ internal sealed record EventListingModel(string Type, string Name, string Docume
 /// <summary>The <c>[Obsolete]</c> of an event, and the dates of its <c>[Deprecated]</c> when they are valid.</summary>
 internal sealed record EventDeprecationModel(string? Message, string? Date, string? Sunset, string? Link);
 
-/// <summary>An authorization setting of an event host that asks for less than it says, and why (LPAD4012).</summary>
+/// <summary>A setting of an event host that can't be read or asks for less than it says, and why (LPAD4012).</summary>
 internal sealed record UnreadableSetting(string Host, string Setting, string Problem, LocationInfo? Location);
 
 /// <summary>An event host whose code can be generated.</summary>
