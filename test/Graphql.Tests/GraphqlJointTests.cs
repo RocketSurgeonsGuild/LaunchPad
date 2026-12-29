@@ -14,13 +14,21 @@ namespace Graphql.Tests;
 public class GraphqlJointTests
 {
     [Test]
-    public async Task Gives_Not_Found_Exceptions_The_Notfound_Code()
+    [Arguments("missing", "NOTFOUND", "nothing here", null)]
+    [Arguments("notSignedIn", "UNAUTHENTICATED", "who are you?", "Unauthorized")]
+    [Arguments("notAllowed", "FORBIDDEN", "not yours", "Forbidden")]
+    [Arguments("notTheOwner", "FORBIDDEN", "not yours", "NotTheOwner")]
+    [Arguments("failed", "FAILED", "bad request", null)]
+    public async Task Gives_Each_Exception_Its_Code(string field, string code, string message, string? @case)
     {
         var executor = await Executor();
 
-        var result = ( await executor.ExecuteAsync("{ missing }") ).ExpectOperationResult();
+        var result = ( await executor.ExecuteAsync($"{{ {field} }}") ).ExpectOperationResult();
 
-        await ( await result.Errors.Should().HaveSingleItem() ).Code.Should().BeEqualTo("NOTFOUND");
+        var error = await result.Errors.Should().HaveSingleItem();
+        await error.Code.Should().BeEqualTo(code);
+        await error.Message.Should().BeEqualTo(message);
+        await ( error.Extensions!.GetValueOrDefault("case") as string ).Should().BeEqualTo(@case);
     }
 
     // Before it became a joint, this wiring took FoundationOptions and an empty RocketChocolateOptions in its constructor but never read them,
@@ -88,5 +96,9 @@ public class GraphqlJointTests
     public class Query
     {
         public string Missing() => throw new NotFoundException("nothing here");
+        public string NotSignedIn() => throw new NotAuthenticatedException("who are you?");
+        public string NotAllowed() => throw new NotAuthorizedException("not yours");
+        public string NotTheOwner() => throw new NotAuthorizedException("not yours") { Properties = { ["case"] = "NotTheOwner", }, };
+        public string Failed() => throw new RequestFailedException("bad request");
     }
 }

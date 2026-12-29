@@ -23,6 +23,7 @@ public static class ServerApp
     ///     With <paramref name="protoFirst" />, the proto-first gRPC services (ProtoFirst/) answer instead.
     ///     With <paramref name="cacheControl" />, a middleware sends that Cache-Control on every response before the endpoint runs.
     ///     <paramref name="services" /> registers what the application would before the joints run.
+    ///     With <paramref name="refusals" />, the Refusals* hosts of the same transport answer too.
     /// </summary>
     public static async Task<WebApplication> StartAsync(
         bool controllers = false,
@@ -32,7 +33,8 @@ public static class ServerApp
         bool unions = false,
         bool protoFirst = false,
         string? cacheControl = null,
-        Action<IServiceCollection>? services = null
+        Action<IServiceCollection>? services = null,
+        bool refusals = false
     )
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -55,7 +57,7 @@ public static class ServerApp
         {
             var mvc = builder.Services.AddControllers().AddApplicationPart(typeof(ServerApp).Assembly);
             // VersionedRocketsController answers only with versioning on, so the other servers' documents (no versioned hosts) match this one's.
-            mvc.ConfigureApplicationPartManager(parts => parts.FeatureProviders.Add(new WithoutOptionalControllers(versioned, unions)));
+            mvc.ConfigureApplicationPartManager(parts => parts.FeatureProviders.Add(new WithoutOptionalControllers(versioned, unions, refusals)));
         }
         if (grpc) ProtoBuf.Grpc.Server.ServicesExtensions.AddCodeFirstGrpc(builder.Services);
         if (protoFirst) builder.Services.AddGrpc();
@@ -64,6 +66,7 @@ public static class ServerApp
         {
             var graph = builder.Services.AddGraphQLServer().AddQueryType(d => d.Name("Query").Field("ping").Resolve("pong")).AddMutationType().AddRocketsMutations();
             if (unions) graph.AddLaunchesMutations();
+            if (refusals) graph.AddRefusalsMutations();
         }
         if (versioned)
         {
@@ -105,6 +108,7 @@ public static class ServerApp
         {
             app.MapRocketsService();
             if (unions) app.MapLaunchesService();
+            if (refusals) app.MapRefusalsService();
         }
         else if (controllers)
         {
@@ -114,6 +118,7 @@ public static class ServerApp
         {
             app.MapRocketsEndpoints();
             if (unions) app.MapLaunchesEndpoints();
+            if (refusals) app.MapRefusalsEndpoints();
         }
 
         await app.StartAsync();
@@ -122,7 +127,7 @@ public static class ServerApp
 }
 
 // The controllers of the optional hosts answer only when asked for, so the other servers' documents match this one's.
-internal sealed class WithoutOptionalControllers(bool versioned, bool unions)
+internal sealed class WithoutOptionalControllers(bool versioned, bool unions, bool refusals)
     : Microsoft.AspNetCore.Mvc.ApplicationParts.IApplicationFeatureProvider<Microsoft.AspNetCore.Mvc.Controllers.ControllerFeature>
 {
     public void PopulateFeature(IEnumerable<Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPart> parts, Microsoft.AspNetCore.Mvc.Controllers.ControllerFeature feature)
@@ -133,6 +138,7 @@ internal sealed class WithoutOptionalControllers(bool versioned, bool unions)
             feature.Controllers.Remove(typeof(QueryVersionedRocketsController).GetTypeInfo());
         }
         if (!unions) feature.Controllers.Remove(typeof(LaunchesController).GetTypeInfo());
+        if (!refusals) feature.Controllers.Remove(typeof(RefusalsController).GetTypeInfo());
     }
 }
 
@@ -268,3 +274,27 @@ public static partial class QueryVersionedRocketsEndpoints;
 [Operation<ScrubLaunch.Request>(Name = "ScrubQueryVersionedLaunch", Route = "{id}/scrub", Verb = "POST")]
 #pragma warning restore CS0618
 public partial class QueryVersionedRocketsController;
+
+// A refused caller, answered by a case of the response and by an exception.
+[Operation<AnswerRefusal.Request>(Route = "answered", Verb = "GET")]
+[Operation<ThrowRefusal.Request>(Route = "thrown", Verb = "GET")]
+[Operation<ThrowRefusalWithoutResponse.Request>(Route = "without-response", Verb = "DELETE")]
+[Operation<StreamRefusal.Request>(Route = "streamed", Verb = "GET")]
+public static partial class RefusalsEndpoints;
+
+[Operation<AnswerRefusal.Request>(Route = "answered", Verb = "GET")]
+[Operation<ThrowRefusal.Request>(Route = "thrown", Verb = "GET")]
+[Operation<ThrowRefusalWithoutResponse.Request>(Route = "without-response", Verb = "DELETE")]
+[Operation<StreamRefusal.Request>(Route = "streamed", Verb = "GET")]
+public partial class RefusalsController;
+
+[Operation<AnswerRefusal.Request>]
+[Operation<ThrowRefusal.Request>]
+[Operation<ThrowRefusalWithoutResponse.Request>]
+[Operation<StreamRefusal.Request>]
+public partial class RefusalsService;
+
+[Operation<AnswerRefusal.Request>]
+[Operation<ThrowRefusal.Request>]
+[Operation<ThrowRefusalWithoutResponse.Request>]
+public partial class RefusalsMutations;

@@ -17,6 +17,6 @@ internal static class LaunchPadAsyncApiModuleInitializer
 {
 #pragma warning disable CA2255 // The application is where the initializer belongs.
     [global::System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Initialize() => global::Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.BuildTimeDocuments.Initialize();
+    internal static void Initialize() => global::Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.BuildTimeDocuments.Initialize(typeof(LaunchPadAsyncApiModuleInitializer).Assembly);
 #pragma warning restore CA2255
 }

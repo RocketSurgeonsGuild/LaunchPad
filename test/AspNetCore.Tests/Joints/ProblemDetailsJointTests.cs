@@ -20,6 +20,7 @@ public class ProblemDetailsJointTests
     [Test]
     [Arguments(typeof(NotFoundException), StatusCodes.Status404NotFound)]
     [Arguments(typeof(RequestFailedException), StatusCodes.Status400BadRequest)]
+    [Arguments(typeof(NotAuthenticatedException), StatusCodes.Status401Unauthorized)]
     [Arguments(typeof(NotAuthorizedException), StatusCodes.Status403Forbidden)]
     [Arguments(typeof(InvalidOperationException), StatusCodes.Status500InternalServerError)]
     public async Task Should_Map_The_Exception_To_A_Status_Code(Type exceptionType, int expected)
@@ -68,6 +69,25 @@ public class ProblemDetailsJointTests
         await context.ProblemDetails.Title.Should().BeEqualTo("Gone");
         await context.ProblemDetails.Type.Should().BeEqualTo("https://example.test/gone");
         await context.ProblemDetails.Extensions["serial"].Should().BeEqualTo("F9");
+    }
+
+    // The case a union response has for the same refusal, unless the exception names one of the application's own.
+    [Test]
+    [Arguments(typeof(NotAuthenticatedException), null, "Unauthorized")]
+    [Arguments(typeof(NotAuthorizedException), null, "Forbidden")]
+    [Arguments(typeof(NotAuthorizedException), "NotTheOwner", "NotTheOwner")]
+    [Arguments(typeof(NotFoundException), null, null)]
+    public async Task Should_Name_The_Case_Of_A_Refusal(Type exceptionType, string? own, string? expected)
+    {
+        var services = await JointTestContext.ApplyServicesAsync<ProblemDetailsJoint>();
+        using var provider = JointTestContext.BuildServiceProvider(services);
+        var exception = (ProblemDetailsException)Activator.CreateInstance(exceptionType, "message")!;
+        if (own is { }) exception.Properties["case"] = own;
+        var context = new ProblemDetailsContext { HttpContext = new DefaultHttpContext(), Exception = exception, };
+
+        provider.GetRequiredService<IOptions<ProblemDetailsOptions>>().Value.CustomizeProblemDetails!(context);
+
+        await ( context.ProblemDetails.Extensions.TryGetValue("case", out var @case) ? @case as string : null ).Should().BeEqualTo(expected);
     }
 
     [Test]

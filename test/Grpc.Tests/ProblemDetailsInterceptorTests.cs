@@ -12,6 +12,7 @@ public class ProblemDetailsInterceptorTests
 {
     public static IEnumerable<Func<(Interceptor Interceptor, Exception Exception, StatusCode StatusCode)>> Interceptors()
     {
+        yield return () => (new NotAuthenticatedInterceptor(JsonOptions()), new NotAuthenticatedException("who are you?"), StatusCode.Unauthenticated);
         yield return () => (new NotAuthorizedInterceptor(JsonOptions()), new NotAuthorizedException("not yours"), StatusCode.PermissionDenied);
         yield return () => (new NotFoundInterceptor(JsonOptions()), new NotFoundException("no rocket"), StatusCode.NotFound);
         yield return () => (new RequestFailedInterceptor(JsonOptions()), new RequestFailedException("bad request"), StatusCode.FailedPrecondition);
@@ -43,6 +44,20 @@ public class ProblemDetailsInterceptorTests
 
         await rpc.StatusCode.Should().BeEqualTo(statusCode);
         await rpc.Status.Detail.Should().BeEqualTo(exception.Message);
+    }
+
+    [Test]
+    [Arguments(null, "Forbidden")]
+    [Arguments("NotTheOwner", "NotTheOwner")]
+    public async Task Should_Name_The_Case_Of_A_Refusal_Unless_The_Exception_Does(string? own, string expected)
+    {
+        var exception = new NotAuthorizedException("not yours");
+        if (own is { }) exception.Properties["case"] = own;
+        var interceptor = new NotAuthorizedInterceptor(JsonOptions());
+
+        var rpc = await ( (Func<Task>)( () => interceptor.UnaryServerHandler<string, string>("request", Mock.Of<ServerCallContext>().Object, (_, _) => throw exception) ) ).Should().Throw<RpcException>();
+
+        await rpc.Trailers.GetAll("case").Select(z => z.Value).Should().BeEquivalentTo([expected]);
     }
 
     [Test]
