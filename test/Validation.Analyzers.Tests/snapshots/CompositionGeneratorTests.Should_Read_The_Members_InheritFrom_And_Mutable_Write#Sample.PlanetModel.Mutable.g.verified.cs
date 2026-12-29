@@ -7,7 +7,7 @@ namespace Sample;
 /// <summary>
 ///     A mutable copy of <see cref="Sample.Planet" />, for a form to bind to.
 /// </summary>
-[global::System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Analyzers", "1.0.0.0")]
+[global::System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Analyzers", "version")]
 partial class PlanetModel
 {
     /// <inheritdoc cref="Sample.Planet.Name" />
