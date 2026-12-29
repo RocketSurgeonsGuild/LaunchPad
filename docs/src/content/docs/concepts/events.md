@@ -820,10 +820,14 @@ A worker opts in with one package, and its build writes a file for each of its d
 
 A worker isn't started for it. The build runs its program up to `ConfigureDovetail()`, which builds the host and ends the program there with
 .NET's `HostAbortedException`, as `dotnet ef` does. So no hosted service starts, the application's own included, and nothing after that line
-runs, such as a migration of the database. What the program does before that line does run: it has to work without the settings the build doesn't have, or ask
-`DocumentBuild.IsRunning`.
+runs, such as a migration of the database. What the program does before that line does run: it has to work without the settings the build
+doesn't have, or ask `DocumentBuild.IsRunning`.
+
+The exception has to leave the program as it is. Await `ConfigureDovetail()`, as `.Result` and `.Wait()` wrap it in another, and let it pass
+where the program catches everything: `catch (Exception e) when (e is not HostAbortedException)`.
 
 - The file is byte for byte the document the running worker gives for itself.
+- The documents are those of the first host the program builds, and only that one ends the program.
 - A worker that applies no Joints is started, as a web application is, and its own hosted services with it.
 - A worker without an event has no document, and this build step fails ("Unable to find any registered documents").
 

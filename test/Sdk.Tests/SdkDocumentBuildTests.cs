@@ -1,5 +1,7 @@
 using Hosting.Tests.Scaffolding;
 
+using Microsoft.Build.Utilities.ProjectCreation;
+
 using Sdk.Tests.Scaffolding;
 
 namespace Sdk.Tests;
@@ -19,15 +21,19 @@ public class SdkDocumentBuildTests(string targetFramework)
     private const string Npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
     private const string Keryx = "Keryx";
     private const string Connects = "tries to connect";
+    private const string Broker = "broker.invalid";
+    private const string Database = "database.invalid";
     private const string OwnService = "the application's own service runs";
     private const string AfterHost = "the program goes on";
 
     // Settings of a developer's machine, which a build has too.
     private static readonly Dictionary<string, string?> _settings = new()
     {
-        ["ServiceBus"] = "Endpoint=sb://nowhere.invalid;SharedAccessKeyName=none;SharedAccessKey=none",
-        ["Database"] = "Host=nowhere.invalid;Database=none",
-        ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://nowhere.invalid:4317",
+        // A host checks that every service can be made.
+        ["DOTNET_ENVIRONMENT"] = "Development",
+        ["ServiceBus"] = $"Endpoint=sb://{Broker};SharedAccessKeyName=none;SharedAccessKey=none",
+        ["Database"] = $"Host={Database};Database=none",
+        ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://telemetry.invalid:4317",
     };
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
@@ -91,6 +97,39 @@ public class SdkDocumentBuildTests(string targetFramework)
     }
 
     /// <summary>
+    ///     A web application may build a host of its own besides, for a migration say. It is not the one whose documents the build writes, so
+    ///     the program goes on, and the endpoints it maps after are in the document.
+    /// </summary>
+    [Test]
+    public async Task Should_Write_The_Documents_Of_A_Web_Application_That_Builds_A_Second_Host()
+    {
+        using var tree = await Tree(
+            HostModel.AspNetCore,
+            SecondHostProgram,
+            static project => project.ItemInclude(
+                "DovetailHost",
+                "HostApplication",
+                metadata: new Dictionary<string, string?>
+                {
+                    ["HostBuilderType"] = "global::Microsoft.Extensions.Hosting.HostApplicationBuilder",
+                    ["HostBuilderName"] = "builder",
+                    ["HostType"] = "global::Microsoft.Extensions.Hosting.IHost",
+                    ["HelperName"] = "global::Joinery.Dovetail.DovetailHostApplicationHelpers",
+                }
+            )
+        );
+
+        // Not in development: a host that is no web application can't make MVC's services, which every host of a web project gets.
+        var output = await Build(tree, new Dictionary<string, string?>(_settings) { ["DOTNET_ENVIRONMENT"] = "Production" });
+
+        await output.Should().NotContain(Connects);
+        await output.Should().Contain(AfterHost);
+        var documents = Path.Combine(tree.Directory, "app", "documents");
+        await ( await File.ReadAllTextAsync(Path.Combine(documents, "app.json"), Cancellation) ).Should().Contain("/after");
+        await ( await File.ReadAllTextAsync(Path.Combine(documents, "app_internal.json"), Cancellation) ).Should().Contain("\"PadBuilt\"");
+    }
+
+    /// <summary>
     ///     A worker that applies no joints starts, as a web application does, and nothing of LaunchPad's connects then either.
     /// </summary>
     [Test]
@@ -106,18 +145,26 @@ public class SdkDocumentBuildTests(string targetFramework)
         await RunningConnects(tree);
     }
 
-    // As it runs anywhere, with what the build's tool passes to an application.
+    // As it runs anywhere, with what the build's tool passes to an application. The creator of topics goes first, and the host doesn't start
+    // without its topics, so the receiver and the outbox have a run of their own.
     private static async Task RunningConnects(SdkTree tree)
     {
-        var application = Path.Combine(tree.Directory, "app", "bin", "Debug", tree.TargetFramework, "app.dll");
-        var output = await DotnetCli.Run($"\"{application}\" --applicationName=app", tree.Directory, _settings, Cancellation);
-        await output.Should().Contain(Connects);
+        await Runs("true", Broker);
+        await Runs("false", Broker, Database);
+
+        async Task Runs(string createTopics, params string[] hosts)
+        {
+            var application = Path.Combine(tree.Directory, "app", "bin", "Debug", tree.TargetFramework, "app.dll");
+            var settings = new Dictionary<string, string?>(_settings) { ["CreateTopics"] = createTopics, ["Expected"] = string.Join(' ', hosts) };
+            var output = await DotnetCli.Run($"\"{application}\" --applicationName=app", tree.Directory, settings, Cancellation);
+            foreach (var host in hosts) await output.Should().Contain($"{Connects} to {host}");
+        }
     }
 
     private static Task<string> Build(SdkTree tree, IReadOnlyDictionary<string, string?>? environment = null) =>
         DotnetCli.Run($"build \"{Path.Combine(tree.Directory, "app", "app.csproj")}\" --nologo -nodeReuse:false", tree.Directory, environment, Cancellation);
 
-    private async Task<SdkTree> Tree(HostModel host, string program)
+    private async Task<SdkTree> Tree(HostModel host, string program, Action<ProjectCreator>? configure = null)
     {
         var packed = await PackedSdk.Pack();
         var tree = new SdkTree(packed, targetFramework);
@@ -129,6 +176,7 @@ public class SdkDocumentBuildTests(string targetFramework)
                          .ItemPackageReference(Npgsql, Repository.PackageVersion(Npgsql, targetFramework))
                          .ItemPackageReference(Keryx, Repository.PackageVersion(Keryx, targetFramework))
                          .ItemPackageReference(DocumentsAtBuild, Repository.PackageVersion(DocumentsAtBuild, targetFramework));
+        configure?.Invoke(application);
         tree.AddProject("app", host, application);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), program, Cancellation);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Events.cs"), Events, Cancellation);
@@ -171,7 +219,27 @@ public class SdkDocumentBuildTests(string targetFramework)
         await connections.Run(app);
         """;
 
+    private const string SecondHostProgram = $$"""
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.AspNetCore.Hosting;
+        using Microsoft.Extensions.Hosting;
+        using Throwaway;
+
+        using var connections = new Connections();
+        var builder = WebApplication.CreateBuilder(args);
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddPads(builder.Configuration);
+        await using var app = await builder.ConfigureDovetail();
+        var second = Host.CreateApplicationBuilder();
+        second.Services.AddPads(second.Configuration);
+        using (await second.ConfigureDovetail()) Console.WriteLine("{{AfterHost}}");
+        app.MapGet("/after", () => "after");
+        await connections.Run(app);
+        """;
+
     private const string WithoutJointsProgram = """
+        using System.Text.Json;
+        using Keryx;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
         using Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi;
@@ -179,6 +247,8 @@ public class SdkDocumentBuildTests(string targetFramework)
 
         using var connections = new Connections();
         var builder = Host.CreateApplicationBuilder(args);
+        // What the joints do for an application that receives.
+        builder.Services.AddKeryx().Configure<JsonSerializerOptions>(static options => options.TypeInfoResolverChain.Add(AppJson.Default));
         builder.Services.AddPads(builder.Configuration).AddPadEvents().AddPadReceipts().AddLaunchPadAsyncApi();
         using var host = builder.Build();
         await connections.Run(host);
@@ -242,7 +312,7 @@ public class SdkDocumentBuildTests(string targetFramework)
                         options =>
                         {
                             options.ConnectionString = configuration["ServiceBus"];
-                            options.CreateTopics = true;
+                            options.CreateTopics = configuration["CreateTopics"] != "false";
                         }
                     )
                    .AddHostedService<OwnService>();
@@ -253,7 +323,10 @@ public class SdkDocumentBuildTests(string targetFramework)
         {
             private readonly TaskCompletionSource _tried = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            /// <summary>Runs the host until something tries to connect, or for half a minute.</summary>
+            // Set before the events begin, which is in the constructor of the base class.
+            private readonly HashSet<string> _expected = [.. (Environment.GetEnvironmentVariable("Expected") ?? "").Split(' ')];
+
+            /// <summary>Runs the host until everything expected has tried to connect, or for half a minute.</summary>
             public async Task Run(IHost host)
             {
                 // The host doesn't start without its database and its broker.
@@ -274,7 +347,10 @@ public class SdkDocumentBuildTests(string targetFramework)
             {
                 if (written.EventName is not ("ConnectStart" or "ResolutionStart")) return;
                 Console.WriteLine($"{{Connects}} to {written.Payload?[0]}");
-                _tried?.TrySetResult();
+                lock (_expected)
+                {
+                    if (_expected.Remove($"{written.Payload?[0]}") && _expected.Count == 0) _tried.TrySetResult();
+                }
             }
         }
         """;

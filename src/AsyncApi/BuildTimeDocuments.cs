@@ -1,11 +1,12 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
 using Bielu.AspNetCore.ApiDescriptions;
 
-using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -19,6 +20,9 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi;
 public static class BuildTimeDocuments
 {
     private const string ApplicationName = "DOTNET_APPLICATIONNAME";
+
+    // The first host the application builds, which is the one the build's tool asks for the documents.
+    private static object? _host;
 
     /// <summary>
     ///     Called by the module initializer this package writes into an application, before anything else runs. While the build writes the
@@ -36,6 +40,7 @@ public static class BuildTimeDocuments
         if (!DocumentBuild.IsRunning) return;
 
         Load();
+        DiagnosticListener.AllListeners.Subscribe(new FirstHost());
         // The documents have the application's name in their titles. A host takes it from the program that runs, which is the build's tool now,
         // unless it is told: here, for a builder that isn't given the arguments the tool passes the name in.
         if (Environment.GetEnvironmentVariable(ApplicationName) is not { Length: > 0 }) Environment.SetEnvironmentVariable(ApplicationName, application.GetName().Name);
@@ -49,19 +54,31 @@ public static class BuildTimeDocuments
     internal static void AddProvider(IServiceCollection services) => services.AddBuildTimeDocumentSource<NoDocuments>();
 
     /// <summary>
-    ///     Takes OpenAPI out of an application without endpoints, which can't write the document <see cref="Joints.OpenApiJoint" /> registers
-    ///     in every application: what lists its operations needs the endpoints of a web application.
+    ///     Whether the build's tool asks this host for the documents. A program may build others, whose end would be the end of this one.
     /// </summary>
-    /// <param name="services">The service collection.</param>
-    internal static void RemoveOpenApi(IServiceCollection services)
-    {
-        // What the build finds a document by is internal to the library.
-        foreach (var service in services.Where(static z => z.ServiceType.Assembly == typeof(OpenApiOptions).Assembly).ToArray()) services.Remove(service);
-    }
+    /// <param name="host">The host.</param>
+    internal static bool AreAskedOf(IHost host) => ReferenceEquals(host, _host);
 
     // In a method of its own, so that the assembly is not loaded in any other run.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Load() => RuntimeHelpers.RunModuleConstructor(typeof(IBuildTimeDocumentSource).Module.ModuleHandle);
+
+    // Learns of the host the way the tool does: from what .NET's hosts say when they are built.
+    private sealed class FirstHost : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
+    {
+        public void OnNext(DiagnosticListener value)
+        {
+            if (value.Name == "Microsoft.Extensions.Hosting") value.Subscribe(this);
+        }
+
+        public void OnNext(KeyValuePair<string, object?> value)
+        {
+            if (value.Key == "HostBuilt") Interlocked.CompareExchange(ref _host, value.Value, null);
+        }
+
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+    }
 
     private sealed class NoDocuments : IBuildTimeDocumentSource
     {
