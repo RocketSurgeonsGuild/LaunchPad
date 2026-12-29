@@ -37,7 +37,7 @@ public class ReceivingTests(PostgreSql postgreSql)
         using var broker = new FakeServiceBus();
         using var host = await Start(broker);
         var handling = host.Services.GetRequiredService<Handling>();
-        var inbox = host.Services.GetRequiredService<Inbox>();
+        var holds = host.Services.GetRequiredService<Holds>();
 
         await Send(broker, Message("first"));
         var handled = await handling.Next();
@@ -49,13 +49,11 @@ public class ReceivingTests(PostgreSql postgreSql)
         await handled.Message.Source.Should().BeEqualTo("/Mission.Control");
         await handled.Message.Time.Should().BeEqualTo(new DateTimeOffset(2026, 12, 28, 9, 30, 0, TimeSpan.Zero));
         await handled.Message.DeliveryCount.Should().BeEqualTo(1);
-        // What an inbox needs: the ID before the handler runs, and the handler's own DbContext.
-        await inbox.Seen.Single().Id.Should().BeEqualTo("first");
-        await ReferenceEquals(inbox.Seen.Single().Context, inbox.Handlers.Single()).Should().BeTrue();
+        await handled.Message.Subscription.Should().BeEqualTo("launch-control");
 
         await Send(broker, Message("second"));
         await broker.Settlement();
-        await ReferenceEquals(inbox.Handlers.First(), inbox.Handlers.Last()).Should().BeFalse();
+        await ReferenceEquals(holds.Handlers.First(), holds.Handlers.Last()).Should().BeFalse();
         await host.StopAsync(Cancellation);
     }
 
@@ -69,7 +67,7 @@ public class ReceivingTests(PostgreSql postgreSql)
         using var host = await Start(broker, options => options.RetryDelay = TimeSpan.Zero, services => services.AddSingleton<IEventPusher<CountdownHeld>>(pusher));
         var (saved, commit) = (new TaskCompletionSource(), new TaskCompletionSource());
         var attempts = 0;
-        host.Services.GetRequiredService<Inbox>().BeforeCommit = () =>
+        host.Services.GetRequiredService<Holds>().BeforeCommit = () =>
         {
             if (++attempts == 1) throw new InvalidOperationException("The database is away.");
             saved.SetResult();

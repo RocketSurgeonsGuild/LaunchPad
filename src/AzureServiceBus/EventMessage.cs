@@ -52,14 +52,14 @@ internal static class EventMessage
 
     /// <summary>
     ///     Reads a delivery. Only <c>type</c> has to be there for the event to be handled; a message without an ID of its own is told apart by
-    ///     its place in the subscription, which is the same for every delivery.
+    ///     its place in the subscription and when it came there, which are the same for every delivery.
     /// </summary>
     public static IncomingEvent Read(ServiceBusReceivedMessage message)
     {
         var (traceParent, traceState) = Trace(message);
         return new()
         {
-            Id = Text(message, "id") ?? ( message.MessageId is { Length: > 0 } id ? id : message.SequenceNumber.ToString(CultureInfo.InvariantCulture) ),
+            Id = Text(message, "id") ?? ( message.MessageId is { Length: > 0 } id ? id : BrokerId(message) ),
             Name = Text(message, "type"),
             Source = Text(message, "source"),
             Time = Attribute(message, "time") switch
@@ -76,6 +76,10 @@ internal static class EventMessage
             Content = message.GetRawAmqpMessage().Body.BodyType is AmqpMessageBodyType.Data ? message.Body.ToMemory() : default,
         };
     }
+
+    // The numbers start again when the subscription is made again, and an inbox would take the new messages for the old ones.
+    private static string BrokerId(ServiceBusReceivedMessage message) =>
+        string.Create(CultureInfo.InvariantCulture, $"{message.SequenceNumber}@{message.EnqueuedTime.UtcDateTime:O}");
 
     // The first that can be parsed, of the names Create writes: a sender without LaunchPad has the last ones only.
     private static (string? TraceParent, string? TraceState) Trace(ServiceBusReceivedMessage message)

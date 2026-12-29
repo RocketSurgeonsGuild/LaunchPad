@@ -31,7 +31,8 @@ namespace Rocket.Surgery.LaunchPad.Events
         /// <summary>
         ///     Azure Service Bus, with Rocket.Surgery.LaunchPad.AzureServiceBus: a topic for each event, named after it. Publishing an event saves
         ///     it with the changes of a DbContext, and it is sent once they are committed, which needs
-        ///     Rocket.Surgery.LaunchPad.EntityFramework.Events. Receiving one needs Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.
+        ///     Rocket.Surgery.LaunchPad.EntityFramework.Events. Receiving one needs Rocket.Surgery.LaunchPad.Foundation.Events.Receiving, and that
+        ///     package too unless the host's <c>Inbox</c> is off.
         /// </summary>
         AzureServiceBus = 2,
     }
@@ -80,8 +81,8 @@ namespace Rocket.Surgery.LaunchPad.Events
         /// <summary>Lets every client connect, whoever it is.</summary>
         public bool AllowAnonymous { get; set; }
         /// <summary>
-        ///     For a host over a broker: the DbContext the application saves its changes with, whose outbox keeps the host's events until they are
-        ///     sent. It can be left out when there is only one.
+        ///     For a host over a broker: the DbContext the application saves its changes with. Its outbox keeps the events the host sends until they
+        ///     are sent, and its inbox records those it receives. It can be left out when there is only one.
         /// </summary>
         public global::System.Type DbContext { get; set; }
         /// <summary>
@@ -89,6 +90,13 @@ namespace Rocket.Surgery.LaunchPad.Events
         ///     host receives. Every instance of the application shares it, so each event is handled by one of them.
         /// </summary>
         public string Subscription { get; set; }
+        /// <summary>
+        ///     For a host over a broker that receives events: whether each event is handled once, as it is by default. The event is recorded in the
+        ///     inbox of the DbContext, in the transaction the handler's changes to that DbContext are saved in, and skipped when the broker
+        ///     delivers it again. Without it, which needs no DbContext and works under native AOT, every handler has to be safe to run twice for
+        ///     one event.
+        /// </summary>
+        public bool Inbox { get; set; } = true;
     }
 }
 
