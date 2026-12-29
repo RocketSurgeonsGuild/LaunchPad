@@ -72,9 +72,8 @@ internal sealed class JsonOptionsUsage
         if (isApplication && !_appliesJoints) return false;
         if (!_buildsPlainHosts || member.Any(NamesJoints)) return true;
         // Builder().Build(), where another member creates the builder
-        return  member.Any(n => n is InvocationExpressionSyntax { ArgumentList.Arguments.Count: 0, Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Build" } }) 
-            ?  false 
-            :  call.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } type && type.DescendantNodes().Any(NamesJoints);
+        var buildsPlainHost = member.Any(n => n is InvocationExpressionSyntax { ArgumentList.Arguments.Count: 0, Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Build" } });
+        return !buildsPlainHost && call.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } type && type.DescendantNodes().Any(NamesJoints);
     }
 
     /// <summary>Whether the project registers a type, or the open generic type it is made of.</summary>

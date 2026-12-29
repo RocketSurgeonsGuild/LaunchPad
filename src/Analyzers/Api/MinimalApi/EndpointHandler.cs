@@ -219,7 +219,7 @@ internal static class EndpointHandler
     {
         var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
         // The service provider makes an IEnumerable<T> of any T.
-        return    value.OriginalDefinition.SpecialType  !=  SpecialType.System_Collections_Generic_IEnumerable_T   &&  !BindsItself(value) && ControllerActionTypes.InferredBody.Is(value) && IsData(value, 0)  ;
+        return value.OriginalDefinition.SpecialType != SpecialType.System_Collections_Generic_IEnumerable_T && !BindsItself(value) && ControllerActionTypes.InferredBody.Is(value) && IsData(value, 0);
     }
 
     // Any method of these names counts: ASP.NET Core refuses to build an endpoint for one it can't use.
