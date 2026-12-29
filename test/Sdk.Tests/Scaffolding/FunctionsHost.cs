@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -11,6 +12,8 @@ namespace Sdk.Tests.Scaffolding;
 /// </summary>
 internal sealed class FunctionsHost : IAsyncDisposable
 {
+    private static readonly ConcurrentDictionary<int, bool> _ports = new();
+
     private readonly Process _process;
     private readonly StringBuilder _output = new();
 
@@ -38,14 +41,7 @@ internal sealed class FunctionsHost : IAsyncDisposable
     /// <param name="settings">The application's settings.</param>
     public static FunctionsHost Start(string folder, IReadOnlyDictionary<string, string> settings)
     {
-        int port;
-        using (var free = new TcpListener(IPAddress.Loopback, 0))
-        {
-            free.Start();
-            port = ( (IPEndPoint)free.LocalEndpoint ).Port;
-        }
-
-        var psi = new ProcessStartInfo(Tool ?? throw new InvalidOperationException("func isn't on the path."), $"start --no-build --dotnet-isolated --verbose --port {port}")
+        var psi = new ProcessStartInfo(Tool ?? throw new InvalidOperationException("func isn't on the path."), $"start --no-build --dotnet-isolated --verbose --port {FreePort()}")
         {
             WorkingDirectory = folder,
             RedirectStandardInput = true,
@@ -96,6 +92,29 @@ internal sealed class FunctionsHost : IAsyncDisposable
         }
 
         _process.Dispose();
+    }
+
+    /// <summary>
+    ///     A port for a host to listen on, which it does only once the application runs. Not one the system chooses: it hands those out to every
+    ///     connection a program opens, and one can take it in the meantime. Those start at 32768 on Linux and at 49152 elsewhere.
+    /// </summary>
+    private static int FreePort()
+    {
+        while (true)
+        {
+            var port = Random.Shared.Next(20000, 32000);
+            if (!_ports.TryAdd(port, true)) continue;
+            try
+            {
+                using var free = new TcpListener(IPAddress.Loopback, port);
+                free.Start();
+                return port;
+            }
+            catch (SocketException)
+            {
+                // Another program has it.
+            }
+        }
     }
 
     private void Append(string? line)

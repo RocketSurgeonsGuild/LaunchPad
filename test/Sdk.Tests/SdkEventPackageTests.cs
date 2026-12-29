@@ -69,11 +69,16 @@ public class SdkEventPackageTests(string targetFramework)
         await ( await Added(HostModel.AspNetCore, npgsql ? [ServiceBus, Npgsql] : [ServiceBus]) ).Should().BeEquivalentTo(expected);
 
     /// <summary>
-    ///     An Azure Functions application that references the package with the triggers receives, and is handled by Keryx as any other.
+    ///     An Azure Functions application that references the package with the triggers receives, and is handled by Keryx as any other, once
+    ///     where it has a database.
     /// </summary>
     [Test]
-    public async Task Should_Add_Receiving_Beside_The_Azure_Functions_Triggers() =>
+    public async Task Should_Add_Receiving_And_The_Inbox_Beside_The_Azure_Functions_Triggers()
+    {
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx]) ).Should().BeEquivalentTo([Receiving]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, Npgsql]) ).Should().BeEquivalentTo([Outbox, Receiving]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, Npgsql], "LaunchPadEnableAzureServiceBus") ).Should().BeEmpty();
+    }
 
     /// <summary>
     ///     A worker or a library that uses Azure Service Bus is left as it is: LaunchPad's package would bring Foundation, which gives every

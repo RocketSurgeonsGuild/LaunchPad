@@ -19,6 +19,7 @@
     <ItemGroup>
         <PackageReference Include="Azure.Messaging.ServiceBus" />
         <PackageReference Include="Floci.Testcontainers.Az" />
+        <PackageReference Include="Testcontainers.PostgreSql" />
         <Compile Include="../AzureServiceBus.Tests/ServiceBusEmulator.cs" Link="Scaffolding/ServiceBusEmulator.cs" />
         <ProjectReference Include="../AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
     </ItemGroup>
