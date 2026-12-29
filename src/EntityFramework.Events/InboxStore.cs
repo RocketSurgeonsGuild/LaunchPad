@@ -49,9 +49,9 @@ internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDa
                                          )
                                         .ConfigureAwait(false);
                 // Most of the time there is nothing to delete, and a transaction can keep others from writing.
-                return  keys.Count == 0 
-                    ?  0 
-                    :  await context.InTransactionAsync(
+                return keys.Count == 0
+                    ? 0
+                    : await context.InTransactionAsync(
                                          async (_, retryToken) =>
                                          {
                                              foreach (var key in keys) await Messages(context).Where(message => message.Key == key).ExecuteDeleteAsync(retryToken).ConfigureAwait(false);
