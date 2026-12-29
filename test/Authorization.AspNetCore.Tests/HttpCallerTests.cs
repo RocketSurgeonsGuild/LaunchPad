@@ -1,0 +1,172 @@
+using System.Security.Claims;
+
+using Keryx;
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+
+using Rocket.Surgery.LaunchPad.Authorization;
+
+namespace Authorization.AspNetCore.Tests;
+
+/// <summary>The caller of the requests an HTTP request sends, and of the scopes that code opens in it.</summary>
+public class HttpCallerTests
+{
+    private static async Task<string> Who(IServiceProvider services) =>
+        ( await services.GetRequiredService<ISender>().Send(new WhoAmI.Request(), Application.Cancellation) ).Text();
+
+    [Test]
+    public async Task Should_Have_The_User_Of_The_Request()
+    {
+        await using var app = await Application.Start(app => app.MapGet("/who", Who));
+        await ( await app.Client(Application.Alice).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo("alice");
+        await ( await app.Client(Application.Bob).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo("bob");
+        await ( await app.Client(null).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo("Unauthorized");
+    }
+
+    [Test]
+    [Arguments(false, "Unauthorized")]
+    [Arguments(true, "alice")]
+    public async Task Should_Have_No_Caller_In_A_Scope_That_Code_Opens_Unless_It_Is_Given_One(bool withCaller, string expected)
+    {
+        await using var app = await Application.Start(
+            app => app.MapGet("/who", async (ISender sender) => ( await sender.Send(new SendsFromItsOwnScope.Request(withCaller)) ).Text())
+        );
+        await ( await app.Client(Application.Alice).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Should_End_A_Caller_With_The_Request()
+    {
+        await using var app = await Application.Start(
+            app => app.MapGet(
+                "/who",
+                (IServiceProvider services, KeptSenders kept) =>
+                {
+                    kept.Keep("request", services);
+                    return Who(services);
+                }
+            )
+        );
+        await ( await app.Client(Application.Alice).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo("alice");
+        // The first message made the sender, which works without its scope.
+        var sender = await app.Services.GetRequiredService<KeptSenders>().Get("request");
+        await Assert.That(() => sender.GetService<ISender>()).Throws<ObjectDisposedException>();
+    }
+
+    [Test]
+    public async Task Should_End_A_Caller_That_Was_Handed_On_With_Its_Scope()
+    {
+        ISender? kept = null;
+        string? again = null;
+        await using var app = await Application.Start(
+            app => app.MapGet(
+                "/who",
+                async (IServiceProvider services, IServiceScopeFactory scopes) =>
+                {
+                    string first;
+                    await using (var scope = scopes.CreateAsyncScopeWithCallerOf(services))
+                    {
+                        kept = scope.ServiceProvider.GetRequiredService<ISender>();
+                        first = ( await kept.Send(new WhoAmI.Request()) ).Text();
+                    }
+
+                    again = ( await kept.Send(new WhoAmI.Request()) ).Text();
+                    return first;
+                }
+            )
+        );
+        await ( await app.Client(Application.Alice).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo("alice");
+        await again.Should().BeEqualTo("Unauthorized");
+    }
+
+    [Test]
+    public async Task Should_End_A_Caller_That_Was_Handed_On_With_The_Request_It_Is_Of()
+    {
+        AsyncServiceScope? background = null;
+        ISender? request = null;
+        await using var app = await Application.Start(
+            app => app.MapGet(
+                "/who",
+                async (ISender sender, IServiceProvider services, IServiceScopeFactory scopes) =>
+                {
+                    request = sender;
+                    await sender.Send(new WhoAmI.Request());
+                    background = scopes.CreateAsyncScopeWithCallerOf(services);
+                    return await Who(background.Value.ServiceProvider);
+                }
+            )
+        );
+        await ( await app.Client(Application.Alice).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo("alice");
+        await using var left = background!.Value;
+        await ( await Refused(() => Who(left.ServiceProvider)) ).Should().BeEqualTo("Unauthorized");
+        await ( await Refused(async () => ( await request!.Send(new WhoAmI.Request()) ).Text()) ).Should().BeEqualTo("Unauthorized");
+    }
+
+    [Test]
+    public async Task Should_Not_Borrow_The_Request_In_Whose_Call_A_Singleton_Runs()
+    {
+        // Somebody else's scope, used while alice's request is the ambient one.
+        await using var app = await Application.Start(
+            app =>
+            {
+                var bobs = app.Services.CreateAsyncScope();
+                app.Lifetime.ApplicationStopped.Register(bobs.Dispose);
+                app.MapGet("/ambient", () => Who(bobs.ServiceProvider));
+                app.MapGet("/background", async (IServiceScopeFactory scopes) => await Task.Run(async () =>
+                {
+                    await using var scope = scopes.CreateAsyncScope();
+                    return await Who(scope.ServiceProvider);
+                }));
+            }
+        );
+        await ( await app.Client(Application.Alice).GetStringAsync("/ambient", Application.Cancellation) ).Should().BeEqualTo("Unauthorized");
+        await ( await app.Client(Application.Alice).GetStringAsync("/background", Application.Cancellation) ).Should().BeEqualTo("Unauthorized");
+    }
+
+    [Test]
+    public async Task Should_Hand_On_Nobody_Where_There_Is_No_Caller()
+    {
+        await using var app = await Application.Start(_ => { });
+        await using var outer = app.Services.CreateAsyncScope();
+        await using var inner = app.Services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScopeWithCallerOf(outer.ServiceProvider);
+        await ( await Who(inner.ServiceProvider) ).Should().BeEqualTo("Unauthorized");
+    }
+
+    [Test]
+    public async Task Should_Keep_An_Application_s_Own_Provider_And_Hand_Its_Caller_On()
+    {
+        await using var app = await Application.Start(
+            app => app.MapGet("/who", async (ISender sender) => ( await sender.Send(new SendsFromItsOwnScope.Request(true)) ).Text()),
+            builder => builder.Services.AddScoped<ICallerProvider, FirstScopeOnly>().AddSingleton<StrongBox>()
+        );
+        await ( await app.Client(Application.Bob).GetStringAsync("/who", Application.Cancellation) ).Should().StartWith("carol");
+    }
+
+    // The scope of an HTTP request is disposed after the client has its answer.
+    internal static async Task<string> Refused(Func<Task<string>> send)
+    {
+        var until = DateTimeOffset.UtcNow.AddSeconds(20);
+        while (true)
+        {
+            var answer = await send();
+            if (answer == "Unauthorized" || DateTimeOffset.UtcNow > until) return answer;
+            await Task.Delay(20, Application.Cancellation);
+        }
+    }
+
+    private sealed class StrongBox
+    {
+        public FirstScopeOnly? First { get; set; }
+    }
+
+    // Knows its caller in the scope it is asked in first, as a provider that reads something of the scope does.
+    private sealed class FirstScopeOnly(StrongBox box) : ICallerProvider
+    {
+        public ValueTask<ClaimsPrincipal?> GetCallerAsync(CancellationToken cancellationToken)
+        {
+            box.First ??= this;
+            return new(box.First == this ? new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.Name, "carol")], "Test")) : null);
+        }
+    }
+}

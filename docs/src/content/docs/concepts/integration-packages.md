@@ -28,6 +28,7 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
 | `Azure.Messaging.ServiceBus`    | `.AzureServiceBus`, its outbox, inbox and what receives, in an ASP.NET Core application (see [Events](#events))  |
 | an event transport of LaunchPad | `.AsyncApi` (see [Events](#events))                                                                              |
+| `.Authorization` of LaunchPad   | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))      |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
 case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The
@@ -148,7 +149,7 @@ integration package it is part of:
 
 The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to
 `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableScalar` (the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`,
-`LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
+`LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableAuthorization` (the package for ASP.NET Core only), `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
 `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 
 ## Direct references

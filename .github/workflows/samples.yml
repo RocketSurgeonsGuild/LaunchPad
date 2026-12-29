@@ -72,6 +72,7 @@ jobs:
                           - 'src/AspNetCore/**'
                           - 'src/AsyncApi/**'
                           - 'src/Authorization/**'
+                          - 'src/Authorization.AspNetCore/**'
                           - 'src/Grpc/**'
                           - 'src/Scalar/**'
                           - 'src/ServerSentEvents/**'
