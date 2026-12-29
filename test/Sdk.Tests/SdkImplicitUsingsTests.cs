@@ -134,6 +134,7 @@ public class SdkImplicitUsingsTests(string targetFramework)
         using Rocket.Surgery.LaunchPad.Api;
         using Rocket.Surgery.LaunchPad.Events;
         using Rocket.Surgery.LaunchPad.Foundation;
+        using Rocket.Surgery.LaunchPad.HotChocolate;
         using Rocket.Surgery.LaunchPad.Validation;
         using Rocket.Surgery.LaunchPad.Validation.Rules;
         using Throwaway;
@@ -266,8 +267,15 @@ public class SdkImplicitUsingsTests(string targetFramework)
 
             [Operation<LaunchRocket.Request>]
             [Operation<EditRocket.Request>]
+            [Operation<PatchRocket.Request>(Input = typeof(PatchRocketInput))]
             [Operation<DeleteRocket.Request>]
             public partial class RocketsMutations;
+
+            /// <summary>What a GraphQL client sends to patch a rocket.</summary>
+            public sealed partial record PatchRocketInput : IOptionalTracking<PatchRocket.Request>
+            {
+                public Guid Id { get; init; }
+            }
 
             /// <summary>A form edits a planet with a view model, and a moon has the members and rules of its planet.</summary>
             [Validate]
@@ -296,7 +304,9 @@ public class SdkImplicitUsingsTests(string targetFramework)
                     v.Ensure(x => x.Name).MustAsync(static async (name, cancellationToken) => await Task.FromResult(name != "nothing"));
             }
 
-            public sealed record PadCleaned(string Pad);
+            public enum PadKind { Land, Sea }
+
+            public sealed record PadCleaned(string Pad, PadKind Kind);
 
             [Validate]
             public sealed record PadClosed([property: NotEmpty] string Pad) : INotification;
