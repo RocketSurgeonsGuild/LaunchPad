@@ -2,8 +2,9 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 internal sealed class InboxCleaner(string inbox, IInboxStore store, InboxOptions options) : IInboxCleaner
 {
-    // One statement that deletes a week's events would hold their locks, and its place in the database's log, for as long as it takes.
-    private const int BatchSize = 1000;
+    // One transaction that deletes a week's events would hold their locks, and its place in the database's log, for as long as it takes. One for
+    // each event would have the database write its log to the disk each time.
+    private const int BatchSize = 100;
 
     public string Inbox => inbox;
 

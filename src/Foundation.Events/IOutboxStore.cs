@@ -25,6 +25,7 @@ public interface IOutboxStore
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when it was checked.</returns>
     /// <exception cref="NotSupportedException">The application is set up with a database the store doesn't support.</exception>
+    /// <exception cref="InvalidOperationException">The database lacks a setting it needs.</exception>
     Task VerifyAsync(CancellationToken cancellationToken);
 
     /// <summary>

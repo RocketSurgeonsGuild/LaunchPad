@@ -16,7 +16,9 @@ namespace EntityFramework.Events.Tests;
 ///     Publishing an event adds it to the application's own changes, so it is saved with them or not at all.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
-public class OutboxPublishTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
+public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]
     public async Task Should_Save_An_Event_With_The_Applications_Changes()
@@ -98,7 +100,7 @@ public class OutboxPublishTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         // A context the application makes itself, past the services that add the outbox to its model.
         using var host = Build(
             new FakeSender(),
-            services: services => services.AddScoped(_ => new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(ConnectionString).Options))
+            services: services => services.AddScoped(_ => new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseDatabase(Database.Kind, ConnectionString).Options))
         );
         await using var scope = host.Services.CreateAsyncScope();
 

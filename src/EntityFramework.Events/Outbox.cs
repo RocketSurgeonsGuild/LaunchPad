@@ -30,7 +30,9 @@ internal sealed partial class Outbox<TContext, TEvent>(TContext context, string 
 
         var interceptor = commit is null ? null : CommitInterceptor.Of(context);
         var message = OutboxMessage.Create(published, eventHost, eventName, json.Value);
-        context.Add(message);
+        var state = context.Add(message).Property(added => added.TraceState);
+        // It is the caller's, who mustn't be able to make the save fail, and a part of it would say something else.
+        if (state.Metadata.GetMaxLength() < message.TraceState?.Length) state.CurrentValue = null;
         _added.Add(message);
         if (commit is { })
         {

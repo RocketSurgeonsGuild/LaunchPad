@@ -22,8 +22,10 @@ namespace AzureServiceBus.Tests;
 /// </summary>
 [NeedsDocker]
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 [NotInParallel]
-public class InboxHostTests(PostgreSql postgreSql)
+public class InboxHostTests(DatabaseServer server)
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
@@ -56,7 +58,7 @@ public class InboxHostTests(PostgreSql postgreSql)
     public async Task Should_Handle_Two_Copies_That_Two_Instances_Get_At_Once_Once()
     {
         using var broker = new FakeServiceBus();
-        var database = postgreSql.NewDatabase;
+        var database = server.NewDatabase;
         using var first = await Start(broker, database: database);
         using var second = await Start(broker, database: database);
         var finish = new TaskCompletionSource();
@@ -65,7 +67,7 @@ public class InboxHostTests(PostgreSql postgreSql)
 
         await Send(broker, "copied");
         await Send(broker, "copied");
-        await Until(async () => await Query(first, context => context.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync(Cancellation)) == 1);
+        await Until(async () => await Query(first, context => context.Database.SqlQueryRaw<int>(server.WaitingForALock).SingleAsync(Cancellation)) == 1);
         await broker.AllSettled.Should().BeEmpty();
         finish.SetResult();
         for (var i = 0; i < 2; i++) await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("completed");
@@ -107,7 +109,7 @@ public class InboxHostTests(PostgreSql postgreSql)
         host.Services.GetRequiredService<Handling>().Answer = async (handled, cancellationToken) =>
         {
             if (handled.Message.DeliveryCount > 1) return new Done();
-            await Assert.That(() => holds.Handlers.Last().Database.ExecuteSqlRawAsync("SELECT 1/0", cancellationToken)).ThrowsException();
+            await Assert.That(() => holds.Handlers.Last().Database.ExecuteSqlRawAsync(server.Failure.Statement, cancellationToken)).ThrowsException();
             return new Done();
         };
 
@@ -115,7 +117,7 @@ public class InboxHostTests(PostgreSql postgreSql)
 
         var settled = await broker.Settlement();
         await settled.Outcome.Should().BeEqualTo("abandoned");
-        await settled.Reason!.Should().Contain("a statement failed in the inbox's transaction");
+        await settled.Reason!.Should().Contain(server.Failure.Reason);
         await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("completed");
         await host.StopAsync(Cancellation);
     }
@@ -170,7 +172,7 @@ public class InboxHostTests(PostgreSql postgreSql)
 
     private Task<IHost> Start(FakeServiceBus broker, Action<IServiceCollection>? services = null, string? database = null) =>
         Application.Start(
-            postgreSql,
+            server,
             broker.ConnectionString,
             broker.AdministrationConnectionString,
             options => (options.MaxConcurrentEvents, options.RetryDelay) = (1, TimeSpan.Zero),
