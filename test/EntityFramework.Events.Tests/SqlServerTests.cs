@@ -102,7 +102,18 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await admin.Launch("39A", Cancellation);
         address = ConnectionString;
 
-        await Assert.That(() => Receive(host, "1", (_, _) => Task.FromResult<Outcome>(new Done()))).Throws<InvalidOperationException>().WithMessageContaining(Message);
+        // A delivery can wait for a check that began with the old address, and is made again then, as the broker does.
+        Exception? refusal = null;
+        await HostExtensions.Until(
+            async () =>
+            {
+                refusal = await Record(() => Receive(host, "1", (_, _) => Task.FromResult<Outcome>(new Done())));
+                return refusal is not SqlException;
+            },
+            Cancellation
+        );
+        await ( refusal is InvalidOperationException ).Should().BeTrue();
+        await refusal!.Message.Should().Contain(Message);
         await HostExtensions.Until(() => Logs.Failures.Any(failure => failure.Message.Contains(Message, StringComparison.Ordinal)), Cancellation);
         await sender.Sent.Should().BeEmpty();
 
@@ -362,6 +373,19 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
             await action();
         }
         catch (Exception e) when (e is DbException or DbUpdateException or InvalidOperationException) { }
+    }
+
+    private static async Task<Exception?> Record(Func<Task> action)
+    {
+        try
+        {
+            await action();
+            return null;
+        }
+        catch (Exception e)
+        {
+            return e;
+        }
     }
 
     private static Func<LaunchContext, CancellationToken, Task<Outcome>> Launch(string pad) =>

@@ -129,6 +129,7 @@ static Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes.ThrowIfNotR
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes.WithContextAsync<TContext, T>(this Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, System.Func<TContext!, System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! action, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsModel.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! model) -> void
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsModel.KeepTimes(Microsoft.EntityFrameworkCore.Metadata.IMutableModel! model) -> void
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsModel.Remove(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! model) -> void
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute.operator !=(Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute? left, Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute? right) -> bool
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute.operator ==(Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute? left, Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute? right) -> bool
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxScope<TContext>.ThrowIfTransient(TContext! context, System.IServiceProvider! services) -> void

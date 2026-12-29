@@ -48,6 +48,15 @@ internal static class EventsModel
         }
     }
 
+    /// <summary>Takes the tables out of a model that isn't the application's.</summary>
+    public static void Remove(IConventionModelBuilder model)
+    {
+        foreach (var type in (Type[])[typeof(OutboxMessage), typeof(OutboxLease), typeof(InboxMessage)])
+        {
+            if (model.Metadata.FindEntityType(type) is { } entity) model.HasNoEntityType(entity, fromDataAnnotation: true);
+        }
+    }
+
     /// <summary>
     ///     Makes the times what the outbox and the inbox compare with the database's clock: UTC, as exact as the database can be. A rule the
     ///     application has for its own times, such as a converter to a number or a precision of seconds, would stop the sender or end its lease
