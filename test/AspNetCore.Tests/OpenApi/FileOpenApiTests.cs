@@ -15,6 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 using Rocket.Surgery.LaunchPad.Foundation;
 
+using OpenApiSchema = Rocket.Surgery.LaunchPad.Tests.OpenApiSchema;
+
 namespace AspNetCore.Tests.OpenApi;
 
 /// <summary>
@@ -208,17 +210,8 @@ public partial class FileOpenApiTests
         await OpenApiSchema.Errors(json).Should().BeEmpty();
 
         var root = JsonNode.Parse(json)!;
-        return Resolve(root["paths"]!.AsObject().Single().Value!.AsObject().Single().Value!, root);
+        return OpenApiDocuments.Resolve(root["paths"]!.AsObject().Single().Value!.AsObject().Single().Value!, root);
     }
-
-    private static JsonNode Resolve(JsonNode node, JsonNode root) =>
-        node switch
-        {
-            JsonObject value when value["$ref"] is { } reference => Resolve(root["components"]!["schemas"]![reference.ToString().Split('/')[^1]]!, root),
-            JsonObject value => new JsonObject(value.Select(z => KeyValuePair.Create(z.Key, z.Value is { } child ? Resolve(child, root) : null))),
-            JsonArray value => new JsonArray([.. value.Select(z => z is { } child ? Resolve(child, root) : null)]),
-            _ => node.DeepClone(),
-        };
 
     private static string Content(JsonNode parent, string name) =>
         string.Join(", ", ( parent[name]?["content"]?.AsObject() ?? [] ).Select(z => $"{z.Key} {Describe(z.Value!["schema"]!)}"));
