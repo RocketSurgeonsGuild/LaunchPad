@@ -289,6 +289,26 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
         await Serves(generated, "CreateRocket").Should().BeEqualTo(isServed);
     }
 
+    // [DisableCors] isn't inherited, while the [EnableCors] of a class further up is.
+    [Test]
+    [Arguments("", "", "LPAD1058")]
+    [Arguments("[Microsoft.AspNetCore.Cors.DisableCors]", "", null)]
+    [Arguments("[Microsoft.AspNetCore.Cors.EnableCors(\"front-end\")]", "", null)]
+    [Arguments("", "[Microsoft.AspNetCore.Cors.EnableCors(\"front-end\")]", "LPAD1058")]
+    public async Task Should_Report_A_DisableCors_The_Host_Does_Not_Inherit(string attribute, string further, string? expected)
+    {
+        var generated = await Generated(
+            "Controller",
+            attribute,
+            "Summary = \"Creates a rocket\"",
+            expected,
+            "public partial class RocketsController : ClosedController;",
+            $"[Microsoft.AspNetCore.Cors.DisableCors] public abstract class ClosedController : FurtherController; {further} public abstract class FurtherController : Microsoft.AspNetCore.Mvc.ControllerBase;"
+        );
+
+        await Serves(generated, "CreateRocket").Should().BeEqualTo(expected is null);
+    }
+
     // The generators can't tell what an attribute is that another generator writes, or that there is one; an analyzer runs after them all.
     [Test]
     [Arguments("[Crew]", "public static partial class RocketsEndpoints;")]
@@ -319,6 +339,78 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
 
         await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Should().Contain("LPAD1058");
         await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
+    }
+
+    // Metadata of the endpoints of a controller and a gRPC service. Only MVC turns a request with a wrong antiforgery token away.
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Report_A_Limit_The_Transport_Never_Reads(
+        [Matrix("MinimalApi", "Controller", "GrpcService", "GrpcProtoService", "GraphQLMutation")] string host,
+        [Matrix(
+            "Microsoft.AspNetCore.Cors.EnableCors(\"front-end\")",
+            "Microsoft.AspNetCore.Cors.EnableCors",
+            "Microsoft.AspNetCore.Cors.DisableCors",
+            "FrontEnd",
+            "Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(\"slow\")",
+            "Microsoft.AspNetCore.RateLimiting.DisableRateLimiting",
+            "Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken",
+            "Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken(true)",
+            "Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryToken"
+        )]
+        string attribute
+    )
+    {
+        var isRead = host switch
+        {
+            "Controller" => true,
+            "GrpcService" or "GrpcProtoService" => !attribute.Contains("Antiforgery", StringComparison.Ordinal),
+            _ => false,
+        };
+        const string types = "public sealed class FrontEndAttribute() : Microsoft.AspNetCore.Cors.EnableCorsAttribute(\"front-end\");";
+        var generated = await Generated(host, $"[{attribute}]", "Summary = \"Creates a rocket\"", isRead ? null : "LPAD1058", types: types);
+
+        await Serves(generated, "CreateRocket").Should().BeEqualTo(isRead);
+        await Serves(generated, "DeleteRocket").Should().BeEqualTo(isRead);
+    }
+
+    // They ask for no token, which is what a host that ignores them does.
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Accept_An_Attribute_That_Asks_For_No_Token(
+        [Matrix("MinimalApi", "Controller", "GrpcService", "GraphQLMutation")] string host,
+        [Matrix("Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken(false)", "Microsoft.AspNetCore.Mvc.IgnoreAntiforgeryToken")] string attribute
+    )
+    {
+        var generated = await Generated(host, $"[{attribute}]", "Summary = \"Creates a rocket\"", expected: null);
+
+        await Serves(generated, "CreateRocket").Should().BeTrue();
+    }
+
+    // The message says what works instead, which AuthorizationTests of the functional tests proves.
+    [Test]
+    [Arguments("MinimalApi", "public static partial class RocketsEndpoints;")]
+    [Arguments("GraphQLMutation", "public partial class RocketsMutations;")]
+    [Arguments("GrpcService", "public partial class RocketsService;")]
+    public async Task Should_Say_What_To_Do_Instead(string host, string declaration)
+    {
+        const string attributes = """
+            [Microsoft.AspNetCore.Cors.EnableCors("front-end")]
+            [Microsoft.AspNetCore.Cors.DisableCors]
+            [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("slow")]
+            [Microsoft.AspNetCore.RateLimiting.DisableRateLimiting]
+            [Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken]
+            [Operation<CreateRocket.Request>]
+            """;
+        var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var builder = host switch
+        {
+            "MinimalApi" => Server(Mediator.Keryx, contracts),
+            "GrpcService" => GrpcServer(Mediator.Keryx, contracts),
+            _ => GraphQLServer(Mediator.Keryx, contracts),
+        };
+        var result = await builder.AddSources(Host(attributes, declaration)).Build().GenerateAsync(TestContext.CancellationToken);
+
+        await VerifyDiagnostics(result, settings => settings.UseParameters(host));
     }
 
     private const string Restrictions = """
@@ -373,12 +465,12 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     }
 
     // Read as a setting that isn't there, each would serve the operation at another address than the one that was written, which a rule in front
-    // of the application may not cover.
+    // of the application may not cover, or describe it in the document of other readers.
     [Test]
     [MatrixDataSource]
     public async Task Should_Not_Serve_An_Operation_At_Another_Address(
         [Matrix("MinimalApi", "Controller")] string host,
-        [Matrix("Route = Missing.Route", "Route = \"admin/\" + Missing.Route", "Verb = Missing.Verb", "Version = Missing.Version")] string settings
+        [Matrix("Route = Missing.Route", "Route = \"admin/\" + Missing.Route", "Verb = Missing.Verb", "Version = Missing.Version", "Audience = (ApiAudience)Missing.Audience", "Audience = Missing.Audience")] string settings
     )
     {
         var generated = await Generated(host, "", settings, expected: "LPAD1059");
@@ -454,10 +546,96 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
         await Serves(generated, "CreateRocket").Should().BeTrue();
     }
 
+    // Bound by the member's own name instead, a value that only a gateway sets would be the caller's to say. gRPC and GraphQL carry the member.
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Not_Bind_A_Member_By_Another_Name(
+        [Matrix("MinimalApi", "Controller", "GraphQLMutation")] string host,
+        [Matrix("ApiHeader(Name = Missing.Header)", "Microsoft.AspNetCore.Mvc.FromHeader(Name = \"X-\" + Missing.Header)", "ApiQuery(Name = Missing.Query)", "Microsoft.AspNetCore.Mvc.FromQuery(Name = Missing.Query)")] string binding
+    )
+    {
+        var isServed = host == "GraphQLMutation";
+        var generated = await Bound(host, binding, $"[{binding}]", isServed ? null : "LPAD1059");
+
+        await generated.Contains("global::Sample.Server.LandRocket", StringComparison.Ordinal).Should().BeEqualTo(isServed);
+        await Serves(generated, "CreateRocket").Should().BeTrue();
+    }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Bind_A_Member_By_The_Name_Of_Its_Binding(
+        [Matrix("MinimalApi", "Controller")] string host,
+        [Matrix("ApiHeader(Name = \"X-Gateway-User\")", "ApiQuery(Name = \"X-Gateway-User\")")] string binding,
+        [Matrix("System.ComponentModel.DataAnnotations.Display(Name = \"User name\")", "System.ComponentModel.DataAnnotations.Display(Name = Missing.Label)")] string other
+    )
+    {
+        var generated = await Bound(host, binding, $"[{other}] [{binding}]", expected: null);
+
+        await generated.Contains("\"X-Gateway-User\"", StringComparison.Ordinal).Should().BeTrue();
+        await generated.Contains("\"User name\"", StringComparison.Ordinal).Should().BeFalse();
+    }
+
+    // The generated code of a host with an operation whose request is in its own project, with these attributes on its User.
+    private Task<string> Bound(string host, string binding, string attributes, string? expected) =>
+        Generated(
+            host,
+            host != "GraphQLMutation" && binding.Contains("Query", StringComparison.Ordinal) ? "[Operation<LandRocket>(Verb = \"GET\")]" : "[Operation<LandRocket>]",
+            "Summary = \"Creates a rocket\"",
+            expected,
+            types: $$"""public sealed record LandRocket(string Name) : global::Keryx.IRequest<string> { {{attributes}} public string? User { get; init; } }"""
+        );
+
+    // MVC takes the routes of the nearest class that has any, and a generated one on the host would hide those of the class it derives from.
+    [Test]
+    [Arguments("", "[Microsoft.AspNetCore.Mvc.Route(\"admin/[controller]\")]", null)]
+    [Arguments("[OperationHost(Version = \"2\")]", "[Microsoft.AspNetCore.Mvc.Route(\"admin/[controller]\")]", null)]
+    [Arguments("[Microsoft.AspNetCore.Mvc.Route(\"crew\")]", "[Microsoft.AspNetCore.Mvc.Route(\"admin/[controller]\")]", null)]
+    [Arguments("[OperationHost(Group = \"fleet\")]", "[Microsoft.AspNetCore.Mvc.Route(\"admin/[controller]\")]", "api/fleet")]
+    [Arguments("[OperationHost(RoutePrefix = \"internal\")]", "[Microsoft.AspNetCore.Mvc.Route(\"admin/[controller]\")]", "internal/rockets")]
+    [Arguments("", "", "api/rockets")]
+    public async Task Should_Keep_The_Route_Of_A_Base_Controller(string attribute, string inherited, string? expected)
+    {
+        var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await Controllers(Mediator.Keryx, contracts)
+                          .AddSources(Host($"{attribute} [Operation<CreateRocket.Request>]", $"public partial class RocketsController : AdminController; public abstract class AdminController : BaseController; {inherited} public abstract class BaseController : Microsoft.AspNetCore.Mvc.ControllerBase;"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+        var generated = string.Concat(result.FinalCompilation.SyntaxTrees.Where(t => t.FilePath.EndsWith(".g.cs", StringComparison.Ordinal)).Select(t => t.ToString()));
+
+        await System.Text.RegularExpressions.Regex.Match(generated, "\\[Route\\(\"([^\"]*)\"\\)\\]").Groups[1].Value.Should().BeEqualTo(expected ?? "");
+        // The version goes in front of a declared route, wherever it is declared.
+        await generated.Contains("/v2/admin/Rockets", StringComparison.Ordinal).Should().BeEqualTo(attribute.Contains("Version", StringComparison.Ordinal));
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+    }
+
+    // The template of an attribute that derives from [Route] is in its code, so the server would be mapped both there and at the generated route.
+    [Test]
+    [Arguments("[AdminRoute]", "public partial class RocketsController;")]
+    [Arguments("", "public partial class RocketsController : AdminController; [AdminRoute] public abstract class AdminController : Microsoft.AspNetCore.Mvc.ControllerBase;")]
+    [Arguments("", "public partial class RocketsController : AdminController; [Microsoft.AspNetCore.Mvc.Route(Missing.Route)] public abstract class AdminController : Microsoft.AspNetCore.Mvc.ControllerBase;")]
+    [Arguments("[Template]", "public partial class RocketsController;")]
+    public async Task Should_Not_Serve_A_Controller_Whose_Route_It_Cannot_Read(string attribute, string declaration)
+    {
+        const string types = """
+            public sealed class AdminRouteAttribute() : Microsoft.AspNetCore.Mvc.RouteAttribute("admin");
+            public sealed class TemplateAttribute : System.Attribute, Microsoft.AspNetCore.Mvc.Routing.IRouteTemplateProvider
+            {
+                public string? Template => "admin";
+                public int? Order => null;
+                public string? Name => null;
+            }
+            """;
+        var generated = await Generated("Controller", attribute, "Name = \"NewRocket\"", expected: "LPAD1059", declaration, types);
+
+        await Serves(generated, "CreateRocket").Should().BeFalse();
+        await Serves(generated, "DeleteRocket").Should().BeFalse();
+    }
+
     // A transport that has no such address ignores the setting anyway, as LPAD1021 says.
     [Test]
     [Arguments("GraphQLMutation", "[OperationHost(RoutePrefix = Missing.Prefix)]")]
     [Arguments("GrpcService", "[OperationHost(RoutePrefix = Missing.Prefix)]")]
+    [Arguments("GrpcService", "[Operation<ListRockets.Request>(Audience = (ApiAudience)Missing.Audience)]")]
     public async Task Should_Not_Read_An_Address_The_Transport_Does_Not_Have(string host, string attribute)
     {
         var generated = await Generated(host, attribute, "Name = \"NewRocket\"", expected: null);

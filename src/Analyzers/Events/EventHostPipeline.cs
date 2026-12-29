@@ -31,7 +31,7 @@ internal static class EventHostPipeline
                 )
                .WithTrackingName("EventHosts");
 
-    /// <summary>The settings the generators can't read, which keep their hosts out of <see cref="Hosts" />.</summary>
+    /// <summary>The settings the generators can't read, which keep their hosts, or the events they are about, out of <see cref="Hosts" />.</summary>
     public static IncrementalValueProvider<EquatableArray<UnreadableSetting>> UnreadableSettings(IncrementalGeneratorInitializationContext context) =>
         Names(context)
                .Combine(context.CompilationProvider)
@@ -39,6 +39,8 @@ internal static class EventHostPipeline
                     static (pair, cancellationToken) => pair.Left.Select(name => pair.Right.Assembly.GetTypeByMetadataName(name))
                                                             .OfType<INamedTypeSymbol>()
                                                             .SelectMany(host => EventHostReader.UnreadableSettings(host, cancellationToken))
+                                                            // Several hosts can list an event whose name can't be read.
+                                                            .Distinct()
                                                             .ToEquatableArray()
                 )
                .WithTrackingName("EventHostUnreadableSettings");

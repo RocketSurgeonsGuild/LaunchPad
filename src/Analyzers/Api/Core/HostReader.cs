@@ -35,7 +35,7 @@ internal static class HostReader
 
         // A host whose own authorization would be ignored, or that would be served at another address, serves nothing, as an error alone can be
         // turned off. Nor does a nested host (LPAD1010): its server would be a class of its own, without the attributes of the one that was written.
-        var declaredRoutes = host.GetAttributes().Where(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.RouteAttribute")).ToArray();
+        var declaredRoutes = kind is HostKind.Controller ? DeclaredRoutes(host, hostArgs) : [];
         var authorizes = CanAuthorize(host, kind, entries, diagnostics);
         var isServed = HasAddress(host, kind, settings, declaredRoutes, diagnostics) && authorizes && host.ContainingType is null;
         var operations = new List<OperationModel>();
@@ -212,7 +212,7 @@ internal static class HostReader
         if (!isHttp) verb = HttpVerb.Post;
         var tokens = RouteText.Tokens(route).ToArray();
 
-        var boundMembers = Bind(wireType, members, tokens, verb, route, name, location, documentation, diagnostics, out var bindingFailed);
+        var boundMembers = Bind(wireType, members, tokens, verb, isHttp, route, name, location, documentation, diagnostics, out var bindingFailed);
         var canConstruct = boundMembers.All(m => m.ConstructorIndex >= 0 || m.CanAssign || m.CanInit || m.Source == BindingSource.Ignored);
         var hasBody = verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
         if (!hasBody && !canConstruct)
@@ -460,13 +460,37 @@ internal static class HostReader
         };
         var unreadable = names.Where(name => IsUnreadable(Named(settings), name)).ToArray();
         foreach (var name in unreadable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.SettingNotReadable, LocationInfo.From(settings!), host.Name, name, "its [OperationHost]", ValueNotReadable));
-        var unreadableRoutes = kind is HostKind.Controller ? routes.Where(route => Template(route) is null).ToArray() : [];
-        foreach (var route in unreadableRoutes) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.SettingNotReadable, LocationInfo.From(route), host.Name, "the template", "its [Route]", ValueNotReadable));
+        var unreadableRoutes = routes.Where(route => Template(route) is null).ToArray();
+        foreach (var route in unreadableRoutes)
+        {
+            var problem = route.AttributeClass.Is(RouteAttribute) ? ValueNotReadable : "the attribute's own code decides it, which can't be read when the server is generated; use [Route]";
+            // One of a base class in another assembly has no location.
+            var location = LocationInfo.From(route) ?? LocationInfo.From(host);
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.SettingNotReadable, location, host.Name, "the template", $"its [{AttributeName(route.AttributeClass!)}]", problem));
+        }
+
         return unreadable.Length == 0 && unreadableRoutes.Length == 0;
     }
 
-    // The template of a [Route], or null for one that can't be read: C# leaves out an argument it can't bind.
-    private static string? Template(AttributeData route) => route.ConstructorArguments.FirstOrDefault().Value as string;
+    private const string RouteAttribute = "Microsoft.AspNetCore.Mvc.RouteAttribute";
+
+    // The routes of a controller, as MVC finds them: those of the nearest class that has any. A Group or RoutePrefix on the host itself is nearer
+    // than the route of a class it derives from.
+    private static AttributeData[] DeclaredRoutes(INamedTypeSymbol host, Dictionary<string, TypedConstant> settings)
+    {
+        for (var type = host; type is { SpecialType: not SpecialType.System_Object }; type = type.BaseType)
+        {
+            var routes = type.GetAttributes().Where(a => a.AttributeClass?.AllInterfaces.Any(i => i.Is("Microsoft.AspNetCore.Mvc.Routing.IRouteTemplateProvider")) is true).ToArray();
+            if (routes.Length > 0) return routes;
+            if (settings.ContainsKey("Group") || settings.ContainsKey("RoutePrefix")) return [];
+        }
+
+        return [];
+    }
+
+    // The template of a [Route], or null for one that can't be read: C# leaves out an argument it can't bind, and an attribute that derives from
+    // [Route] has its template in its own code.
+    private static string? Template(AttributeData route) => route.AttributeClass.Is(RouteAttribute) ? route.ConstructorArguments.FirstOrDefault().Value as string : null;
 
     // The same for an operation, whose own settings win over those of [ApiOperation] on its request.
     private static bool HasAddress(
@@ -481,7 +505,8 @@ internal static class HostReader
     {
         (string Setting, string? OnRequest)[] settings = kind switch
         {
-            HostKind.MinimalApi or HostKind.Controller => [("Route", "Path"), ("Verb", "Verb"), ("Version", null)],
+            // The audience names the document that describes the operation, as the version does.
+            HostKind.MinimalApi or HostKind.Controller => [("Route", "Path"), ("Verb", "Verb"), ("Version", null), ("Audience", null)],
             // The name of the rpc.
             HostKind.GrpcProtoService => [("Name", "Name")],
             // The name of the field, which [ApiOperation] decides first.
@@ -506,7 +531,8 @@ internal static class HostReader
 
     private static bool IsUnreadable(Dictionary<string, TypedConstant> args, string name) => args.TryGetValue(name, out var value) && value.Kind == TypedConstantKind.Error;
 
-    // Whether the transport reads the attributes on the host's class (or a class it derives from) that say who may call it.
+    // Whether the transport reads the attributes on the host's class (or a class it derives from) that say who may call it, from where or how
+    // often.
     private static bool CanAuthorize(INamedTypeSymbol host, HostKind kind, AttributeData[] entries, List<DiagnosticInfo> diagnostics)
     {
         var canAuthorize = true;
@@ -520,30 +546,33 @@ internal static class HostReader
     }
 
     /// <summary>
-    ///     The attributes of a host that say who may call it and that its transport never reads, each with the arguments of the message of
-    ///     <see cref="ApiDiagnostics.HostAuthorizationIgnored" />.
+    ///     The attributes of a host that say who may call it, from where or how often, and that its transport never reads, each with the
+    ///     arguments of the message of <see cref="ApiDiagnostics.HostAuthorizationIgnored" />.
     /// </summary>
     public static IEnumerable<(AttributeData Attribute, string[] Arguments)> IgnoredAttributes(INamedTypeSymbol host, HostKind kind, AttributeData[] entries)
     {
         foreach (var attribute in AttributesWithInherited(host).Concat(HookAttributes(host, kind, entries)))
         {
-            var ignored = HostAttributes.Ignored(attribute.AttributeClass, kind);
+            var ignored = HostAttributes.Ignored(attribute, kind);
             if (ignored is IgnoredAttribute.None) continue;
             yield return (attribute, [AttributeName(attribute.AttributeClass!), host.Name, $"{host.Name} is a {kind.Describe()} host", Instead(ignored, host, kind)]);
         }
 
         if (kind is not ( HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService )) yield break;
 
-        // MVC and gRPC read what the class inherits, which an attribute can say it isn't ([Host]). One the class has itself is its own.
+        // MVC and gRPC read what the class inherits, which an attribute can say it isn't ([Host], [DisableCors]). One the class has itself is its
+        // own, and its [EnableCors] takes the place of a [DisableCors] it wouldn't inherit.
         var seen = new HashSet<ISymbol?>(host.GetAttributes().Select(a => a.AttributeClass), SymbolEqualityComparer.Default);
+        var enablesCors = EnablesCors(host);
         for (var type = host.BaseType; type is { SpecialType: not SpecialType.System_Object }; type = type.BaseType)
         {
             foreach (var attribute in type.GetAttributes())
             {
                 // What the attribute would do if nothing read it, as nothing does here. One the transport never reads at all is reported above.
-                if (HostAttributes.Ignored(attribute.AttributeClass, HostKind.MinimalApi) is IgnoredAttribute.None or IgnoredAttribute.Anonymous
-                 || HostAttributes.Ignored(attribute.AttributeClass, kind) is not IgnoredAttribute.None
+                if (HostAttributes.Ignored(attribute, HostKind.MinimalApi) is IgnoredAttribute.None or IgnoredAttribute.Anonymous
+                 || HostAttributes.Ignored(attribute, kind) is not IgnoredAttribute.None
                  || HostAttributes.IsInherited(attribute.AttributeClass!)
+                 || enablesCors && HostAttributes.Ignored(attribute, HostKind.MinimalApi) is IgnoredAttribute.NoCors
                  || !seen.Add(attribute.AttributeClass))
                 {
                     continue;
@@ -551,8 +580,12 @@ internal static class HostReader
 
                 yield return (attribute, [AttributeName(attribute.AttributeClass!), type.Name, $"{host.Name} doesn't inherit it", $"put it on {host.Name} itself"]);
             }
+
+            enablesCors |= EnablesCors(type);
         }
     }
+
+    private static bool EnablesCors(INamedTypeSymbol type) => type.GetAttributes().Any(a => HostAttributes.Ignored(a, HostKind.MinimalApi) is IgnoredAttribute.Cors);
 
     // The Configure{Operation} hooks of a Minimal API host are methods only the generated code calls, so nothing reads their attributes. A handler
     // the application wrote in the same class is one it maps itself, and ASP.NET Core reads that one's.
@@ -567,10 +600,19 @@ internal static class HostReader
 
     private static string Instead(IgnoredAttribute ignored, INamedTypeSymbol host, HostKind kind)
     {
+        const string checkToken = "with IAntiforgery.IsRequestValidAsync(...)";
         var isGraphQL = kind is HostKind.GraphQLMutation or HostKind.GraphQLQuery;
+        var map = isGraphQL ? "MapGraphQL()" : $"Map{host.Name}()";
         return ignored switch
         {
-            IgnoredAttribute.HostName => $"call RequireHost(...) on what {( isGraphQL ? "MapGraphQL()" : $"Map{host.Name}()" )} returns",
+            IgnoredAttribute.HostName => $"call RequireHost(...) on what {map} returns",
+            IgnoredAttribute.Cors => $"call RequireCors(...) on what {map} returns",
+            IgnoredAttribute.NoCors => $"call WithMetadata(new DisableCorsAttribute()) on what {map} returns",
+            IgnoredAttribute.RateLimiting => $"call RequireRateLimiting(...) on what {map} returns",
+            IgnoredAttribute.NoRateLimiting => $"call DisableRateLimiting() on what {map} returns",
+            IgnoredAttribute.Antiforgery when kind is HostKind.MinimalApi => $"check the token in an endpoint filter, {checkToken}: call AddEndpointFilter(...) on the group that {map} returns",
+            IgnoredAttribute.Antiforgery when isGraphQL => $"check the token in a middleware that runs before {map}, {checkToken}",
+            IgnoredAttribute.Antiforgery => "remove it, as another site can only make a browser call a gRPC service where CORS allows it",
             IgnoredAttribute.Anonymous => "remove it, or set AllowAnonymous = true on each operation that lets everyone in",
             IgnoredAttribute.Authorization when kind is HostKind.MinimalApi => $"authorize the group that Map{host.Name}() returns with RequireAuthorization(...), or each operation with Policy, Roles or AuthenticationSchemes",
             IgnoredAttribute.Authorization when isGraphQL => "authorize each operation with Policy or Roles, or use HotChocolate's own [Authorize], which applies to the whole Mutation type",
@@ -673,11 +715,18 @@ internal static class HostReader
 
     private static string?[] AttributeNames(RawMember member) => [.. member.Attributes.Select(a => a.AttributeClass?.ToDisplayString())];
 
-    private static Dictionary<string, TypedConstant>[] NamedArguments(RawMember member) => [.. member.Attributes.Select(Named)];
-
     private static string? RouteToken(string[] tokens, string name) => tokens.FirstOrDefault(t => string.Equals(t, name, StringComparison.OrdinalIgnoreCase));
 
-    private static string? WireName(Dictionary<string, TypedConstant>[] named) => named.Select(n => String(n, "Name")).FirstOrDefault(n => n is { });
+    // The attributes that say which header or query string value a member is bound from. Another one with a Name, such as [Display], doesn't.
+    private static AttributeData[] NamingAttributes(RawMember member, BindingSource source)
+    {
+        string[] names = source is BindingSource.Header ? [KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute"]
+            : source is BindingSource.Query ? [KnownNames.ApiQueryAttribute, "Microsoft.AspNetCore.Mvc.FromQueryAttribute"]
+            : [];
+        return [.. member.Attributes.Where(a => a.AttributeClass is { } attribute && names.Contains(attribute.MetadataName()))];
+    }
+
+    private static string? WireName(AttributeData[] naming) => naming.Select(a => String(Named(a), "Name")).FirstOrDefault(n => n is { });
 
     private static RawMember? MemberFor(List<RawMember> members, string token) =>
         members.FirstOrDefault(m => string.Equals(m.Name, token, StringComparison.OrdinalIgnoreCase));
@@ -722,6 +771,7 @@ internal static class HostReader
         List<RawMember> members,
         string[] tokens,
         HttpVerb verb,
+        bool isHttp,
         string route,
         string operationName,
         LocationInfo? location,
@@ -742,7 +792,6 @@ internal static class HostReader
         foreach (var member in members)
         {
             var attribute = AttributeNames(member);
-            var named = NamedArguments(member);
             var token = RouteToken(tokens, member.Name);
             // [IfMatch] is the If-Match header, read as an entity tag: its text is bound as a string, then converted to the member's type.
             var isEntityTag = Has(attribute, KnownNames.IfMatchAttribute);
@@ -757,7 +806,6 @@ internal static class HostReader
             // [IdempotencyKey] is the Idempotency-Key header. A key that isn't a string is LPAD1049, reported where the request is declared
             // (src/Analyzers/Idempotency): over HTTP it binds as any other header.
             var isIdempotencyKey = Has(attribute, KnownNames.IdempotencyKeyAttribute);
-            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(named) ?? Naming.CamelCase(member.Name);
             // An explicit attribute wins; then a route token; then the verb decides between body and query.
             var source = Has(attribute, KnownNames.ApiIgnoreAttribute) ? BindingSource.Ignored
                 : Has(attribute, KnownNames.ApiServiceAttribute, "Microsoft.AspNetCore.Mvc.FromServicesAttribute") ? BindingSource.Service
@@ -766,6 +814,17 @@ internal static class HostReader
                 : Has(attribute, KnownNames.ApiRouteAttribute, "Microsoft.AspNetCore.Mvc.FromRouteAttribute") || token is { } ? BindingSource.Route
                 : Has(attribute, KnownNames.ApiQueryAttribute, "Microsoft.AspNetCore.Mvc.FromQueryAttribute") ? BindingSource.Query
                 : hasBody ? BindingSource.Body : BindingSource.Query;
+            var naming = isEntityTag || isIdempotencyKey ? [] : NamingAttributes(member, source);
+            // Bound from a header of another name, a value that only a gateway sets would be the caller's to say.
+            if (isHttp && naming.FirstOrDefault(a => IsUnreadable(Named(a), "Name")) is { } unreadable)
+            {
+                diagnostics.Add(
+                    DiagnosticInfo.Create(ApiDiagnostics.SettingNotReadable, location, operationName, $"the Name of [{AttributeName(unreadable.AttributeClass!)}]", $"{wireType.Name}.{member.Name}", ValueNotReadable)
+                );
+                failed = true;
+            }
+
+            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(naming) ?? Naming.CamelCase(member.Name);
             if (source == BindingSource.Route && token is null)
             {
                 diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RouteMemberNotInRoute, location, wireType.Name, member.Name, route, Naming.CamelCase(member.Name)));
