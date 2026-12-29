@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publishes Packages.Aot, which roots LaunchPad's packages, and fails on a trimming/AOT warning from LaunchPad or from a dependency
-# Packages.Aot/dependency-warnings.txt doesn't list. Then publishes the AOT server, fails on any trimming/AOT warning, and runs a round trip
+# Packages.Aot/dependency-warnings.txt doesn't list. Then publishes Authorization.Aot, a console application with access rules, without any
+# such warning, and runs it: it fails unless each request is answered as its rules say. Then publishes the AOT server, fails on any trimming/AOT warning, and runs a round trip
 # against the native binary with curl, as any client generated from its OpenAPI document would, while other curls listen to its event hosts
 # and a process that speaks as much AMQP as an Azure Service Bus namespace (test/AzureServiceBus.Tests.Broker) takes what it sends to a topic,
 # and delivers it to the server's own subscription.
@@ -36,6 +37,13 @@ packages_log="$out/packages.log"
 dotnet publish Packages.Aot -c Release -r "$rid" -o "$out/packages" > "$packages_log" 2>&1 || { cat "$packages_log"; exit 1; }
 only_known_warnings Packages.Aot "$packages_log"
 echo "LaunchPad's packages publish with native AOT without warnings of their own ($rid)"
+
+log="$out/authorization.log"
+dotnet publish Authorization.Aot -c Release -r "$rid" -o "$out/authorization" > "$log" 2>&1 || { cat "$log"; exit 1; }
+if grep -E 'warning (IL[0-9]+|SYSLIB1[0-9]+)|analysis warning IL' "$log"; then echo "::error::Authorization.Aot published with trimming/AOT warnings"; exit 1; fi
+"$out/authorization/Authorization.Aot" > "$log" 2>&1 || { echo "::error::access rules don't hold under native AOT"; cat "$log"; exit 1; }
+grep -q '^ok: a caller without the scope: Forbidden$' "$log" || { echo "::error::Authorization.Aot checked nothing"; cat "$log"; exit 1; }
+echo "access rules hold under native AOT ($rid)"
 
 log="$out/publish.log"
 dotnet publish Api.Aot.Server -c Release -r "$rid" -o "$out/server" > "$log" 2>&1 || { cat "$log"; exit 1; }
