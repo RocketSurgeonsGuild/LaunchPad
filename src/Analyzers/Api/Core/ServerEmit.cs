@@ -25,6 +25,26 @@ internal static class ServerEmit
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
+    /// <summary>
+    ///     The operation's authorization settings as ASP.NET Core's attributes, for a transport whose framework puts the attributes of the method
+    ///     that answers on its endpoint, where the authorization middleware reads them before the method runs: an MVC action, and a gRPC service's
+    ///     method (Grpc.AspNetCore and protobuf-net.Grpc). One attribute for each policy, as all of them have to pass.
+    /// </summary>
+    public static IEnumerable<CodeAttribute> AuthorizationAttributes(OperationModel operation)
+    {
+        const string authorize = "global::Microsoft.AspNetCore.Authorization.Authorize";
+        foreach (var policy in operation.Policies) yield return Attribute(authorize, Arg("Policy", Literal(policy)));
+        if (!operation.Roles.IsEmpty || !operation.AuthenticationSchemes.IsEmpty)
+        {
+            var settings = new List<CodeAttributeArgument>();
+            if (!operation.Roles.IsEmpty) settings.Add(Arg("Roles", Literal(string.Join(",", operation.Roles))));
+            if (!operation.AuthenticationSchemes.IsEmpty) settings.Add(Arg("AuthenticationSchemes", Literal(string.Join(",", operation.AuthenticationSchemes))));
+            yield return Attribute(authorize, [.. settings]);
+        }
+
+        if (operation.AllowAnonymous) yield return Attribute("global::Microsoft.AspNetCore.Authorization.AllowAnonymous");
+    }
+
     public static string Parameter(MemberModel member) => "@" + Naming.CamelCase(member.Name);
 
     /// <summary>
