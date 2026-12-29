@@ -1,5 +1,6 @@
 using EntityFramework.Events.Tests.Sender;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -25,4 +26,9 @@ builder.Services.Configure<OutboxOptions>(
     }
 );
 using var host = builder.Build();
+// The first query builds the context's model and connects.
+await using (var scope = host.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<LaunchContext>().Launches.AnyAsync();
+Console.WriteLine($"{DateTime.UtcNow:HH:mm:ss.fff} {SenderOutput.Ready}");
+// The test says when to send. There is nothing to send for when the test is gone.
+if (await Console.In.ReadLineAsync() is null) return;
 await host.RunAsync();

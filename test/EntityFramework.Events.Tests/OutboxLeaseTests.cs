@@ -28,8 +28,9 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
 
             var held = await Task.WhenAll(leases.Select(lease => lease.HoldAsync(TimeSpan.FromSeconds(30), Cancellation)));
 
-            await held.Count(h => h).Should().BeEqualTo(1);
-            await leases[Array.IndexOf(held, true)].ReleaseAsync(Cancellation);
+            await held.Count(answer => answer == LeaseAnswer.Held).Should().BeEqualTo(1);
+            await held.Count(answer => answer == LeaseAnswer.Elsewhere).Should().BeEqualTo(15);
+            await leases[Array.IndexOf(held, LeaseAnswer.Held)].ReleaseAsync(Cancellation);
         }
 
         await ( await host.WithContext(context => context.Set<OutboxLease>().CountAsync(Cancellation)) ).Should().BeEqualTo(1);
@@ -40,18 +41,20 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     {
         using var host = Build(new FakeSender());
         var (first, second) = (Lease(host, TimeSpan.FromSeconds(5)), Lease(host, TimeSpan.FromSeconds(5)));
-        // The first use of the context builds its model and connects, which would take its time out of the lease.
-        await Store(host).ReadAsync(1, [], Cancellation);
+        // The first lease connects, inserts the row and compiles the queries, which would take its time out of the lease.
+        var warmUp = Lease(host, TimeSpan.FromMinutes(1));
+        await warmUp.HoldAsync(TimeSpan.FromSeconds(1), Cancellation);
+        await warmUp.ReleaseAsync(Cancellation);
 
-        await ( await first.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeTrue();
-        await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeFalse();
+        await ( await first.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
+        await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Elsewhere);
         await Task.Delay(TimeSpan.FromSeconds(5.2), Cancellation);
-        await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeTrue();
+        await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
 
         // The first knows it by itself, and doesn't end a lease that is no longer its own.
-        await ( await first.RenewAsync(TimeSpan.Zero, Cancellation) ).Should().BeFalse();
+        await ( await first.RenewAsync(TimeSpan.Zero, Cancellation) ).Should().BeEqualTo(LeaseAnswer.TooLate);
         await first.ReleaseAsync(Cancellation);
-        await ( await first.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeFalse();
+        await ( await first.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Elsewhere);
     }
 
     [Test]
@@ -78,8 +81,8 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Send_Each_Event_From_One_Instance_Only()
     {
         var senders = Enumerable.Range(0, 4).Select(_ => new FakeSender()).ToArray();
-        // Longer than the test: one that lost its lease before it deleted what it sent would rightly leave those events to the next.
-        var hosts = senders.Select(sender => Build(sender, options => options.LeaseDuration = TimeSpan.FromMinutes(1))).ToArray();
+        // The lease is longer than the test: one that lost it before it deleted what it sent would rightly leave those events to the next.
+        var hosts = senders.Select(sender => Build(sender)).ToArray();
         foreach (var host in hosts) await host.StartAsync(Cancellation);
 
         await Parallel.ForAsync(0, 200, Cancellation, async (i, token) => await hosts[i % 4].Launch($"{i}", token));

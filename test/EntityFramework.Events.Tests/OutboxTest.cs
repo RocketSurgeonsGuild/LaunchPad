@@ -29,7 +29,7 @@ public abstract class OutboxTest(PostgreSql postgreSql)
         builder.Services.Configure<OutboxOptions>(
             options =>
             {
-                options.LeaseDuration = TimeSpan.FromSeconds(2);
+                // The lease stays as long as it is by default. A short one ends between two queries of a slow machine, and no test needs that.
                 options.PollingInterval = TimeSpan.FromMilliseconds(20);
                 options.MaxRetryDelay = TimeSpan.FromMilliseconds(100);
                 configure?.Invoke(options);

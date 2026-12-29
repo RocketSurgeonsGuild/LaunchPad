@@ -31,8 +31,11 @@ internal sealed partial class OutboxSender(
     private readonly HeldLease _lease = new(store, options.LeaseDuration);
     private bool _verified;
     private bool _sending;
+    private bool _tooLate;
 
     public string Outbox => outbox;
+
+    private TimeSpan Standby => options.LeaseDuration / 4 < _longestStandby ? options.LeaseDuration / 4 : _longestStandby;
 
     public Task VerifyAsync(CancellationToken cancellationToken) => InTurnAsync(VerifyOnceAsync, cancellationToken);
 
@@ -108,10 +111,10 @@ internal sealed partial class OutboxSender(
     private async Task<TimeSpan> SendNextAsync(CancellationToken cancellationToken)
     {
         await VerifyOnceAsync(cancellationToken).ConfigureAwait(false);
-        var holds = await _lease.HoldAsync(options.LeaseDuration / 2, cancellationToken).ConfigureAwait(false);
+        var holds = await CanSendAsync(await _lease.HoldAsync(options.LeaseDuration / 2, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
         if (holds != _sending) LogSending(outbox, holds ? "sends" : "no longer sends");
         _sending = holds;
-        if (!holds) return options.LeaseDuration / 4 < _longestStandby ? options.LeaseDuration / 4 : _longestStandby;
+        if (!holds) return Standby;
 
         // Sent earlier, when the database could not be told: they must not be read again.
         await DeleteSentAsync(cancellationToken).ConfigureAwait(false);
@@ -121,26 +124,38 @@ internal sealed partial class OutboxSender(
         foreach (var route in messages.GroupBy(message => new OutboxRoute(message.EventHost, message.EventName)))
         {
             if (cancellationToken.IsCancellationRequested) break;
-            await SendAsync(route.Key, [.. route]).ConfigureAwait(false);
+            if (!await SendAsync(route.Key, [.. route]).ConfigureAwait(false)) return Standby;
         }
 
         return messages.Count >= options.BatchSize ? TimeSpan.Zero : options.PollingInterval;
     }
 
-    // What is on its way when the application stops is waited for, for MaxSendDuration at most: a cancelled send may have arrived.
-    private async Task SendAsync(OutboxRoute route, OutboxMessage[] messages)
+    // An instance that gets the lease but too late to use it would go on renewing it, and keep a faster one from sending. So it gives it up.
+    private async Task<bool> CanSendAsync(LeaseAnswer answer)
+    {
+        if (answer != LeaseAnswer.TooLate) return answer == LeaseAnswer.Held;
+        // Once, until it has sent again: it tries again every few seconds.
+        if (!_tooLate) LogTooLate(outbox, options.LeaseDuration);
+        _tooLate = true;
+        await GiveUpLeaseAsync().ConfigureAwait(false);
+        return false;
+    }
+
+    // Returns whether this instance still has the lease for the events of another route. What is on its way when the application stops is waited
+    // for, for MaxSendDuration at most: a cancelled send may have arrived.
+    private async Task<bool> SendAsync(OutboxRoute route, OutboxMessage[] messages)
     {
         if (!_senders.TryGetValue(route, out var sender))
         {
             // An instance of a newer version can have published it. This one leaves it for an instance that knows it.
             LogUnknown(route.EventName, route.EventHost, Postpone(route));
-            return;
+            return true;
         }
 
         OutgoingEvent[] events = [.. messages.Select(Outgoing)];
         for (var next = 0; next < events.Length;)
         {
-            if (!await _lease.RenewAsync(sender.MaxSendDuration, CancellationToken.None).ConfigureAwait(false)) return;
+            if (!await CanSendAsync(await _lease.RenewAsync(sender.MaxSendDuration, CancellationToken.None).ConfigureAwait(false)).ConfigureAwait(false)) return false;
             int sent;
             try
             {
@@ -157,14 +172,17 @@ internal sealed partial class OutboxSender(
             catch (Exception e)
             {
                 LogNotSent(e, route.EventName, route.EventHost, Postpone(route));
-                return;
+                return true;
             }
 
+            _tooLate = false;
             _delays.Remove(route);
             _sent.AddRange(messages.Skip(next).Take(sent));
             await DeleteSentAsync(CancellationToken.None).ConfigureAwait(false);
             next += sent;
         }
+
+        return true;
     }
 
     private async Task DeleteSentAsync(CancellationToken cancellationToken)
@@ -195,6 +213,12 @@ internal sealed partial class OutboxSender(
 
     [LoggerMessage(LogLevel.Information, "This instance {Sends} the outbox of {Outbox}")]
     private partial void LogSending(string outbox, string sends);
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "The database answers so slowly that the lease on the outbox of {Outbox}, which lasts {LeaseDuration}, is used up before this instance can send with it. It gives the lease up and keeps trying; raise OutboxOptions.LeaseDuration if this goes on"
+    )]
+    private partial void LogTooLate(string outbox, TimeSpan leaseDuration);
 
     [LoggerMessage(LogLevel.Warning, "{EventName} of {EventHost} could not be sent; its events stay in the outbox and are tried again in {Delay}")]
     private partial void LogNotSent(Exception exception, string eventName, string eventHost, TimeSpan delay);
