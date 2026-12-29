@@ -21,3 +21,4 @@ that picks the right packages for a project. These pages explain the vocabulary 
 | [Operation](./operations/)                                    | A Keryx request and its response, exposed over a transport through an operation host.          |
 | [Event](./events/)                                            | A message that says something happened, sent to other processes through an event host.         |
 | [Domain primitive](./domain-primitives/)                      | A type that holds a value of a domain concept and only accepts values its rules allow.         |
+| [Access rule](./authorization/)                               | What a request says about who may send it, checked in the mediator.                            |

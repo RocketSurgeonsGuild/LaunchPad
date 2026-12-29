@@ -12,7 +12,7 @@ RocketSerilogOptions.
 ## LaunchPadLoggingOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cbcabf1f656bd48420a75f904fa2a51c1096ffd3/src/Hosting/LaunchPadLoggingOptions.cs#L13-L40)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8b71958d74a66ff5e106b1b66aa259150417367e/src/Hosting/LaunchPadLoggingOptions.cs#L13-L40)
 
 ```csharp
 public class LaunchPadLoggingOptions

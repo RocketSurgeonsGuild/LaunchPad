@@ -13,7 +13,7 @@ A member and its rules.
 ## ValidatedMember(string, string[])
 
 - Name: `Constructor(string, string[])`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cbcabf1f656bd48420a75f904fa2a51c1096ffd3/src/Foundation/Validation/ValidationManifest.cs#L35-L45)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8b71958d74a66ff5e106b1b66aa259150417367e/src/Foundation/Validation/ValidationManifest.cs#L35-L45)
 
 A member and its rules.
 

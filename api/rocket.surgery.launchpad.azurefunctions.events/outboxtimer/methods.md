@@ -14,7 +14,7 @@ The function that sends the committed events of every outbox of the application,
 
 - Name: `RunAsync(TimerInfo, CancellationToken)`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cbcabf1f656bd48420a75f904fa2a51c1096ffd3/src/AzureFunctions.Events/OutboxTimer.cs#L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8b71958d74a66ff5e106b1b66aa259150417367e/src/AzureFunctions.Events/OutboxTimer.cs#L39)
 
 Sends what waits, and cleans the inboxes.
 

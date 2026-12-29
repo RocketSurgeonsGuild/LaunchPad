@@ -328,6 +328,11 @@ the AOT compatible one. A package whose dependencies aren’t usable under nativ
 <td>ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t.</td>
 </tr>
 <tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Authorization</code></td>
+<td>yes</td>
+<td>Access rules of requests.</td>
+</tr>
+<tr>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.AsyncApi</code></td>
 <td>yes</td>
 <td>The library that writes the documents warns (below).</td>
@@ -396,6 +401,7 @@ the AOT compatible one. A package whose dependencies aren’t usable under nativ
 </table>
 <p><code dir="auto">test/Api/Aot/Packages.Aot</code> roots the AOT compatible packages and publishes them with <code dir="auto">PublishAot</code> on every pull request that changes them.
 It fails on any warning except the dependency warnings <code dir="auto">test/Api/Aot/Packages.Aot/dependency-warnings.txt</code> lists, which are the ones below.
+<code dir="auto">test/Api/Aot/Authorization.Aot</code> is a console application that checks that access rules hold under native AOT.
 <code dir="auto">test/Api/Aot/Api.Aot.Application</code> is an application wired by its Joints, whose OpenAPI and AsyncAPI documents have to be the same under
 native AOT as under JIT.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="what-isnt-supported-under-native-aot">What isn’t supported under native AOT</h3><a class="sl-anchor-link" href="#what-isnt-supported-under-native-aot"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What isn’t supported under native AOT”</span></a></div>
