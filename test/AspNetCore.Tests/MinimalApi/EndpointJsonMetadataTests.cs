@@ -201,13 +201,13 @@ public partial class EndpointJsonMetadataTests
     public enum Kind { Sunny, Rainy }
     public sealed record Cat(string Name);
     public sealed record Dog(string Name);
-    public union Pet(Cat, Dog);
+    public readonly union Pet(Cat, Dog);
     public sealed record Input([FromQuery] int? Page, [FromBody] Status Body);
 
     public sealed record Known(string State);
     public readonly record struct KnownReading(int Value);
     public sealed record KnownCat(string Name);
-    public union KnownPet(KnownCat, int);
+    public readonly union KnownPet(KnownCat, int);
     [JsonDerivedType(typeof(KnownCircle), "circle")] public record KnownShape;
     public sealed record KnownCircle(int Radius) : KnownShape;
     public sealed record KnownItem(int Id);
