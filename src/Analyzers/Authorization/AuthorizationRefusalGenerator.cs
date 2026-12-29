@@ -110,9 +110,6 @@ public sealed class AuthorizationRefusalGenerator : IIncrementalGenerator
         );
     }
 
-    /// <summary>
-    /// 
-    /// </summary>
     /// <summary>What the class that refuses one response is written from.</summary>
     /// <param name="Response">The response as the request declares it.</param>
     /// <param name="Union">The union, which differs from the response for a nullable struct.</param>
