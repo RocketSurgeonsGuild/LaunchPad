@@ -3,9 +3,10 @@
         <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="LaunchPadApiDocumentation" />
         <!--
             Every project gets LPAD1030 for each Minimal API body or response type no JsonSerializerContext declares, JIT or native AOT:
-            LaunchPad serializes only through JSON contexts. LPAD1055 is the same for the actions of a hand-written controller, which the OpenAPI
-            documents can't describe without; a project that keeps ASP.NET Core's reflection resolver (LaunchPadAspNetCoreJsonReflection=true)
-            doesn't get that one. LaunchPadApiRequireJsonContext=false turns both off.
+            LaunchPad serializes only through JSON contexts. It covers the endpoints an application maps itself too, and LPAD1055 is the same for
+            the actions of a hand-written controller, which the OpenAPI documents can't describe without; a project that keeps ASP.NET Core's
+            reflection resolver (LaunchPadAspNetCoreJsonReflection=true) gets neither for its own endpoints and controllers.
+            LaunchPadApiRequireJsonContext=false turns them all off.
         -->
         <CompilerVisibleProperty Include="LaunchPadApiRequireJsonContext" />
         <CompilerVisibleProperty Include="LaunchPadAspNetCoreJsonReflection" />

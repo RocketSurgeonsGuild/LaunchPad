@@ -15,7 +15,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
 
 /// <summary>
 ///     Adds the <c>[JsonSerializable]</c> entries LPAD1030 and LPAD1055 ask for to a <c>JsonSerializerContext</c> of the project, or creates
-///     one beside the operation host or the controller when the project has none.
+///     one beside the operation host, the endpoint or the controller when the project has none.
 /// </summary>
 /// <remarks>
 ///     Every entry gets a <c>TypeInfoPropertyName</c> named the way LaunchPad's generated context names them (<c>CreateRocket.Request</c> is

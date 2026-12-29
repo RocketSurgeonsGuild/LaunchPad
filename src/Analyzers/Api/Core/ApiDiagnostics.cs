@@ -208,6 +208,20 @@ internal static class ApiDiagnostics
         "{0} is read or written as JSON by {1}.{2}, but no JsonSerializerContext in this project or its references declares it, so the endpoint can't serialize it; add [JsonSerializable(typeof({0}))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions"
     );
 
+    // The LPAD1030 of hand-written endpoints.
+    public static DiagnosticDescriptor EndpointJsonMetadataMissing { get; } = Warning(
+        "LPAD1030",
+        "JSON type has no source generated metadata",
+        "{0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3}"
+    );
+
+    // Declaring a stream wouldn't help, so this one has no code fix.
+    public static DiagnosticDescriptor EndpointReturnsStream { get; } = Warning(
+        "LPAD1030",
+        "JSON type has no source generated metadata",
+        "{0} is returned by the handler of the endpoint {1}, which ASP.NET Core writes as JSON, and a stream can't be; return TypedResults.Stream or TypedResults.File"
+    );
+
     // LPAD1040 and up: proto-first gRPC hosts.
     public static DiagnosticDescriptor RpcNotFound { get; } = Error(
         "LPAD1040",
