@@ -118,12 +118,40 @@ nothing where the source doesn't tell:
 
 - An action that only returns `IActionResult` or `IResult`, without an attribute that names a type, has no type in the document.
 - An action no document lists: one with `[ApiExplorerSettings(IgnoreApi = true)]`, or of a controller without `[ApiController]`.
-- The [files and uploads](#files-and-uploads) LaunchPad describes itself, and the types of query, route and other form parameters.
+- The [files and uploads](#files-and-uploads) and the [route, query, header and form parameters](#route-query-header-and-form-parameters)
+  LaunchPad describes itself.
 - A parameter without a binding attribute that may be a service: an interface, or a class JSON couldn't create. A service that looks like
   data, a class with a property to set, is taken for the body of a `POST`; `[FromServices]` says what it is.
 
 `LaunchPadApiRequireJsonContext=false` turns this check off too, and a project that keeps the reflection resolver
 (`LaunchPadAspNetCoreJsonReflection=true`) doesn't get it.
+
+## Route, query, header and form parameters
+
+A value of the route, the query string, a header or a form is never JSON either: the endpoint parses it. LaunchPad describes a parameter of a
+type no JSON context declares by what the endpoint takes for it, in Minimal APIs and controllers alike, so these need no context:
+
+| The parameter                                                                                                             | In the document                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| An enum                                                                                                                   | A string, with the names of its members in C#. A `[Flags]` enum takes several of them, so it is any string.    |
+| A number (`ushort`, `uint`, `ulong`, `Int128`, `Half` and the like)                                                       | A number, as `int` and `double` are. MVC describes `Int128`, `UInt128`, `BigInteger` and `Half` as strings.    |
+| `Guid?`, `DateOnly?` and the other nullable values                                                                        | The value.                                                                                                     |
+| A type with a `TryParse` method, an `IParsable<T>`, `Version`, `IPAddress`; in a controller, a type with a type converter | A string.                                                                                                      |
+| An array, and in a controller `List<T>` and the usual collections                                                         | An array of the above. `byte[]` is base 64 in a controller, and an array of numbers in a Minimal API endpoint. |
+| A dictionary in a controller                                                                                              | An object.                                                                                                     |
+| The members of an `[AsParameters]` type, and of a class a controller reads from the query string or a form                | A parameter or a property each, as above.                                                                      |
+
+```csharp
+app.MapGet("/rockets", ([FromQuery] RocketState? state, [FromQuery] Guid[] ids) => ...);
+```
+
+ASP.NET Core parses an enum by the names in C#, not by those a JSON converter would write (`JsonStringEnumMemberName` has no effect), and a
+Minimal API endpoint is strict about their case. It takes the number behind a name too, which the document doesn't say.
+
+A type a JSON context declares is described by that context. For an enum ASP.NET Core still writes the names in C#, but the items of an array
+of a declared enum have the names its converter writes, which the endpoint only takes where they are the names in C#.
+
+The descriptions are for the parameters only: a body or a response of the same type still needs a context.
 
 ## Files and uploads
 
@@ -147,8 +175,9 @@ public IActionResult GetPatch(Guid id) => File(patches.Open(id), "image/png");
 ```
 
 LPAD1055 reports any other stream, result or collection of uploads: name one of the types above instead, such as `Stream` for a stream of your
-own. A class a Minimal API endpoint binds a form to (`[FromForm] Upload upload`) is your own type and needs a JSON context, with or without a
-file in it.
+own. A class or a collection a Minimal API endpoint binds a form to (`[FromForm] Upload upload`) is your own type, which only a JSON context
+can say the members of, with or without a file in it. The endpoint works without one, but the document that describes it answers 500, and
+**LPAD1030** names the type where the project serves one. MVC lists the members of such a class itself, so a controller needs no context.
 
 The metadata is for the documents only. ASP.NET Core writes what a Minimal API handler returns as JSON, so a handler that returns a `Stream`
 answers 500; return `TypedResults.Stream` or `TypedResults.File`.
