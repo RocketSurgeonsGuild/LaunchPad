@@ -1,0 +1,37 @@
+# InclusiveBetweenAttribute Constructors
+
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3599/api/rocket.surgery.launchpad.foundation.md)
+- Type: [InclusiveBetweenAttribute](/LaunchPad/pr-preview/pr-3599/api/rocket.surgery.launchpad.foundation/inclusivebetweenattribute.md)
+- Kind: `Constructors`
+- Members: `1`
+
+The member must be between two constants, either of which it may equal.
+
+<a id="constructor"></a>
+<a id="constructor-object-object"></a>
+
+## InclusiveBetweenAttribute(object, object)
+
+- Name: `Constructor(object, object)`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3599-merge.Sha.d8f993159206a21e5d13c3e09cb36bda1ee0455b/src/Foundation/Validation/Rules/RuleAttributes.cs#L263-L273)
+
+The member must be between two constants, either of which it may equal.
+
+```csharp
+public sealed class InclusiveBetweenAttribute
+{
+    public InclusiveBetweenAttribute(
+        object min,
+        object max)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `min` (`object`)
+  The lower bound. A string is parsed as the member's type where that isn't a string.
+- `max` (`object`)
+  The upper bound.
