@@ -1,0 +1,34 @@
+<Project>
+    <!--
+        Rocket.Surgery.LaunchPad.Authorization.targets
+        Stops a library that hides the authorization package from the application that uses it (LPADAUTH0001). An application that can't see the
+        package sends the library's requests without the check, so their access rules would be asked by nobody
+        (docs/adr/0022-a-request-states-who-may-send-it.md). The analyzer can't tell: it sees the library's references, and not how they are
+        written. An application reports the same mistake as LPAD6008, if its build runs LaunchPad's analyzer.
+
+        It looks at each package reference to a LaunchPad.Authorization package, as another one of them brings this one. A GlobalPackageReference
+        is private too, and NuGet has made it a PackageReference by now. A project reference to such a package's project gets no build files.
+    -->
+    <Target Name="_LaunchPadAuthorizationIsNotPrivate" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+        <!-- An application is nobody's reference. KeryxHost is defaulted in Keryx's targets, which may be imported after this file. -->
+        <ItemGroup Condition="'$(OutputType)' != 'Exe' and '$(OutputType)' != 'WinExe' and '$(KeryxHost)' != 'true'">
+            <!-- The metadata is qualified throughout, since a reference that doesn't have it is an error otherwise. -->
+            <_LaunchPadAuthorizationReference
+                Include="%(PackageReference.Identity)"
+                Condition="$([System.String]::Copy('%(PackageReference.Identity)').StartsWith('Rocket.Surgery.LaunchPad.Authorization', System.StringComparison.OrdinalIgnoreCase))"
+                PrivateAssets="%(PackageReference.PrivateAssets)"
+                Hidden=";$([System.Text.RegularExpressions.Regex]::Replace('%(PackageReference.PrivateAssets)', '\s', '').ToLowerInvariant().Replace(',', ';'));"
+            />
+            <!-- The default hides build files and analyzers, and nothing of the package itself. -->
+            <_LaunchPadHiddenAuthorizationReference
+                Include="@(_LaunchPadAuthorizationReference)"
+                Condition="$([System.String]::Copy('%(_LaunchPadAuthorizationReference.Hidden)').Contains(';all;')) or $([System.String]::Copy('%(_LaunchPadAuthorizationReference.Hidden)').Contains(';compile;')) or $([System.String]::Copy('%(_LaunchPadAuthorizationReference.Hidden)').Contains(';runtime;'))"
+            />
+        </ItemGroup>
+        <Error
+            Condition="'@(_LaunchPadHiddenAuthorizationReference)' != ''"
+            Code="LPADAUTH0001"
+            Text="$(MSBuildProjectName) references %(_LaunchPadHiddenAuthorizationReference.Identity) with PrivateAssets=&quot;%(_LaunchPadHiddenAuthorizationReference.PrivateAssets)&quot;, which hides the package from the applications that use this library, so nobody would ask the access rules of its requests. Remove PrivateAssets from the reference."
+        />
+    </Target>
+</Project>

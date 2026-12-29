@@ -1,0 +1,5 @@
+﻿[
+  error LPAD6004: The mediator doesn't ask [RequireScope] on Around.Handler of Library: it is on a handler, and only the rules of the request are asked; it belongs on Request,
+  warning LPAD6007: Log of Library can run before the authorization check, so it sees requests that are refused and can answer them itself; order it after AuthorizationCheck, with a phase of Outermost or later and an order above int.MinValue,
+  error LPAD6014: Nothing checks [Authorize] on Around of Library when a request is sent; put what it asks for in a policy and name it with [RequirePolicy] on the request
+]

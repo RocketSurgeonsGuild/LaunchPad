@@ -15,6 +15,14 @@ override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointJsonMetadataA
 override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointJsonMetadataAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessRuleCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessRuleCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider?
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessRuleCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCasesCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCasesCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider?
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCasesCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
 override Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.AddOutboxToModelCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.AddOutboxToModelCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
 override Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.AddOutboxToModelCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
@@ -79,6 +87,15 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer.OperationHostAnalyz
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.PatchHandlerGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessRuleCodeFix
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessRuleCodeFix.AccessRuleCodeFix() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer.AuthorizationAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationRefusalGenerator
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationRefusalGenerator.AuthorizationRefusalGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationRefusalGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCasesCodeFix
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCasesCodeFix.RefusalCasesCodeFix() -> void
 Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.AddOutboxToModelCodeFix
 Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.AddOutboxToModelCodeFix.AddOutboxToModelCodeFix() -> void
 Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplyJointsInFactoryCodeFix

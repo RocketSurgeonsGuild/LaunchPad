@@ -26,13 +26,6 @@ public sealed record Launch(string Rocket);
 
 public readonly union Result(Launch, Unauthorized, Forbidden);
 
-/// <summary>What #3577's generator writes for a response.</summary>
-public sealed class ResultRefusal : IAuthorizationRefusal<Result>
-{
-    public Result Create(Unauthorized problem) => problem;
-    public Result Create(Forbidden problem) => problem;
-}
-
 /// <summary>Has everything else in the pipeline too: validation and an idempotency key.</summary>
 public static partial class LaunchRocket
 {
@@ -45,12 +38,6 @@ public static partial class LaunchRocket
     }
 
     public readonly union Answer(Launch, Unauthorized, Forbidden, UnprocessableEntity, Conflict);
-
-    public sealed class Refusal : IAuthorizationRefusal<Answer>
-    {
-        public Answer Create(Unauthorized problem) => problem;
-        public Answer Create(Forbidden problem) => problem;
-    }
 
     private static Answer Handle(Request request, Handled handled)
     {

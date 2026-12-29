@@ -79,6 +79,7 @@ public class SdkAuthorizationTests(string targetFramework)
         using Microsoft.Extensions.Options;
         using Rocket.Surgery.LaunchPad.Authorization;
         using Rocket.Surgery.LaunchPad.Authorization.AspNetCore;
+        using Rocket.Surgery.LaunchPad.Foundation;
         using Throwaway;
 
         var builder = WebApplication.CreateBuilder(args);
@@ -86,7 +87,7 @@ public class SdkAuthorizationTests(string targetFramework)
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddAuthentication("Header").AddScheme<AuthenticationSchemeOptions, HeaderHandler>("Header", null);
         await using var app = await builder.ConfigureDovetail();
-        var launch = app.MapGet("/launch", async (ISender sender, CancellationToken stop) => await sender.Send(new LaunchRocket.Request(), stop)).RequireAccessOf<LaunchRocket.Request>();
+        var launch = app.MapGet("/launch", async (ISender sender, CancellationToken stop) => ( await sender.Send(new LaunchRocket.Request(), stop) ).Value as string).RequireAccessOf<LaunchRocket.Request>();
         if (args is ["open"]) launch.AllowAnonymous();
         try
         {
@@ -114,9 +115,11 @@ public class SdkAuthorizationTests(string targetFramework)
             public static partial class LaunchRocket
             {
                 [RequireScope("rockets:write")]
-                public sealed record Request : IRequest<string>;
+                public sealed record Request : IRequest<Result>;
 
-                private static async ValueTask<string> Handle(Request request, ICallerProvider callers, CancellationToken cancellationToken) =>
+                public readonly union Result(string, Unauthorized, Forbidden);
+
+                private static async ValueTask<Result> Handle(Request request, ICallerProvider callers, CancellationToken cancellationToken) =>
                     $"launched by {( await callers.GetCallerAsync(cancellationToken) )?.Identity?.Name}";
             }
 

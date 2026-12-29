@@ -47,3 +47,13 @@ LPAD4039 | LaunchPad.Events | Error | EventHostAnalyzer, an event host lists a r
 LPAD4040 | LaunchPad.Events | Error | EventDiagnostics
 LPAD4041 | LaunchPad.Events | Error | EventDiagnostics
 LPAD5001 | LaunchPad.EntityFramework | Warning | DesignTimeFactoryAnalyzer, a design-time factory makes a DbContext without what the application's joints add to it
+LPAD6001 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, a request says nothing about who may send it
+LPAD6002 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, the response of a request with an access rule can't carry a refusal
+LPAD6003 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, an access rule names a scope or policy that can't exist
+LPAD6004 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, an access rule is where nothing asks it
+LPAD6005 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, a patch request has fewer access rules than its full request
+LPAD6006 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, the application excludes the authorization check
+LPAD6007 | LaunchPad.Authorization | Warning | AuthorizationAnalyzer, a behavior is ordered before the authorization check
+LPAD6008 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, a host without the authorization package has requests with access rules
+LPAD6009 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, a request says [AllowAnonymousRequest] and has an access rule
+LPAD6014 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, an authorization attribute that no access rule of LaunchPad reads

@@ -1,0 +1,4 @@
+﻿[
+  error LPAD6001: Forgotten.Request has no access rule, so nobody can send it; it is declared in Library, which has to add one, or [AllowAnonymousRequest] if anyone may send it,
+  warning LPAD6007: Log of Library can run before the authorization check, so it sees requests that are refused and can answer them itself; order it after AuthorizationCheck, with a phase of Outermost or later and an order above int.MinValue
+]

@@ -20,13 +20,6 @@ public sealed record Launch([property: DataMember(Order = 1)] string By)
 
 public readonly union Result(Launch, Unauthorized, Forbidden);
 
-/// <summary>What #3577's generator writes for a response.</summary>
-public sealed class ResultRefusal : IAuthorizationRefusal<Result>
-{
-    public Result Create(Unauthorized problem) => problem;
-    public Result Create(Forbidden problem) => problem;
-}
-
 /// <summary>Whom the check used, and whom a service asks who asks LaunchPad for the caller.</summary>
 public static class Caller
 {

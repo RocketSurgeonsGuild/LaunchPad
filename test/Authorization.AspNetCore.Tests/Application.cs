@@ -12,8 +12,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-
-using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Authorization.AspNetCore.Tests;
@@ -40,7 +38,6 @@ internal static class Application
         // Authentication brings data protection, whose keys would be the developer's own.
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         builder.Services.AddAuthorizationBuilder().AddPolicy("Director", policy => policy.RequireClaim("director"));
-        builder.Services.AddSingleton<IAuthorizationRefusal<Result>, ResultRefusal>();
         builder.Services.AddJsonTypeInfoResolver(RequestsJsonContext.Default);
         builder.Services.AddSingleton<Seen>();
         builder.Services.AddSingleton<LaunchPadNews>();

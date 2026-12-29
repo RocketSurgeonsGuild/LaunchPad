@@ -76,7 +76,8 @@ internal sealed record PackedSdk(
         Path.Combine("src", "AzureServiceBus", "Rocket.Surgery.LaunchPad.AzureServiceBus.csproj"),
         Path.Combine("src", "Foundation.Events.Receiving", "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj"),
         Path.Combine("src", "EntityFramework.Events", "Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj"),
-        // Not ones the SDK adds: SdkEventTests references them, as an application does.
+        // Not ones the SDK adds: SdkAccessRuleTests references the first and SdkEventTests the others, as an application does.
+        Path.Combine("src", "Authorization", "Rocket.Surgery.LaunchPad.Authorization.csproj"),
         Path.Combine("src", "ServerSentEvents", "Rocket.Surgery.LaunchPad.ServerSentEvents.csproj"),
         Path.Combine("src", "AzureFunctions.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events.csproj"),
         Path.Combine("src", "AzureServiceBus.AzureFunctions", "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj"),

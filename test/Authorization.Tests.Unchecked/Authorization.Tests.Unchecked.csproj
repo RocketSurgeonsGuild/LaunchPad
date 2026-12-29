@@ -6,6 +6,8 @@
         <IsTestSupportProject>true</IsTestSupportProject>
         <IsTestProject>false</IsTestProject>
         <KeryxHost>true</KeryxHost>
+        <!-- That it takes the check out is what it is for. -->
+        <NoWarn>$(NoWarn);LPAD6006</NoWarn>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
