@@ -18,7 +18,7 @@ namespace Sample.Operations
         /// <summary>
         ///     The rules Validate declares for <see cref="Sample.Operations.BuildLauncher.Request.Name" />.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Name", "MaxLength(10)", "Matches(\"^[A-Z]\")", DeclaredBy = nameof(Validate))]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Name", "MaxLength(10)", "Matches", DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Name(string __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)

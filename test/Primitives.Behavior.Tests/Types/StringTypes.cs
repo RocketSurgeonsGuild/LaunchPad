@@ -31,7 +31,7 @@ public readonly partial record struct ProductCode;
 [StringPrimitive, Trim, UpperCase, Regex("^[A-Z]")]
 public sealed partial record SkuCode
 {
-    [GeneratedRegex(@"^[A-Z]{3}-\d{4}$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex(@"^[A-Z]{3}-[0-9]{4}\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Format { get; }
 
     [GeneratedRegex("[02468]$")]

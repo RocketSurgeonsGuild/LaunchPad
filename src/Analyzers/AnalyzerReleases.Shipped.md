@@ -21,6 +21,7 @@ LPAD3109 | LaunchPad.Validation | Error | ValidatorGenerator, the type that cont
 LPAD3110 | LaunchPad.Validation | Error | ValidatorGenerator, a Validate function for a type rules can't be declared for
 LPAD3111 | LaunchPad.Validation | Error | ValidatorGenerator, an argument that must be a constant is not
 LPAD3112 | LaunchPad.Validation | Warning | ValidatorGenerator, the rules of a member [InheritFrom] or Include copies can't be checked for the type that copies it
+LPAD3113 | LaunchPad.Validation | Warning | ValidatorGenerator, a pattern ECMA-262 can't express is left out of the published documents
 LPAD4001 | LaunchPad.Events | Error | EventHostAnalyzer, an event host is not a top-level static partial class
 LPAD4002 | LaunchPad.Events | Error | EventHostAnalyzer, the package of an event host's transport is not referenced
 LPAD4003 | LaunchPad.Events | Error | EventHostAnalyzer, an event host lists an event twice
@@ -32,3 +33,8 @@ LPAD4008 | LaunchPad.Events | Error | ServerSentEventsGenerator, two event hosts
 LPAD4009 | LaunchPad.Events | Warning | EventHostAnalyzer, an event host lists no event, or a class lists events without [EventHost]
 LPAD4010 | LaunchPad.Events | Error | EventHostAnalyzer, an event host sets AllowAnonymous together with Policy, Roles or AuthenticationSchemes
 LPAD4020 | LaunchPad.Events | Error | EventDiagnostics
+LPAD4030 | LaunchPad.Events | Error | EventHostAnalyzer, an event host over a broker names no DbContext and there is not exactly one
+LPAD4031 | LaunchPad.Events | Error | EventHostAnalyzer, an event host names a type that is not a DbContext it can keep its events in
+LPAD4032 | LaunchPad.Events | Error | EventHostAnalyzer, an event's name can't be the name of a topic
+LPAD4033 | LaunchPad.Events | Error | AzureServiceBusGenerator, two events are sent to the same topic
+LPAD4034 | LaunchPad.Events | Error | EventHostAnalyzer, an event host has a setting its transport doesn't use

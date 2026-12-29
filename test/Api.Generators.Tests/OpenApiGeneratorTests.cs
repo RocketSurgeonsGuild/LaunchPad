@@ -118,6 +118,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
 
     // A body with rules (ScheduleLaunch: route id, body window/crew/contact) and a query string with rules (GetLaunchPlan); a warning and
     // a comparison with another member are left out.
+    // The pattern of Window is published as ECMA-262 says it, and that of Site, which it can't say, is left out.
     private static string ValidatedContracts()
     {
         static string Request(string container, string parameters, string response) => UnionContracts.Request(container, parameters, response);
@@ -135,7 +136,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
                 "ScheduleLaunch",
                 """
                 [property: DataMember(Order = 1)] System.Guid Id,
-                [property: DataMember(Order = 2), NotEmpty, MaxLength(40), Matches("^[A-Za-z ]+$")] string Window,
+                [property: DataMember(Order = 2), NotEmpty, MaxLength(40), Matches(@"\A[A-Za-z ]+\z")] string Window,
                 [property: DataMember(Order = 3), InclusiveBetween(1, 10)] int Crew,
                 [property: DataMember(Order = 4), EmailAddress, NotEqual("nobody@example.com")] string? Contact
                 """,
@@ -146,7 +147,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
                 """
                 [property: DataMember(Order = 1), Length(2, 20)] string Name,
                 [property: DataMember(Order = 2), GreaterThan(0), LessThanOrEqualTo(100), LessThan(Member = "Limit")] int Take,
-                [property: DataMember(Order = 3), Url, MinLength(3, Severity = ValidationSeverity.Warning)] string? Site,
+                [property: DataMember(Order = 3), Url, MinLength(3, Severity = ValidationSeverity.Warning), Matches("(?i)^https:")] string? Site,
                 [property: DataMember(Order = 4)] int Limit = 10
                 """,
                 "RocketModel"

@@ -103,7 +103,7 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
             typeof(global::Sample.Launcher),
-            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty", "MinLength(3)", "MaxLength(30)", "Matches(\"^[A-Z]\")"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty", "MinLength(3)", "MaxLength(30)", "Matches"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Fuel", "IsInEnum"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Engines", "InclusiveBetween(1, 33)", "when NotEqual(13)"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThanOrEqualTo(0)", "PrecisionScale(8, 2)"),
@@ -135,7 +135,7 @@ namespace Sample
         /// <summary>
         ///     The rules of <see cref="Sample.Launcher.Name" />.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Name", "NotEmpty", "MinLength(3)", "MaxLength(30)", "Matches(\"^[A-Z]\")")]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Name", "NotEmpty", "MinLength(3)", "MaxLength(30)", "Matches")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureName(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {

@@ -63,6 +63,16 @@ internal static class KindDefaults
         };
     }
 
+    /// <summary>The normalizations a string kind applies by itself.</summary>
+    public static (bool Trim, bool LowerCase, bool UpperCase) Normalization(string kind) =>
+        kind switch
+        {
+            "Email" or "Slug" or "LanguageCode" => (true, true, false),
+            "CountryCode" or "CurrencyCode" or "HexColor" or "MacAddress" or "IBAN" or "VIN" => (true, false, true),
+            "Phone" or "Url" or "Username" or "IPAddress" or "ISBN" => (true, false, false),
+            _ => (false, false, false),
+        };
+
     private static TypedConstant? Argument(AttributeData attribute, string name)
     {
         foreach (var pair in attribute.NamedArguments)

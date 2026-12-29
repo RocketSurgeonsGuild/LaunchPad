@@ -206,34 +206,42 @@
           }
         }
       },
+      landed: {
+        type: object,
+        required: [
+          site
+        ],
+        properties: {
+          site: {
+            type: string
+          }
+        }
+      },
+      lost: {
+        type: object,
+        required: [
+          lastContact,
+          altitude
+        ],
+        properties: {
+          lastContact: {
+            type: string
+          },
+          altitude: {
+            type: integer,
+            format: int32
+          }
+        }
+      },
       missionOutcome: {
         type: object,
         description: How a mission ended.,
         anyOf: [
           {
-            required: [
-              site
-            ],
-            properties: {
-              site: {
-                type: string
-              }
-            }
+            $ref: #/components/schemas/landed
           },
           {
-            required: [
-              lastContact,
-              altitude
-            ],
-            properties: {
-              lastContact: {
-                type: string
-              },
-              altitude: {
-                type: integer,
-                format: int32
-              }
-            }
+            $ref: #/components/schemas/lost
           }
         ]
       }

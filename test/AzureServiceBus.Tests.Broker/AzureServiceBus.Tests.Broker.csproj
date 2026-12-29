@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- What the tests send to in place of Azure Service Bus, and a process of its own for the native AOT check (test/Api/Aot/verify.sh). -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <OutputType>Exe</OutputType>
+        <IsTestProject>false</IsTestProject>
+        <IsTestSupportProject>true</IsTestSupportProject>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="AMQPNetLite" />
+    </ItemGroup>
+</Project>

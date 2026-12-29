@@ -51,7 +51,8 @@ public abstract class DomainPrimitiveDescription
     public int? MaxLength { get; init; }
 
     /// <summary>
-    ///     The regular expressions a text value must match, every one of them.
+    ///     The regular expressions a text value must match, every one of them, as a schema states them: in ECMA-262 (JavaScript) with the
+    ///     <c>u</c> flag. A pattern that can't be written that way is left out (LPAD2025).
     /// </summary>
     public IReadOnlyList<string> Patterns { get; init; } = [];
 

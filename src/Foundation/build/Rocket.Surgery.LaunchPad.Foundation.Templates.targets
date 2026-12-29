@@ -46,13 +46,16 @@
         />
         <!--
             Event hosts (docs/adr/0019-events-are-declared-on-event-hosts.md): the analyzer writes AddLaunchPadEventHosts, which registers
-            every event host the project declares, where this joint is.
+            every event host the project declares, where this joint is. Every transport's package brings LaunchPad.Foundation.Events.
         -->
-        <_LaunchPadFoundationTemplate Include="LaunchPadEventHostsJoint" References="Microsoft.Extensions.DependencyInjection.Abstractions" />
+        <_LaunchPadFoundationTemplate
+            Include="LaunchPadEventHostsJoint"
+            References="Rocket.Surgery.LaunchPad.Foundation.Events;Microsoft.Extensions.DependencyInjection.Abstractions"
+        />
         <!-- The traces of events (Rocket.Surgery.LaunchPad.Events.EventsInstrumentation), in an application with OpenTelemetry. -->
         <_LaunchPadFoundationTemplate
             Include="LaunchPadEventsInstrumentationJoint"
-            References="Joinery.Dovetail.OpenTelemetry;OpenTelemetry"
+            References="Rocket.Surgery.LaunchPad.Foundation.Events;Joinery.Dovetail.OpenTelemetry;OpenTelemetry"
             Hosts="HostApplication;WebApplication"
         />
         <!--

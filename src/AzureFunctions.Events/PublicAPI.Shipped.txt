@@ -1,0 +1,11 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.AzureFunctions.Events.OutboxTimer.FunctionName = "LaunchPadOutbox" -> string!
+const Rocket.Surgery.LaunchPad.AzureFunctions.Events.OutboxTimer.ScheduleSetting = "LaunchPadOutboxSchedule" -> string!
+Rocket.Surgery.LaunchPad.AzureFunctions.Events.OutboxTimer
+Rocket.Surgery.LaunchPad.AzureFunctions.Events.OutboxTimer.OutboxTimer(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.IOutboxSender!>! outboxes) -> void
+Rocket.Surgery.LaunchPad.AzureFunctions.Events.OutboxTimer.RunAsync(Microsoft.Azure.Functions.Worker.TimerInfo! timer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AzureFunctions.Events.Rivets.Exports
+Rocket.Surgery.LaunchPad.AzureFunctions.Joints.OutboxTimerJoint
+Rocket.Surgery.LaunchPad.AzureFunctions.Joints.OutboxTimerJoint.OutboxTimerJoint() -> void
+Rocket.Surgery.LaunchPad.AzureFunctions.Joints.OutboxTimerJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+static Rocket.Surgery.LaunchPad.AzureFunctions.Events.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

@@ -66,12 +66,16 @@ internal sealed record PackedSdk(
         Path.Combine("src", "Primitives", "Rocket.Surgery.LaunchPad.Primitives.csproj"),
         Path.Combine("src", "Primitives.Analyzers", "Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"),
         Path.Combine("src", "Foundation", "Rocket.Surgery.LaunchPad.Foundation.csproj"),
+        Path.Combine("src", "Foundation.Events", "Rocket.Surgery.LaunchPad.Foundation.Events.csproj"),
         Path.Combine("src", "AspNetCore", "Rocket.Surgery.LaunchPad.AspNetCore.csproj"),
         Path.Combine("src", "AspNetCore.Mvc", "Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj"),
         Path.Combine("src", "Scalar", "Rocket.Surgery.LaunchPad.Scalar.csproj"),
-        // Not ones the SDK adds: SdkEventTests references them, as an application does.
         Path.Combine("src", "AsyncApi", "Rocket.Surgery.LaunchPad.AsyncApi.csproj"),
+        Path.Combine("src", "AzureServiceBus", "Rocket.Surgery.LaunchPad.AzureServiceBus.csproj"),
+        Path.Combine("src", "EntityFramework.Events", "Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj"),
+        // Not ones the SDK adds: SdkEventTests references them, as an application does.
         Path.Combine("src", "ServerSentEvents", "Rocket.Surgery.LaunchPad.ServerSentEvents.csproj"),
+        Path.Combine("src", "AzureFunctions.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events.csproj"),
         Path.Combine("src", "SignalR", "Rocket.Surgery.LaunchPad.SignalR.csproj"),
         Path.Combine("src", "NodaTime", "Rocket.Surgery.LaunchPad.NodaTime.csproj"),
         Path.Combine("src", "NodaTime.HotChocolate", "Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj"),
