@@ -186,13 +186,6 @@ internal sealed class WaitingPushes
         {
             // Saved again in the same transaction, after a rollback to a savepoint took its first row.
             _inDoubt.Remove(push);
-            // Its number was another's, whose row is gone then: SQLite gives it out again after a rollback to a savepoint. That row can't be looked for.
-            foreach (var undone in _waiting.Keys.Where(other => other != push && push.Message is { } && other.Message is { } && other.ContextType == push.ContextType && other.Sequence == push.Sequence).ToArray())
-            {
-                _waiting.Remove(undone);
-                _inDoubt.Remove(undone);
-            }
-
             _waiting[push] = ++_added;
             push.Transaction = this;
         }

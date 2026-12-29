@@ -315,6 +315,38 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         await ( await Handled(host) ).Should().BeEqualTo(Database.FailureEndsTransaction ? 0 : 1);
     }
 
+    // As MySQL does for a deadlock, without its driver's noticing. Npgsql doesn't notice this either, and what is committed then is without the
+    // event's row and all that was saved before.
+    [Test]
+    public async Task Should_Not_Count_As_Handled_When_Another_Transaction_Took_The_Place_Of_The_Inboxs()
+    {
+        using var host = Build();
+
+        await Assert.That(
+                         () => Receive(
+                             host,
+                             "1",
+                             async (context, token) =>
+                             {
+                                 await Launch("39A")(context, token);
+                                 try
+                                 {
+                                     await context.Database.ExecuteSqlRawAsync("ROLLBACK; BEGIN TRANSACTION", token);
+                                 }
+                                 // The drivers that do notice.
+                                 catch (Exception e) when (e is DbException or InvalidOperationException) { }
+
+                                 return new Done();
+                             }
+                         )
+                     )
+                    .Throws<InvalidOperationException>()
+                    .WithMessageContaining("ended the inbox's transaction");
+
+        await ( await Pads(host) ).Should().BeEmpty();
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+    }
+
     // Entity Framework Core makes a savepoint before a save, and the application can make its own.
     [Test]
     [Arguments("save")]

@@ -12,8 +12,9 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsDatabase<TContext> database, OutboxTables tables) : IOutboxStore
     where TContext : DbContext
 {
-    // The database's clock is rounded, to a 300th of a second on SQL Server, and the holder counts its lease from before it asked.
-    private static readonly TimeSpan _rounding = TimeSpan.FromMilliseconds(50);
+    // The database's clock is rounded, to a 300th of a second on SQL Server and to a whole one elsewhere, and the holder counts its lease from
+    // before it asked.
+    private static readonly TimeSpan _rounding = TimeSpan.FromSeconds(1);
 
     public async Task VerifyAsync(CancellationToken cancellationToken)
     {
@@ -55,15 +56,16 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
         );
 
     // One key at a time in one transaction: on SQL Server one delete of many keys waited for the rows of writers that had not committed yet, for
-    // longer than the lease.
+    // longer than the lease. Its number doesn't tell a row for good: a server that takes over from one that failed can lack the last rows, and give
+    // their numbers to events that were not sent yet.
     public Task DeleteAsync(IReadOnlyCollection<OutboxMessage> messages, CancellationToken cancellationToken) =>
         scopes.WithContextAsync<TContext, int>(
             (context, token) => context.InTransactionAsync(
                 async (_, retryToken) =>
                 {
-                    foreach (var sequence in messages.Select(message => message.Sequence))
+                    foreach (var (sequence, eventId) in messages.Select(message => (message.Sequence, message.EventId)))
                     {
-                        await Messages(context).Where(message => message.Sequence == sequence).ExecuteDeleteAsync(retryToken).ConfigureAwait(false);
+                        await Messages(context).Where(message => message.Sequence == sequence && message.EventId == eventId).ExecuteDeleteAsync(retryToken).ConfigureAwait(false);
                     }
 
                     return messages.Count;
@@ -81,7 +83,7 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
                 // with a NUL in it.
                 var text = context.Model.FindEntityType(typeof(OutboxMessage))!.FindProperty(nameof(OutboxMessage.RefusedReason))!.Fit(reason.Replace('\0', '\uFFFD'));
                 return Messages(context)
-                      .Where(row => row.Sequence == message.Sequence)
+                      .Where(row => row.Sequence == message.Sequence && row.EventId == message.EventId)
                       .ExecuteUpdateAsync(
                            set => set.SetProperty(row => row.RefusedAt, _ => DateTime.UtcNow).SetProperty(row => row.RefusedReason, text),
                            token
@@ -127,10 +129,9 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
                                  cancellationToken
                              )
                             .ConfigureAwait(false);
-        // SQL Server counts the rows a trigger writes too.
-        return updated > 1
-            ? await context.Set<OutboxLease>().IgnoreQueryFilters().AnyAsync(lease => lease.Id == OutboxLease.OutboxId && lease.Holder == holder, cancellationToken).ConfigureAwait(false)
-            : updated == 1;
+        // SQL Server counts the rows a trigger writes too, which runs even when nothing was updated.
+        return updated != 0
+            && await context.Set<OutboxLease>().IgnoreQueryFilters().AnyAsync(lease => lease.Id == OutboxLease.OutboxId && lease.Holder == holder, cancellationToken).ConfigureAwait(false);
     }
 
     private Task<T> WithContextAsync<T>(Func<TContext, CancellationToken, Task<T>> action, CancellationToken cancellationToken) =>

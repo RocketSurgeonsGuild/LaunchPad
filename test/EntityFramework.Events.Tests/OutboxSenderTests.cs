@@ -218,12 +218,40 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await host.StopAsync(Cancellation);
     }
 
+    // A server that takes over from one that failed can lack its last rows, and give their numbers to the next events. The sender still has to
+    // delete, or set aside, what it had from the first one.
+    [Test]
+    public async Task Should_Leave_An_Event_Alone_That_Has_The_Number_Of_Another()
+    {
+        using var host = Build(new FakeSender());
+        await host.Launch("39A", Cancellation);
+        var store = Store(host);
+        var next = await host.WithContext(context => context.Set<OutboxMessage>().AsNoTracking().SingleAsync(Cancellation));
+        var sent = new OutboxMessage
+        {
+            Sequence = next.Sequence,
+            EventHost = next.EventHost,
+            EventName = next.EventName,
+            EventId = $"{Guid.NewGuid()}",
+            Time = next.Time,
+            Content = next.Content,
+        };
+
+        await store.DeleteAsync([sent], Cancellation);
+        await store.RefuseAsync(sent, "too large", Cancellation);
+        await ( await store.ReadAsync(10, [], Cancellation) ).Should().HaveSingleItem();
+
+        await store.DeleteAsync([next], Cancellation);
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
+    }
+
     // SqlClient says that a query failed when it was cancelled, and an application that stops is not a database that can't be reached.
     [Test]
     [Arguments("UPDATE \"LaunchPadOutboxLease\" SET \"ExpiresAt\" = \"ExpiresAt\"")]
     [Arguments("UPDATE \"LaunchPadInbox\" SET \"HandledAt\" = \"HandledAt\"")]
     public async Task Should_Not_Report_A_Query_It_Cancels_When_It_Stops(string locks)
     {
+        SkipSqlite("cancels no statement that runs");
         using var first = Build(new FakeSender());
         await first.Launch("39A", Cancellation);
         await first.StartAsync(Cancellation);

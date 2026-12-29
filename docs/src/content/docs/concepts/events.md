@@ -248,7 +248,8 @@ public sealed class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchCon
 - **Only an application has it.** It is a [template](../templates/#the-foundation-templates) written into a project on the generic host or
   ASP.NET Core that references Entity Framework Core. A class library can't know the Joints of the applications that use it. A factory there needs
   `modelBuilder.AddLaunchPadEvents()` in the context's `OnModelCreating`; with the event host's registration as well, the tables are still
-  added once.
+  added once. If you have a loop there that changes how every `DateTime` is stored, make the call after it, or the migrations have other
+  columns than the application expects.
 
 **LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox and the inbox of an event host, the domain primitives of
 its entities, or a Joint of the project that calls `ConfigureDbContext`. It has two fixes:
@@ -273,10 +274,16 @@ That check is all LaunchPad knows of a database it isn't tested on. Try out ther
 an event that arrive at once are handled once. `EventsDatabaseOptions.CheckIsolation = false` turns the check off, for a database that is
 known to pass and can't be checked this way, for example because the application may have only one connection.
 
+It can't tell what a database does when a statement fails. Some end the transaction and tell nobody, as MySQL does for a deadlock. The inbox
+notices, and the event is delivered again. In a transaction of your own, let the exception through: if you go on and commit, clients can get an
+event that was rolled back.
+
 A few more rules hold on every database:
 
 - **Each `DbContext` with an outbox needs tables of its own.** Two of them in the same tables would share one lease, and only one of them would
-  be sent, so the application doesn't start. Give one of them another schema or other table names in its `OnModelCreating`.
+  be sent, so the application doesn't start. Give one of them another schema or other table names in its `OnModelCreating`. Where the
+  connection string decides about the schema, as PostgreSQL's `Search Path` does, the tables have one name and are different ones: set
+  `EventsDatabaseOptions.CheckTables` to `false`.
 - **Times are stored as UTC**, in columns that your own conventions for `DateTime` don't change: no converter, column type or precision.
 
 ### SQL Server
@@ -313,7 +320,8 @@ time**, and the inbox's transaction is that writer for as long as a handler runs
 
 - **Every other write waits while a handler runs**: requests that save, the outbox, and the handler of the next event. They wait as long as
   `Default Timeout` in the connection string says, 30 seconds by default, and then fail with _database is locked_. Keep handlers short, and set
-  `MaxConcurrentEvents` to 1, as more handlers only wait for each other. Reading doesn't wait.
+  `MaxConcurrentEvents` to 1, as more handlers only wait for each other. Reading
+  doesn't wait in WAL mode, which Entity Framework Core turns on in a file it creates; for any other, run `PRAGMA journal_mode = WAL` once.
 - **A handler that saves through a second `DbContext` fails**, unless that one uses the inbox's connection and transaction. It waits for the
   handler that waits for it, until the timeout. The event is then delivered again, and fails the same way.
 - **All instances have to be on one machine**, as they share the file.

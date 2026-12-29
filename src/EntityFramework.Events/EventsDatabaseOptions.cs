@@ -13,4 +13,11 @@ public sealed class EventsDatabaseOptions
     ///     turn it off only for a database that is known to do neither and can't be checked so.
     /// </summary>
     public bool CheckIsolation { get; set; } = true;
+
+    /// <summary>
+    ///     Whether the application refuses to start with two contexts whose outboxes have tables of the same name in one database, by the names of
+    ///     its server and itself; true by default. They would share a lease, and the events of one of them would never be sent. Turn it off only
+    ///     where the connection decides about the schema, as PostgreSQL's <c>Search Path</c> does, and the tables are different ones.
+    /// </summary>
+    public bool CheckTables { get; set; } = true;
 }

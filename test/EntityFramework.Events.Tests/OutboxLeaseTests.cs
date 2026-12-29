@@ -50,7 +50,8 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
 
         await ( await first.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
         await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Elsewhere);
-        await Task.Delay(TimeSpan.FromSeconds(5.2), Cancellation);
+        // It ends a second later in the database than the first one counts on.
+        await Task.Delay(TimeSpan.FromSeconds(6.2), Cancellation);
         await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
 
         // The first knows it by itself, and doesn't end a lease that is no longer its own.
@@ -138,9 +139,6 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
         await HostExtensions.Until(() => !second.Sent.IsEmpty, Cancellation);
         await other.StopAsync(Cancellation);
     }
-
-    private static OutboxStore<LaunchContext> Store(IHost host) =>
-        new(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<EventsDatabase<LaunchContext>>(), host.Services.GetRequiredService<OutboxTables>());
 
     private static HeldLease Lease(IHost host, TimeSpan duration) => new(Store(host), duration);
 

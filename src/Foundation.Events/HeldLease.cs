@@ -32,6 +32,9 @@ internal sealed class HeldLease(IOutboxStore store, TimeSpan duration)
     // Whether the store may have given it to this sender: a question that was cancelled or failed can have been answered all the same.
     private bool _mayBeHeld;
 
+    /// <summary>Whether nobody knows if this sender has the lease, as the store didn't answer when it was asked for it.</summary>
+    public bool IsInDoubt => _mayBeHeld && !_held;
+
     private TimeSpan Remaining => _held ? duration - Stopwatch.GetElapsedTime(_start) : TimeSpan.Zero;
 
     /// <summary>Makes sure this sender holds the lease for at least <paramref name="needed" />, or says why it doesn't.</summary>

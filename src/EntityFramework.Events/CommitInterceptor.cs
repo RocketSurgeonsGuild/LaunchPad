@@ -392,7 +392,7 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     }
 
     /// <summary>The queries that say which rows of events in doubt are there.</summary>
-    private static IEnumerable<(IReadOnlyList<WaitingPush> Pushes, IQueryable<long> Query)> Rows(IReadOnlyList<WaitingPush> inDoubt, DbTransaction transaction, DbContext? committing)
+    private static IEnumerable<(IReadOnlyList<WaitingPush> Pushes, IQueryable<Row> Query)> Rows(IReadOnlyList<WaitingPush> inDoubt, DbTransaction transaction, DbContext? committing)
     {
         // The context that saved a row can be gone, and then another of its type reads the same table.
         var readers = inDoubt
@@ -404,15 +404,15 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
             var keys = pushes.Select(push => push.Sequence).ToArray();
             yield return (
                 [.. pushes],
-                pushes.Key.Set<OutboxMessage>().IgnoreQueryFilters().AsNoTracking().Where(message => keys.Contains(message.Sequence)).Select(message => message.Sequence)
+                pushes.Key.Set<OutboxMessage>().IgnoreQueryFilters().AsNoTracking().Where(message => keys.Contains(message.Sequence)).Select(message => new Row(message.Sequence, message.EventId))
             );
         }
     }
 
-    private static void Check(WaitingPushes waiting, IReadOnlyList<WaitingPush> pushes, List<long> left, HashSet<WaitingPush> read)
+    private static void Check(WaitingPushes waiting, IReadOnlyList<WaitingPush> pushes, List<Row> left, HashSet<WaitingPush> read)
     {
         read.UnionWith(pushes);
-        waiting.Drop(pushes.Where(push => !left.Contains(push.Sequence)));
+        waiting.Drop(pushes.Where(push => !left.Contains(new(push.Sequence, push.EventId))));
     }
 
     // An error the database answers a commit with means it was rolled back. Any other, such as a lost connection, says nothing.
@@ -433,6 +433,11 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
 
         return false;
     }
+
+    /// <summary>
+    ///     What tells the row of an event. The number alone doesn't: SQLite gives the one of a row that was rolled back to a savepoint to the next.
+    /// </summary>
+    private readonly record struct Row(long Sequence, string EventId);
 
     private sealed class Kept(DbConnection connection) : IDisposable
     {

@@ -38,6 +38,8 @@ internal sealed class EventInbox<TContext, TRequest>(
 ) : IEventInbox<TRequest, Outcome>
     where TContext : DbContext
 {
+    private const string Savepoint = "LaunchPadInbox";
+
     public string Subscription => subscription;
 
     public async ValueTask<Outcome> HandleAsync(string eventId, string? source, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
@@ -130,6 +132,16 @@ internal sealed class EventInbox<TContext, TRequest>(
         var database = transaction.GetDbTransaction();
         var waiting = WaitingPushes.Of(database);
         Outcome outcome;
+        // It is there for as long as this transaction is. MySQL ends a transaction for a deadlock, and its driver doesn't notice: what the handler
+        // does then is committed at once, each statement by itself, and without the event's row.
+        var hasSavepoint = transaction.SupportsSavepoints;
+        if (hasSavepoint)
+        {
+            await transaction.CreateSavepointAsync(Savepoint, cancellationToken).ConfigureAwait(false);
+            // Nobody goes back to it.
+            waiting.SavepointReleased();
+        }
+
         waiting.IsInbox = true;
         try
         {
@@ -147,23 +159,20 @@ internal sealed class EventInbox<TContext, TRequest>(
         // A database can end it for some errors, as SQL Server does, and Entity Framework Core doesn't notice.
         if (context.Database.CurrentTransaction != transaction || database.Connection is null) throw Ended(null);
 
-        DbException? failure;
         try
         {
-            failure = await AbortedTransaction.BeforeAsync(database, CancellationToken.None).ConfigureAwait(false);
+            // Without savepoints a statement tells as much as can be told.
+            if (hasSavepoint) await transaction.ReleaseSavepointAsync(Savepoint, CancellationToken.None).ConfigureAwait(false);
+            else if (await AbortedTransaction.BeforeAsync(database, CancellationToken.None).ConfigureAwait(false) is { } refusal) throw Aborted(refusal);
         }
-        // SQLite's driver still names the connection of a transaction that a statement ended, and refuses to run another in it.
-        catch (InvalidOperationException e)
+        catch (DbException e) when (AbortedTransaction.IsRefusal(e))
+        {
+            throw Aborted(e);
+        }
+        // The savepoint is gone. SQLite's driver says it with an exception that isn't the database's.
+        catch (Exception e) when (e is DbException || ( e is InvalidOperationException && e.InnerException is null ))
         {
             throw Ended(e);
-        }
-
-        if (failure is { })
-        {
-            throw new InvalidOperationException(
-                "The handler answered Done, but a statement failed in the inbox's transaction, after which the database commits nothing of it, as PostgreSQL does, so none of the handler's changes were saved. A handler that goes on after a failed statement has to make a savepoint before it (Database.CurrentTransaction.CreateSavepointAsync) and roll back to that.",
-                failure
-            );
         }
 
         if (context.ChangeTracker.HasChanges())
@@ -194,6 +203,12 @@ internal sealed class EventInbox<TContext, TRequest>(
                 );
         }
     }
+
+    private static InvalidOperationException Aborted(Exception reason) =>
+        new(
+            "The handler answered Done, but a statement failed in the inbox's transaction, after which the database commits nothing of it, as PostgreSQL does, so none of the handler's changes were saved. A handler that goes on after a failed statement has to make a savepoint before it (Database.CurrentTransaction.CreateSavepointAsync) and roll back to that.",
+            reason
+        );
 
     private static InvalidOperationException Ended(Exception? reason) =>
         new(

@@ -118,6 +118,21 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
         await host.StopAsync(Cancellation);
     }
 
+    // Their names are the same where the connection decides about the schema, as PostgreSQL's search path does.
+    [Test]
+    public async Task Should_Leave_Two_Outboxes_With_Tables_Of_One_Name_To_The_Application()
+    {
+        using var host = Build(
+            new FakeSender(),
+            services: services => services.AddDbContext<SecondContext>(options => options.UseSqlite(ConnectionString))
+                                          .AddOutboxEvent<SecondContext, Launched>("Tests.SecondEvents", nameof(Launched), _ => new FakeSender())
+                                          .Configure<EventsDatabaseOptions>(options => options.CheckTables = false)
+        );
+
+        await host.StartAsync(Cancellation);
+        await host.StopAsync(Cancellation);
+    }
+
     // Everyone who needs it waits for the same check, and it leaves no row.
     [Test]
     public async Task Should_Check_Once_For_All()

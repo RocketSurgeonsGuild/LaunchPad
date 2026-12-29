@@ -256,7 +256,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
     public async Task Should_Not_End_A_Lease_Early_By_A_Step_Of_The_Clock()
     {
         using var host = Build(new FakeSender());
-        var store = new OutboxStore<LaunchContext>(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<EventsDatabase<LaunchContext>>(), host.Services.GetRequiredService<OutboxTables>());
+        var store = Store(host);
         var (holder, duration) = (Guid.NewGuid(), TimeSpan.FromMinutes(1));
 
         for (var i = 0; i < 100; i++)
@@ -283,6 +283,19 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await host.StartAsync(Cancellation);
         await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
         await host.StopAsync(Cancellation);
+    }
+
+    // It runs for a statement that found no row too, and writes one then.
+    [Test]
+    public async Task Should_Not_Give_A_Lease_To_Two_Senders_With_A_Trigger_On_It()
+    {
+        using var host = Build(new FakeSender());
+        await Execute(host, "CREATE TABLE Leases (What nvarchar(100))");
+        await Execute(host, "CREATE TRIGGER audit ON \"LaunchPadOutboxLease\" AFTER UPDATE AS INSERT Leases (What) VALUES ('lease')");
+        var store = Store(host);
+
+        await ( await store.TakeLeaseAsync(Guid.NewGuid(), TimeSpan.FromMinutes(1), Cancellation) ).Should().BeTrue();
+        await ( await store.TakeLeaseAsync(Guid.NewGuid(), TimeSpan.FromMinutes(1), Cancellation) ).Should().BeFalse();
     }
 
     // Under snapshot isolation a transaction doesn't see what was committed since it began, and may not write to it.

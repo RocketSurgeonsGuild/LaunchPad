@@ -201,6 +201,28 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await ( await Waiting(host) ).Should().BeEqualTo(3);
     }
 
+    // No client gets the second event, so nothing waits for its commit. On SQLite its row has the number the first one's had.
+    [Test]
+    public async Task Should_Not_Push_What_Was_Undone_When_Another_Event_Has_Its_Number()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+
+        await transaction.CreateSavepointAsync("pad", Cancellation);
+        await app.Publish("undone");
+        await app.Save();
+        await transaction.RollbackToSavepointAsync("pad", Cancellation);
+        app.Forget();
+        await app.Publisher.PublishAsync(new Held("weather"), Cancellation);
+        await app.Save();
+        await transaction.CommitAsync(Cancellation);
+
+        await clients.Pushed.Should().BeEmpty();
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+    }
+
     // Nothing says whether an event without a row was undone, and a push can't be taken back.
     [Test]
     public async Task Should_Not_Push_What_A_Savepoint_May_Have_Undone()

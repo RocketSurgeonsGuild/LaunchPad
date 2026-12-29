@@ -26,22 +26,14 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 /// <param name="waiting">The events that wait for a transaction that no DbContext commits, which this asks when it is about to be committed.</param>
 internal sealed class AbortedTransaction(WaitingPushes waiting) : IEnlistmentNotification
 {
+    // A statement that failed by itself, as one that took too long does, has aborted the transaction where that is what a failure does, and the
+    // next one says so.
+    private const int Attempts = 2;
+
     /// <summary>Tries a statement in a transaction that is about to be committed.</summary>
-    /// <returns>Why nothing will be committed, or null.</returns>
-    public static DbException? Before(DbTransaction transaction)
-    {
-        if (transaction.Connection is not { } connection) return null;
-        using var command = Command(connection, transaction);
-        try
-        {
-            command.ExecuteScalar();
-            return null;
-        }
-        catch (DbException e)
-        {
-            return e;
-        }
-    }
+    /// <returns>Why nothing will be committed, or null when nothing says so.</returns>
+    public static DbException? Before(DbTransaction transaction) =>
+        transaction.Connection is { } connection ? Refusal(connection, transaction) : null;
 
     /// <inheritdoc cref="Before" />
     public static async Task<DbException?> BeforeAsync(DbTransaction transaction, CancellationToken cancellationToken)
@@ -49,14 +41,18 @@ internal sealed class AbortedTransaction(WaitingPushes waiting) : IEnlistmentNot
         if (transaction.Connection is not { } connection) return null;
         var command = Command(connection, transaction);
         await using var disposed = command.ConfigureAwait(false);
-        try
+        for (var attempt = 1; ; attempt++)
         {
-            await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-            return null;
-        }
-        catch (DbException e)
-        {
-            return e;
+            try
+            {
+                await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                return null;
+            }
+            catch (DbException e) when (!cancellationToken.IsCancellationRequested)
+            {
+                if (IsRefusal(e)) return e;
+                if (attempt == Attempts) return null;
+            }
         }
     }
 
@@ -132,17 +128,40 @@ internal sealed class AbortedTransaction(WaitingPushes waiting) : IEnlistmentNot
             // enlisted in is over, and it refuses to begin one until then.
             var isSqlServer = context.Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
             if (isSqlServer) command.CommandText = "SELECT @@TRANCOUNT";
-            return command.ExecuteScalar() is int and > 1 && isSqlServer;
+            return isSqlServer ? command.ExecuteScalar() is int and > 1 : Refusal(connection, null) is { };
         }
         catch (DbException)
         {
-            return true;
+            // The commit itself says what is wrong with the connection.
+            return false;
         }
         catch (ObjectDisposedException)
         {
             return false;
         }
     }
+
+    private static DbException? Refusal(DbConnection connection, DbTransaction? transaction)
+    {
+        using var command = Command(connection, transaction);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                command.ExecuteScalar();
+                return null;
+            }
+            catch (DbException e)
+            {
+                if (IsRefusal(e)) return e;
+                if (attempt == Attempts) return null;
+            }
+        }
+    }
+
+    // The SQL standard's class of errors for the state of a transaction, among them PostgreSQL's 25P02. Any other says something about the
+    // statement, which not every database knows, or about the connection.
+    public static bool IsRefusal(DbException exception) => exception.SqlState?.StartsWith("25", StringComparison.Ordinal) is true;
 
     // The driver refuses by itself, without asking the database, so the connection is as good as it was. One that is lost says nothing.
     private static CommitAnswer Answer(DbConnection connection, Exception exception) =>

@@ -61,7 +61,7 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.ReleaseLea
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.TakeLeaseAsync(System.Guid holder, System.TimeSpan duration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTables
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTables.OutboxTables() -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTables.OutboxTables(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsDatabaseOptions!>! options) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTables.ThrowIfShared(Microsoft.EntityFrameworkCore.DbContext! context) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>.Dispose() -> void
@@ -114,6 +114,7 @@ static Rocket.Surgery.LaunchPad.EntityFramework.Events.AbortedTransaction.After(
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.AbortedTransaction.AfterAsync(Microsoft.EntityFrameworkCore.DbContext? context, System.Data.Common.DbTransaction! committed) -> System.Threading.Tasks.Task<Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitAnswer>!
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.AbortedTransaction.Before(System.Data.Common.DbTransaction! transaction) -> System.Data.Common.DbException?
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.AbortedTransaction.BeforeAsync(System.Data.Common.DbTransaction! transaction, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Data.Common.DbException?>!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.AbortedTransaction.IsRefusal(System.Data.Common.DbException! exception) -> bool
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.CurrentTransaction(Microsoft.EntityFrameworkCore.DbContext! context) -> Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes?
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.IsIn(Microsoft.EntityFrameworkCore.DbContext! context) -> bool
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.KeepIn(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction) -> System.IDisposable!
