@@ -15,7 +15,7 @@ Adds the outbox to a model.
 - Name: `AddLaunchPadEvents(ModelBuilder)`
 - Modifiers: `extension`
 - Returns: `ModelBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cfee52fc61008605b78cc1313e671493271cb71f/src/EntityFramework.Events/EventsModelBuilderExtensions.cs#L22-L25)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fffca83967bed3a024d332abb1c02392405f8b7f/src/EntityFramework.Events/EventsModelBuilderExtensions.cs#L22-L25)
 
 Adds the outbox and its lease to the model. The registration of an event host does it for the host's `EntityFrameworkCore.DbContext`, so an application calls it in `OnModelCreating` only for a context that is made without its joints, such as one an `IDesignTimeDbContextFactory` in a library makes for migrations; one in an application applies them with a `JointDbContextOptionsBuilder`. Doing both changes nothing.
 

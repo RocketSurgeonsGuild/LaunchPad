@@ -13,7 +13,7 @@ Adds the [ValidationOpenApiSchemaTransformer](/LaunchPad/api/rocket.surgery.laun
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cfee52fc61008605b78cc1313e671493271cb71f/src/Validation.AspNetCore/Joints/ValidationOpenApiJoint.cs#L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fffca83967bed3a024d332abb1c02392405f8b7f/src/Validation.AspNetCore/Joints/ValidationOpenApiJoint.cs#L26)
 
 Register the Service part.
 
