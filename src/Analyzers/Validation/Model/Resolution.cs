@@ -297,6 +297,8 @@ internal sealed class Resolver
                     }
 
                     var resolved = Member(rule.Member, type);
+                    // [InheritFrom] and Include of the same type bring the same rules: they run once.
+                    if (resolved.Carried.Any(z => ReferenceEquals(z.Source, source) && z.Member.Method == rule.Method)) continue;
                     resolved.Carried.Add(new(source, rule));
                     foreach (var read in rule.Reads)
                     {

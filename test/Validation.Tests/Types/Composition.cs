@@ -80,6 +80,16 @@ internal sealed partial class ShippingAddressValidator(ICatalog catalog) : IVali
 [InheritFrom<Reservation>]
 public sealed partial class Hold;
 
+/// <summary>A type whose own rules are about members <c>[InheritFrom]</c> copies, which it doesn't declare.</summary>
+[InheritFrom<Address>(Exclude = [nameof(Address.Notes),])]
+[Validate]
+public sealed partial class Pickup
+{
+    [SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Read by the validation generator.")]
+    private static void Validate(IValidationBuilder<Pickup> v) =>
+        v.Ensure(x => x.City).MaxLength(10).Must((pickup, city) => city != pickup.Country).WithCode("CityIsNotTheCountry");
+}
+
 /// <summary>The application's own rules for a type of another assembly, which has rules there too.</summary>
 public static partial class ParcelRules
 {
