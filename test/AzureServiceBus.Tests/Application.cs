@@ -64,7 +64,7 @@ public sealed class SqlServer : DatabaseServer
 
     public override string NewDatabase => new SqlConnectionStringBuilder(_container.ConnectionString) { InitialCatalog = $"test_{Guid.NewGuid():n}" }.ConnectionString;
 
-    public override string WaitingForALock => "SELECT COUNT(*) AS \"Value\" FROM sys.dm_exec_requests WHERE database_id = DB_ID() AND blocking_session_id <> 0";
+    public override string WaitingForALock => $"SELECT COUNT(*) AS \"Value\" {SqlServerContainer.WaitingForALock}";
 
     // SQL Server goes on after most errors, such as a division by zero, but not after this one.
     public override (string Statement, string Reason) Failure => ("SELECT CAST('x' AS int)", "ended the inbox's transaction");

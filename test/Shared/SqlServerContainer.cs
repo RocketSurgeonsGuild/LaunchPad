@@ -25,6 +25,13 @@ namespace Rocket.Surgery.LaunchPad.Tests;
 /// </remarks>
 internal sealed class SqlServerContainer : IAsyncInitializer, IAsyncDisposable
 {
+    /// <summary>
+    ///     The requests in a database that wait for another transaction, as the end of a query. SQL Server's own tasks wait for locks too, and
+    ///     <c>blocking_session_id</c> also says that a request waits for something else, such as a page to be read.
+    /// </summary>
+    public const string WaitingForALock =
+        "FROM sys.dm_exec_requests AS request JOIN sys.dm_exec_sessions AS session ON session.session_id = request.session_id WHERE request.database_id = DB_ID() AND session.is_user_process = 1 AND request.wait_type LIKE 'LCK%'";
+
     private const string Server = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/tests/providers/Microsoft.Sql/servers/tests";
 
     private readonly INetwork _network;

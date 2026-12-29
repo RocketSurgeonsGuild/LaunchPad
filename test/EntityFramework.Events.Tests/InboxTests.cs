@@ -649,8 +649,9 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         );
         await running.Task;
         var two = Receive(host, "1", Launch("39A"));
-        await HostExtensions.Until(async () => await WaitingForALock() is { }, Cancellation);
-        await Disconnect(( await WaitingForALock() )!.Value);
+        int? waiting = null;
+        await HostExtensions.Until(async () => ( waiting = await WaitingForALock() ) is { }, Cancellation);
+        await Disconnect(waiting!.Value);
         finish.SetResult();
         await one;
 

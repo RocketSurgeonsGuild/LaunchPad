@@ -217,7 +217,7 @@ public sealed class SqlServer : TestDatabase
     }
 
     public override async Task<int?> WaitingForALock(string connectionString, CancellationToken cancellationToken) =>
-        (int?)await Ask(connectionString, "SELECT TOP 1 CAST(session_id AS int) FROM sys.dm_exec_requests WHERE database_id = DB_ID() AND blocking_session_id <> 0", cancellationToken);
+        (int?)await Ask(connectionString, $"SELECT TOP 1 CAST(request.session_id AS int) {SqlServerContainer.WaitingForALock}", cancellationToken);
 
     public override FormattableString HandledBefore(int count, TimeSpan age, string prefix) =>
         $"""
