@@ -81,6 +81,7 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them and other packages' documents, in every environment     |
 | Rocket.Surgery.LaunchPad.AsyncApi | not published yet | An AsyncAPI document of each audience and version of an application's events, served, listed in Scalar and written by the build |
 | Rocket.Surgery.LaunchPad.Authorization | not published yet | Access rules on Keryx requests (`[RequireScope]`, `[RequirePolicy]` and others), checked in the mediator before anything else runs |
+| Rocket.Surgery.LaunchPad.Authorization.AspNetCore | not published yet | The caller of those requests in ASP.NET Core, Blazor Server and SignalR hubs, and `[RequireAccessOf<TRequest>]` to refuse at an endpoint |
 | Rocket.Surgery.LaunchPad.AzureFunctions.Events | not published yet | Sends the outbox of event hosts, and cleans their inbox, from an Azure Functions application, on a timer |
 | Rocket.Surgery.LaunchPad.AzureServiceBus | not published yet | Event hosts over Azure Service Bus: a published event is a CloudEvents message on the event's own topic, and a received one is handled through Keryx |
 | Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions | not published yet | Receives the events of event hosts over Azure Service Bus in an Azure Functions application, with a trigger for each |
