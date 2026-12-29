@@ -40,7 +40,7 @@ public static class OutboxServiceCollectionExtensions
         var outbox = typeof(TContext).ToString();
         if (!services.TryAddOutboxRoute(outbox, new(eventHost, eventName), sender)) return services;
 
-        if (services.TryAddOutbox(outbox, static provider => new OutboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>())))
+        if (services.TryAddOutbox(outbox, static provider => new OutboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<SnapshotIsolation<TContext>>())))
         {
             services.AddEventsTo<TContext>();
         }
@@ -67,6 +67,7 @@ public static class OutboxServiceCollectionExtensions
         if (services.Any(service => !service.IsKeyedService && service.ImplementationType == typeof(OutboxTransaction<TContext>))) return;
 
         services.ConfigureDbContext<TContext>(static options => ( (IDbContextOptionsBuilderInfrastructure)options ).AddOrUpdateExtension(new EventsOptionsExtension()));
+        services.AddSingleton<SnapshotIsolation<TContext>>();
         services.AddScoped<IEventTransaction, OutboxTransaction<TContext>>();
     }
 }

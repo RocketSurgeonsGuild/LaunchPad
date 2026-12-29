@@ -3,7 +3,8 @@
         Events, imported by Rocket.Surgery.LaunchPad.Detection.targets. A project gets:
           - Rocket.Surgery.LaunchPad.AzureServiceBus, when it is an ASP.NET Core application that references Azure.Messaging.ServiceBus.
           - Rocket.Surgery.LaunchPad.EntityFramework.Events, the outbox an event host over Azure Service Bus needs, when it has that package,
-            added or referenced itself, and references Npgsql.EntityFrameworkCore.PostgreSQL, the one provider the outbox supports.
+            added or referenced itself, and references one of the providers the outbox supports: Npgsql.EntityFrameworkCore.PostgreSQL or
+            Microsoft.EntityFrameworkCore.SqlServer.
           - Rocket.Surgery.LaunchPad.Foundation.Events.Receiving, with which an event host over Azure Service Bus receives, when it has
             Rocket.Surgery.LaunchPad.AzureServiceBus, added or referenced itself, and references Keryx, which handles what is received. It has
             no joints: without an event host that receives it does nothing.
@@ -65,7 +66,8 @@
             Condition="'$(LaunchPadEnableEntityFrameworkEvents)' != 'false'
                    and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
                      or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true')
-                   and @(PackageReference->AnyHaveMetadataValue('Identity', 'Npgsql.EntityFrameworkCore.PostgreSQL')) == 'true'"
+                   and (@(PackageReference->AnyHaveMetadataValue('Identity', 'Npgsql.EntityFrameworkCore.PostgreSQL')) == 'true'
+                     or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.SqlServer')) == 'true')"
         />
         <DovetailSdkImplicitPackageReference
             Include="Rocket.Surgery.LaunchPad.Foundation.Events.Receiving"

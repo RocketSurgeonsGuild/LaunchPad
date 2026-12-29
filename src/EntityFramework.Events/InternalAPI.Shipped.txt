@@ -12,6 +12,7 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor
 Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.CommitInterceptor() -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.WaitForSave(Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush! push) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes
+Rocket.Surgery.LaunchPad.EntityFramework.Events.Databases
 Rocket.Surgery.LaunchPad.EntityFramework.Events.EventInbox<TContext, TRequest>
 Rocket.Surgery.LaunchPad.EntityFramework.Events.EventInbox<TContext, TRequest>.EventInbox(System.IServiceProvider! services, Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxScope<TContext!>! scope, string! subscription, string! eventName, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.InboxOptions!>! options, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.EntityFramework.Events.EventInbox<TContext!, TRequest>!>! logger) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.EventInbox<TContext, TRequest>.HandleAsync(string! eventId, string? source, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>>! handler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>
@@ -37,7 +38,7 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxScope<TContext>.HasFailed.s
 Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxScope<TContext>.InboxScope() -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxStore<TContext>
 Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxStore<TContext>.DeleteAsync(System.TimeSpan retention, int count, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxStore<TContext>.InboxStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxStore<TContext>.InboxStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Rocket.Surgery.LaunchPad.EntityFramework.Events.SnapshotIsolation<TContext!>! isolation) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxStore<TContext>.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.Log
 Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>
@@ -46,7 +47,7 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>.Dispose
 Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext, TEvent>.Outbox(TContext! context, string! eventHost, string! eventName, Microsoft.Extensions.Options.IOptions<System.Text.Json.JsonSerializerOptions!>! json, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.EntityFramework.Events.Outbox<TContext!, TEvent>!>! logger) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.DeleteAsync(System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.Events.OutboxMessage!>! messages, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.OutboxStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.OutboxStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Rocket.Surgery.LaunchPad.EntityFramework.Events.SnapshotIsolation<TContext!>! isolation) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.ReadAsync(int count, System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.Events.OutboxRoute>! except, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.OutboxMessage!>!>!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.RefuseAsync(Rocket.Surgery.LaunchPad.Events.OutboxMessage! message, string! reason, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxStore<TContext>.ReleaseLeaseAsync(System.Guid holder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
@@ -56,6 +57,10 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>.Dispose() -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>.OutboxTransaction(TContext! context, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext!>!>! logger) -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxTransaction<TContext>.TryJoin(Rocket.Surgery.LaunchPad.Events.EventCommit! commit) -> bool
+Rocket.Surgery.LaunchPad.EntityFramework.Events.SnapshotIsolation<TContext>
+Rocket.Surgery.LaunchPad.EntityFramework.Events.SnapshotIsolation<TContext>.EnsureAsync(TContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.EntityFramework.Events.SnapshotIsolation<TContext>.SnapshotIsolation(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
+Rocket.Surgery.LaunchPad.EntityFramework.Events.SnapshotIsolation<TContext>.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.Context.get -> Microsoft.EntityFrameworkCore.DbContext?
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush.ContextType.get -> System.Type!
@@ -92,14 +97,20 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.SavepointReleased(
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.ToRead() -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush!>!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.Waiting.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPush!>!
 Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes.WaitingPushes() -> void
-static Rocket.Surgery.LaunchPad.EntityFramework.Events.AbortedTransaction.Check(System.Data.Common.DbConnection? connection, System.Data.Common.DbTransaction? transaction) -> bool
-static Rocket.Surgery.LaunchPad.EntityFramework.Events.AbortedTransaction.CheckAsync(System.Data.Common.DbConnection? connection, System.Data.Common.DbTransaction? transaction, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.AbortedTransaction.Check(Microsoft.EntityFrameworkCore.DbContext? context, System.Data.Common.DbTransaction! transaction) -> bool
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.AbortedTransaction.CheckAsync(Microsoft.EntityFrameworkCore.DbContext? context, System.Data.Common.DbTransaction! transaction, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.CurrentTransaction(Microsoft.EntityFrameworkCore.DbContext! context) -> Rocket.Surgery.LaunchPad.EntityFramework.Events.WaitingPushes?
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.IsIn(Microsoft.EntityFrameworkCore.DbContext! context) -> bool
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.KeepIn(System.Data.Common.DbConnection! connection, System.Data.Common.DbTransaction! transaction) -> System.IDisposable!
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor.Of(Microsoft.EntityFrameworkCore.DbContext! context) -> Rocket.Surgery.LaunchPad.EntityFramework.Events.CommitInterceptor!
-static Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes.VerifyAsync<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, string! what, string! instead, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes.Fit(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property, string! text) -> string!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes.InTransactionAsync<TContext, T>(this TContext! context, System.Func<TContext!, System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! action, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes.Isolation(this Microsoft.EntityFrameworkCore.DbContext! context) -> System.Data.IsolationLevel
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes.KeepIsolationAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Data.IsolationLevel level, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.IAsyncDisposable!>!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes.ReadCommittedAsync<TContext, T>(this TContext! context, System.Func<TContext!, System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! action, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.ContextScopes.WithContextAsync<TContext, T>(this Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, System.Func<TContext!, System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! action, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.Databases.IsSqlServer(this Microsoft.EntityFrameworkCore.DbContext! context) -> bool
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.Databases.ThrowIfUnknown(Microsoft.EntityFrameworkCore.DbContext! context, string! what, string! instead) -> void
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsModel.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! model) -> void
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute.operator !=(Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute? left, Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute? right) -> bool
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute.operator ==(Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute? left, Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxRoute? right) -> bool

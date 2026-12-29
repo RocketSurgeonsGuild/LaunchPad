@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Design.Internal;
 using Microsoft.EntityFrameworkCore.Migrations.Design;
+using Microsoft.EntityFrameworkCore.SqlServer.Design.Internal;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -23,11 +24,20 @@ public class OutboxMigrationTests
     [Test]
     public async Task Should_Be_In_The_Applications_First_Migration()
     {
-        using var host = Application.CreateBuilder("Host=nowhere", _ => new FakeSender()).Build();
+        using var host = Application.CreateBuilder(DatabaseKind.PostgreSql, "Host=nowhere", _ => new FakeSender()).Build();
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
 
         await Verify(Migration(context), "cs");
+    }
+
+    [Test]
+    public async Task Should_Be_In_The_First_Migration_On_SqlServer()
+    {
+        using var host = Application.CreateBuilder(DatabaseKind.SqlServer, "Server=nowhere", _ => new FakeSender()).Build();
+        await using var scope = host.Services.CreateAsyncScope();
+
+        await Verify(Migration(scope.ServiceProvider.GetRequiredService<LaunchContext>()), "cs");
     }
 
     // The application's own configuration comes last, and asking for the tables twice is asking once.
@@ -95,7 +105,8 @@ public class OutboxMigrationTests
 #pragma warning disable EF1001 // Internal EF Core API usage: the only way to it but the tool itself.
         var services = new ServiceCollection();
         services.AddEntityFrameworkDesignTimeServices(new OperationReporter(null)).AddDbContextDesignTimeServices(context);
-        new NpgsqlDesignTimeServices().ConfigureDesignTimeServices(services);
+        IDesignTimeServices provider = context.Database.IsSqlServer() ? new SqlServerDesignTimeServices() : new NpgsqlDesignTimeServices();
+        provider.ConfigureDesignTimeServices(services);
 #pragma warning restore EF1001
         using var design = services.BuildServiceProvider();
         using var designScope = design.CreateScope();

@@ -11,7 +11,8 @@ namespace EntityFramework.Events.Tests;
 ///     What runs now and then sends the outbox with the <see cref="IOutboxSender" /> the background service uses, beside it or in its place.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
-public class OutboxSendAllTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+public class OutboxSendAllTests(TestDatabase database) : OutboxTest(database)
 {
     // More than one batch, and one event that waits longer than the rest of the run would for a background service.
     [Test]
@@ -78,7 +79,7 @@ public class OutboxSendAllTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Fail_When_The_Database_Does()
     {
         using var host = Build(new FakeSender(), NotInBackground);
-        await host.WithContext(context => context.Database.ExecuteSqlRawAsync("""DROP TABLE "LaunchPadOutboxLease";""", Cancellation));
+        await host.WithContext(context => context.Database.ExecuteSqlRawAsync("DROP TABLE \"LaunchPadOutboxLease\"", Cancellation));
 
         await Assert.That(() => Outbox(host).SendAllAsync(Cancellation)).Throws<Exception>();
     }

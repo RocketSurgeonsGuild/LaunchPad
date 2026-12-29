@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -17,6 +18,8 @@ public class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(
 {
     public DbSet<Launch> Launches => Set<Launch>();
 
+    public DbSet<Booking> Bookings => Set<Booking>();
+
     public DbSet<Received> Received => Set<Received>();
 }
 
@@ -25,6 +28,15 @@ public sealed class Launch
     public int Id { get; init; }
 
     public required string Pad { get; init; }
+}
+
+/// <summary>A row whose key the application gives it, so a test can write the same one twice.</summary>
+public sealed class Booking
+{
+    [DatabaseGenerated(DatabaseGeneratedOption.None)]
+    public int Id { get; init; }
+
+    public int Seats { get; init; }
 }
 
 public sealed class Received
@@ -62,16 +74,47 @@ public static class SenderOutput
     public const string Ready = "ready to send";
 }
 
+/// <summary>The databases the outbox and the inbox run on, with the same tests.</summary>
+public enum DatabaseKind
+{
+    PostgreSql,
+    SqlServer,
+}
+
+public static class DatabaseExtensions
+{
+    // What a test ends a session with. The connection errors of a real failover are among those Entity Framework Core knows.
+    private static readonly int[] _killed = [596];
+
+    /// <summary>Uses a database as an application does.</summary>
+    /// <param name="options">The options of the DbContext.</param>
+    /// <param name="database">The kind of the database.</param>
+    /// <param name="connectionString">The database, or null for the one the options have already.</param>
+    /// <param name="retries">Whether to use the strategy of the provider that tries again.</param>
+    public static TBuilder UseDatabase<TBuilder>(this TBuilder options, DatabaseKind database, string? connectionString = null, bool retries = false)
+        where TBuilder : DbContextOptionsBuilder
+    {
+        _ = (database, connectionString) switch
+        {
+            (DatabaseKind.PostgreSql, null) => options.UseNpgsql(npgsql => { if (retries) npgsql.EnableRetryOnFailure(); }),
+            (DatabaseKind.PostgreSql, _) => options.UseNpgsql(connectionString, npgsql => { if (retries) npgsql.EnableRetryOnFailure(); }),
+            (_, null) => options.UseSqlServer(sqlServer => { if (retries) sqlServer.EnableRetryOnFailure(_killed); }),
+            _ => options.UseSqlServer(connectionString, sqlServer => { if (retries) sqlServer.EnableRetryOnFailure(_killed); }),
+        };
+        return options;
+    }
+}
+
 public static class Application
 {
     public const string EventHost = "Tests.LaunchEvents";
 
     /// <summary>An application whose events go to <paramref name="sender" />.</summary>
-    public static HostApplicationBuilder CreateBuilder(string connectionString, Func<IServiceProvider, IEventSender> sender)
+    public static HostApplicationBuilder CreateBuilder(DatabaseKind database, string connectionString, Func<IServiceProvider, IEventSender> sender)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         builder.Services.AddLogging(logging => logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning));
-        builder.Services.AddDbContext<LaunchContext>(options => options.UseNpgsql(connectionString));
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseDatabase(database, connectionString));
         ConfigureJson(builder.Services);
         builder.Services.AddOutboxEvent<LaunchContext, Launched>(EventHost, nameof(Launched), sender);
         builder.Services.AddOutboxEvent<LaunchContext, Held>(EventHost, nameof(Held), sender);
@@ -90,9 +133,10 @@ public static class Application
 }
 
 /// <summary>A broker that keeps what it is sent in a table, so what a killed process sent is known. It takes ten events at a time.</summary>
+/// <param name="database">The kind of the database.</param>
 /// <param name="connectionString">The database.</param>
 /// <param name="hangAfter">The send after which it never answers, as if the process had died before it knew the event was sent.</param>
-public sealed class RecordingSender(string connectionString, int hangAfter = int.MaxValue) : IEventSender
+public sealed class RecordingSender(DatabaseKind database, string connectionString, int hangAfter = int.MaxValue) : IEventSender
 {
     public const int EventsPerSend = 10;
 
@@ -104,7 +148,7 @@ public sealed class RecordingSender(string connectionString, int hangAfter = int
     {
         var send = _sends + 1;
         var sent = events.Take(EventsPerSend).ToArray();
-        await using (var context = new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(connectionString).Options))
+        await using (var context = new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseDatabase(database, connectionString).Options))
         {
             context.Received.AddRange(
                 sent.Select(

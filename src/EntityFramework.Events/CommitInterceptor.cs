@@ -185,7 +185,7 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     {
         ThrowIfInbox(transaction, "commit");
         if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
-        if (AbortedTransaction.Check(transaction.Connection, transaction))
+        if (AbortedTransaction.Check(eventData.Context, transaction))
         {
             waiting.End();
             return result;
@@ -218,7 +218,7 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     {
         ThrowIfInbox(transaction, "commit");
         if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
-        if (await AbortedTransaction.CheckAsync(transaction.Connection, transaction, cancellationToken).ConfigureAwait(false))
+        if (await AbortedTransaction.CheckAsync(eventData.Context, transaction, cancellationToken).ConfigureAwait(false))
         {
             waiting.End();
             return result;

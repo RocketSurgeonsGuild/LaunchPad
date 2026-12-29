@@ -38,7 +38,7 @@ public static class InboxServiceCollectionExtensions
         if (services.Any(service => !service.IsKeyedService && route.Equals(service.ImplementationInstance))) return services;
 
         services.AddSingleton(route);
-        if (services.TryAddInbox(typeof(TContext).ToString(), static provider => new InboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>())))
+        if (services.TryAddInbox(typeof(TContext).ToString(), static provider => new InboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<SnapshotIsolation<TContext>>())))
         {
             services.AddEventsTo<TContext>();
         }

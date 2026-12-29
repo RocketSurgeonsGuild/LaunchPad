@@ -9,8 +9,9 @@ namespace AzureServiceBus.Tests;
 ///     <see cref="ServiceBusEmulatorTests" /> does the same with Floci's emulator in place of the listener.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
 [NotInParallel]
-public class EventHostTests(PostgreSql postgreSql)
+public class EventHostTests(DatabaseServer server)
 {
     [Test]
     public async Task Should_Send_What_Is_Committed_In_The_Trace_Of_Its_Request()
@@ -19,7 +20,7 @@ public class EventHostTests(PostgreSql postgreSql)
         using var broker = new FakeServiceBus();
         using var received = new SemaphoreSlim(0);
         broker.Taken += _ => received.Release();
-        using var host = await Application.Start(postgreSql, broker.ConnectionString, broker.AdministrationConnectionString);
+        using var host = await Application.Start(server, broker.ConnectionString, broker.AdministrationConnectionString);
         var rocket = Guid.NewGuid();
 
         var rolledBack = await host.Launch(new(Guid.NewGuid(), "rolled back", LaunchWindow.Primary), rollBack: true);

@@ -1,3 +1,4 @@
+using System.Data;
 using System.Runtime.ExceptionServices;
 
 using Microsoft.EntityFrameworkCore;
@@ -64,6 +65,7 @@ internal sealed class EventInbox<TContext, TRequest>(
             );
         }
 
+        await services.GetRequiredService<SnapshotIsolation<TContext>>().EnsureAsync(context, cancellationToken).ConfigureAwait(false);
         var message = InboxMessage.Create(subscription, eventName, source, eventId);
         if (await IsHandledAsync(context, message, cancellationToken).ConfigureAwait(false)) return Repeated(eventId, source);
 
@@ -80,7 +82,10 @@ internal sealed class EventInbox<TContext, TRequest>(
     private async Task<Attempt> HandleAsync(TContext context, InboxMessage message, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
     {
         // Disposing it rolls back what isn't committed.
-        var transaction = await context.Database.BeginTransactionAsync(options.Value.IsolationLevel, cancellationToken).ConfigureAwait(false);
+        var isolation = options.Value.IsolationLevel is var level and not IsolationLevel.Unspecified ? level : context.Isolation();
+        var reset = await context.KeepIsolationAsync(isolation, cancellationToken).ConfigureAwait(false);
+        await using var resets = reset.ConfigureAwait(false);
+        var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             if (!await TryRecordAsync(context, transaction, message, cancellationToken).ConfigureAwait(false)) return new() { IsRepeated = true };
@@ -118,17 +123,20 @@ internal sealed class EventInbox<TContext, TRequest>(
         // These are answers and not exceptions, but the event is delivered again, or was not handled.
         if (outcome.Value is not Done) return outcome;
 
-        if (context.Database.CurrentTransaction != transaction)
+        // SQL Server ends it for some errors, and Entity Framework Core doesn't notice.
+        if (context.Database.CurrentTransaction != transaction || database.Connection is null)
         {
             throw new InvalidOperationException(
-                "The handler answered Done, but the connection was lost, or it ended the inbox's transaction or gave its DbContext another, so the event can't be recorded with its changes. A received event's handler leaves the transaction to the inbox."
+                "The handler answered Done, but the connection was lost, or a statement that failed or the handler itself ended the inbox's transaction or gave its DbContext another, so the event can't be recorded with its changes. A received event's handler leaves the transaction to the inbox."
             );
         }
 
-        if (await AbortedTransaction.CheckAsync(database.Connection, database, CancellationToken.None).ConfigureAwait(false))
+        if (await AbortedTransaction.CheckAsync(context, database, CancellationToken.None).ConfigureAwait(false))
         {
             throw new InvalidOperationException(
-                "The handler answered Done, but a statement failed in the inbox's transaction, after which PostgreSQL commits nothing of it, so none of the handler's changes were saved. A handler that goes on after a failed statement has to make a savepoint before it (Database.CurrentTransaction.CreateSavepointAsync) and roll back to that."
+                context.IsSqlServer()
+                    ? "The handler answered Done, but a statement began a transaction of its own inside the inbox's and left it open, so SQL Server would commit nothing, and none of the handler's changes were saved. A stored procedure does that when it times out between its BEGIN TRANSACTION and its COMMIT; let the exception through."
+                    : "The handler answered Done, but a statement failed in the inbox's transaction, after which PostgreSQL commits nothing of it, so none of the handler's changes were saved. A handler that goes on after a failed statement has to make a savepoint before it (Database.CurrentTransaction.CreateSavepointAsync) and roll back to that."
             );
         }
 
@@ -191,16 +199,17 @@ internal sealed class EventInbox<TContext, TRequest>(
     {
         foreach (var property in entry.Properties)
         {
-            if (property.CurrentValue is not string text || property.Metadata.GetMaxLength() is not { } length || text.Length <= length) continue;
-            // Half of a pair is no text.
-            property.CurrentValue = text[..( length > 0 && char.IsHighSurrogate(text[length - 1]) ? length - 1 : length )];
+            if (property.CurrentValue is string text) property.CurrentValue = property.Metadata.Fit(text);
         }
     }
 
     private static Task<bool> IsHandledAsync(TContext context, InboxMessage message, CancellationToken cancellationToken)
     {
         var key = message.Key;
-        return context.Set<InboxMessage>().IgnoreQueryFilters().AsNoTracking().AnyAsync(handled => handled.Key == key, cancellationToken);
+        return context.ReadCommittedAsync(
+            (_, token) => context.Set<InboxMessage>().IgnoreQueryFilters().AsNoTracking().AnyAsync(handled => handled.Key == key, token),
+            cancellationToken
+        );
     }
 
     private Outcome Repeated(string eventId, string? source)

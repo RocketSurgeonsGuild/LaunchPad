@@ -6,7 +6,7 @@ namespace Sdk.Tests;
 
 /// <summary>
 ///     What the SDK adds for events (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.Events.targets): the Azure Service Bus package
-///     to an ASP.NET Core application that references <c>Azure.Messaging.ServiceBus</c>, its outbox beside the PostgreSQL provider of Entity
+///     to an ASP.NET Core application that references <c>Azure.Messaging.ServiceBus</c>, its outbox beside a provider of Entity
 ///     Framework Core, what receives beside Keryx, and the AsyncAPI documents for an event transport. <see cref="SdkEventTests" /> proves what the packages do in an application; here are those the documents were not made
 ///     for first, which get them all the same: a library, a worker and a native AOT application.
 /// </summary>
@@ -22,6 +22,7 @@ public class SdkEventPackageTests(string targetFramework)
     private const string SignalR = "Rocket.Surgery.LaunchPad.SignalR";
     private const string ServiceBus = "Azure.Messaging.ServiceBus";
     private const string Npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
+    private const string SqlServer = "Microsoft.EntityFrameworkCore.SqlServer";
     private const string Keryx = "Keryx";
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
@@ -48,6 +49,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(HostModel.GenericHost, null)]
     [Arguments(HostModel.None, null)]
     [Arguments(HostModel.AspNetCore, Npgsql)]
+    [Arguments(HostModel.AspNetCore, SqlServer)]
     [Arguments(HostModel.AspNetCore, Keryx)]
     [Arguments(HostModel.GenericHost, Keryx)]
     [Arguments(HostModel.AspNetCore, "Microsoft.AspNetCore.SignalR.StackExchangeRedis")]
@@ -57,14 +59,16 @@ public class SdkEventPackageTests(string targetFramework)
         await ( await Added(host, package is null ? [] : [package]) ).Should().BeEmpty();
 
     /// <summary>
-    ///     <c>Azure.Messaging.ServiceBus</c> adds the transport to an ASP.NET Core application, and the outbox where the PostgreSQL provider is
+    ///     <c>Azure.Messaging.ServiceBus</c> adds the transport to an ASP.NET Core application, and the outbox where a provider it supports is
     ///     referenced too. The documents come with the transport.
     /// </summary>
     [Test]
-    [Arguments(false, new[] { AzureServiceBus, AsyncApi })]
-    [Arguments(true, new[] { AzureServiceBus, Outbox, AsyncApi })]
-    public async Task Should_Add_The_Azure_Service_Bus_Packages_To_An_AspNetCore_Application(bool npgsql, string[] expected) =>
-        await ( await Added(HostModel.AspNetCore, npgsql ? [ServiceBus, Npgsql] : [ServiceBus]) ).Should().BeEquivalentTo(expected);
+    [Arguments(null, new[] { AzureServiceBus, AsyncApi })]
+    [Arguments(Npgsql, new[] { AzureServiceBus, Outbox, AsyncApi })]
+    [Arguments(SqlServer, new[] { AzureServiceBus, Outbox, AsyncApi })]
+    [Arguments("Microsoft.EntityFrameworkCore.Sqlite", new[] { AzureServiceBus, AsyncApi })]
+    public async Task Should_Add_The_Azure_Service_Bus_Packages_To_An_AspNetCore_Application(string? provider, string[] expected) =>
+        await ( await Added(HostModel.AspNetCore, provider is null ? [ServiceBus] : [ServiceBus, provider]) ).Should().BeEquivalentTo(expected);
 
     /// <summary>
     ///     A worker or a library that uses Azure Service Bus is left as it is: LaunchPad's package would bring Foundation, which gives every
