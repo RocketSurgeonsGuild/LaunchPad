@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.AspNetCore
 
 - Package: `Rocket.Surgery.LaunchPad.AspNetCore`
-- Version: `2.0.1-pr.1476`
+- Version: `2.0.1-pr.1486`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3598-merge.Sha.d8bcf71f9ba5d863bdc9550d5a2cfd4c59d8694d/src/AspNetCore)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/AspNetCore)
 - NuGet: [Rocket.Surgery.LaunchPad.AspNetCore](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AspNetCore)
 
 ## Namespaces
@@ -15,6 +15,7 @@
 ### Rocket.Surgery.LaunchPad.AspNetCore
 
 - [ApiDocument](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.aspnetcore/apidocument.md) -- `record` `sealed` -- A document for the viewer of `Rocket.Surgery.LaunchPad.Scalar` to list after the application's OpenAPI documents, which it finds itself: an AsyncAPI document, for one.
+- [EventHostAuthorization](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.aspnetcore/eventhostauthorization.md) -- `class` `static` -- Authorizes the endpoint of an event host. The code LaunchPad's analyzer writes for the host calls it.
 - [LaunchPadHealthCheckExtensions](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckextensions.md) -- `class` `static` -- Maps LaunchPad's health check endpoints.
 - [LaunchPadRequestLogging](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.aspnetcore/launchpadrequestlogging.md) -- `class` `static` -- The level and the properties LaunchPad gives the request log event that Serilog's request logging writes.
 - [LaunchPadRequestLoggingExtensions](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.aspnetcore/launchpadrequestloggingextensions.md) -- `class` `static` -- Adds Serilog's request logging with LaunchPad's defaults.

@@ -15,7 +15,7 @@ Failures as JSON, written without a serializer: what a transport sends where it 
 - Name: `Format(object?)`
 - Modifiers: `static` `nullable`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.d8bcf71f9ba5d863bdc9550d5a2cfd4c59d8694d/src/Foundation/Validation/ValidationJson.cs#L20-L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/Validation/ValidationJson.cs#L20-L28)
 
 The value of a message's placeholder as text a client can read back: a number or a date in its invariant form.
 
@@ -47,7 +47,7 @@ public static class ValidationJson
 - Name: `ToText(IEnumerable<ValidationFailure>)`
 - Modifiers: `static`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.d8bcf71f9ba5d863bdc9550d5a2cfd4c59d8694d/src/Foundation/Validation/ValidationJson.cs#L81)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/Validation/ValidationJson.cs#L81)
 
 Failures as a JSON array in ASCII: every other character is escaped, so the text can be an HTTP header.
 
@@ -79,7 +79,7 @@ public static class ValidationJson
 - Name: `ToUtf8Bytes(IEnumerable<ValidationFailure>)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.d8bcf71f9ba5d863bdc9550d5a2cfd4c59d8694d/src/Foundation/Validation/ValidationJson.cs#L67-L74)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/Validation/ValidationJson.cs#L67-L74)
 
 Failures as the UTF-8 bytes of a JSON array.
 
@@ -110,7 +110,7 @@ public static class ValidationJson
 
 - Name: `Write(Utf8JsonWriter, IEnumerable<ValidationFailure>)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.d8bcf71f9ba5d863bdc9550d5a2cfd4c59d8694d/src/Foundation/Validation/ValidationJson.cs#L37-L58)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/Validation/ValidationJson.cs#L37-L58)
 
 Writes failures as a JSON array.
 
