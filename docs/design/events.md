@@ -88,7 +88,7 @@ The request that publishes an event, the event's sending and its handling are on
 ## Database
 
 - PostgreSQL and SQL Server, through EF Core's own queries only. On SQL Server the outbox stops the application at startup unless read committed snapshot isolation is on.
-- A joint adds the outbox, inbox and lease tables to the host's `DbContext` model. The sender inserts the lease row itself, since a row seeded with `HasData` would be in every migration. An analyzer warns when that context has an `IDesignTimeDbContextFactory`, which builds it without the joint, and its fix adds `modelBuilder.AddLaunchPadEvents()` to `OnModelCreating`, which the joint then skips.
+- A joint adds the outbox, inbox and lease tables to the host's `DbContext` model. The sender inserts the lease row itself, since a row seeded with `HasData` would be in every migration. No `IDesignTimeDbContextFactory` is needed: `dotnet ef` takes the context from the application, tables included. A factory builds it without the joint, so an analyzer (LPAD5001) warns about one. Its fixes remove the factory, where the application is seen to make it needless, or have it apply the application's joints with a `JointDbContextOptionsBuilder`, a template Foundation writes into an application. A factory in a library has `modelBuilder.AddLaunchPadEvents()` in `OnModelCreating` instead, which the joint then skips.
 - Native AOT is supported for server-sent events, SignalR, the AsyncAPI document and the Service Bus client, but not for anything on Entity Framework Core, whose own support is experimental: the outbox, so every Service Bus publish, and the inbox. A receive-only host with its inbox turned off supports native AOT.
 
 ## The AsyncAPI document

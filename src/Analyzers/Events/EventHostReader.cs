@@ -74,8 +74,7 @@ internal static class EventHostReader
         if (transport is EventTransportKind.Unknown) canEmit = false;
         var listings = EventNames.Listings(host).ToArray();
         if (listings.Length == 0) Report(EventDiagnostics.HostSendsNothing, hostLocation, host.Name, "is an event host that lists no event");
-        // A host that lists nothing yet is one that sends.
-        var sends = listings.Length == 0 || listings.Any(listing => !EventNames.IsReceived(listing));
+        var sends = Sends(listings);
         var isBroker = transport is EventTransportKind.AzureServiceBus;
         var receives = isBroker && listings.Any(EventNames.IsReceived);
         foreach (var (name, package, type) in EventNames.Packages(transport, sends, receives))
@@ -146,6 +145,17 @@ internal static class EventHostReader
             : null;
     }
 
+    // A host that lists nothing yet is one that sends.
+    private static bool Sends(IReadOnlyCollection<AttributeData> listings) => listings.Count == 0 || listings.Any(listing => !EventNames.IsReceived(listing));
+
+    /// <summary>The DbContext whose outbox keeps a host's events, or null for a host that has none, as one that only receives.</summary>
+    public static INamedTypeSymbol? OutboxContext(INamedTypeSymbol host, Compilation compilation, CancellationToken cancellationToken) =>
+        EventNames.EventHost(host) is { ConstructorArguments: [{ Value: int transport }] } attribute
+     && Transport(transport) is EventTransportKind.AzureServiceBus
+     && Sends([.. EventNames.Listings(host)])
+            ? DbContext(host, attribute, compilation, static (_, _, _) => { }, null, cancellationToken)
+            : null;
+
     // The DbContext a host names, or the only one there is: of the project, or of what it references when it has none itself.
     private static INamedTypeSymbol? DbContext(
         INamedTypeSymbol host,
@@ -174,15 +184,10 @@ internal static class EventHostReader
         }
 
         INamedTypeSymbol[] Find(IEnumerable<IAssemblySymbol> assemblies) => [.. assemblies.SelectMany(a => Types(a.GlobalNamespace, cancellationToken)).Where(t => !t.IsGenericType && IsUsable(t))];
-        var found = Find([compilation.Assembly]);
+        var found = Find([host.ContainingAssembly]);
         if (found.Length == 0)
         {
-            // Only an assembly that references Entity Framework Core has one, and those of Microsoft's own packages are to be derived from.
-            found = Find(
-                compilation.SourceModule.ReferencedAssemblySymbols.Where(
-                    a => !a.Name.StartsWith("Microsoft.", StringComparison.Ordinal) && a.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == dbContext.ContainingAssembly.Name))
-                )
-            );
+            found = Find(EntityFrameworkAssemblies(compilation, dbContext).Where(a => !SymbolEqualityComparer.Default.Equals(a, host.ContainingAssembly)));
         }
 
         if (found is [var only]) return only;
@@ -205,7 +210,17 @@ internal static class EventHostReader
             ? name
             : DefaultName(type);
 
-    internal static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container, CancellationToken cancellationToken)
+    /// <summary>
+    ///     The referenced assemblies that can have an application's DbContext or what makes one: those that reference Entity Framework Core. The
+    ///     ones of Microsoft's own packages are to be derived from.
+    /// </summary>
+    public static IEnumerable<IAssemblySymbol> EntityFrameworkAssemblies(Compilation compilation, INamedTypeSymbol dbContext) =>
+        compilation.SourceModule.ReferencedAssemblySymbols.Where(
+            a => !a.Name.StartsWith("Microsoft.", StringComparison.Ordinal) && a.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == dbContext.ContainingAssembly.Name))
+        );
+
+    /// <summary>Every type of a namespace, nested ones included.</summary>
+    public static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         foreach (var member in container.GetMembers().OfType<INamespaceOrTypeSymbol>())

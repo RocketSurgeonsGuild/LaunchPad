@@ -19,8 +19,8 @@ public sealed class Launch
     public required string Pad { get; init; }
 }
 
-/// <summary>What the application tells other services. LaunchContext is the only DbContext there is, so the host doesn't name it.</summary>
-[EventHost(EventTransport.AzureServiceBus)]
+/// <summary>What the application tells other services. The tests have other DbContexts, so the host names its own.</summary>
+[EventHost(EventTransport.AzureServiceBus, DbContext = typeof(LaunchContext))]
 [Sends<RocketLaunched>]
 [Sends<CountdownHeld>]
 [Sends<Rockets.Retired>]

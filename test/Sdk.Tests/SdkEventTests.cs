@@ -1,3 +1,7 @@
+using System.Text.RegularExpressions;
+
+using Hosting.Tests.Scaffolding;
+
 using Microsoft.Build.Utilities.ProjectCreation;
 
 using Sdk.Tests.Scaffolding;
@@ -166,6 +170,62 @@ public class SdkEventTests(string targetFramework)
         );
     }
 
+    // LPAD5001's fixes, with the tools a developer uses. A design-time factory is without the joints, dotnet format applies them, and the
+    // migration is then the one dotnet ef makes of the application itself once the factory is removed: with the outbox and the columns of a
+    // domain primitive. While there is a factory, the database is the factory's, not the one a joint registered.
+    [Test]
+    public async Task Should_Have_What_The_Joints_Add_In_The_Migrations_Of_A_Design_Time_Factory_And_Without_One()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        const string npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
+        const string design = "Microsoft.EntityFrameworkCore.Design";
+        var application = HostModelShape
+                         .Project(HostModel.AspNetCore, targetFramework)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.EntityFramework.Events", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Primitives", packed.Version)
+                         .ItemPackageReference(design, Repository.PackageVersion(design, targetFramework))
+                         .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework));
+        tree.AddProject("app", HostModel.AspNetCore, application);
+        var folder = Path.Combine(tree.Directory, "app");
+        var factory = Path.Combine(folder, "PadContextFactory.cs");
+        await File.WriteAllTextAsync(Path.Combine(folder, "Program.cs"), MigratedApp, Cancellation);
+        await File.WriteAllTextAsync(factory, PadContextFactory, Cancellation);
+        // In a folder of its own: a tool of a manifest is remembered for the whole machine, in a folder that goes with this tree.
+        var tools = Path.Combine(tree.Directory, "tools");
+        await DotnetCli.Run($"tool install dotnet-ef --version {Repository.PackageVersion(design, targetFramework)} --tool-path \"{tools}\"", tree.Directory, null, Cancellation);
+        var ef = Directory.GetFiles(tools, "dotnet-ef.dll", SearchOption.AllDirectories).Single();
+
+        await ( await tree.Build("app", Cancellation) ).Should().Contain("LPAD5001: PadContextFactory makes PadContext without the application's joints, so its migrations don't have the outbox of PadEvents and the mapping of its domain primitives; remove it");
+        await DotnetCli.Run("format analyzers app/app.csproj --diagnostics LPAD5001 --severity warn --no-restore", tree.Directory, null, Cancellation);
+        await ( await File.ReadAllTextAsync(factory, Cancellation) ).Should().Contain("new(new JointDbContextOptionsBuilder<PadContext>(args).UseNpgsql(");
+        await ( await tree.Build("app", Cancellation) ).Should().NotContain("LPAD5001");
+        var database = await Database();
+        var migration = await Migration();
+        File.Delete(factory);
+        await tree.Build("app", Cancellation);
+
+        await ( await Migration() ).Should().BeEqualTo(migration);
+        await migration.Should().Contain("LaunchPadOutboxLease");
+        await migration.Should().Contain("Name = table.Column<string>(type: \"character varying(40)\", maxLength: 40, nullable: false)");
+        await database.Should().Contain("Database name: factory");
+        await ( await Database() ).Should().Contain("Database name: joint");
+
+        Task<string> Database() => DotnetCli.Run($"\"{ef}\" dbcontext info --no-build --project app", tree.Directory, null, Cancellation);
+
+        // The migration and the snapshot of the model, without the time in the migration's name.
+        async Task<string> Migration()
+        {
+            var migrations = Path.Combine(folder, "Migrations");
+            await DotnetCli.Run($"\"{ef}\" migrations add Initial --no-build --project app", tree.Directory, null, Cancellation);
+            var files = Directory.GetFiles(migrations).Where(file => !file.EndsWith(".Designer.cs", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
+            var text = string.Concat(await Task.WhenAll(files.Select(file => File.ReadAllTextAsync(file, Cancellation))));
+            Directory.Delete(migrations, recursive: true);
+            return Regex.Replace(text, @"\d{14}_Initial", "Initial");
+        }
+    }
+
     // The functions Azure Functions would run are those the worker's own generator finds, here in a package. The host itself (`func`) isn't
     // run: it needs a storage account. The application references the transport as well, as one does whose event hosts are those of another,
     // and so gets the AsyncAPI package.
@@ -281,6 +341,75 @@ public class SdkEventTests(string targetFramework)
         [EventHost(EventTransport.AzureServiceBus)]
         [Sends<PadCleaned>]
         public static partial class PadEvents;
+        """;
+
+    // The joint registers the DbContext, as a library's may, and says so when it runs under another name than the application's.
+    private const string MigratedApp = """
+        #nullable enable
+        using System;
+        using Joinery.Dovetail;
+        using Joinery.Dovetail.Attributes;
+        using Joinery.Dovetail.Joints;
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.Extensions.DependencyInjection;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Rocket.Surgery.LaunchPad.Primitives;
+        using Throwaway;
+
+        var builder = WebApplication.CreateBuilder(args);
+        await using var app = await builder.ConfigureDovetail();
+        await app.RunAsync();
+
+        namespace Throwaway
+        {
+            [StrongId<Guid>]
+            public readonly partial record struct PadId;
+
+            [StringPrimitive, MaxLength(40), Trim]
+            public sealed partial record PadName;
+
+            public sealed class Pad
+            {
+                public PadId Id { get; init; }
+                public required PadName Name { get; init; }
+            }
+
+            public sealed class PadContext(DbContextOptions<PadContext> options) : DbContext(options)
+            {
+                public DbSet<Pad> Pads => Set<Pad>();
+            }
+
+            public record PadCleaned(string Pad);
+
+            [EventHost(EventTransport.AzureServiceBus)]
+            [Sends<PadCleaned>]
+            public static partial class PadEvents;
+
+            [DovetailExport]
+            internal sealed class PadJoint : IServiceJoint
+            {
+                public void Register(IDovetailContext context, IServiceCollection services)
+                {
+                    if (context.Environment.ApplicationName != "app") throw new InvalidOperationException(context.Environment.ApplicationName);
+                    services.AddDbContext<PadContext>(options => options.UseNpgsql("Host=nowhere.invalid;Database=joint"));
+                }
+            }
+        }
+        """;
+
+    private const string PadContextFactory = """
+        #nullable enable
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.EntityFrameworkCore.Design;
+
+        namespace Throwaway;
+
+        public sealed class PadContextFactory : IDesignTimeDbContextFactory<PadContext>
+        {
+            public PadContext CreateDbContext(string[] args) =>
+                new(new DbContextOptionsBuilder<PadContext>().UseNpgsql("Host=nowhere.invalid;Database=factory").Options);
+        }
         """;
 
     private const string FunctionsApp = """

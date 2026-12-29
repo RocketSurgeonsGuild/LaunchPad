@@ -21,16 +21,21 @@ namespace AzureServiceBus.Tests.Broker;
 /// </summary>
 public sealed class FakeServiceBus : IDisposable
 {
+    private const string Scheme = "listener";
+
     private readonly ContainerHost _host;
-    private readonly HttpListener _http = new();
-    private readonly int _port = FreePort();
-    private readonly int _httpPort = FreePort();
+    private readonly HttpListener _http;
+    private readonly int _port;
+    private readonly int _httpPort;
     private readonly ConcurrentDictionary<string, Subscription> _subscriptions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Channel<Settled> _settled = Channel.CreateUnbounded<Settled>();
 
     public FakeServiceBus()
     {
-        _host = new(new Address($"amqp://127.0.0.1:{_port}"));
+        var connections = new Connections();
+        _port = connections.Port;
+        _host = new(new Address("127.0.0.1", _port, scheme: Scheme));
+        _host.CustomTransports.Add(Scheme, connections);
         _host.Listeners[0].SASL.EnableAnonymousMechanism = true;
         // The Azure clients' name for "no SASL, a token over the connection instead".
         _host.Listeners[0].SASL.EnableMechanism("MSSBCBS", new TokenLater());
@@ -38,9 +43,7 @@ public sealed class FakeServiceBus : IDisposable
         _host.RegisterRequestProcessor("$cbs", new TakeAnyToken());
         _host.RegisterLinkProcessor(new Topics(this));
         _host.Open();
-        _http.Prefixes.Add($"http://127.0.0.1:{_httpPort}/");
-        _http.Prefixes.Add($"http://localhost:{_httpPort}/");
-        _http.Start();
+        (_http, _httpPort) = StartHttp();
         _ = ManageAsync();
     }
 
@@ -95,13 +98,32 @@ public sealed class FakeServiceBus : IDisposable
         _host.Close();
     }
 
-    private static string ConnectionStringFor(int port) => $"Endpoint=sb://127.0.0.1:{port};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;";
+    /// <summary>What a client connects to a port of this machine with.</summary>
+    public static string ConnectionStringFor(int port) => $"Endpoint=sb://127.0.0.1:{port};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;";
 
-    private static int FreePort()
+    // An HttpListener can't be given port 0. Another program can take the port that was free a moment ago, and then this one takes the next.
+    private static (HttpListener Listener, int Port) StartHttp()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ( (IPEndPoint)listener.LocalEndpoint ).Port;
+        for (var attempts = 1; ; attempts++)
+        {
+            int port;
+            using (var free = new TcpListener(IPAddress.Loopback, 0))
+            {
+                free.Start();
+                port = ( (IPEndPoint)free.LocalEndpoint ).Port;
+            }
+
+            var http = new HttpListener { Prefixes = { $"http://127.0.0.1:{port}/", $"http://localhost:{port}/" } };
+            try
+            {
+                http.Start();
+                return (http, port);
+            }
+            catch (HttpListenerException) when (attempts < 20)
+            {
+                http.Close();
+            }
+        }
     }
 
     private void Take(string topic, Message message)
@@ -171,6 +193,65 @@ public sealed class FakeServiceBus : IDisposable
 
             context.Response.Close();
         }
+    }
+
+    /// <summary>
+    ///     Accepts the clients on a port that is this broker's alone. AMQPNetLite's own listener sets ReuseAddress, with which .NET lets two
+    ///     listeners have one port on Linux and macOS: two brokers that found the same port free both listened, without an error, and one took
+    ///     the messages the other one's test had told it to refuse.
+    /// </summary>
+    private sealed class Connections : TransportProvider
+    {
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+        private volatile bool _closed;
+
+        public Connections()
+        {
+            AddressSchemes = [Scheme];
+            _listener.Start();
+        }
+
+        public int Port => ( (IPEndPoint)_listener.LocalEndpoint ).Port;
+
+        public override async Task<IAsyncTransport> CreateAsync(Address address)
+        {
+            try
+            {
+                var socket = await _listener.AcceptSocketAsync();
+                socket.NoDelay = true;
+                return new Transport(new(socket, ownsSocket: true));
+            }
+            // The host asks for the next connection whatever happened to the last, and goes on asking once it is closed.
+            catch when (_closed)
+            {
+                await Task.Delay(Timeout.Infinite);
+                throw;
+            }
+        }
+
+        public override void Dispose()
+        {
+            _closed = true;
+            _listener.Dispose();
+        }
+    }
+
+    private sealed class Transport(NetworkStream stream) : IAsyncTransport
+    {
+        public void SetConnection(Connection connection) { }
+
+        public void Send(ByteBuffer buffer) => stream.Write(buffer.Buffer, buffer.Offset, buffer.Length);
+
+        public async Task SendAsync(IList<ByteBuffer> bufferList, int listSize)
+        {
+            foreach (var buffer in bufferList) await stream.WriteAsync(buffer.Buffer.AsMemory(buffer.Offset, buffer.Length));
+        }
+
+        public int Receive(byte[] buffer, int offset, int count) => stream.Read(buffer, offset, count);
+
+        public async Task<int> ReceiveAsync(byte[] buffer, int offset, int count) => await stream.ReadAsync(buffer.AsMemory(offset, count));
+
+        public void Close() => stream.Dispose();
     }
 
     private sealed class Topics(FakeServiceBus owner) : ILinkProcessor

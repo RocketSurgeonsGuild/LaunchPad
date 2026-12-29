@@ -255,7 +255,8 @@ public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Send_Every_Committed_Event_When_The_Sender_Is_Killed()
     {
         const int hangAfter = 4;
-        var lease = TimeSpan.FromSeconds(3);
+        // The second has to wait for it to end. It leaves a slow machine five seconds for a query, as a sender needs half of it to begin.
+        var lease = TimeSpan.FromSeconds(10);
         using var publisher = Build(new FakeSender());
         var committed = new List<string>();
         for (var i = 0; i < 100; i++)
@@ -277,18 +278,22 @@ public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
             }
         }
 
+        // Both are there before either sends: how long a process takes to start is no part of the test, and the lease doesn't end meanwhile.
         await using var first = SenderProcess.Start(ConnectionString, lease, hangAfter);
+        await using var second = SenderProcess.Start(ConnectionString, lease);
+        await Task.WhenAll(first.IsReady(Cancellation), second.IsReady(Cancellation));
+
+        await first.Send();
         await first.Until(async () => await Received() >= hangAfter * RecordingSender.EventsPerSend, Cancellation);
         var holder = await Holder();
-        await using (var second = SenderProcess.Start(ConnectionString, lease))
-        {
-            // While the first holds the lease, the second sends nothing. On a slow machine the lease can have ended by now.
-            await Task.Delay(500, Cancellation);
-            var received = await Received();
-            if (await Holder() == holder) await received.Should().BeEqualTo(hangAfter * RecordingSender.EventsPerSend);
-            await first.Kill();
-            await second.Until(async () => await Waiting(publisher) == 0, Cancellation);
-        }
+        await second.Send();
+        // While the first holds the lease, the second sends nothing. On a slow machine the lease can have ended by now.
+        await Task.Delay(500, Cancellation);
+        var received = await Received();
+        if (await Holder() == holder) await received.Should().BeEqualTo(hangAfter * RecordingSender.EventsPerSend);
+        await first.Kill();
+        await second.Until(async () => await Waiting(publisher) == 0, Cancellation);
+        await second.Kill();
 
         var all = await publisher.WithContext(context => context.Received.AsNoTracking().ToListAsync(Cancellation));
         await all.Select(r => r.EventId).Distinct().Should().BeEquivalentTo(committed);

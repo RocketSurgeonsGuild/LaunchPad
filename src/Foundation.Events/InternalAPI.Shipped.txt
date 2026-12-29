@@ -19,9 +19,13 @@ Rocket.Surgery.LaunchPad.Events.EventPushes.Release() -> bool
 Rocket.Surgery.LaunchPad.Events.EventPushes.WaitForCommit() -> Rocket.Surgery.LaunchPad.Events.EventCommit!
 Rocket.Surgery.LaunchPad.Events.HeldLease
 Rocket.Surgery.LaunchPad.Events.HeldLease.HeldLease(Rocket.Surgery.LaunchPad.Events.IOutboxStore! store, System.TimeSpan duration) -> void
-Rocket.Surgery.LaunchPad.Events.HeldLease.HoldAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Rocket.Surgery.LaunchPad.Events.HeldLease.HoldAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rocket.Surgery.LaunchPad.Events.LeaseAnswer>!
 Rocket.Surgery.LaunchPad.Events.HeldLease.ReleaseAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.Events.HeldLease.RenewAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Rocket.Surgery.LaunchPad.Events.HeldLease.RenewAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rocket.Surgery.LaunchPad.Events.LeaseAnswer>!
+Rocket.Surgery.LaunchPad.Events.LeaseAnswer
+Rocket.Surgery.LaunchPad.Events.LeaseAnswer.Elsewhere = 1 -> Rocket.Surgery.LaunchPad.Events.LeaseAnswer
+Rocket.Surgery.LaunchPad.Events.LeaseAnswer.Held = 0 -> Rocket.Surgery.LaunchPad.Events.LeaseAnswer
+Rocket.Surgery.LaunchPad.Events.LeaseAnswer.TooLate = 2 -> Rocket.Surgery.LaunchPad.Events.LeaseAnswer
 Rocket.Surgery.LaunchPad.Events.OutboxBackgroundService
 Rocket.Surgery.LaunchPad.Events.OutboxBackgroundService.OutboxBackgroundService(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.IOutboxSender!>! senders, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.OutboxOptions!>! options, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.OutboxBackgroundService!>! logger) -> void
 Rocket.Surgery.LaunchPad.Events.OutboxName
