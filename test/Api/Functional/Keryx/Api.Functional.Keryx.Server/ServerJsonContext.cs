@@ -37,4 +37,5 @@ namespace Api.Functional.Keryx.Server;
 [JsonSerializable(typeof(EditRequiredTextTag.Request), TypeInfoPropertyName = "EditRequiredTextTagRequest")]
 [JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>))]
 [JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>))]
+[JsonSerializable(typeof(ParametersRead))]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

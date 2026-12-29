@@ -542,6 +542,77 @@ These are on `AzureServiceBusOptions`, beside those for [the namespace](#who-sen
 
 An application doesn't receive while its [documents are written](#files-written-by-the-build) by the build.
 
+### Receiving in Azure Functions
+
+An Azure Functions application (isolated worker) receives with Service Bus triggers, so that Azure can stop it while there is nothing to
+handle, and starts it for an event. Reference one package more, and the event hosts and handlers stay as they are above:
+
+```xml
+<PackageReference Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" />
+```
+
+```csharp
+var builder = FunctionsApplication.CreateBuilder(args);
+using var host = await builder.ConfigureDovetail();
+await host.RunAsync();
+```
+
+LaunchPad adds the functions when the application starts, one for each event its hosts receive. You write none, and functions of your own work
+beside them. An application whose event hosts and handlers are all in a library needs no function of its own either.
+
+Two application settings are needed. The first says where to receive from; its name is `ServiceBus`, unless `ServiceBusTriggerOptions.Connection`
+says another. The second makes Azure Functions stop receiving before it stops the application:
+
+```json
+{
+    "Values": {
+        "ServiceBus__fullyQualifiedNamespace": "my-namespace.servicebus.windows.net",
+        "FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING": "true"
+    }
+}
+```
+
+:::caution
+Without `FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING` an event can end in the dead-letter queue without having been handled. Azure Functions then ends
+the application's process first and goes on receiving for a moment. Each delivery in that moment fails at once, and the ten that a
+subscription allows by default are used up. This is so for every Service Bus trigger, also those you write yourself. A warning when the application
+starts says that the setting is missing. On Kubernetes it isn't needed.
+:::
+
+- **The namespace of `AzureServiceBusOptions` isn't used for receiving**, as it is Azure Functions that connects. Set it too, to the same namespace, in
+  an application that also sends, or that creates its topics.
+- **Without the first setting nothing is received**, and the application runs on. A warning when it starts says so.
+- **A function is named after the topic and the subscription**, with an underscore for everything but letters and digits:
+  `payment.settled` for `launch-control` is `payment_settled_launch_control`. That is the name in the portal and the logs, and in the setting
+  `AzureWebJobs.payment_settled_launch_control.Disabled`. Where two names would be the same, each gets a hash at its end. An application with a function of
+  its own by such a name doesn't start receiving.
+- **Outcomes, retries and dead-letter reasons are the same**, and so are the spans.
+- **The [inbox](#handled-once) is the same**, and an application that only receives needs nothing else to keep it small. Old events are deleted each
+  time the application starts, and every hour while it runs.
+- **What a handler publishes is saved with its changes**, but Azure may stop the application before the event is sent, which then waits until the
+  application runs again. An application that also sends should [send on a timer](#sending-from-azure-functions). That timer then cleans the inbox too.
+- **An event that waits for a retry keeps its function running**, and you pay for that time. Lower `MaxRetryDelay` to pay less: the ten deliveries are
+  then used up sooner.
+- **A run counts as a success whatever the handler answered**, since the function did its work. It fails only when the event could not be settled. Look at the logs, the `process` spans or the
+  dead-letter queue for what failed, and not at the function's failures.
+- **When the instance stops**, the cancellation tokens of its handlers are canceled, and events that aren't done are delivered again. That uses up
+  one delivery.
+
+What differs in the settings:
+
+| Setting                         | In Azure Functions                                                                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Receive`                       | Off, there are no functions.                                                                                                                                                                                       |
+| `MaxHandlingTime`               | A handler and the wait after it together also end 30 seconds before `functionTimeout` in `host.json` (5 minutes on the Consumption plan and 30 on the others, if it isn't set). A warning says so if you set more. |
+| `RetryDelay`, `MaxRetryDelay`   | The same, within that time                                                                                                                                                                                         |
+| `MaxConcurrentEvents`           | No effect, and a warning if you set it. Set `extensions.serviceBus.maxConcurrentCalls` in `host.json`.                                                                                                             |
+| `ConfigureClient`, `Credential` | Only for sending                                                                                                                                                                                                   |
+
+:::caution
+A handler that goes on after its cancellation token is canceled can reach `functionTimeout`. Azure Functions then ends the whole application, with
+every other function that runs in it. Pass the token on.
+:::
+
 ## Server-sent events
 
 Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` in the application. The LaunchPad SDK can't add it, since every ASP.NET Core application

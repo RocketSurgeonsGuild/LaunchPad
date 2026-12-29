@@ -165,9 +165,17 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                project:
-                    - Sdk.Tests
-                    - Hosting.Tests
+                include:
+                    # It also runs applications in the Azure Functions host, which .config/mise.functions.toml pins: a large download that
+                    # no other job needs.
+                    - project: Sdk.Tests
+                      tools: dotnet azure-functions-core-tools
+                      mise-env: functions
+                    - project: Hosting.Tests
+                      tools: dotnet
+                      mise-env: ''
+        env:
+            MISE_ENV: ${{ matrix.mise-env }}
         steps:
             - name: Checkout
               uses: actions/checkout@v7
@@ -178,7 +186,7 @@ jobs:
                   MISE_JOBS: '1'
               with:
                   install: true
-                  install_args: dotnet
+                  install_args: ${{ matrix.tools }}
                   # The pipeline job's cache; only that job saves it.
                   cache: true
                   cache_key: mise-{{platform}}-{{cache_period}}
@@ -191,7 +199,7 @@ jobs:
               run: mise exec -- dotnet build "test/$PROJECT/$PROJECT.csproj" --configuration Release
               env:
                   PROJECT: ${{ matrix.project }}
-                  # mise exec would otherwise install every tool of .config/mise.toml first; these jobs only need dotnet.
+                  # mise exec would otherwise install every tool of .config/mise.toml first; these jobs have what they need.
                   MISE_EXEC_AUTO_INSTALL: 'false'
             - name: 🧪 Test
               # No --report-trx-filename: with more than one target framework (LaunchPadTargetFrameworks) each framework of
