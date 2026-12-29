@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Foundation.Events](/LaunchPad/pr-preview/pr-3589/api/rocket.surgery.launchpad.foundation.events.md)
-- Version: `2.0.1-pr.1471`
+- Version: `2.0.1-pr.1477`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3589-merge.Sha.e1967ed9dbd5f9b52c8e6cfffe99b2cd4b67b867/src/Foundation.Events/IEventPusher.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3589-merge.Sha.1d7865d9a2b1fdda02bf121c90437bd11e473b9b/src/Foundation.Events/IEventPusher.cs)
 
 Pushes an event to the clients that are connected to one event host. LaunchPad's analyzer registers one for each event an event host over a client transport lists; an application publishes with [IEventPublisher](/LaunchPad/pr-preview/pr-3589/api/rocket.surgery.launchpad.foundation.events/ieventpublisher.md) instead.
 

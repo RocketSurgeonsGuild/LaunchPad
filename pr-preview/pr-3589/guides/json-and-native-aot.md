@@ -13,7 +13,7 @@ wire as JSON:
 
 - every mediator request (a Keryx `IRequest<T>`, `IRequest` or `IStreamRequest<T>`), with its response or stream item type,
 - every `IPropertyTracking<T>` patch type, with its target,
-- every [event](../../concepts/events/): a type marked `[Event]`, and each type an event host of the library lists with `[Sends<T>]`,
+- every [event](../../concepts/events/): a type marked `[Event]`, and each type an event host of the library lists with `[Sends<T>]` or `[Receives<T>]`,
 - every type marked `[IncludeInJsonContext]`.
 
 The application's build reads those lists from its referenced assemblies and writes `LaunchPadJsonContext` (in the project's root
@@ -87,7 +87,7 @@ keeps it.
 ## The API generators
 
 The generated Minimal API endpoints read and write through the HTTP JSON options. Generators can't see each other's output, so they can't
-declare a context for you; **LPAD1030** names each body and response type, and each event an event host sends, that no context in the
+declare a context for you; **LPAD1030** names each body and response type, each form a Minimal API endpoint maps to an object, and each event an event host sends, that no context in the
 project or its references declares, in every project, and its code fix adds them to the project's context (or creates one). Set `LaunchPadApiRequireJsonContext` to `false` to turn
 the check off. See [API generators](../api-generators/#native-aot).
 
@@ -134,7 +134,9 @@ tell, so these can still fail when the application runs:
 - The response of an endpoint that may have an endpoint filter, its own or its group's, since the filter may answer with something else. An
   OpenAPI document still describes what the handler returns, so the type is reported where the project serves one and leaves no endpoint
   out of it.
-- Values bound from the route, the query string, headers or a form.
+- A class or a collection a form is mapped to (`[FromForm] Upload upload`) in a project that serves no OpenAPI document, or leaves an endpoint
+  out of it: only the document needs its type. The other [values of a route, a query string, headers or a form](#route-query-header-and-form-parameters)
+  need no context.
 - A project that adds a JSON resolver other than a context, and a host LaunchPad's Joints aren't applied to (`ConfigureDovetail()`). A
   project that creates both kinds of host is checked where the method or class of the endpoint calls `ConfigureDovetail()`.
 
@@ -171,12 +173,43 @@ nothing where the source doesn't tell:
 
 - An action that only returns `IActionResult` or `IResult`, without an attribute that names a type, has no type in the document.
 - An action no document lists: one with `[ApiExplorerSettings(IgnoreApi = true)]`, or of a controller without `[ApiController]`.
-- The [files and uploads](#files-and-uploads) LaunchPad describes itself, and the types of query, route and other form parameters.
+- The [files and uploads](#files-and-uploads) and the [route, query, header and form parameters](#route-query-header-and-form-parameters)
+  LaunchPad describes itself.
 - A parameter without a binding attribute that may be a service: an interface, or a class JSON couldn't create. A service that looks like
   data, a class with a property to set, is taken for the body of a `POST`; `[FromServices]` says what it is.
 
 `LaunchPadApiRequireJsonContext=false` turns this check off too, and a project that keeps the reflection resolver
 (`LaunchPadAspNetCoreJsonReflection=true`) doesn't get it.
+
+## Route, query, header and form parameters
+
+A value of the route, the query string, a header or a form is never JSON either: the endpoint parses it. LaunchPad describes a parameter of a
+type no JSON context declares by what the endpoint takes for it, in Minimal APIs and controllers alike, so these need no context:
+
+| The parameter                                                                                                             | In the document                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An enum                                                                                                                   | A string, with the names of its members in C#. A `[Flags]` enum takes several of them, so it is any string.                                                                |
+| A number (`ushort`, `uint`, `ulong`, `Int128`, `Half` and the like)                                                       | A number, as `int` and `double` are. `Int128`, `UInt128`, `BigInteger` and `Half` are strings in a controller, and where no attribute says where the parameter comes from. |
+| `Guid?`, `DateOnly?` and the other nullable values                                                                        | The value.                                                                                                                                                                 |
+| A type with a `TryParse` method, an `IParsable<T>`, `Version`, `IPAddress`; in a controller, a type with a type converter | A string.                                                                                                                                                                  |
+| An array, and in a controller `List<T>` and the usual collections                                                         | An array of the above. `byte[]` is base 64 in a controller, and an array of numbers in a Minimal API endpoint.                                                             |
+| A dictionary in a controller                                                                                              | An object.                                                                                                                                                                 |
+| The members of an `[AsParameters]` type, and of a class a controller reads from the query string or a form                | A parameter or a property each, as above.                                                                                                                                  |
+
+```csharp
+app.MapGet("/rockets", ([FromQuery] RocketState? state, [FromQuery] Guid[] ids) => ...);
+```
+
+ASP.NET Core parses an enum by the names in C#, not by those a JSON converter would write (`JsonStringEnumMemberName` has no effect), and a
+Minimal API endpoint is strict about their case. It takes the number behind a name too, which the document doesn't say.
+
+A type a JSON context declares is described by that context. For an enum ASP.NET Core still writes the names in C#, but the items of an array
+of a declared enum have the names its converter writes, which the endpoint only takes where they are the names in C#.
+
+A [domain primitive](../../concepts/domain-primitives/) is described with its rules where it is a parameter of the route, the query string or a header. In an array or
+a form, the document only says that it is a string.
+
+The descriptions are for the parameters only: a body or a response of the same type still needs a context.
 
 ## Files and uploads
 
@@ -200,8 +233,9 @@ public IActionResult GetPatch(Guid id) => File(patches.Open(id), "image/png");
 ```
 
 LPAD1055 reports any other stream, result or collection of uploads: name one of the types above instead, such as `Stream` for a stream of your
-own. A class a Minimal API endpoint binds a form to (`[FromForm] Upload upload`) is your own type and needs a JSON context, with or without a
-file in it.
+own. A class or a collection a Minimal API endpoint binds a form to (`[FromForm] Upload upload`) is your own type, which only a JSON context
+can say the members of, with or without a file in it. The endpoint works without one, but the document that describes it answers 500, and
+**LPAD1030** names the type where the project serves one. No document lists an endpoint mapped with `Map` or `MapFallback`. MVC lists the members of such a class itself, so a controller needs no context.
 
 The metadata is for the documents only. ASP.NET Core writes what a Minimal API handler returns as JSON, so a handler that returns a `Stream`
 answers 500; return `TypedResults.Stream` or `TypedResults.File`.
@@ -212,24 +246,25 @@ What works under native AOT lives in its own packages. A package that sets `IsAo
 own code; where a dependency can't be AOT compatible, the part that needs it is in a separate package named for what it is, which references
 the AOT compatible one. A package whose dependencies aren't usable under native AOT doesn't claim it.
 
-| Package                                           | Native AOT | Notes                                                                                                                                                                                        |
-| ------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Rocket.Surgery.LaunchPad.Foundation`             | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.Primitives`             | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.AspNetCore`             | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
-| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`         | **no**     | MVC Core with application parts, the MVC API explorer, MVC's JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn't support MVC with native AOT. |
-| `Rocket.Surgery.LaunchPad.Grpc`                   | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net's runtime model, which doesn't.                                              |
-| `Rocket.Surgery.LaunchPad.AsyncApi`               | yes        | The library that writes the documents warns (below).                                                                                                                                         |
-| `Rocket.Surgery.LaunchPad.Foundation.Events`      | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.ServerSentEvents`       | yes        | The event hosts' endpoints.                                                                                                                                                                  |
-| `Rocket.Surgery.LaunchPad.SignalR`                | yes        | The event hosts' hubs over JSON. ASP.NET Core's MessagePack protocol for SignalR doesn't support native AOT.                                                                                 |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus`        | yes        | The sender. An event host over Azure Service Bus needs the outbox too, which isn't supported (below).                                                                                        |
-| `Rocket.Surgery.LaunchPad.EntityFramework.Events` | **no**     | The outbox: Entity Framework Core doesn't support native AOT yet (below).                                                                                                                    |
-| `Rocket.Surgery.LaunchPad.AzureFunctions.Events`  | **no**     | The timer that sends the outbox, which isn't supported (below).                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.StrawberryShake`        | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.NodaTime`               | yes        | LaunchPad's own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn't AOT compatible yet.                                                         |
-| `Rocket.Surgery.LaunchPad.Spatial`                | yes        | Geometries only: GeoJSON features aren't supported under native AOT (below).                                                                                                                 |
-| `Rocket.Surgery.LaunchPad.HotChocolate`           | **no**     | Hot Chocolate's server isn't usable under native AOT yet (below).                                                                                                                            |
+| Package                                                | Native AOT | Notes                                                                                                                                                                                        |
+| ------------------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Rocket.Surgery.LaunchPad.Foundation`                  | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Primitives`                  | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.AspNetCore`                  | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
+| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`              | **no**     | MVC Core with application parts, the MVC API explorer, MVC's JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn't support MVC with native AOT. |
+| `Rocket.Surgery.LaunchPad.Grpc`                        | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net's runtime model, which doesn't.                                              |
+| `Rocket.Surgery.LaunchPad.AsyncApi`                    | yes        | The library that writes the documents warns (below).                                                                                                                                         |
+| `Rocket.Surgery.LaunchPad.Foundation.Events`           | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` | yes        | The request of a received event.                                                                                                                                                             |
+| `Rocket.Surgery.LaunchPad.ServerSentEvents`            | yes        | The event hosts' endpoints.                                                                                                                                                                  |
+| `Rocket.Surgery.LaunchPad.SignalR`                     | yes        | The event hosts' hubs over JSON. ASP.NET Core's MessagePack protocol for SignalR doesn't support native AOT.                                                                                 |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`             | yes        | The sender. An event host over Azure Service Bus needs the outbox too, which isn't supported (below).                                                                                        |
+| `Rocket.Surgery.LaunchPad.EntityFramework.Events`      | **no**     | The outbox: Entity Framework Core doesn't support native AOT yet (below).                                                                                                                    |
+| `Rocket.Surgery.LaunchPad.AzureFunctions.Events`       | **no**     | The timer that sends the outbox, which isn't supported (below).                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.StrawberryShake`             | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.NodaTime`                    | yes        | LaunchPad's own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn't AOT compatible yet.                                                         |
+| `Rocket.Surgery.LaunchPad.Spatial`                     | yes        | Geometries only: GeoJSON features aren't supported under native AOT (below).                                                                                                                 |
+| `Rocket.Surgery.LaunchPad.HotChocolate`                | **no**     | Hot Chocolate's server isn't usable under native AOT yet (below).                                                                                                                            |
 
 `test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them.
 It fails on any warning except the dependency warnings `test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below.

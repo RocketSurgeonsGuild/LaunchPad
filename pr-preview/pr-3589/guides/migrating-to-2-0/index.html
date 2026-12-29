@@ -426,7 +426,8 @@ context of your own.</li>
 <li>ASP.NET Core’s reflection resolver is taken out of the HTTP JSON options too, so a missing type fails during development.
 <code dir="auto">LaunchPadAspNetCoreJsonReflection=true</code> keeps it while you migrate.</li>
 <li>LPAD1030 names each Minimal API body or response type that no JSON context declares, in the generated endpoints and your own. One in an
-endpoint of your own makes every endpoint of the application answer 500. LPAD1055 names those of your own controllers’ actions, without
+endpoint of your own makes every endpoint of the application answer 500. It names a form mapped to an object too, without which the OpenAPI
+document answers 500. LPAD1055 names those of your own controllers’ actions, without
 which the OpenAPI document answers 500.</li>
 </ul>
 <p>See <a href="../json-and-native-aot/">JSON and native AOT</a>.</p>

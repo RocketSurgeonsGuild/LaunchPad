@@ -1322,7 +1322,7 @@ the <a href="../json-and-native-aot/#the-generated-json-context">generated JSON 
 <code dir="auto">JsonSerializerContext</code>:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#3B61B0">builder</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Services</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">AddJsonTypeInfoResolver</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#B2CCD6;--1:#3B61B0">RocketsJsonContext</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Default</span><span style="--0:#D6DEEB;--1:#403F53">);</span></div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// or, without LaunchPad's SystemTextJsonJoint:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#3B61B0">builder</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Services</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">ConfigureHttpJsonOptions</span><span style="--0:#D6DEEB;--1:#403F53">(o </span><span style="--0:#7FDBCA;--1:#096E72">=></span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">o</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">SerializerOptions</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">TypeInfoResolverChain</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">Insert</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#B2CCD6;--1:#3B61B0">RocketsJsonContext</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Default</span><span style="--0:#D6DEEB;--1:#403F53">));</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="builder.Services.AddJsonTypeInfoResolver(RocketsJsonContext.Default);// or, without LaunchPad&#x27;s SystemTextJsonJoint:builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, RocketsJsonContext.Default));"><div></div></button></div></figure></div>
 <p>LaunchPad’s nested <code dir="auto">X.Request</code> types share a simple name, so each <code dir="auto">[JsonSerializable]</code> entry needs its own <code dir="auto">TypeInfoPropertyName</code>; without it,
-SYSLIB1031 silently skips the type. LPAD1030 names each body and response type no context in the project or its references declares, or
+SYSLIB1031 silently skips the type. LPAD1030 names each body and response type (and each form an endpoint maps to an object) no context in the project or its references declares, or
 reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in
 both. Set <code dir="auto">LaunchPadApiRequireJsonContext</code> to <code dir="auto">false</code> to turn it off. Its code fix writes the missing entries, each with a <code dir="auto">TypeInfoPropertyName</code>, onto the
 project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1030 also
@@ -1462,7 +1462,7 @@ filters don’t apply. <code dir="auto">test/Api/Aot</code> publishes such a ser
 <tr>
 <td>LPAD1030</td>
 <td>Warning</td>
-<td>A Minimal API body or response type, generated or hand-written, no <code dir="auto">JsonSerializerContext</code> declares.</td>
+<td>A Minimal API body or response type, or a form mapped to an object, no <code dir="auto">JsonSerializerContext</code> declares.</td>
 </tr>
 <tr>
 <td>LPAD1040</td>
@@ -1552,7 +1552,7 @@ filters don’t apply. <code dir="auto">test/Api/Aot</code> publishes such a ser
 <tr>
 <td>LPAD1057</td>
 <td>Error</td>
-<td>An operation sets <code dir="auto">Policy</code>, <code dir="auto">Roles</code> or <code dir="auto">AuthenticationSchemes</code>, and it or its host allows anonymous callers.</td>
+<td>An operation sets <code dir="auto">Policy</code>, <code dir="auto">Roles</code> or <code dir="auto">AuthenticationSchemes</code>, but it or its host allows anyone.</td>
 </tr>
 <tr>
 <td>LPAD1058</td>
