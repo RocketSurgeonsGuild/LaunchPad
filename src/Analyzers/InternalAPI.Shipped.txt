@@ -718,19 +718,21 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.CanInit.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.CanInit.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.ConstructorIndex.get -> int
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.ConstructorIndex.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.Deconstruct(out string! Name, out string! WireName, out string! Type, out string! TypeWithoutNullable, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.BindingSource Source, out bool IsNullable, out bool IsCollection, out bool CanAssign, out bool CanInit, out int ConstructorIndex, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind ParseKind, out string? ParseType, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.SchemaRuleModel!> Rules, out string? Summary, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EntityTagKind EntityTag, out string? EntityTagType) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.Deconstruct(out string! Name, out string! WireName, out string! Type, out string! TypeWithoutNullable, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.BindingSource Source, out bool IsNullable, out bool IsCollection, out bool CanAssign, out bool CanInit, out int ConstructorIndex, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind ParseKind, out string? ParseType, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.SchemaRuleModel!> Rules, out string? Summary, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EntityTagKind EntityTag, out string? EntityTagType, out bool HasNullableItems) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.EntityTag.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EntityTagKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.EntityTag.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.EntityTagType.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.EntityTagType.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.HasNullableItems.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.HasNullableItems.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.IsCollection.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.IsCollection.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.IsEntityTag.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.IsNullable.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.IsNullable.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.IsRequiredEntityTag.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.MemberModel(string! Name, string! WireName, string! Type, string! TypeWithoutNullable, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.BindingSource Source, bool IsNullable, bool IsCollection, bool CanAssign, bool CanInit, int ConstructorIndex, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind ParseKind, string? ParseType, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.SchemaRuleModel!> Rules, string? Summary, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EntityTagKind EntityTag = Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EntityTagKind.None, string? EntityTagType = null) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.MemberModel(string! Name, string! WireName, string! Type, string! TypeWithoutNullable, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.BindingSource Source, bool IsNullable, bool IsCollection, bool CanAssign, bool CanInit, int ConstructorIndex, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind ParseKind, string? ParseType, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.SchemaRuleModel!> Rules, string? Summary, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EntityTagKind EntityTag = Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EntityTagKind.None, string? EntityTagType = null, bool HasNullableItems = false) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.Name.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel.ParseKind.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
@@ -888,9 +890,10 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.Enum = 2 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.None = 0 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.Parsable = 4 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.ParsableExplicitly = 5 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.String = 1 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.TryParse = 6 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.TryParseWithProvider = 5 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.TryParse = 7 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.TryParseWithProvider = 6 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind.Uri = 3 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ParseKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ProfileModel
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ProfileModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ProfileModel!

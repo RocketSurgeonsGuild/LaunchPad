@@ -416,11 +416,20 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         {
             var list = name + "__list";
             yield return Local(Type("global::Microsoft.Extensions.Primitives.StringValues"), raw, source);
-            yield return Var(list, New(Generic("global::System.Collections.Generic.List", Type(member.ParseType!)), Member(Id(raw), "Count")));
+            var item = member.HasNullableItems ? member.ParseType + "?" : member.ParseType!;
+            yield return Var(list, New(Generic("global::System.Collections.Generic.List", Type(item)), Member(Id(raw), "Count")));
+            var add = Statement(Invoke(Member(Id(list), "Add"), Id("__parsed")));
             yield return ForEach(
                 "__item",
                 Id(raw),
-                Block(If(Or(IsNull(Id("__item")), Not(TryParse(member, Id("__item"), "__parsed"))), badRequest), Statement(Invoke(Member(Id(list), "Add"), Id("__parsed"))))
+                // As in a controller: an empty value is null where an item can be, and not valid otherwise.
+                member.HasNullableItems
+                    ? Block(
+                        If(Invoke(Member(Type("string"), "IsNullOrEmpty"), Id("__item")), Block(Statement(Invoke(Member(Id(list), "Add"), Null)), Continue)),
+                        If(Not(TryParse(member, Id("__item"), "__parsed")), badRequest),
+                        add
+                    )
+                    : Block(If(Or(IsNull(Id("__item")), Not(TryParse(member, Id("__item"), "__parsed"))), badRequest), add)
             );
             yield return Var(name, Invoke(Member(Id(list), "ToArray")));
             yield break;
@@ -461,6 +470,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             Member(Type(member.ParseType!), "TryParse"),
             [Argument(value), Argument(Member("global::System.Globalization.CultureInfo", "InvariantCulture")), OutVar(result)]
         ),
+        ParseKind.ParsableExplicitly => Invoke(GenericMember(Name($"{Generated}.ApiBinding"), "TryParse", Type(member.ParseType!)), [Argument(value), OutVar(result)]),
         ParseKind.TryParse => Invoke(Member(Type(member.ParseType!), "TryParse"), [Argument(value), OutVar(result)]),
         ParseKind.String => Parenthesized(IsVar(value, result)),
         ParseKind.None => Parenthesized(And(IsVar(value, result), False)),
@@ -656,6 +666,14 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.MinimalApi
 
             return false;
         }
+
+        /// <summary>
+        ///     Parses a route, query or header value of a type that implements <c>IParsable&lt;T&gt;</c> explicitly, as <c>bool</c> and
+        ///     <c>char</c> do, with the invariant culture: its <c>TryParse</c> can only be called through a type parameter.
+        /// </summary>
+        public static bool TryParse<T>(string value, [global::System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out T result)
+            where T : global::System.IParsable<T> =>
+            T.TryParse(value, global::System.Globalization.CultureInfo.InvariantCulture, out result);
 
         /// <summary>The application's Minimal API JSON options (ConfigureHttpJsonOptions); native AOT apps add their JsonSerializerContext there.</summary>
         public static global::System.Text.Json.JsonSerializerOptions JsonOptions(global::Microsoft.AspNetCore.Http.HttpContext httpContext) =>
