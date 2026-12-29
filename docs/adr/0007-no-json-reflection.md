@@ -29,3 +29,11 @@ them without a context.
 Uploads, streams and file results (`IFormFile`, `Stream`, `FileResult`) are never JSON, but the OpenAPI documents need metadata for them too.
 LaunchPad supplies it from converters that only throw, last in the HTTP JSON options' chain, rather than from a JSON context, which would
 describe the members of `Stream`.
+
+## Amendment, 2026-12-28
+
+LPAD1030 covers hand-written Minimal API endpoints too. Without the reflection resolver, a handler that returns or reads a type no context
+declares fails while ASP.NET Core builds its endpoints, which it does for all of them together, so every endpoint of the application answers
+500 and the message doesn't name the endpoint. The check only reports what the source shows: which parameters are the body depends on the
+services the application registers, so a parameter that may be a service is left alone, since a warning about working code in every
+application costs more than a missed one.
