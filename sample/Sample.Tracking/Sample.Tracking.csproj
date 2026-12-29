@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <!--
+        The service that receives: it handles each launch of Sample.LaunchControl once, through its inbox, and pushes what it finds to the
+        browsers that are connected (wwwroot/index.html). Sample.AppHost runs both (docs: the guide "Events between two services").
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
+        <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
+    </PropertyGroup>
+    <ItemGroup>
+        <!--
+            For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.AzureServiceBus, .EntityFramework.Events (the outbox and the inbox),
+            .Foundation.Events.Receiving and .AsyncApi
+        -->
+        <PackageReference Include="Azure.Messaging.ServiceBus" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <PackageReference Include="Keryx" />
+        <!-- dotnet ef needs it to add a migration -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+        <!-- The SDK can't tell that an application pushes to browsers, so it names this package itself -->
+        <ProjectReference Include="..\..\src\ServerSentEvents\Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+        <ProjectReference Include="..\Sample.Events\Sample.Events.csproj" />
+    </ItemGroup>
+</Project>

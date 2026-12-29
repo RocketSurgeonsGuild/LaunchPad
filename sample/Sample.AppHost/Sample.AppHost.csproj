@@ -15,6 +15,10 @@
         <PackageReference Include="Aspire.Hosting.AppHost" />
         <PackageReference Include="Aspire.Hosting.Blazor" />
         <PackageReference Include="Aspire.Hosting.Dotnet" />
+        <!-- For the events (EventsSample.cs): PostgreSQL and Floci's emulator of Azure, in containers, and a sender of its own -->
+        <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+        <PackageReference Include="CommunityToolkit.Aspire.Hosting.Floci" />
+        <PackageReference Include="Azure.Messaging.ServiceBus" />
         <!-- Not used here: lifts the vulnerable version Aspire.Hosting brings (Directory.Packages.props says when it can go) -->
         <PackageReference Include="YamlDotNet" />
     </ItemGroup>

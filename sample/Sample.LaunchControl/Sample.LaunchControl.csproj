@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <!--
+        The service that publishes: a request launches a rocket and publishes an event, which the outbox saves with the launch and sends to
+        Azure Service Bus. Sample.Tracking receives it. Sample.AppHost runs both (docs: the guide "Events between two services").
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
+        <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.AzureServiceBus, .EntityFramework.Events (the outbox and the inbox) and .AsyncApi -->
+        <PackageReference Include="Azure.Messaging.ServiceBus" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <PackageReference Include="Keryx" />
+        <!-- dotnet ef needs it to add a migration -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+        <ProjectReference Include="..\Sample.Events\Sample.Events.csproj" />
+    </ItemGroup>
+</Project>

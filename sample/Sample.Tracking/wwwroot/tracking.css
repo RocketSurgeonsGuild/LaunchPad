@@ -1,0 +1,69 @@
+:root {
+    color-scheme: light dark;
+    --line: light-dark(#d5dae1, #333c4a);
+    --quiet: light-dark(#556070, #9aa6b8);
+    --arrival: light-dark(#fff0c2, #4a3b0d);
+    font:
+        16px/1.5 system-ui,
+        sans-serif;
+}
+
+body {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 2rem;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.75rem;
+}
+
+#connection,
+#empty {
+    color: var(--quiet);
+}
+
+main {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 0.6rem 1rem 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+th {
+    color: var(--quiet);
+    font-weight: 500;
+}
+
+td:last-child {
+    font-family: ui-monospace, monospace;
+    font-size: 0.85rem;
+}
+
+.pushed {
+    animation: arrival 4s ease-out;
+}
+
+@keyframes arrival {
+    from {
+        background: var(--arrival);
+    }
+}
