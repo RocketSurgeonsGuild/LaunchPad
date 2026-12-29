@@ -1,3 +1,4 @@
+using Rocket.Surgery.LaunchPad.Analyzers;
 using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
 namespace Validation.Analyzers.Tests;
@@ -343,5 +344,138 @@ public class CompositionGeneratorTests
                           .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
 
         await Verify(result);
+    }
+
+    [Test]
+    public async Task Should_Read_The_Members_InheritFrom_And_Mutable_Write()
+    {
+        var result = await TestBuilder
+                          .Create(true)
+                          .WithGenerator<ValidatorGenerator>()
+                          .WithGenerator<InheritFromGenerator>()
+                          .WithGenerator<MutableGenerator>()
+                          .AddSources(
+                               """
+                               #nullable enable
+                               using System.Collections.Generic;
+                               using Rocket.Surgery.LaunchPad.Foundation;
+                               using Rocket.Surgery.LaunchPad.Validation;
+                               using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+                               namespace Sample;
+
+                               public sealed partial class Line
+                               {
+                                   public string? Text { get; set; }
+                                   public int Count { get; set; }
+                               }
+
+                               public sealed partial class Address
+                               {
+                                   public string? City { get; set; }
+                                   public string? Country { get; set; }
+                                   public List<LineCopy> Lines { get; set; } = [];
+
+                                   public static bool IsServed(string? city) => city != "Atlantis";
+
+                                   private static void Validate(IValidationBuilder<Address> v) => v.Ensure(x => x.City).MaxLength(40);
+                               }
+
+                               [InheritFrom<Line>]
+                               public sealed partial class LineCopy;
+
+                               // Every member the rules name is one [InheritFrom] writes, down to those of the items of a collection.
+                               [InheritFrom<Address>]
+                               public sealed partial class ShippingAddress
+                               {
+                                   public bool Express { get; set; }
+
+                                   private static void Validate(IValidationBuilder<ShippingAddress> v)
+                                   {
+                                       v.Ensure(x => x.City).NotEmpty().Must(IsServed).Must((address, city) => city != address.Country);
+                                       v.When(x => x.Express && x.Country is not null, v => v.Ensure(x => x.Country).Length(2, 2).When(x => x.City?.Length > 0));
+                                       v.When(x => x is { Country: "NZ" }, v => v.Ensure(x => x.Express).Must(express => !express));
+                                       v.EnsureEach(x => x.Lines, line => line.Ensure(x => x.Text).NotEmpty().Must((item, text) => item.Count > 0));
+                                   }
+                               }
+
+                               [Mutable<Planet>]
+                               public sealed partial class PlanetModel;
+
+                               public sealed record Planet(string Name, int Moons);
+
+                               public static partial class PlanetRules
+                               {
+                                   private static void Validate(IValidationBuilder<PlanetModel> v) => v.Ensure(x => x.Name).NotEmpty().Must((model, name) => model.Moons >= 0);
+                               }
+
+                               // Include takes the rules of the members the two types share, whoever wrote them, and [InheritFrom] of the same
+                               // type has brought Heading's already: they run once.
+                               [InheritFrom<Line>]
+                               public sealed partial class Heading;
+
+                               public static partial class HeadingRules
+                               {
+                                   private static void Validate(IValidationBuilder<Line> v) => v.Ensure(x => x.Text).NotEmpty();
+                                   private static void Validate(IValidationBuilder<Heading> v) => v.Include<Line>();
+                                   private static void Validate(IValidationBuilder<Caption> v) => v.Include<LineCopy>();
+                                   private static void Validate(IValidationBuilder<LineCopy> v) => v.Ensure(x => x.Count).GreaterThan(0);
+                               }
+
+                               public sealed class Caption
+                               {
+                                   public int Count { get; set; }
+                               }
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+
+        await result.ShouldCompileCleanly();
+        await Verify(result);
+    }
+
+    [Test]
+    public async Task Should_Say_Which_Member_Does_Not_Exist()
+    {
+        // Name is one [InheritFrom] leaves out, and Title one that nothing declares: the compiler says so too.
+        var result = await TestBuilder
+                          .Create()
+                          .WithGenerator<ValidatorGenerator>()
+                          .WithGenerator<InheritFromGenerator>()
+                          .AddSources(
+                               """
+                               #nullable enable
+                               using Rocket.Surgery.LaunchPad.Foundation;
+                               using Rocket.Surgery.LaunchPad.Validation;
+                               using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+                               namespace Sample;
+
+                               public sealed class Source
+                               {
+                                   public string? Name { get; set; }
+                                   public string? Code { get; set; }
+                               }
+
+                               [InheritFrom<Source>(Exclude = new[] { "Name" })]
+                               public sealed partial class Copy
+                               {
+                                   private static void Validate(IValidationBuilder<Copy> v)
+                                   {
+                                       v.Ensure(x => x.Code).NotEmpty();
+                                       v.Ensure(x => x.Name).NotEmpty();
+                                       v.Ensure(x => x.Title).NotEmpty();
+                                   }
+                               }
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+
+        await result.TryGetResult<ValidatorGenerator>(out var output).Should().BeTrue();
+        await output!.Diagnostics.Select(z => z.Id + " on line " + z.Location.GetLineSpan().StartLinePosition.Line).Distinct().Should().BeEquivalentTo(
+            ["LPAD3108 on line 19", "LPAD3108 on line 20"]
+        );
     }
 }

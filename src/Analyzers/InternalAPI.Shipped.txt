@@ -1003,14 +1003,16 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Deconstruct(out Microsoft.CodeAnalysis.ITypeSymbol! Type, out Microsoft.CodeAnalysis.Location! Location, out bool FailsWhenBuilt, out bool IsBody) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Deconstruct(out Microsoft.CodeAnalysis.ITypeSymbol! Type, out Microsoft.CodeAnalysis.Location! Location, out bool FailsWhenBuilt, out bool IsBody, out bool IsForm) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.FailsWhenBuilt.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.FailsWhenBuilt.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.HandlerType() -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.HandlerType(Microsoft.CodeAnalysis.ITypeSymbol! Type, Microsoft.CodeAnalysis.Location! Location, bool FailsWhenBuilt, bool IsBody) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.HandlerType(Microsoft.CodeAnalysis.ITypeSymbol! Type, Microsoft.CodeAnalysis.Location! Location, bool FailsWhenBuilt, bool IsBody, bool IsForm) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsBody.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsBody.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsForm.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsForm.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Location.get -> Microsoft.CodeAnalysis.Location!
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Type.get -> Microsoft.CodeAnalysis.ITypeSymbol!
@@ -1249,6 +1251,7 @@ Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.AddTo(Microsoft.CodeAnalysis
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.Equals(Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.GeneratedSources() -> void
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.ReportDiagnostic(Microsoft.CodeAnalysis.Diagnostic! diagnostic) -> void
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.Texts.get -> System.Collections.Generic.IEnumerable<string!>!
 Rocket.Surgery.LaunchPad.Analyzers.GeneratorDiagnostics
 Rocket.Surgery.LaunchPad.Analyzers.Helpers
 Rocket.Surgery.LaunchPad.Analyzers.HintNames
@@ -1304,6 +1307,7 @@ Rocket.Surgery.LaunchPad.Analyzers.SourceWriter.SourceWriter(string! endOfLine =
 Rocket.Surgery.LaunchPad.Analyzers.SymbolExtensions
 Rocket.Surgery.LaunchPad.Analyzers.SyntaxExtensions
 Rocket.Surgery.LaunchPad.Analyzers.SyntaxLayout
+Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces
 Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel
 Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.AssemblyName.get -> string!
@@ -1453,6 +1457,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<T>.Items.get 
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<T>.Length.get -> int
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<T>.this[int index].get -> T
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.FunctionReader
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.GeneratedParts
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel! Source, out string! Name, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!> Members, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel! Location) -> void
@@ -1968,6 +1973,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.DeprecatedWith
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.DeprecatedWithoutVersioning.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.DuplicateGraphQLField.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.DuplicateRoute.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EndpointFormMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EndpointJsonMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EndpointReturnsStream.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EntityTagTypeNotSupported.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2240,6 +2246,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.TryRead(Microsof
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Words.get -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.Adds(string! method) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.MayApplyTo(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call, bool hasSharedFilters) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.CanBeDescribed(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.Find(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call, out Microsoft.CodeAnalysis.IOperation? handler) -> Microsoft.CodeAnalysis.IMethodSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType right) -> bool
@@ -2320,6 +2327,8 @@ static Rocket.Surgery.LaunchPad.Analyzers.Helpers.ExcludeFromCodeCoverage -> Mic
 static Rocket.Surgery.LaunchPad.Analyzers.Helpers.Pascalize(string! input) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator.GetExcludedMembers(Microsoft.CodeAnalysis.INamedTypeSymbol! targetSymbol, Microsoft.CodeAnalysis.AttributeData! attribute) -> System.Collections.Immutable.ImmutableHashSet<string!>!
 static Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator.GetInheritableMemberSymbols(Microsoft.CodeAnalysis.INamedTypeSymbol! targetSymbol, System.Collections.Generic.HashSet<string!>! excludedProperties) -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.IPropertySymbol!>
+static Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator.PartsOf(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> System.Collections.Generic.IEnumerable<string!>!
+static Rocket.Surgery.LaunchPad.Analyzers.MutableGenerator.PartOf(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> string?
 static Rocket.Surgery.LaunchPad.Analyzers.MutableModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.MutableModel? left, Rocket.Surgery.LaunchPad.Analyzers.MutableModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.MutableModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.MutableModel? left, Rocket.Surgery.LaunchPad.Analyzers.MutableModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.operator !=(Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? left, Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? right) -> bool
@@ -2347,6 +2356,11 @@ static Rocket.Surgery.LaunchPad.Analyzers.SyntaxExtensions.IsAttribute(this Micr
 static Rocket.Surgery.LaunchPad.Analyzers.SyntaxExtensions.ReparentDeclaration(this Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! classToNest, Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources! output, Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! source) -> Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax!
 static Rocket.Surgery.LaunchPad.Analyzers.SyntaxLayout.ToText(Microsoft.CodeAnalysis.SyntaxNode! root, string! endOfLine = "\r\n") -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.SyntaxLayout.ToText(Microsoft.CodeAnalysis.SyntaxNode! root, string! endOfLine, System.Collections.Generic.IReadOnlyDictionary<Microsoft.CodeAnalysis.SyntaxToken, string!>? documentation) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.IsDeclaredOn(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration, Microsoft.CodeAnalysis.SemanticModel! model, System.Func<Microsoft.CodeAnalysis.INamedTypeSymbol!, bool>! isInterface, System.Threading.CancellationToken cancellationToken) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.IsOptionalTracking(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.IsPropertyTracking(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.OptionalTrackingTarget(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> Microsoft.CodeAnalysis.INamedTypeSymbol?
+static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.PropertyTrackingTarget(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> Microsoft.CodeAnalysis.INamedTypeSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.Read(Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel!
@@ -2371,7 +2385,8 @@ static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel.opera
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray.ToEquatableArray<T>(this System.Collections.Generic.IEnumerable<T>! items) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<T>
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<T>.Empty.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<T>
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<T>.implicit operator Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<T>(System.Collections.Immutable.ImmutableArray<T> items) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<T>
-static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.FunctionReader.Read(Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax! syntax, Microsoft.CodeAnalysis.SemanticModel! model) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult?
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.FunctionReader.Read(Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax! syntax, Microsoft.CodeAnalysis.SemanticModel! model, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult?
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.GeneratedParts.Complete(Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax! function, Microsoft.CodeAnalysis.SemanticModel! model, System.Threading.CancellationToken cancellationToken) -> Microsoft.CodeAnalysis.SemanticModel!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? right) -> bool

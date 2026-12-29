@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Analyzers;
+using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.HotChocolate;
 using Rocket.Surgery.LaunchPad.Tests;
@@ -45,15 +46,57 @@ public class GeneratorBenchmarkTests
         GeneratorBenchmark.Report($"Analyzers ({Types} types)", measurements);
     }
 
+    /// <summary>
+    ///     Function validators over members their types declare, and over members <c>[InheritFrom]</c> writes, which are read with a compilation
+    ///     that has them.
+    /// </summary>
+    [Test]
+    public async Task Benchmark_Function_Validators()
+    {
+        var measurements = new List<GeneratorBenchmark.Measurement>();
+        foreach (var target in (string[])["Model", "Request"])
+        {
+            var functions = Enumerable.Range(0, Types).Select(i => Parse($"Rules{i}.cs", Function(i, target)));
+            var baseline = Compilation().AddSyntaxTrees(functions);
+            var unrelatedTree = baseline.SyntaxTrees.Single(t => t.FilePath == "Unrelated.cs");
+            var unrelated = baseline.ReplaceSyntaxTree(unrelatedTree, Parse("Unrelated.cs", "namespace Perf { public static class Unrelated { public const int Value = 2; } }"));
+            var modelTree = baseline.SyntaxTrees.Single(t => t.FilePath == "Type0.cs");
+            var input = baseline.ReplaceSyntaxTree(modelTree, Parse("Type0.cs", Source(0, extraProperty: true)));
+            var result = Driver(new ValidatorGenerator()).RunGenerators(baseline).GetRunResult();
+            await result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+            await result.GeneratedTrees.Length.Should().BeGreaterThan(Types);
+            measurements.AddRange(GeneratorBenchmark.Measure($"{nameof(ValidatorGenerator)} ({target})", () => Driver(new ValidatorGenerator()), baseline, unrelated, input));
+        }
+
+        GeneratorBenchmark.Report($"Function validators ({Types} types)", measurements);
+    }
+
+    private static string Function(int i, string target) => $$"""
+        using Rocket.Surgery.LaunchPad.Validation;
+        using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+        namespace Perf.Rockets{{i}}
+        {
+            public static partial class Rules{{i}}
+            {
+                private static void Validate(IValidationBuilder<{{target}}{{i}}> v)
+                {
+                    v.Ensure(x => x.SerialNumber).NotEmpty().MaxLength(20).Must((model, number) => model.Type > 0 || number.Length > 3);
+                    v.Ensure(x => x.Type).GreaterThan(0);
+                }
+            }
+        }
+        """;
+
     private static GeneratorDriver Driver(IIncrementalGenerator generator) =>
         CSharpGeneratorDriver.Create([generator.AsSourceGenerator()], parseOptions: ParseOptions);
 
     internal static SyntaxTree Parse(string path, string source) => CSharpSyntaxTree.ParseText(source, ParseOptions, path);
 
-    internal static CSharpCompilation Compilation(int types = Types)
-    {
-        // What the sources use, plus everything the test process has loaded (the framework).
-        var references = AppDomain
+    // What the sources use, plus everything the test process has loaded (the framework).
+    internal static MetadataReference[] References() =>
+        [
+            .. AppDomain
                         .CurrentDomain.GetAssemblies()
                         .Concat(
                              [
@@ -66,18 +109,19 @@ public class GeneratorBenchmarkTests
                          )
                         .Where(a => !a.IsDynamic && a.Location.Length > 0)
                         .Distinct()
-                        .Select(a => (MetadataReference)MetadataReference.CreateFromFile(a.Location))
-                        .ToArray();
-        return CSharpCompilation.Create(
+                        .Select(a => (MetadataReference)MetadataReference.CreateFromFile(a.Location)),
+        ];
+
+    internal static CSharpCompilation Compilation(int types = Types) =>
+        CSharpCompilation.Create(
             "Perf",
             [
                 .. Enumerable.Range(0, types).Select(i => Parse($"Type{i}.cs", Source(i, extraProperty: false))),
                 Parse("Unrelated.cs", "namespace Perf { public static class Unrelated { public const int Value = 1; } }"),
             ],
-            references,
+            References(),
             new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
         );
-    }
 
     internal static string Source(int i, bool extraProperty) => $$"""
         using System;

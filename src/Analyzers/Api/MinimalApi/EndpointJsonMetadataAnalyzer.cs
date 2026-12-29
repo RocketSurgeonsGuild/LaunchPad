@@ -15,7 +15,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 ///     <para>
 ///         ASP.NET Core asks the HTTP JSON options for the metadata of a body, and of what a handler returns, when it builds the endpoint. It builds
 ///         every endpoint of an application together, so one type without metadata makes all of them answer 500. What a typed result writes it asks
-///         for when the endpoint answers, and when an OpenAPI document describes it. What a handler needs metadata for is <see cref="EndpointHandler" />.
+///         for when the endpoint answers, and when an OpenAPI document describes it. A form mapped to an object needs it for the document alone, so it
+///         is reported where the project serves one. What a handler needs metadata for is <see cref="EndpointHandler" />.
 ///     </para>
 ///     <para>
 ///         It runs where LPAD1055 does, and says nothing for a host LaunchPad's joints aren't applied to or a project that adds a resolver other than
@@ -27,7 +28,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 public sealed class EndpointJsonMetadataAnalyzer : DiagnosticAnalyzer
 {
     /// <inheritdoc />
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [ApiDiagnostics.EndpointJsonMetadataMissing, ApiDiagnostics.EndpointReturnsStream];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [ApiDiagnostics.EndpointJsonMetadataMissing, ApiDiagnostics.EndpointFormMetadataMissing, ApiDiagnostics.EndpointReturnsStream];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -55,7 +56,7 @@ public sealed class EndpointJsonMetadataAnalyzer : DiagnosticAnalyzer
         var call = (IInvocationOperation)context.Operation;
         if (EndpointHandler.Find(call, out var handler) is not { } method) return;
         var reported = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (type, location, failsWhenBuilt, isBody) in EndpointHandler.Read(call, handler!, method, IsService, context.CancellationToken))
+        foreach (var (type, location, failsWhenBuilt, isBody, isForm) in EndpointHandler.Read(call, handler!, method, IsService, context.CancellationToken))
         {
             var name = type.FullyQualified();
             if (IsDeclared(type) || !reported.Add(name)) continue;
@@ -63,12 +64,19 @@ public sealed class EndpointJsonMetadataAnalyzer : DiagnosticAnalyzer
             if (usage.Value.HasConverterResolver && usage.Value.Registers(type)) continue;
             // [FromBody] MemoryStream can't work either, but it isn't what the message about a returned stream says.
             if (isBody && EndpointHandler.IsStream(type)) continue;
+            var isDescribed = EndpointHandler.CanBeDescribed(call) && usage.Value.DescribesEndpoints;
+            if (isForm)
+            {
+                if (isDescribed) context.ReportDiagnostic(Missing(ApiDiagnostics.EndpointFormMetadataMissing, type, call, location, "the OpenAPI document that describes the endpoint answers 500", context.Compilation));
+                continue;
+            }
+
             var isFiltered = !isBody && EndpointFilters.MayApplyTo(call, usage.Value.HasSharedFilters);
-            if (isFiltered && ( EndpointHandler.IsStream(type) || !usage.Value.DescribesEndpoints )) continue;
+            if (isFiltered && ( EndpointHandler.IsStream(type) || !isDescribed )) continue;
             var consequence = isFiltered ? "the OpenAPI document that describes the endpoint answers 500"
                 : failsWhenBuilt ? "ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500"
                 : "the endpoint answers 500";
-            context.ReportDiagnostic(EndpointHandler.IsStream(type) ? Stream(type, call, location) : Missing(type, call, location, consequence, context.Compilation));
+            context.ReportDiagnostic(EndpointHandler.IsStream(type) ? Stream(type, call, location) : Missing(ApiDiagnostics.EndpointJsonMetadataMissing, type, call, location, consequence, context.Compilation));
         }
 
         bool IsDeclared(ITypeSymbol type) => type.FullyQualified() is var name && ( JsonMetadataCoverage.IsLaunchPadType(name) || declared.Value.Contains(name) );
@@ -80,13 +88,13 @@ public sealed class EndpointJsonMetadataAnalyzer : DiagnosticAnalyzer
     private static Diagnostic Stream(ITypeSymbol type, IInvocationOperation call, Location location) =>
         Diagnostic.Create(ApiDiagnostics.EndpointReturnsStream, location, JsonMetadataCoverage.Display(type.FullyQualified()), EndpointHandler.Name(call));
 
-    private static Diagnostic Missing(ITypeSymbol type, IInvocationOperation call, Location location, string consequence, Compilation compilation)
+    private static Diagnostic Missing(DiagnosticDescriptor descriptor, ITypeSymbol type, IInvocationOperation call, Location location, string consequence, Compilation compilation)
     {
         var name = type.FullyQualified();
         var display = JsonMetadataCoverage.Display(name);
         var canBeDeclared = CanBeDeclared(type, compilation);
         return Diagnostic.Create(
-            ApiDiagnostics.EndpointJsonMetadataMissing,
+            descriptor,
             location,
             // The code fix reads the type from the properties, and offers nothing without one.
             canBeDeclared ? ImmutableDictionary<string, string?>.Empty.Add(JsonMetadataCoverage.TypeProperty, name) : [],

@@ -1345,7 +1345,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 ```
 
 LaunchPad's nested `X.Request` types share a simple name, so each `[JsonSerializable]` entry needs its own `TypeInfoPropertyName`; without it,
-SYSLIB1031 silently skips the type. LPAD1030 names each body and response type no context in the project or its references declares, or
+SYSLIB1031 silently skips the type. LPAD1030 names each body and response type (and each form an endpoint maps to an object) no context in the project or its references declares, or
 reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in
 both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code fix writes the missing entries, each with a `TypeInfoPropertyName`, onto the
 project's own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1030 also
@@ -1381,7 +1381,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.                   |
 | LPAD1028 | Error    | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`.            |
 | LPAD1029 | Error    | A patch handler patches a type that isn't a Keryx request with a response.                                 |
-| LPAD1030 | Warning  | A Minimal API body or response type, generated or hand-written, no `JsonSerializerContext` declares.       |
+| LPAD1030 | Warning  | A Minimal API body or response type, or a form mapped to an object, no `JsonSerializerContext` declares.   |
 | LPAD1040 | Error    | A proto-first host lists an operation its service base has no rpc for.                                     |
 | LPAD1041 | Error    | A proto-first host is in a project that doesn't reference ZeroAlloc.Mapping.                               |
 | LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                              |

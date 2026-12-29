@@ -37,3 +37,12 @@ declares fails while ASP.NET Core builds its endpoints, which it does for all of
 500 and the message doesn't name the endpoint. The check only reports what the source shows: which parameters are the body depends on the
 services the application registers, so a parameter that may be a service is left alone, since a warning about working code in every
 application costs more than a missed one.
+
+## Amendment, 2026-12-28: parameters
+
+A route, query, header or form parameter is parsed, never read as JSON, but the OpenAPI documents need metadata for its type as well.
+Metadata of an enum or a type of the application can't be made at run time without dynamic code, and it would describe a body of that type
+too, which must still fail. So LaunchPad replaces the type instead: in the API explorer, a parameter of a type no context declares gets a
+type LaunchPad has metadata for, which only the options the documents are written with can use, and a schema transformer describes what the
+endpoint parses, with the names of an enum in C#. The one thing it can't describe is a form a Minimal API endpoint maps to an object, whose members
+only a context knows; LPAD1030 reports it.

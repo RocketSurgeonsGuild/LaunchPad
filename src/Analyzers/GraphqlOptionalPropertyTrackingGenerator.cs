@@ -55,11 +55,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
             );
         }
 
-        if (targetSymbol.Interfaces.FirstOrDefault(z => z.Name.StartsWith("IPropertyTracking", StringComparison.Ordinal)) is not
-            { TypeArguments: [INamedTypeSymbol propertyTrackingSymbol,], })
-        {
-            return null;
-        }
+        if (TrackingInterfaces.PropertyTrackingTarget(targetSymbol) is not { } propertyTrackingSymbol) return null;
 
         var excludedProperties = new HashSet<string>();
         var symbolMemberNames = symbol.MemberNames.ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
@@ -267,15 +263,8 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         var models = context
                     .SyntaxProvider
                     .CreateSyntaxProvider(
-                         static (node, _) =>
-                             node is ( ClassDeclarationSyntax or RecordDeclarationSyntax )
-                                 and TypeDeclarationSyntax
-                             {
-                                 BaseList: { } baseList,
-                             }
-                          && baseList.Types.Any(
-                                 z => z.Type is GenericNameSyntax qns && qns.Identifier.Text.EndsWith("IOptionalTracking", StringComparison.Ordinal)
-                             ),
+                         // Any base list: the interface can be written with its namespace, or be behind an alias of any name, in another file too.
+                         static (node, _) => node is ClassDeclarationSyntax { BaseList: { } } or RecordDeclarationSyntax { BaseList: { } },
                          static (syntaxContext, cancellationToken) => Read(syntaxContext, cancellationToken)
                      )
                     .Where(static result => result is { })
@@ -299,8 +288,9 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         var syntax = (TypeDeclarationSyntax)syntaxContext.Node;
         if (syntaxContext.SemanticModel.GetDeclaredSymbol(syntax, cancellationToken) is not { } symbol) return null;
 
-        var interfaceSymbol = symbol.Interfaces.FirstOrDefault(z => z.Name.StartsWith("IOptionalTracking", StringComparison.Ordinal));
-        return interfaceSymbol is not { ContainingAssembly.Name: "Rocket.Surgery.LaunchPad.HotChocolate", TypeArguments: [INamedTypeSymbol targetSymbol,], }
+        // Another part of the type with a base list of its own doesn't get the members a second time.
+        return TrackingInterfaces.OptionalTrackingTarget(symbol) is not { } targetSymbol
+            || !TrackingInterfaces.IsDeclaredOn(syntax, syntaxContext.SemanticModel, TrackingInterfaces.IsOptionalTracking, cancellationToken)
             ? null
             : Read(syntax, symbol, targetSymbol);
     }
