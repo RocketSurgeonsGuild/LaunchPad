@@ -1,0 +1,37 @@
+# ValidatorAssemblyAttribute Constructors
+
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.md)
+- Type: [ValidatorAssemblyAttribute](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation/validatorassemblyattribute.md)
+- Kind: `Constructors`
+- Members: `1`
+
+On an assembly the generator wrote validators into: the class that registers them, which the assemblies that reference this one call.
+
+<a id="constructor"></a>
+<a id="constructor-type-string"></a>
+
+## ValidatorAssemblyAttribute(Type, string)
+
+- Name: `Constructor(Type, string)`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3608-merge.Sha.94f1814e814a1d24dbab4419d90802ef78db43f3/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L69-L79)
+
+On an assembly the generator wrote validators into: the class that registers them, which the assemblies that reference this one call.
+
+```csharp
+public sealed class ValidatorAssemblyAttribute
+{
+    public ValidatorAssemblyAttribute(
+        Type registration,
+        string method)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `registration` (`Type`)
+  The class with the method that registers the assembly's validators.
+- `method` (`string`)
+  The method's name.
