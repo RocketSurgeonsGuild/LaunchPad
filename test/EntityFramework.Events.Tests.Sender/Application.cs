@@ -13,7 +13,7 @@ using Rocket.Surgery.LaunchPad.Events;
 namespace EntityFramework.Events.Tests.Sender;
 
 /// <summary>The application's own data, and what the test's broker received, which no transaction of the outbox covers.</summary>
-public sealed class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(options)
+public class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(options)
 {
     public DbSet<Launch> Launches => Set<Launch>();
 

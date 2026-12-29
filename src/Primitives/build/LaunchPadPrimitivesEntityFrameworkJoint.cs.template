@@ -27,14 +27,13 @@ using Rocket.Surgery.LaunchPad.Primitives.Descriptions;
 namespace Rocket.Surgery.LaunchPad.Primitives.Generated;
 
 /// <summary>
-///     Maps the domain primitives in every DbContext the application declares or references: a domain primitive is stored as its value, through
-///     the value converter the registry generator writes for it, with the maximum length and the scale of its rules; a value object is a
-///     complex type; and a key that is a strong ID of a Guid gets a new ID when it is added. EF Core has no hook for every context, so the joint
+///     Maps the domain primitives in every DbContext the application declares or references. EF Core has no hook for every context, so the joint
 ///     configures each one by its type (ConfigureDbContext), from the list the registry generator writes.
 /// </summary>
 /// <remarks>
-///     A context gets the value converters through EF Core's IValueConverterSelector, which this replaces: a context that replaces it too keeps
-///     its own, and calls ConfigureDomainPrimitives in ConfigureConventions itself.
+///     The model is what LaunchPadPrimitivesConvention makes of it, as it is with ConfigureDomainPrimitives. EF Core learns that a domain
+///     primitive is a value, in the model and in queries, from its IValueConverterSelector, which this replaces: a context that replaces it too
+///     keeps its own, and calls ConfigureDomainPrimitives in ConfigureConventions itself.
 /// </remarks>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 [global::Joinery.Dovetail.Attributes.DovetailExport, global::Joinery.Dovetail.Attributes.DovetailCategory(global::Joinery.Dovetail.DovetailCategory.Application)]
@@ -80,8 +79,8 @@ internal static partial class LaunchPadPrimitives
 internal static class LaunchPadPrimitivesEntityFramework
 {
     /// <summary>
-    ///     Stores every domain primitive as its value (with the maximum length and scale of its rules) and maps every value object as a complex
-    ///     type. Call it from a context's ConfigureConventions when the joint does not configure the context.
+    ///     Maps every domain primitive and value object as the joint does: both add LaunchPadPrimitivesConvention, so the model and its
+    ///     migrations are the same. Call it from a context's ConfigureConventions when the joint does not configure the context.
     /// </summary>
     public static ModelConfigurationBuilder ConfigureDomainPrimitives(this ModelConfigurationBuilder configurationBuilder)
     {
@@ -90,11 +89,7 @@ internal static class LaunchPadPrimitivesEntityFramework
             configure(configurationBuilder);
         }
 
-        foreach (var valueObject in LaunchPadPrimitives.ValueObjects)
-        {
-            configurationBuilder.ComplexProperties(valueObject.Type);
-        }
-
+        configurationBuilder.Conventions.Add(static _ => new LaunchPadPrimitivesConvention());
         return configurationBuilder;
     }
 
@@ -114,7 +109,7 @@ internal static class LaunchPadPrimitivesEntityFramework
 internal sealed class LaunchPadPrimitivesConverters
 {
     private readonly Dictionary<Type, (ValueConverter Converter, Type Provider)> _converters = new();
-    private readonly Dictionary<Type, Func<ValueGenerator>> _generators = new();
+    private readonly Dictionary<Type, Type> _generators = new();
 
     public List<Action<ModelConfigurationBuilder>> Conventions { get; } = [];
 
@@ -124,14 +119,9 @@ internal sealed class LaunchPadPrimitivesConverters
         where TConverter : ValueConverter, new()
     {
         _converters[typeof(TPrimitive)] = (new TConverter(), typeof(TValue));
-        Conventions.Add(
-            static builder =>
-            {
-                var properties = builder.Properties<TPrimitive>().HaveConversion<TConverter>();
-                if (TPrimitive.Description.MaxLength is { } maxLength) properties.HaveMaxLength(maxLength);
-                if (TPrimitive.Description.Scale is { } scale) properties.HavePrecision(18, scale);
-            }
-        );
+        // Tells EF Core that the type is a value, as LaunchPadPrimitivesValueConverterSelector does. Nothing else is configured here, as it would
+        // win over the application's attributes: LaunchPadPrimitivesConvention does that.
+        Conventions.Add(static builder => builder.Properties<TPrimitive>());
     }
 
     public void VisitGuidStrongId<TPrimitive, TConverter>()
@@ -139,7 +129,7 @@ internal sealed class LaunchPadPrimitivesConverters
         where TConverter : ValueConverter, new()
     {
         Visit<TPrimitive, Guid, TConverter>();
-        _generators[typeof(TPrimitive)] = static () => new LaunchPadPrimitivesStrongIdValueGenerator<TPrimitive>();
+        _generators[typeof(TPrimitive)] = typeof(LaunchPadPrimitivesStrongIdValueGeneratorFactory<TPrimitive>);
     }
 
     public bool TryGetConverter(Type type, out ValueConverter converter, out Type provider)
@@ -158,7 +148,10 @@ internal sealed class LaunchPadPrimitivesConverters
         return false;
     }
 
-    public Func<ValueGenerator>? FindGenerator(Type type) => _generators.TryGetValue(type, out var generator) ? generator : null;
+    /// <summary>
+    ///     The ValueGeneratorFactory of a strong ID of a Guid, which EF Core's compiled models can name.
+    /// </summary>
+    public Type? FindGeneratorFactory(Type type) => _generators.GetValueOrDefault(type);
 }
 
 /// <summary>
@@ -171,6 +164,13 @@ internal sealed class LaunchPadPrimitivesStrongIdValueGenerator<TPrimitive> : Va
     public override bool GeneratesTemporaryValues => false;
 
     public override TPrimitive Next(EntityEntry entry) => TPrimitive.Create();
+}
+
+[global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+internal sealed class LaunchPadPrimitivesStrongIdValueGeneratorFactory<TPrimitive> : ValueGeneratorFactory
+    where TPrimitive : IStrongId<TPrimitive, Guid>
+{
+    public override ValueGenerator Create(IProperty property, ITypeBase typeBase) => new LaunchPadPrimitivesStrongIdValueGenerator<TPrimitive>();
 }
 
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
@@ -248,11 +248,17 @@ internal sealed class LaunchPadPrimitivesConventionSetPlugin : IConventionSetPlu
 }
 
 /// <summary>
-///     Makes every value object a complex type wherever EF Core finds it, as EF Core does for a type with [ComplexType], and gives a key that is
-///     a strong ID of a Guid a new ID when its entity is added.
+///     The one description of how domain primitives are mapped, for the joint and for ConfigureDomainPrimitives: a domain primitive is stored as
+///     its value, through its value converter, with the maximum length and the precision of its rules; a list of them is a primitive collection; a
+///     value object is a complex type; and a key that is a strong ID of a Guid gets a new ID when its entity is added.
 /// </summary>
+/// <remarks>
+///     Everything is configured as a convention does, so what the application says of a property wins, in an attribute or in OnModelCreating. The
+///     maximum length and precision are set last, when that is known: a property with a conversion of its own, or a column type with a size, gets
+///     none, and a foreign key has those of the key it refers to.
+/// </remarks>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-internal sealed class LaunchPadPrimitivesConvention : IEntityTypeAddedConvention, IComplexPropertyAddedConvention, IModelFinalizingConvention
+internal sealed class LaunchPadPrimitivesConvention : IEntityTypeAddedConvention, IComplexPropertyAddedConvention, IPropertyAddedConvention, IModelFinalizingConvention
 {
     public void ProcessEntityTypeAdded(IConventionEntityTypeBuilder entityTypeBuilder, IConventionContext<IConventionEntityTypeBuilder> context)
     {
@@ -265,34 +271,103 @@ internal sealed class LaunchPadPrimitivesConvention : IEntityTypeAddedConvention
             return;
         }
 
-        // A value object property, class or struct, is a complex property of the entity.
-        foreach (var property in ValueObjectProperties(clrType))
-        {
-            entityTypeBuilder.ComplexProperty(property);
-        }
+        AddMembers(entityTypeBuilder);
     }
 
-    public void ProcessComplexPropertyAdded(IConventionComplexPropertyBuilder propertyBuilder, IConventionContext<IConventionComplexPropertyBuilder> context)
+    public void ProcessComplexPropertyAdded(IConventionComplexPropertyBuilder propertyBuilder, IConventionContext<IConventionComplexPropertyBuilder> context) =>
+        AddMembers(propertyBuilder.Metadata.ComplexType.Builder);
+
+    // EF Core finds the domain primitives itself. A value object, class or struct, is a complex property.
+    private static void AddMembers(IConventionTypeBaseBuilder typeBuilder)
     {
-        var complexType = propertyBuilder.Metadata.ComplexType;
-        foreach (var property in ValueObjectProperties(complexType.ClrType))
+        foreach (var property in typeBuilder.Metadata.ClrType.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
         {
-            complexType.Builder.ComplexProperty(property);
+            if (!IsMapped(property)) continue;
+            if (LaunchPadPrimitives.IsValueObject(property.PropertyType)) typeBuilder.ComplexProperty(property);
+            else if (FindElement(property.PropertyType) is { } element) typeBuilder.PrimitiveCollection(property, element);
         }
     }
 
-    private static IEnumerable<System.Reflection.PropertyInfo> ValueObjectProperties(Type type) =>
-        type.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
-            .Where(static z => z.GetIndexParameters().Length == 0 && Nullable.GetUnderlyingType(z.PropertyType) is null && LaunchPadPrimitives.IsValueObject(z.PropertyType));
+    // As EF Core has it: a property without a setter is not part of the model unless the application says so.
+    private static bool IsMapped(System.Reflection.PropertyInfo property)
+    {
+        const System.Reflection.BindingFlags declared = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly;
+        if (property.GetIndexParameters().Length != 0 || property.GetMethod is not { IsPublic: true }) return false;
+        // The private setter of a base class is only seen from the class that declares it.
+        return ( property.SetMethod ?? property.DeclaringType?.GetProperty(property.Name, declared)?.SetMethod ) is not null;
+    }
+
+    // The items of a list of domain primitives.
+    private static Type? FindElement(Type type) =>
+        type.IsArray || type.IsGenericType
+            ? type.GetInterfaces()
+                  .Append(type)
+                  .Where(static z => z.IsGenericType && z.GetGenericTypeDefinition() == typeof(IEnumerable<>))
+                  .Select(static z => z.GetGenericArguments()[0])
+                  .FirstOrDefault(static z => LaunchPadPrimitives.Find(z) is not null)
+            : null;
+
+    public void ProcessPropertyAdded(IConventionPropertyBuilder propertyBuilder, IConventionContext<IConventionPropertyBuilder> context)
+    {
+        var property = propertyBuilder.Metadata;
+        if (LaunchPadPrimitives.Converters.TryGetConverter(property.ClrType, out var converter, out _))
+        {
+            propertyBuilder.HasConverter(converter.GetType());
+        }
+        else if (property.GetElementType() is { } element && LaunchPadPrimitives.Converters.TryGetConverter(element.ClrType, out converter, out _))
+        {
+            element.Builder.HasConverter(converter.GetType());
+        }
+    }
 
     public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
         foreach (var entityType in modelBuilder.Metadata.GetEntityTypes())
         {
-            if (entityType.FindPrimaryKey() is not { Properties: [var property] }) continue;
-            if (LaunchPadPrimitives.Converters.FindGenerator(property.ClrType) is not { } generator || property.GetValueGeneratorFactory() is not null) continue;
-            property.Builder.HasValueGenerator((_, _) => generator());
-            property.Builder.ValueGenerated(ValueGenerated.OnAdd);
+            Configure(entityType);
+            // The key of an entity that shares it with another (one to one, or owned) is the other's.
+            if (entityType.FindPrimaryKey() is not { Properties: [var key] } || key.IsForeignKey()) continue;
+            if (LaunchPadPrimitives.Converters.FindGeneratorFactory(key.ClrType) is not { } factory || key.GetValueGeneratorFactory() is not null) continue;
+            if (key.Builder.ValueGenerated(ValueGenerated.OnAdd) is not null) key.Builder.HasValueGeneratorFactory(factory);
         }
     }
+
+    private static void Configure(IConventionTypeBase type)
+    {
+        foreach (var property in type.GetDeclaredProperties())
+        {
+            if (LaunchPadPrimitives.Find(property.ClrType) is { } description) Configure(property, description);
+        }
+
+        foreach (var property in type.GetDeclaredComplexProperties())
+        {
+            Configure(property.ComplexType);
+        }
+    }
+
+    private static void Configure(IConventionProperty property, DomainPrimitiveDescription description)
+    {
+        var principals = property.GetPrincipals().Where(z => z != property).ToList();
+        if (principals.Any(z => !IsStoredAsItsValue(z)))
+        {
+            // Without a converter of its own a foreign key has the conversion of the key it refers to.
+            property.Builder.HasConverter((Type?)null);
+            return;
+        }
+
+        if (!IsStoredAsItsValue(property) || HasSizedColumn(property) || principals.Any(HasSizedColumn)) return;
+        if (( principals.Select(static z => z.GetMaxLength()).FirstOrDefault(static z => z is not null) ?? description.MaxLength ) is { } maxLength) property.Builder.HasMaxLength(maxLength);
+        if (description.Scale is not { } scale) return;
+        property.Builder.HasPrecision(principals.Select(static z => z.GetPrecision()).FirstOrDefault(static z => z is not null) ?? 18);
+        property.Builder.HasScale(principals.Select(static z => z.GetScale()).FirstOrDefault(static z => z is not null) ?? scale);
+    }
+
+    // Whether the property still has the converter of its domain primitive, and not a conversion the application gave it.
+    private static bool IsStoredAsItsValue(IReadOnlyProperty property) =>
+        LaunchPadPrimitives.Converters.TryGetConverter(property.ClrType, out var converter, out var provider)
+     && ( property.GetValueConverter() is { } own ? own.GetType() == converter.GetType() : property.GetProviderClrType() == provider );
+
+    // Whether the application gave the property a column type with a size, such as varchar(500). The annotation is RelationalAnnotationNames.ColumnType,
+    // of a package this template doesn't need.
+    private static bool HasSizedColumn(IReadOnlyProperty property) => property.FindAnnotation("Relational:ColumnType")?.Value is string type && type.Contains('(');
 }

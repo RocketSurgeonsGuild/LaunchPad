@@ -59,14 +59,42 @@ public class AsyncApiDocumentTests
         var document = JsonNode.Parse(text)!;
         await document["servers"]!.AsObject().Select(static z => $"{z.Key} {z.Value!["host"]} {z.Value["protocol"]}").Should().BeEquivalentTo(["amqp {namespace}.servicebus.windows.net amqp"]);
         await document["channels"]!.AsObject().Select(static z => z.Value!["address"]!.GetValue<string>())
-                                   .Should().BeEquivalentTo(["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome"]);
+                                   .Should().BeEquivalentTo(["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome", "CrewAssigned"]);
         await document["operations"]!.AsObject().Select(static z => $"{z.Key} {z.Value!["action"]}")
                                      .Should().BeEquivalentTo(
                                           [
                                               "LaunchEvents.send.RocketLaunched send", "LaunchEvents.send.countdown.held send", "LaunchEvents.send.RocketsRetired send",
-                                              "LaunchEvents.send.MissionOutcome send",
+                                              "LaunchEvents.send.MissionOutcome send", "LaunchEvents.send.CrewAssigned send",
                                           ]
                                       );
+    }
+
+    // Whoever reads a topic generates its types from the document, so each needs a name: the events, and the types and cases inside them.
+    [Test]
+    public async Task Should_Name_Every_Type_In_The_Events_Of_A_Topic()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new() { EnvironmentName = "Production", ApplicationName = "Launch.Control" });
+        AddSettings(builder.Services);
+        using var host = await builder.ConfigureDovetail(Cancellation);
+
+        var model = await host.Services.GetRequiredKeyedService<IAsyncApiDocumentProvider>("internal").GetAsyncApiDocumentAsync(Cancellation);
+        var document = JsonNode.Parse(model.SerializeAsJson(AsyncApiVersion.AsyncApi3_0))!;
+
+        var payloads = document["channels"]!.AsObject().SelectMany(static z => z.Value!["messages"]!.AsObject()).Select(static z => Reference(z.Value!["payload"]));
+        await payloads.Should().BeEquivalentTo(["rocketLaunched", "countdownHeld", "rocketsRetired", "missionOutcome", "crewAssigned"]);
+        var schemas = document["components"]!["schemas"]!.AsObject();
+        await schemas.Select(static z => z.Key)
+                     .Should().BeEquivalentTo(
+                          ["rocketLaunched", "countdownHeld", "rocketsRetired", "missionOutcome", "crewAssigned", "astronaut", "landed", "launchWindow", "lost"]
+                      );
+        await schemas["missionOutcome"]!["anyOf"]!.AsArray().Select(Reference).Should().BeEquivalentTo(["landed", "lost"]);
+        await Reference(schemas["rocketLaunched"]!["properties"]!["window"]).Should().BeEqualTo("launchWindow");
+        var crew = schemas["crewAssigned"]!["properties"]!;
+        await Reference(crew["commander"]).Should().BeEqualTo("astronaut");
+        await Reference(crew["crew"]!["items"]).Should().BeEqualTo("astronaut");
+        await crew["window"]!["anyOf"]!.ToJsonString().Should().BeEqualTo("""[{"type":"null"},{"$ref":"#/components/schemas/launchWindow"}]""");
+
+        static string? Reference(JsonNode? node) => node?["$ref"]?.GetValue<string>().Split('/')[^1];
     }
 
     // The analyzer writes the headers and the package the message, so nothing else keeps them alike.

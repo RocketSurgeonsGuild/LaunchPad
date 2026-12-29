@@ -1,7 +1,5 @@
-using System.Diagnostics;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 
@@ -17,7 +15,7 @@ namespace Sdk.Tests;
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway projects.</param>
 [TargetFrameworks]
-public partial class SdkPrimitivesTests(string targetFramework)
+public class SdkPrimitivesTests(string targetFramework)
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
@@ -280,7 +278,7 @@ public partial class SdkPrimitivesTests(string targetFramework)
     [Test]
     public async Task Should_Publish_Domain_Primitives_With_Native_Aot()
     {
-        if (await NativeToolchainMissing() is { } reason) Skip.Test(reason);
+        if (await NativeAot.ToolchainMissing(Cancellation) is { } reason) Skip.Test(reason);
 
         var packages = await PackedSdk.Pack();
         using var tree = new SdkTree(packages, targetFramework);
@@ -299,58 +297,14 @@ public partial class SdkPrimitivesTests(string targetFramework)
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "aot", "Program.cs"), AotApp, Cancellation);
 
         var (publish, folder) = await tree.Publish("aot", RuntimeInformation.RuntimeIdentifier, Cancellation);
-        var warnings = TrimmingWarning().Matches(publish).Select(z => z.Value).Distinct(StringComparer.Ordinal).ToArray();
-        var output = await RunExecutable(Path.Combine(folder, OperatingSystem.IsWindows() ? "aot.exe" : "aot"));
+        var warnings = NativeAot.Warnings(publish);
+        var output = await NativeAot.Run(folder, "aot", Cancellation);
 
         await warnings.Should().BeEmpty();
         await Verify(output, "txt");
     }
 
     private const string Primitives = "Rocket.Surgery.LaunchPad.Primitives";
-
-    [GeneratedRegex(@"warning IL[23]\d{3}:[^\r\n]*")]
-    private static partial Regex TrimmingWarning();
-
-    /// <summary>
-    ///     Why native AOT can't publish on this machine, if it can't: the ILCompiler links with the platform's native toolchain. On macOS
-    ///     <c>/usr/bin/xcrun</c> is there without the Command Line Tools too, so it has to find clang.
-    /// </summary>
-    private static async Task<string?> NativeToolchainMissing()
-    {
-        if (OperatingSystem.IsWindows()) return "native AOT needs the Visual Studio C++ tools, which these tests don't look for on Windows";
-        if (OperatingSystem.IsMacOS())
-        {
-            return await XcrunFindsClang() ? null : "native AOT needs clang, and 'xcrun --find clang' finds none: install the Xcode Command Line Tools";
-        }
-
-        string[] linkers = ["/usr/bin/clang", "/usr/bin/gcc", "/usr/local/bin/clang"];
-        return linkers.Any(File.Exists) ? null : $"native AOT needs a native linker ({string.Join(", ", linkers)}), and this machine has none";
-    }
-
-    private static async Task<bool> XcrunFindsClang()
-    {
-        if (!File.Exists("/usr/bin/xcrun")) return false;
-        var psi = new ProcessStartInfo("/usr/bin/xcrun", ["--find", "clang"]) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, };
-        using var process = Process.Start(psi);
-        if (process is null) return false;
-        var output = process.StandardOutput.ReadToEndAsync(Cancellation);
-        var error = process.StandardError.ReadToEndAsync(Cancellation);
-        await process.WaitForExitAsync(Cancellation);
-        await output;
-        await error;
-        return process.ExitCode == 0;
-    }
-
-    private static async Task<string> RunExecutable(string path)
-    {
-        var psi = new ProcessStartInfo(path) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, };
-        using var process = Process.Start(psi)!;
-        var output = process.StandardOutput.ReadToEndAsync(Cancellation);
-        var error = process.StandardError.ReadToEndAsync(Cancellation);
-        await process.WaitForExitAsync(Cancellation);
-        var text = await output + await error;
-        return process.ExitCode == 0 ? text : throw new InvalidOperationException($"{path} exited with {process.ExitCode}:{Environment.NewLine}{text}");
-    }
 
     /// <summary>
     ///     A contracts library with the domain primitives (and <paramref name="contracts" />), and an ASP.NET Core application that references

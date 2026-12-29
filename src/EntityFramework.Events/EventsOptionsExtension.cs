@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
@@ -7,14 +8,19 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
 /// <summary>
-///     Puts the outbox in the model of a DbContext, from outside the context. A convention does it, as Entity Framework Core's own finds the
+///     Puts the outbox in the model of a DbContext and watches its commits, from outside the context. A convention adds the model, as Entity Framework Core's own finds the
 ///     DbSets of a context: it needs no service an application may have replaced itself, and <c>OnModelCreating</c> comes after it.
 /// </summary>
 internal sealed class EventsOptionsExtension : IDbContextOptionsExtension
 {
     public DbContextOptionsExtensionInfo Info => field ??= new ExtensionInfo(this);
 
-    public void ApplyServices(IServiceCollection services) => new EntityFrameworkServicesBuilder(services).TryAdd<IConventionSetPlugin, ConventionSetPlugin>();
+    public void ApplyServices(IServiceCollection services) =>
+        new EntityFrameworkServicesBuilder(services)
+           .TryAdd<IConventionSetPlugin, ConventionSetPlugin>()
+           .TryAdd<IInterceptor, CommitInterceptor>(provider => provider.GetRequiredService<CommitInterceptor>())
+           .TryAdd<IResettableService, CommitInterceptor>(provider => provider.GetRequiredService<CommitInterceptor>())
+           .TryAddProviderSpecificServices(map => map.TryAddScoped<CommitInterceptor, CommitInterceptor>());
 
     public void Validate(IDbContextOptions options) { }
 

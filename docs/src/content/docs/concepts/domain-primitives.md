@@ -636,9 +636,19 @@ build of such an application with LPAD2024 when it references one of those libra
 
 For EF Core the registry generator writes a value converter for each domain primitive of one value, and
 `LaunchPadPrimitivesEntityFrameworkJoint` configures every `DbContext` the application declares or references: it replaces the context's
-`IValueConverterSelector`, so a domain primitive is a property of its value wherever it appears, and adds conventions that map every
-value object as a complex property and give a key that is a strong ID of a `Guid` a value generator, which calls its `Create()` when
-the entity is added. A context that replaces `IValueConverterSelector` itself keeps its own selector; it calls
+`IValueConverterSelector`, so a domain primitive is a property of its value wherever it appears, and adds a convention that
+
+- gives a property the maximum length, or the precision and scale, of its domain primitive (`HasMaxLength`, `HasPrecision`), so they are
+  in the model and in migrations (`maxLength: 320`);
+- maps a list of domain primitives as a primitive collection, and every value object with a setter, nullable or not, as a complex property;
+- gives a key that is a strong ID of a `Guid` a value generator, which calls its `Create()` when the entity is added, unless the key is
+  another entity's too (a one to one relationship, or an owned type).
+
+What the application says of a property wins, in an attribute (`[MaxLength]`, `[Precision]`, `[Column]`) or in `OnModelCreating`. A property
+with a conversion of its own, or a column type with a size (`varchar(500)`), gets no length or precision, and a foreign key has the column
+of the key it refers to.
+
+A context that replaces `IValueConverterSelector` itself keeps its own selector; it calls
 `ConfigureDomainPrimitives()`, which the EF Core template declares on `LaunchPadPrimitivesEntityFramework`, from its own
 `ConfigureConventions` instead:
 
@@ -646,6 +656,11 @@ the entity is added. A context that replaces `IValueConverterSelector` itself ke
 protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
     configurationBuilder.ConfigureDomainPrimitives();
 ```
+
+It adds the same convention, so the model and its migrations are the same as the Joint's, and a context may have both. Only the Joint's
+selector tells EF Core of a domain primitive outside the model, though. Without it, compare a smart enum that is a class with a variable
+(`var pending = OrderStatus.Pending;`) and not with its member in a query, pass the `Value` of a domain primitive to `FromSql`, and don't
+give a property a conversion to the value type it has already (`HasConversion<Guid>()`).
 
 For Dapper, when the application references it, the registry generator writes a type handler for each domain primitive of one value it
 can see and a module initializer that registers them, so there is nothing to call. Two assemblies that register a handler for the same

@@ -9,10 +9,12 @@
     "docs"
   ],
   "dependencies": {},
-  "devDependencies": {},
+  "devDependencies": {
+    "glob": "15.0.18"
+  },
   "overrides": {
     "starlight-plugin-icons": {
-      "glob": "14.0.9"
+      "glob": "$glob"
     },
     "svgo": {
       "css-select": "7.0.0",

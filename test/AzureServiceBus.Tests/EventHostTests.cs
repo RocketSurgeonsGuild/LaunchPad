@@ -33,12 +33,12 @@ public class EventHostTests(PostgreSql postgreSql)
         using var host = await Application.Start(postgreSql, broker.ConnectionString, broker.AdministrationConnectionString);
         var rocket = Guid.NewGuid();
 
-        await host.Launch(new(Guid.NewGuid(), "rolled back", LaunchWindow.Primary), rollBack: true);
+        var rolledBack = await host.Launch(new(Guid.NewGuid(), "rolled back", LaunchWindow.Primary), rollBack: true);
         var trace = await host.Launch(new(rocket, "39A", LaunchWindow.Backup));
         for (var i = 0; i < 2; i++) await ( await received.WaitAsync(TimeSpan.FromSeconds(30)) ).Should().BeTrue();
         await host.StopAsync();
 
-        await broker.Created.Should().BeEquivalentTo(["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome"]);
+        await broker.Created.Should().BeEquivalentTo(["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome", "CrewAssigned"]);
         await broker.Messages.Count.Should().BeEqualTo(2);
         var launched = broker.Messages.Single(message => message.Topic == "RocketLaunched");
         await launched.Body.Should().BeEqualTo($$"""{"rocketId":"{{rocket}}","pad":"39A","window":"backup"}""");
@@ -49,10 +49,12 @@ public class EventHostTests(PostgreSql postgreSql)
 
         // The request was over before its event was sent.
         var publish = spans.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
-        // LaunchStream sends it to its clients too.
+        // LaunchStream and LaunchUpdates push it to the application's own clients too.
         var send = spans.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus");
         await send.TraceId.Should().BeEqualTo(trace);
         await send.ParentSpanId.Should().BeEqualTo(publish.SpanId);
         await launched.Properties["traceparent"].Should().BeEqualTo(publish.Id);
+        await spans.Count(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == publish.SpanId).Should().BeEqualTo(3);
+        await spans.Any(span => span.TraceId == rolledBack && span.OperationName.StartsWith("send", StringComparison.Ordinal)).Should().BeFalse();
     }
 }
