@@ -25,3 +25,7 @@ context declares. Likewise LPAD1030, which names the Minimal API body and respon
 than only trimmed and native AOT ones; `LaunchPadApiRequireJsonContext=false` turns it off. LPAD1055 names the types of hand-written
 controller actions: MVC serializes them through reflection, but the OpenAPI documents, written with the HTTP JSON options, can't describe
 them without a context.
+
+Uploads, streams and file results (`IFormFile`, `Stream`, `FileResult`) are never JSON, but the OpenAPI documents need metadata for them too.
+LaunchPad supplies it from converters that only throw, last in the HTTP JSON options' chain, rather than from a JSON context, which would
+describe the members of `Stream`.
