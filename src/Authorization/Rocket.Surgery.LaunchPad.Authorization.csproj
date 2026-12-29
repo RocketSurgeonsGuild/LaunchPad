@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsAotCompatible>true</IsAotCompatible>
+        <PackageDescription>Access rules on a Keryx request ([RequireScope], [RequirePolicy], [RequireSignedIn]), checked in the mediator before anything else runs, however the request arrives. A request that states no rule is refused.</PackageDescription>
+        <PackageTags>$(PackageTags);keryx;authorization;scopes;policies;security</PackageTags>
+        <!-- KRX021: the self test sends its struct requests through ISender, which boxes them, once at startup. -->
+        <NoWarn>$(NoWarn);KRX021</NoWarn>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Keryx" />
+        <!-- An ordinary package, without the ASP.NET Core shared framework, so a worker or a console application can use this one. -->
+        <PackageReference Include="Microsoft.AspNetCore.Authorization" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Authorization.Tests" />
+    </ItemGroup>
+</Project>

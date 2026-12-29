@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        Access rules under native AOT: a console application whose joints wire the authorization package. It starts, which runs the package's self
+        test, sends requests as different callers, and fails unless each is answered as its rules say. verify.sh publishes and runs it.
+    -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <PublishAot>true</PublishAot>
+        <!-- The struct request is boxed on purpose. -->
+        <NoWarn>$(NoWarn);KRX021</NoWarn>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../../../src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
+        <PackageReference Include="Joinery.Dovetail" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Specular" />
+        <PackageReference Include="Keryx" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- ConfigureDovetail on the HostApplicationBuilder, as Dovetail's SDK gives it to an application on the generic host -->
+        <DovetailHost
+            Include="HostApplication"
+            HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.Extensions.Hosting.IHost"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+    </ItemGroup>
+</Project>

@@ -119,6 +119,9 @@ Rocket.Surgery.LaunchPad.Foundation.GenerationIgnoreAttribute.GenerationIgnoreAt
 Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest
 Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest.After.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest.Limit.get -> int?
+Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest
+Rocket.Surgery.LaunchPad.Foundation.IDeliveries
+Rocket.Surgery.LaunchPad.Foundation.IDeliveries.Delivered.get -> Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest?
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Hash.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.IdempotencyEntry() -> void

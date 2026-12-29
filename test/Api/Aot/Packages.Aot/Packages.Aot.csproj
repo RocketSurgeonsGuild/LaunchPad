@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
     <!--
-        The native AOT check for LaunchPad's native AOT compatible packages (ASP.NET Core, AsyncAPI, gRPC, server-sent events, SignalR, Azure Service Bus, StrawberryShake, NodaTime, Spatial and Foundation): published with PublishAot and
+        The native AOT check for LaunchPad's native AOT compatible packages (ASP.NET Core, AsyncAPI, authorization, gRPC, server-sent events, SignalR, Azure Service Bus, StrawberryShake, NodaTime, Spatial and Foundation): published with PublishAot and
         every LaunchPad assembly rooted, so ILLink analyzes all of their code, not only what Program.cs reaches. verify.sh fails on a warning
         in a LaunchPad assembly and on a dependency warning docs/src/content/docs/guides/json-and-native-aot.md doesn't list.
     -->
@@ -17,6 +17,7 @@
     <ItemGroup>
         <ProjectReference Include="../../../../src/AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
         <ProjectReference Include="../../../../src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
+        <ProjectReference Include="../../../../src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
         <ProjectReference Include="../../../../src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
         <ProjectReference Include="../../../../src/Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
         <ProjectReference Include="../../../../src/Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
@@ -29,6 +30,7 @@
     <ItemGroup>
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.AspNetCore" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.AsyncApi" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Authorization" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.AzureServiceBus" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Grpc" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.ServerSentEvents" />

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Access rules in the mediator: the authorization package's check, through a Keryx host's joints. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+        <!-- The struct request is boxed on purpose. -->
+        <NoWarn>$(NoWarn);KRX021</NoWarn>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
+        <ProjectReference Include="..\Authorization.Tests.Unchecked\Authorization.Tests.Unchecked.csproj" />
+        <!-- A container of the application's own, whose providers aren't the same object for the same scope. -->
+        <PackageReference Include="Autofac.Extensions.DependencyInjection" />
+        <PackageReference Include="Keryx" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <!-- Writes the default idempotency store into the host. -->
+        <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+    </ItemGroup>
+</Project>
