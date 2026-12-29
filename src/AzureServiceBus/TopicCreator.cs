@@ -22,7 +22,7 @@ internal sealed class TopicCreator(IOptions<AzureServiceBusOptions> options, IEn
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (!options.Value.CreateTopics || BuildTime.WritesDocuments) return;
+        if (!options.Value.CreateTopics || DocumentBuild.IsRunning) return;
 
         var client = services.GetRequiredService<AzureServiceBusConnection>().CreateAdministrationClient();
         foreach (var topic in topics)

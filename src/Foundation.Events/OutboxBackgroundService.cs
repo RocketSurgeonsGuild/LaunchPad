@@ -1,5 +1,3 @@
-using System.Reflection;
-
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -18,13 +16,10 @@ internal sealed partial class OutboxBackgroundService(
     ILogger<OutboxBackgroundService> logger
 ) : BackgroundService
 {
-    // Microsoft.Extensions.ApiDescription.Server starts the application's hosted services when a build writes its OpenAPI documents, where
-    // there is no database and no broker, nor the settings of either.
-    private static bool WritesDocuments => Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
-
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (WritesDocuments) return;
+        // A web application's build starts it to write its documents, where there is no database and no broker.
+        if (DocumentBuild.IsRunning) return;
 
         foreach (var sender in senders) await sender.VerifyAsync(cancellationToken).ConfigureAwait(false);
         foreach (var cleaner in cleaners) await cleaner.VerifyAsync(cancellationToken).ConfigureAwait(false);
