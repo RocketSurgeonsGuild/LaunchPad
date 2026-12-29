@@ -6,7 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,47),
-      MessageFormat: {0} sends its events over {1}, which needs a PackageReference to {2},
+      MessageFormat: {0} {1} its events over {2}, which needs a PackageReference to {3},
       Message: LaunchEvents sends its events over server-sent events, which needs a PackageReference to Rocket.Surgery.LaunchPad.ServerSentEvents,
       Category: LaunchPad.Events
     }

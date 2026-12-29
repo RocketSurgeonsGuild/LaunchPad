@@ -26,7 +26,7 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | `HotChocolate`                  | `.HotChocolate`                                                                                                  |
 | `StrawberryShake`               | `.StrawberryShake`                                                                                               |
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
-| `Azure.Messaging.ServiceBus`    | `.AzureServiceBus` and its outbox, in an ASP.NET Core application (see [Events](#events))                        |
+| `Azure.Messaging.ServiceBus`    | `.AzureServiceBus`, its outbox and what receives, in an ASP.NET Core application (see [Events](#events))         |
 | an event transport of LaunchPad | `.AsyncApi` (see [Events](#events))                                                                              |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
@@ -45,18 +45,20 @@ which is no package reference for the SDK to detect.
 These packages carry the [events](../events/) of an application's event hosts, and describe them. None sends, stores or serves anything until
 the project, or a library it uses, declares an event host.
 
-| The project has                                                                                                      | The SDK adds                                      | Left out by                                                                |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
-| `Azure.Messaging.ServiceBus`, in an ASP.NET Core application                                                         | `Rocket.Surgery.LaunchPad.AzureServiceBus`        | `LaunchPadEnableAzureServiceBus`                                           |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`         | `Rocket.Surgery.LaunchPad.EntityFramework.Events` | `LaunchPadEnableEntityFrameworkEvents` or `LaunchPadEnableAzureServiceBus` |
-| a reference to `Rocket.Surgery.LaunchPad.ServerSentEvents`, `.SignalR` or `.AzureServiceBus`, in any kind of project | `Rocket.Surgery.LaunchPad.AsyncApi`               | `LaunchPadEnableAsyncApi`                                                  |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus` added by the first rule, unless `PublishAot` or `IsAotCompatible`         | `Rocket.Surgery.LaunchPad.AsyncApi`               | `LaunchPadEnableAsyncApi` or `LaunchPadEnableAzureServiceBus`              |
+| The project has                                                                                                      | The SDK adds                                           | Left out by                                                                |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `Azure.Messaging.ServiceBus`, in an ASP.NET Core application                                                         | `Rocket.Surgery.LaunchPad.AzureServiceBus`             | `LaunchPadEnableAzureServiceBus`                                           |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`         | `Rocket.Surgery.LaunchPad.EntityFramework.Events`      | `LaunchPadEnableEntityFrameworkEvents` or `LaunchPadEnableAzureServiceBus` |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Keryx`                                         | `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` | `LaunchPadEnableEventsReceiving` or `LaunchPadEnableAzureServiceBus`       |
+| a reference to `Rocket.Surgery.LaunchPad.ServerSentEvents`, `.SignalR` or `.AzureServiceBus`, in any kind of project | `Rocket.Surgery.LaunchPad.AsyncApi`                    | `LaunchPadEnableAsyncApi`                                                  |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus` added by the first rule, unless `PublishAot` or `IsAotCompatible`         | `Rocket.Surgery.LaunchPad.AsyncApi`                    | `LaunchPadEnableAsyncApi` or `LaunchPadEnableAzureServiceBus`              |
 
 - **Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` and `Rocket.Surgery.LaunchPad.SignalR` yourself.** Every ASP.NET Core application has
   server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002
   says which package is missing.
 - **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the outbox's
   background service off there, so the SDK never adds it.
+- **A library that has only handlers of received events** references `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` itself, as it has no transport.
 - **`Rocket.Surgery.LaunchPad.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that
   library. A worker that references `Rocket.Surgery.LaunchPad.AzureServiceBus` therefore needs the ASP.NET Core runtime where it runs, such as
   the `aspnet` container image instead of `runtime`. `LaunchPadEnableAsyncApi=false` avoids that.

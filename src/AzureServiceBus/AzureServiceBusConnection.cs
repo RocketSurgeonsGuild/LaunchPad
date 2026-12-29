@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace Rocket.Surgery.LaunchPad.AzureServiceBus;
 
 /// <summary>
-///     The application's one connection to the namespace, which every topic's sender shares.
+///     The application's one connection to the namespace for sending, which every topic's sender shares.
 /// </summary>
 internal sealed class AzureServiceBusConnection : IAsyncDisposable
 {
@@ -26,12 +26,7 @@ internal sealed class AzureServiceBusConnection : IAsyncDisposable
         _options.ConfigureClient?.Invoke(client);
         // The outbox tries again, and knows how long it has the lease for. The client's own retries would go on past that.
         client.RetryOptions = new() { MaxRetries = 0, TryTimeout = _options.SendTimeout };
-        _client = _options switch
-        {
-            { ConnectionString: { Length: > 0 } connectionString } => new(connectionString, client),
-            { FullyQualifiedNamespace: { Length: > 0 } name, Credential: { } credential } => new(name, credential, client),
-            _ => throw NotConfigured(),
-        };
+        _client = CreateClient(_options, client);
     }
 
     public string Source { get; }
@@ -57,8 +52,17 @@ internal sealed class AzureServiceBusConnection : IAsyncDisposable
 
     public ValueTask DisposeAsync() => _client.DisposeAsync();
 
+    /// <summary>A client of the namespace the options say.</summary>
+    public static ServiceBusClient CreateClient(AzureServiceBusOptions options, ServiceBusClientOptions client) =>
+        options switch
+        {
+            { ConnectionString: { Length: > 0 } connectionString } => new(connectionString, client),
+            { FullyQualifiedNamespace: { Length: > 0 } name, Credential: { } credential } => new(name, credential, client),
+            _ => throw NotConfigured(),
+        };
+
     private static InvalidOperationException NotConfigured() =>
         new(
-            $"An event host sends over Azure Service Bus, but {nameof(AzureServiceBusOptions)} says no namespace: set {nameof(AzureServiceBusOptions.FullyQualifiedNamespace)} and {nameof(AzureServiceBusOptions.Credential)}, or {nameof(AzureServiceBusOptions.ConnectionString)}."
+            $"An event host is on Azure Service Bus, but {nameof(AzureServiceBusOptions)} says no namespace: set {nameof(AzureServiceBusOptions.FullyQualifiedNamespace)} and {nameof(AzureServiceBusOptions.Credential)}, or {nameof(AzureServiceBusOptions.ConnectionString)}."
         );
 }

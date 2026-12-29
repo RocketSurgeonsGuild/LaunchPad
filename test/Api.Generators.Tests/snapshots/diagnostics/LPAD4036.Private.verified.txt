@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4036,
+      Title: Received event has no request,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,92)-(4,116),
+      MessageFormat: {0} receives {1}, but {2}; derive the one request its handler takes: public sealed record Message({1} Event) : Received<{1}>(Event),
+      Message: LaunchEvents receives RocketLaunched, but Sample.Host.OnLaunched.Message can't be used: the event host can't reach it; derive the one request its handler takes: public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event),
+      Category: LaunchPad.Events
+    }
+  ]
+}

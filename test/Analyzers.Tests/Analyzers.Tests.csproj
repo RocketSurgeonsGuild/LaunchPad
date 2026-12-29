@@ -16,6 +16,7 @@
         <ProjectReference Include="..\..\src\Foundation.Tasks\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj" />
         <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+        <ProjectReference Include="..\..\src\Foundation.Events.Receiving\Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
         <PackageReference Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" />
         <PackageReference Include="Verify.SourceGenerators" />
         <!-- the request interfaces the test sources implement; its generators do not run here -->

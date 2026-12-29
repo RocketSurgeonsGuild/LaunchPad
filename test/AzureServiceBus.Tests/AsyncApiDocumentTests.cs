@@ -65,6 +65,8 @@ public class AsyncApiDocumentTests
                                           [
                                               "LaunchEvents.send.RocketLaunched send", "LaunchEvents.send.countdown.held send", "LaunchEvents.send.RocketsRetired send",
                                               "LaunchEvents.send.MissionOutcome send", "LaunchEvents.send.CrewAssigned send",
+                                              "LaunchReceipts.receive.RocketLaunched receive",
+                                              "LaunchReceipts.receive.countdown.held receive",
                                           ]
                                       );
     }

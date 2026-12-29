@@ -30,7 +30,7 @@ internal sealed record EventListingDescription
 /// <summary>What only a transport knows about a host. Every JSON text is an object; see <c>EventHostMetadata</c> in Foundation.</summary>
 /// <param name="Protocol">The protocol the documents name: <c>sse</c>.</param>
 /// <param name="Listing">Describes one of the host's events.</param>
-internal sealed record EventHostDescription(string Protocol, Func<EventListingModel, EventListingDescription> Listing)
+internal sealed record EventHostDescription(string Protocol, Func<EventHostModel, EventListingModel, EventListingDescription> Listing)
 {
     /// <summary>The host name of the server the events go through, when it isn't the application.</summary>
     public string? Server { get; init; }
@@ -66,7 +66,7 @@ internal static class EventHostDescriptionEmit
                       Field,
                       New(
                           Type($"{Events}.EventHostMetadata"),
-                          [Literal(host.Name), NewArray(Type($"{Events}.EventListing"), host.Events.Select(listing => Listing(listing, description.Listing(listing))))],
+                          [Literal(host.Name), NewArray(Type($"{Events}.EventListing"), host.Events.Select(listing => Listing(listing, description.Listing(host, listing))))],
                           [
                               .. Set(
                                   ("Description", host.Description),
@@ -79,7 +79,15 @@ internal static class EventHostDescriptionEmit
                           ]
                       )
                   )
-                 .Summary($"What <see cref=\"{host.Identifier}\" /> sends, how, and where.");
+                 .Summary($"What <see cref=\"{host.Identifier}\" /> {Verb(host)}, how, and where.");
+
+    private static string Verb(EventHostModel host) =>
+        (host.Events.Any(listing => listing.IsReceived), host.Events.Any(listing => !listing.IsReceived)) switch
+        {
+            (true, true) => "sends and receives",
+            (true, false) => "receives",
+            _ => "sends",
+        };
 
     /// <summary>Registers the description, once however often it is called.</summary>
     /// <param name="services">The service collection.</param>

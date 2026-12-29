@@ -56,6 +56,25 @@ public class DesignTimeFactoryTests() : EventHostTest()
         await Ids(result).Should().BeEmpty();
     }
 
+    // Only what a host sends goes through an outbox. What is wrong with the events it receives is reported all the same.
+    [Test]
+    [Arguments("[Receives<RocketLaunched>]", true, new string[0])]
+    [Arguments("[Receives<RocketLaunched>]", false, new[] { "LPAD4036" })]
+    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", true, new[] { "LPAD5001" })]
+    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", false, new[] { "LPAD5001", "LPAD4036" })]
+    public async Task Should_Report_Only_The_Outbox_Of_A_Host_That_Sends(string listings, bool request, string[] expected)
+    {
+        var handled = request ? "public static class OnLaunched { public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }" : "";
+        var result = await ( await Server() )
+                          .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.EventReceiver).Assembly)
+                          .AddSources(Source($"[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\")] {listings} public static partial class LaunchEvents; {handled} {Context} {Factory}"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        if (request) AssertCompiles(result);
+        await Ids(result).Should().BeEquivalentTo(expected);
+    }
+
     // The DbContext and its factory are in a library, whose own build knows of no event host. What its OnModelCreating does can't be read, but
     // one that calls AddLaunchPadEvents references the package.
     [Test]

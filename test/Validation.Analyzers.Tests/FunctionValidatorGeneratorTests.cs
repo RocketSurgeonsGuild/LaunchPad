@@ -145,6 +145,33 @@ public class FunctionValidatorGeneratorTests
         await Verify(result);
     }
 
+    // Whose validator is LaunchPad's own, and runs the event's.
+    [Test]
+    public async Task Should_Report_Rules_For_The_Request_Of_A_Received_Event()
+    {
+        var result = await TestBuilder.Generate(
+            """
+            using Rocket.Surgery.LaunchPad.Validation;
+            using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+            namespace Rocket.Surgery.LaunchPad.Events
+            {
+                public interface IReceivedEvent { string Id { get; } }
+            }
+
+            public static partial class OnLaunched
+            {
+                public sealed record Message(string Id, string Pad) : Rocket.Surgery.LaunchPad.Events.IReceivedEvent;
+
+                private static void Validate(IValidationBuilder<Message> v) => v.Ensure(x => x.Pad).NotEmpty();
+            }
+            """
+        );
+
+        await result.FinalDiagnostics.Where(static z => z.Id.StartsWith("LPAD", StringComparison.Ordinal)).Select(static z => $"{z.Id}: {z.GetMessage()}")
+                    .Should().BeEquivalentTo(["LPAD3110: Validate declares rules for 'Message', which is the request of a received event; declare them for the event itself"]);
+    }
+
     [Test]
     public async Task Should_Report_What_It_Cannot_Read()
     {

@@ -123,4 +123,33 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
 
         await Verify(result);
     }
+
+    // The outcome of a received event has its Reject case for the failures, which LaunchPad makes itself.
+    [Test]
+    public async Task Should_Reject_A_Received_Event_That_Is_Not_Valid()
+    {
+        var result = await Validation
+                          .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.Outcome), typeof(Rocket.Surgery.LaunchPad.Events.Received<>))
+                          .AddSources(
+                               Joint,
+                               """
+                               #nullable enable
+                               using Keryx;
+                               using Rocket.Surgery.LaunchPad.Events;
+                               using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+                               namespace Sample.Core
+                               {
+                                   [Validate] public record RocketLaunched([property: NotEmpty] string Pad);
+
+                                   public static class OnLaunched { public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }
+                                   public static class Forward { [Validate] public sealed record Request([property: NotEmpty] string Pad) : IRequest<Outcome>; }
+                               }
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await Verify(result);
+    }
 }

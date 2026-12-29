@@ -81,6 +81,7 @@
     <Project Path="src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
     <Project Path="src/EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
     <Project Path="src/EntityFramework/Rocket.Surgery.LaunchPad.EntityFramework.csproj" />
+    <Project Path="src/Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
     <Project Path="src/Foundation.Events/Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
     <Project Path="src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     <Project Path="src/Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
@@ -138,6 +139,7 @@
     <Project Path="test/Primitives.Json.Types/Primitives.Json.Types.csproj" />
     <Project Path="test/Primitives.Tests/Primitives.Tests.csproj" />
     <Project Path="test/AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
+    <Project Path="test/AzureServiceBus.Tests.Handlers/AzureServiceBus.Tests.Handlers.csproj" />
     <Project Path="test/AzureFunctions.Events.Tests/AzureFunctions.Events.Tests.csproj" />
     <Project Path="test/AzureServiceBus.Tests/AzureServiceBus.Tests.csproj" />
     <Project Path="test/EntityFramework.Events.Tests.Sender/EntityFramework.Events.Tests.Sender.csproj" />

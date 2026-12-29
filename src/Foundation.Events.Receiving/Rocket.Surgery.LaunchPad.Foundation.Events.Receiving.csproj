@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsAotCompatible>true</IsAotCompatible>
+        <PackageDescription>Received&lt;TEvent&gt;, the Keryx request an application derives one type from for each event it receives, and what sends it to its handler. The only events package that depends on Keryx.</PackageDescription>
+        <PackageTags>$(PackageTags);keryx;events</PackageTags>
+        <!-- One namespace for the events of every package, as the attributes LaunchPad's analyzer writes are in it too. -->
+        <RootNamespace>Rocket.Surgery.LaunchPad.Events</RootNamespace>
+        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Keryx" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Foundation.Events\Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
+    </ItemGroup>
+</Project>
