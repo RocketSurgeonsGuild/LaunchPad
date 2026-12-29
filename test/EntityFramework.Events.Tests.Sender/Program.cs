@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 
 // The database, how long the lease is, and the send after which this process hangs until it is killed.
-var (connectionString, lease, hangAfter) = (args[0], TimeSpan.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
-var builder = Application.CreateBuilder(connectionString, _ => new RecordingSender(connectionString, hangAfter));
+var (database, connectionString, lease, hangAfter) = (Enum.Parse<DatabaseKind>(args[0]), args[1], TimeSpan.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture));
+var builder = Application.CreateBuilder(database, connectionString, _ => new RecordingSender(database, connectionString, hangAfter));
 // The test shows it when it waits for this process in vain.
 builder.Logging.AddSimpleConsole(
     options =>

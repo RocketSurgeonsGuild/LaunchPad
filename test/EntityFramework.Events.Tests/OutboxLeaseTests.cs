@@ -15,14 +15,15 @@ namespace EntityFramework.Events.Tests;
 ///     One instance holds the outbox's lease at a time, by the database's clock, and another takes over when it ends.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
-public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
 {
     // The first round starts without the lease's row, which one of them inserts.
     [Test]
     public async Task Should_Give_A_Free_Lease_To_One_Of_Many()
     {
         using var host = Build(new FakeSender());
-        for (var round = 0; round < 20; round++)
+        for (var round = 0; round < 100; round++)
         {
             var leases = Enumerable.Range(0, 16).Select(_ => Lease(host, TimeSpan.FromMinutes(1))).ToArray();
 
@@ -116,10 +117,11 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
 
         var updates = commands.Where(command => command.Contains("UPDATE", StringComparison.Ordinal)).ToArray();
         await updates.Length.Should().BeGreaterThanOrEqualTo(3);
-        await updates.Should().All(update => update.Contains("now()", StringComparison.Ordinal) && !update.Contains("DbType = DateTime", StringComparison.Ordinal));
+        await updates.Should().All(update => update.Contains(Database.Clock, StringComparison.Ordinal) && !update.Contains("DbType = DateTime", StringComparison.Ordinal));
     }
 
-    private static OutboxStore<LaunchContext> Store(IHost host) => new(host.Services.GetRequiredService<IServiceScopeFactory>());
+    private static OutboxStore<LaunchContext> Store(IHost host) =>
+        new(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<SnapshotIsolation<LaunchContext>>());
 
     private static HeldLease Lease(IHost host, TimeSpan duration) => new(Store(host), duration);
 }

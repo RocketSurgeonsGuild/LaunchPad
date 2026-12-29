@@ -1,6 +1,10 @@
+using System.Diagnostics;
+
 using EntityFramework.Events.Tests.Sender;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -14,7 +18,8 @@ namespace EntityFramework.Events.Tests;
 ///     The instance that holds the lease sends every committed event at least once, whatever happens to the broker, the database or itself.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
-public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]
     public async Task Should_Send_An_Event_Once_It_Is_Committed_And_Delete_It()
@@ -144,23 +149,54 @@ public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         var sender = new FakeSender();
         using var host = Build(sender);
         await host.WithContext(
-            context => context.Database.ExecuteSqlRawAsync(
-                """
-                CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no'; END $$;
-                CREATE TRIGGER refuse BEFORE DELETE ON "LaunchPadOutbox" FOR EACH ROW EXECUTE FUNCTION refuse();
-                """,
-                Cancellation
-            )
+            context => context.Database.ExecuteSqlRawAsync(Database.RefuseDeletes("LaunchPadOutbox"), Cancellation)
         );
         await host.Launch("39A", Cancellation);
         await host.StartAsync(Cancellation);
         await HostExtensions.Until(() => Logs.Of(LogLevel.Error).Count(message => message.StartsWith("The outbox of", StringComparison.Ordinal)) > 3, Cancellation);
 
-        await host.WithContext(context => context.Database.ExecuteSqlRawAsync("""DROP TRIGGER refuse ON "LaunchPadOutbox";""", Cancellation));
+        await host.WithContext(context => context.Database.ExecuteSqlRawAsync(Database.AllowDeletes("LaunchPadOutbox"), Cancellation));
         await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
         await host.StopAsync(Cancellation);
 
         await sender.Sent.Count.Should().BeEqualTo(1);
+    }
+
+    // The application's transaction is open for longer than the lease lasts, and a request before it left its connection serializable.
+    [Test]
+    public async Task Should_Not_Wait_For_A_Transaction_That_Is_Open()
+    {
+        var sender = new FakeSender();
+        // Counts on connections of its own: on one that was left serializable the test itself would wait, and the sender for the test.
+        using var counter = Build(new FakeSender());
+        // So that the sender gets a connection the application had.
+        ConnectionString = Database.WithConnections(ConnectionString, 3);
+        using var host = Build(sender);
+        await using var open = host.Services.CreateAsyncScope();
+        var context = open.ServiceProvider.GetRequiredService<LaunchContext>();
+        await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
+        for (var i = 0; i < 60; i++)
+        {
+            // Among the others, on the same pages.
+            await host.Launch($"{i}", Cancellation);
+            await open.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("open"), Cancellation);
+            await context.SaveChangesAsync(Cancellation);
+        }
+
+        await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => host.WithContext(async other =>
+        {
+            await using var serializable = await other.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, Cancellation);
+            await Task.Delay(100, Cancellation);
+            await serializable.CommitAsync(Cancellation);
+            return 0;
+        })));
+        await host.StartAsync(Cancellation);
+        await HostExtensions.Until(async () => await Waiting(counter) == 0, Cancellation).WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+        await sender.Sent.Count.Should().BeEqualTo(60);
+
+        await transaction.CommitAsync(Cancellation);
+        await HostExtensions.Until(async () => await Waiting(counter) == 0 && sender.Sent.Count == 120, Cancellation);
+        await host.StopAsync(Cancellation);
     }
 
     [Test]
@@ -168,15 +204,43 @@ public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     {
         var sender = new FakeSender();
         using var host = Build(sender);
-        await host.WithContext(context => context.Database.ExecuteSqlRawAsync("""ALTER TABLE "LaunchPadOutboxLease" RENAME TO elsewhere;""", Cancellation));
+        await host.WithContext(context => context.Database.ExecuteSqlRawAsync(Database.RenameTable("LaunchPadOutboxLease", "elsewhere"), Cancellation));
         await host.StartAsync(Cancellation);
         await HostExtensions.Until(() => Logs.Of(LogLevel.Error).Any(message => message.StartsWith("The outbox of", StringComparison.Ordinal)), Cancellation);
         await host.Launch("39A", Cancellation);
 
-        await host.WithContext(context => context.Database.ExecuteSqlRawAsync("""ALTER TABLE elsewhere RENAME TO "LaunchPadOutboxLease";""", Cancellation));
+        await host.WithContext(context => context.Database.ExecuteSqlRawAsync(Database.RenameTable("elsewhere", "LaunchPadOutboxLease"), Cancellation));
 
         await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
         await host.StopAsync(Cancellation);
+    }
+
+    // SqlClient says that a query failed when it was cancelled, and an application that stops is not a database that can't be reached.
+    [Test]
+    [Arguments("UPDATE \"LaunchPadOutboxLease\" SET \"ExpiresAt\" = \"ExpiresAt\"")]
+    [Arguments("UPDATE \"LaunchPadInbox\" SET \"HandledAt\" = \"HandledAt\"")]
+    public async Task Should_Not_Report_A_Query_It_Cancels_When_It_Stops(string locks)
+    {
+        using var first = Build(new FakeSender());
+        await first.Launch("39A", Cancellation);
+        await first.StartAsync(Cancellation);
+        await HostExtensions.Until(async () => await Waiting(first) == 0, Cancellation);
+        await first.StopAsync(Cancellation);
+        await first.WithContext(context => context.Database.ExecuteSqlAsync(Database.HandledBefore(1, TimeSpan.FromDays(365), "old"), Cancellation));
+
+        await using var scope = first.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+        await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
+        await context.Database.ExecuteSqlRawAsync(locks, Cancellation);
+        using var host = Build(new FakeSender(), services: services => services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched)));
+        await host.StartAsync(Cancellation);
+        string[] problems() => [.. Logs.Of(LogLevel.Error), .. Logs.Of(LogLevel.Warning)];
+        await HostExtensions.Until(async () => problems() is not [] || await Database.WaitingForALock(ConnectionString, Cancellation) is { }, Cancellation);
+        await problems().Should().BeEmpty();
+
+        await host.StopAsync(Cancellation);
+
+        await problems().Should().BeEmpty();
     }
 
     [Test]
@@ -214,7 +278,7 @@ public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         var builder = Host.CreateEmptyApplicationBuilder(new());
         // Its host's events are registered before the context, as a joint of a library can.
         builder.Services.AddOutboxEvent<LaunchContext, Launched>(Application.EventHost, nameof(Launched), _ => sender);
-        builder.Services.AddDbContextPool<LaunchContext>(options => options.UseNpgsql(ConnectionString, npgsql => npgsql.EnableRetryOnFailure()));
+        builder.Services.AddDbContextPool<LaunchContext>(options => options.UseDatabase(Database.Kind, ConnectionString, retries: true));
         Application.ConfigureJson(builder.Services);
         using var host = builder.Build();
         for (var i = 0; i < 5; i++) await host.Launch($"{i}", Cancellation);
@@ -250,6 +314,45 @@ public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         await thrown!.Message.Should().Contain("PostgreSQL").And.Contain("Sqlite");
     }
 
+    // Many applications give every string a length. What the broker says about an event, and the trace state of whoever called, can be longer.
+    [Test]
+    public async Task Should_Go_On_When_The_Applications_Model_Has_Short_Strings()
+    {
+        var sender = new FakeSender(events => events.Any(e => e.Name == nameof(Launched)) ? throw new EventRefusedException("No\0" + new string('x', 300)) : new(events.Count));
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Logging.AddProvider(Logs);
+        Application.ConfigureJson(builder.Services);
+        builder.Services.AddDbContext<ShortContext>(options => options.UseDatabase(Database.Kind, ConnectionString));
+        builder.Services.AddOutboxEvent<ShortContext, Launched>(Application.EventHost, nameof(Launched), _ => sender);
+        builder.Services.AddOutboxEvent<ShortContext, Held>(Application.EventHost, nameof(Held), _ => sender);
+        builder.Services.Configure<OutboxOptions>(options => (options.PollingInterval, options.MaxRetryDelay) = (TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(100)));
+        using var host = builder.Build();
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ShortContext>();
+        await context.GetService<IRelationalDatabaseCreator>().CreateTablesAsync(Cancellation);
+
+        using (var request = new Activity("request").SetIdFormat(ActivityIdFormat.W3C))
+        {
+            request.TraceStateString = $"a={new string('x', 150)},b={new string('y', 150)}";
+            request.Start();
+            var events = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
+            await events.PublishAsync(new Launched("39A"), Cancellation);
+            await events.PublishAsync(new Held("weather"), Cancellation);
+            await context.SaveChangesAsync(Cancellation);
+        }
+
+        await host.StartAsync(Cancellation);
+        await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
+        await host.StopAsync(Cancellation);
+
+        // A part of a trace state would say something else, so there is none.
+        await sender.Sent.Single().TraceState.Should().BeNull();
+        await sender.Sent.Single().TraceParent.Should().NotBeNull();
+        var refused = await context.Set<OutboxMessage>().AsNoTracking().SingleAsync(Cancellation);
+        await refused.RefusedAt.HasValue.Should().BeTrue();
+        await refused.RefusedReason!.Should().BeEqualTo("No\uFFFD" + new string('x', 253));
+    }
+
     // The sender is another process than the one that published, and is killed with an event sent that it could not delete.
     [Test]
     public async Task Should_Send_Every_Committed_Event_When_The_Sender_Is_Killed()
@@ -279,8 +382,8 @@ public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         }
 
         // Both are there before either sends: how long a process takes to start is no part of the test, and the lease doesn't end meanwhile.
-        await using var first = SenderProcess.Start(ConnectionString, lease, hangAfter);
-        await using var second = SenderProcess.Start(ConnectionString, lease);
+        await using var first = SenderProcess.Start(Database.Kind, ConnectionString, lease, hangAfter);
+        await using var second = SenderProcess.Start(Database.Kind, ConnectionString, lease);
         await Task.WhenAll(first.IsReady(Cancellation), second.IsReady(Cancellation));
 
         await first.Send();
@@ -305,5 +408,13 @@ public class OutboxSenderTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         async Task<int> Received() => await publisher.WithContext(context => context.Received.CountAsync(Cancellation));
 
         async Task<Guid?> Holder() => await publisher.WithContext(context => context.Set<OutboxLease>().Select(lease => (Guid?)lease.Holder).SingleAsync(Cancellation));
+    }
+
+    private sealed class ShortContext(DbContextOptions<ShortContext> options) : DbContext(options)
+    {
+        // Beside the tables of the test's other application.
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema("short");
+
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.Properties<string>().HaveMaxLength(256);
     }
 }

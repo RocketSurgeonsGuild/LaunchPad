@@ -12,8 +12,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-using Npgsql;
-
 using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -24,7 +22,8 @@ namespace EntityFramework.Events.Tests;
 ///     it isn't.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
-public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]
     [Arguments(false)]
@@ -145,10 +144,10 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         await using var app = new Scope(host);
 
         await app.Publish("39A");
-        app.Context.Launches.AddRange(new Launch { Id = 7, Pad = "39A" });
+        app.Context.Bookings.Add(new() { Id = 7 });
         await using (var other = new Scope(host))
         {
-            other.Context.Launches.Add(new() { Id = 7, Pad = "taken" });
+            other.Context.Bookings.Add(new() { Id = 7 });
             await other.Save();
         }
 
@@ -156,7 +155,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         await clients.Pushed.Should().BeEmpty();
 
         // The event is still an addition, so the next save has it.
-        app.Context.Entry(app.Context.Launches.Local.Single()).State = EntityState.Detached;
+        app.Context.Entry(app.Context.Bookings.Local.Single()).State = EntityState.Detached;
         await app.Save();
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
     }
@@ -217,7 +216,8 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         await Logs.Of(LogLevel.Warning).Should().HaveSingleItem();
     }
 
-    // PostgreSQL answers the commit of a transaction in which a statement failed with a rollback, and Npgsql doesn't say so.
+    // PostgreSQL answers the commit of a transaction in which a statement failed with a rollback, and Npgsql doesn't say so. SQL Server commits
+    // what the other statements did.
     [Test]
     [Arguments("statement", false)]
     [Arguments("statement", true)]
@@ -228,7 +228,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
     {
         var clients = new Clients();
         using var host = Build(clients);
-        await host.WithContext(context => { context.Launches.Add(new() { Id = 7, Pad = "taken" }); return context.SaveChangesAsync(Cancellation); });
+        await host.WithContext(context => { context.Bookings.Add(new() { Id = 7 }); return context.SaveChangesAsync(Cancellation); });
         await using var app = new Scope(host);
         app.Context.Database.AutoSavepointsEnabled = false;
         await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
@@ -241,8 +241,8 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         if (sync) transaction.Commit();
         else await transaction.CommitAsync(Cancellation);
 
-        await clients.Pushed.Should().BeEmpty();
-        await ( await Waiting(host) ).Should().BeEqualTo(0);
+        await clients.Pushed.Should().BeEquivalentTo(Committed("39A", "40"), CollectionOrdering.Matching);
+        await ( await Waiting(host) ).Should().BeEqualTo(Committed("39A").Length);
     }
 
     // The same, where no DbContext commits. With the connection open the scope completes without an error.
@@ -255,7 +255,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
     {
         var clients = new Clients();
         using var host = Build(clients);
-        await host.WithContext(context => { context.Launches.Add(new() { Id = 7, Pad = "taken" }); return context.SaveChangesAsync(Cancellation); });
+        await host.WithContext(context => { context.Bookings.Add(new() { Id = 7 }); return context.SaveChangesAsync(Cancellation); });
         await using var app = new Scope(host);
         using (var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
         {
@@ -266,8 +266,8 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
             transaction.Complete();
         }
 
-        await clients.Pushed.Should().BeEmpty();
-        await ( await Waiting(host) ).Should().BeEqualTo(0);
+        await clients.Pushed.Should().BeEquivalentTo(Committed("39A"));
+        await ( await Waiting(host) ).Should().BeEqualTo(Committed("39A").Length);
     }
 
     // The statement failed, and the application went back to before it.
@@ -282,9 +282,9 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
             await app.Context.Database.OpenConnectionAsync(Cancellation);
             await app.Publish("39A");
             await app.Save();
-            await app.Context.Database.ExecuteSqlRawAsync("SAVEPOINT pad", Cancellation);
+            await app.Context.Database.ExecuteSqlRawAsync(Database.Savepoint("pad"), Cancellation);
             await Assert.That(() => Fail(app.Context, "statement")).Throws<Exception>();
-            await app.Context.Database.ExecuteSqlRawAsync("ROLLBACK TO SAVEPOINT pad", Cancellation);
+            await app.Context.Database.ExecuteSqlRawAsync(Database.RollbackToSavepoint("pad"), Cancellation);
             transaction.Complete();
         }
 
@@ -371,7 +371,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
     public async Task Should_Commit_Outside_The_Strategy_That_Retries(bool inDoubt)
     {
         var clients = new Clients();
-        using var host = Build(clients, services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(npgsql => npgsql.EnableRetryOnFailure())));
+        using var host = Build(clients, services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: true)));
         await using var app = new Scope(host);
         await using var transaction = await app.Context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
@@ -524,7 +524,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
     {
         var clients = new Clients();
         using var host = Build(clients);
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = Database.Connect(ConnectionString);
         await connection.OpenAsync(Cancellation);
         await using var first = new Scope(host);
         await using var joined = new Scope(host);
@@ -569,12 +569,12 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         await using var app = new Scope(host);
         await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
 
-        app.Context.Launches.Add(new() { Id = 7, Pad = "39A" });
+        app.Context.Bookings.Add(new() { Id = 7 });
         await app.Publish("39A");
         await app.PublishOnlyToClients("40");
         await app.Save();
         app.Context.ChangeTracker.Clear();
-        app.Context.Launches.Add(new() { Id = 7, Pad = "taken" });
+        app.Context.Bookings.Add(new() { Id = 7 });
         await app.Publish("fails");
         await Assert.That(async () => await app.Save()).Throws<DbUpdateException>();
         app.Context.ChangeTracker.Clear();
@@ -589,7 +589,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
     {
         var clients = new Clients();
         var failing = new FailingCommit();
-        using var host = Build(clients, services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString, npgsql => npgsql.EnableRetryOnFailure()).AddInterceptors(failing)));
+        using var host = Build(clients, services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, ConnectionString, retries: true).AddInterceptors(failing)));
         await using var app = new Scope(host);
         await app.Publish("39A");
 
@@ -613,7 +613,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         var clients = new Clients();
         using var host = Build(
             clients,
-            services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString, npgsql => npgsql.EnableRetryOnFailure()).AddInterceptors(new FailingCommit()))
+            services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, ConnectionString, retries: true).AddInterceptors(new FailingCommit()))
         );
         await using var app = new Scope(host);
         var attempts = 0;
@@ -677,7 +677,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
     {
         var clients = new Clients();
         using var host = Build(clients);
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = Database.Connect(ConnectionString);
         await connection.OpenAsync(Cancellation);
         await using var transaction = await connection.BeginTransactionAsync(Cancellation);
         await using (var app = new Scope(host))
@@ -707,7 +707,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
     {
         var clients = new Clients();
         using var host = Build(clients);
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = Database.Connect(ConnectionString);
         await connection.OpenAsync(Cancellation);
         await using var first = new Scope(host);
         first.Context.Database.SetDbConnection(connection);
@@ -721,7 +721,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
         await using var second = new Scope(host);
         second.Context.Database.SetDbConnection(connection);
         var next = await connection.BeginTransactionAsync(Cancellation);
-        await next.Should().BeSameReferenceAs(undone);
+        if (Database.Kind == DatabaseKind.PostgreSql) await next.Should().BeSameReferenceAs(undone);
         await second.Context.Database.UseTransactionAsync(next, Cancellation);
         await second.Publish("39A");
         await second.PublishOnlyToClients("40");
@@ -941,7 +941,7 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
             services =>
             {
                 services.RemoveAll<LaunchContext>();
-                services.AddScoped<LaunchContext>(_ => new WithOutbox(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(ConnectionString).Options));
+                services.AddScoped<LaunchContext>(_ => new WithOutbox(new DbContextOptionsBuilder<LaunchContext>().UseDatabase(Database.Kind, ConnectionString).Options));
             }
         );
         await using var app = new Scope(host);
@@ -963,8 +963,11 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
             }
         );
 
+    /// <summary>What is left after the commit of a transaction in which a statement failed.</summary>
+    private string[] Committed(params string[] pads) => Database.FailureEndsTransaction ? [] : pads;
+
     /// <summary>Makes a statement fail, after which PostgreSQL refuses every other one in the transaction.</summary>
-    private static async Task Fail(LaunchContext context, string how)
+    private async Task Fail(LaunchContext context, string how)
     {
         switch (how)
         {
@@ -974,17 +977,17 @@ public class PushAfterCommitTests(PostgreSql postgreSql) : OutboxTest(postgreSql
             case "cancelled query":
                 using (var soon = new CancellationTokenSource(TimeSpan.FromMilliseconds(200)))
                 {
-                    await context.Database.ExecuteSqlRawAsync("SELECT pg_sleep(10)", soon.Token);
+                    await context.Database.ExecuteSqlRawAsync(Database.Sleep, soon.Token);
                 }
 
                 break;
             case "save":
-                context.Launches.Add(new() { Id = 7, Pad = "39A" });
+                context.Bookings.Add(new() { Id = 7 });
                 await context.SaveChangesAsync(Cancellation);
                 break;
             case "reading":
                 // The third row fails, when the statement has begun to answer.
-                await context.Database.SqlQueryRaw<int>("SELECT 10 / (3 - g) AS \"Value\" FROM generate_series(1, 3) g").ToListAsync(Cancellation);
+                await context.Database.SqlQueryRaw<int>(Database.FailingQuery).ToListAsync(Cancellation);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(how), how, null);

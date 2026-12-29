@@ -125,6 +125,7 @@ published in.
 - **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
 - **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an
   error. So before a transaction with waiting events is committed, LaunchPad runs a `SELECT 1` in it, which fails in such a transaction.
+  [SQL Server](#sql-server) commits what the other statements did, so clients do get those events.
 - **Don't change an event after publishing it.** Clients get the object as it is at the commit; Service Bus gets it as it was published.
 
 Some cases need care with transactions of your own. Where LaunchPad can't tell whether an event was committed, clients don't get it, and a
@@ -143,10 +144,11 @@ warning is logged except where noted:
 
 ## Azure Service Bus
 
-In an ASP.NET Core application, reference Azure's client library and the PostgreSQL provider of Entity Framework Core:
+In an ASP.NET Core application, reference Azure's client library and the provider of Entity Framework Core for PostgreSQL or SQL Server:
 
 ```xml
 <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+<!-- or Microsoft.EntityFrameworkCore.SqlServer -->
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
@@ -256,8 +258,37 @@ its entities, or a Joint of the project that calls `ConfigureDbContext`. It has 
   `dotnet ef database update` then changes the application's. `dotnet format` never removes a factory.
 - **Apply the Joints**, as above.
 
-The outbox and the inbox need PostgreSQL. With another provider the application stops when it starts.
-SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
+The outbox and the inbox need PostgreSQL or SQL Server. With another provider the application stops when it starts.
+
+### SQL Server
+
+The outbox and the inbox work the same on SQL Server and Azure SQL Database, with tables of the same names. The database needs one setting,
+**read committed snapshot isolation**. Without it queries wait for every open transaction that wrote to what they read, so the sender would wait
+for the application and the application for the sender. Azure SQL Database has it on. On SQL Server a database that Entity Framework Core creates
+has it too, and one that was made in another way does not. Turn it on once:
+
+```sql
+ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON;
+```
+
+The statement waits until nothing else is connected to the database. `WITH ROLLBACK IMMEDIATE` at its end disconnects the others instead, and
+their open transactions are lost.
+
+The application stops when it starts if the setting is off, with a message that says this. The check needs no rights beyond connecting. When the
+database can't be reached at that moment, the application starts, and nothing is sent or received until the check has passed.
+
+What differs from PostgreSQL:
+
+- **A statement that fails doesn't end the transaction.** A handler that catches the exception can go on, and what its other statements did is
+  committed. Some errors do end it, such as a failed conversion, a deadlock, or any error under `SET XACT_ABORT ON`. After one of those the
+  inbox refuses everything the handler does with its `DbContext`, and the event is delivered again. Without an inbox, stop and let the exception
+  through: the commit or the `TransactionScope` fails, but what is saved after the error can already be committed by itself, events included.
+- **A stored procedure that times out can leave its own transaction open** inside yours, unless it sets `XACT_ABORT ON`. SQL Server then reports
+  that your transaction is committed, and rolls all of it back when the connection is closed. The inbox notices, and the event is delivered
+  again. In a transaction of your own, let the exception through.
+- **`SaveChangesAsync` has no savepoint with `MultipleActiveResultSets=True`** in the connection string. Rows it wrote before it failed, an
+  event's among them, are then still in the transaction. Roll the transaction back after a save that failed, or leave the setting out.
+- **For `IsolationLevel.Snapshot`** in `InboxOptions`, the database also has to allow it: `ALTER DATABASE CURRENT SET ALLOW_SNAPSHOT_ISOLATION ON`.
 
 ### Who sends
 
@@ -452,7 +483,7 @@ both are committed or neither is.
 - **A transaction of the handler's own** on another connection, for the same reason.
 - **Repeats after seven days**, or whatever `Retention` says. Make it longer than an event can wait in the subscription or its dead-letter queue and still be sent again.
 
-**A handler that catches a failed SQL statement** can't go on as if nothing happened. PostgreSQL gives up the whole transaction with the first
+**A handler that catches a failed SQL statement** on PostgreSQL can't go on as if nothing happened ([SQL Server](#sql-server) differs). PostgreSQL gives up the whole transaction with the first
 statement that fails, and commits nothing of it. The inbox notices: the event isn't recorded, and the delivery fails with a message that says
 so, in the log and in the dead-letter queue. A `DbUpdateException` from `SaveChangesAsync` is the exception, as Entity Framework Core goes back to
 a savepoint of its own. Around raw SQL, or a query, make one:
@@ -482,7 +513,7 @@ where it finds the inbox's transaction open. One without a phase runs before it,
 | `InboxOptions`      | Default        | Meaning                                                                                                                                                                              |
 | ------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Retention`         | 7 days         | How long an event is remembered                                                                                                                                                      |
-| `IsolationLevel`    | the database's | How isolated the transaction is. In a stricter one PostgreSQL can refuse the commit because of another transaction, and the event is delivered again.                                |
+| `IsolationLevel`    | read committed | How isolated the transaction is. In a stricter one the database can refuse a statement or the commit because of another transaction, and the event is delivered again.               |
 | `CleanInBackground` | on             | Whether this application's background service deletes the events it no longer has to remember. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions). |
 | `CleaningInterval`  | 1 hour         | How often it does                                                                                                                                                                    |
 

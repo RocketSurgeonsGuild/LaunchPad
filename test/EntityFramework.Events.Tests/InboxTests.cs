@@ -2,19 +2,15 @@ using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Diagnostics;
 using System.Transactions;
-
 using EntityFramework.Events.Tests.Sender;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-
-using Npgsql;
-
 using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -27,7 +23,8 @@ namespace EntityFramework.Events.Tests;
 ///     same through a broker, the mediator and two applications.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
-public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+public class InboxTests(TestDatabase database) : OutboxTest(database)
 {
     private const string Control = "launch-control";
     private const string Source = "/Mission.Control";
@@ -148,7 +145,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
             }
         );
         // It is waiting for the first one's row by then.
-        await HostExtensions.Until(() => first.WithContext(async context => await context.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_locks l JOIN pg_database d ON d.oid = (SELECT oid FROM pg_database WHERE datname = current_database()) JOIN pg_stat_activity a ON a.pid = l.pid AND a.datid = d.oid WHERE NOT l.granted").SingleAsync(Cancellation) > 0), Cancellation);
+        await HostExtensions.Until(async () => await Database.WaitingForALock(ConnectionString, Cancellation) is { }, Cancellation);
         await handled.Should().BeEqualTo(0);
         finish.SetResult();
 
@@ -176,6 +173,92 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         await ( await Pads(host) ).Order().Should().BeEquivalentTo(Enumerable.Range(0, 25).Select(i => $"{i}").Order());
     }
 
+    // They all wait for the row of the first one, and one of them has to be next.
+    [Test]
+    [Arguments(System.Data.IsolationLevel.Unspecified)]
+    [Arguments(System.Data.IsolationLevel.RepeatableRead)]
+    [Arguments(System.Data.IsolationLevel.Serializable)]
+    [Arguments(System.Data.IsolationLevel.Snapshot)]
+    public async Task Should_Go_On_With_One_Of_Many_Copies_When_The_First_Is_Undone(System.Data.IsolationLevel level)
+    {
+        using var host = Build(services => services.Configure<InboxOptions>(options => options.IsolationLevel = level));
+        await host.WithContext(context => context.Database.ExecuteSqlRawAsync(Database.AllowSnapshots, Cancellation));
+        for (var round = 0; round < 5; round++)
+        {
+            var (id, running, finish) = ($"{round}", new TaskCompletionSource(), new TaskCompletionSource());
+            var first = Receive(
+                host,
+                id,
+                async (context, token) =>
+                {
+                    await Launch("undone")(context, token);
+                    running.SetResult();
+                    await finish.Task;
+                    return new Retry();
+                }
+            );
+            await running.Task;
+            var others = Enumerable.Range(0, 6).Select(_ => Receive(host, id, Launch(id))).ToArray();
+            await HostExtensions.Until(async () => await WaitingForALock() is { }, Cancellation);
+            finish.SetResult();
+            await first;
+
+            foreach (var other in others) await ( await other ).Value.Should().BeEqualTo(new Done());
+        }
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(["0", "1", "2", "3", "4"]);
+    }
+
+    // Each has what the other one wants, so the database fails one of them. The broker delivers its event again.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Handle_The_Event_Of_The_Loser_Of_A_Deadlock_Again(bool retries)
+    {
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: retries)));
+        await host.WithContext(context => { context.Bookings.AddRange(new Booking { Id = 1 }, new Booking { Id = 2 }); return context.SaveChangesAsync(Cancellation); });
+        var both = new[] { new TaskCompletionSource(), new TaskCompletionSource() };
+        var attempts = 0;
+
+        Task<Outcome> receive(int first, int then) => Receive(
+            host,
+            $"{first}",
+            async (context, token) =>
+            {
+                Interlocked.Increment(ref attempts);
+                await Book(context, first, token);
+                both[first - 1].TrySetResult();
+                await both[then - 1].Task;
+                await Book(context, then, token);
+                return new Done();
+            }
+        );
+
+        var lost = 0;
+        await Task.WhenAll(until(1, 2), until(2, 1));
+
+        await lost.Should().BeEqualTo(1);
+        await attempts.Should().BeEqualTo(3);
+        await ( await host.WithContext(context => context.Bookings.Select(booking => booking.Seats).ToListAsync(Cancellation)) ).Should().BeEquivalentTo([2, 2]);
+        await ( await Handled(host) ).Should().BeEqualTo(2);
+
+        async Task until(int first, int then)
+        {
+            try
+            {
+                await receive(first, then);
+            }
+            catch (Exception)
+            {
+                Interlocked.Increment(ref lost);
+                await receive(first, then);
+            }
+        }
+
+        static Task Book(LaunchContext context, int id, CancellationToken token) =>
+            context.Bookings.Where(booking => booking.Id == id).ExecuteUpdateAsync(set => set.SetProperty(booking => booking.Seats, booking => booking.Seats + 1), token);
+    }
+
     // Each would have read the table the other writes to, and one of them would fail.
     [Test]
     public async Task Should_Not_Make_Serializable_Transactions_Conflict()
@@ -197,7 +280,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
             };
     }
 
-    // PostgreSQL answers the commit with a rollback, and Npgsql says that it is committed.
+    // PostgreSQL answers the commit with a rollback, and Npgsql says that it is committed. For SQL Server the statement alone failed.
     [Test]
     [Arguments("statement")]
     [Arguments("query")]
@@ -214,17 +297,18 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
                 try
                 {
                     if (failure == "statement") await context.Database.ExecuteSqlRawAsync("SELECT 1/0", token);
-                    else await context.Database.SqlQueryRaw<int>("SELECT 10 / (3 - g) AS \"Value\" FROM generate_series(1, 3) g").ToListAsync(token);
+                    else await context.Database.SqlQueryRaw<int>(Database.FailingQuery).ToListAsync(token);
                 }
-                catch (PostgresException) { }
+                catch (DbException) { }
 
                 return new Done();
             }
         );
 
-        await Assert.That(receive).Throws<InvalidOperationException>().WithMessageContaining(AbortedMessage);
-        await ( await Pads(host) ).Should().BeEmpty();
-        await ( await Handled(host) ).Should().BeEqualTo(0);
+        if (Database.FailureEndsTransaction) await Assert.That(receive).Throws<InvalidOperationException>().WithMessageContaining(AbortedMessage);
+        else await receive();
+        await ( await Pads(host) ).Should().BeEquivalentTo(Database.FailureEndsTransaction ? Array.Empty<string>() : ["39A"]);
+        await ( await Handled(host) ).Should().BeEqualTo(Database.FailureEndsTransaction ? 0 : 1);
     }
 
     // Entity Framework Core makes a savepoint before a save, and the application can make its own.
@@ -234,7 +318,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Handle_An_Event_Whose_Handler_Recovered_From_A_Failure(string how)
     {
         using var host = Build();
-        await host.WithContext(context => { context.Launches.Add(new() { Id = 7, Pad = "taken" }); return context.SaveChangesAsync(Cancellation); });
+        await host.WithContext(context => { context.Bookings.Add(new() { Id = 7 }); return context.SaveChangesAsync(Cancellation); });
 
         await Receive(
             host,
@@ -244,14 +328,14 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
                 await Launch("39A")(context, token);
                 if (how == "save")
                 {
-                    var taken = context.Launches.Add(new() { Id = 7, Pad = "40" });
+                    var taken = context.Bookings.Add(new() { Id = 7 });
                     await Assert.That(() => context.SaveChangesAsync(token)).Throws<DbUpdateException>();
                     taken.State = EntityState.Detached;
                 }
                 else
                 {
                     await context.Database.CurrentTransaction!.CreateSavepointAsync("before", token);
-                    await Assert.That(() => context.Database.ExecuteSqlRawAsync("SELECT 1/0", token)).Throws<PostgresException>();
+                    await Assert.That(() => context.Database.ExecuteSqlRawAsync("SELECT 1/0", token)).Throws<DbException>();
                     await context.Database.CurrentTransaction.RollbackToSavepointAsync("before", token);
                 }
 
@@ -259,7 +343,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
             }
         );
 
-        await ( await Pads(host) ).Should().BeEquivalentTo(["taken", "39A", "41"]);
+        await ( await Pads(host) ).Should().BeEquivalentTo(["39A", "41"]);
         await ( await Handled(host) ).Should().BeEqualTo(1);
     }
 
@@ -267,7 +351,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     [Test]
     public async Task Should_Not_Run_The_Handler_Again_With_A_Strategy_That_Retries()
     {
-        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(npgsql => npgsql.EnableRetryOnFailure())));
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: true)));
         var runs = 0;
 
         Task<Outcome> receive() => Receive(
@@ -293,7 +377,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Retry_Until_The_Handler_Begins()
     {
         var begin = new FailingBegin();
-        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(npgsql => npgsql.EnableRetryOnFailure()).AddInterceptors(begin)));
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: true).AddInterceptors(begin)));
 
         await Receive(host, "1", Launch("39A"));
 
@@ -401,8 +485,8 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
             services =>
             {
                 clients.Register(services);
-                // Npgsql notices by itself that the connection is gone.
-                services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString + ";Keepalive=1"));
+                // Npgsql notices by itself that the connection is gone, and SqlClient when it uses it.
+                services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, Database.NoticesLostConnections(ConnectionString)));
             }
         );
         var refused = 0;
@@ -416,11 +500,10 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
                 switch (how)
                 {
                     case "lost, save":
-                        await Disconnect(( (NpgsqlConnection)context.Database.GetDbConnection() ).ProcessID);
+                        await Disconnect(Database.SessionOf(context.Database.GetDbConnection()));
                         break;
                     case "lost, query":
-                        await Disconnect(( (NpgsqlConnection)context.Database.GetDbConnection() ).ProcessID);
-                        await HostExtensions.Until(() => Task.FromResult(context.Database.GetDbConnection().State != System.Data.ConnectionState.Open), token);
+                        await LoseConnection(context, token);
                         break;
                     case "close":
                         await context.Database.GetDbConnection().CloseAsync();
@@ -494,7 +577,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     [Test]
     public async Task Should_Not_Let_A_Second_Context_Save_Outside_The_Transaction()
     {
-        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString + ";Keepalive=1")));
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, Database.NoticesLostConnections(ConnectionString))));
 
         Task<Outcome> receive() => Receive(
             host,
@@ -503,8 +586,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
             {
                 await using var other = await Share(host, context, token);
                 await Launch("39A")(other, token);
-                await Disconnect(( (NpgsqlConnection)context.Database.GetDbConnection() ).ProcessID);
-                await HostExtensions.Until(() => Task.FromResult(context.Database.GetDbConnection().State != System.Data.ConnectionState.Open), token);
+                await LoseConnection(context, token);
                 foreach (var pad in (string[])["40", "41"])
                 {
                     await Assert.That(() => other.Launches.CountAsync(token)).ThrowsException();
@@ -552,7 +634,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     [Arguments(true)]
     public async Task Should_Say_That_The_Connection_Was_Lost_Before_The_Handler_Began(bool retries)
     {
-        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(npgsql => { if (retries) npgsql.EnableRetryOnFailure(); })));
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: retries)));
         var (running, finish) = (new TaskCompletionSource(), new TaskCompletionSource());
 
         var one = Receive(
@@ -567,8 +649,9 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         );
         await running.Task;
         var two = Receive(host, "1", Launch("39A"));
-        await HostExtensions.Until(async () => await WaitingForALock() is { }, Cancellation);
-        await Disconnect(( await WaitingForALock() )!.Value);
+        int? waiting = null;
+        await HostExtensions.Until(async () => ( waiting = await WaitingForALock() ) is { }, Cancellation);
+        await Disconnect(waiting!.Value);
         finish.SetResult();
         await one;
 
@@ -602,9 +685,9 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
             Source,
             async token =>
             {
-                if (await context.Launches.FindAsync([5], token) is null)
+                if (await context.Bookings.FindAsync([5], token) is null)
                 {
-                    context.Launches.Add(new() { Id = 5, Pad = "39A" });
+                    context.Bookings.Add(new() { Id = 5 });
                     await context.SaveChangesAsync(token);
                 }
 
@@ -626,11 +709,10 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     public async Task Should_Follow_The_Conventions_Of_The_Applications_Model()
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
-        var database = new NpgsqlConnectionStringBuilder(ConnectionString) { Database = $"short_{Guid.NewGuid():n}" }.ConnectionString;
-        builder.Services.AddDbContext<ShortContext>(options => options.UseNpgsql(database));
+        builder.Services.AddDbContext<ShortContext>(options => options.UseDatabase(Database.Kind, ConnectionString));
         builder.Services.AddInboxEvent<ShortContext, Launched>(Control, nameof(Launched));
         using var host = builder.Build();
-        await using (var scope = host.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<ShortContext>().Database.EnsureCreatedAsync(Cancellation);
+        await using (var scope = host.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<ShortContext>().GetService<IRelationalDatabaseCreator>().CreateTablesAsync(Cancellation);
         // The pair of the emoji is where the text is cut.
         var source = "/234567\U0001F680-one";
         var runs = 0;
@@ -705,7 +787,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
             "1",
             async (context, token) =>
             {
-                await using var other = shares ? await Share(host, context, token) : new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(ConnectionString).Options);
+                await using var other = shares ? await Share(host, context, token) : new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseDatabase(Database.Kind, ConnectionString).Options);
                 other.Launches.Add(new() { Pad = "39A" });
                 await other.SaveChangesAsync(token);
                 return new Retry();
@@ -751,7 +833,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     {
         var clients = new Clients();
         var builder = Host.CreateEmptyApplicationBuilder(new());
-        builder.Services.AddDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString));
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, ConnectionString));
         builder.Services.AddInboxEvent<LaunchContext, Launched>(Control, nameof(Launched));
         clients.Register(builder.Services);
         using var host = builder.Build();
@@ -831,6 +913,38 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         await ( await Handled(host) ).Should().BeEqualTo(10);
     }
 
+    // A handler can run for as long as it likes, and its event's row is not committed until then.
+    [Test]
+    [Arguments(1)]
+    [Arguments(300)]
+    [Arguments(2500)]
+    public async Task Should_Delete_Old_Events_While_Others_Are_Handled(int count)
+    {
+        using var host = Build();
+        await Insert(host, count, TimeSpan.FromDays(8), "old");
+        await Insert(host, 50, TimeSpan.FromDays(1), "new");
+        var (running, finish) = (new TaskCompletionSource(), new TaskCompletionSource());
+        var receive = Receive(
+            host,
+            "1",
+            async (_, _) =>
+            {
+                running.SetResult();
+                await finish.Task;
+                return new Done();
+            }
+        );
+        await running.Task;
+
+        // Two instances of the application do it at the same time.
+        using var other = Build();
+        await Task.WhenAll(new[] { host, other }.Select(each => each.Services.GetServices<IInboxCleaner>().Single().CleanAsync(Cancellation))).WaitAsync(TimeSpan.FromSeconds(20), Cancellation);
+
+        finish.SetResult();
+        await receive;
+        await ( await Handled(host) ).Should().BeEqualTo(51);
+    }
+
     [Test]
     [Arguments(true)]
     [Arguments(false)]
@@ -872,7 +986,7 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
     [Test]
     public async Task Should_Say_What_To_Do_With_A_Context_The_Application_Did_Not_Register()
     {
-        using var host = Build(services => services.AddScoped(_ => new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(ConnectionString).Options)));
+        using var host = Build(services => services.AddScoped(_ => new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseDatabase(Database.Kind, ConnectionString).Options)));
 
         await Assert.That(() => Receive(host, "1", Launch("39A"))).Throws<InvalidOperationException>().WithMessageContaining("register it with AddDbContext, under its own type");
     }
@@ -935,36 +1049,30 @@ public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
         return other;
     }
 
-    private async Task Disconnect(int process)
+    private Task Disconnect(int session) => Database.Disconnect(ConnectionString, session, Cancellation);
+
+    /// <summary>Ends the session of a context in a transaction, and waits until its client knows.</summary>
+    private async Task LoseConnection(LaunchContext context, CancellationToken cancellationToken)
     {
-        await using var connection = new NpgsqlConnection(ConnectionString);
-        await connection.OpenAsync(Cancellation);
-        await using var command = new NpgsqlCommand($"SELECT pg_terminate_backend({process}, 10000)", connection);
-        await command.ExecuteScalarAsync(Cancellation);
+        var (connection, transaction) = (context.Database.GetDbConnection(), context.Database.CurrentTransaction!.GetDbTransaction());
+        await Disconnect(Database.SessionOf(connection));
+        await HostExtensions.Until(() => Database.HasNoticed(connection, transaction, cancellationToken), cancellationToken);
     }
 
-    private async Task<int?> WaitingForALock()
-    {
-        await using var connection = new NpgsqlConnection(ConnectionString);
-        await connection.OpenAsync(Cancellation);
-        await using var command = new NpgsqlCommand("SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", connection);
-        return (int?)await command.ExecuteScalarAsync(Cancellation);
-    }
+    private Task<int?> WaitingForALock() => Database.WaitingForALock(ConnectionString, Cancellation);
 
     private static Task<List<string>> Pads(IHost host) => host.WithContext(context => context.Launches.Select(launch => launch.Pad).ToListAsync(Cancellation));
 
     private static Task<int> Handled(IHost host) => host.WithContext(context => context.Set<InboxMessage>().CountAsync(Cancellation));
 
-    private static Task<int> Insert(IHost host, int count, TimeSpan age, string prefix) =>
-        host.WithContext(
-            context => context.Database.ExecuteSqlAsync(
-                $"INSERT INTO \"LaunchPadInbox\" (\"Key\", \"Subscription\", \"EventName\", \"EventId\", \"HandledAt\") SELECT sha256(({prefix} || i)::bytea), 's', 'n', i::text, now() - {age} FROM generate_series(1, {count}) i",
-                Cancellation
-            )
-        );
+    private Task<int> Insert(IHost host, int count, TimeSpan age, string prefix) =>
+        host.WithContext(context => context.Database.ExecuteSqlAsync(Database.HandledBefore(count, age, prefix), Cancellation));
 
     private sealed class ShortContext(DbContextOptions<ShortContext> options) : DbContext(options)
     {
+        // Beside the tables of the test's other application.
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema("short");
+
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
             configurationBuilder.Properties<string>().HaveMaxLength(8);

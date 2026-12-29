@@ -13,6 +13,18 @@ public partial class _Initial : Migration
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.CreateTable(
+            name: "Bookings",
+            columns: table => new
+            {
+                Id = table.Column<int>(type: "integer", nullable: false),
+                Seats = table.Column<int>(type: "integer", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_Bookings", x => x.Id);
+            });
+
+        migrationBuilder.CreateTable(
             name: "Launches",
             columns: table => new
             {
@@ -103,6 +115,9 @@ public partial class _Initial : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.DropTable(
+            name: "Bookings");
+
         migrationBuilder.DropTable(
             name: "Launches");
 

@@ -10,21 +10,24 @@ using Rocket.Surgery.LaunchPad.Events;
 namespace EntityFramework.Events.Tests;
 
 /// <summary>A test with a database of its own and instances of an application on it.</summary>
-public abstract class OutboxTest(PostgreSql postgreSql)
+public abstract class OutboxTest(TestDatabase database)
 {
     protected static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    protected string ConnectionString { get; private set; } = null!;
+    /// <summary>What differs between the databases.</summary>
+    protected TestDatabase Database => database;
+
+    protected string ConnectionString { get; set; } = null!;
 
     internal TestLogs Logs { get; } = new();
 
     [Before(Test)]
-    public async Task CreateDatabase() => ConnectionString = await postgreSql.CreateDatabase(Cancellation);
+    public async Task CreateDatabase() => ConnectionString = await database.CreateDatabase(Cancellation);
 
     /// <summary>An instance of the application, not started: it saves events and doesn't send any.</summary>
     protected IHost Build(IEventSender sender, Action<OutboxOptions>? configure = null, Action<IServiceCollection>? services = null)
     {
-        var builder = Application.CreateBuilder(ConnectionString, _ => sender);
+        var builder = Application.CreateBuilder(database.Kind, ConnectionString, _ => sender);
         builder.Logging.AddProvider(Logs);
         builder.Services.Configure<OutboxOptions>(
             options =>
@@ -45,21 +48,25 @@ public abstract class OutboxTest(PostgreSql postgreSql)
 /// <summary>What every logger of a test's hosts wrote.</summary>
 internal sealed class TestLogs : ILoggerProvider
 {
-    private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> _entries = [];
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message, Exception? Failure)> _entries = [];
 
-    public IEnumerable<string> Of(LogLevel level) => _entries.Where(entry => entry.Level == level).Select(entry => entry.Message);
+    public IEnumerable<Exception> Failures => _entries.Select(entry => entry.Failure).OfType<Exception>();
+
+    /// <summary>The messages of a level, each with its exception, so that a test that expected none says what went wrong.</summary>
+    public IEnumerable<string> Of(LogLevel level) =>
+        _entries.Where(entry => entry.Level == level).Select(entry => entry.Failure is { } failure ? $"{entry.Message}{Environment.NewLine}{failure}" : entry.Message);
 
     public ILogger CreateLogger(string categoryName) => new Logger(_entries);
 
     public void Dispose() { }
 
-    private sealed class Logger(System.Collections.Concurrent.ConcurrentQueue<(LogLevel, string)> entries) : ILogger
+    private sealed class Logger(System.Collections.Concurrent.ConcurrentQueue<(LogLevel, string, Exception?)> entries) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-            entries.Enqueue((logLevel, formatter(state, exception)));
+            entries.Enqueue((logLevel, formatter(state, exception), exception));
     }
 }

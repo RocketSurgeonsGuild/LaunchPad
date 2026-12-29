@@ -9,21 +9,27 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 ///     The outbox in the tables of a DbContext. Everything is a query of Entity Framework Core's own, the same on every database, and every time
 ///     that is compared or stored comes from the database's clock.
 /// </summary>
-internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes) : IOutboxStore
+internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, SnapshotIsolation<TContext> isolation) : IOutboxStore
     where TContext : DbContext
 {
     // A sender on another database could read what isn't committed, or stop the application's writers.
-    public Task VerifyAsync(CancellationToken cancellationToken) => scopes.VerifyAsync<TContext>("outbox", "", cancellationToken);
+    public async Task VerifyAsync(CancellationToken cancellationToken)
+    {
+        var scope = scopes.CreateAsyncScope();
+        await using (scope.ConfigureAwait(false)) Databases.ThrowIfUnknown(scope.ServiceProvider.GetRequiredService<TContext>(), "outbox", "");
+        await isolation.VerifyAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     public Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken) =>
         WithContextAsync((context, token) => TakeLeaseAsync(context, holder, duration, token), cancellationToken);
 
+    // Not now but a second ago: the next sender can ask within the same step of SQL Server's clock, and a lease that ends now has not ended before now.
     public Task ReleaseLeaseAsync(Guid holder, CancellationToken cancellationToken) =>
         WithContextAsync(
             (context, token) => context.Set<OutboxLease>()
                                        .IgnoreQueryFilters()
                                        .Where(lease => lease.Id == OutboxLease.OutboxId && lease.Holder == holder)
-                                       .ExecuteUpdateAsync(set => set.SetProperty(lease => lease.ExpiresAt, _ => DateTimeOffset.UtcNow), token),
+                                       .ExecuteUpdateAsync(set => set.SetProperty(lease => lease.ExpiresAt, _ => DateTimeOffset.UtcNow.AddSeconds(-1)), token),
             cancellationToken
         );
 
@@ -43,38 +49,36 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes) : IOutb
     // One key at a time in one transaction: on SQL Server one delete of many keys waited for the rows of writers that had not committed yet, for
     // longer than the lease.
     public Task DeleteAsync(IReadOnlyCollection<OutboxMessage> messages, CancellationToken cancellationToken) =>
-        WithContextAsync(
-            async (context, token) =>
-            {
-                // A context that retries on failure takes a transaction only as a whole that it can run again.
-                await context.Database.CreateExecutionStrategy()
-                             .ExecuteAsync(
-                                  async retryToken =>
-                                  {
-                                      await using var transaction = await context.Database.BeginTransactionAsync(retryToken).ConfigureAwait(false);
-                                      foreach (var sequence in messages.Select(message => message.Sequence))
-                                      {
-                                          await Messages(context).Where(message => message.Sequence == sequence).ExecuteDeleteAsync(retryToken).ConfigureAwait(false);
-                                      }
+        scopes.WithContextAsync<TContext, int>(
+            (context, token) => context.InTransactionAsync(
+                async (_, retryToken) =>
+                {
+                    foreach (var sequence in messages.Select(message => message.Sequence))
+                    {
+                        await Messages(context).Where(message => message.Sequence == sequence).ExecuteDeleteAsync(retryToken).ConfigureAwait(false);
+                    }
 
-                                      await transaction.CommitAsync(retryToken).ConfigureAwait(false);
-                                  },
-                                  token
-                              )
-                             .ConfigureAwait(false);
-                return messages.Count;
-            },
+                    return messages.Count;
+                },
+                token
+            ),
             cancellationToken
         );
 
     public Task RefuseAsync(OutboxMessage message, string reason, CancellationToken cancellationToken) =>
         WithContextAsync(
-            (context, token) => Messages(context)
-                               .Where(row => row.Sequence == message.Sequence)
-                               .ExecuteUpdateAsync(
-                                    set => set.SetProperty(row => row.RefusedAt, _ => DateTimeOffset.UtcNow).SetProperty(row => row.RefusedReason, reason),
-                                    token
-                                ),
+            (context, token) =>
+            {
+                // It is the broker's text. If it can't be written the event is tried again and again, and no other is sent. PostgreSQL has no text
+                // with a NUL in it.
+                var text = context.Model.FindEntityType(typeof(OutboxMessage))!.FindProperty(nameof(OutboxMessage.RefusedReason))!.Fit(reason.Replace('\0', '\uFFFD'));
+                return Messages(context)
+                      .Where(row => row.Sequence == message.Sequence)
+                      .ExecuteUpdateAsync(
+                           set => set.SetProperty(row => row.RefusedAt, _ => DateTimeOffset.UtcNow).SetProperty(row => row.RefusedReason, text),
+                           token
+                       );
+            },
             cancellationToken
         );
 
@@ -82,6 +86,8 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes) : IOutb
 
     private static async Task<bool> TakeLeaseAsync(TContext context, Guid holder, TimeSpan duration, CancellationToken cancellationToken)
     {
+        // What a failed attempt of a context that retries left.
+        context.ChangeTracker.Clear();
         if (await UpdateLeaseAsync(context, holder, duration, cancellationToken).ConfigureAwait(false)) return true;
         var leases = context.Set<OutboxLease>().IgnoreQueryFilters().AsNoTracking().Where(lease => lease.Id == OutboxLease.OutboxId);
         if (await leases.AnyAsync(cancellationToken).ConfigureAwait(false)) return false;
@@ -104,7 +110,7 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes) : IOutb
     private static async Task<bool> UpdateLeaseAsync(TContext context, Guid holder, TimeSpan duration, CancellationToken cancellationToken)
     {
         var milliseconds = duration.TotalMilliseconds;
-        return await context.Set<OutboxLease>()
+        var updated = await context.Set<OutboxLease>()
                             .IgnoreQueryFilters()
                             .Where(lease => lease.Id == OutboxLease.OutboxId && ( lease.Holder == holder || lease.ExpiresAt < DateTimeOffset.UtcNow ))
                             .ExecuteUpdateAsync(
@@ -112,9 +118,20 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes) : IOutb
                                            .SetProperty(lease => lease.ExpiresAt, _ => DateTimeOffset.UtcNow.AddMilliseconds(milliseconds)),
                                  cancellationToken
                              )
-                            .ConfigureAwait(false)
-            == 1;
+                            .ConfigureAwait(false);
+        // SQL Server counts the rows a trigger writes too.
+        return updated > 1
+            ? await context.Set<OutboxLease>().IgnoreQueryFilters().AnyAsync(lease => lease.Id == OutboxLease.OutboxId && lease.Holder == holder, cancellationToken).ConfigureAwait(false)
+            : updated == 1;
     }
 
-    private Task<T> WithContextAsync<T>(Func<TContext, CancellationToken, Task<T>> action, CancellationToken cancellationToken) => scopes.WithContextAsync(action, cancellationToken);
+    private Task<T> WithContextAsync<T>(Func<TContext, CancellationToken, Task<T>> action, CancellationToken cancellationToken) =>
+        scopes.WithContextAsync<TContext, T>(
+            async (context, token) =>
+            {
+                await isolation.EnsureAsync(context, token).ConfigureAwait(false);
+                return await context.ReadCommittedAsync(action, token).ConfigureAwait(false);
+            },
+            cancellationToken
+        );
 }
