@@ -597,6 +597,8 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configura
 
 It adds the same convention, so the model and its migrations are the same as the Joint’s, and a context may have both. Only the Joint’s selector tells EF Core of a domain primitive outside the model, though. Without it, compare a smart enum that is a class with a variable (`var pending = OrderStatus.Pending;`) and not with its member in a query, pass the `Value` of a domain primitive to `FromSql`, and don’t give a property a conversion to the value type it has already (`HasConversion<Guid>()`).
 
+A `DbContext` that an `IDesignTimeDbContextFactory` makes for `dotnet ef` doesn’t have the Joint’s configuration. Unless it calls `ConfigureDomainPrimitives()` itself, Entity Framework Core can’t map a domain primitive and makes no migration. Remove the factory, as `dotnet ef` can take the `DbContext` from the application itself, or have it [apply the application’s Joints](../events/#a-design-time-factory) with a `JointDbContextOptionsBuilder`. LPAD5001 warns about such a factory and has a fix for each.
+
 For Dapper, when the application references it, the registry generator writes a type handler for each domain primitive of one value it can see and a module initializer that registers them, so there is nothing to call. Two assemblies that register a handler for the same type register the same handler. Dapper looks a handler up by a value’s runtime type when a parameter’s type isn’t known, as with `DynamicParameters.Add`, and a member of a closed smart enum is an instance of its own class, so the smart enum’s handler is registered for each member’s class (`OrderStatus.Shipped_`) too. Dapper doesn’t run a type handler on the items of a list parameter (`where Status in @statuses`), for any type, so pass their values there (`statuses.Select(z => z.Value)`).
 
 ## In Blazor pages
@@ -870,9 +872,37 @@ The event host’s registration adds two tables to the `DbContext`’s model, `L
 dotnet ef migrations add AddOutbox
 ```
 
-* **A context made without the application’s services** doesn’t have them, such as one an `IDesignTimeDbContextFactory` makes for the migrations. Call `modelBuilder.AddLaunchPadEvents()` in its `OnModelCreating`. Doing both changes nothing.
+* **You need no `IDesignTimeDbContextFactory`.** `dotnet ef` takes the `DbContext` from the application, with the tables. If you have one, it has to [apply the application’s Joints](#a-design-time-factory), or its next migration drops them.
 * **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two contexts on the same database, each with an event host, need tables with different names.
 * **A row says which event host and event it is for.** Renaming an event host’s class, or an event, leaves the rows that weren’t sent yet behind: they are logged and stay in the table. Send them first, or rename them there with a migration.
+
+#### A design-time factory
+
+[Section titled “A design-time factory”](#a-design-time-factory)
+
+Most applications need none. `dotnet ef` builds the application’s host, without starting it, and takes the `DbContext` from its services, with everything the Joints configure: the outbox, and the columns of [domain primitives](../domain-primitives/). An `IDesignTimeDbContextFactory` replaces that with a `DbContext` that has none of it.
+
+Keep a factory where the application doesn’t register the `DbContext`, such as in an application of its own for the migrations, or where the migrations need other options. Make them with a `JointDbContextOptionsBuilder`, which applies the Joints first:
+
+```csharp
+using Rocket.Surgery.LaunchPad.EntityFramework;
+
+
+public sealed class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext>
+{
+    public LaunchContext CreateDbContext(string[] args) =>
+        new(new JointDbContextOptionsBuilder<LaunchContext>(args).UseNpgsql("Host=localhost;Database=launches").Options);
+}
+```
+
+* **What the factory configures wins.** The Joints are applied when the builder is made, so the database is the factory’s, even when a Joint registers the `DbContext` with another connection or another provider.
+* **Nothing starts.** The Joints that configure services run, with the application’s configuration and `args` as its command line. What `Program.cs` registers itself isn’t there.
+* **Only an application has it.** It is a [template](../templates/#the-foundation-templates) written into a project on the generic host or ASP.NET Core that references Entity Framework Core. A class library can’t know the Joints of the applications that use it. A factory there needs `modelBuilder.AddLaunchPadEvents()` in the context’s `OnModelCreating`; with the event host’s registration as well, the tables are still added once.
+
+**LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox of an event host, the domain primitives of its entities, or a Joint of the project that calls `ConfigureDbContext`. It has two fixes:
+
+* **Remove the factory.** Offered only when the application registers the `DbContext` in `Program.cs` or in a Joint of the same project, the factory sets nothing the registration doesn’t, and nothing else uses it. When the factory names another database, the fix says so: `dotnet ef database update` then changes the application’s. `dotnet format` never removes a factory.
+* **Apply the Joints**, as above.
 
 This outbox needs PostgreSQL. With another provider the application stops when it starts. SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
 
@@ -884,6 +914,7 @@ Every instance of the application has a background service for the outbox. One o
 
 * **A broker that can’t be reached costs no event.** The events stay in the table, and are tried again after one second, then two, up to `MaxRetryDelay`. The events of other topics go on.
 * **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and set aside, so the ones behind it are sent. Its row stays, with `RefusedAt` and `RefusedReason`; set `RefusedAt` to null to try it again.
+* **A database that answers too slowly for the lease** costs no event either, but nothing is sent while it lasts. The instance logs a warning, gives the lease up so that a faster one can take over, and keeps trying. Raise `LeaseDuration` when that goes on.
 
 | `OutboxOptions`    | Default    | Meaning                                                                                                                                                |
 | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1793,6 +1824,8 @@ Blazor WebAssembly has an exporter of its own, `LaunchPadWebAssemblyOtlpExporter
 `Rocket.Surgery.LaunchPad.Foundation` ships the Joints that register what LaunchPad’s generators write about a project, in the project that declares it. They have no host gate, so a library gets them too. `LaunchPadEventHostsJoint`, for one, registers the [event hosts](../events/) of each project that references `Microsoft.Extensions.DependencyInjection.Abstractions`.
 
 `LaunchPadEventsInstrumentationJoint` is the exception: it adds the [traces of events](../events/#tracing) to OpenTelemetry in an application on the generic host or ASP.NET Core that references `Joinery.Dovetail.OpenTelemetry`.
+
+`LaunchPadJointDbContextOptionsBuilder` is not a Joint but a class, `JointDbContextOptionsBuilder<TContext>`, with which a [design-time factory](../events/#a-design-time-factory) applies the application’s Joints. An application on the generic host or ASP.NET Core that references `Microsoft.EntityFrameworkCore` gets it.
 
 ## The Primitives templates
 
@@ -3719,7 +3752,7 @@ The check reads `MapGet`, `MapPost`, `MapPut`, `MapPatch`, `MapDelete`, `MapMeth
 
 A library that maps endpoints is told LPAD1030 for a type only the application’s own context declares, since it can’t see that context. Declare the type in a context of the library, or say `[IncludeInJsonContext]` on it.
 
-A returned `Stream` is reported as well: ASP.NET Core writes what a handler returns as JSON, and a stream can’t be. Return `TypedResults.Stream` or `TypedResults.File`.
+A returned `Stream` or `PipeReader` is reported as well: ASP.NET Core writes what a handler returns as JSON, and a stream can’t be. Return `TypedResults.Stream` or `TypedResults.File`. The metadata LaunchPad has of [files and streams](#files-and-uploads) only describes them.
 
 `LaunchPadApiRequireJsonContext=false` turns the check off, and a project that keeps the reflection resolver (`LaunchPadAspNetCoreJsonReflection=true`) doesn’t get it.
 
@@ -3743,10 +3776,32 @@ The check reads what ASP.NET Core reads: the return type (inside `Task`, `ValueT
 
 * An action that only returns `IActionResult` or `IResult`, without an attribute that names a type, has no type in the document.
 * An action no document lists: one with `[ApiExplorerSettings(IgnoreApi = true)]`, or of a controller without `[ApiController]`.
-* Files, streams and uploads, and the types of query, route and form parameters.
+* The [files and uploads](#files-and-uploads) LaunchPad describes itself, and the types of query, route and other form parameters.
 * A parameter without a binding attribute that may be a service: an interface, or a class JSON couldn’t create. A service that looks like data, a class with a property to set, is taken for the body of a `POST`; `[FromServices]` says what it is.
 
 `LaunchPadApiRequireJsonContext=false` turns this check off too, and a project that keeps the reflection resolver (`LaunchPadAspNetCoreJsonReflection=true`) doesn’t get it.
+
+## Files and uploads
+
+[Section titled “Files and uploads”](#files-and-uploads)
+
+An upload or a file is never JSON, but ASP.NET Core still asks the HTTP JSON options for its metadata to describe it in an OpenAPI document. LaunchPad has that metadata, so an action or a Minimal API endpoint needs no JSON context for these types, and a document describes each as a binary string:
+
+* `IFormFile`, `IFormFileCollection` and an array, `List<IFormFile>` or one of the usual collection interfaces of `IFormFile`, in `multipart/form-data`. A form read as `IFormCollection` is an object.
+* `Stream`, `MemoryStream`, `FileStream` and `PipeReader`.
+* `FileResult` and the file results of MVC (`FileContentResult`, `FileStreamResult`, `PhysicalFileResult`, `VirtualFileResult`) and of Minimal APIs (`FileContentHttpResult`, `FileStreamHttpResult`, `PhysicalFileHttpResult`, `VirtualFileHttpResult`).
+
+ASP.NET Core leaves a file result out of the document unless an attribute names it, and takes a returned `Stream` for JSON unless the action says what it answers with:
+
+```csharp
+[HttpGet("{id}/patch")]
+[ProducesResponseType<FileResult>(200, "image/png")]
+public IActionResult GetPatch(Guid id) => File(patches.Open(id), "image/png");
+```
+
+LPAD1055 reports any other stream, result or collection of uploads: name one of the types above instead, such as `Stream` for a stream of your own. A class a Minimal API endpoint binds a form to (`[FromForm] Upload upload`) is your own type and needs a JSON context, with or without a file in it.
+
+The metadata is for the documents only. ASP.NET Core writes what a Minimal API handler returns as JSON, so a handler that returns a `Stream` answers 500; return `TypedResults.Stream` or `TypedResults.File`.
 
 ## Package compatibility
 
