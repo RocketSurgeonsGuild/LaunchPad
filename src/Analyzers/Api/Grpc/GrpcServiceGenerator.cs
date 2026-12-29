@@ -32,6 +32,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcHelpers.g.cs", GrpcHelpers);
+        if (hosts.Any(h => h.Operations.Any(ServerEmit.NeedsDefaultPolicy))) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcDefaultPolicy.g.cs", ServerEmit.DefaultPolicyHelper(Generated));
         var hintNames = new HintNames();
         foreach (var host in hosts)
         {
@@ -66,7 +67,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
                           GrpcEmit.ModelConfiguration(host, operations.Select(o => o.Operation).ToArray())
                                   .Concat(host.CanExportProto ? [GetProto(host)] : [])
                                   // protobuf-net.Grpc puts the attributes of the implementation's method on its endpoint.
-                                  .Concat(operations.Select(o => Operation(host, profile, o.Operation, o.Service).WithAttributeLists(ServerEmit.AuthorizationAttributes(o.Operation)))),
+                                  .Concat(operations.Select(o => Operation(host, profile, o.Operation, o.Service).WithAttributeLists(ServerEmit.AuthorizationAttributes(o.Operation, Generated)))),
                           Id(GrpcEmit.ContractName(host))
                       )
                      .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Grpc", version));

@@ -9,6 +9,7 @@ using Grpc.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using AllowAnonymousAttribute = global::Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute;
+using ApiDefaultPolicyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Grpc.ApiDefaultPolicyAttribute;
 using AuthorizeAttribute = global::Microsoft.AspNetCore.Authorization.AuthorizeAttribute;
 using CallContext = global::ProtoBuf.Grpc.CallContext;
 using DataContractAttribute = global::System.Runtime.Serialization.DataContractAttribute;
@@ -170,6 +171,7 @@ namespace Sample.Server
 
         /// <summary>Sends <see cref="Sample.Contracts.Rockets.DeleteRocket.Request" /> through the mediator.</summary>
         [Authorize(AuthenticationSchemes = "Badge,Bearer")]
+        [ApiDefaultPolicy]
         public async ValueTask DeleteRocket(IRocketsServiceContract.Message<global::Sample.Contracts.Rockets.DeleteRocket.Request> request, CallContext context)
         {
             var __sender = (context.ServerCallContext!).GetHttpContext().RequestServices.GetRequiredService<global::Keryx.ISender>();

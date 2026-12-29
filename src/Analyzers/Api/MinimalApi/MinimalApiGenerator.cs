@@ -45,6 +45,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ServerHelpers.g.cs", ServerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.ResponseHeaderHelpers));
         if (hosts.Any(h => h.HasOpenApi)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiOpenApi.g.cs", OpenApiEmit.Helpers(Generated.Replace("global::", ""), false));
         if (ServerEmit.WritesVersionHeaders(hosts)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiVersionHeaders.g.cs", ServerEmit.VersionHeaderHelpers(Generated));
+        if (hosts.Any(h => h.Operations.Any(ServerEmit.NeedsDefaultPolicy))) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiDefaultPolicy.g.cs", ServerEmit.DefaultPolicyHelper(Generated));
         var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
@@ -241,6 +242,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             statements.Add(Statement(Invoke(Member(Authorization, "RequireAuthorization"), endpoint, New(Type("global::Microsoft.AspNetCore.Authorization.AuthorizeAttribute"), [], settings))));
         }
 
+        if (ServerEmit.NeedsDefaultPolicy(operation)) statements.Add(Statement(WithMetadata(New(Type($"{Generated}.ApiDefaultPolicyAttribute")))));
         if (operation.AllowAnonymous) statements.Add(Statement(Invoke(Member(Authorization, "AllowAnonymous"), endpoint)));
         if (host.UsesAspVersioning && ServerEmit.Versions(host).Count > 0)
         {

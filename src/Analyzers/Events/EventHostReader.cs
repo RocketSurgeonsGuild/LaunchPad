@@ -181,29 +181,18 @@ internal static class EventHostReader
     // The hooks of the generated class, which the application implements.
     private static readonly string[] Hooks = ["ConfigureEndpoint", "ConfigureConnections"];
 
-    // Attributes that decide who reaches an endpoint without being authorization to ASP.NET Core: MVC's filters, which a filter attribute can
-    // make authorize (TypeFilterAttribute), and the scopes of Microsoft.Identity.Web.
-    private static readonly string[] Restrictions =
-    [
-        "Microsoft.AspNetCore.Mvc.Filters.IFilterFactory", "Microsoft.AspNetCore.Mvc.Filters.IActionFilter", "Microsoft.AspNetCore.Mvc.Filters.IAsyncActionFilter",
-        "Microsoft.AspNetCore.Mvc.Filters.IResourceFilter", "Microsoft.AspNetCore.Mvc.Filters.IAsyncResourceFilter",
-        KnownNames.RequiredScopeMetadata, KnownNames.RequiredScopeOrAppPermissionMetadata,
-    ];
-
-    // What to do instead of putting an attribute that says who may connect on a host, or null for any other attribute.
-    private static string? Instead(INamedTypeSymbol? attribute, EventTransportKind transport)
-    {
-        if (attribute is null) return null;
-        bool Implements(string name) => attribute.AllInterfaces.Any(i => i.Is(name));
-
-        // An event host is as invisible to every framework as the class of a Minimal API host.
-        var instead = HostReader.IsIgnoredAuthorization(attribute, HostKind.MinimalApi) || Restrictions.Any(Implements)
-            ? "say who may connect with Policy, Roles or AuthenticationSchemes in its [EventHost] instead"
-            : Implements(KnownNames.HostMetadata) ? "call RequireHost(...) in ConfigureEndpoint instead"
-            : Implements(KnownNames.AllowAnonymous) ? "remove it, or set AllowAnonymous = true in its [EventHost] to let everyone connect"
-            : null;
-        return instead is { } && transport is EventTransportKind.AzureServiceBus ? "remove it, as a broker decides itself who may read from it" : instead;
-    }
+    // What to do instead of putting an attribute that says who may connect on a host, or null for any other attribute. An event host is as
+    // invisible to every framework as the class of a Minimal API host.
+    private static string? Instead(INamedTypeSymbol? attribute, EventTransportKind transport) =>
+        HostAttributes.Ignored(attribute, HostKind.MinimalApi) switch
+        {
+            IgnoredAttribute.None => null,
+            _ when transport is EventTransportKind.AzureServiceBus => "remove it, as a broker decides itself who may read from it",
+            IgnoredAttribute.Authorization => "say who may connect with Policy, Roles or AuthenticationSchemes in its [EventHost] instead",
+            IgnoredAttribute.HostName => "call RequireHost(...) in ConfigureEndpoint instead",
+            IgnoredAttribute.Anonymous => "remove it, or set AllowAnonymous = true in its [EventHost] to let everyone connect",
+            _ => throw new ArgumentOutOfRangeException(nameof(attribute)),
+        };
 
     // ASP.NET Core never sees the class, which is static and so has no base class either: an endpoint of server-sent events has no class, and
     // SignalR reads the attributes of the generated hub.

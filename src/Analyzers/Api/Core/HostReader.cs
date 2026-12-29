@@ -33,11 +33,13 @@ internal static class HostReader
                           .Where(a => a.AttributeClass is { IsGenericType: true } c && c.Is(KnownNames.OperationAttribute))
                           .ToArray();
 
-        // A host whose own authorization would be ignored serves nothing, as an error alone can be turned off. Nor does a nested host (LPAD1010):
-        // its server would be a class of its own, without the attributes of the one that was written.
-        var authorizes = CanAuthorize(host, kind, diagnostics) && host.ContainingType is null;
+        // A host whose own authorization would be ignored, or that would be served at another address, serves nothing, as an error alone can be
+        // turned off. Nor does a nested host (LPAD1010): its server would be a class of its own, without the attributes of the one that was written.
+        var declaredRoutes = host.GetAttributes().Where(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.RouteAttribute")).ToArray();
+        var authorizes = CanAuthorize(host, kind, entries, diagnostics);
+        var isServed = HasAddress(host, kind, settings, declaredRoutes, diagnostics) && authorizes && host.ContainingType is null;
         var operations = new List<OperationModel>();
-        if (authorizes && profile.Profile is { } mediator)
+        if (isServed && profile.Profile is { } mediator)
         {
             // A proto-first host implements the rpcs of its Grpc.Tools service base: each operation is matched to one.
             var serviceBase = kind == HostKind.GrpcProtoService ? HostInference.ProtoServiceBase(host) : null;
@@ -73,7 +75,8 @@ internal static class HostReader
             String(hostArgs, "Version"),
             Bool(hostArgs, "VersionInQueryString") ?? false,
             host.BaseType is { SpecialType: not SpecialType.System_Object },
-            host.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.RouteAttribute"))?.ConstructorArguments.FirstOrDefault().Value as string,
+            // One that can't be read is still the application's: the controller gets no other route beside it.
+            declaredRoutes is [var declaredRoute, ..] ? Template(declaredRoute) ?? "" : null,
             host.GetAttributes().Any(a => a.AttributeClass.Is("Microsoft.AspNetCore.Mvc.ApiControllerAttribute")),
             host.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.ExtendObjectTypeAttribute)),
             // Asp.Versioning maps the versions: its Minimal API version sets, or for controllers its MVC application model, which applies the
@@ -125,6 +128,8 @@ internal static class HostReader
 
         // An operation whose authorization can't be what it says is left out of the host, as an error alone can be turned off.
         if (!CanAuthorize(args, name, host, hostKind, location, diagnostics)) return null;
+        // Nor is one served at another address than the one that was written, which a rule in front of the application may not cover.
+        if (!HasAddress(args, apiOperation, name, host, hostKind, location, diagnostics)) return null;
 
         // A union response: the handler returns the union, the transports carry its value case and answer each error case in their own error
         // shape. Everything below (status, Created, gRPC messages, GraphQL names) is about the value case.
@@ -388,7 +393,7 @@ internal static class HostReader
     private static bool CanAuthorize(Dictionary<string, TypedConstant> args, string name, INamedTypeSymbol host, HostKind hostKind, LocationInfo? location, List<DiagnosticInfo> diagnostics)
     {
         var unreadable = UnreadableAuthorization(args).ToArray();
-        foreach (var (setting, problem) in unreadable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AuthorizationNotReadable, location, name, setting, host.Name, problem));
+        foreach (var (setting, problem) in unreadable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.SettingNotReadable, location, name, setting, host.Name, problem));
         if (unreadable.Length > 0) return false;
 
         var set = AuthorizationSettings.Where(args.ContainsKey).ToArray();
@@ -442,52 +447,136 @@ internal static class HostReader
             ? $"whose class has or inherits [{AttributeName(attribute)}]"
             : null;
 
-    // Whether the transport reads the authorization attributes on the host's class (or a class it derives from). MVC and gRPC put ASP.NET Core's
-    // on every endpoint of the class and HotChocolate reads its own; a Minimal API has no class to read any from.
-    private static bool CanAuthorize(INamedTypeSymbol host, HostKind kind, List<DiagnosticInfo> diagnostics)
+    // Whether the settings that decide where a host's operations are served can be read; one that can't would be taken for one that isn't there.
+    private static bool HasAddress(INamedTypeSymbol host, HostKind kind, AttributeData? settings, AttributeData[] routes, List<DiagnosticInfo> diagnostics)
     {
-        var ignored = AttributesWithInherited(host).Where(a => IsIgnoredAuthorization(a.AttributeClass, kind)).ToArray();
-        foreach (var attribute in ignored)
+        string[] names = kind switch
         {
-            var instead = kind switch
-            {
-                HostKind.MinimalApi => $"authorize the group that Map{host.Name}() returns with RequireAuthorization(...), or each operation with Policy, Roles or AuthenticationSchemes",
-                HostKind.GraphQLMutation or HostKind.GraphQLQuery => "authorize each operation with Policy or Roles, or use HotChocolate's own [Authorize], which applies to the whole Mutation type",
-                HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService or HostKind.Unknown => "use ASP.NET Core's [Authorize]",
-                _ => throw new ArgumentOutOfRangeException(nameof(kind)),
-            };
-            diagnostics.Add(
-                DiagnosticInfo.Create(
-                    ApiDiagnostics.HostAuthorizationIgnored,
-                    LocationInfo.From(attribute),
-                    AttributeName(attribute.AttributeClass!),
-                    host.Name,
-                    kind.Describe(),
-                    instead
-                )
-            );
-        }
-
-        return ignored.Length == 0;
+            HostKind.MinimalApi or HostKind.Controller => ["Group", "RoutePrefix", "Version", "VersionInQueryString"],
+            // The group is the name of the service, and with it of the path.
+            HostKind.GrpcService => ["Group"],
+            HostKind.GrpcProtoService or HostKind.GraphQLMutation or HostKind.GraphQLQuery or HostKind.Unknown => [],
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+        var unreadable = names.Where(name => IsUnreadable(Named(settings), name)).ToArray();
+        foreach (var name in unreadable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.SettingNotReadable, LocationInfo.From(settings!), host.Name, name, "its [OperationHost]", ValueNotReadable));
+        var unreadableRoutes = kind is HostKind.Controller ? routes.Where(route => Template(route) is null).ToArray() : [];
+        foreach (var route in unreadableRoutes) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.SettingNotReadable, LocationInfo.From(route), host.Name, "the template", "its [Route]", ValueNotReadable));
+        return unreadable.Length == 0 && unreadableRoutes.Length == 0;
     }
 
-    /// <summary>Whether an attribute on a host's class asks for authorization that its transport never reads.</summary>
-    public static bool IsIgnoredAuthorization(INamedTypeSymbol? attribute, HostKind kind)
+    // The template of a [Route], or null for one that can't be read: C# leaves out an argument it can't bind.
+    private static string? Template(AttributeData route) => route.ConstructorArguments.FirstOrDefault().Value as string;
+
+    // The same for an operation, whose own settings win over those of [ApiOperation] on its request.
+    private static bool HasAddress(
+        Dictionary<string, TypedConstant> args,
+        Dictionary<string, TypedConstant> onRequest,
+        string name,
+        INamedTypeSymbol host,
+        HostKind kind,
+        LocationInfo? location,
+        List<DiagnosticInfo> diagnostics
+    )
     {
-        if (attribute is null) return false;
-        // [Authorize], and an application's own attribute that derives from it or is a requirement itself.
-        var isAspNetCore = attribute.AllInterfaces.Any(i => i.Is(KnownNames.AuthorizeData) || i.Is(KnownNames.AuthorizationRequirementData));
-        var isHotChocolate = attribute.Is(KnownNames.GraphQLAuthorizeAttribute) || attribute.InheritsFrom(KnownNames.GraphQLAuthorizeAttribute);
-        var isMvc = attribute.AllInterfaces.Any(i => i.Is(KnownNames.MvcAuthorizationFilter) || i.Is(KnownNames.MvcAsyncAuthorizationFilter));
-        return kind switch
+        (string Setting, string? OnRequest)[] settings = kind switch
         {
-            HostKind.MinimalApi => isAspNetCore || isHotChocolate || isMvc,
-            HostKind.GraphQLMutation or HostKind.GraphQLQuery => isAspNetCore || isMvc,
-            HostKind.Controller => isHotChocolate,
-            HostKind.GrpcService or HostKind.GrpcProtoService => isHotChocolate || isMvc,
-            // No server is generated for it (LPAD1017).
-            HostKind.Unknown => false,
+            HostKind.MinimalApi or HostKind.Controller => [("Route", "Path"), ("Verb", "Verb"), ("Version", null)],
+            // The name of the rpc.
+            HostKind.GrpcProtoService => [("Name", "Name")],
+            // The name of the field, which [ApiOperation] decides first.
+            HostKind.GraphQLMutation or HostKind.GraphQLQuery => String(onRequest, "GraphQLName") is { } ? [] : [("Name", "GraphQLName")],
+            HostKind.GrpcService or HostKind.Unknown => [],
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+        var isReadable = true;
+        foreach (var (setting, settingOnRequest) in settings)
+        {
+            var isOnOperation = IsUnreadable(args, setting);
+            var isOnRequest = settingOnRequest is { } && IsUnreadable(onRequest, settingOnRequest) && ( settingOnRequest == "GraphQLName" || String(args, setting) is null );
+            if (!isOnOperation && !isOnRequest) continue;
+            diagnostics.Add(
+                DiagnosticInfo.Create(ApiDiagnostics.SettingNotReadable, location, name, isOnOperation ? setting : settingOnRequest!, isOnOperation ? host.Name : "its request's [ApiOperation]", ValueNotReadable)
+            );
+            isReadable = false;
+        }
+
+        return isReadable;
+    }
+
+    private static bool IsUnreadable(Dictionary<string, TypedConstant> args, string name) => args.TryGetValue(name, out var value) && value.Kind == TypedConstantKind.Error;
+
+    // Whether the transport reads the attributes on the host's class (or a class it derives from) that say who may call it.
+    private static bool CanAuthorize(INamedTypeSymbol host, HostKind kind, AttributeData[] entries, List<DiagnosticInfo> diagnostics)
+    {
+        var canAuthorize = true;
+        foreach (var (attribute, arguments) in IgnoredAttributes(host, kind, entries))
+        {
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.HostAuthorizationIgnored, LocationInfo.From(attribute), arguments));
+            canAuthorize = false;
+        }
+
+        return canAuthorize;
+    }
+
+    /// <summary>
+    ///     The attributes of a host that say who may call it and that its transport never reads, each with the arguments of the message of
+    ///     <see cref="ApiDiagnostics.HostAuthorizationIgnored" />.
+    /// </summary>
+    public static IEnumerable<(AttributeData Attribute, string[] Arguments)> IgnoredAttributes(INamedTypeSymbol host, HostKind kind, AttributeData[] entries)
+    {
+        foreach (var attribute in AttributesWithInherited(host).Concat(HookAttributes(host, kind, entries)))
+        {
+            var ignored = HostAttributes.Ignored(attribute.AttributeClass, kind);
+            if (ignored is IgnoredAttribute.None) continue;
+            yield return (attribute, [AttributeName(attribute.AttributeClass!), host.Name, $"{host.Name} is a {kind.Describe()} host", Instead(ignored, host, kind)]);
+        }
+
+        if (kind is not ( HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService )) yield break;
+
+        // MVC and gRPC read what the class inherits, which an attribute can say it isn't ([Host]). One the class has itself is its own.
+        var seen = new HashSet<ISymbol?>(host.GetAttributes().Select(a => a.AttributeClass), SymbolEqualityComparer.Default);
+        for (var type = host.BaseType; type is { SpecialType: not SpecialType.System_Object }; type = type.BaseType)
+        {
+            foreach (var attribute in type.GetAttributes())
+            {
+                // What the attribute would do if nothing read it, as nothing does here. One the transport never reads at all is reported above.
+                if (HostAttributes.Ignored(attribute.AttributeClass, HostKind.MinimalApi) is IgnoredAttribute.None or IgnoredAttribute.Anonymous
+                 || HostAttributes.Ignored(attribute.AttributeClass, kind) is not IgnoredAttribute.None
+                 || HostAttributes.IsInherited(attribute.AttributeClass!)
+                 || !seen.Add(attribute.AttributeClass))
+                {
+                    continue;
+                }
+
+                yield return (attribute, [AttributeName(attribute.AttributeClass!), type.Name, $"{host.Name} doesn't inherit it", $"put it on {host.Name} itself"]);
+            }
+        }
+    }
+
+    // The Configure{Operation} hooks of a Minimal API host are methods only the generated code calls, so nothing reads their attributes. A handler
+    // the application wrote in the same class is one it maps itself, and ASP.NET Core reads that one's.
+    private static IEnumerable<AttributeData> HookAttributes(INamedTypeSymbol host, HostKind kind, AttributeData[] entries) =>
+        kind is not HostKind.MinimalApi
+            ? []
+            : entries.Select(e => e.AttributeClass!.TypeArguments[0])
+                     .Select(request => $"Configure{Naming.OperationName(request.Name, request.ContainingType?.Name)}")
+                     .Distinct()
+                     .SelectMany(name => host.GetMembers(name))
+                     .SelectMany(hook => hook.GetAttributes());
+
+    private static string Instead(IgnoredAttribute ignored, INamedTypeSymbol host, HostKind kind)
+    {
+        var isGraphQL = kind is HostKind.GraphQLMutation or HostKind.GraphQLQuery;
+        return ignored switch
+        {
+            IgnoredAttribute.HostName => $"call RequireHost(...) on what {( isGraphQL ? "MapGraphQL()" : $"Map{host.Name}()" )} returns",
+            IgnoredAttribute.Anonymous => "remove it, or set AllowAnonymous = true on each operation that lets everyone in",
+            IgnoredAttribute.Authorization when kind is HostKind.MinimalApi => $"authorize the group that Map{host.Name}() returns with RequireAuthorization(...), or each operation with Policy, Roles or AuthenticationSchemes",
+            IgnoredAttribute.Authorization when isGraphQL => "authorize each operation with Policy or Roles, or use HotChocolate's own [Authorize], which applies to the whole Mutation type",
+            IgnoredAttribute.Authorization => "use ASP.NET Core's [Authorize]",
+            IgnoredAttribute.None => throw new ArgumentOutOfRangeException(nameof(ignored)),
+            _ => throw new ArgumentOutOfRangeException(nameof(ignored)),
         };
     }
 
