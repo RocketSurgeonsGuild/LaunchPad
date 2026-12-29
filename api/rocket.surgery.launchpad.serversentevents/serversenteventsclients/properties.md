@@ -14,7 +14,7 @@ The clients connected to one event host over server-sent events. The code Launch
 - Name: `Count`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8b71958d74a66ff5e106b1b66aa259150417367e/src/ServerSentEvents/ServerSentEventsClients.cs#L63)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.f3116fe7eba0445acf8a9ceda888bcc8494c5fb2/src/ServerSentEvents/ServerSentEventsClients.cs#L63)
 
 How many clients are connected.
 

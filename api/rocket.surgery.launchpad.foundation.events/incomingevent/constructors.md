@@ -12,7 +12,7 @@ One delivery of an event by a broker: its JSON, and what the message says about 
 ## IncomingEvent
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8b71958d74a66ff5e106b1b66aa259150417367e/src/Foundation.Events/IncomingEvent.cs#L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.f3116fe7eba0445acf8a9ceda888bcc8494c5fb2/src/Foundation.Events/IncomingEvent.cs#L32)
 
 ```csharp
 public record IncomingEvent
