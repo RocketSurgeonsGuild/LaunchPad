@@ -1,0 +1,1022 @@
+using System.Collections.Concurrent;
+using System.Data.Common;
+using System.Diagnostics;
+using System.Transactions;
+
+using EntityFramework.Events.Tests.Sender;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+using Npgsql;
+
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events;
+
+#pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
+
+namespace EntityFramework.Events.Tests;
+
+/// <summary>
+///     An event is recorded with the changes of its handler, and handled once. <c>InboxHostTests</c> of <c>AzureServiceBus.Tests</c> proves the
+///     same through a broker, the mediator and two applications.
+/// </summary>
+[ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
+public class InboxTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
+{
+    private const string Control = "launch-control";
+    private const string Source = "/Mission.Control";
+
+    private const string AbortedMessage = "a statement failed in the inbox's transaction";
+
+    [Test]
+    public async Task Should_Skip_An_Event_That_Was_Handled()
+    {
+        using var host = Build();
+
+        await ( await Receive(host, "1", Launch("39A")) ).Value.Should().BeEqualTo(new Done());
+        await ( await Receive(host, "1", Launch("again")) ).Value.Should().BeEqualTo(new Done());
+        await ( await Receive(host, "2", Launch("40")) ).Value.Should().BeEqualTo(new Done());
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(["39A", "40"]);
+        var rows = await host.WithContext(context => context.Set<InboxMessage>().OrderBy(row => row.EventId).ToListAsync(Cancellation));
+        await rows.Select(row => $"{row.Subscription} {row.EventName} {row.Source} {row.EventId}").Should().BeEquivalentTo([$"{Control} Launched {Source} 1", $"{Control} Launched {Source} 2"]);
+        await ( DateTimeOffset.UtcNow - rows[0].HandledAt ).Should().BeLessThan(TimeSpan.FromMinutes(1));
+        await Logs.Of(LogLevel.Information).Single(message => message.Contains("handled before")).Should().BeEqualTo($"Launched (1 of {Source}) from {Control} was handled before, so this delivery is skipped");
+    }
+
+    // The answers are no exceptions, so nothing but the inbox would roll them back.
+    [Test]
+    [Arguments("retry")]
+    [Arguments("reject")]
+    [Arguments("nothing")]
+    [Arguments("throw")]
+    [Arguments("cancel")]
+    public async Task Should_Record_Nothing_Unless_The_Handler_Is_Done(string how)
+    {
+        using var host = Build();
+        Outcome answer = how switch { "retry" => new Retry { Reason = "wet" }, "reject" => new Reject("No such pad"), _ => default };
+
+        Task<Outcome> receive() => Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                await Launch("39A")(context, token);
+                return how switch { "throw" => throw new TimeoutException("The pad is away."), "cancel" => throw new OperationCanceledException(), _ => answer };
+            }
+        );
+
+        switch (how)
+        {
+            case "throw":
+                await Assert.That(receive).Throws<TimeoutException>().WithMessage("The pad is away.");
+                break;
+            case "cancel":
+                await Assert.That(receive).Throws<OperationCanceledException>();
+                break;
+            default:
+                await ( await receive() ).Value.Should().BeEqualTo(answer.Value);
+                break;
+        }
+
+        await ( await Pads(host) ).Should().BeEmpty();
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+        // It can be handled the next time.
+        await Receive(host, "1", Launch("40"));
+        await ( await Pads(host) ).Should().BeEquivalentTo(["40"]);
+    }
+
+    // An ID is unique for a source, and one the broker made up for a subscription of an event.
+    [Test]
+    public async Task Should_Tell_Events_Apart()
+    {
+        using var host = Build(services => services.AddInboxEvent<LaunchContext, Launched>("audit", nameof(Launched)));
+        var longest = new string('x', 10_000);
+        (string Id, string? Source, string Subscription)[] events =
+        [
+            ("1", Source, Control), ("1", Source, "audit"), ("1", null, Control), ("1", "", Control), ("1", "/mission.control", Control), ("a", Source, Control), ("A", Source, Control),
+            // The same letters in other places.
+            ("b", $"{Source}a", Control), ("ab", Source, Control),
+            // More than an index of PostgreSQL takes, and a character its text can't have.
+            (longest, longest, Control), ($"{longest}y", longest, Control), ("n\0", Source, Control), ("n\uFFFD", Source, Control),
+        ];
+
+        for (var i = 0; i < events.Length; i++) await Receive(host, events[i].Id, Launch($"{i}"), events[i].Source, events[i].Subscription);
+        for (var i = 0; i < events.Length; i++) await Receive(host, events[i].Id, Launch($"again {i}"), events[i].Source, events[i].Subscription);
+        // Another event of the same subscription.
+        await Receive<Held>(host, "1", Launch("held"));
+
+        await ( await Pads(host) ).Should().BeEquivalentTo([.. Enumerable.Range(0, events.Length).Select(i => $"{i}"), "held"]);
+    }
+
+    // The second copy waits for what becomes of the first one, in another instance of the application.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Handle_One_Of_Two_Copies_Delivered_At_Once(bool succeeds)
+    {
+        using var first = Build();
+        using var second = Build();
+        var (running, finish) = (new TaskCompletionSource(), new TaskCompletionSource());
+        var handled = 0;
+
+        var one = Receive(
+            first,
+            "1",
+            async (context, token) =>
+            {
+                await Launch("first")(context, token);
+                running.SetResult();
+                await finish.Task;
+                return succeeds ? new Done() : new Retry();
+            }
+        );
+        await running.Task;
+        var other = Receive(
+            second,
+            "1",
+            (context, token) =>
+            {
+                handled++;
+                return Launch("second")(context, token);
+            }
+        );
+        // It is waiting for the first one's row by then.
+        await HostExtensions.Until(() => first.WithContext(async context => await context.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_locks l JOIN pg_database d ON d.oid = (SELECT oid FROM pg_database WHERE datname = current_database()) JOIN pg_stat_activity a ON a.pid = l.pid AND a.datid = d.oid WHERE NOT l.granted").SingleAsync(Cancellation) > 0), Cancellation);
+        await handled.Should().BeEqualTo(0);
+        finish.SetResult();
+
+        await one;
+        await ( await other ).Value.Should().BeEqualTo(new Done());
+        await handled.Should().BeEqualTo(succeeds ? 0 : 1);
+        await ( await Pads(first) ).Should().BeEquivalentTo([succeeds ? "first" : "second"]);
+        await ( await Handled(first) ).Should().BeEqualTo(1);
+    }
+
+    // Many copies of many events.
+    [Test]
+    [Arguments(System.Data.IsolationLevel.Unspecified)]
+    [Arguments(System.Data.IsolationLevel.Serializable)]
+    public async Task Should_Handle_Each_Event_Once_However_Isolated_It_Is(System.Data.IsolationLevel level)
+    {
+        using var host = Build(services => services.Configure<InboxOptions>(options => options.IsolationLevel = level));
+
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, 100),
+            new ParallelOptions { MaxDegreeOfParallelism = 10, CancellationToken = Cancellation },
+            async (i, _) => await Receive(host, $"{i / 4}", Launch($"{i / 4}"))
+        );
+
+        await ( await Pads(host) ).Order().Should().BeEquivalentTo(Enumerable.Range(0, 25).Select(i => $"{i}").Order());
+    }
+
+    // Each would have read the table the other writes to, and one of them would fail.
+    [Test]
+    public async Task Should_Not_Make_Serializable_Transactions_Conflict()
+    {
+        using var host = Build(services => services.Configure<InboxOptions>(options => options.IsolationLevel = System.Data.IsolationLevel.Serializable));
+        using var both = new Barrier(2);
+
+        await Task.WhenAll(Receive(host, "1", Handle("39A")), Receive(host, "2", Handle("40")));
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(["39A", "40"]);
+
+        // Neither commits before both have written.
+        Func<LaunchContext, CancellationToken, Task<Outcome>> Handle(string pad) =>
+            async (context, token) =>
+            {
+                var outcome = await Launch(pad)(context, token);
+                await Task.Run(() => both.SignalAndWait(TimeSpan.FromSeconds(30), token), token);
+                return outcome;
+            };
+    }
+
+    // PostgreSQL answers the commit with a rollback, and Npgsql says that it is committed.
+    [Test]
+    [Arguments("statement")]
+    [Arguments("query")]
+    public async Task Should_Not_Count_As_Handled_When_A_Failed_Statement_Was_Caught(string failure)
+    {
+        using var host = Build();
+
+        Task<Outcome> receive() => Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                await Launch("39A")(context, token);
+                try
+                {
+                    if (failure == "statement") await context.Database.ExecuteSqlRawAsync("SELECT 1/0", token);
+                    else await context.Database.SqlQueryRaw<int>("SELECT 10 / (3 - g) AS \"Value\" FROM generate_series(1, 3) g").ToListAsync(token);
+                }
+                catch (PostgresException) { }
+
+                return new Done();
+            }
+        );
+
+        await Assert.That(receive).Throws<InvalidOperationException>().WithMessageContaining(AbortedMessage);
+        await ( await Pads(host) ).Should().BeEmpty();
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+    }
+
+    // Entity Framework Core makes a savepoint before a save, and the application can make its own.
+    [Test]
+    [Arguments("save")]
+    [Arguments("savepoint")]
+    public async Task Should_Handle_An_Event_Whose_Handler_Recovered_From_A_Failure(string how)
+    {
+        using var host = Build();
+        await host.WithContext(context => { context.Launches.Add(new() { Id = 7, Pad = "taken" }); return context.SaveChangesAsync(Cancellation); });
+
+        await Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                await Launch("39A")(context, token);
+                if (how == "save")
+                {
+                    var taken = context.Launches.Add(new() { Id = 7, Pad = "40" });
+                    await Assert.That(() => context.SaveChangesAsync(token)).Throws<DbUpdateException>();
+                    taken.State = EntityState.Detached;
+                }
+                else
+                {
+                    await context.Database.CurrentTransaction!.CreateSavepointAsync("before", token);
+                    await Assert.That(() => context.Database.ExecuteSqlRawAsync("SELECT 1/0", token)).Throws<PostgresException>();
+                    await context.Database.CurrentTransaction.RollbackToSavepointAsync("before", token);
+                }
+
+                return await Launch("41")(context, token);
+            }
+        );
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(["taken", "39A", "41"]);
+        await ( await Handled(host) ).Should().BeEqualTo(1);
+    }
+
+    // It would find its services and the context as the failed attempt left them. The broker's next delivery has its own.
+    [Test]
+    public async Task Should_Not_Run_The_Handler_Again_With_A_Strategy_That_Retries()
+    {
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(npgsql => npgsql.EnableRetryOnFailure())));
+        var runs = 0;
+
+        Task<Outcome> receive() => Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                await Launch("39A")(context, token);
+                return ++runs == 1 ? throw new TimeoutException("Worth another try.") : new Done();
+            }
+        );
+
+        await Assert.That(receive).Throws<TimeoutException>();
+        await runs.Should().BeEqualTo(1);
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+        await Receive(host, "1", Launch("40"));
+        await Receive(host, "1", Launch("41"));
+        await ( await Pads(host) ).Should().BeEquivalentTo(["40"]);
+    }
+
+    // Until the handler has begun it is safe, and needs no delivery of the broker's.
+    [Test]
+    public async Task Should_Retry_Until_The_Handler_Begins()
+    {
+        var begin = new FailingBegin();
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(npgsql => npgsql.EnableRetryOnFailure()).AddInterceptors(begin)));
+
+        await Receive(host, "1", Launch("39A"));
+
+        await begin.Begun.Should().BeEqualTo(2);
+        await ( await Pads(host) ).Should().BeEquivalentTo(["39A"]);
+        await ( await Handled(host) ).Should().BeEqualTo(1);
+    }
+
+    // The commit reached the database, and the connection was lost before anyone heard of it.
+    [Test]
+    public async Task Should_Know_A_Commit_That_Seemed_To_Fail()
+    {
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(new LostCommit())));
+
+        await Assert.That(() => Receive(host, "1", Launch("39A"))).Throws<TimeoutException>();
+        await Receive(host, "1", Launch("40"));
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(["39A"]);
+    }
+
+    // The time a handler may take ends while it finishes, or the application stops.
+    [Test]
+    public async Task Should_Commit_What_Is_Done_When_The_Caller_Is_Gone()
+    {
+        using var host = Build();
+        using var caller = new CancellationTokenSource();
+        await using var scope = host.Services.CreateAsyncScope();
+
+        await Inbox<Launched>(scope).HandleAsync(
+            "1",
+            Source,
+            async token =>
+            {
+                var outcome = await Launch("39A")(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token);
+                await caller.CancelAsync();
+                return outcome;
+            },
+            caller.Token
+        );
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(["39A"]);
+        await ( await Handled(host) ).Should().BeEqualTo(1);
+    }
+
+    [Test]
+    [Arguments("begin", "already in a transaction")]
+    [Arguments("commit", "can't commit the inbox's transaction")]
+    [Arguments("rollback", "can't roll back the inbox's transaction")]
+    [Arguments("commit elsewhere", "can't commit the inbox's transaction")]
+    [Arguments("dispose", "ended the inbox's transaction")]
+    public async Task Should_Not_Let_The_Handler_End_The_Transaction(string how, string message)
+    {
+        using var host = Build();
+
+        Task<Outcome> receive() => Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                await Launch("39A")(context, token);
+                switch (how)
+                {
+                    case "begin":
+                        await context.Database.BeginTransactionAsync(token);
+                        break;
+                    case "commit":
+                        await context.Database.CommitTransactionAsync(token);
+                        break;
+                    case "rollback":
+                        // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+                        context.Database.RollbackTransaction();
+                        break;
+                    case "commit elsewhere":
+                        await using (var other = await Share(host, context, token)) await other.Database.CommitTransactionAsync(token);
+                        break;
+                    default:
+                        await context.Database.CurrentTransaction!.DisposeAsync();
+                        break;
+                }
+
+                return new Done();
+            }
+        );
+
+        await Assert.That(receive).Throws<InvalidOperationException>().WithMessageContaining(message);
+        await ( await Pads(host) ).Should().BeEmpty();
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+    }
+
+    // Entity Framework Core forgets a transaction whose connection is gone, connects again, and commits the next save by itself. The next
+    // delivery would do that work a second time.
+    [Test]
+    [Arguments("lost, save", "done")]
+    [Arguments("lost, save", "retry")]
+    [Arguments("lost, query", "done")]
+    [Arguments("lost, query", "retry")]
+    [Arguments("dispose", "done")]
+    [Arguments("dispose, begin", "done")]
+    [Arguments("dispose, statement", "done")]
+    [Arguments("close", "retry")]
+    public async Task Should_Not_Let_The_Handler_Save_Outside_The_Transaction(string how, string answer)
+    {
+        var clients = new Clients();
+        using var host = Build(
+            services =>
+            {
+                clients.Register(services);
+                // Npgsql notices by itself that the connection is gone.
+                services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString + ";Keepalive=1"));
+            }
+        );
+        var refused = 0;
+
+        Task<Outcome> receive() => Receive(
+            host,
+            "1",
+            async (context, token, publisher) =>
+            {
+                await Launch("39A")(context, token);
+                switch (how)
+                {
+                    case "lost, save":
+                        await Disconnect(( (NpgsqlConnection)context.Database.GetDbConnection() ).ProcessID);
+                        break;
+                    case "lost, query":
+                        await Disconnect(( (NpgsqlConnection)context.Database.GetDbConnection() ).ProcessID);
+                        await HostExtensions.Until(() => Task.FromResult(context.Database.GetDbConnection().State != System.Data.ConnectionState.Open), token);
+                        break;
+                    case "close":
+                        await context.Database.GetDbConnection().CloseAsync();
+                        break;
+                    case "dispose, statement":
+                        // The application's own, which stays open.
+                        await context.Database.OpenConnectionAsync(token);
+                        goto default;
+                    default:
+                        await context.Database.CurrentTransaction!.DisposeAsync();
+                        break;
+                }
+
+                // Whatever a handler goes on with, and however often.
+                Func<Task>[] steps =
+                [
+                    () => context.Launches.CountAsync(token),
+                    () => context.Database.ExecuteSqlRawAsync("INSERT INTO \"Launches\" (\"Pad\") VALUES ('statement')", token),
+                    () => Launch("40")(context, token),
+                    () => context.Launches.Where(launch => launch.Pad == "39A").ExecuteUpdateAsync(set => set.SetProperty(launch => launch.Pad, "updated"), token),
+                    () => context.Database.BeginTransactionAsync(token),
+                    () => publisher.PublishAsync(new Counted(), token).AsTask(),
+                    () => Launch("41")(context, token),
+                ];
+                foreach (var step in steps)
+                {
+                    try
+                    {
+                        await step();
+                    }
+                    catch (Exception)
+                    {
+                        refused++;
+                    }
+                }
+
+                context.ChangeTracker.Clear();
+                return answer == "retry" ? new Retry() : new Done();
+            }
+        );
+
+        if (answer == "retry") await ( await receive() ).Value.Should().BeEqualTo(new Retry());
+        else await Assert.That(receive).ThrowsException();
+        await refused.Should().BeGreaterThanOrEqualTo(6);
+        await ( await Pads(host) ).Should().BeEmpty();
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+        await clients.Pushed.Should().BeEmpty();
+
+        await Receive(host, "1", Launch("again"));
+        await ( await Pads(host) ).Should().BeEquivalentTo(["again"]);
+    }
+
+    // A behavior around the inbox can write to the same context, whose connection the application can keep open.
+    [Test]
+    public async Task Should_Let_Go_Of_The_Context_After_An_Event()
+    {
+        using var host = Build();
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+        await context.Database.OpenConnectionAsync(Cancellation);
+
+        await Inbox<Launched>(scope).HandleAsync("1", Source, token => new(Launch("39A")(context, token)), Cancellation);
+        await Launch("40")(context, Cancellation);
+        await Inbox<Launched>(scope).HandleAsync("2", Source, token => new(Launch("41")(context, token)), Cancellation);
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(["39A", "40", "41"]);
+        await ( await Handled(host) ).Should().BeEqualTo(2);
+    }
+
+    // It uses the inbox's connection and transaction, so it loses them too.
+    [Test]
+    public async Task Should_Not_Let_A_Second_Context_Save_Outside_The_Transaction()
+    {
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString + ";Keepalive=1")));
+
+        Task<Outcome> receive() => Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                await using var other = await Share(host, context, token);
+                await Launch("39A")(other, token);
+                await Disconnect(( (NpgsqlConnection)context.Database.GetDbConnection() ).ProcessID);
+                await HostExtensions.Until(() => Task.FromResult(context.Database.GetDbConnection().State != System.Data.ConnectionState.Open), token);
+                foreach (var pad in (string[])["40", "41"])
+                {
+                    await Assert.That(() => other.Launches.CountAsync(token)).ThrowsException();
+                    await Assert.That(() => Launch(pad)(other, token)).ThrowsException();
+                }
+
+                return new Done();
+            }
+        );
+
+        await Assert.That(receive).ThrowsException();
+        await ( await Pads(host) ).Should().BeEmpty();
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+    }
+
+    // It would be recorded as handled, and nothing would ever save them: not a behavior around the inbox either, if its save fails.
+    [Test]
+    [Arguments("change", true)]
+    [Arguments("event", true)]
+    [Arguments("cleared", false)]
+    public async Task Should_Not_Count_As_Handled_With_Changes_Nobody_Saved(string what, bool refused)
+    {
+        using var host = Build();
+
+        Task<Outcome> receive() => Receive(
+            host,
+            "1",
+            async (context, token, publisher) =>
+            {
+                if (what == "event") await publisher.PublishAsync(new Launched("39A"), token);
+                else context.Launches.Add(new() { Pad = "39A" });
+                if (what == "cleared") context.ChangeTracker.Clear();
+                return new Done();
+            }
+        );
+
+        if (refused) await Assert.That(receive).Throws<InvalidOperationException>().WithMessageContaining("changes in its DbContext that were not saved");
+        else await receive();
+        await ( await Handled(host) ).Should().BeEqualTo(refused ? 0 : 1);
+    }
+
+    // While the second copy waits for the first one.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Say_That_The_Connection_Was_Lost_Before_The_Handler_Began(bool retries)
+    {
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseNpgsql(npgsql => { if (retries) npgsql.EnableRetryOnFailure(); })));
+        var (running, finish) = (new TaskCompletionSource(), new TaskCompletionSource());
+
+        var one = Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                running.SetResult();
+                await finish.Task;
+                return new Retry();
+            }
+        );
+        await running.Task;
+        var two = Receive(host, "1", Launch("39A"));
+        await HostExtensions.Until(async () => await WaitingForALock() is { }, Cancellation);
+        await Disconnect(( await WaitingForALock() )!.Value);
+        finish.SetResult();
+        await one;
+
+        if (retries) await ( await two ).Value.Should().BeEqualTo(new Done());
+        else await Assert.That(() => two).Throws<DbUpdateException>();
+        await ( await Pads(host) ).Should().BeEquivalentTo(retries ? ["39A"] : Array.Empty<string>());
+    }
+
+    // The handler would save its changes with another one, outside of the transaction.
+    [Test]
+    public async Task Should_Refuse_A_Context_That_Is_Not_The_Handlers()
+    {
+        using var host = Build(services => services.AddTransient(provider => ActivatorUtilities.CreateInstance<LaunchContext>(provider)));
+
+        await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining("registered as transient");
+        await Assert.That(() => Receive(host, "1", Launch("39A"))).Throws<InvalidOperationException>().WithMessageContaining("registered as transient");
+    }
+
+    // Something around the inbox tries again: the context still tracks what was rolled back, so a handler can take it for saved.
+    [Test]
+    [Arguments("throw")]
+    [Arguments("retry")]
+    public async Task Should_Not_Run_Again_In_The_Scope_Of_A_Failure(string how)
+    {
+        using var host = Build();
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+        var runs = 0;
+        async Task<Outcome> receive() => await Inbox<Launched>(scope).HandleAsync(
+            "1",
+            Source,
+            async token =>
+            {
+                if (await context.Launches.FindAsync([5], token) is null)
+                {
+                    context.Launches.Add(new() { Id = 5, Pad = "39A" });
+                    await context.SaveChangesAsync(token);
+                }
+
+                return ++runs > 1 ? new Done() : how == "retry" ? new Retry() : throw new TimeoutException();
+            },
+            Cancellation
+        );
+
+        if (how == "retry") await receive();
+        else await Assert.That(receive).Throws<TimeoutException>();
+        await Assert.That(receive).Throws<InvalidOperationException>().WithMessageContaining("in a scope of its own");
+
+        await runs.Should().BeEqualTo(1);
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+    }
+
+    // Text has a length, though the columns are only there to be read and the key tells events apart, and a time is a number.
+    [Test]
+    public async Task Should_Follow_The_Conventions_Of_The_Applications_Model()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        var database = new NpgsqlConnectionStringBuilder(ConnectionString) { Database = $"short_{Guid.NewGuid():n}" }.ConnectionString;
+        builder.Services.AddDbContext<ShortContext>(options => options.UseNpgsql(database));
+        builder.Services.AddInboxEvent<ShortContext, Launched>(Control, nameof(Launched));
+        using var host = builder.Build();
+        await using (var scope = host.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<ShortContext>().Database.EnsureCreatedAsync(Cancellation);
+        // The pair of the emoji is where the text is cut.
+        var source = "/234567\U0001F680-one";
+        var runs = 0;
+
+        foreach (var from in (string[])[source, source, "/234567\U0001F680-two"])
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            await Inbox<Launched>(scope).HandleAsync("1", from, _ => { runs++; return new(new Done()); }, Cancellation);
+        }
+
+        await runs.Should().BeEqualTo(2);
+        var cleaner = host.Services.GetServices<IInboxCleaner>().Single();
+        await cleaner.CleanAsync(Cancellation);
+        await using var read = host.Services.CreateAsyncScope();
+        await ( await read.ServiceProvider.GetRequiredService<ShortContext>().Set<InboxMessage>().Select(row => $"{row.Subscription} {row.Source}").Distinct().ToListAsync(Cancellation) )
+             .Should().BeEquivalentTo(["launch-c /234567"]);
+
+        var old = DateTimeOffset.UtcNow - TimeSpan.FromDays(8);
+        await read.ServiceProvider.GetRequiredService<ShortContext>().Set<InboxMessage>().ExecuteUpdateAsync(set => set.SetProperty(row => row.HandledAt, old), Cancellation);
+        await cleaner.CleanAsync(Cancellation);
+        await ( await read.ServiceProvider.GetRequiredService<ShortContext>().Set<InboxMessage>().CountAsync(Cancellation) ).Should().BeEqualTo(0);
+    }
+
+    // The way for a handler that something else calls too.
+    [Test]
+    public async Task Should_Let_The_Handler_Use_The_Transaction_There_Is()
+    {
+        using var host = Build();
+
+        await Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                await using var own = context.Database.CurrentTransaction is null ? await context.Database.BeginTransactionAsync(token) : null;
+                await Launch("39A")(context, token);
+                if (own is { }) await own.CommitAsync(token);
+                return new Done();
+            }
+        );
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(["39A"]);
+        await ( await Handled(host) ).Should().BeEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Refuse_A_Transaction_It_Did_Not_Begin(bool ambient)
+    {
+        using var host = Build();
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+        using var around = ambient ? new TransactionScope(TransactionScopeAsyncFlowOption.Enabled) : null;
+        await using var transaction = ambient ? null : await context.Database.BeginTransactionAsync(Cancellation);
+
+        await Assert.That(async () => await Inbox<Launched>(scope).HandleAsync("1", Source, token => new(Launch("39A")(context, token)), Cancellation))
+                    .Throws<InvalidOperationException>()
+                    .WithMessageContaining("a transaction was begun before the inbox ran");
+    }
+
+    // The two ways a handler can have a second DbContext.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Cover_A_Second_Context_Only_On_The_Same_Connection(bool shares)
+    {
+        using var host = Build();
+
+        await Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                await using var other = shares ? await Share(host, context, token) : new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(ConnectionString).Options);
+                other.Launches.Add(new() { Pad = "39A" });
+                await other.SaveChangesAsync(token);
+                return new Retry();
+            }
+        );
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(shares ? [] : (string[])["39A"]);
+    }
+
+    // To the broker through the outbox, and to clients both of an event it keeps and of one only they get.
+    [Test]
+    public async Task Should_Publish_Once_And_After_The_Commit()
+    {
+        var clients = new Clients();
+        using var host = Build(clients.Register);
+
+        await Assert.That(() => Receive(host, "1", Publishing(host, new TimeoutException()))).Throws<TimeoutException>();
+        await clients.Pushed.Should().BeEmpty();
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
+
+        await Receive(host, "1", Publishing(host, null));
+        await Receive(host, "1", Publishing(host, null));
+
+        await clients.Pushed.Should().BeEquivalentTo(["launched, 1 handled", "counted, 1 handled"]);
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
+
+        Func<LaunchContext, CancellationToken, IEventPublisher, Task<Outcome>> Publishing(IHost application, Exception? failure) =>
+            async (context, token, publisher) =>
+            {
+                clients.State = async () => $"{await Handled(application)} handled";
+                await publisher.PublishAsync(new Launched("39A"), token);
+                await publisher.PublishAsync(new Counted(), token);
+                await context.SaveChangesAsync(token);
+                await clients.Pushed.Should().BeEmpty();
+                return failure is { } ? throw failure : new Done();
+            };
+    }
+
+    // An application that only receives has no outbox, and what it tells its own clients still waits.
+    [Test]
+    public async Task Should_Push_After_The_Commit_Without_An_Outbox()
+    {
+        var clients = new Clients();
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseNpgsql(ConnectionString));
+        builder.Services.AddInboxEvent<LaunchContext, Launched>(Control, nameof(Launched));
+        clients.Register(builder.Services);
+        using var host = builder.Build();
+        clients.State = async () => $"{await Handled(host)} handled";
+
+        await Receive(
+            host,
+            "1",
+            async (_, token, publisher) =>
+            {
+                await publisher.PublishAsync(new Counted(), token);
+                await clients.Pushed.Should().BeEmpty();
+                return new Done();
+            }
+        );
+
+        await clients.Pushed.Should().BeEquivalentTo(["counted, 1 handled"]);
+    }
+
+    // The row is not one of the handler's entities.
+    [Test]
+    public async Task Should_Leave_Nothing_In_The_Context_Of_The_Handler()
+    {
+        using var host = Build();
+
+        await Receive(
+            host,
+            "1",
+            async (context, token) =>
+            {
+                await context.ChangeTracker.Entries().Should().BeEmpty();
+                await context.Database.AutoSavepointsEnabled.Should().BeTrue();
+                context.ChangeTracker.Clear();
+                return await Launch("39A")(context, token);
+            }
+        );
+
+        await ( await Handled(host) ).Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Say_On_The_Span_Of_The_Delivery_That_It_Is_A_Repeat()
+    {
+        using var host = Build();
+        using var listener = new ActivityListener { ShouldListenTo = source => source.Name == EventsInstrumentation.Name, Sample = (ref _) => ActivitySamplingResult.AllData };
+        ActivitySource.AddActivityListener(listener);
+
+        var first = await Deliver();
+        var second = await Deliver();
+
+        await first.GetTagItem("launchpad.event.repeated").Should().BeNull();
+        await second.GetTagItem("launchpad.event.repeated").Should().BeEqualTo(true);
+
+        async Task<Activity> Deliver()
+        {
+            using var span = EventsInstrumentation.StartProcess("test", "launched", Control, nameof(Launched), new() { Id = "1", Content = default });
+            // The mediator can have a span of its own.
+            using var inner = new Activity("inner").Start();
+            await Receive(host, "1", Launch("39A"));
+            return span;
+        }
+    }
+
+    [Test]
+    public async Task Should_Delete_Old_Events_In_The_Background()
+    {
+        using var host = Build(services => services.Configure<InboxOptions>(options => options.CleaningInterval = TimeSpan.FromMilliseconds(50)));
+        // More than it deletes at once.
+        await Insert(host, 2500, TimeSpan.FromDays(7) + TimeSpan.FromMinutes(5), "old");
+        await Insert(host, 10, TimeSpan.FromDays(7) - TimeSpan.FromMinutes(5), "new");
+
+        await host.StartAsync(Cancellation);
+        await HostExtensions.Until(async () => await Handled(host) == 10, Cancellation);
+        await Task.Delay(200, Cancellation);
+        await host.StopAsync(Cancellation);
+
+        await ( await Handled(host) ).Should().BeEqualTo(10);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Leave_Cleaning_To_The_Application(bool sends)
+    {
+        using var host = Build(
+            services =>
+            {
+                services.Configure<OutboxOptions>(options => options.SendInBackground = sends);
+                services.Configure<InboxOptions>(options => (options.CleanInBackground, options.CleaningInterval, options.Retention) = (!sends, TimeSpan.FromMilliseconds(20), TimeSpan.FromMinutes(1)));
+            }
+        );
+        await Insert(host, 5, TimeSpan.FromMinutes(2), "old");
+        await host.Launch("39A", Cancellation);
+
+        await host.StartAsync(Cancellation);
+        await HostExtensions.Until(async () => sends ? await Waiting(host) == 0 : await Handled(host) == 0, Cancellation);
+        await Task.Delay(200, Cancellation);
+        await host.StopAsync(Cancellation);
+
+        await ( await Handled(host) ).Should().BeEqualTo(sends ? 5 : 0);
+        await ( await Waiting(host) ).Should().BeEqualTo(sends ? 0 : 1);
+        // What a timer does.
+        foreach (var cleaner in host.Services.GetServices<IInboxCleaner>()) await cleaner.CleanAsync(Cancellation);
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+    }
+
+    [Test]
+    public async Task Should_Not_Start_On_Another_Database()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseSqlite("Data Source=:memory:"));
+        builder.Services.AddInboxEvent<LaunchContext, Launched>(Control, nameof(Launched));
+        using var host = builder.Build();
+
+        await Assert.That(() => host.StartAsync(Cancellation)).Throws<NotSupportedException>().WithMessageContaining("set Inbox = false on the event hosts");
+    }
+
+    [Test]
+    public async Task Should_Say_What_To_Do_With_A_Context_The_Application_Did_Not_Register()
+    {
+        using var host = Build(services => services.AddScoped(_ => new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseNpgsql(ConnectionString).Options)));
+
+        await Assert.That(() => Receive(host, "1", Launch("39A"))).Throws<InvalidOperationException>().WithMessageContaining("register it with AddDbContext, under its own type");
+    }
+
+    [Test]
+    public async Task Should_Register_An_Event_Of_A_Subscription_Once()
+    {
+        using var host = Build(services => services.AddInboxEvent<LaunchContext, Launched>(Control, nameof(Launched)));
+        await using var scope = host.Services.CreateAsyncScope();
+
+        await scope.ServiceProvider.GetServices<IEventInbox<Launched, Outcome>>().Should().HaveSingleItem();
+        await scope.ServiceProvider.GetServices<IEventTransaction>().Should().HaveSingleItem();
+        await host.Services.GetServices<IInboxCleaner>().Should().HaveSingleItem();
+    }
+
+    private IHost Build(Action<IServiceCollection>? services = null) =>
+        Build(
+            new FakeSender(),
+            services: collection =>
+            {
+                collection.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Information));
+                collection.AddInboxEvent<LaunchContext, Launched>(Control, nameof(Launched));
+                collection.AddInboxEvent<LaunchContext, Held>(Control, nameof(Held));
+                services?.Invoke(collection);
+            }
+        );
+
+    private static Task<Outcome> Receive(IHost host, string id, Func<LaunchContext, CancellationToken, Task<Outcome>> handler, string? source = Source, string subscription = Control) =>
+        Receive<Launched>(host, id, (context, token, _) => handler(context, token), source, subscription);
+
+    private static Task<Outcome> Receive<TEvent>(IHost host, string id, Func<LaunchContext, CancellationToken, Task<Outcome>> handler) =>
+        Receive<TEvent>(host, id, (context, token, _) => handler(context, token));
+
+    private static Task<Outcome> Receive(IHost host, string id, Func<LaunchContext, CancellationToken, IEventPublisher, Task<Outcome>> handler) => Receive<Launched>(host, id, handler);
+
+    /// <summary>What a delivery does: it has a scope of its own, which the inbox shares with the handler.</summary>
+    private static async Task<Outcome> Receive<TEvent>(IHost host, string id, Func<LaunchContext, CancellationToken, IEventPublisher, Task<Outcome>> handler, string? source = Source, string subscription = Control)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        return await Inbox<TEvent>(scope, subscription)
+           .HandleAsync(id, source, token => new(handler(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token, scope.ServiceProvider.GetRequiredService<IEventPublisher>())), Cancellation);
+    }
+
+    private static IEventInbox<TEvent, Outcome> Inbox<TEvent>(AsyncServiceScope scope, string subscription = Control) =>
+        scope.ServiceProvider.GetServices<IEventInbox<TEvent, Outcome>>().Single(inbox => inbox.Subscription == subscription);
+
+    private static Func<LaunchContext, CancellationToken, Task<Outcome>> Launch(string pad) =>
+        async (context, token) =>
+        {
+            context.Launches.Add(new() { Pad = pad });
+            await context.SaveChangesAsync(token);
+            return new Done();
+        };
+
+    private static async Task<LaunchContext> Share(IHost host, LaunchContext context, CancellationToken cancellationToken)
+    {
+        var other = ActivatorUtilities.CreateInstance<LaunchContext>(host.Services.CreateScope().ServiceProvider);
+        other.Database.SetDbConnection(context.Database.GetDbConnection());
+        await other.Database.UseTransactionAsync(context.Database.CurrentTransaction!.GetDbTransaction(), cancellationToken);
+        return other;
+    }
+
+    private async Task Disconnect(int process)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        await using var command = new NpgsqlCommand($"SELECT pg_terminate_backend({process}, 10000)", connection);
+        await command.ExecuteScalarAsync(Cancellation);
+    }
+
+    private async Task<int?> WaitingForALock()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync(Cancellation);
+        await using var command = new NpgsqlCommand("SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", connection);
+        return (int?)await command.ExecuteScalarAsync(Cancellation);
+    }
+
+    private static Task<List<string>> Pads(IHost host) => host.WithContext(context => context.Launches.Select(launch => launch.Pad).ToListAsync(Cancellation));
+
+    private static Task<int> Handled(IHost host) => host.WithContext(context => context.Set<InboxMessage>().CountAsync(Cancellation));
+
+    private static Task<int> Insert(IHost host, int count, TimeSpan age, string prefix) =>
+        host.WithContext(
+            context => context.Database.ExecuteSqlAsync(
+                $"INSERT INTO \"LaunchPadInbox\" (\"Key\", \"Subscription\", \"EventName\", \"EventId\", \"HandledAt\") SELECT sha256(({prefix} || i)::bytea), 's', 'n', i::text, now() - {age} FROM generate_series(1, {count}) i",
+                Cancellation
+            )
+        );
+
+    private sealed class ShortContext(DbContextOptions<ShortContext> options) : DbContext(options)
+    {
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            configurationBuilder.Properties<string>().HaveMaxLength(8);
+            configurationBuilder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+        }
+    }
+
+    /// <summary>No broker's host lists it.</summary>
+    private sealed record Counted;
+
+    private sealed class Clients : IEventPusher<Launched>, IEventPusher<Counted>
+    {
+        public ConcurrentQueue<string> Pushed { get; } = [];
+
+        /// <summary>What another connection sees when an event is pushed.</summary>
+        public Func<Task<string>> State { get; set; } = () => Task.FromResult("");
+
+        public void Register(IServiceCollection services) => services.AddSingleton<IEventPusher<Launched>>(this).AddSingleton<IEventPusher<Counted>>(this);
+
+        public async ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken) => Pushed.Enqueue($"launched, {await State()}");
+
+        public async ValueTask PushAsync(PublishedEvent<Counted> published, CancellationToken cancellationToken) => Pushed.Enqueue($"counted, {await State()}");
+    }
+
+    /// <summary>The first transaction can't begin, in a way that is worth another try.</summary>
+    private sealed class FailingBegin : DbTransactionInterceptor
+    {
+        public int Begun { get; private set; }
+
+        public override ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
+            DbConnection connection,
+            TransactionStartingEventData eventData,
+            InterceptionResult<DbTransaction> result,
+            CancellationToken cancellationToken = default
+        ) => ++Begun == 1 ? throw new TimeoutException("The connection is gone.") : new(result);
+    }
+
+    /// <summary>Commits the first transaction, and then the connection is lost.</summary>
+    private sealed class LostCommit : DbTransactionInterceptor
+    {
+        private int _commits;
+
+        public override async ValueTask<InterceptionResult> TransactionCommittingAsync(
+            DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (++_commits > 1) return result;
+            await transaction.CommitAsync(cancellationToken);
+            throw new TimeoutException("The connection is gone.");
+        }
+    }
+}

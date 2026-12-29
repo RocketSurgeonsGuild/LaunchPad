@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Runtime.CompilerServices;
 using System.Transactions;
 
 using Microsoft.EntityFrameworkCore;
@@ -13,23 +14,46 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
 /// <summary>
 ///     Sees when a DbContext commits what it saves, and pushes the events that wait for it to clients. Every context with an outbox has one of its
-///     own, among Entity Framework Core's services for it, where it comes before the interceptors an application adds.
+///     own, among Entity Framework Core's services for it, where it comes before the interceptors an application adds. While the handler of a
+///     received event runs, it also keeps the contexts on its connection in the inbox's transaction.
 /// </summary>
-internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactionInterceptor, IResettableService
+internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactionInterceptor, IDbConnectionInterceptor, IDbCommandInterceptor, IResettableService
 {
     // Published, and not saved yet. An event saved with acceptAllChangesOnSuccess: false stays, as it is saved again when its transaction fails.
     private readonly List<WaitingPush> _unsaved = [];
 
+    // The connections of inboxes whose handlers run, with their transactions. Entity Framework Core forgets a transaction whose connection was lost
+    // or that was disposed, connects again when it has to, and would commit what the handler does next by itself, with any context on the connection.
+    private static readonly ConditionalWeakTable<DbConnection, DbTransaction> _inboxes = [];
+
+    /// <summary>Keeps every context that uses a connection in the inbox's transaction, until it is disposed.</summary>
+    public static IDisposable KeepIn(DbConnection connection, DbTransaction transaction)
+    {
+        _inboxes.Add(connection, transaction);
+        return new Kept(connection);
+    }
+
     /// <summary>The one of a context.</summary>
     /// <exception cref="InvalidOperationException">The context was made without the application's services, so nothing says when it commits.</exception>
     public static CommitInterceptor Of(DbContext context) =>
-        ( (IInfrastructure<IServiceProvider>)context ).Instance.GetService<CommitInterceptor>()
+        Find(context)
      ?? throw new InvalidOperationException(
             $"{context.GetType()} was not configured by the application's services, so nothing says when its changes are committed and an event can be pushed to clients; register it with AddDbContext, under its own type."
         );
 
+    /// <summary>Whether a context has one, as every context with an outbox or an inbox does that the application's services made.</summary>
+    public static bool IsIn(DbContext context) => Find(context) is { };
+
     /// <summary>The transaction that is open now, of the context or around it, or null.</summary>
+    /// <exception cref="InvalidOperationException">The handler of a received event runs, and the inbox's transaction is gone.</exception>
     public static WaitingPushes? CurrentTransaction(DbContext context)
+    {
+        var current = Current(context);
+        if (current is null) ThrowIfOutsideInbox(context.Database.GetDbConnection(), null);
+        return current;
+    }
+
+    private static WaitingPushes? Current(DbContext context)
     {
         var database = context.Database;
         // It is still the current one while the end of it is being reported, and for a context it was given to by another.
@@ -68,6 +92,71 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         return result;
     }
 
+    InterceptionResult IDbConnectionInterceptor.ConnectionOpening(DbConnection connection, ConnectionEventData eventData, InterceptionResult result)
+    {
+        ThrowIfOutsideInbox(connection, null);
+        return result;
+    }
+
+    ValueTask<InterceptionResult> IDbConnectionInterceptor.ConnectionOpeningAsync(DbConnection connection, ConnectionEventData eventData, InterceptionResult result, CancellationToken cancellationToken)
+    {
+        ThrowIfOutsideInbox(connection, null);
+        return new(result);
+    }
+
+    InterceptionResult<DbDataReader> IDbCommandInterceptor.ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
+    {
+        ThrowIfOutsideInbox(command.Connection, command.Transaction);
+        return result;
+    }
+
+    ValueTask<InterceptionResult<DbDataReader>> IDbCommandInterceptor.ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken)
+    {
+        ThrowIfOutsideInbox(command.Connection, command.Transaction);
+        return new(result);
+    }
+
+    InterceptionResult<int> IDbCommandInterceptor.NonQueryExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<int> result)
+    {
+        ThrowIfOutsideInbox(command.Connection, command.Transaction);
+        return result;
+    }
+
+    ValueTask<InterceptionResult<int>> IDbCommandInterceptor.NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken)
+    {
+        ThrowIfOutsideInbox(command.Connection, command.Transaction);
+        return new(result);
+    }
+
+    InterceptionResult<object> IDbCommandInterceptor.ScalarExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<object> result)
+    {
+        ThrowIfOutsideInbox(command.Connection, command.Transaction);
+        return result;
+    }
+
+    ValueTask<InterceptionResult<object>> IDbCommandInterceptor.ScalarExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken)
+    {
+        ThrowIfOutsideInbox(command.Connection, command.Transaction);
+        return new(result);
+    }
+
+    InterceptionResult<DbTransaction> IDbTransactionInterceptor.TransactionStarting(DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result)
+    {
+        ThrowIfOutsideInbox(connection, null);
+        return result;
+    }
+
+    ValueTask<InterceptionResult<DbTransaction>> IDbTransactionInterceptor.TransactionStartingAsync(
+        DbConnection connection,
+        TransactionStartingEventData eventData,
+        InterceptionResult<DbTransaction> result,
+        CancellationToken cancellationToken
+    )
+    {
+        ThrowIfOutsideInbox(connection, null);
+        return new(result);
+    }
+
     DbTransaction IDbTransactionInterceptor.TransactionStarted(DbConnection connection, TransactionEndEventData eventData, DbTransaction result)
     {
         WaitingPushes.Began(result, eventData.Context);
@@ -94,6 +183,7 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
 
     InterceptionResult IDbTransactionInterceptor.TransactionCommitting(DbTransaction transaction, TransactionEventData eventData, InterceptionResult result)
     {
+        ThrowIfInbox(transaction, "commit");
         if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
         if (AbortedTransaction.Check(transaction.Connection, transaction))
         {
@@ -126,6 +216,7 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         CancellationToken cancellationToken
     )
     {
+        ThrowIfInbox(transaction, "commit");
         if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
         if (await AbortedTransaction.CheckAsync(transaction.Connection, transaction, cancellationToken).ConfigureAwait(false))
         {
@@ -163,6 +254,23 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     {
         CommitFailed(transaction, eventData.Exception);
         return Task.CompletedTask;
+    }
+
+    InterceptionResult IDbTransactionInterceptor.TransactionRollingBack(DbTransaction transaction, TransactionEventData eventData, InterceptionResult result)
+    {
+        ThrowIfInbox(transaction, "roll back");
+        return result;
+    }
+
+    ValueTask<InterceptionResult> IDbTransactionInterceptor.TransactionRollingBackAsync(
+        DbTransaction transaction,
+        TransactionEventData eventData,
+        InterceptionResult result,
+        CancellationToken cancellationToken
+    )
+    {
+        ThrowIfInbox(transaction, "roll back");
+        return new(result);
     }
 
     // One that is only disposed, or whose commit failed, is never reported as committed, so its events are forgotten with it.
@@ -205,6 +313,24 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     {
         _unsaved.Clear();
         return Task.CompletedTask;
+    }
+
+    private static CommitInterceptor? Find(DbContext context) => ( (IInfrastructure<IServiceProvider>)context ).Instance.GetService<CommitInterceptor>();
+
+    private static void ThrowIfOutsideInbox(DbConnection? connection, DbTransaction? transaction)
+    {
+        if (connection is null || !_inboxes.TryGetValue(connection, out var inbox) || transaction == inbox) return;
+        throw new InvalidOperationException(
+            "The inbox's transaction is gone, as its connection was lost or the handler of the received event ended it, so nothing the handler does with its DbContext can be saved with the event any more. The event is delivered again."
+        );
+    }
+
+    private static void ThrowIfInbox(DbTransaction transaction, string what)
+    {
+        if (WaitingPushes.Find(transaction) is not { IsInbox: true }) return;
+        throw new InvalidOperationException(
+            $"The handler of a received event can't {what} the inbox's transaction, which records the event with the handler's changes. Answer Done to commit it, and Retry, Reject or an exception to roll it back; a savepoint undoes a part of it."
+        );
     }
 
     /// <summary>Finds the events a save has written.</summary>
@@ -281,5 +407,10 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         }
 
         return false;
+    }
+
+    private sealed class Kept(DbConnection connection) : IDisposable
+    {
+        public void Dispose() => _inboxes.Remove(connection);
     }
 }

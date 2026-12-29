@@ -38,10 +38,10 @@ internal static class Application
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    public static async Task<IHost> Start(PostgreSql postgreSql, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null, Action<IServiceCollection>? services = null)
+    public static async Task<IHost> Start(PostgreSql postgreSql, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null, Action<IServiceCollection>? services = null, string? database = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new() { ApplicationName = "Launch.Control" });
-        Configure(builder, postgreSql, connectionString, administrationConnectionString, configure);
+        Configure(builder, database ?? postgreSql.NewDatabase, connectionString, administrationConnectionString, configure);
         services?.Invoke(builder.Services);
         return await Start(await builder.ConfigureDovetail(Cancellation));
     }
@@ -51,7 +51,7 @@ internal static class Application
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production", ApplicationName = "Launch.Control" });
         builder.WebHost.UseTestServer();
-        Configure(builder, postgreSql, connectionString, administrationConnectionString);
+        Configure(builder, postgreSql.NewDatabase, connectionString, administrationConnectionString);
         var app = await builder.ConfigureDovetail(Cancellation);
         app.MapLaunchStream();
         app.MapLaunchUpdates();
@@ -64,10 +64,9 @@ internal static class Application
         return app;
     }
 
-    private static void Configure(IHostApplicationBuilder builder, PostgreSql postgreSql, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null)
+    private static void Configure(IHostApplicationBuilder builder, string database, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null)
     {
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        var database = postgreSql.NewDatabase;
         builder.Services.AddDbContext<LaunchContext>(options => options.UseNpgsql(database));
         builder.Services.Configure<OutboxOptions>(options => options.PollingInterval = TimeSpan.FromMilliseconds(50));
         builder.Services.Configure<AzureServiceBusOptions>(
@@ -79,7 +78,7 @@ internal static class Application
                 configure?.Invoke(options);
             }
         );
-        builder.Services.AddSingleton<Handling>().AddSingleton<Inbox>();
+        builder.Services.AddSingleton<Handling>().AddSingleton<Holds>();
     }
 
     private static async Task<IHost> Start(IHost host)

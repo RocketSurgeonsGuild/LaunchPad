@@ -1,0 +1,32 @@
+namespace Rocket.Surgery.LaunchPad.Events;
+
+/// <summary>
+///     Where an inbox is kept, as the one that cleans it sees it. A package for a database implements it, and registers it with
+///     <see cref="InboxRegistrationExtensions.TryAddInbox" />.
+/// </summary>
+/// <remarks>
+///     Recording an event is not part of it, as each database has its own way to do that with the handler's changes: that is an
+///     <see cref="IEventInbox{TRequest,TResponse}" />.
+/// </remarks>
+[PublicAPI]
+public interface IInboxStore
+{
+    /// <summary>
+    ///     Checks that the inbox can be kept in this database at all, when the application starts. The database may not be reachable yet, which
+    ///     is no reason to fail.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when it was checked.</returns>
+    /// <exception cref="NotSupportedException">The application is set up with a database the store doesn't support.</exception>
+    Task VerifyAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Deletes events that were handled longer ago than <paramref name="retention" />, by the store's clock. Several instances can do it at
+    ///     once.
+    /// </summary>
+    /// <param name="retention">How long an event stays.</param>
+    /// <param name="count">The most events to delete.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>How many were deleted. Fewer than <paramref name="count" /> means there are no others.</returns>
+    Task<int> DeleteAsync(TimeSpan retention, int count, CancellationToken cancellationToken);
+}

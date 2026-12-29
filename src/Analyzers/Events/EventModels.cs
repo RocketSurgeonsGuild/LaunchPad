@@ -55,8 +55,11 @@ internal sealed record EventHostModel(
     LocationInfo? Location
 )
 {
-    /// <summary>The DbContext whose outbox keeps the host's events, fully qualified; null for a host that has no outbox.</summary>
+    /// <summary>The DbContext with the host's outbox, its inbox or both, fully qualified; null for a host that has neither.</summary>
     public string? DbContext { get; init; }
+
+    /// <summary>Whether the DbContext's inbox records the events the host receives, so that each is handled once.</summary>
+    public bool HasInbox { get; init; }
 
     /// <summary>The subscription the host receives its events from; null for a host that receives none.</summary>
     public string? Subscription { get; init; }
@@ -105,6 +108,7 @@ internal static class EventNames
     public const string AzureServiceBusOptions = AzureServiceBusPackage + ".AzureServiceBusOptions";
     public const string OutboxPackage = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
     public const string OutboxExtensions = OutboxPackage + ".OutboxServiceCollectionExtensions";
+    public const string InboxExtensions = OutboxPackage + ".InboxServiceCollectionExtensions";
 
     /// <summary>The packages a host needs: the transport as a sentence names it, the package, and a type the package has.</summary>
     /// <param name="transport">The host's transport.</param>

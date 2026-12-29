@@ -15,7 +15,8 @@ namespace Sample.Host
         /// <summary>
         ///     Registers what keeps a published event of <see cref="LaunchEvents" /> with the changes of <see cref="global::Sample.Host.LaunchContext" />, and sends it to
         ///     its Azure Service Bus topic once they are committed. Registers what receives the events of <see cref="LaunchEvents" /> from the subscription <c>crew</c> of their Azure
-        ///     Service Bus topics, and hands each to its handler. Calling it again changes nothing.
+        ///     Service Bus topics, and hands each to its handler, once: the inbox of
+        ///     <see cref="global::Sample.Host.LaunchContext" /> skips one it was handed before. Calling it again changes nothing.
         /// </summary>
         /// <returns>The services.</returns>
         public static IServiceCollection AddLaunchEvents(this IServiceCollection services)
@@ -26,7 +27,8 @@ namespace Sample.Host
             global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(services, "RocketLaunched");
             global::Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.RocketLaunched>(services, "Sample.Host.LaunchEvents", "RocketLaunched", static provider => global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "RocketLaunched"));
             global::Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions.AddReceivedEvent<global::Sample.Contracts.RocketLaunched, global::Sample.Host.Launched>(services);
-            global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusSubscription(services, "RocketLaunched", "crew", static provider => global::Rocket.Surgery.LaunchPad.Events.EventReceiver.Create<global::Sample.Contracts.RocketLaunched, global::Sample.Host.Launched>(provider, "RocketLaunched", static (received, incoming) => new global::Sample.Host.Launched(received) { Id = incoming.Id, Source = incoming.Source, Time = incoming.Time, DeliveryCount = incoming.DeliveryCount }));
+            global::Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxServiceCollectionExtensions.AddInboxEvent<global::Sample.Host.LaunchContext, global::Sample.Host.Launched>(services, "crew", "RocketLaunched");
+            global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusSubscription(services, "RocketLaunched", "crew", static provider => global::Rocket.Surgery.LaunchPad.Events.EventReceiver.Create<global::Sample.Contracts.RocketLaunched, global::Sample.Host.Launched>(provider, "RocketLaunched", static (received, incoming) => new global::Sample.Host.Launched(received) { Id = incoming.Id, Source = incoming.Source, Time = incoming.Time, DeliveryCount = incoming.DeliveryCount, Subscription = "crew" }));
             return services;
         }
 

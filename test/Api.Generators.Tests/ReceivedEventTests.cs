@@ -17,6 +17,7 @@ public class ReceivedEventTests() : EventHostTest()
 {
     private const string Launch = "public static partial class LaunchEvents;";
     private const string Host = "[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\")]";
+    private const string NoInbox = "[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\", Inbox = false)]";
     private const string Context = "public class LaunchContext(Microsoft.EntityFrameworkCore.DbContextOptions<LaunchContext> options) : Microsoft.EntityFrameworkCore.DbContext(options);";
     private const string OnLaunched = "public static partial class OnLaunched { public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }";
 
@@ -63,17 +64,18 @@ public class ReceivedEventTests() : EventHostTest()
         await Verify(result);
     }
 
-    // It keeps no event of its own, so it needs neither a DbContext nor the outbox's package.
+    // It keeps no event, sent or received, so it needs neither a DbContext nor the package of the outbox and the inbox.
     [Test]
-    public async Task Should_Need_No_Outbox_To_Receive()
+    public async Task Should_Need_No_DbContext_To_Receive_Without_An_Inbox()
     {
         var result = await ( await ReceivingServer(packages: [typeof(AzureServiceBusOptions), typeof(EventReceiver)]) )
-                          .AddSources(Usings + $"namespace Sample.Host {{ {Host} [Receives<RocketLaunched>] {Launch} {OnLaunched} }}")
+                          .AddSources(Usings + $"namespace Sample.Host {{ {NoInbox} [Receives<RocketLaunched>] {Launch} {OnLaunched} }}")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
         AssertCompiles(result);
         await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
+        await result.FinalCompilation.SyntaxTrees.Any(tree => tree.ToString().Contains("AddInboxEvent", StringComparison.Ordinal)).Should().BeFalse();
     }
 
     // Warnings are errors in many applications, and the generated code names the request.
@@ -83,7 +85,7 @@ public class ReceivedEventTests() : EventHostTest()
     public async Task Should_Make_A_Request_That_Is_Obsolete_Or_Sets_Its_Required_Members(string request)
     {
         var result = await ( await ReceivingServer() )
-                          .AddSources(Usings + $"namespace Sample.Host {{ {Host} [Receives<RocketLaunched>] {Launch} {request} }}")
+                          .AddSources(Usings + $"namespace Sample.Host {{ {Host} [Receives<RocketLaunched>] {Launch} {request} {Context} }}")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
@@ -93,26 +95,36 @@ public class ReceivedEventTests() : EventHostTest()
     }
 
     [Test]
-    [Arguments("LPAD4002", "Receiving", $"{Host} [Receives<RocketLaunched>] {Launch}")]
-    [Arguments("LPAD4003", "ReceivedTwice", $"{Host} [Receives<RocketLaunched>] [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
-    [Arguments("LPAD4033", "ReceivedTwice", $"{Host} [Receives<RocketLaunched>] {Launch} {Host} [Receives<RocketLaunched>] public static partial class CrewEvents; {OnLaunched}")]
+    [Arguments("LPAD4002", "Receiving", $"{Host} [Receives<RocketLaunched>] {Launch} {Context}")]
+    [Arguments("LPAD4003", "ReceivedTwice", $"{Host} [Receives<RocketLaunched>] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
+    [Arguments("LPAD4033", "ReceivedTwice", $"{Host} [Receives<RocketLaunched>] {Launch} {Host} [Receives<RocketLaunched>] public static partial class CrewEvents; {OnLaunched} {Context}")]
     [Arguments("LPAD4033", "SentAndReceived", $"[Event(Name = \"rocketlaunched\")] public record Mine; [EventHost(EventTransport.AzureServiceBus)] [Sends<Mine>] {Launch} {Host} [Receives<RocketLaunched>] public static partial class CrewEvents; {OnLaunched} {Context}")]
-    [Arguments("LPAD4034", "Receiving", $"[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\", DbContext = typeof(LaunchContext))] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
+    [Arguments("LPAD4034", "Receiving", $"[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\", DbContext = typeof(LaunchContext), Inbox = false)] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
     [Arguments("LPAD4034", "Subscription", $"{Host} [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.ServerSentEvents, Subscription = \"crew\")] [Sends<RocketLaunched>] public static partial class CrewEvents; {Context}")]
-    [Arguments("LPAD4036", "None", $"{Host} [Receives<RocketLaunched>] {Launch} public abstract record Base(RocketLaunched Event) : Received<RocketLaunched>(Event);")]
-    [Arguments("LPAD4036", "Private", $"{Host} [Receives<RocketLaunched>] {Launch} public static class OnLaunched {{ private sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }}")]
-    [Arguments("LPAD4036", "Constructor", $"{Host} [Receives<RocketLaunched>] {Launch} public sealed record Message(RocketLaunched Event, int Attempt) : Received<RocketLaunched>(Event);")]
-    [Arguments("LPAD4036", "Required", $"{Host} [Receives<RocketLaunched>] {Launch} public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event) {{ public required string Pad {{ get; init; }} }}")]
-    [Arguments("LPAD4036", "Hides", $"{Host} [Receives<RocketLaunched>] {Launch} public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event) {{ public new string Id => Event.ToString(); }}")]
-    [Arguments("LPAD4037", "Several", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched} public sealed record Other(RocketLaunched Event) : Received<RocketLaunched>(Event);")]
-    [Arguments("LPAD4038", "None", $"[EventHost(EventTransport.AzureServiceBus)] [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
-    [Arguments("LPAD4038", "Characters", $"[EventHost(EventTransport.AzureServiceBus, Subscription = \"the crew\")] [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
-    [Arguments("LPAD4038", "TooLong", $"[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew-crew-crew-crew-crew-crew-crew-crew-crew-crew-1\")] [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
+    [Arguments("LPAD4034", "Inbox", $"[EventHost(EventTransport.AzureServiceBus, Inbox = false)] [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.ServerSentEvents, Inbox = false)] [Sends<RocketLaunched>] public static partial class CrewEvents; {Context}")]
+    [Arguments("LPAD4036", "None", $"{Host} [Receives<RocketLaunched>] {Launch} public abstract record Base(RocketLaunched Event) : Received<RocketLaunched>(Event); {Context}")]
+    [Arguments("LPAD4036", "Private", $"{Host} [Receives<RocketLaunched>] {Launch} public static class OnLaunched {{ private sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }} {Context}")]
+    [Arguments("LPAD4036", "Constructor", $"{Host} [Receives<RocketLaunched>] {Launch} public sealed record Message(RocketLaunched Event, int Attempt) : Received<RocketLaunched>(Event); {Context}")]
+    [Arguments("LPAD4036", "Required", $"{Host} [Receives<RocketLaunched>] {Launch} public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event) {{ public required string Pad {{ get; init; }} }} {Context}")]
+    [Arguments("LPAD4036", "Hides", $"{Host} [Receives<RocketLaunched>] {Launch} public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event) {{ public new string Id => Event.ToString(); }} {Context}")]
+    [Arguments("LPAD4037", "Several", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched} public sealed record Other(RocketLaunched Event) : Received<RocketLaunched>(Event); {Context}")]
+    [Arguments("LPAD4038", "None", $"[EventHost(EventTransport.AzureServiceBus)] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
+    [Arguments("LPAD4038", "Characters", $"[EventHost(EventTransport.AzureServiceBus, Subscription = \"the crew\")] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
+    [Arguments("LPAD4038", "TooLong", $"[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew-crew-crew-crew-crew-crew-crew-crew-crew-crew-1\")] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
     [Arguments("LPAD4039", "ServerSentEvents", $"[EventHost(EventTransport.ServerSentEvents)] [Receives<RocketLaunched>] [Sends<CountdownHeld>] {Launch} {OnLaunched}")]
+    [Arguments("LPAD4040", "None", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
+    [Arguments("LPAD4040", "Several", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context} public class CrewContext : Microsoft.EntityFrameworkCore.DbContext;")]
+    [Arguments("LPAD4041", "Receiving", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
     public async Task Should_Report(string id, string name, string source)
     {
-        // Received<T> itself is in the package that is missing.
-        var result = await ( await ReceivingServer(packages: id == "LPAD4002" ? [typeof(AzureServiceBusOptions)] : null) )
+        Type[]? packages = id switch
+        {
+            // Received<T> itself is in the package that is missing.
+            "LPAD4002" => [typeof(AzureServiceBusOptions), typeof(OutboxServiceCollectionExtensions)],
+            "LPAD4041" => [typeof(AzureServiceBusOptions), typeof(EventReceiver)],
+            _ => null,
+        };
+        var result = await ( await ReceivingServer(packages: packages) )
                           .AddSources(Usings + $"namespace Sample.Host {{ {source} }}")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -130,7 +142,7 @@ public class ReceivedEventTests() : EventHostTest()
         AttributesInHostSource = true;
         var result = await ( await ReceivingServer() )
                           .WithCodeFix<ReceivedRequestCodeFix>()
-                          .AddSources(Usings + $"namespace Sample.Host\n{{\n    {Host}\n    [Receives<{type}>]\n    internal static partial class LaunchEvents;{more}\n}}" + "\n" + AttributeSources)
+                          .AddSources(Usings + $"namespace Sample.Host\n{{\n    {Host}\n    [Receives<{type}>]\n    internal static partial class LaunchEvents;{more}\n\n    {Context}\n}}" + "\n" + AttributeSources)
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 

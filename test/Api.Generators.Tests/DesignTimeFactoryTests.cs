@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.EntityFrameworkCore;
 
@@ -56,23 +58,31 @@ public class DesignTimeFactoryTests() : EventHostTest()
         await Ids(result).Should().BeEmpty();
     }
 
-    // Only what a host sends goes through an outbox. What is wrong with the events it receives is reported all the same.
+    // What a host sends goes through an outbox, and what it receives through an inbox unless that is off. What is wrong with the events it
+    // receives is reported all the same.
     [Test]
-    [Arguments("[Receives<RocketLaunched>]", true, new string[0])]
-    [Arguments("[Receives<RocketLaunched>]", false, new[] { "LPAD4036" })]
-    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", true, new[] { "LPAD5001" })]
-    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", false, new[] { "LPAD5001", "LPAD4036" })]
-    public async Task Should_Report_Only_The_Outbox_Of_A_Host_That_Sends(string listings, bool request, string[] expected)
+    [Arguments("[Receives<RocketLaunched>]", true, new[] { "LPAD5001" }, true, "the inbox")]
+    [Arguments("[Receives<RocketLaunched>]", true, new string[0], false)]
+    [Arguments("[Receives<RocketLaunched>]", false, new[] { "LPAD4036" }, false)]
+    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", true, new[] { "LPAD5001" }, true, "the outbox and the inbox")]
+    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", true, new[] { "LPAD5001" }, false, "the outbox")]
+    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", false, new[] { "LPAD5001", "LPAD4036" }, true, "the outbox and the inbox")]
+    public async Task Should_Report_What_A_Host_Keeps_Its_Events_In(string listings, bool request, string[] expected, bool inbox, string? tables = null)
     {
         var handled = request ? "public static class OnLaunched { public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }" : "";
         var result = await ( await Server() )
                           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.EventReceiver).Assembly)
-                          .AddSources(Source($"[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\")] {listings} public static partial class LaunchEvents; {handled} {Context} {Factory}"))
+                          .AddSources(Source($"[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\", Inbox = {( inbox ? "true" : "false" )})] {listings} public static partial class LaunchEvents; {handled} {Context} {Factory}"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
         if (request) AssertCompiles(result);
         await Ids(result).Should().BeEquivalentTo(expected);
+        if (tables is { })
+        {
+            await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Single(d => d.Id == "LPAD5001").GetMessage(CultureInfo.InvariantCulture)
+                        .Should().Contain($"don't have {tables} of LaunchEvents;");
+        }
     }
 
     // The DbContext and its factory are in a library, whose own build knows of no event host. What its OnModelCreating does can't be read, but

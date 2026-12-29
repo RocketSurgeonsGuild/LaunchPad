@@ -44,4 +44,6 @@ LPAD4036 | LaunchPad.Events | Error | EventHostAnalyzer, a received event has no
 LPAD4037 | LaunchPad.Events | Error | EventHostAnalyzer, a received event has more than one request derived from Received<T>
 LPAD4038 | LaunchPad.Events | Error | EventHostAnalyzer, an event host that receives events names no valid subscription
 LPAD4039 | LaunchPad.Events | Error | EventHostAnalyzer, an event host lists a received event over a transport that only sends
+LPAD4040 | LaunchPad.Events | Error | EventDiagnostics
+LPAD4041 | LaunchPad.Events | Error | EventDiagnostics
 LPAD5001 | LaunchPad.EntityFramework | Warning | DesignTimeFactoryAnalyzer, a design-time factory makes a DbContext without what the application's joints add to it

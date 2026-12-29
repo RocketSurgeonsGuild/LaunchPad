@@ -21,6 +21,7 @@ public sealed class EventHostAnalyzer : DiagnosticAnalyzer
         EventDiagnostics.AnonymousWithAuthorization, EventDiagnostics.HostAuthorizationIgnored, EventDiagnostics.DbContextNotFound, EventDiagnostics.NotADbContext, EventDiagnostics.TopicNameNotValid,
         EventDiagnostics.SettingNotUsed, EventDiagnostics.EventNameDiffersOnlyInCase, EventDiagnostics.ReceivedRequestNotFound,
         EventDiagnostics.ReceivedRequestNotUnique, EventDiagnostics.SubscriptionNotValid, EventDiagnostics.TransportReceivesNothing,
+        EventDiagnostics.InboxDbContextNotFound, EventDiagnostics.InboxPackageNotReferenced,
     ];
 
     /// <inheritdoc />

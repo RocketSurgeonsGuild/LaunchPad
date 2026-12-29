@@ -29,6 +29,8 @@ namespace Sample.Host
     {
         public sealed record Message(Rockets.Retired Event) : Received<Rockets.Retired>(Event);
     }
+
+    public class LaunchContext(Microsoft.EntityFrameworkCore.DbContextOptions<LaunchContext> options) : Microsoft.EntityFrameworkCore.DbContext(options);
 }
     }
   ]
