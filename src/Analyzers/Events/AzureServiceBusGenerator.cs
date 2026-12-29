@@ -8,12 +8,13 @@ using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 /// <summary>
-///     Generates <c>Add{Host}()</c> of every event host over Azure Service Bus, which registers the topic of each listed event and the outbox
-///     that keeps the event until it is sent.
+///     Generates <c>Add{Host}()</c> of every event host over Azure Service Bus, which registers the topic of each event it sends and the outbox
+///     that keeps the event until it is sent, and the subscription of each event it receives and the request that hands it to its handler.
 /// </summary>
 /// <remarks>
-///     This is the only place that knows both: Rocket.Surgery.LaunchPad.AzureServiceBus sends and references no database, and
-///     Rocket.Surgery.LaunchPad.EntityFramework.Events keeps events for any broker.
+///     This is the only place that knows them all: Rocket.Surgery.LaunchPad.AzureServiceBus sends and receives and references neither a database
+///     nor a mediator, Rocket.Surgery.LaunchPad.EntityFramework.Events keeps events for any broker, and
+///     Rocket.Surgery.LaunchPad.Foundation.Events.Receiving sends an event of any broker through Keryx.
 /// </remarks>
 [Generator]
 public sealed class AzureServiceBusGenerator : IIncrementalGenerator
@@ -22,6 +23,9 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
 
     // The namespace is the deployment's, so the documents have a variable for it.
     private const string Server = "{namespace}.servicebus.windows.net";
+
+    // What Received<T> says about its message, which IncomingEvent has under the same names.
+    private static readonly string[] MessageProperties = ["Id", "Source", "Time", "DeliveryCount"];
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -35,14 +39,16 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
 
     private static void Emit(SourceProductionContext output, EquatableArray<EventHostModel> hosts)
     {
-        var topics = new Dictionary<string, (EventHostModel Host, EventListingModel Listing)>(StringComparer.OrdinalIgnoreCase);
+        var topics = new Dictionary<string, List<(EventHostModel Host, EventListingModel Listing)>>(StringComparer.OrdinalIgnoreCase);
         var hintNames = new HintNames();
         foreach (var host in hosts)
         {
             output.AddSource(hintNames.Add(host.FullyQualifiedName, ".AzureServiceBus.g.cs"), Write(host));
             foreach (var listing in host.Events)
             {
-                if (topics.TryGetValue(listing.Name, out var other))
+                if (!topics.TryGetValue(listing.Name, out var others)) topics.Add(listing.Name, others = []);
+                // An application can receive what it sends, so an event has its topic once each way.
+                if (others.FirstOrDefault(o => o.Listing.Type != listing.Type || o.Listing.IsReceived == listing.IsReceived) is { Host: { } } other)
                 {
                     output.ReportDiagnostic(
                         Diagnostic.Create(
@@ -52,13 +58,14 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
                             other.Host.Name,
                             Display(listing),
                             host.Name,
+                            (other.Listing.IsReceived, listing.IsReceived) switch { (true, true) => "received from", (false, false) => "sent to", _ => "on" },
                             listing.Name
                         )
                     );
                 }
                 else
                 {
-                    topics.Add(listing.Name, (host, listing));
+                    others.Add((host, listing));
                 }
             }
         }
@@ -76,7 +83,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
                 Registrations(host)
             )
            .Documented(
-                $"<summary>\n    Registers what keeps a published event of <see cref=\"{host.Identifier}\" /> with the changes of <see cref=\"{Xml(host.DbContext!)}\" />, and sends it to\n    its Azure Service Bus topic once they are committed. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
+                $"<summary>\n    {Summary(host)}Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
             );
         var type = Class(
                 host.Identifier,
@@ -87,14 +94,25 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
         return Render(host.Namespace, [type]).AllowObsolete(host.Events.Any(e => e.IsObsolete));
     }
 
+    private static string Summary(EventHostModel host) =>
+        ( host.DbContext is { } context
+            ? $"Registers what keeps a published event of <see cref=\"{host.Identifier}\" /> with the changes of <see cref=\"{Xml(context)}\" />, and sends it to\n    its Azure Service Bus topic once they are committed. "
+            : "" )
+      + ( host.Subscription is { } subscription
+            ? $"Registers what receives the events of <see cref=\"{host.Identifier}\" /> from the subscription <c>{Xml(subscription)}</c> of their Azure\n    Service Bus topics, and hands each to its handler. "
+            : "" );
+
     // What a service that reads the AsyncAPI document has to know: which topic to subscribe to, and what a message has beside the event. A
     // topic's channel and message are the same for every host that names it, whichever way the event goes; what is only about sending or
     // receiving it, such as a subscription, goes in the listing's Bindings.
     private static EventHostDescription Description { get; } = new(
         "amqp",
         // An event's name on the wire needs no escaping in JSON (EventHostReader).
-        static listing => new()
+        static (host, listing) => new()
         {
+            Receives = listing.IsReceived,
+            // Nor does the name of a subscription.
+            Bindings = listing.IsReceived ? $$$"""{"x-servicebus":{"subscription":"{{{host.Subscription}}}"}}""" : null,
             Address = listing.Name,
             AddressBindings = """{"x-servicebus":{"type":"topic"}}""",
             MessageBindings = $$$"""{"x-servicebus":{"subject":"{{{listing.Name}}}"}}""",
@@ -130,6 +148,12 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
         yield return EventHostDescriptionEmit.Register(services);
         foreach (var listing in host.Events)
         {
+            if (listing.Request is { } request)
+            {
+                foreach (var registration in Receiving(host, listing, request)) yield return registration;
+                continue;
+            }
+
             yield return Statement(
                 Invoke(
                     Member($"global::{EventNames.AzureServiceBusPackage}.AzureServiceBusServiceCollectionExtensions", "AddAzureServiceBusTopic"),
@@ -152,5 +176,39 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
         }
 
         yield return Return(services);
+    }
+
+    // The request is made by its own constructor, so nothing is found or created through reflection.
+    private static IEnumerable<CodeStatement> Receiving(EventHostModel host, EventListingModel listing, string request)
+    {
+        var services = Id("services");
+        yield return Statement(
+            Invoke(GenericMember(Name($"global::{EventNames.Namespace}.ReceivedEventServiceCollectionExtensions"), "AddReceivedEvent", Type(listing.Type), Type(request)), services)
+        );
+        yield return Statement(
+            Invoke(
+                Member($"global::{EventNames.AzureServiceBusPackage}.AzureServiceBusServiceCollectionExtensions", "AddAzureServiceBusSubscription"),
+                services,
+                Literal(listing.Name),
+                Literal(host.Subscription!),
+                StaticLambda(
+                    "provider",
+                    Invoke(
+                        GenericMember(Name($"global::{EventNames.Namespace}.EventReceiver"), "Create", Type(listing.Type), Type(request)),
+                        Id("provider"),
+                        Literal(listing.Name),
+                        Lambda(
+                            ["received", "incoming"],
+                            New(
+                                Type(request),
+                                [Id("received")],
+                                MessageProperties.Select(name => (name, Member("incoming", name)))
+                            ),
+                            isStatic: true
+                        )
+                    )
+                )
+            )
+        );
     }
 }

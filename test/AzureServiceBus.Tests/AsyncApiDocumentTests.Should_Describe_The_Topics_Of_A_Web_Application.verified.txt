@@ -508,6 +508,38 @@
         }
       ]
     },
+    LaunchReceipts.receive.RocketLaunched: {
+      action: receive,
+      channel: {
+        $ref: #/channels/RocketLaunched
+      },
+      bindings: {
+        x-servicebus: {
+          subscription: launch-control
+        }
+      },
+      messages: [
+        {
+          $ref: #/channels/RocketLaunched/messages/RocketLaunched
+        }
+      ]
+    },
+    LaunchReceipts.receive.countdown.held: {
+      action: receive,
+      channel: {
+        $ref: #/channels/countdown.held
+      },
+      bindings: {
+        x-servicebus: {
+          subscription: launch-control
+        }
+      },
+      messages: [
+        {
+          $ref: #/channels/countdown.held/messages/countdown.held
+        }
+      ]
+    },
     LaunchStream.send.RocketLaunched: {
       action: send,
       channel: {

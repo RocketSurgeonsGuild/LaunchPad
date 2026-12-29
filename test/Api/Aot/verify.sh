@@ -2,7 +2,8 @@
 # Publishes Packages.Aot, which roots LaunchPad's packages, and fails on a trimming/AOT warning from LaunchPad or from a dependency
 # Packages.Aot/dependency-warnings.txt doesn't list. Then publishes the AOT server, fails on any trimming/AOT warning, and runs a round trip
 # against the native binary with curl, as any client generated from its OpenAPI document would, while other curls listen to its event hosts
-# and a process that speaks as much AMQP as an Azure Service Bus namespace (test/AzureServiceBus.Tests.Broker) takes what it sends to a topic.
+# and a process that speaks as much AMQP as an Azure Service Bus namespace (test/AzureServiceBus.Tests.Broker) takes what it sends to a topic,
+# and delivers it to the server's own subscription.
 # Last, builds the application, whose joints wire it, checks the OpenAPI and AsyncAPI files its build writes, and asks its JIT binary and its
 # native one for each document: both answer, and alike.
 set -euo pipefail
@@ -93,6 +94,11 @@ heard 'event: rocket.added'
 heard "data: {\"id\":\"$id\",\"name\":\"Falcon\"}"
 # The request answers once the event is at its topic: this server has no outbox.
 grep -qxF "rocket.added application/json rocket.added {\"id\":\"$id\",\"name\":\"Falcon\"}" "$broker_log" || fail "expected the event at its topic: $(cat "$broker_log")"
+# Waits until a file has a line, for ten seconds at most.
+logged() { for _ in $(seq 1 40); do grep -qxF -- "$2" "$1" && return; sleep 0.25; done; fail "expected '$2': $(cat "$1")"; }
+# The server receives it too, and its handler runs in the trace of the request.
+logged "$broker_log" "rocket.added/Subscriptions/workshop completed 1"
+logged "$out/server.log" "Building Falcon in $trace"
 # The event and its CloudEvents attributes, with the trace of the request that published it.
 called "\"target\":\"rocket.added\",\"arguments\":\[\{\"id\":\"$id\",\"name\":\"Falcon\"\},\{\"id\":\"[0-9a-f-]+\",\"type\":\"rocket.added\",\"time\":\"[^\"]+\",\"traceparent\":\"00-$trace-[0-9a-f]{16}-01\"\}\]"
 expect "$(call -X PUT "$base/api/rockets/$id" -d '{"name":"Falcon 9"}')" 200 '"name":"Falcon 9"'
@@ -102,9 +108,16 @@ heard 'event: RocketFate'
 heard "data: {\"id\":\"$id\"}"
 called "\"target\":\"RocketFate\",\"arguments\":\[\{\"id\":\"$id\"\},"
 expect "$(call "$base/api/rockets/$id")" 404
+# A handler that runs when the server is told to stop finishes, and its message is settled.
+expect "$(call -X POST "$base/api/rockets" -d '{"name":"Slow"}')" 201
+for _ in $(seq 1 40); do grep -q '^Building Slow' "$out/server.log" && break; sleep 0.25; done
+kill "$events_pid" "$hub_pid" "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true
+finished() { grep -cxF "rocket.added/Subscriptions/workshop completed 1" "$broker_log"; }
+# The broker says so before it answers the server, which is gone by now.
+[[ "$(finished)" == 2 ]] || fail "expected the server to finish what it handled: $(cat "$broker_log")"
 if grep -q 'fail:' "$out/server.log"; then fail "server logged failures"; fi
-echo "native AOT round trip, event stream, SignalR hub and topic OK ($rid)"
-kill "$events_pid" "$hub_pid" "$server_pid" 2>/dev/null || true; wait "$events_pid" "$hub_pid" "$server_pid" 2>/dev/null || true
+echo "native AOT round trip, event stream, SignalR hub, topic and subscription OK ($rid)"
+wait "$events_pid" "$hub_pid" "$server_pid" 2>/dev/null || true
 events_pid=""; hub_pid=""; server_pid=""
 
 # The build writes the files only when its own output changed, which it reads from this cache.

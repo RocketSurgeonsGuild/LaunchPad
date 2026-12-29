@@ -67,6 +67,7 @@ jobs:
                           - 'src/Analyzers/**'
                           - 'src/Foundation/**'
                           - 'src/Foundation.Events/**'
+                          - 'src/Foundation.Events.Receiving/**'
                           - 'src/Hosting/**'
                           - 'src/AspNetCore/**'
                           - 'src/AsyncApi/**'

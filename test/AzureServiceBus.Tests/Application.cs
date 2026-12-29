@@ -1,5 +1,7 @@
 using System.Diagnostics;
 
+using AzureServiceBus.Tests.Handlers;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -36,10 +38,11 @@ internal static class Application
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    public static async Task<IHost> Start(PostgreSql postgreSql, string connectionString, string administrationConnectionString)
+    public static async Task<IHost> Start(PostgreSql postgreSql, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null, Action<IServiceCollection>? services = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new() { ApplicationName = "Launch.Control" });
-        Configure(builder, postgreSql, connectionString, administrationConnectionString);
+        Configure(builder, postgreSql, connectionString, administrationConnectionString, configure);
+        services?.Invoke(builder.Services);
         return await Start(await builder.ConfigureDovetail(Cancellation));
     }
 
@@ -61,7 +64,7 @@ internal static class Application
         return app;
     }
 
-    private static void Configure(IHostApplicationBuilder builder, PostgreSql postgreSql, string connectionString, string administrationConnectionString)
+    private static void Configure(IHostApplicationBuilder builder, PostgreSql postgreSql, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null)
     {
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         var database = postgreSql.NewDatabase;
@@ -73,8 +76,10 @@ internal static class Application
                 options.ConnectionString = connectionString;
                 options.AdministrationConnectionString = administrationConnectionString;
                 options.CreateTopics = true;
+                configure?.Invoke(options);
             }
         );
+        builder.Services.AddSingleton<Handling>().AddSingleton<Inbox>();
     }
 
     private static async Task<IHost> Start(IHost host)

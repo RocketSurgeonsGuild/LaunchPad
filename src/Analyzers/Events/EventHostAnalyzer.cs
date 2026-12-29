@@ -18,7 +18,8 @@ public sealed class EventHostAnalyzer : DiagnosticAnalyzer
         EventDiagnostics.HostMustBeStaticPartial, EventDiagnostics.PackageNotReferenced, EventDiagnostics.EventListedTwice, EventDiagnostics.EventNameNotValid,
         EventDiagnostics.EventNameNotUnique, EventDiagnostics.TypeNotAnEvent, EventDiagnostics.VersionNotValid, EventDiagnostics.HostSendsNothing,
         EventDiagnostics.AnonymousWithAuthorization, EventDiagnostics.DbContextNotFound, EventDiagnostics.NotADbContext, EventDiagnostics.TopicNameNotValid,
-        EventDiagnostics.SettingNotUsed, EventDiagnostics.EventNameDiffersOnlyInCase,
+        EventDiagnostics.SettingNotUsed, EventDiagnostics.EventNameDiffersOnlyInCase, EventDiagnostics.ReceivedRequestNotFound,
+        EventDiagnostics.ReceivedRequestNotUnique, EventDiagnostics.SubscriptionNotValid, EventDiagnostics.TransportReceivesNothing,
     ];
 
     /// <inheritdoc />
@@ -38,7 +39,7 @@ public sealed class EventHostAnalyzer : DiagnosticAnalyzer
         }
         else if (EventNames.Listings(type).Any())
         {
-            context.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.HostSendsNothing, type.Locations.FirstOrDefault(), type.Name, "lists events with [Sends<T>] but has no [EventHost]"));
+            context.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.HostSendsNothing, type.Locations.FirstOrDefault(), type.Name, "lists events but has no [EventHost]"));
         }
     }
 }

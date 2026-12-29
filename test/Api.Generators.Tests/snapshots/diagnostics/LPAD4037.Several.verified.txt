@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4037,
+      Title: Received event has more than one request,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,92)-(4,116),
+      MessageFormat: {0} receives {1}, but several requests are derived from Received<{1}>: {2}; keep one, as an event is handed to one handler,
+      Message: LaunchEvents receives RocketLaunched, but several requests are derived from Received<RocketLaunched>: Sample.Host.OnLaunched.Message, Sample.Host.Other; keep one, as an event is handed to one handler,
+      Category: LaunchPad.Events
+    }
+  ]
+}

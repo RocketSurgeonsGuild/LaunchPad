@@ -106,7 +106,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
         new(
             "wss",
             // An event's name on the wire needs no escaping in JSON (EventHostReader).
-            static listing => new()
+            static (_, listing) => new()
             {
                 MessageBindings = $$$"""{"x-signalr":{"method":"{{{listing.Name}}}","arguments":["payload","headers"]}}""",
                 Headers = $$$"""{"type":"object","properties":{"id":{"type":"string","description":"The ID of the publish, the same on every event host."},"type":{"type":"string","const":"{{{listing.Name}}}"},"time":{"type":"string","format":"date-time","description":"When the event was published."},"traceparent":{"type":"string","description":"The trace the event was published in, if there was one."}},"required":["id","type","time"]}""",

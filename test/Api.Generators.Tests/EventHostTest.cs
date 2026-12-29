@@ -28,12 +28,12 @@ public abstract class EventHostTest() : GeneratorTest()
         }
         """;
 
-    /// <summary>What an application's host files start with.</summary>
+    /// <summary>What an application's host files start with. The events have an <c>Outcome</c> of their own, as LaunchPad does.</summary>
     protected const string Usings = """
         #nullable enable
         using Rocket.Surgery.LaunchPad.Api;
         using Rocket.Surgery.LaunchPad.Events;
-        using Sample.Contracts;
+        using Sample.Contracts; using Outcome = Sample.Contracts.Outcome;
 
         """;
 

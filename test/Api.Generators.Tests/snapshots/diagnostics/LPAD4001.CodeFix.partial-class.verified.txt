@@ -18,7 +18,7 @@
 #nullable enable
 using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Events;
-using Sample.Contracts;
+using Sample.Contracts; using Outcome = Sample.Contracts.Outcome;
 
 namespace Sample.Host
 {

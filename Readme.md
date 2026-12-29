@@ -81,9 +81,10 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them and other packages' documents, in every environment     |
 | Rocket.Surgery.LaunchPad.AsyncApi | not published yet | An AsyncAPI document of each audience and version of an application's events, served, listed in Scalar and written by the build |
 | Rocket.Surgery.LaunchPad.AzureFunctions.Events | not published yet | Sends the outbox of event hosts from an Azure Functions application, on a timer |
-| Rocket.Surgery.LaunchPad.AzureServiceBus | not published yet | Event hosts over Azure Service Bus: a published event is a CloudEvents message on the event's own topic |
+| Rocket.Surgery.LaunchPad.AzureServiceBus | not published yet | Event hosts over Azure Service Bus: a published event is a CloudEvents message on the event's own topic, and a received one is handled through Keryx |
 | Rocket.Surgery.LaunchPad.EntityFramework.Events | not published yet | The outbox of event hosts: events are saved with an EF Core `DbContext`'s own changes on PostgreSQL, and sent once they are committed |
 | Rocket.Surgery.LaunchPad.Foundation.Events | not published yet | What event hosts are built on: the event publisher, what a transport and an outbox implement, and the sender that takes committed events from an outbox to a broker |
+| Rocket.Surgery.LaunchPad.Foundation.Events.Receiving | not published yet | `Received<TEvent>`, the Keryx request an application handles a received event with |
 | Rocket.Surgery.LaunchPad.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
 | Rocket.Surgery.LaunchPad.SignalR | not published yet | Event hosts over SignalR: a published event calls the method of its name on the connected clients that pass the host's authorization |
 

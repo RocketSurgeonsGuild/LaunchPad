@@ -1,0 +1,24 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4034,
+      Title: Event host has a setting its transport doesn't use,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,25)-(4,89),
+      MessageFormat: {0} sets {1}, which does nothing {2}; remove it,
+      Message: LaunchEvents sets Subscription, which does nothing on a host that receives no event; remove it,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4034,
+      Title: Event host has a setting its transport doesn't use,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,158)-(4,223),
+      MessageFormat: {0} sets {1}, which does nothing {2}; remove it,
+      Message: CrewEvents sets Subscription, which does nothing over a transport that receives no events; remove it,
+      Category: LaunchPad.Events
+    }
+  ]
+}

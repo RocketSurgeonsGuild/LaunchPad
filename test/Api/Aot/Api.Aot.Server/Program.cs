@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -25,6 +26,15 @@ if (builder.Configuration["ServiceBus:ConnectionString"] is { } connectionString
 {
     builder.Services.AddAzureServiceBusTopic("rocket.added");
     builder.Services.AddSingleton<IEventOutbox<RocketAdded>, NoOutbox>();
+    builder.Services.AddWorkshopEvents();
+    // An event that is received is read with these options, and not with those of HTTP.
+    builder.Services.Configure<JsonSerializerOptions>(
+        options =>
+        {
+            options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+            options.TypeInfoResolverChain.Insert(0, RocketsJsonContext.Default);
+        }
+    );
     builder.Services.Configure<AzureServiceBusOptions>(
         options =>
         {
@@ -60,6 +70,24 @@ namespace Api.Aot.Server
     [Sends<RocketAdded>]
     [Sends<RocketFate>]
     public static partial class RocketUpdates;
+
+    // What this server sends comes back to it, as it would from another service.
+    [EventHost(EventTransport.AzureServiceBus, Subscription = "workshop")]
+    [Receives<RocketAdded>]
+    public static partial class WorkshopEvents;
+
+    public static partial class OnRocketAdded
+    {
+        public sealed record Message(RocketAdded Event) : Received<RocketAdded>(Event);
+
+        private static async ValueTask<Outcome> Handle(Message message, CancellationToken cancellationToken)
+        {
+            Console.WriteLine($"Building {message.Event.Name} in {Activity.Current?.TraceId}");
+            // Long enough for verify.sh to stop the server in the meantime.
+            if (message.Event.Name is "Slow") await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
+            return new Done();
+        }
+    }
 
     // Entity Framework Core has no native AOT support to build an outbox on, so this server sends at once, as an application that can lose an
     // event may. It is what an event host over Azure Service Bus does, but for the row in between.
