@@ -1,6 +1,6 @@
 # Design: authorization
 
-Status: designed 2026-12-28, part of LaunchPad 2.0. Nothing is built yet: the tickets are listed in [#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324). The decisions and their reasons are in [ADR-0022](../adr/0022-a-request-states-who-may-send-it.md). The trials the design rests on are [at the end](#what-the-trials-showed).
+Status: designed 2026-12-28, part of LaunchPad 2.0. The package `Rocket.Surgery.LaunchPad.Authorization` with the rules and the check in the mediator is built ([#3576](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3576)); the rest follows in the tickets listed in [#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324). The decisions and their reasons are in [ADR-0022](../adr/0022-a-request-states-who-may-send-it.md). The trials the design rests on are [at the end](#what-the-trials-showed).
 
 Names of types and diagnostics are the ones to build. Where a ticket finds a better one, it changes this document too.
 
@@ -70,17 +70,17 @@ public sealed record Message(PaymentSettled Event) : Received<PaymentSettled>(Ev
 
 In `Rocket.Surgery.LaunchPad.Authorization`:
 
-| Type                                             | What it is                                                                                                                                                                                                                                                                                       |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AccessRuleAttribute`                            | The abstract base of the four rules. Its constructor is `private protected` in 2.0. A rule is also Microsoft's `IAuthorizationRequirementData`, or `IAuthorizeData` for a policy, so ASP.NET Core reads it on an endpoint.                                                                       |
-| the five attributes                              | On a class or struct. The rules are inherited and can be stacked (`AllowMultiple`, without which a derived rule would replace the base's). `[AllowAnonymousRequest]` is not an `AccessRuleAttribute`, and not ASP.NET Core's `IAllowAnonymous`: it opens no endpoint.                            |
-| `AuthorizationCheck`                             | The Keryx behavior: requests with a response, requests without one, and streams.                                                                                                                                                                                                                 |
-| `ICallerProvider`                                | Who the caller of this service scope is now: `ValueTask<ClaimsPrincipal?> GetCallerAsync(CancellationToken)`. It is scoped, answers for its own scope only, and answers nobody once the scope is disposed. One is registered; an application on a host LaunchPad doesn't know registers its own. |
-| `ServiceIdentity`                                | A name and its scopes, and optionally more claims. `IServiceScopeFactory.CreateAsyncScope(ServiceIdentity)` and `CreateScope(ServiceIdentity)` open a scope that has it.                                                                                                                         |
-| `RunAsServiceIdentityAttribute`                  | Names the service identity of a received event's handler.                                                                                                                                                                                                                                        |
-| `CreateAsyncScopeWithCallerOf(IServiceProvider)` | Opens a scope that has the caller of another one, for work a request does in a scope of its own.                                                                                                                                                                                                 |
-| `IAuthorizationRefusal<TResponse>`               | Makes the response of a refusal. The analyzer writes one for each response, where its requests are declared.                                                                                                                                                                                     |
-| `AccessRuleOptions`                              | `RoleScopes`, the list of roles that stand for scopes. It is empty by default.                                                                                                                                                                                                                   |
+| Type                                             | What it is                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AccessRuleAttribute`                            | The abstract base of the four rules. Its constructor is `private protected` in 2.0. A rule is also Microsoft's `IAuthorizationRequirementData`, or `IAuthorizeData` for a policy, so ASP.NET Core reads it on an endpoint.                                                                                            |
+| the five attributes                              | On a class or struct. The rules are inherited and can be stacked (`AllowMultiple`, without which a derived rule would replace the base's). `[AllowAnonymousRequest]` is not an `AccessRuleAttribute`, and not ASP.NET Core's `IAllowAnonymous`: it opens no endpoint.                                                 |
+| `AuthorizationCheck`                             | The Keryx behavior: requests with a response, requests without one, and streams.                                                                                                                                                                                                                                      |
+| `ICallerProvider`                                | Who the caller of this service scope is now: `ValueTask<ClaimsPrincipal?> GetCallerAsync(CancellationToken)`. It is scoped, answers for its own scope only, and answers nobody once the scope is disposed. The ASP.NET Core package registers one; an application on a host LaunchPad doesn't know registers its own. |
+| `ServiceIdentity`                                | A name and its scopes, and optionally more claims. `IServiceScopeFactory.CreateAsyncScope(ServiceIdentity)` and `CreateScope(ServiceIdentity)` open a scope that has it.                                                                                                                                              |
+| `RunAsServiceIdentityAttribute`                  | Names the service identity of a received event's handler.                                                                                                                                                                                                                                                             |
+| `CreateAsyncScopeWithCallerOf(IServiceProvider)` | Opens a scope that has the caller of another one, for work a request does in a scope of its own.                                                                                                                                                                                                                      |
+| `IAuthorizationRefusal<TResponse>`               | Makes the response of a refusal. The analyzer writes one for each response, where its requests are declared.                                                                                                                                                                                                          |
+| `AccessRuleOptions`                              | `RoleScopes`, the list of roles that stand for scopes. It is empty by default.                                                                                                                                                                                                                                        |
 
 In `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`: `[RequireAccessOf<TRequest>]` for a method, and the extension `RequireAccessOf<TRequest>()` for an endpoint. Both put the rules of the request on the endpoint.
 
@@ -106,11 +106,12 @@ For each request, before any other behavior:
 2. A request that only LaunchPad delivers (`IDeliveredRequest`) runs if it was delivered in this service scope, and is refused if not. Its attributes aren't asked, and its caller is the service identity it names, or nobody ([received events](#received-events)).
 3. The rules are read from the request's type and its base classes, once for each type.
 4. A request with no rule and no `[AllowAnonymousRequest]`, or with an authorization attribute that isn't LaunchPad's, is refused with `Forbidden`, and an error is logged that names it. `[AllowAnonymousRequest]` beside a rule is ignored. Alone, it lets the request run, whoever the caller is and also when there is none, or no `ICallerProvider`.
-5. A caller without an authenticated identity is refused with `Unauthorized`.
-6. Each named policy is looked up. One that doesn't exist, has no requirement or names authentication schemes refuses the request with `Forbidden` and logs an error.
-7. `IAuthorizationService` evaluates every requirement. If one isn't met, the request is refused with `Forbidden`.
+5. An authorization attribute on a class around the request, LaunchPad's or not, refuses it with `Forbidden` and logs an error: it looks like a rule of the request, and nothing would ask it.
+6. A caller without an authenticated identity is refused with `Unauthorized`.
+7. Each named policy is looked up. One that doesn't exist, has no requirement or names authentication schemes refuses the request with `Forbidden` and logs an error.
+8. `IAuthorizationService` evaluates every requirement. If one isn't met, the request is refused with `Forbidden`.
 
-An exception in any of this fails the request. The handler doesn't run.
+An exception in any of this fails the request. The handler doesn't run. A request sent while `ExecutionContext.SuppressFlow()` is in effect fails as well, since the caller the check hands on would get lost or be another request's.
 
 **What it needs.** A joint compiled into the package registers its services. In an application that doesn't apply joints Keryx can't make the check, and every request fails.
 
@@ -120,7 +121,9 @@ Keryx creates the services that the handler and the behaviors inject before the 
 
 The check's methods, and `IAuthorizationRefusal<TResponse>`, have no generic constraints beyond those Keryx asks for. Keryx leaves a behavior out of the pipeline of a request that doesn't fit its constraints, without a word: with `where TResponse : notnull` a request that answers `int?` would run unchecked.
 
-**What is read as a scope.** The values of the claims `scope`, `scp` and `http://schemas.microsoft.com/identity/claims/scope`, which is what ASP.NET Core makes of `scp`. Each is split at spaces and compared exactly. Only identities of the caller that are authenticated count. A caller without any of these claims has the scopes its roles stand for.
+**What is read as a scope.** The values of the claims `scope`, `scp` and `http://schemas.microsoft.com/identity/claims/scope`, which is what ASP.NET Core makes of `scp`. Each is split at spaces and compared exactly. Only identities of the caller that are authenticated count. A caller without any of these claims has the scopes its roles stand for; a claim of an identity that isn't authenticated gives no scope, but rules the roles out too.
+
+A named policy gets the whole principal, as in ASP.NET Core: a claims transformation often adds an identity without an authentication type, and a policy must not mean one thing on an endpoint and another in the mediator.
 
 - A claim with an empty text counts as a scope claim. ASP.NET Core makes no claim of an empty JSON array (`"scope": []`), so that counts as none.
 - **What the role list opens.** Some issuers leave the claim out when a client asked for no scope. A user's token without scopes then has everything the user's roles stand for. An application whose issuer does that, and whose users have the listed roles, shouldn't use the list. The guide says so beside its first example.
@@ -128,9 +131,9 @@ The check's methods, and `IAuthorizationRefusal<TResponse>`, have no generic con
 
 **An application's own `IAuthorizationHandler` counts.** One that lets administrators pass every requirement does so for access rules too, as it does everywhere in ASP.NET Core.
 
-**The self test.** When the host starts, before it serves anything (`IHostedLifecycleService.StartingAsync`), the package sends three requests of its own through the mediator: one with a response, one without, and a stream, since Keryx composes each kind separately. All three are structs, and the response and the stream's items are `int?`, so that a constraint someone adds to the check later is noticed. The check answers them one way and their handlers another. If a handler's answer comes back, or the mediator doesn't know the request, the application stops with a message that says the check is not in its pipelines. An application without a mediator is left alone. The self test doesn't see a second mediator in the process, the order of behaviors, or an application that never starts a host.
+**The self test.** When the host starts, before it serves anything (`IHostedLifecycleService.StartingAsync`) and before the application's own hosted services unless they start concurrently, the package sends three requests of its own through the mediator: one with a response, one without, and a stream, since Keryx composes each kind separately. All three are structs, and the response and the stream's items are `int?`, so that a constraint someone adds to the check later is noticed. The check answers them one way and their handlers another. If a handler's answer comes back, or the mediator doesn't know the request, the application stops with a message that says the check is not in its pipelines. An application without a mediator is left alone. The self test doesn't see a second mediator in the process, the order of behaviors, or an application that never starts a host.
 
-**What is recorded.** Each refusal is logged with the request, the rule that failed and the caller's ID, and marks the current span. A counter, `launchpad.authorization.refusals`, has the request, the rule and the reason. It has no caller ID, which would make a time series for each user. A client learns neither the rule nor the reason, except the scopes it lacks, which the documents publish anyway.
+**What is recorded.** Each refusal is logged with the request, the rule that failed and the caller's ID, and marks the current span. A counter, `launchpad.authorization.refusals`, has the request, the rule and the reason. It has no caller ID, which would make a time series for each user. `AuthorizationInstrumentation.Name` is the name of its meter, which an application adds to OpenTelemetry itself. A mistake of the application's is logged as an error, any other refusal as information. A client learns neither the rule nor the reason, except the scopes it lacks, which the documents publish anyway.
 
 ## Where a request is checked, for each way it arrives
 
@@ -166,7 +169,7 @@ So a service scope has a caller only in these cases:
 - it is a scope HotChocolate opens ([GraphQL](#graphql));
 - it was opened with a service identity, or with `CreateAsyncScopeWithCallerOf(services)`. The second asks the other scope each time.
 
-A scope's caller ends with the scope, whichever way it got it. This has to be enforced: a mediator that was used once keeps working after its scope is disposed, so a loop that a component left behind would go on as its user, and Blazor's revalidation has stopped by then. LaunchPad's `ICallerProvider` and what holds a service identity or a handed-over user are disposable, and answer nobody once disposed.
+A scope's caller ends with the scope, whichever way it got it. This has to be enforced: a mediator that was used once keeps working after its scope is disposed, so a loop that a component left behind would go on as its user, and Blazor's revalidation has stopped by then. LaunchPad's `ICallerProvider` and what holds a service identity or a handed-over user are disposable, and answer nobody once disposed. The check doesn't rely on it: its own scoped service ends with the scope, and from then on it asks no provider, an application's own included, and lets no delivered request run. It also gives a mediator of the application's root services no caller, which is what a singleton gets where scopes aren't validated.
 
 Any other scope has none, and its requests are refused. A component derived from `OwningComponentBase` and a loop that a request starts are examples. That is noticed the first time the code runs, and the fix is in the line that opens the scope.
 
@@ -197,8 +200,8 @@ Neither reads `IHttpContextAccessor`. A query that code runs in process, in a sc
 
 The receiving package sends each delivery as a `Received<TEvent>` request, which no user asked for. The broker's own access control decided who may send it. So it needs no rule, but it must not become a way in for anything else.
 
-- `Received<TEvent>` implements the marker `IDeliveredRequest`, and `IDeliveries` says whether one was delivered. Both are in Foundation. The receiving package registers `IDeliveries` for the service scope of a delivery, and puts the one request it is about to send in it. Setting it is internal to that package.
-- The check compares by reference. A request that is only equal, a copy made with `with`, the same request in another service scope, and one that an operation host or other code makes are all refused.
+- `Received<TEvent>` implements the marker `IDeliveredRequest`, and `IDeliveries` says which one was delivered (`Delivered`). Both are in Foundation. The receiving package registers `IDeliveries` for the service scope of a delivery, and puts the one request it is about to send in it. Setting it is internal to that package.
+- The check itself compares it with the request it is asked about, by reference, so no implementation can get that wrong. A request that is only equal, a copy made with `with`, the same request in another service scope, and one that an operation host or other code makes are all refused.
 - Without the registration nothing is delivered, and the event is refused.
 - An access rule or `[AllowAnonymousRequest]` on a type derived from `Received<TEvent>` is a build error, since neither is asked.
 - A test of a handler can't send the request itself any more. It delivers the event without a broker through the receiving package's `EventReceiver.Create(...)` and `ReceiveAsync(...)`, which open the scope and mark the request as a real delivery does.
@@ -317,24 +320,27 @@ The block LPAD6xxx is authorization's. All are errors unless they say otherwise.
 
 ## What can go missing, and what happens then
 
-| What is missing or wrong                                            | At build                              | At run time                                                               |
-| ------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------- |
-| the rule of a request                                               | LPAD6001                              | refused, logged as an error                                               |
-| a policy, or its handler                                            |                                       | refused, logged as an error                                               |
-| the package's services, in an application that doesn't apply joints |                                       | every request fails                                                       |
-| the way to answer a refusal                                         | LPAD6002                              | refused with an exception instead of a case                               |
-| the check, excluded                                                 | LPAD6006                              | the application doesn't start                                             |
-| the check, in an application that never starts a host               | LPAD6006                              | **the request runs**                                                      |
-| a behavior in front of the check that answers itself                | LPAD6007                              | **the request is answered**                                               |
-| the package, in a host with guarded requests                        | LPAD6008, and an error in the library | **the request runs**                                                      |
-| the ASP.NET Core or HotChocolate package                            | LPAD6011 for the first                | nobody is signed in, or no query is, and requests with a rule are refused |
-| the ASP.NET Core package, in a project with a guarded event host    | LPAD6010                              | the host has no endpoint to map                                           |
-| the caller of a request, a session or a scope                       |                                       | refused                                                                   |
-| the registration that says an event was delivered                   |                                       | the event is refused and its message rejected                             |
-| an operation's authorization at the endpoint                        |                                       | the mediator refuses                                                      |
-| an event host's rule, turned off by an `AllowAnonymous()` around it | LPAD4010 on the host itself           | the application doesn't start                                             |
+| What is missing or wrong                                                               | At build                              | At run time                                                                              |
+| -------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| the rule of a request                                                                  | LPAD6001                              | refused, logged as an error                                                              |
+| a policy                                                                               |                                       | refused, logged as an error                                                              |
+| the handler of a policy's requirement                                                  |                                       | refused, logged as a rule the caller doesn't meet: ASP.NET Core can't tell the two apart |
+| the package's services, in an application that doesn't apply joints                    |                                       | every request fails                                                                      |
+| the way to answer a refusal                                                            | LPAD6002                              | refused with an exception instead of a case                                              |
+| the check, excluded                                                                    | LPAD6006                              | the application doesn't start                                                            |
+| the rule, which is on a class around the request                                       | LPAD6004, LPAD6014                    | refused, logged as an error                                                              |
+| the rule, which is on a separate handler class, or a foreign attribute on an interface | LPAD6004, LPAD6014 for the class      | **the request runs**, if the request itself is open or its rule passes                   |
+| the check, in an application that never starts a host                                  | LPAD6006                              | **the request runs**                                                                     |
+| a behavior in front of the check that answers itself                                   | LPAD6007                              | **the request is answered**                                                              |
+| the package, in a host with guarded requests                                           | LPAD6008, and an error in the library | **the request runs**                                                                     |
+| the ASP.NET Core or HotChocolate package                                               | LPAD6011 for the first                | nobody is signed in, or no query is, and requests with a rule are refused                |
+| the ASP.NET Core package, in a project with a guarded event host                       | LPAD6010                              | the host has no endpoint to map                                                          |
+| the caller of a request, a session or a scope                                          |                                       | refused                                                                                  |
+| the registration that says an event was delivered                                      |                                       | the event is refused and its message rejected                                            |
+| an operation's authorization at the endpoint                                           |                                       | the mediator refuses                                                                     |
+| an event host's rule, turned off by an `AllowAnonymous()` around it                    | LPAD4010 on the host itself           | the application doesn't start                                                            |
 
-The three in bold are the ones only the build can see. Turning those diagnostics off is a decision to do without the check. A build with `RunAnalyzers=false` or `RunAnalyzersDuringBuild=false` reports none of them, so at least one build of each host in CI runs the analyzers. The guide says so.
+The four in bold are the ones only the build can see. Turning those diagnostics off is a decision to do without the check. A build with `RunAnalyzers=false` or `RunAnalyzersDuringBuild=false` reports none of them, so at least one build of each host in CI runs the analyzers. The guide says so.
 
 ## What stays with the application
 

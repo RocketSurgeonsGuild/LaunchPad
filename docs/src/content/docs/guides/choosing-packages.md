@@ -54,6 +54,13 @@ A project that references a transport package also gets `Rocket.Surgery.LaunchPa
 [AsyncAPI documents](../../concepts/events/#asyncapi-documents). [Integration packages](../../concepts/integration-packages/#events) has the
 exact rules, and what they mean for a worker or a library.
 
+[Access rules](../../concepts/authorization/) on requests are opt-in, and no library stands for them. A project that declares requests references the
+package itself:
+
+```xml
+<PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" Version="1.0.0" />
+```
+
 ## Seeing what was added
 
 The packages the SDK adds are ordinary `PackageReference` items marked `IsImplicitlyDefined`, so they show up in

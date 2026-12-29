@@ -1,0 +1,132 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.NoRule = "none" -> string!
+const Rocket.Surgery.LaunchPad.Authorization.Refusals.NotAllowed = "You may not send this request." -> string!
+const Rocket.Surgery.LaunchPad.Authorization.Refusals.NotSignedIn = "Sign in to send this request." -> string!
+override Rocket.Surgery.LaunchPad.Authorization.AccessDecision.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Authorization.AccessRules.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Authorization.AccessRules.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Authorization.AccessRules.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.ToString() -> string!
+Rocket.Surgery.LaunchPad.Authorization.AccessAnswer
+Rocket.Surgery.LaunchPad.Authorization.AccessAnswer.Allowed = 2 -> Rocket.Surgery.LaunchPad.Authorization.AccessAnswer
+Rocket.Surgery.LaunchPad.Authorization.AccessAnswer.Forbidden = 0 -> Rocket.Surgery.LaunchPad.Authorization.AccessAnswer
+Rocket.Surgery.LaunchPad.Authorization.AccessAnswer.NotSignedIn = 1 -> Rocket.Surgery.LaunchPad.Authorization.AccessAnswer
+Rocket.Surgery.LaunchPad.Authorization.AccessDecision
+Rocket.Surgery.LaunchPad.Authorization.AccessDecision.AccessDecision() -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessDecision.AccessDecision(Rocket.Surgery.LaunchPad.Authorization.AccessAnswer Answer, System.Security.Claims.ClaimsPrincipal? Caller) -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessDecision.Answer.get -> Rocket.Surgery.LaunchPad.Authorization.AccessAnswer
+Rocket.Surgery.LaunchPad.Authorization.AccessDecision.Answer.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessDecision.Caller.get -> System.Security.Claims.ClaimsPrincipal?
+Rocket.Surgery.LaunchPad.Authorization.AccessDecision.Caller.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessDecision.Deconstruct(out Rocket.Surgery.LaunchPad.Authorization.AccessAnswer Answer, out System.Security.Claims.ClaimsPrincipal? Caller) -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessDecision.Equals(Rocket.Surgery.LaunchPad.Authorization.AccessDecision other) -> bool
+Rocket.Surgery.LaunchPad.Authorization.AccessGuard.AccessGuard(System.IServiceProvider! services, Rocket.Surgery.LaunchPad.Authorization.ScopeMarker! scope, Rocket.Surgery.LaunchPad.Authorization.RootScope! root, Microsoft.Extensions.Logging.ILoggerFactory! loggers) -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessGuard.CheckAsync<TRequest>(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Authorization.AccessDecision>
+Rocket.Surgery.LaunchPad.Authorization.AccessGuard.EvaluateAsync(Rocket.Surgery.LaunchPad.Authorization.AccessRules! rules, System.Security.Claims.ClaimsPrincipal? caller) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Authorization.AccessRefusal?>
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.<Clone>$() -> Rocket.Surgery.LaunchPad.Authorization.AccessRefusal!
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.AccessRefusal(Rocket.Surgery.LaunchPad.Authorization.AccessAnswer Answer, string! Reason, string! Rule, string? Mistake = null) -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Answer.get -> Rocket.Surgery.LaunchPad.Authorization.AccessAnswer
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Answer.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Deconstruct(out Rocket.Surgery.LaunchPad.Authorization.AccessAnswer Answer, out string! Reason, out string! Rule, out string? Mistake) -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Equals(Rocket.Surgery.LaunchPad.Authorization.AccessRefusal? other) -> bool
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Mistake.get -> string?
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Mistake.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Reason.get -> string!
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Reason.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Rule.get -> string!
+Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.Rule.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRuleAttribute.AccessRuleAttribute() -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRules
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.<Clone>$() -> Rocket.Surgery.LaunchPad.Authorization.AccessRules!
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.AccessRules(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Authorization.AccessRuleAttribute!>! Rules, bool IsOpen, string? Foreign, string? Misplaced) -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.Deconstruct(out System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Authorization.AccessRuleAttribute!>! Rules, out bool IsOpen, out string? Foreign, out string? Misplaced) -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.Equals(Rocket.Surgery.LaunchPad.Authorization.AccessRules? other) -> bool
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.Foreign.get -> string?
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.Foreign.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.IsOpen.get -> bool
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.IsOpen.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.Misplaced.get -> string?
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.Misplaced.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.Rules.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Authorization.AccessRuleAttribute!>!
+Rocket.Surgery.LaunchPad.Authorization.AccessRules.Rules.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AssemblyInfo
+Rocket.Surgery.LaunchPad.Authorization.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Authorization.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.Streamed.Request.Request(Rocket.Surgery.LaunchPad.Authorization.ProbeResult! result) -> void
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.Streamed.Request.Result.get -> Rocket.Surgery.LaunchPad.Authorization.ProbeResult?
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithoutResponse.Request.Request(Rocket.Surgery.LaunchPad.Authorization.ProbeResult! result) -> void
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithoutResponse.Request.Result.get -> Rocket.Surgery.LaunchPad.Authorization.ProbeResult?
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithResponse.Request.Request(Rocket.Surgery.LaunchPad.Authorization.ProbeResult! result) -> void
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithResponse.Request.Result.get -> Rocket.Surgery.LaunchPad.Authorization.ProbeResult?
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.AuthorizationSelfTest(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.StartedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.StartingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.StoppedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.StoppingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.CallerClaims
+Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller
+Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.Caller.get -> System.Security.Claims.ClaimsPrincipal?
+Rocket.Surgery.LaunchPad.Authorization.IAuthorizationProbe
+Rocket.Surgery.LaunchPad.Authorization.IAuthorizationProbe.Result.get -> Rocket.Surgery.LaunchPad.Authorization.ProbeResult?
+Rocket.Surgery.LaunchPad.Authorization.ProbeResult
+Rocket.Surgery.LaunchPad.Authorization.ProbeResult.Checked() -> void
+Rocket.Surgery.LaunchPad.Authorization.ProbeResult.Handled() -> void
+Rocket.Surgery.LaunchPad.Authorization.ProbeResult.OnlyChecked.get -> bool
+Rocket.Surgery.LaunchPad.Authorization.ProbeResult.ProbeResult() -> void
+Rocket.Surgery.LaunchPad.Authorization.Refusals
+Rocket.Surgery.LaunchPad.Authorization.RoleScopes.IsEmpty.get -> bool
+Rocket.Surgery.LaunchPad.Authorization.RoleScopes.Of(string! role) -> System.Collections.Generic.IEnumerable<string!>!
+Rocket.Surgery.LaunchPad.Authorization.RoleScopes.RoleScopes() -> void
+Rocket.Surgery.LaunchPad.Authorization.RootScope
+Rocket.Surgery.LaunchPad.Authorization.RootScope.Is(Rocket.Surgery.LaunchPad.Authorization.ScopeMarker! scope) -> bool
+Rocket.Surgery.LaunchPad.Authorization.RootScope.RootScope(System.IServiceProvider! root) -> void
+Rocket.Surgery.LaunchPad.Authorization.ScopeMarker
+Rocket.Surgery.LaunchPad.Authorization.ScopeMarker.ScopeMarker() -> void
+Rocket.Surgery.LaunchPad.Authorization.ScopeNames
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.<Clone>$() -> Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement!
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.All.get -> bool
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.All.init -> void
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Scopes, out bool All) -> void
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.Equals(Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement? other) -> bool
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.ScopeRequirement(System.Collections.Generic.IReadOnlyList<string!>! Scopes, bool All) -> void
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.Scopes.init -> void
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirementHandler
+Rocket.Surgery.LaunchPad.Authorization.ScopeRequirementHandler.ScopeRequirementHandler(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Authorization.AccessRuleOptions!>! options) -> void
+static Rocket.Surgery.LaunchPad.Authorization.AccessDecision.operator !=(Rocket.Surgery.LaunchPad.Authorization.AccessDecision left, Rocket.Surgery.LaunchPad.Authorization.AccessDecision right) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.AccessDecision.operator ==(Rocket.Surgery.LaunchPad.Authorization.AccessDecision left, Rocket.Surgery.LaunchPad.Authorization.AccessDecision right) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.operator !=(Rocket.Surgery.LaunchPad.Authorization.AccessRefusal? left, Rocket.Surgery.LaunchPad.Authorization.AccessRefusal? right) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.operator ==(Rocket.Surgery.LaunchPad.Authorization.AccessRefusal? left, Rocket.Surgery.LaunchPad.Authorization.AccessRefusal? right) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.AccessRuleAttribute.Checked(string![]! scopes) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Rocket.Surgery.LaunchPad.Authorization.AccessRuleAttribute.Text(string! rule, System.Collections.Generic.IEnumerable<string!>! names) -> string!
+static Rocket.Surgery.LaunchPad.Authorization.AccessRules.Of<TRequest>() -> Rocket.Surgery.LaunchPad.Authorization.AccessRules!
+static Rocket.Surgery.LaunchPad.Authorization.AccessRules.operator !=(Rocket.Surgery.LaunchPad.Authorization.AccessRules? left, Rocket.Surgery.LaunchPad.Authorization.AccessRules? right) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.AccessRules.operator ==(Rocket.Surgery.LaunchPad.Authorization.AccessRules? left, Rocket.Surgery.LaunchPad.Authorization.AccessRules? right) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.AccessRules.Read(System.Type! request) -> Rocket.Surgery.LaunchPad.Authorization.AccessRules!
+static Rocket.Surgery.LaunchPad.Authorization.AuthorizationInstrumentation.RecordRefusal(string! request, string! rule, string! reason) -> void
+static Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.Answers<TRequest>(TRequest request) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.CallerClaims.Id(System.Security.Claims.ClaimsPrincipal? caller) -> string!
+static Rocket.Surgery.LaunchPad.Authorization.CallerClaims.IsSignedIn(System.Security.Claims.ClaimsPrincipal? caller) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.CallerClaims.Scopes(System.Security.Claims.ClaimsPrincipal! caller, Rocket.Surgery.LaunchPad.Authorization.RoleScopes! roles) -> System.Collections.Generic.HashSet<string!>!
+static Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.Current.get -> Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller?
+static Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.RequireFlow() -> void
+static Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.Set(System.Security.Claims.ClaimsPrincipal? caller) -> void
+static Rocket.Surgery.LaunchPad.Authorization.Refusals.Exception(Rocket.Surgery.LaunchPad.Authorization.AccessAnswer answer) -> Rocket.Surgery.LaunchPad.Foundation.ProblemDetailsException!
+static Rocket.Surgery.LaunchPad.Authorization.ScopeNames.Require(string? scope, string! parameter) -> void
+static Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.operator !=(Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement? left, Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement? right) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.operator ==(Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement? left, Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement? right) -> bool
+[KRX050]static Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.Streamed.InvokeAsync(Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.Streamed.Request request, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<int?>!
+[KRX050]static Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithoutResponse.InvokeAsync(Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithoutResponse.Request request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+[KRX050]static Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithResponse.InvokeAsync(Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithResponse.Request request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int?>
+~override Rocket.Surgery.LaunchPad.Authorization.AccessDecision.Equals(object obj) -> bool
+~override Rocket.Surgery.LaunchPad.Authorization.AccessDecision.ToString() -> string

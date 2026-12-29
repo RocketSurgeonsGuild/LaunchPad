@@ -21,6 +21,9 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
     private const string Ct = "__cancellationToken";
     private const string Generated = "global::Rocket.Surgery.LaunchPad.Api.Generated.Grpc";
 
+    // A server can have code-first services too, whose generator writes its own copy of the default policy's attribute.
+    private const string GeneratedDefaultPolicy = Generated + "Proto";
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -98,6 +101,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
     {
         if (hosts.IsEmpty) return;
         if (mappingReferenced) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcProtoHelpers.g.cs", GrpcProtoHelpers);
+        if (hosts.Any(h => h.Operations.Any(ServerEmit.NeedsDefaultPolicy))) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcProtoDefaultPolicy.g.cs", ServerEmit.DefaultPolicyHelper(GeneratedDefaultPolicy));
         var mappers = new Dictionary<(string Source, string Destination), MappingModel>();
         foreach (var mapping in mappings)
         {
@@ -134,7 +138,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
             }
 
             // Grpc.AspNetCore puts the attributes of the rpc's override on its endpoint.
-            if (Operation(host, profile, operation, service, mappers, output) is { } method) methods.Add(method.WithAttributeLists(ServerEmit.AuthorizationAttributes(operation)));
+            if (Operation(host, profile, operation, service, mappers, output) is { } method) methods.Add(method.WithAttributeLists(ServerEmit.AuthorizationAttributes(operation, GeneratedDefaultPolicy)));
         }
 
         var version = typeof(GrpcProtoServiceGenerator).Assembly.GetName().Version;

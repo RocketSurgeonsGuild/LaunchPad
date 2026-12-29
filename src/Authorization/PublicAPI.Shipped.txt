@@ -1,0 +1,57 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.Authorization.AuthorizationInstrumentation.Name = "Rocket.Surgery.LaunchPad.Authorization" -> string!
+override abstract Rocket.Surgery.LaunchPad.Authorization.AccessRuleAttribute.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Authorization.RequireAnyScopeAttribute.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Authorization.RequirePolicyAttribute.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Authorization.RequireScopeAttribute.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Authorization.RequireSignedInAttribute.ToString() -> string!
+Rocket.Surgery.LaunchPad.Authorization.AccessGuard
+Rocket.Surgery.LaunchPad.Authorization.AccessGuard.Dispose() -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRuleAttribute
+Rocket.Surgery.LaunchPad.Authorization.AccessRuleOptions
+Rocket.Surgery.LaunchPad.Authorization.AccessRuleOptions.AccessRuleOptions() -> void
+Rocket.Surgery.LaunchPad.Authorization.AccessRuleOptions.RoleScopes.get -> Rocket.Surgery.LaunchPad.Authorization.RoleScopes!
+Rocket.Surgery.LaunchPad.Authorization.AllowAnonymousRequestAttribute
+Rocket.Surgery.LaunchPad.Authorization.AllowAnonymousRequestAttribute.AllowAnonymousRequestAttribute() -> void
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationCheck
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationInstrumentation
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.Streamed
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.Streamed.Request
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.Streamed.Request.Request() -> void
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithoutResponse
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithoutResponse.Request
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithoutResponse.Request.Request() -> void
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithResponse
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithResponse.Request
+Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes.WithResponse.Request.Request() -> void
+Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<TResponse>
+Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<TResponse>.Create(Rocket.Surgery.LaunchPad.Foundation.Forbidden! problem) -> TResponse
+Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<TResponse>.Create(Rocket.Surgery.LaunchPad.Foundation.Unauthorized! problem) -> TResponse
+Rocket.Surgery.LaunchPad.Authorization.ICallerProvider
+Rocket.Surgery.LaunchPad.Authorization.ICallerProvider.GetCallerAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Security.Claims.ClaimsPrincipal?>
+Rocket.Surgery.LaunchPad.Authorization.Joints.AuthorizationJoint
+Rocket.Surgery.LaunchPad.Authorization.Joints.AuthorizationJoint.AuthorizationJoint() -> void
+Rocket.Surgery.LaunchPad.Authorization.Joints.AuthorizationJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Authorization.RequireAnyScopeAttribute
+Rocket.Surgery.LaunchPad.Authorization.RequireAnyScopeAttribute.GetRequirements() -> System.Collections.Generic.IEnumerable<Microsoft.AspNetCore.Authorization.IAuthorizationRequirement!>!
+Rocket.Surgery.LaunchPad.Authorization.RequireAnyScopeAttribute.RequireAnyScopeAttribute(params string![]! scopes) -> void
+Rocket.Surgery.LaunchPad.Authorization.RequireAnyScopeAttribute.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Authorization.RequirePolicyAttribute
+Rocket.Surgery.LaunchPad.Authorization.RequirePolicyAttribute.Policy.get -> string!
+Rocket.Surgery.LaunchPad.Authorization.RequirePolicyAttribute.RequirePolicyAttribute(string! policy) -> void
+Rocket.Surgery.LaunchPad.Authorization.RequireScopeAttribute
+Rocket.Surgery.LaunchPad.Authorization.RequireScopeAttribute.GetRequirements() -> System.Collections.Generic.IEnumerable<Microsoft.AspNetCore.Authorization.IAuthorizationRequirement!>!
+Rocket.Surgery.LaunchPad.Authorization.RequireScopeAttribute.RequireScopeAttribute(params string![]! scopes) -> void
+Rocket.Surgery.LaunchPad.Authorization.RequireScopeAttribute.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Authorization.RequireSignedInAttribute
+Rocket.Surgery.LaunchPad.Authorization.RequireSignedInAttribute.GetRequirements() -> System.Collections.Generic.IEnumerable<Microsoft.AspNetCore.Authorization.IAuthorizationRequirement!>!
+Rocket.Surgery.LaunchPad.Authorization.RequireSignedInAttribute.RequireSignedInAttribute() -> void
+Rocket.Surgery.LaunchPad.Authorization.Rivets.Exports
+Rocket.Surgery.LaunchPad.Authorization.RoleScopes
+Rocket.Surgery.LaunchPad.Authorization.RoleScopes.Add(string! role, params string![]! scopes) -> Rocket.Surgery.LaunchPad.Authorization.RoleScopes!
+static Rocket.Surgery.LaunchPad.Authorization.AuthorizationCheck.Handle<TRequest, TNext>(TRequest request, TNext next, Rocket.Surgery.LaunchPad.Authorization.AccessGuard! guard, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+static Rocket.Surgery.LaunchPad.Authorization.AuthorizationCheck.Handle<TRequest, TResponse, TNext>(TRequest request, TNext next, Rocket.Surgery.LaunchPad.Authorization.AccessGuard! guard, System.Threading.CancellationToken cancellationToken, Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<TResponse>? refusal = null) -> System.Threading.Tasks.ValueTask<TResponse>
+static Rocket.Surgery.LaunchPad.Authorization.AuthorizationCheck.HandleAsync<TRequest, TItem, TNext>(TRequest request, TNext next, Rocket.Surgery.LaunchPad.Authorization.AccessGuard! guard, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<TItem>!
+static Rocket.Surgery.LaunchPad.Authorization.AuthorizationInstrumentation.Meter.get -> System.Diagnostics.Metrics.Meter!
+static Rocket.Surgery.LaunchPad.Authorization.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

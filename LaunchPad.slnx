@@ -77,6 +77,7 @@
     <Project Path="src/AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
     <Project Path="src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
     <Project Path="src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
+    <Project Path="src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
     <Project Path="src/AzureFunctions.Events/Rocket.Surgery.LaunchPad.AzureFunctions.Events.csproj" />
     <Project Path="src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
     <Project Path="src/AzureServiceBus.AzureFunctions/Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj" />
@@ -141,6 +142,8 @@
     <Project Path="test/Primitives.Tests/Primitives.Tests.csproj" />
     <Project Path="test/AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
     <Project Path="test/AzureServiceBus.Tests.Handlers/AzureServiceBus.Tests.Handlers.csproj" />
+    <Project Path="test/Authorization.Tests.Unchecked/Authorization.Tests.Unchecked.csproj" />
+    <Project Path="test/Authorization.Tests/Authorization.Tests.csproj" />
     <Project Path="test/AzureFunctions.Events.Tests/AzureFunctions.Events.Tests.csproj" />
     <Project Path="test/AzureServiceBus.Tests/AzureServiceBus.Tests.csproj" />
     <Project Path="test/AzureServiceBus.AzureFunctions.Tests/AzureServiceBus.AzureFunctions.Tests.csproj" />
@@ -183,6 +186,7 @@
     <File Path="test/Api/Aot/verify.sh" />
     <Project Path="test/Api/Aot/Api.Aot.Contracts/Api.Aot.Contracts.csproj" />
     <Project Path="test/Api/Aot/Api.Aot.Server/Api.Aot.Server.csproj" />
+    <Project Path="test/Api/Aot/Authorization.Aot/Authorization.Aot.csproj" />
     <Project Path="test/Api/Aot/Packages.Aot/Packages.Aot.csproj" />
   </Folder>
   <Folder Name="/test/Api/Functional/">
