@@ -40,6 +40,12 @@ internal sealed class WaitingPushes
     public bool IsAborted { get; set; }
 
     /// <summary>
+    ///     Whether an inbox began it and the handler is running, which must not end it: what the handler saved until then would be committed
+    ///     without the rest, and what it saves later without the event's row.
+    /// </summary>
+    public bool IsInbox { get; set; }
+
+    /// <summary>
     ///     A context began a transaction, so nothing waits for it yet. Npgsql uses the object of a transaction again for the next one on the same
     ///     connection, whichever scope that is in, so what waited for one that was never committed has to go.
     /// </summary>

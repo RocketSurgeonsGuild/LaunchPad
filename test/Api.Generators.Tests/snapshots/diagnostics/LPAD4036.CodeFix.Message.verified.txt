@@ -31,6 +31,8 @@ namespace Sample.Host
     }
 
     internal record Message;
+
+    public class LaunchContext(Microsoft.EntityFrameworkCore.DbContextOptions<LaunchContext> options) : Microsoft.EntityFrameworkCore.DbContext(options);
 }
     }
   ]

@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
 /// <summary>
-///     Puts the outbox in the model of a DbContext and watches its commits, from outside the context. A convention adds the model, as Entity Framework Core's own finds the
+///     Puts the outbox and the inbox in the model of a DbContext and watches its commits, from outside the context. A convention adds the model, as Entity Framework Core's own finds the
 ///     DbSets of a context: it needs no service an application may have replaced itself, and <c>OnModelCreating</c> comes after it.
 /// </summary>
 internal sealed class EventsOptionsExtension : IDbContextOptionsExtension
@@ -41,13 +41,13 @@ internal sealed class EventsOptionsExtension : IDbContextOptionsExtension
     {
         public ConventionSet ModifyConventions(ConventionSet conventionSet)
         {
-            conventionSet.Add(new OutboxConvention());
+            conventionSet.Add(new EventsConvention());
             return conventionSet;
         }
     }
 
-    private sealed class OutboxConvention : IModelInitializedConvention
+    private sealed class EventsConvention : IModelInitializedConvention
     {
-        public void ProcessModelInitialized(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context) => OutboxModel.Configure(modelBuilder);
+        public void ProcessModelInitialized(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context) => EventsModel.Configure(modelBuilder);
     }
 }

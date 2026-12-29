@@ -9,11 +9,12 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 /// <summary>
 ///     Generates <c>Add{Host}()</c> of every event host over Azure Service Bus, which registers the topic of each event it sends and the outbox
-///     that keeps the event until it is sent, and the subscription of each event it receives and the request that hands it to its handler.
+///     that keeps the event until it is sent, and the subscription of each event it receives, the inbox that has it handled once and the request
+///     that hands it to its handler.
 /// </summary>
 /// <remarks>
 ///     This is the only place that knows them all: Rocket.Surgery.LaunchPad.AzureServiceBus sends and receives and references neither a database
-///     nor a mediator, Rocket.Surgery.LaunchPad.EntityFramework.Events keeps events for any broker, and
+///     nor a mediator, Rocket.Surgery.LaunchPad.EntityFramework.Events keeps events for and from any broker, and
 ///     Rocket.Surgery.LaunchPad.Foundation.Events.Receiving sends an event of any broker through Keryx.
 /// </remarks>
 [Generator]
@@ -95,11 +96,11 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
     }
 
     private static string Summary(EventHostModel host) =>
-        ( host.DbContext is { } context
+        ( host.DbContext is { } context && host.Events.Any(listing => !listing.IsReceived)
             ? $"Registers what keeps a published event of <see cref=\"{host.Identifier}\" /> with the changes of <see cref=\"{Xml(context)}\" />, and sends it to\n    its Azure Service Bus topic once they are committed. "
             : "" )
       + ( host.Subscription is { } subscription
-            ? $"Registers what receives the events of <see cref=\"{host.Identifier}\" /> from the subscription <c>{Xml(subscription)}</c> of their Azure\n    Service Bus topics, and hands each to its handler. "
+            ? $"Registers what receives the events of <see cref=\"{host.Identifier}\" /> from the subscription <c>{Xml(subscription)}</c> of their Azure\n    Service Bus topics, and hands each to its handler{( host.HasInbox ? $", once: the inbox of\n    <see cref=\"{Xml(host.DbContext!)}\" /> skips one it was handed before" : "" )}. "
             : "" );
 
     // What a service that reads the AsyncAPI document has to know: which topic to subscribe to, and what a message has beside the event. A
@@ -185,6 +186,18 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
         yield return Statement(
             Invoke(GenericMember(Name($"global::{EventNames.Namespace}.ReceivedEventServiceCollectionExtensions"), "AddReceivedEvent", Type(listing.Type), Type(request)), services)
         );
+        if (host.HasInbox)
+        {
+            yield return Statement(
+                Invoke(
+                    GenericMember(Name($"global::{EventNames.InboxExtensions}"), "AddInboxEvent", Type(host.DbContext!), Type(request)),
+                    services,
+                    Literal(host.Subscription!),
+                    Literal(listing.Name)
+                )
+            );
+        }
+
         yield return Statement(
             Invoke(
                 Member($"global::{EventNames.AzureServiceBusPackage}.AzureServiceBusServiceCollectionExtensions", "AddAzureServiceBusSubscription"),
@@ -202,7 +215,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
                             New(
                                 Type(request),
                                 [Id("received")],
-                                MessageProperties.Select(name => (name, Member("incoming", name)))
+                                [.. MessageProperties.Select(name => (name, Member("incoming", name))), ("Subscription", Literal(host.Subscription!))]
                             ),
                             isStatic: true
                         )

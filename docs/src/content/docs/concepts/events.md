@@ -202,12 +202,16 @@ private static async ValueTask<Response> Handle(Request request, LaunchContext c
 
 ### The tables and their migration
 
-The event host's registration adds two tables to the `DbContext`'s model, `LaunchPadOutbox` and `LaunchPadOutboxLease`, so the next migration
-has them:
+The registration of an event host over Azure Service Bus adds three tables to the `DbContext`'s model, so the next migration has them:
+`LaunchPadOutbox` and `LaunchPadOutboxLease`, and `LaunchPadInbox` for [what it receives](#handled-once). All three are there whether the
+application sends, receives or both.
 
 ```bash
-dotnet ef migrations add AddOutbox
+dotnet ef migrations add AddEvents
 ```
+
+- **Apply the migration before the application that needs it starts.** An application that already had an outbox gets a migration for
+  `LaunchPadInbox`. Until the table is there every event it receives fails, and goes to the dead-letter queue after its last delivery.
 
 - **You need no `IDesignTimeDbContextFactory`.** `dotnet ef` takes the `DbContext` from the application, with the tables. If you have one, it
   has to [apply the application's Joints](#a-design-time-factory), or its next migration drops them.
@@ -219,7 +223,7 @@ dotnet ef migrations add AddOutbox
 #### A design-time factory
 
 Most applications need none. `dotnet ef` builds the application's host, without starting it, and takes the `DbContext` from its services, with
-everything the Joints configure: the outbox, and the columns of [domain primitives](../domain-primitives/). An
+everything the Joints configure: the outbox and the inbox, and the columns of [domain primitives](../domain-primitives/). An
 `IDesignTimeDbContextFactory` replaces that with a `DbContext` that has none of it.
 
 Keep a factory where the application doesn't register the `DbContext`, such as in an application of its own for the migrations, or where the
@@ -244,7 +248,7 @@ public sealed class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchCon
   `modelBuilder.AddLaunchPadEvents()` in the context's `OnModelCreating`; with the event host's registration as well, the tables are still
   added once.
 
-**LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox of an event host, the domain primitives of
+**LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox and the inbox of an event host, the domain primitives of
 its entities, or a Joint of the project that calls `ConfigureDbContext`. It has two fixes:
 
 - **Remove the factory.** Offered only when the application registers the `DbContext` in `Program.cs` or in a Joint of the same project, the
@@ -252,7 +256,7 @@ its entities, or a Joint of the project that calls `ConfigureDbContext`. It has 
   `dotnet ef database update` then changes the application's. `dotnet format` never removes a factory.
 - **Apply the Joints**, as above.
 
-This outbox needs PostgreSQL. With another provider the application stops when it starts.
+The outbox and the inbox need PostgreSQL. With another provider the application stops when it starts.
 SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
 
 ### Who sends
@@ -288,7 +292,7 @@ killed, another one takes over once the lease has ended.
 
 ### Sending from Azure Functions
 
-An Azure Functions application can send the outbox on a timer: beside the background service of another application, or in its place where no
+An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background service of another application, or in its place where no
 application is always running. Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` in it, along with the packages and the event hosts
 of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application
 setting `LaunchPadOutboxSchedule`:
@@ -307,12 +311,13 @@ setting `LaunchPadOutboxSchedule`:
   application whose background service sends all the time leaves the function nothing to do. To leave sending to the function alone, set
   `SendInBackground` to `false` in the other applications.
 - **The background service is off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
-  `SendInBackground` to `true` to have both, on a plan that is always on.
+  `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to `true` to have both, on a plan that is always on.
 - **An event waits for the next run** when it can't be sent. A run fails only when the database can't be reached or used.
 - **A run that Azure Functions ends**, because it takes longer than the application's `functionTimeout`, loses no event. The lease ends by itself,
   and a later run goes on.
 
-Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `SendAllAsync` on each.
+Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `SendAllAsync` on each, and
+`IEnumerable<IInboxCleaner>` and call `CleanAsync` on each.
 
 ### An outbox of your own
 
@@ -364,14 +369,15 @@ An application receives events over Azure Service Bus. It lists them on an event
 reads on the topic of each:
 
 ```csharp
-[EventHost(EventTransport.AzureServiceBus, Subscription = "launch-control")]
+[EventHost(EventTransport.AzureServiceBus, Subscription = "launch-control", DbContext = typeof(LaunchContext))]
 [Receives<PaymentSettled>]
 public static partial class PaymentEvents;
 ```
 
 Reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [the package that sends](#azure-service-bus), and the
 [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`. Without the SDK, reference both packages of
-LaunchPad and Keryx yourself. A host that only receives needs no `DbContext` and no outbox. The identity needs the role **Azure Service Bus Data Receiver**.
+LaunchPad and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once.
+It can be left out when the application has only one. The identity needs the role **Azure Service Bus Data Receiver**.
 
 Each event has **one handler**. Declare a request derived from `Received<TEvent>`, with the handler beside it:
 
@@ -414,9 +420,74 @@ public static partial class OnPaymentSettled
 | `new Reject("The reason")` | It goes to the subscription's dead-letter queue at once, with the reason and an optional `Description`. |
 | an exception               | The same as `Retry()`, with the exception logged and kept as the reason.                                |
 
-**An event can arrive more than once**, for example when the application dies between handling it and saying so. A handler must be safe
-to run twice, or remember the `Id`s it has seen. LaunchPad will do that itself in a later release
-([#3507](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3507)).
+### Handled once
+
+An event can arrive more than once, for example when the application dies between handling it and saying so. The **inbox** skips the repeats:
+it records the event in a table of the host's `DbContext`, `LaunchPadInbox`, in the transaction the handler's changes are saved in. Either
+both are committed or neither is.
+
+- **Leave the transaction to the inbox.** It begins one before the handler runs and commits it when the handler answers `Done`. The handler
+  calls `SaveChangesAsync` as anywhere else. It can't begin, commit or roll back that transaction with Entity Framework Core: that throws. Don't do it with raw SQL or
+  the driver either, which nothing can stop. Code that is used elsewhere too can
+  look at `context.Database.CurrentTransaction` first. Savepoints are the handler's to use.
+- **Save before you answer `Done`.** Changes left unsaved in the `DbContext` fail the delivery, as nothing would ever save them. To leave some
+  out, call `ChangeTracker.Clear()`.
+- **Only `Done` is recorded.** After `Retry`, `Reject` or an exception everything the handler saved is rolled back, and the next delivery
+  runs it again. An event that is sent again from the dead-letter queue is therefore handled.
+- **Two copies delivered at once are handled once.** The second waits until the first one's transaction ends, then is skipped, or
+  handled if the first one failed. A copy that waits longer than the `DbContext`'s command timeout (30 seconds by default) is delivered again later.
+- **An event is told apart by its `Source` and `Id`**, for each subscription by itself: two subscriptions of one application both handle it. A sender without LaunchPad has to give each
+  event an `Id` of its own, and a repeat the same one. A message without any is told apart by its place in the subscription, so only its own deliveries are recognized as repeats.
+- **What the handler publishes** goes out once, after the inbox's commit.
+- **When the connection is lost** while the handler runs, everything it does with the `DbContext` from then on throws, and the event is
+  delivered again. Until that handler returns, the next delivery can run beside it.
+
+**What it doesn't cover.** It makes one transaction of one `DbContext` happen once, and nothing else:
+
+- **Effects outside the database**, such as an e-mail or a request to another service. They happen again when the handler runs again. Have the
+  handler publish an event and do it there, or pass the event's `Id` along as an [idempotency key](../../guides/api-generators/#idempotency).
+- **A second `DbContext`**, unless it uses the same connection and the same transaction (`UseTransactionAsync`). One of another type can still
+  save by itself after the connection was lost. What it saves by itself stays
+  saved when the inbox rolls back.
+- **A transaction of the handler's own** on another connection, for the same reason.
+- **Repeats after seven days**, or whatever `Retention` says. Make it longer than an event can wait in the subscription or its dead-letter queue and still be sent again.
+
+**A handler that catches a failed SQL statement** can't go on as if nothing happened. PostgreSQL gives up the whole transaction with the first
+statement that fails, and commits nothing of it. The inbox notices: the event isn't recorded, and the delivery fails with a message that says
+so, in the log and in the dead-letter queue. A `DbUpdateException` from `SaveChangesAsync` is the exception, as Entity Framework Core goes back to
+a savepoint of its own. Around raw SQL, or a query, make one:
+
+```csharp
+var transaction = context.Database.CurrentTransaction!;
+await transaction.CreateSavepointAsync("pad", cancellationToken);
+try
+{
+    await context.Database.ExecuteSqlAsync($"INSERT INTO pads (name) VALUES ({pad})", cancellationToken);
+}
+catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+{
+    await transaction.RollbackToSavepointAsync("pad", cancellationToken);
+}
+```
+
+**A behavior of your own that begins a transaction, saves changes or tries again** belongs after the inbox, for example in Keryx's `Transaction` phase,
+where it finds the inbox's transaction open. One without a phase runs before it, and has to leave requests that implement `IReceivedEvent` alone:
+
+- A transaction it begins fails the delivery.
+- So do changes the handler left for it to save.
+- After a failure the inbox doesn't run again in the same scope, whose `DbContext` still tracks what was rolled back. The broker does the retrying.
+
+**Register the `DbContext` as scoped**, as `AddDbContext` does. With a transient one the handler would have another than the inbox, so the application doesn't start.
+
+| `InboxOptions`      | Default        | Meaning                                                                                                                                                                              |
+| ------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Retention`         | 7 days         | How long an event is remembered                                                                                                                                                      |
+| `IsolationLevel`    | the database's | How isolated the transaction is. In a stricter one PostgreSQL can refuse the commit because of another transaction, and the event is delivered again.                                |
+| `CleanInBackground` | on             | Whether this application's background service deletes the events it no longer has to remember. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions). |
+| `CleaningInterval`  | 1 hour         | How often it does                                                                                                                                                                    |
+
+**Turn the inbox off** with `Inbox = false` on the event host. It then needs no `DbContext` to receive, and works under [native AOT](#native-aot). Every handler
+has to be safe to run twice for one event, one after the other or at the same time.
 
 ### Retries
 
@@ -852,6 +923,7 @@ POST /launch                    the HTTP request, in its caller's trace
   are all under `process RocketLaunched`, a span for each delivery with its number (`messaging.servicebus.message.delivery_count`) and
   outcome (`launchpad.event.outcome`: `done`, `retry` or `reject`). Anything but `done` marks it as failed. An event without a trace starts a
   new one.
+- **A repeat the [inbox](#handled-once) skipped** has `launchpad.event.repeated` on that span, with the outcome `done`. The handler didn't run.
 - **An event sent from the outbox stays in the trace of its request**, however long ago that ended: its row keeps the `traceparent` and
   `tracestate` of the publish. The message carries them under the names of CloudEvents, OpenTelemetry and the Azure SDKs, so a receiver
   continues the trace.
@@ -862,9 +934,9 @@ POST /launch                    the HTTP request, in its caller's trace
 
 ## Native AOT
 
-Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox doesn't**, because
+Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox and the inbox don't**, because
 [Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn't, so neither does an event host that
-sends over Azure Service Bus. One that only receives does. `Rocket.Surgery.LaunchPad.AzureServiceBus` itself does too, which is the part that sends a message.
+sends over Azure Service Bus. One that only receives does with its inbox turned off (`Inbox = false`). `Rocket.Surgery.LaunchPad.AzureServiceBus` itself does too, which is the part that sends a message.
 Publishing an application with the documents prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot).
 
 LPAD1030 reports an event that no JSON context declares, and publishing
@@ -893,7 +965,7 @@ has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStruc
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
 | LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
 | LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
-| LPAD4030 | a Service Bus host names no `DbContext`, and the application has none or several                          |
+| LPAD4030 | a Service Bus host that sends names no `DbContext`, and the application has none or several               |
 | LPAD4031 | the type a host names as its `DbContext` isn't one the application can have                               |
 | LPAD4032 | an event's name can't be the name of a topic                                                              |
 | LPAD4033 | two events have the same topic, or two Service Bus hosts send, or receive, one event                      |
@@ -902,3 +974,5 @@ has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStruc
 | LPAD4037 | a received event has several requests derived from `Received<TEvent>`                                     |
 | LPAD4038 | a host that receives names no `Subscription`, or one that can't be the name of a subscription             |
 | LPAD4039 | a host receives an event over a transport that only sends                                                 |
+| LPAD4040 | a host that only receives names no `DbContext` for its inbox, and the application has none or several     |
+| LPAD4041 | the project doesn't reference the package of the inbox                                                    |

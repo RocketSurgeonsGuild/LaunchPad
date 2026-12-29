@@ -52,15 +52,16 @@ internal static class DesignTimeFactoryReader
     }
 
     /// <summary>
-    ///     What the application's joints add to a DbContext that it doesn't add itself, as a sentence names it: the outbox of an event host, the
+    ///     What the application's joints add to a DbContext that it doesn't add itself, as a sentence names it: the outbox and inbox of an event host, the
     ///     mapping of its domain primitives, and what a joint of the project configures.
     /// </summary>
     public static IEnumerable<string> LeftOut(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken)
     {
-        var host = EventHostReader.Types(compilation.Assembly.GlobalNamespace, cancellationToken)
-                                  .Concat(ReferencedHosts(compilation, cancellationToken))
-                                  .FirstOrDefault(t => SymbolEqualityComparer.Default.Equals(EventHostReader.OutboxContext(t, compilation, cancellationToken), context));
-        if (host is { } && LeavesOutTheOutbox(context, compilation, cancellationToken)) yield return $"the outbox of {host.Name}";
+        var (Host, Kept) = EventHostReader.Types(compilation.Assembly.GlobalNamespace, cancellationToken)
+                                    .Concat(ReferencedHosts(compilation, cancellationToken))
+                                    .Select(t => (Host: t, Kept: EventHostReader.EventsContext(t, compilation, cancellationToken)))
+                                    .FirstOrDefault(t => SymbolEqualityComparer.Default.Equals(t.Kept?.DbContext, context));
+        if (Kept is { } kept && LeavesOutTheEvents(context, compilation, cancellationToken)) yield return $"{kept.Tables} of {Host.Name}";
 
         if (compilation.Assembly.GetTypeByMetadataName(PrimitivesExtensions) is { }
          && Overrides(context, "ConfigureConventions", IsConfigureDomainPrimitives, null, compilation, cancellationToken) is not true
@@ -75,8 +76,8 @@ internal static class DesignTimeFactoryReader
         }
     }
 
-    /// <summary>Whether <paramref name="context" /> doesn't add the outbox to its model. What can't be seen in a referenced assembly counts as adding it.</summary>
-    public static bool LeavesOutTheOutbox(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken) =>
+    /// <summary>Whether <paramref name="context" /> doesn't add the outbox and the inbox to its model. What can't be seen in a referenced assembly counts as adding it.</summary>
+    public static bool LeavesOutTheEvents(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken) =>
         Overrides(context, "OnModelCreating", IsAddLaunchPadEvents, EventNames.OutboxPackage, compilation, cancellationToken) is not true;
 
     private static IEnumerable<INamedTypeSymbol> ReferencedHosts(Compilation compilation, CancellationToken cancellationToken) =>

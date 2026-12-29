@@ -14,7 +14,8 @@ namespace Sample.Host
     {
         /// <summary>
         ///     Registers what receives the events of <see cref="CrewEvents" /> from the subscription <c>crew</c> of their Azure
-        ///     Service Bus topics, and hands each to its handler. Calling it again changes nothing.
+        ///     Service Bus topics, and hands each to its handler, once: the inbox of
+        ///     <see cref="global::Sample.Host.LaunchContext" /> skips one it was handed before. Calling it again changes nothing.
         /// </summary>
         /// <returns>The services.</returns>
         public static IServiceCollection AddCrewEvents(this IServiceCollection services)
@@ -23,7 +24,8 @@ namespace Sample.Host
             global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
             global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
             global::Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions.AddReceivedEvent<global::Sample.Contracts.Rockets.Retired, global::Sample.Contracts.OnRetired.Message>(services);
-            global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusSubscription(services, "RocketsRetired", "crew", static provider => global::Rocket.Surgery.LaunchPad.Events.EventReceiver.Create<global::Sample.Contracts.Rockets.Retired, global::Sample.Contracts.OnRetired.Message>(provider, "RocketsRetired", static (received, incoming) => new global::Sample.Contracts.OnRetired.Message(received) { Id = incoming.Id, Source = incoming.Source, Time = incoming.Time, DeliveryCount = incoming.DeliveryCount }));
+            global::Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxServiceCollectionExtensions.AddInboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.OnRetired.Message>(services, "crew", "RocketsRetired");
+            global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusSubscription(services, "RocketsRetired", "crew", static provider => global::Rocket.Surgery.LaunchPad.Events.EventReceiver.Create<global::Sample.Contracts.Rockets.Retired, global::Sample.Contracts.OnRetired.Message>(provider, "RocketsRetired", static (received, incoming) => new global::Sample.Contracts.OnRetired.Message(received) { Id = incoming.Id, Source = incoming.Source, Time = incoming.Time, DeliveryCount = incoming.DeliveryCount, Subscription = "crew" }));
             return services;
         }
 

@@ -36,6 +36,9 @@ public abstract record Received<TEvent>(TEvent Event) : IRequest<Outcome>, IRece
     public string? Source { get; init; }
 
     /// <inheritdoc />
+    public string? Subscription { get; init; }
+
+    /// <inheritdoc />
     public DateTimeOffset? Time { get; init; }
 
     /// <inheritdoc />

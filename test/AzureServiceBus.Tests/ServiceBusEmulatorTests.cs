@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.ServerSentEvents;
 using System.Text;
 using System.Text.Json;
@@ -174,7 +175,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
 
         var launched = handling.All.Single(handled => handled.Event is RocketLaunched received && received.Pad == pad);
         await launched.Activity!.TraceId.Should().BeEqualTo(trace);
-        await host.Services.GetRequiredService<Inbox>().Requests.Any(activity => activity?.TraceId == trace).Should().BeTrue();
+        await host.Services.GetRequiredService<Holds>().Requests.Any(activity => activity?.TraceId == trace).Should().BeTrue();
         await held.Activity!.TraceId.Should().BeEqualTo(trace);
         await launched.Message.Source.Should().BeEqualTo("/Launch.Control");
 
@@ -220,12 +221,14 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await host.StopAsync(Cancellation);
     }
 
-    // Only the broker can tell such messages apart, and whoever remembers the IDs it has seen needs them to be.
+    // Only the broker can tell such messages apart, and the inbox needs them to be: with the same ID for each delivery of one, and another in a
+    // subscription that was made again, whose sequence numbers start again too.
     [Test]
     public async Task Should_Give_Events_Without_An_ID_One_Of_Their_Own()
     {
-        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
+        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString, options => options.RetryDelay = TimeSpan.Zero);
         var handling = host.Services.GetRequiredService<Handling>();
+        handling.Answer = (handled, _) => Task.FromResult<Outcome>(handled.Message.DeliveryCount == 1 ? new Retry() : new Done());
         await using var client = new ServiceBusClient(emulator.ConnectionString);
         await using var sender = client.CreateSender("countdown.held");
         for (var i = 0; i < 2; i++)
@@ -233,11 +236,13 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
             await sender.SendMessageAsync(new("{\"reason\":\"anonymous\"}") { ApplicationProperties = { ["cloudEvents_type"] = "countdown.held" } }, Cancellation);
         }
 
-        while (handling.All.Count(handled => handled.Event is CountdownHeld { Reason: "anonymous" }) < 2) await handling.Next();
+        while (handling.All.Count(handled => handled.Event is CountdownHeld { Reason: "anonymous" }) < 4) await handling.Next();
         await host.StopAsync(Cancellation);
 
         var ids = handling.All.Where(handled => handled.Event is CountdownHeld { Reason: "anonymous" }).Select(handled => handled.Message.Id).ToArray();
+        await ids.Length.Should().BeEqualTo(4);
         await ids.Distinct().Count().Should().BeEqualTo(2);
+        await ids.All(id => id.Split('@') is [_, var enqueued] && DateTime.TryParse(enqueued, CultureInfo.InvariantCulture, out _)).Should().BeTrue();
     }
 
     // The handler takes twice as long as the lock lasts, and the application is told to stop in the meantime.

@@ -15,7 +15,7 @@ using Rocket.Surgery.LaunchPad.Events;
 namespace EntityFramework.Events.Tests;
 
 /// <summary>
-///     The outbox and its lease are part of the application's own model, so its migrations make their tables.
+///     The outbox, its lease and the inbox are part of the application's own model, so its migrations make their tables.
 /// </summary>
 public class OutboxMigrationTests
 {
@@ -42,7 +42,21 @@ public class OutboxMigrationTests
 
         var model = scope.ServiceProvider.GetRequiredService<ConfiguredContext>().Model;
 
-        await model.GetEntityTypes().Select(entity => entity.GetSchemaQualifiedTableName()!).Should().BeEquivalentTo(["events.outbox", "events.LaunchPadOutboxLease"]);
+        await model.GetEntityTypes().Select(entity => entity.GetSchemaQualifiedTableName()!).Should().BeEquivalentTo(["events.outbox", "events.LaunchPadOutboxLease", "events.LaunchPadInbox"]);
+    }
+
+    // One table or all: an application that only receives has the same migrations as one that only sends, whichever of the two adds them.
+    [Test]
+    public async Task Should_Be_The_Same_For_An_Application_That_Only_Receives()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Services.AddDbContext<ConfiguredContext>(options => options.UseNpgsql("Host=nowhere"));
+        builder.Services.AddInboxEvent<ConfiguredContext, Launched>("crew", nameof(Launched));
+        using var host = builder.Build();
+        await using var scope = host.Services.CreateAsyncScope();
+        await using var made = new ConfiguredContextFactory().CreateDbContext([]);
+
+        await Migration(scope.ServiceProvider.GetRequiredService<ConfiguredContext>()).Should().BeEqualTo(Migration(made));
     }
 
     // Without the application's services, as an IDesignTimeDbContextFactory makes a context.
@@ -51,7 +65,7 @@ public class OutboxMigrationTests
     {
         await using var context = new ConfiguredContext(new DbContextOptionsBuilder<ConfiguredContext>().UseNpgsql("Host=nowhere").Options);
 
-        await context.Model.GetEntityTypes().Select(entity => entity.ClrType).Should().BeEquivalentTo([typeof(OutboxMessage), typeof(OutboxLease)]);
+        await context.Model.GetEntityTypes().Select(entity => entity.ClrType).Should().BeEquivalentTo([typeof(OutboxMessage), typeof(OutboxLease), typeof(InboxMessage)]);
     }
 
     // A factory makes the context without the joint, so its own OnModelCreating has the tables (LPAD5001). With the joint too they are added
@@ -68,9 +82,10 @@ public class OutboxMigrationTests
 
         var migration = Migration(made);
 
-        await migration.Split("CreateTable(").Length.Should().BeEqualTo(3);
+        await migration.Split("CreateTable(").Length.Should().BeEqualTo(4);
         await migration.Should().Contain("name: \"outbox\"");
         await migration.Should().Contain("name: \"LaunchPadOutboxLease\"");
+        await migration.Should().Contain("name: \"LaunchPadInbox\"");
         await migration.Should().BeEqualTo(Migration(scope.ServiceProvider.GetRequiredService<ConfiguredContext>()));
     }
 

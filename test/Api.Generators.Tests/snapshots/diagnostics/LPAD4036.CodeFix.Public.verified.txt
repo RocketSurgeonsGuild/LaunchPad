@@ -29,6 +29,8 @@ namespace Sample.Host
     {
         public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event);
     }
+
+    public class LaunchContext(Microsoft.EntityFrameworkCore.DbContextOptions<LaunchContext> options) : Microsoft.EntityFrameworkCore.DbContext(options);
 }
     }
   ]
