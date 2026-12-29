@@ -271,6 +271,7 @@ the AOT compatible one. A package whose dependencies aren't usable under native 
 | `Rocket.Surgery.LaunchPad.NodaTime`                       | yes        | LaunchPad's own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn't AOT compatible yet.                                                         |
 | `Rocket.Surgery.LaunchPad.Spatial`                        | yes        | Geometries only: GeoJSON features aren't supported under native AOT (below).                                                                                                                 |
 | `Rocket.Surgery.LaunchPad.HotChocolate`                   | **no**     | Hot Chocolate's server isn't usable under native AOT yet (below).                                                                                                                            |
+| `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`     | **no**     | The caller of access rules in GraphQL fields, for the same reason.                                                                                                                           |
 
 `test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them.
 It fails on any warning except the dependency warnings `test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below.

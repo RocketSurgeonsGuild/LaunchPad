@@ -62,7 +62,8 @@ package itself:
 ```
 
 An ASP.NET Core application that references it also gets `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, without which it has no caller.
-`LaunchPadEnableAuthorization` turns that off.
+`LaunchPadEnableAuthorization` turns that off. A HotChocolate server also needs `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`, which it
+references itself for now.
 
 ## Seeing what was added
 
