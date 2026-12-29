@@ -40,17 +40,19 @@ public sealed class ControllerJsonMetadataAnalyzer : DiagnosticAnalyzer
 
     private static void Start(CompilationStartAnalysisContext context)
     {
-        var options = context.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
-        if (!JsonMetadataCoverage.IsRequired(options) || KeepsReflection(options)) return;
         var compilation = context.Compilation;
+        if (!UsesJsonOptions(compilation, context.Options.AnalyzerConfigOptionsProvider.GlobalOptions)) return;
         if (compilation.GetTypeByMetadataName(KnownNames.ControllerBase) is null) return;
-        if (!compilation.ReferencedAssemblyNames.Any(assembly => assembly.Name == AspNetCoreAssembly)) return;
 
         // Looking through every reference for contexts waits for the first type that needs it. It outlives the action that asks, so it isn't
         // cancelled with it: a Lazy would keep the cancellation.
         var declared = new Lazy<HashSet<string>>(() => new(JsonMetadataCoverage.Covered(compilation, CancellationToken.None), StringComparer.Ordinal));
         context.RegisterSymbolAction(symbol => Analyze(symbol, declared), SymbolKind.NamedType);
     }
+
+    /// <summary>Whether a project is checked: LaunchPad's ASP.NET Core package takes the reflection resolver out of its HTTP JSON options.</summary>
+    internal static bool UsesJsonOptions(Compilation compilation, AnalyzerConfigOptions options) =>
+        JsonMetadataCoverage.IsRequired(options) && !KeepsReflection(options) && compilation.ReferencedAssemblyNames.Any(assembly => assembly.Name == AspNetCoreAssembly);
 
     private static bool KeepsReflection(AnalyzerConfigOptions options) =>
         options.TryGetValue(KeepReflectionProperty, out var value) && bool.TryParse(value, out var keep) && keep;

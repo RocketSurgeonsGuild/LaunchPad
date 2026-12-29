@@ -73,6 +73,27 @@ internal static class ControllerActionTypes
     // LaunchPad.NodaTime and LaunchPad.Spatial resolve the metadata of the types of their libraries at run time, from the converters in the options.
     private static readonly string[] ResolvedNamespaces = ["NodaTime", "NetTopologySuite", "System.Net.ServerSentEvents"];
 
+    /// <summary>Whether a result states its value's type: <c>Ok&lt;T&gt;</c>, but not <c>JsonHttpResult&lt;T&gt;</c>.</summary>
+    public static bool IsTypedResult(INamedTypeSymbol result) => TypedResults.ContainsKey(result.MetadataName());
+
+    /// <summary>Whether a result is one of several: <c>Results&lt;Ok&lt;T&gt;, NotFound&gt;</c>.</summary>
+    public static bool IsResults(INamedTypeSymbol result) => result.MetadataName().StartsWith(HttpResults + "Results`", StringComparison.Ordinal);
+
+    /// <summary>
+    ///     Whether ASP.NET Core or one of LaunchPad's packages may have the metadata of a type, without a context a compilation could read. A type of
+    ///     one of Microsoft's assemblies counts, since those keep their contexts to themselves (<c>AccessTokenResponse</c>).
+    /// </summary>
+    public static bool HasOwnMetadata(ITypeSymbol type)
+    {
+        var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+        var ns = value.ContainingNamespace?.ToDisplayString() ?? "";
+        return IsResolved(value)
+         || ResolvedNamespaces.Any(n => ns == n || ns.StartsWith(n + ".", StringComparison.Ordinal))
+         || ( value is INamedTypeSymbol { ContainingAssembly: { Identity.IsStrongName: true } assembly } && assembly.Name.StartsWith("Microsoft.", StringComparison.Ordinal) )
+         // HttpValidationProblemDetails.Errors
+         || value.FullyQualified() == "global::System.Collections.Generic.IDictionary<string, string[]>";
+    }
+
     /// <summary>Whether MVC takes a class for a controller, as its <c>ControllerFeatureProvider</c> does.</summary>
     public static bool IsController(INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Class, IsAbstract: false, IsStatic: false, IsGenericType: false, ContainingType: null, DeclaredAccessibility: Accessibility.Public }
@@ -353,7 +374,7 @@ internal static class ControllerActionTypes
     ///     for one; which are registered only the running application knows, so this takes only what JSON could create: a type with a public
     ///     constructor whose parameters are all properties of it (a record), or without parameters and with a property to set.
     /// </summary>
-    private static class InferredBody
+    internal static class InferredBody
     {
         private const string Json = "System.Text.Json.Serialization.";
 

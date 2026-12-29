@@ -1388,8 +1388,9 @@ LaunchPad's nested `X.Request` types share a simple name, so each `[JsonSerializ
 SYSLIB1031 silently skips the type. LPAD1030 names each body and response type no context in the project or its references declares, or
 reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in
 both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code fix writes the missing entries, each with a `TypeInfoPropertyName`, onto the
-project's own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1055 is the same
-check for the actions of [controllers you write yourself](../json-and-native-aot/#controllers). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint
+project's own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1030 also
+checks the [Minimal API endpoints you write yourself](../json-and-native-aot/#minimal-api-endpoints-you-write), and LPAD1055 is the same
+check for the actions of [your own controllers](../json-and-native-aot/#controllers). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint
 filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP.
 
 ## Diagnostics
@@ -1420,7 +1421,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.                   |
 | LPAD1028 | Error    | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`.            |
 | LPAD1029 | Error    | A patch handler patches a type that isn't a Keryx request with a response.                                 |
-| LPAD1030 | Warning  | A Minimal API body or response type no `JsonSerializerContext` declares.                                   |
+| LPAD1030 | Warning  | A Minimal API body or response type, generated or hand-written, no `JsonSerializerContext` declares.       |
 | LPAD1040 | Error    | A proto-first host lists an operation its service base has no rpc for.                                     |
 | LPAD1041 | Error    | A proto-first host is in a project that doesn't reference ZeroAlloc.Mapping.                               |
 | LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                              |
