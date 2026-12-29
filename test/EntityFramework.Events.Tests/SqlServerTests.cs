@@ -19,7 +19,7 @@ using IsolationLevel = System.Data.IsolationLevel;
 
 namespace EntityFramework.Events.Tests;
 
-/// <summary>What there is only on SQL Server. Everything else runs on both databases.</summary>
+/// <summary>What there is only on SQL Server. Everything else runs on all of the databases.</summary>
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
 public class SqlServerTests(TestDatabase database) : OutboxTest(database)
 {
@@ -240,7 +240,8 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
     [Arguments(IsolationLevel.Snapshot, true)]
     public async Task Should_Not_Leave_Its_Isolation_Level_On_The_Connection(IsolationLevel level, bool succeeds)
     {
-        using var host = BuildReceiver(Database.WithConnections(ConnectionString, 1), level);
+        // The check needs two connections, and the one there is here says what was left on it.
+        using var host = BuildReceiver(Database.WithConnections(ConnectionString, 1), level, services => services.Configure<EventsDatabaseOptions>(options => options.CheckIsolation = false));
         await Execute(host, Database.AllowSnapshots);
 
         await Receive(host, "1", async (context, token) => succeeds ? await Launch("39A")(context, token) : new Retry());
@@ -248,6 +249,25 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         var after = await host.WithContext(context => context.Database.SqlQueryRaw<short>("SELECT transaction_isolation_level AS [Value] FROM sys.dm_exec_sessions WHERE session_id = @@SPID").SingleAsync(Cancellation));
         // Read committed.
         await after.Should().BeEqualTo((short)2);
+    }
+
+    // The clock of its queries goes in steps of a 300th of a second, and is up to two of them behind.
+    [Test]
+    public async Task Should_Not_End_A_Lease_Early_By_A_Step_Of_The_Clock()
+    {
+        using var host = Build(new FakeSender());
+        var store = new OutboxStore<LaunchContext>(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<EventsDatabase<LaunchContext>>(), host.Services.GetRequiredService<OutboxTables>());
+        var (holder, duration) = (Guid.NewGuid(), TimeSpan.FromMinutes(1));
+
+        for (var i = 0; i < 100; i++)
+        {
+            var asked = await host.WithContext(context => context.Database.SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS [Value]").SingleAsync(Cancellation));
+            await store.TakeLeaseAsync(holder, duration, Cancellation);
+            var ends = await host.WithContext(context => context.Set<OutboxLease>().Select(lease => lease.ExpiresAt).SingleAsync(Cancellation));
+
+            // As much again for the clock of the one that asks for it next.
+            await ( ends - asked ).Should().BeGreaterThan(duration + TimeSpan.FromMilliseconds(10));
+        }
     }
 
     // The rows a trigger writes are counted with those of the statement.
@@ -310,12 +330,13 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await ( await Pads(host) ).Should().BeEquivalentTo(["0", "1", "2"]);
     }
 
-    private IHost BuildReceiver(string address, IsolationLevel level = IsolationLevel.Unspecified)
+    private IHost BuildReceiver(string address, IsolationLevel level = IsolationLevel.Unspecified, Action<IServiceCollection>? services = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         builder.Services.AddDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, address));
         builder.Services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
         builder.Services.Configure<InboxOptions>(options => options.IsolationLevel = level);
+        services?.Invoke(builder.Services);
         return builder.Build();
     }
 

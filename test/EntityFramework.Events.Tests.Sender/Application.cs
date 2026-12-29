@@ -3,10 +3,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-
 
 using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 using Rocket.Surgery.LaunchPad.Events;
@@ -79,6 +79,7 @@ public enum DatabaseKind
 {
     PostgreSql,
     SqlServer,
+    Sqlite,
 }
 
 public static class DatabaseExtensions
@@ -98,10 +99,18 @@ public static class DatabaseExtensions
         {
             (DatabaseKind.PostgreSql, null) => options.UseNpgsql(npgsql => { if (retries) npgsql.EnableRetryOnFailure(); }),
             (DatabaseKind.PostgreSql, _) => options.UseNpgsql(connectionString, npgsql => { if (retries) npgsql.EnableRetryOnFailure(); }),
+            (DatabaseKind.Sqlite, null) => options.UseSqlite(sqlite => { if (retries) sqlite.ExecutionStrategy(dependencies => new Retrying(dependencies)); }),
+            (DatabaseKind.Sqlite, _) => options.UseSqlite(connectionString, sqlite => { if (retries) sqlite.ExecutionStrategy(dependencies => new Retrying(dependencies)); }),
             (_, null) => options.UseSqlServer(sqlServer => { if (retries) sqlServer.EnableRetryOnFailure(_killed); }),
             _ => options.UseSqlServer(connectionString, sqlServer => { if (retries) sqlServer.EnableRetryOnFailure(_killed); }),
         };
         return options;
+    }
+
+    // SQLite's provider has none, and an application can have its own.
+    private sealed class Retrying(ExecutionStrategyDependencies dependencies) : ExecutionStrategy(dependencies, 6, TimeSpan.FromSeconds(1))
+    {
+        protected override bool ShouldRetryOn(Exception exception) => exception is TimeoutException;
     }
 }
 

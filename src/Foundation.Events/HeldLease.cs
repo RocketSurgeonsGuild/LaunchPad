@@ -20,12 +20,17 @@ internal enum LeaseAnswer
 /// </summary>
 internal sealed class HeldLease(IOutboxStore store, TimeSpan duration)
 {
+    private static readonly TimeSpan _longestDoubt = TimeSpan.FromSeconds(5);
+
     private readonly Guid _holder = Guid.NewGuid();
 
     // When this sender last took the lease, by this process' monotonic clock. It is from before the database was asked, so the lease never ends
     // later here than it does there.
     private long _start;
     private bool _held;
+
+    // Whether the store may have given it to this sender: a question that was cancelled or failed can have been answered all the same.
+    private bool _mayBeHeld;
 
     private TimeSpan Remaining => _held ? duration - Stopwatch.GetElapsedTime(_start) : TimeSpan.Zero;
 
@@ -52,16 +57,20 @@ internal sealed class HeldLease(IOutboxStore store, TimeSpan duration)
     private async Task<bool> TakeAsync(CancellationToken cancellationToken)
     {
         var start = Stopwatch.GetTimestamp();
+        _mayBeHeld = true;
         _held = await store.TakeLeaseAsync(_holder, duration, cancellationToken).ConfigureAwait(false);
-        _start = start;
+        (_start, _mayBeHeld) = (start, _held);
         return _held;
     }
 
     /// <summary>Ends the lease, so another instance doesn't wait for it to run out.</summary>
     public async Task ReleaseAsync(CancellationToken cancellationToken)
     {
-        if (!_held) return;
-        _held = false;
-        await store.ReleaseLeaseAsync(_holder, cancellationToken).ConfigureAwait(false);
+        if (!_mayBeHeld) return;
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        // The store that didn't answer then may not answer now, and an application that stops doesn't wait for a lease it probably hasn't got.
+        if (!_held) limit.CancelAfter(_longestDoubt);
+        (_held, _mayBeHeld) = (false, false);
+        await store.ReleaseLeaseAsync(_holder, limit.Token).ConfigureAwait(false);
     }
 }

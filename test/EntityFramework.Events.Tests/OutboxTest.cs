@@ -19,6 +19,9 @@ public abstract class OutboxTest(TestDatabase database)
 
     protected string ConnectionString { get; set; } = null!;
 
+    /// <summary>Skips a test that SQLite has nothing to do with.</summary>
+    protected void SkipSqlite(string reason) => Skip.When(database.Kind == DatabaseKind.Sqlite, $"SQLite {reason}.");
+
     internal TestLogs Logs { get; } = new();
 
     [Before(Test)]

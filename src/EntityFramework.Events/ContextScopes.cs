@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data;
 using System.Data.Common;
 
@@ -12,7 +13,8 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 /// </summary>
 internal static class ContextScopes
 {
-    private const string ReadCommitted = "SET TRANSACTION ISOLATION LEVEL READ COMMITTED";
+    // The providers whose transactions are stricter than they were asked for, by the names they give themselves: SQLite's take its one write lock.
+    private static readonly ConcurrentDictionary<string, bool> _stricter = [];
 
     /// <summary>Uses a DbContext of its own, in a scope of its own.</summary>
     /// <exception cref="OperationCanceledException">It was cancelled, whatever the database's client calls that.</exception>
@@ -35,6 +37,16 @@ internal static class ContextScopes
         }
     }
 
+    /// <summary>Checks that a context has a database with tables and transactions.</summary>
+    /// <param name="context">The context.</param>
+    /// <param name="what">What needs it: the outbox or the inbox.</param>
+    /// <param name="instead">What to do without it, as the end of the sentence.</param>
+    public static void ThrowIfNotRelational(this DbContext context, string what, string instead)
+    {
+        if (context.Database.IsRelational()) return;
+        throw new NotSupportedException($"The {what} of {context.GetType()} needs a relational database, but the context uses {context.Database.ProviderName}{instead}.");
+    }
+
     /// <summary>Cuts a text that is only there to be read to the length the application's model gives its column.</summary>
     public static string Fit(this IReadOnlyProperty property, string text)
     {
@@ -51,7 +63,7 @@ internal static class ContextScopes
                .ExecuteAsync(
                     async token =>
                     {
-                        var transaction = await context.Database.BeginTransactionAsync(context.Isolation(), token).ConfigureAwait(false);
+                        var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, token).ConfigureAwait(false);
                         await using (transaction.ConfigureAwait(false))
                         {
                             var result = await action(context, token).ConfigureAwait(false);
@@ -63,63 +75,52 @@ internal static class ContextScopes
                 );
 
     /// <summary>
-    ///     Runs queries that don't need a transaction, at the isolation the outbox and the inbox count on. A connection to SQL Server that comes
-    ///     from the pool still has the level of the last transaction on it, so after a serializable one of the application a query without a
-    ///     transaction would wait for every writer. PostgreSQL leaves nothing behind.
+    ///     Runs queries that don't need a transaction, at the isolation the outbox and the inbox count on. A connection that comes from a pool can
+    ///     still have the level of the last transaction on it, as SQL Server's do, so after a serializable one of the application a query without
+    ///     a transaction would wait for every writer.
     /// </summary>
     public static Task<T> ReadCommittedAsync<TContext, T>(this TContext context, Func<TContext, CancellationToken, Task<T>> action, CancellationToken cancellationToken)
         where TContext : DbContext =>
-        context.IsSqlServer()
-            // As a whole, as a context that retries on failure does it on another connection.
-            ? context.Database.CreateExecutionStrategy()
-                     .ExecuteAsync(
-                          async token =>
-                          {
-                              await context.Database.OpenConnectionAsync(token).ConfigureAwait(false);
-                              try
-                              {
-                                  await context.Database.ExecuteSqlRawAsync(ReadCommitted, token).ConfigureAwait(false);
-                                  return await action(context, token).ConfigureAwait(false);
-                              }
-                              finally
-                              {
-                                  await context.Database.CloseConnectionAsync().ConfigureAwait(false);
-                              }
-                          },
-                          cancellationToken
-                      )
-            : action(context, cancellationToken);
+        // As a whole, as a context that retries on failure does it on another connection.
+        context.Database.CreateExecutionStrategy()
+               .ExecuteAsync(
+                    async token =>
+                    {
+                        await context.Database.OpenConnectionAsync(token).ConfigureAwait(false);
+                        try
+                        {
+                            await context.ResetIsolationAsync(token).ConfigureAwait(false);
+                            return await action(context, token).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            await context.Database.CloseConnectionAsync().ConfigureAwait(false);
+                        }
+                    },
+                    cancellationToken
+                );
 
     /// <summary>
-    ///     Keeps the level of a transaction that is about to begin from the queries that get its connection next, when what this returns is
-    ///     disposed after the transaction is.
+    ///     Gives the open connection of a context the isolation of a transaction that reads what is committed, which it keeps when that is over.
     /// </summary>
-    public static async Task<IAsyncDisposable> KeepIsolationAsync(this DbContext context, IsolationLevel level, CancellationToken cancellationToken)
+    public static async Task ResetIsolationAsync(this DbContext context, CancellationToken cancellationToken)
     {
-        if (!context.IsSqlServer() || level == IsolationLevel.ReadCommitted) return new Isolated(null);
-        // Or the connection is back in its pool when the transaction ends.
-        await context.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        return new Isolated(context);
+        // It would wait for whoever writes, and has nothing to reset: every transaction there is the same.
+        if (context.BeginsStricter()) return;
+        var transaction = await context.Database.GetDbConnection().BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            context.Began(transaction);
+            await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
-    /// <summary>The isolation of a transaction for which nobody asked for another, which SQL Server has to be told.</summary>
-    public static IsolationLevel Isolation(this DbContext context) => context.IsSqlServer() ? IsolationLevel.ReadCommitted : IsolationLevel.Unspecified;
+    /// <summary>Whether a transaction of the context's database that is to read what is committed is a stricter one.</summary>
+    public static bool BeginsStricter(this DbContext context) => _stricter.ContainsKey(context.Database.ProviderName!);
 
-    private sealed class Isolated(DbContext? context) : IAsyncDisposable
+    /// <summary>Remembers what the database made of a transaction that was to read what is committed.</summary>
+    public static void Began(this DbContext context, DbTransaction transaction)
     {
-        public async ValueTask DisposeAsync()
-        {
-            if (context is null) return;
-            try
-            {
-                await context.Database.ExecuteSqlRawAsync(ReadCommitted, CancellationToken.None).ConfigureAwait(false);
-            }
-            // The connection was lost, and its level with it. What the transaction ended with is what counts.
-            catch (Exception e) when (e is DbException or InvalidOperationException) { }
-            finally
-            {
-                await context.Database.CloseConnectionAsync().ConfigureAwait(false);
-            }
-        }
+        if (transaction.IsolationLevel == IsolationLevel.Serializable) _stricter.TryAdd(context.Database.ProviderName!, true);
     }
 }

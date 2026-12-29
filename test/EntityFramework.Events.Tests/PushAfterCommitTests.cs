@@ -23,6 +23,7 @@ namespace EntityFramework.Events.Tests;
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]
@@ -126,6 +127,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             if (how != "scope ends")
             {
                 // The context goes on, and what it does next is pushed without what was undone.
+                app.Forget();
                 await app.Publish("41");
                 await app.Save();
             }
@@ -177,7 +179,10 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             await transaction.CreateSavepointAsync("pad", Cancellation);
             await app.Publish(pad);
             await app.Save();
-            if (pad.Contains("fails", StringComparison.Ordinal)) await transaction.RollbackToSavepointAsync("pad", Cancellation);
+            if (!pad.Contains("fails", StringComparison.Ordinal)) continue;
+            await transaction.RollbackToSavepointAsync("pad", Cancellation);
+            // SQLite gives the number of its row to the next event.
+            app.Forget();
         }
 
         await app.Publish("5");
@@ -226,6 +231,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     [Arguments("reading", false)]
     public async Task Should_Not_Push_When_The_Database_Turns_The_Commit_Into_A_Rollback(string failure, bool sync)
     {
+        if (failure == "cancelled query") SkipSqlite("cancels no statement that runs");
         var clients = new Clients();
         using var host = Build(clients);
         await host.WithContext(context => { context.Bookings.Add(new() { Id = 7 }); return context.SaveChangesAsync(Cancellation); });
@@ -253,6 +259,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     [Arguments("reading")]
     public async Task Should_Not_Push_When_The_Database_Rolls_A_TransactionScope_Back(string failure)
     {
+        SkipSqlite("has no support for System.Transactions");
         var clients = new Clients();
         using var host = Build(clients);
         await host.WithContext(context => { context.Bookings.Add(new() { Id = 7 }); return context.SaveChangesAsync(Cancellation); });
@@ -274,6 +281,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     [Test]
     public async Task Should_Push_When_A_TransactionScope_Recovered_From_A_Failure()
     {
+        SkipSqlite("has no support for System.Transactions");
         var clients = new Clients();
         using var host = Build(clients);
         await using var app = new Scope(host);
@@ -296,6 +304,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     [Test]
     public async Task Should_Not_Ask_The_Connection_Of_The_Next_Request_With_A_Pooled_Context()
     {
+        SkipSqlite("has no support for System.Transactions");
         var clients = new Clients();
         using var host = Build(
             clients,
@@ -338,6 +347,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     [Arguments(true)]
     public async Task Should_Not_Make_Serializable_Transactions_Conflict(bool begunElsewhere)
     {
+        SkipSqlite("has one writer at a time, so no transaction is open beside another");
         var clients = new Clients();
         using var host = Build(clients);
         await using var first = new Scope(host);
@@ -394,13 +404,13 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await Logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(inDoubt ? 1 : 0);
     }
 
-    // The table isn't migrated yet, and the application's own changes have nothing to do with it.
+    // The tables aren't migrated yet, and the application's own changes have nothing to do with it.
     [Test]
     public async Task Should_Not_Need_The_Table_For_Events_Only_Clients_Get()
     {
         var clients = new Clients();
         using var host = Build(clients);
-        await host.WithContext(context => context.Database.ExecuteSqlRawAsync("DROP TABLE \"LaunchPadOutbox\"", Cancellation));
+        await host.WithContext(context => context.Database.ExecuteSqlRawAsync("DROP TABLE \"LaunchPadOutbox\"; DROP TABLE \"LaunchPadOutboxLease\"; DROP TABLE \"LaunchPadInbox\"", Cancellation));
         await using var app = new Scope(host);
         await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
 
@@ -506,6 +516,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     [Test]
     public async Task Should_Push_At_Once_What_Is_Published_After_A_TransactionScope_Is_Complete()
     {
+        SkipSqlite("has no support for System.Transactions");
         var clients = new Clients();
         using var host = Build(clients);
         await using var app = new Scope(host);
@@ -736,6 +747,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     [Arguments(false)]
     public async Task Should_Push_When_A_TransactionScope_Completes(bool complete)
     {
+        SkipSqlite("has no support for System.Transactions");
         var clients = new Clients();
         using var host = Build(clients);
         await using var app = new Scope(host);
@@ -761,6 +773,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     [Arguments(false)]
     public async Task Should_Push_When_The_Transaction_A_Context_Is_Enlisted_In_Commits(bool commit)
     {
+        SkipSqlite("has no support for System.Transactions");
         var clients = new Clients();
         using var host = Build(clients);
         await using var app = new Scope(host);
@@ -972,7 +985,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         switch (how)
         {
             case "statement":
-                await context.Database.ExecuteSqlRawAsync("SELECT 1/0", Cancellation);
+                await context.Database.ExecuteSqlRawAsync(Database.FailingStatement, Cancellation);
                 break;
             case "cancelled query":
                 using (var soon = new CancellationTokenSource(TimeSpan.FromMilliseconds(200)))
@@ -1009,6 +1022,15 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         public ValueTask Publish(string pad) => Publisher.PublishAsync(new Launched(pad), Cancellation);
 
         public ValueTask PublishOnlyToClients(string pad) => Publisher.PublishAsync(new Counted(pad), Cancellation);
+
+        /// <summary>
+        ///     Lets go of what was rolled back. On SQLite a new row gets the key of one that was, and Entity Framework Core refuses two entities
+        ///     with one key, whosever they are.
+        /// </summary>
+        public void Forget()
+        {
+            if (Context.Database.IsSqlite()) Context.ChangeTracker.Clear();
+        }
 
         // ReSharper disable once MethodHasAsyncOverloadWithCancellation
         public Task Save(bool sync = false) => sync ? Task.FromResult(Context.SaveChanges()) : Context.SaveChangesAsync(Cancellation);

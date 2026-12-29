@@ -17,6 +17,7 @@ namespace EntityFramework.Events.Tests;
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]

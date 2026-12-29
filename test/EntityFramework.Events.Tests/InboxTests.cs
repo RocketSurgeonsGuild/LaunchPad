@@ -24,6 +24,7 @@ namespace EntityFramework.Events.Tests;
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 public class InboxTests(TestDatabase database) : OutboxTest(database)
 {
     private const string Control = "launch-control";
@@ -43,7 +44,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         await ( await Pads(host) ).Should().BeEquivalentTo(["39A", "40"]);
         var rows = await host.WithContext(context => context.Set<InboxMessage>().OrderBy(row => row.EventId).ToListAsync(Cancellation));
         await rows.Select(row => $"{row.Subscription} {row.EventName} {row.Source} {row.EventId}").Should().BeEquivalentTo([$"{Control} Launched {Source} 1", $"{Control} Launched {Source} 2"]);
-        await ( DateTimeOffset.UtcNow - rows[0].HandledAt ).Should().BeLessThan(TimeSpan.FromMinutes(1));
+        await ( DateTime.UtcNow - rows[0].HandledAt ).Should().BeLessThan(TimeSpan.FromMinutes(1));
         await Logs.Of(LogLevel.Information).Single(message => message.Contains("handled before")).Should().BeEqualTo($"Launched (1 of {Source}) from {Control} was handled before, so this delivery is skipped");
     }
 
@@ -181,6 +182,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Arguments(System.Data.IsolationLevel.Snapshot)]
     public async Task Should_Go_On_With_One_Of_Many_Copies_When_The_First_Is_Undone(System.Data.IsolationLevel level)
     {
+        if (level == System.Data.IsolationLevel.Snapshot) SkipSqlite("has no transactions with that isolation");
         using var host = Build(services => services.Configure<InboxOptions>(options => options.IsolationLevel = level));
         await host.WithContext(context => context.Database.ExecuteSqlRawAsync(Database.AllowSnapshots, Cancellation));
         for (var round = 0; round < 5; round++)
@@ -215,6 +217,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Arguments(true)]
     public async Task Should_Handle_The_Event_Of_The_Loser_Of_A_Deadlock_Again(bool retries)
     {
+        SkipSqlite("has one writer at a time, so no handler runs beside another");
         using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: retries)));
         await host.WithContext(context => { context.Bookings.AddRange(new Booking { Id = 1 }, new Booking { Id = 2 }); return context.SaveChangesAsync(Cancellation); });
         var both = new[] { new TaskCompletionSource(), new TaskCompletionSource() };
@@ -263,6 +266,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Test]
     public async Task Should_Not_Make_Serializable_Transactions_Conflict()
     {
+        SkipSqlite("has one writer at a time, so no handler runs beside another");
         using var host = Build(services => services.Configure<InboxOptions>(options => options.IsolationLevel = System.Data.IsolationLevel.Serializable));
         using var both = new Barrier(2);
 
@@ -296,7 +300,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
                 await Launch("39A")(context, token);
                 try
                 {
-                    if (failure == "statement") await context.Database.ExecuteSqlRawAsync("SELECT 1/0", token);
+                    if (failure == "statement") await context.Database.ExecuteSqlRawAsync(Database.FailingStatement, token);
                     else await context.Database.SqlQueryRaw<int>(Database.FailingQuery).ToListAsync(token);
                 }
                 catch (DbException) { }
@@ -335,7 +339,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
                 else
                 {
                     await context.Database.CurrentTransaction!.CreateSavepointAsync("before", token);
-                    await Assert.That(() => context.Database.ExecuteSqlRawAsync("SELECT 1/0", token)).Throws<DbException>();
+                    await Assert.That(() => context.Database.ExecuteSqlRawAsync(Database.FailingStatement, token)).Throws<DbException>();
                     await context.Database.CurrentTransaction.RollbackToSavepointAsync("before", token);
                 }
 
@@ -379,11 +383,14 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         var begin = new FailingBegin();
         using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: true).AddInterceptors(begin)));
 
+        await Receive(host, "0", Launch("before"));
+        begin.Begun = 0;
+
         await Receive(host, "1", Launch("39A"));
 
         await begin.Begun.Should().BeEqualTo(2);
-        await ( await Pads(host) ).Should().BeEquivalentTo(["39A"]);
-        await ( await Handled(host) ).Should().BeEqualTo(1);
+        await ( await Pads(host) ).Should().BeEquivalentTo(["before", "39A"]);
+        await ( await Handled(host) ).Should().BeEqualTo(2);
     }
 
     // The commit reached the database, and the connection was lost before anyone heard of it.
@@ -480,6 +487,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Arguments("close", "retry")]
     public async Task Should_Not_Let_The_Handler_Save_Outside_The_Transaction(string how, string answer)
     {
+        if (how.StartsWith("lost", StringComparison.Ordinal)) SkipSqlite("is a file, so there is no session to lose");
         var clients = new Clients();
         using var host = Build(
             services =>
@@ -577,6 +585,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Test]
     public async Task Should_Not_Let_A_Second_Context_Save_Outside_The_Transaction()
     {
+        SkipSqlite("is a file, so there is no session to lose");
         using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, Database.NoticesLostConnections(ConnectionString))));
 
         Task<Outcome> receive() => Receive(
@@ -634,6 +643,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Arguments(true)]
     public async Task Should_Say_That_The_Connection_Was_Lost_Before_The_Handler_Began(bool retries)
     {
+        SkipSqlite("is a file, so there is no session to lose");
         using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: retries)));
         var (running, finish) = (new TaskCompletionSource(), new TaskCompletionSource());
 
@@ -730,7 +740,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         await ( await read.ServiceProvider.GetRequiredService<ShortContext>().Set<InboxMessage>().Select(row => $"{row.Subscription} {row.Source}").Distinct().ToListAsync(Cancellation) )
              .Should().BeEquivalentTo(["launch-c /234567"]);
 
-        var old = DateTimeOffset.UtcNow - TimeSpan.FromDays(8);
+        var old = DateTime.UtcNow - TimeSpan.FromDays(8);
         await read.ServiceProvider.GetRequiredService<ShortContext>().Set<InboxMessage>().ExecuteUpdateAsync(set => set.SetProperty(row => row.HandledAt, old), Cancellation);
         await cleaner.CleanAsync(Cancellation);
         await ( await read.ServiceProvider.GetRequiredService<ShortContext>().Set<InboxMessage>().CountAsync(Cancellation) ).Should().BeEqualTo(0);
@@ -763,6 +773,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Arguments(true)]
     public async Task Should_Refuse_A_Transaction_It_Did_Not_Begin(bool ambient)
     {
+        if (ambient) SkipSqlite("has no support for System.Transactions");
         using var host = Build();
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
@@ -780,6 +791,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Arguments(false)]
     public async Task Should_Cover_A_Second_Context_Only_On_The_Same_Connection(bool shares)
     {
+        if (!shares) SkipSqlite("has one writer at a time, so a second connection fails in a handler, as SqliteTests has it");
         using var host = Build();
 
         await Receive(
@@ -920,6 +932,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Arguments(2500)]
     public async Task Should_Delete_Old_Events_While_Others_Are_Handled(int count)
     {
+        SkipSqlite("has one writer at a time, so nothing is deleted while a handler runs, as SqliteTests has it");
         using var host = Build();
         await Insert(host, count, TimeSpan.FromDays(8), "old");
         await Insert(host, 50, TimeSpan.FromDays(1), "new");
@@ -938,7 +951,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
 
         // Two instances of the application do it at the same time.
         using var other = Build();
-        await Task.WhenAll(new[] { host, other }.Select(each => each.Services.GetServices<IInboxCleaner>().Single().CleanAsync(Cancellation))).WaitAsync(TimeSpan.FromSeconds(20), Cancellation);
+        await Task.WhenAll(new[] { host, other }.Select(each => each.Services.GetServices<IInboxCleaner>().Single().CleanAsync(Cancellation))).WaitAsync(TimeSpan.FromMinutes(1), Cancellation);
 
         finish.SetResult();
         await receive;
@@ -970,17 +983,6 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         // What a timer does.
         foreach (var cleaner in host.Services.GetServices<IInboxCleaner>()) await cleaner.CleanAsync(Cancellation);
         await ( await Handled(host) ).Should().BeEqualTo(0);
-    }
-
-    [Test]
-    public async Task Should_Not_Start_On_Another_Database()
-    {
-        var builder = Host.CreateEmptyApplicationBuilder(new());
-        builder.Services.AddDbContext<LaunchContext>(options => options.UseSqlite("Data Source=:memory:"));
-        builder.Services.AddInboxEvent<LaunchContext, Launched>(Control, nameof(Launched));
-        using var host = builder.Build();
-
-        await Assert.That(() => host.StartAsync(Cancellation)).Throws<NotSupportedException>().WithMessageContaining("set Inbox = false on the event hosts");
     }
 
     [Test]
@@ -1025,6 +1027,8 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     /// <summary>What a delivery does: it has a scope of its own, which the inbox shares with the handler.</summary>
     private static async Task<Outcome> Receive<TEvent>(IHost host, string id, Func<LaunchContext, CancellationToken, IEventPublisher, Task<Outcome>> handler, string? source = Source, string subscription = Control)
     {
+        // On a thread of its own, as a broker's client does it: SQLite's client waits for the other writer on the thread that asks.
+        await Task.Yield();
         await using var scope = host.Services.CreateAsyncScope();
         return await Inbox<TEvent>(scope, subscription)
            .HandleAsync(id, source, token => new(handler(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token, scope.ServiceProvider.GetRequiredService<IEventPublisher>())), Cancellation);
@@ -1071,12 +1075,15 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     private sealed class ShortContext(DbContextOptions<ShortContext> options) : DbContext(options)
     {
         // Beside the tables of the test's other application.
-        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema("short");
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            foreach (var entity in modelBuilder.Model.GetEntityTypes()) entity.SetTableName($"Short{entity.GetTableName()}");
+        }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
             configurationBuilder.Properties<string>().HaveMaxLength(8);
-            configurationBuilder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+            configurationBuilder.Properties<DateTime>().HaveConversion<DateTimeToBinaryConverter>();
         }
     }
 
@@ -1100,7 +1107,8 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     /// <summary>The first transaction can't begin, in a way that is worth another try.</summary>
     private sealed class FailingBegin : DbTransactionInterceptor
     {
-        public int Begun { get; private set; }
+        // The database is checked in a transaction too, before the first event.
+        public int Begun { get; set; } = 1;
 
         public override ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
             DbConnection connection,

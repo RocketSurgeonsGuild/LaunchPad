@@ -4,7 +4,7 @@ LaunchPad sends and receives Azure Service Bus events with its own code on Micro
 
 - **Promises.** Every committed event is sent at least once. The inbox handles an event once, for what its handler writes in the inbox's transaction. Order is not promised.
 - **One sender.** The outbox is sent by the one instance that holds a lease in the database, with times from the database clock.
-- **Databases.** PostgreSQL and SQL Server, through EF Core's own queries only. On SQL Server the outbox and the inbox need read committed snapshot isolation, and stop the application at startup without it; reading that setting and setting the isolation level take a statement each that EF Core has no query for.
+- **Databases.** Any relational database of EF Core, through its own queries and its transactions; tested on PostgreSQL, SQL Server and SQLite. LaunchPad has no list of databases it allows. The application tries at startup what the outbox and the inbox count on, that a query neither sees nor waits for what another transaction has not committed, and stops without it, as on a SQL Server database without read committed snapshot isolation. One statement for one database is left: SQL Server is asked for `@@TRANCOUNT` before a `TransactionScope` commits, as nothing neutral tells that a nested transaction keeps it from committing.
 - **Topology.** One topic per event, created by the application's infrastructure code. An application runs with rights to send and receive, never to manage the namespace, outside local development and tests, where LaunchPad can create them from the event hosts.
 - **On the wire.** The event's JSON is the body, with CloudEvents attributes as message properties (binary mode, `cloudEvents_` prefix), so a service without LaunchPad can read and write it.
 - **Tracing.** An event carries the trace it was published in, as the CloudEvents attributes `traceparent` and `tracestate`. The outbox stores it with the event, and the receiver continues it, so the request that published an event, its send and its handler are one trace. LaunchPad does this itself: Azure's client continues a trace only with an experimental switch, and would start from the outbox sender and not from the request.
@@ -18,6 +18,7 @@ LaunchPad sends and receives Azure Service Bus events with its own code on Micro
 - **NServiceBus and MassTransit 9.** Rejected for their licences.
 - **An outbox library beside the plain client.** Rejected: those found were as young as Mocha, or were mediators themselves.
 - **Database-specific SQL** for the inbox's insert and SQL Server's read of the outbox. Rejected in favor of EF Core alone, accepting an error log for each concurrent duplicate and the requirement on SQL Server.
+- **A list of the databases it allows**, by the names of their providers. Rejected: it would keep out databases that work, and let in a SQL Server without the setting. The cost is that an application on a database nobody tested learns only what the check at startup covers.
 
 ## Consequences
 

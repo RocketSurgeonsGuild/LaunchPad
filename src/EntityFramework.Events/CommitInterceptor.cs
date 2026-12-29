@@ -80,6 +80,18 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
 
     public void WaitForSave(WaitingPush push) => _unsaved.Add(push);
 
+    InterceptionResult<int> ISaveChangesInterceptor.SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
+    {
+        Saving(eventData.Context);
+        return result;
+    }
+
+    ValueTask<InterceptionResult<int>> ISaveChangesInterceptor.SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken)
+    {
+        Saving(eventData.Context);
+        return new(result);
+    }
+
     int ISaveChangesInterceptor.SavedChanges(SaveChangesCompletedEventData eventData, int result)
     {
         WaitingPushes.Report(Saved(eventData.Context));
@@ -185,9 +197,9 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     {
         ThrowIfInbox(transaction, "commit");
         if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
-        if (AbortedTransaction.Check(eventData.Context, transaction))
+        if (AbortedTransaction.Before(transaction) is { } failure)
         {
-            waiting.End();
+            waiting.Aborted(failure);
             return result;
         }
 
@@ -218,9 +230,9 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     {
         ThrowIfInbox(transaction, "commit");
         if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
-        if (await AbortedTransaction.CheckAsync(eventData.Context, transaction, cancellationToken).ConfigureAwait(false))
+        if (await AbortedTransaction.BeforeAsync(transaction, cancellationToken).ConfigureAwait(false) is { } failure)
         {
-            waiting.End();
+            waiting.Aborted(failure);
             return result;
         }
 
@@ -243,10 +255,10 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     }
 
     void IDbTransactionInterceptor.TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData) =>
-        WaitingPushes.Report(WaitingPushes.Find(transaction)?.End() ?? []);
+        WaitingPushes.Find(transaction)?.Committed(eventData.Context, transaction);
 
     Task IDbTransactionInterceptor.TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken) =>
-        WaitingPushes.ReportAsync(WaitingPushes.Find(transaction)?.End() ?? []);
+        WaitingPushes.Find(transaction)?.CommittedAsync(eventData.Context, transaction) ?? Task.CompletedTask;
 
     void IDbTransactionInterceptor.TransactionFailed(DbTransaction transaction, TransactionErrorEventData eventData) => CommitFailed(transaction, eventData.Exception);
 
@@ -333,6 +345,19 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         );
     }
 
+    /// <summary>
+    ///     Notes which events that were saved before are written once more, as they were rolled back. Their number doesn't tell: SQLite gives the
+    ///     one of a row that was rolled back to the next.
+    /// </summary>
+    private void Saving(DbContext? context)
+    {
+        if (context is null) return;
+        foreach (var push in _unsaved)
+        {
+            if (push.IsSaved && context.Entry(push.Message!).State == EntityState.Added) push.Saving();
+        }
+    }
+
     /// <summary>Finds the events a save has written.</summary>
     /// <returns>Those whose save is their commit. The others wait for the transaction from now on.</returns>
     private IReadOnlyCollection<WaitingPush> Saved(DbContext? context)
@@ -349,8 +374,8 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
             {
                 EntityState.Added => !sequence.IsTemporary,
                 EntityState.Detached => false,
-                // Saved before: either it was accepted later, in a save that didn't write it, or that row was rolled back and this is another.
-                EntityState.Unchanged or EntityState.Modified or EntityState.Deleted => !push.IsSaved || push.Sequence != sequence.CurrentValue,
+                // Saved before: it was accepted later, and this save didn't write it.
+                EntityState.Unchanged or EntityState.Modified or EntityState.Deleted => !push.IsSaved,
                 _ => false,
             };
             if (!isSaved) continue;

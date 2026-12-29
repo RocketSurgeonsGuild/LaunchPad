@@ -19,11 +19,13 @@ namespace EntityFramework.Events.Tests;
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]
     public async Task Should_Send_An_Event_Once_It_Is_Committed_And_Delete_It()
     {
+        SkipSqlite("has one writer at a time, so no other transaction is committed while one is open, as SqliteTests has it");
         var sender = new FakeSender();
         using var host = Build(sender);
         await host.StartAsync(Cancellation);
@@ -166,6 +168,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
     [Test]
     public async Task Should_Not_Wait_For_A_Transaction_That_Is_Open()
     {
+        SkipSqlite("has one writer at a time, so the sender waits for a transaction that is open");
         var sender = new FakeSender();
         // Counts on connections of its own: on one that was left serializable the test itself would wait, and the sender for the test.
         using var counter = Build(new FakeSender());
@@ -301,19 +304,6 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await thrown!.Message.Should().Contain("00:02:06").And.Contain("00:00:20");
     }
 
-    [Test]
-    public async Task Should_Not_Start_On_Another_Database()
-    {
-        using var host = Build(
-            new FakeSender(),
-            services: services => services.AddScoped(_ => new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseSqlite("DataSource=:memory:").Options))
-        );
-
-        var thrown = await Assert.That(async () => await host.StartAsync(Cancellation)).Throws<NotSupportedException>();
-
-        await thrown!.Message.Should().Contain("PostgreSQL").And.Contain("Sqlite");
-    }
-
     // Many applications give every string a length. What the broker says about an event, and the trace state of whoever called, can be longer.
     [Test]
     public async Task Should_Go_On_When_The_Applications_Model_Has_Short_Strings()
@@ -413,7 +403,10 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
     private sealed class ShortContext(DbContextOptions<ShortContext> options) : DbContext(options)
     {
         // Beside the tables of the test's other application.
-        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema("short");
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            foreach (var entity in modelBuilder.Model.GetEntityTypes()) entity.SetTableName($"Short{entity.GetTableName()}");
+        }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.Properties<string>().HaveMaxLength(256);
     }

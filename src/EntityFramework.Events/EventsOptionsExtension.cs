@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure;
@@ -41,13 +42,19 @@ internal sealed class EventsOptionsExtension : IDbContextOptionsExtension
     {
         public ConventionSet ModifyConventions(ConventionSet conventionSet)
         {
-            conventionSet.Add(new EventsConvention());
+            var convention = new EventsConvention();
+            conventionSet.Add(convention);
+            // Before the convention that gives every property its type, after everything the application says.
+            conventionSet.ModelFinalizingConventions.Insert(0, convention);
             return conventionSet;
         }
     }
 
-    private sealed class EventsConvention : IModelInitializedConvention
+    private sealed class EventsConvention : IModelInitializedConvention, IModelFinalizingConvention
     {
         public void ProcessModelInitialized(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context) => EventsModel.Configure(modelBuilder);
+
+        public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context) =>
+            EventsModel.KeepTimes((IMutableModel)modelBuilder.Metadata);
     }
 }

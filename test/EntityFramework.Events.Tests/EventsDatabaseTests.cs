@@ -1,0 +1,181 @@
+using System.Data.Common;
+
+using EntityFramework.Events.Tests.Sender;
+
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+
+namespace EntityFramework.Events.Tests;
+
+/// <summary>
+///     The application doesn't start on a database the outbox and the inbox can't use, whatever its name is. SQLite can be set up to be one of each kind.
+/// </summary>
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
+public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
+{
+    private const string Seen = "a query sees what another transaction has not committed yet";
+    private const string Waits = "a query waits for every transaction that wrote to what it reads";
+
+    // An application that sends, and one that only receives.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Not_Start_On_A_Database_That_Shows_What_Is_Not_Committed(bool sends)
+    {
+        using var host = BuildShared(new ReadUncommitted(), sends: sends);
+
+        await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining(Seen);
+    }
+
+    [Test]
+    public async Task Should_Not_Start_On_A_Database_Whose_Queries_Wait()
+    {
+        using var host = BuildShared(null);
+
+        await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining(Waits);
+    }
+
+    // It is refused where it is used as well, for an application that couldn't check it when it started.
+    [Test]
+    public async Task Should_Not_Send_From_A_Database_That_Shows_What_Is_Not_Committed()
+    {
+        using var host = BuildShared(new ReadUncommitted());
+
+        await Assert.That(() => host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining(Seen);
+    }
+
+    [Test]
+    public async Task Should_Leave_The_Decision_To_The_Application()
+    {
+        using var host = BuildShared(new ReadUncommitted(), services => services.Configure<EventsDatabaseOptions>(options => options.CheckIsolation = false));
+
+        await host.StartAsync(Cancellation);
+        await host.StopAsync(Cancellation);
+    }
+
+    // As tests with a database in memory do. The sender would read the events in the application's own transaction.
+    [Test]
+    public async Task Should_Not_Start_When_Every_Context_Has_The_Same_Connection()
+    {
+        await using var connection = new SqliteConnection(ConnectionString);
+        using var host = Build(new FakeSender(), services: services => services.ConfigureDbContext<LaunchContext>(options => options.UseSqlite(connection)));
+
+        await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining("every one of them has the same connection");
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Not_Start_Without_A_Relational_Database(bool sends)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseInMemoryDatabase("launches"));
+        if (sends) builder.Services.AddOutboxEvent<LaunchContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender());
+        else builder.Services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
+        using var host = builder.Build();
+
+        await Assert.That(() => host.StartAsync(Cancellation)).Throws<NotSupportedException>().WithMessageContaining(sends ? "needs a relational database" : "set Inbox = false on the event hosts");
+    }
+
+    // One lease for both: the sender of one of them would never get it, and the other one doesn't know its events.
+    [Test]
+    [Arguments("same", false)]
+    [Arguments("other tables", true)]
+    [Arguments("only receives", true)]
+    public async Task Should_Not_Start_With_Two_Outboxes_In_The_Same_Tables(string how, bool starts)
+    {
+        using var host = Build(
+            new FakeSender(),
+            services: services =>
+            {
+                if (how == "other tables") services.AddDbContext<OwnTablesContext>(options => options.UseSqlite(ConnectionString));
+                else services.AddDbContext<SecondContext>(options => options.UseSqlite(ConnectionString));
+                if (how == "only receives") services.AddInboxEvent<SecondContext, Launched>("crew", nameof(Launched));
+                else if (how == "same") services.AddOutboxEvent<SecondContext, Launched>("Tests.SecondEvents", nameof(Launched), _ => new FakeSender());
+                else services.AddOutboxEvent<OwnTablesContext, Launched>("Tests.SecondEvents", nameof(Launched), _ => new FakeSender());
+            }
+        );
+        if (how == "other tables")
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<OwnTablesContext>().GetService<IRelationalDatabaseCreator>().CreateTablesAsync(Cancellation);
+        }
+
+        if (!starts)
+        {
+            await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining("are both in the table LaunchPadOutboxLease");
+            return;
+        }
+
+        await host.StartAsync(Cancellation);
+        await host.StopAsync(Cancellation);
+    }
+
+    // Everyone who needs it waits for the same check, and it leaves no row.
+    [Test]
+    public async Task Should_Check_Once_For_All()
+    {
+        var checks = new Inserts();
+        using var host = Build(new FakeSender(), services: services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(checks)));
+        var check = host.Services.GetRequiredService<EventsDatabase<LaunchContext>>();
+
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => check.EnsureAsync(Cancellation)));
+        await check.VerifyAsync(Cancellation);
+
+        await checks.Count.Should().BeEqualTo(1);
+        await ( await host.WithContext(context => context.Set<OutboxLease>().CountAsync(Cancellation)) ).Should().BeEqualTo(0);
+    }
+
+    /// <summary>All connections of an application share one cache, and with it their locks.</summary>
+    private IHost BuildShared(IInterceptor? interceptor, Action<IServiceCollection>? services = null, bool sends = true)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        var shared = new SqliteConnectionStringBuilder(ConnectionString) { Cache = SqliteCacheMode.Shared }.ConnectionString;
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseSqlite(shared).AddInterceptors(interceptor is null ? [] : [interceptor]));
+        Application.ConfigureJson(builder.Services);
+        if (sends) builder.Services.AddOutboxEvent<LaunchContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender());
+        else builder.Services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
+        services?.Invoke(builder.Services);
+        return builder.Build();
+    }
+
+    private sealed class ReadUncommitted : DbConnectionInterceptor
+    {
+        public override async Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData, CancellationToken cancellationToken = default)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA read_uncommitted = 1";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    private sealed class Inserts : SaveChangesInterceptor
+    {
+        private int _count;
+
+        public int Count => _count;
+
+        public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _count);
+            return new(result);
+        }
+    }
+
+    private sealed class SecondContext(DbContextOptions<SecondContext> options) : DbContext(options);
+
+    private sealed class OwnTablesContext(DbContextOptions<OwnTablesContext> options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            foreach (var entity in modelBuilder.Model.GetEntityTypes()) entity.SetTableName($"Own{entity.GetTableName()}");
+        }
+    }
+}

@@ -49,6 +49,9 @@ internal sealed class WaitingPush(EventCommit commit, OutboxMessage? message, Db
     /// <summary>Whether its transaction may have been committed by something that says nothing about it, such as the driver's own Commit.</summary>
     public bool MayBeLost => !IsReported && Transaction is { IsObserved: false, HasEnded: false };
 
+    /// <summary>A save is about to write its row, whatever became of one it had before.</summary>
+    public void Saving() => IsSaved = false;
+
     public void Saved(long sequence) => (IsSaved, Sequence) = (true, sequence);
 
     public EventCommit Report()

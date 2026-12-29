@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
-        The outbox and the inbox run on PostgreSQL and SQL Server in containers, so it needs Docker, and so does the Service Bus emulator (ServiceBusEmulator.cs).
+        The outbox and the inbox run on PostgreSQL and SQL Server in containers and on SQLite, so it needs Docker, and so does the Service Bus emulator (ServiceBusEmulator.cs).
     -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>

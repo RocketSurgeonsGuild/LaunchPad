@@ -16,6 +16,7 @@ namespace EntityFramework.Events.Tests;
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
 {
     // The first round starts without the lease's row, which one of them inserts.
@@ -120,8 +121,46 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
         await updates.Should().All(update => update.Contains(Database.Clock, StringComparison.Ordinal) && !update.Contains("DbType = DateTime", StringComparison.Ordinal));
     }
 
+    // The database gives it the lease, and the answer comes when nobody waits for it any more. Without a word the others would wait an hour.
+    [Test]
+    public async Task Should_Give_Up_A_Lease_It_Got_While_It_Was_Stopped()
+    {
+        var (taking, second) = (new Taking(), new FakeSender());
+        using var stopping = Build(new FakeSender(), options => options.LeaseDuration = TimeSpan.FromHours(1), services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(taking)));
+        using var other = Build(second);
+        await stopping.StartAsync(Cancellation);
+        await taking.Taken.WaitAsync(Cancellation);
+
+        await stopping.StopAsync(Cancellation);
+        await other.Launch("39A", Cancellation);
+        await other.StartAsync(Cancellation);
+
+        await HostExtensions.Until(() => !second.Sent.IsEmpty, Cancellation);
+        await other.StopAsync(Cancellation);
+    }
+
     private static OutboxStore<LaunchContext> Store(IHost host) =>
-        new(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<SnapshotIsolation<LaunchContext>>());
+        new(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<EventsDatabase<LaunchContext>>(), host.Services.GetRequiredService<OutboxTables>());
 
     private static HeldLease Lease(IHost host, TimeSpan duration) => new(Store(host), duration);
+
+    /// <summary>The first lease is taken in the database, and its answer is held back until the question is cancelled.</summary>
+    private sealed class Taking : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource _taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Taken => _taken.Task;
+
+        public override async ValueTask<int> NonQueryExecutedAsync(
+            System.Data.Common.DbCommand command,
+            Microsoft.EntityFrameworkCore.Diagnostics.CommandExecutedEventData eventData,
+            int result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (result == 0 || !command.CommandText.Contains("UPDATE", StringComparison.Ordinal) || !_taken.TrySetResult()) return result;
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return result;
+        }
+    }
 }

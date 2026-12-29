@@ -22,6 +22,7 @@ public static class EventsModelBuilderExtensions
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
         EventsModel.Configure(modelBuilder.GetInfrastructure());
+        EventsModel.KeepTimes(modelBuilder.Model);
         return modelBuilder;
     }
 }

@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -11,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 /// </summary>
 /// <remarks>
 ///     It says as much as the attributes of an entity would and no more, whenever it runs: the application's <c>OnModelCreating</c> can change any
-///     of it, such as a table's name, before or after. All of the tables are there whichever of them an application uses, so that a context has the
+///     of it but the times, such as a table's name, before or after. All of the tables are there whichever of them an application uses, so that a context has the
 ///     same migrations whether its event hosts or <c>AddLaunchPadEvents</c> added them.
 /// </remarks>
 internal static class EventsModel
@@ -46,6 +48,29 @@ internal static class EventsModel
         }
     }
 
+    /// <summary>
+    ///     Makes the times what the outbox and the inbox compare with the database's clock: UTC, as exact as the database can be. A rule the
+    ///     application has for its own times, such as a converter to a number or a precision of seconds, would stop the sender or end its lease
+    ///     early, so it doesn't reach these.
+    /// </summary>
+    public static void KeepTimes(IMutableModel model)
+    {
+        Time(typeof(OutboxMessage), nameof(OutboxMessage.Time));
+        Time(typeof(OutboxMessage), nameof(OutboxMessage.RefusedAt));
+        Time(typeof(OutboxLease), nameof(OutboxLease.ExpiresAt));
+        Time(typeof(InboxMessage), nameof(InboxMessage.HandledAt));
+
+        void Time(Type entity, string name)
+        {
+            if (model.FindEntityType(entity)?.FindProperty(name) is not { } property) return;
+            property.SetProviderClrType(null);
+            property.SetValueComparer((ValueComparer?)null);
+            property.SetColumnType(null);
+            property.SetPrecision(null);
+            property.SetValueConverter(new UtcConverter());
+        }
+    }
+
     private static void Key(IConventionEntityTypeBuilder entity, string name, ValueGenerated valueGenerated)
     {
         if (Property(entity, name) is not { } property) return;
@@ -57,4 +82,10 @@ internal static class EventsModel
 
     private static IConventionPropertyBuilder? Property(IConventionEntityTypeBuilder entity, string name) =>
         entity.Property(entity.Metadata.ClrType.GetProperty(name)!, fromDataAnnotation: true);
+
+    /// <summary>Most databases give a time back without saying that it is UTC, and PostgreSQL takes no other.</summary>
+    private sealed class UtcConverter() : ValueConverter<DateTime, DateTime>(
+        time => time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : DateTime.SpecifyKind(time, DateTimeKind.Utc),
+        time => DateTime.SpecifyKind(time, DateTimeKind.Utc)
+    );
 }

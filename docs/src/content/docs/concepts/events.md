@@ -125,7 +125,7 @@ published in.
 - **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
 - **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an
   error. So before a transaction with waiting events is committed, LaunchPad runs a `SELECT 1` in it, which fails in such a transaction.
-  [SQL Server](#sql-server) commits what the other statements did, so clients do get those events.
+  [SQL Server](#sql-server) and [SQLite](#sqlite) commit what the other statements did, so clients do get those events.
 - **Don't change an event after publishing it.** Clients get the object as it is at the commit; Service Bus gets it as it was published.
 
 Some cases need care with transactions of your own. Where LaunchPad can't tell whether an event was committed, clients don't get it, and a
@@ -144,11 +144,11 @@ warning is logged except where noted:
 
 ## Azure Service Bus
 
-In an ASP.NET Core application, reference Azure's client library and the provider of Entity Framework Core for PostgreSQL or SQL Server:
+In an ASP.NET Core application, reference Azure's client library and the provider of Entity Framework Core for PostgreSQL, SQL Server or SQLite:
 
 ```xml
 <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
-<!-- or Microsoft.EntityFrameworkCore.SqlServer -->
+<!-- or Microsoft.EntityFrameworkCore.SqlServer, or Microsoft.EntityFrameworkCore.Sqlite -->
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
@@ -258,13 +258,32 @@ its entities, or a Joint of the project that calls `ConfigureDbContext`. It has 
   `dotnet ef database update` then changes the application's. `dotnet format` never removes a factory.
 - **Apply the Joints**, as above.
 
-The outbox and the inbox need PostgreSQL or SQL Server. With another provider the application stops when it starts.
+### The database
+
+The outbox and the inbox use Entity Framework Core alone, so they need a relational database and no particular one. They are tested on
+**PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the package beside the providers of these three; beside
+another one, reference `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself.
+
+When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait
+for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this,
+the application stops with a message that says what is wrong. When the database can't be reached at that moment, the application starts, and
+nothing is sent or received until the check has passed.
+
+That check is all LaunchPad knows of a database it isn't tested on. Try out there what your application counts on, above all that two copies of
+an event that arrive at once are handled once. `EventsDatabaseOptions.CheckIsolation = false` turns the check off, for a database that is
+known to pass and can't be checked this way, for example because the application may have only one connection.
+
+A few more rules hold on every database:
+
+- **Each `DbContext` with an outbox needs tables of its own.** Two of them in the same tables would share one lease, and only one of them would
+  be sent, so the application doesn't start. Give one of them another schema or other table names in its `OnModelCreating`.
+- **Times are stored as UTC**, in columns that your own conventions for `DateTime` don't change: no converter, column type or precision.
 
 ### SQL Server
 
-The outbox and the inbox work the same on SQL Server and Azure SQL Database, with tables of the same names. The database needs one setting,
+The outbox and the inbox work on SQL Server and Azure SQL Database, with tables of the same names. The database needs one setting,
 **read committed snapshot isolation**. Without it queries wait for every open transaction that wrote to what they read, so the sender would wait
-for the application and the application for the sender. Azure SQL Database has it on. On SQL Server a database that Entity Framework Core creates
+for the application and the application for the sender, and the check above stops the application. Azure SQL Database has it on. On SQL Server a database that Entity Framework Core creates
 has it too, and one that was made in another way does not. Turn it on once:
 
 ```sql
@@ -273,9 +292,6 @@ ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON;
 
 The statement waits until nothing else is connected to the database. `WITH ROLLBACK IMMEDIATE` at its end disconnects the others instead, and
 their open transactions are lost.
-
-The application stops when it starts if the setting is off, with a message that says this. The check needs no rights beyond connecting. When the
-database can't be reached at that moment, the application starts, and nothing is sent or received until the check has passed.
 
 What differs from PostgreSQL:
 
@@ -289,6 +305,24 @@ What differs from PostgreSQL:
 - **`SaveChangesAsync` has no savepoint with `MultipleActiveResultSets=True`** in the connection string. Rows it wrote before it failed, an
   event's among them, are then still in the transaction. Roll the transaction back after a save that failed, or leave the setting out.
 - **For `IsolationLevel.Snapshot`** in `InboxOptions`, the database also has to allow it: `ALTER DATABASE CURRENT SET ALLOW_SNAPSHOT_ISOLATION ON`.
+
+### SQLite
+
+SQLite is good for one instance with little to write, such as a small application, a tool, or development and tests. It has **one writer at a
+time**, and the inbox's transaction is that writer for as long as a handler runs:
+
+- **Every other write waits while a handler runs**: requests that save, the outbox, and the handler of the next event. They wait as long as
+  `Default Timeout` in the connection string says, 30 seconds by default, and then fail with _database is locked_. Keep handlers short, and set
+  `MaxConcurrentEvents` to 1, as more handlers only wait for each other. Reading doesn't wait.
+- **A handler that saves through a second `DbContext` fails**, unless that one uses the inbox's connection and transaction. It waits for the
+  handler that waits for it, until the timeout. The event is then delivered again, and fails the same way.
+- **All instances have to be on one machine**, as they share the file.
+- **Give the `DbContext` a connection string**, not an open connection. With one connection for all, as tests with a database in memory have,
+  the outbox would send events before they are committed, so the application doesn't start. Use a file in tests too.
+- **Clear the change tracker after a rollback** when you go on with the same `DbContext`: `ChangeTracker.Clear()`. SQLite gives the key of a
+  row that was rolled back to the next one, and Entity Framework Core refuses two entities with one key.
+- **There is no `TransactionScope`** and no `IsolationLevel.Snapshot`; every transaction is serializable.
+- **A statement that fails doesn't end the transaction**, as on SQL Server.
 
 ### Who sends
 
@@ -483,7 +517,7 @@ both are committed or neither is.
 - **A transaction of the handler's own** on another connection, for the same reason.
 - **Repeats after seven days**, or whatever `Retention` says. Make it longer than an event can wait in the subscription or its dead-letter queue and still be sent again.
 
-**A handler that catches a failed SQL statement** on PostgreSQL can't go on as if nothing happened ([SQL Server](#sql-server) differs). PostgreSQL gives up the whole transaction with the first
+**A handler that catches a failed SQL statement** on PostgreSQL can't go on as if nothing happened ([SQL Server](#sql-server) and [SQLite](#sqlite) differ). PostgreSQL gives up the whole transaction with the first
 statement that fails, and commits nothing of it. The inbox notices: the event isn't recorded, and the delivery fails with a message that says
 so, in the log and in the dead-letter queue. A `DbUpdateException` from `SaveChangesAsync` is the exception, as Entity Framework Core goes back to
 a savepoint of its own. Around raw SQL, or a query, make one:

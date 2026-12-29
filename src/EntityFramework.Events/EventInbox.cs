@@ -1,4 +1,5 @@
 using System.Data;
+using System.Data.Common;
 using System.Runtime.ExceptionServices;
 
 using Microsoft.EntityFrameworkCore;
@@ -65,7 +66,7 @@ internal sealed class EventInbox<TContext, TRequest>(
             );
         }
 
-        await services.GetRequiredService<SnapshotIsolation<TContext>>().EnsureAsync(context, cancellationToken).ConfigureAwait(false);
+        await services.GetRequiredService<EventsDatabase<TContext>>().EnsureAsync(cancellationToken).ConfigureAwait(false);
         var message = InboxMessage.Create(subscription, eventName, source, eventId);
         if (await IsHandledAsync(context, message, cancellationToken).ConfigureAwait(false)) return Repeated(eventId, source);
 
@@ -81,10 +82,30 @@ internal sealed class EventInbox<TContext, TRequest>(
 
     private async Task<Attempt> HandleAsync(TContext context, InboxMessage message, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
     {
+        var isolation = options.Value.IsolationLevel is var level and not IsolationLevel.Unspecified ? level : IsolationLevel.ReadCommitted;
+        // Or it is back in its pool when the transaction ends, and can't be asked or reset any more.
+        await context.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await HandleAsync(context, isolation, message, handler, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // The connection can keep the level for the queries that get it next.
+            if (isolation != IsolationLevel.ReadCommitted) await ResetAsync(context).ConfigureAwait(false);
+            await context.Database.CloseConnectionAsync().ConfigureAwait(false);
+        }
+    }
+
+    private async Task<Attempt> HandleAsync(
+        TContext context,
+        IsolationLevel isolation,
+        InboxMessage message,
+        Func<CancellationToken, ValueTask<Outcome>> handler,
+        CancellationToken cancellationToken
+    )
+    {
         // Disposing it rolls back what isn't committed.
-        var isolation = options.Value.IsolationLevel is var level and not IsolationLevel.Unspecified ? level : context.Isolation();
-        var reset = await context.KeepIsolationAsync(isolation, cancellationToken).ConfigureAwait(false);
-        await using var resets = reset.ConfigureAwait(false);
         var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
@@ -123,20 +144,25 @@ internal sealed class EventInbox<TContext, TRequest>(
         // These are answers and not exceptions, but the event is delivered again, or was not handled.
         if (outcome.Value is not Done) return outcome;
 
-        // SQL Server ends it for some errors, and Entity Framework Core doesn't notice.
-        if (context.Database.CurrentTransaction != transaction || database.Connection is null)
+        // A database can end it for some errors, as SQL Server does, and Entity Framework Core doesn't notice.
+        if (context.Database.CurrentTransaction != transaction || database.Connection is null) throw Ended(null);
+
+        DbException? failure;
+        try
         {
-            throw new InvalidOperationException(
-                "The handler answered Done, but the connection was lost, or a statement that failed or the handler itself ended the inbox's transaction or gave its DbContext another, so the event can't be recorded with its changes. A received event's handler leaves the transaction to the inbox."
-            );
+            failure = await AbortedTransaction.BeforeAsync(database, CancellationToken.None).ConfigureAwait(false);
+        }
+        // SQLite's driver still names the connection of a transaction that a statement ended, and refuses to run another in it.
+        catch (InvalidOperationException e)
+        {
+            throw Ended(e);
         }
 
-        if (await AbortedTransaction.CheckAsync(context, database, CancellationToken.None).ConfigureAwait(false))
+        if (failure is { })
         {
             throw new InvalidOperationException(
-                context.IsSqlServer()
-                    ? "The handler answered Done, but a statement began a transaction of its own inside the inbox's and left it open, so SQL Server would commit nothing, and none of the handler's changes were saved. A stored procedure does that when it times out between its BEGIN TRANSACTION and its COMMIT; let the exception through."
-                    : "The handler answered Done, but a statement failed in the inbox's transaction, after which PostgreSQL commits nothing of it, so none of the handler's changes were saved. A handler that goes on after a failed statement has to make a savepoint before it (Database.CurrentTransaction.CreateSavepointAsync) and roll back to that."
+                "The handler answered Done, but a statement failed in the inbox's transaction, after which the database commits nothing of it, as PostgreSQL does, so none of the handler's changes were saved. A handler that goes on after a failed statement has to make a savepoint before it (Database.CurrentTransaction.CreateSavepointAsync) and roll back to that.",
+                failure
             );
         }
 
@@ -149,8 +175,40 @@ internal sealed class EventInbox<TContext, TRequest>(
 
         // The work is done: it is kept even when the caller can't wait any longer. If the connection is lost now, the next delivery finds out
         // whether it was committed.
+        waiting.IsAsked = true;
         await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
-        return outcome;
+        switch (waiting.Answer)
+        {
+            case CommitAnswer.Kept:
+                return outcome;
+            case CommitAnswer.Nothing:
+                // Whoever opened it: the event's row is locked until then, and the next delivery would wait for it.
+                await context.Database.GetDbConnection().CloseAsync().ConfigureAwait(false);
+                throw new InvalidOperationException(
+                    "The handler answered Done, but a statement began a transaction of its own inside the inbox's and left it open, so the database committed nothing, and none of the handler's changes were saved. A stored procedure does that when it times out between its BEGIN TRANSACTION and its COMMIT; let the exception through."
+                );
+            case CommitAnswer.Unknown:
+            default:
+                throw new InvalidOperationException(
+                    "The handler answered Done, but the connection was lost when its changes were committed, so nothing says whether they were. The event is delivered again, and skipped if they were."
+                );
+        }
+    }
+
+    private static InvalidOperationException Ended(Exception? reason) =>
+        new(
+            "The handler answered Done, but the connection was lost, or a statement that failed or the handler itself ended the inbox's transaction or gave its DbContext another, so the event can't be recorded with its changes. A received event's handler leaves the transaction to the inbox.",
+            reason
+        );
+
+    private static async Task ResetAsync(TContext context)
+    {
+        try
+        {
+            await context.ResetIsolationAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        // The connection was lost, and its level with it. What the transaction ended with is what counts.
+        catch (Exception e) when (e is DbException or InvalidOperationException) { }
     }
 
     /// <summary>Writes the row of the event, and waits for another copy that is being handled.</summary>

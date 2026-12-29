@@ -5,6 +5,7 @@ using AzureServiceBus.Tests.Handlers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,7 +23,7 @@ using TUnit.Core.Interfaces;
 
 namespace AzureServiceBus.Tests;
 
-/// <summary>A database server in a container, one for the whole run.</summary>
+/// <summary>A database server in a container, or a folder of files, one for the whole run.</summary>
 public abstract class DatabaseServer : IAsyncInitializer, IAsyncDisposable
 {
     /// <summary>A connection string to a database that doesn't exist yet.</summary>
@@ -74,6 +75,30 @@ public sealed class SqlServer : DatabaseServer
     public override Task InitializeAsync() => _container.InitializeAsync();
 
     public override ValueTask DisposeAsync() => _container.DisposeAsync();
+}
+
+public sealed class Sqlite : DatabaseServer
+{
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("launchpad-launches-");
+
+    public override string NewDatabase => new SqliteConnectionStringBuilder { DataSource = Path.Combine(_folder.FullName, $"{Guid.NewGuid():n}.db") }.ConnectionString;
+
+    // A file doesn't say who waits for it.
+    public override string WaitingForALock => "SELECT 1 AS \"Value\"";
+
+    // The row of the event is there twice then. SQLite ends the transaction only for a statement that says so.
+    public override (string Statement, string Reason) Failure => ("INSERT OR ROLLBACK INTO \"LaunchPadInbox\" SELECT * FROM \"LaunchPadInbox\"", "ended the inbox's transaction");
+
+    public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseSqlite(connectionString);
+
+    public override Task InitializeAsync() => Task.CompletedTask;
+
+    public override ValueTask DisposeAsync()
+    {
+        SqliteConnection.ClearAllPools();
+        _folder.Delete(true);
+        return ValueTask.CompletedTask;
+    }
 }
 
 /// <summary>An application with an event host, wired by its joints alone.</summary>

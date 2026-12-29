@@ -24,6 +24,7 @@ public class SdkEventPackageTests(string targetFramework)
     private const string ServiceBus = "Azure.Messaging.ServiceBus";
     private const string Npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
     private const string SqlServer = "Microsoft.EntityFrameworkCore.SqlServer";
+    private const string Sqlite = "Microsoft.EntityFrameworkCore.Sqlite";
     private const string Keryx = "Keryx";
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
@@ -51,6 +52,8 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(HostModel.None, null)]
     [Arguments(HostModel.AspNetCore, Npgsql)]
     [Arguments(HostModel.AspNetCore, SqlServer)]
+    [Arguments(HostModel.AspNetCore, Sqlite)]
+    [Arguments(HostModel.GenericHost, Sqlite)]
     [Arguments(HostModel.AspNetCore, Keryx)]
     [Arguments(HostModel.GenericHost, Keryx)]
     [Arguments(HostModel.AspNetCore, "Microsoft.AspNetCore.SignalR.StackExchangeRedis")]
@@ -61,14 +64,15 @@ public class SdkEventPackageTests(string targetFramework)
         await ( await Added(host, package is null ? [] : [package]) ).Should().BeEmpty();
 
     /// <summary>
-    ///     <c>Azure.Messaging.ServiceBus</c> adds the transport to an ASP.NET Core application, and the outbox where a provider it supports is
+    ///     <c>Azure.Messaging.ServiceBus</c> adds the transport to an ASP.NET Core application, and the outbox where a provider it is tested with is
     ///     referenced too. The documents come with the transport.
     /// </summary>
     [Test]
     [Arguments(null, new[] { AzureServiceBus, AsyncApi })]
     [Arguments(Npgsql, new[] { AzureServiceBus, Outbox, AsyncApi })]
     [Arguments(SqlServer, new[] { AzureServiceBus, Outbox, AsyncApi })]
-    [Arguments("Microsoft.EntityFrameworkCore.Sqlite", new[] { AzureServiceBus, AsyncApi })]
+    [Arguments(Sqlite, new[] { AzureServiceBus, Outbox, AsyncApi })]
+    [Arguments("Microsoft.EntityFrameworkCore.InMemory", new[] { AzureServiceBus, AsyncApi })]
     public async Task Should_Add_The_Azure_Service_Bus_Packages_To_An_AspNetCore_Application(string? provider, string[] expected) =>
         await ( await Added(HostModel.AspNetCore, provider is null ? [ServiceBus] : [ServiceBus, provider]) ).Should().BeEquivalentTo(expected);
 
@@ -79,6 +83,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Test]
     [Arguments(Npgsql)]
     [Arguments(SqlServer)]
+    [Arguments(Sqlite)]
     public async Task Should_Add_Receiving_And_The_Inbox_Beside_The_Azure_Functions_Triggers(string provider)
     {
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx]) ).Should().BeEquivalentTo([Receiving]);

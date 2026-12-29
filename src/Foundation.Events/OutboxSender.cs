@@ -205,7 +205,8 @@ internal sealed partial class OutboxSender(
         {
             Id = message.EventId,
             Name = message.EventName,
-            Time = message.Time,
+            // A store can leave out that it is UTC, and then it would be taken for local time.
+            Time = new(DateTime.SpecifyKind(message.Time, DateTimeKind.Utc)),
             TraceParent = message.TraceParent,
             TraceState = message.TraceState,
             Content = message.Content,
