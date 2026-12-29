@@ -26,23 +26,32 @@ Only [direct references](../../concepts/integration-packages/#direct-references)
 through another library, the project gets no NodaTime package; reference NodaTime itself to get one.
 
 Server-sent events and SignalR are part of ASP.NET Core, so there is no library to reference for them. An application that declares an
-[event host](../../concepts/events/) references LaunchPad's package for its transport itself, which has no property to turn it off:
+[event host](../../concepts/events/) over one of them references LaunchPad's package for it itself:
 
 ```xml
 <PackageReference Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Version="1.0.0" />
 <PackageReference Include="Rocket.Surgery.LaunchPad.SignalR" Version="1.0.0" />
 ```
 
-An event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) needs two: `Rocket.Surgery.LaunchPad.AzureServiceBus`, which
-sends, and `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application's own changes.
-To [receive events](../../concepts/events/#receiving-events) it needs `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` instead of the outbox.
-`Rocket.Surgery.LaunchPad.AzureFunctions.Events` sends that outbox [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions).
+In an ASP.NET Core application, an event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) follows the libraries it uses:
+
+```xml
+<PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+```
+
+The first adds `Rocket.Surgery.LaunchPad.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose
+outbox keeps the events with the application's own changes. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`, to
+[receive events](../../concepts/events/#receiving-events). `Rocket.Surgery.LaunchPad.AzureFunctions.Events`, which sends that outbox
+[from an Azure Functions application](../../concepts/events/#sending-from-azure-functions), is never added: reference it yourself. A worker or a
+library references `Rocket.Surgery.LaunchPad.AzureServiceBus` in place of `Azure.Messaging.ServiceBus`.
 
 Each of these packages brings `Rocket.Surgery.LaunchPad.Foundation.Events`, which has `IEventPublisher`. Reference that one alone in a library
 that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.
 
-`Rocket.Surgery.LaunchPad.AsyncApi`, which describes those events in [AsyncAPI documents](../../concepts/events/#asyncapi-documents), is
-referenced the same way.
+A project that references a transport package also gets `Rocket.Surgery.LaunchPad.AsyncApi`, which describes those events in
+[AsyncAPI documents](../../concepts/events/#asyncapi-documents). [Integration packages](../../concepts/integration-packages/#events) has the
+exact rules, and what they mean for a worker or a library.
 
 ## Seeing what was added
 
@@ -63,7 +72,8 @@ package it is part of:
 ```
 
 `LaunchPadEnableHosting`, `LaunchPadEnableAspNetCore` and `LaunchPadEnableOpenTelemetry` turn off the packages that come with the
-host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. Dovetail's own
+host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. `LaunchPadEnableAsyncApi` turns off the AsyncAPI documents of
+events, `LaunchPadEnableAzureServiceBus` what Azure Service Bus adds, and `LaunchPadEnableEntityFrameworkEvents` its outbox alone. Dovetail's own
 packages have properties of their own, such as `DovetailEnableSerilog` and `DovetailEnableOpenTelemetry`.
 
 ## Logging and telemetry sinks

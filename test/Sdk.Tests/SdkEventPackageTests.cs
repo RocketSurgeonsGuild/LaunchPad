@@ -1,0 +1,495 @@
+using System.Runtime.InteropServices;
+
+using Sdk.Tests.Scaffolding;
+
+namespace Sdk.Tests;
+
+/// <summary>
+///     What the SDK adds for events (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.Events.targets): the Azure Service Bus package
+///     to an ASP.NET Core application that references <c>Azure.Messaging.ServiceBus</c>, its outbox beside the PostgreSQL provider of Entity
+///     Framework Core, what receives beside Keryx, and the AsyncAPI documents for an event transport. <see cref="SdkEventTests" /> proves what the packages do in an application; here are those the documents were not made
+///     for first, which get them all the same: a library, a worker and a native AOT application.
+/// </summary>
+/// <param name="targetFramework">The target framework of the throwaway projects.</param>
+[TargetFrameworks]
+public class SdkEventPackageTests(string targetFramework)
+{
+    private const string AsyncApi = "Rocket.Surgery.LaunchPad.AsyncApi";
+    private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.AzureServiceBus";
+    private const string Outbox = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    private const string Receiving = "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving";
+    private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.ServerSentEvents";
+    private const string SignalR = "Rocket.Surgery.LaunchPad.SignalR";
+    private const string ServiceBus = "Azure.Messaging.ServiceBus";
+    private const string Npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
+    private const string Keryx = "Keryx";
+
+    private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
+
+    /// <summary>
+    ///     A project that references a transport package of LaunchPad's gets the AsyncAPI documents, whatever kind of project it is.
+    /// </summary>
+    [Test]
+    [Arguments(HostModel.AspNetCore, ServerSentEvents)]
+    [Arguments(HostModel.AspNetCore, SignalR)]
+    [Arguments(HostModel.AspNetCore, AzureServiceBus)]
+    [Arguments(HostModel.GenericHost, AzureServiceBus)]
+    [Arguments(HostModel.None, ServerSentEvents)]
+    [Arguments(HostModel.None, AzureServiceBus)]
+    public async Task Should_Add_AsyncApi_For_An_Event_Transport_Package(HostModel host, string transport) =>
+        await ( await Added(host, [transport]) ).Should().BeEquivalentTo([AsyncApi]);
+
+    /// <summary>
+    ///     Nothing of events is added to a project without a sign of them. The packages every transport shares are none, nor is SignalR's
+    ///     backplane, whose hubs are the application's own.
+    /// </summary>
+    [Test]
+    [Arguments(HostModel.AspNetCore, null)]
+    [Arguments(HostModel.GenericHost, null)]
+    [Arguments(HostModel.None, null)]
+    [Arguments(HostModel.AspNetCore, Npgsql)]
+    [Arguments(HostModel.AspNetCore, Keryx)]
+    [Arguments(HostModel.GenericHost, Keryx)]
+    [Arguments(HostModel.AspNetCore, "Microsoft.AspNetCore.SignalR.StackExchangeRedis")]
+    [Arguments(HostModel.None, "Rocket.Surgery.LaunchPad.Foundation.Events")]
+    [Arguments(HostModel.GenericHost, "Rocket.Surgery.LaunchPad.AzureFunctions.Events")]
+    public async Task Should_Not_Add_An_Event_Package_Without_A_Transport(HostModel host, string? package) =>
+        await ( await Added(host, package is null ? [] : [package]) ).Should().BeEmpty();
+
+    /// <summary>
+    ///     <c>Azure.Messaging.ServiceBus</c> adds the transport to an ASP.NET Core application, and the outbox where the PostgreSQL provider is
+    ///     referenced too. The documents come with the transport.
+    /// </summary>
+    [Test]
+    [Arguments(false, new[] { AzureServiceBus, AsyncApi })]
+    [Arguments(true, new[] { AzureServiceBus, Outbox, AsyncApi })]
+    public async Task Should_Add_The_Azure_Service_Bus_Packages_To_An_AspNetCore_Application(bool npgsql, string[] expected) =>
+        await ( await Added(HostModel.AspNetCore, npgsql ? [ServiceBus, Npgsql] : [ServiceBus]) ).Should().BeEquivalentTo(expected);
+
+    /// <summary>
+    ///     A worker or a library that uses Azure Service Bus is left as it is: LaunchPad's package would bring Foundation, which gives every
+    ///     <c>HttpClient</c> retries and service discovery. So is an application that opted out of the package that brings Foundation anyway.
+    /// </summary>
+    [Test]
+    [Arguments(HostModel.WebAssembly, null)]
+    [Arguments(HostModel.GenericHost, null)]
+    [Arguments(HostModel.None, null)]
+    [Arguments(HostModel.AspNetCore, "LaunchPadEnableAspNetCore")]
+    public async Task Should_Not_Add_The_Azure_Service_Bus_Packages_Elsewhere(HostModel host, string? optOut) =>
+        await ( await Added(host, [ServiceBus, Npgsql], optOut) ).Should().BeEmpty();
+
+    /// <summary>
+    ///     The outbox is added for the transport package too, in any kind of project.
+    /// </summary>
+    [Test]
+    public async Task Should_Add_The_Outbox_For_The_Transport_Package() =>
+        await ( await Added(HostModel.GenericHost, [AzureServiceBus, Npgsql]) ).Should().BeEquivalentTo([Outbox, AsyncApi]);
+
+    /// <summary>
+    ///     What receives is added beside Keryx, whichever way the project gets the transport, and not without the transport.
+    /// </summary>
+    [Test]
+    [Arguments(HostModel.AspNetCore, ServiceBus, new[] { AzureServiceBus, Receiving, AsyncApi })]
+    [Arguments(HostModel.AspNetCore, AzureServiceBus, new[] { Receiving, AsyncApi })]
+    [Arguments(HostModel.GenericHost, AzureServiceBus, new[] { Receiving, AsyncApi })]
+    [Arguments(HostModel.None, AzureServiceBus, new[] { Receiving, AsyncApi })]
+    [Arguments(HostModel.GenericHost, ServiceBus, new string[0])]
+    [Arguments(HostModel.AspNetCore, ServerSentEvents, new[] { AsyncApi })]
+    public async Task Should_Add_What_Receives_Beside_Keryx(HostModel host, string package, string[] expected) =>
+        await ( await Added(host, [package, Keryx]) ).Should().BeEquivalentTo(expected);
+
+    /// <summary>
+    ///     The libraries under the documents warn when they are trimmed, so a native AOT application gets the documents only for a transport
+    ///     package it chose itself.
+    /// </summary>
+    [Test]
+    [Arguments("PublishAot")]
+    [Arguments("IsAotCompatible")]
+    public async Task Should_Add_AsyncApi_To_A_Native_Aot_Project_Only_For_A_Transport_Package(string property)
+    {
+        await ( await Added(HostModel.AspNetCore, [ServiceBus], property, "true") ).Should().BeEquivalentTo([AzureServiceBus]);
+        await ( await Added(HostModel.AspNetCore, [ServerSentEvents], property, "true") ).Should().BeEquivalentTo([AsyncApi]);
+    }
+
+    /// <summary>
+    ///     There is no ASP.NET Core shared framework for the browser, which the documents need.
+    /// </summary>
+    [Test]
+    public async Task Should_Not_Add_AsyncApi_To_A_WebAssembly_Application() =>
+        await ( await Added(HostModel.WebAssembly, [AzureServiceBus]) ).Should().BeEmpty();
+
+    /// <summary>
+    ///     Each switch leaves its package out, and the one of Azure Service Bus everything that follows from it.
+    /// </summary>
+    [Test]
+    [Arguments("LaunchPadEnableAsyncApi", new[] { AzureServiceBus, Outbox, Receiving })]
+    [Arguments("LaunchPadEnableEntityFrameworkEvents", new[] { AzureServiceBus, Receiving, AsyncApi })]
+    [Arguments("LaunchPadEnableEventsReceiving", new[] { AzureServiceBus, Outbox, AsyncApi })]
+    [Arguments("LaunchPadEnableAzureServiceBus", new string[0])]
+    public async Task Should_Leave_A_Package_Out_When_Opted_Out(string property, string[] expected) =>
+        await ( await Added(HostModel.AspNetCore, [ServiceBus, Npgsql, Keryx], property) ).Should().BeEquivalentTo(expected);
+
+    /// <summary>
+    ///     <c>LaunchPadEnableAsyncApi</c> set to <c>false</c> leaves the documents out for a transport package too.
+    /// </summary>
+    /// <param name="transport">The transport package the application references.</param>
+    [Test]
+    [Arguments(ServerSentEvents)]
+    [Arguments(SignalR)]
+    [Arguments(AzureServiceBus)]
+    public async Task Should_Leave_AsyncApi_Out_For_A_Transport_Package_When_Opted_Out(string transport) =>
+        await ( await Added(HostModel.AspNetCore, [transport], "LaunchPadEnableAsyncApi") ).Should().BeEmpty();
+
+    /// <summary>
+    ///     An application that uses Azure Service Bus by hand gets the packages and declares no event host: it runs, and the build writes its
+    ///     OpenAPI document and no other.
+    /// </summary>
+    [Test]
+    public async Task Should_Change_Nothing_Without_An_Event_Host()
+    {
+        const string documentsAtBuild = "Microsoft.Extensions.ApiDescription.Server";
+        using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
+        var application = HostModelShape
+                         .Project(HostModel.AspNetCore, targetFramework)
+                         .Property("OpenApiGenerateDocumentsOnBuild", "true")
+                         .Property("OpenApiDocumentsDirectory", "documents")
+                         .ItemPackageReference(ServiceBus, Repository.PackageVersion(ServiceBus, targetFramework))
+                         .ItemPackageReference(documentsAtBuild, Repository.PackageVersion(documentsAtBuild, targetFramework));
+        tree.AddProject("app", HostModel.AspNetCore, application);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), ByHandApp, Cancellation);
+
+        await tree.Build("app", Cancellation);
+        var output = await tree.Run("app", Cancellation, "print");
+
+        await Directory.GetFiles(Path.Combine(tree.Directory, "app", "documents")).Select(Path.GetFileName).Should().BeEquivalentTo(["app.json"]);
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            /openapi/v1.json OK
+            /asyncapi/internal.json NotFound
+            """
+        );
+    }
+
+    /// <summary>
+    ///     Under central package management an application gets the packages without naming a LaunchPad version, as it gets the others.
+    /// </summary>
+    [Test]
+    public async Task Should_Restore_The_Packages_With_Central_Package_Management()
+    {
+        using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
+        var versions = Microsoft.Build.Utilities.ProjectCreation.ProjectCreator.Create().Property("ManagePackageVersionsCentrally", "true");
+        foreach (var package in new[] { ServiceBus, Npgsql })
+        {
+            versions.ItemInclude("PackageVersion", package, metadata: new Dictionary<string, string?> { ["Version"] = Repository.PackageVersion(package, targetFramework) });
+        }
+
+        tree.AddFile("Directory.Packages.props", versions);
+        tree.AddProject("app", HostModel.AspNetCore, HostModelShape.Project(HostModel.AspNetCore, targetFramework, centralVersions: true).ItemPackageReference(ServiceBus).ItemPackageReference(Npgsql));
+
+        await tree.Build("app", Cancellation);
+
+        var assets = await File.ReadAllTextAsync(Path.Combine(tree.Directory, "app", "obj", "project.assets.json"), Cancellation);
+        foreach (var package in new[] { AzureServiceBus, Outbox, AsyncApi }) await assets.Should().Contain($"\"{package}/");
+    }
+
+    /// <summary>
+    ///     The library declares an event host over Azure Service Bus and gets the outbox and the documents by its references. The worker that
+    ///     uses it gets both through it, starts without an endpoint, a database or a namespace, and can be asked for its document.
+    /// </summary>
+    [Test]
+    public async Task Should_Describe_The_Events_Of_A_Library_In_A_Worker()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+
+        var library = HostModelShape
+                     .Project(HostModel.None, targetFramework)
+                     .Property("RootNamespace", "Throwaway.Pads")
+                     .ItemPackageReference(AzureServiceBus, packed.Version)
+                     .ItemPackageReference(Npgsql, Repository.PackageVersion(Npgsql, targetFramework));
+        tree.AddProject("pads", HostModel.None, library);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "pads", "Program.cs"), Pads, Cancellation);
+        tree.AddProject("worker", HostModel.GenericHost, HostModelShape.Project(HostModel.GenericHost, targetFramework).ItemProjectReference("../pads/pads.csproj"));
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "worker", "Program.cs"), Worker, Cancellation);
+
+        await tree.Build("worker", Cancellation);
+        var output = await tree.Run("worker", Cancellation);
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            started
+            "asyncapi": "3.1.0"
+            "address": "PadCleaned"
+            """
+        );
+    }
+
+    /// <summary>
+    ///     A worker that references the transport and Keryx, and nothing else of LaunchPad's, handles the events it receives: the request, the
+    ///     event's rules and the outcome work from the packages alone, and its document has the subscription.
+    /// </summary>
+    [Test]
+    public async Task Should_Handle_What_A_Worker_Receives()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        var worker = HostModelShape
+                    .Project(HostModel.GenericHost, targetFramework)
+                    // As in the templates of the .NET SDK.
+                    .Property("ImplicitUsings", "enable")
+                    .ItemPackageReference(AzureServiceBus, packed.Version)
+                    .ItemPackageReference(Keryx, Repository.PackageVersion(Keryx, targetFramework));
+        tree.AddProject("receiver", HostModel.GenericHost, worker);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "receiver", "Program.cs"), Receiver, Cancellation);
+
+        await tree.Build("receiver", Cancellation);
+        var output = await tree.Run("receiver", Cancellation);
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            39A: Done
+            nowhere: Reject
+            "action": "receive"
+            "subscription": "pad-crew"
+            """
+        );
+    }
+
+    /// <summary>
+    ///     A native AOT application that references a transport package serves its document, and only the libraries under it warn.
+    /// </summary>
+    [Test]
+    public async Task Should_Describe_The_Events_Of_A_Native_Aot_Application()
+    {
+        if (await NativeAot.ToolchainMissing(Cancellation) is { } reason) Skip.Test(reason);
+
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        var application = HostModelShape
+                         .Project(HostModel.AspNetCore, targetFramework)
+                         .Property("PublishAot", "true")
+                         .ItemPackageReference(ServerSentEvents, packed.Version);
+        tree.AddProject("aot", HostModel.AspNetCore, application);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "aot", "Program.cs"), AotApp, Cancellation);
+
+        var (publish, folder) = await tree.Publish("aot", RuntimeInformation.RuntimeIdentifier, Cancellation);
+        var output = await NativeAot.Run(folder, "aot", Cancellation);
+
+        await NativeAot.Warnings(publish).Where(z => z.Contains("LaunchPad", StringComparison.Ordinal)).Should().BeEmpty();
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            "asyncapi": "3.1.0"
+            "address": "/events/pad"
+            """
+        );
+    }
+
+    /// <summary>
+    ///     The event packages the SDK adds to a project that references <paramref name="packages" />.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> Added(HostModel host, string[] packages, string? property = null, string value = "false")
+    {
+        using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
+        var project = HostModelShape.Project(host, targetFramework);
+        if (property is { }) project.Property(property, value);
+        foreach (var package in packages) project.ItemPackageReference(package);
+        tree.AddProject("app", host, project);
+
+        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Foundation.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events"];
+        var references = ( await tree.Evaluate("app", Cancellation) ).PackageReferences;
+        return [.. events.Where(z => references.Contains($"{z} {{LaunchPadVersion}} (SDK)"))];
+    }
+
+    private const string ByHandApp = """
+        #nullable enable
+        using System;
+        using System.Linq;
+        using System.Net.Http;
+        using Azure.Messaging.ServiceBus;
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.AspNetCore.Http;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging;
+        using Throwaway;
+
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.AddSingleton(_ => new ServiceBusClient("Endpoint=sb://nowhere.invalid;SharedAccessKeyName=none;SharedAccessKey=none"));
+        await using var app = await builder.ConfigureDovetail();
+        app.MapGet("/pads", () => Results.Ok());
+        // The build runs the application up to here, and starts it itself.
+        if (args is not ["print"])
+        {
+            await app.RunAsync();
+            return;
+        }
+
+        app.Urls.Add("http://127.0.0.1:0");
+        await app.StartAsync();
+        using (var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) })
+        {
+            foreach (var path in new[] { "/openapi/v1.json", "/asyncapi/internal.json" })
+            {
+                using var response = await client.GetAsync(path);
+                Console.WriteLine($"{path} {response.StatusCode}");
+            }
+        }
+
+        await app.StopAsync();
+        """;
+
+    private const string Pads = """
+        using Microsoft.EntityFrameworkCore;
+        using Rocket.Surgery.LaunchPad.Events;
+
+        namespace Throwaway.Pads;
+
+        public sealed class PadContext(DbContextOptions<PadContext> options) : DbContext(options);
+
+        public record PadCleaned(string Pad);
+
+        [EventHost(EventTransport.AzureServiceBus)]
+        [Sends<PadCleaned>]
+        public static partial class PadEvents;
+        """;
+
+    private const string Worker = """
+        #nullable enable
+        using System;
+        using System.Linq;
+        using System.Threading;
+        using Bielu.AspNetCore.AsyncApi.Services;
+        using ByteBard.AsyncAPI;
+        using ByteBard.AsyncAPI.Models;
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Hosting;
+        using Microsoft.Extensions.Logging;
+        using Rocket.Surgery.LaunchPad.AzureServiceBus;
+        using Throwaway;
+        using Throwaway.Pads;
+
+        var builder = Host.CreateApplicationBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.AddDbContext<PadContext>(options => options.UseNpgsql("Host=nowhere.invalid"));
+        builder.Services.Configure<AzureServiceBusOptions>(options => options.ConnectionString = "Endpoint=sb://nowhere.invalid;SharedAccessKeyName=none;SharedAccessKey=none");
+        using var host = await builder.ConfigureDovetail();
+        await host.StartAsync();
+        Console.WriteLine("started");
+        var document = await host.Services.GetRequiredKeyedService<IAsyncApiDocumentProvider>("internal").GetAsyncApiDocumentAsync(CancellationToken.None);
+        foreach (var line in document.SerializeAsJson(AsyncApiVersion.AsyncApi3_0).Split('\n').Select(z => z.Trim().TrimEnd(',')))
+        {
+            if (line.StartsWith("\"asyncapi\"") || line.StartsWith("\"address\"")) Console.WriteLine(line);
+        }
+
+        await host.StopAsync();
+        """;
+
+    private const string Receiver = """
+        #nullable enable
+        using System;
+        using System.Linq;
+        using System.Text.Json.Serialization;
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Bielu.AspNetCore.AsyncApi.Services;
+        using ByteBard.AsyncAPI;
+        using ByteBard.AsyncAPI.Models;
+        using Keryx;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Hosting;
+        using Microsoft.Extensions.Logging;
+        using Rocket.Surgery.LaunchPad.AzureServiceBus;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Rocket.Surgery.LaunchPad.Foundation;
+        using Rocket.Surgery.LaunchPad.Validation;
+        using Rocket.Surgery.LaunchPad.Validation.Rules;
+        using Throwaway;
+
+        var builder = Host.CreateApplicationBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.Configure<AzureServiceBusOptions>(
+            options =>
+            {
+                options.ConnectionString = "Endpoint=sb://nowhere.invalid;SharedAccessKeyName=none;SharedAccessKey=none";
+                // There is no namespace: the events come from below.
+                options.Receive = false;
+            }
+        );
+        builder.Services.AddJsonTypeInfoResolver(ReceiverJson.Default);
+        using var host = await builder.ConfigureDovetail();
+        await host.StartAsync();
+        foreach (var pad in new[] { "39A", "" })
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var outcome = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new OnPadCleaned.Message(new PadCleaned(pad)));
+            Console.WriteLine($"{(pad is "" ? "nowhere" : pad)}: {outcome.Value!.GetType().Name}");
+        }
+
+        var document = await host.Services.GetRequiredKeyedService<IAsyncApiDocumentProvider>("internal").GetAsyncApiDocumentAsync(CancellationToken.None);
+        foreach (var line in document.SerializeAsJson(AsyncApiVersion.AsyncApi3_0).Split('\n').Select(z => z.Trim().TrimEnd(',')))
+        {
+            if (line.StartsWith("\"action\"") || line.StartsWith("\"subscription\"")) Console.WriteLine(line);
+        }
+
+        await host.StopAsync();
+
+        public record PadCleaned(string Pad);
+
+        [JsonSerializable(typeof(PadCleaned))]
+        internal sealed partial class ReceiverJson : JsonSerializerContext;
+
+        [EventHost(EventTransport.AzureServiceBus, Subscription = "pad-crew")]
+        [Receives<PadCleaned>]
+        public static partial class PadReceipts;
+
+        public static partial class OnPadCleaned
+        {
+            public sealed record Message(PadCleaned Event) : Received<PadCleaned>(Event);
+
+            private static void Validate(IValidationBuilder<PadCleaned> v) => v.Ensure(x => x.Pad).NotEmpty();
+
+            private static ValueTask<Outcome> Handle(Message message) => new(new Done());
+        }
+        """;
+
+    private const string AotApp = """
+        #nullable enable
+        using System;
+        using System.Linq;
+        using System.Net.Http;
+        using System.Text.Json.Serialization;
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Throwaway;
+
+        var builder = WebApplication.CreateSlimBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJson.Default));
+        await using var app = await builder.ConfigureDovetail();
+        app.Urls.Add("http://127.0.0.1:0");
+        app.MapPadEvents();
+        await app.StartAsync();
+        using (var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) })
+        {
+            var document = await client.GetStringAsync("/asyncapi/internal.json");
+            foreach (var line in document.Split('\n').Select(z => z.Trim().TrimEnd(',')))
+            {
+                if (line.StartsWith("\"asyncapi\"") || line.StartsWith("\"address\"")) Console.WriteLine(line);
+            }
+        }
+
+        await app.StopAsync();
+
+        public record PadCleaned(string Pad);
+
+        [JsonSerializable(typeof(PadCleaned))]
+        internal sealed partial class AppJson : JsonSerializerContext;
+
+        [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+        [Sends<PadCleaned>]
+        public static partial class PadEvents;
+        """;
+}

@@ -1,0 +1,88 @@
+<Project>
+    <!--
+        Events, imported by Rocket.Surgery.LaunchPad.Detection.targets. A project gets:
+          - Rocket.Surgery.LaunchPad.AzureServiceBus, when it is an ASP.NET Core application that references Azure.Messaging.ServiceBus.
+          - Rocket.Surgery.LaunchPad.EntityFramework.Events, the outbox an event host over Azure Service Bus needs, when it has that package,
+            added or referenced itself, and references Npgsql.EntityFrameworkCore.PostgreSQL, the one provider the outbox supports.
+          - Rocket.Surgery.LaunchPad.Foundation.Events.Receiving, with which an event host over Azure Service Bus receives, when it has
+            Rocket.Surgery.LaunchPad.AzureServiceBus, added or referenced itself, and references Keryx, which handles what is received. It has
+            no joints: without an event host that receives it does nothing.
+          - Rocket.Surgery.LaunchPad.AsyncApi, which describes the events, when it references a transport package itself
+            (Rocket.Surgery.LaunchPad.ServerSentEvents, .SignalR or .AzureServiceBus), be it an application, a worker or a library; and when it
+            gets Rocket.Surgery.LaunchPad.AzureServiceBus from the SDK, unless it is built for native AOT.
+
+        Azure.Messaging.ServiceBus doesn't say that the project has an event host, so what is added for it may do nothing without one. That
+        holds in an ASP.NET Core application only. The packages bring Rocket.Surgery.LaunchPad.Foundation, whose joints give every HttpClient
+        retries and service discovery, and the ASP.NET Core shared framework: Rocket.Surgery.LaunchPad.AspNetCore has brought both already,
+        and a worker that reads a queue has neither. The libraries under the documents print trimming warnings, hence native AOT.
+
+        Not added, as nothing the project references says that it wants them:
+          - Rocket.Surgery.LaunchPad.ServerSentEvents and Rocket.Surgery.LaunchPad.SignalR: every ASP.NET Core application has both
+            technologies from the shared framework;
+          - Rocket.Surgery.LaunchPad.AzureFunctions.Events: it adds a function to the application and turns off its outbox's background service.
+
+        LaunchPadEnableAzureServiceBus set to false opts a project out of Azure Service Bus, the outbox, receiving and the documents it brings included.
+        LaunchPadEnableEntityFrameworkEvents, LaunchPadEnableEventsReceiving and LaunchPadEnableAsyncApi set to false leave out one package each.
+    -->
+    <PropertyGroup>
+        <LaunchPadEnableAzureServiceBus Condition="'$(LaunchPadEnableAzureServiceBus)' == ''">true</LaunchPadEnableAzureServiceBus>
+        <LaunchPadEnableEntityFrameworkEvents Condition="'$(LaunchPadEnableEntityFrameworkEvents)' == ''">true</LaunchPadEnableEntityFrameworkEvents>
+        <LaunchPadEnableEventsReceiving Condition="'$(LaunchPadEnableEventsReceiving)' == ''">true</LaunchPadEnableEventsReceiving>
+        <LaunchPadEnableAsyncApi Condition="'$(LaunchPadEnableAsyncApi)' == ''">true</LaunchPadEnableAsyncApi>
+    </PropertyGroup>
+
+    <!-- The transport packages the project references itself: it has an event host, or a library's to map. -->
+    <ItemGroup>
+        <_LaunchPadEventTransport
+            Include="ServerSentEvents"
+            Condition="@(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.ServerSentEvents')) == 'true'"
+        />
+        <_LaunchPadEventTransport
+            Include="SignalR"
+            Condition="@(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.SignalR')) == 'true'"
+        />
+        <_LaunchPadEventTransport
+            Include="AzureServiceBus"
+            Condition="'$(LaunchPadEnableAzureServiceBus)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.AzureServiceBus')) == 'true'"
+        />
+    </ItemGroup>
+
+    <ItemGroup>
+        <_LaunchPadTechnology
+            Include="AzureServiceBus"
+            Condition="'$(LaunchPadEnableAzureServiceBus)' != 'false'
+                   and @(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AspNetCore')) == 'true'
+                   and @(PackageReference->AnyHaveMetadataValue('Identity', 'Azure.Messaging.ServiceBus')) == 'true'"
+        />
+        <DovetailSdkImplicitPackageReference
+            Include="Rocket.Surgery.LaunchPad.AzureServiceBus"
+            Version="$(LaunchPadVersion)"
+            Condition="@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'"
+        />
+        <DovetailSdkImplicitPackageReference
+            Include="Rocket.Surgery.LaunchPad.EntityFramework.Events"
+            Version="$(LaunchPadVersion)"
+            Condition="'$(LaunchPadEnableEntityFrameworkEvents)' != 'false'
+                   and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
+                     or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true')
+                   and @(PackageReference->AnyHaveMetadataValue('Identity', 'Npgsql.EntityFrameworkCore.PostgreSQL')) == 'true'"
+        />
+        <DovetailSdkImplicitPackageReference
+            Include="Rocket.Surgery.LaunchPad.Foundation.Events.Receiving"
+            Version="$(LaunchPadVersion)"
+            Condition="'$(LaunchPadEnableEventsReceiving)' != 'false'
+                   and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
+                     or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true')
+                   and @(PackageReference->AnyHaveMetadataValue('Identity', 'Keryx')) == 'true'"
+        />
+        <!-- never in the browser, for which there is no ASP.NET Core shared framework -->
+        <DovetailSdkImplicitPackageReference
+            Include="Rocket.Surgery.LaunchPad.AsyncApi"
+            Version="$(LaunchPadVersion)"
+            Condition="'$(LaunchPadEnableAsyncApi)' != 'false'
+                   and @(DovetailHost->AnyHaveMetadataValue('Identity', 'WebAssembly')) != 'true'
+                   and ('@(_LaunchPadEventTransport)' != ''
+                     or (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true' and '$(PublishAot)' != 'true' and '$(IsAotCompatible)' != 'true'))"
+        />
+    </ItemGroup>
+</Project>

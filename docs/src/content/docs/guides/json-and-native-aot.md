@@ -179,10 +179,11 @@ safe; its converters for `IFeature`, `FeatureCollection` and `IAttributesTable` 
 they only work for values a JSON context in the options knows, and anything else throws `NotSupportedException`. Serialize geometries, or a
 type of your own that holds one, rather than features. No System.Text.Json GeoJSON library is AOT compatible today.
 
-**AsyncAPI documents** work, but publishing an application that references `Rocket.Surgery.LaunchPad.AsyncApi` prints warnings (IL2104,
-IL3053) for `Bielu.AspNetCore.AsyncApi`, `ByteBard.AsyncAPI` and `System.Reflection.DispatchProxy`. They are about attributes, comments and
+**AsyncAPI documents** work, but publishing an application with `Rocket.Surgery.LaunchPad.AsyncApi`, which the LaunchPad SDK adds for the
+package of an [event transport](../../concepts/integration-packages/#events), prints warnings (IL2104, IL3053) for
+`Bielu.AspNetCore.AsyncApi`, `ByteBard.AsyncAPI` and `System.Reflection.DispatchProxy`. They are about attributes, comments and
 settings those libraries read through reflection, which LaunchPad doesn't use. An application that turns warnings into errors has to leave
-these two out (`WarningsNotAsErrors`).
+these two out (`WarningsNotAsErrors`), or the package (`LaunchPadEnableAsyncApi=false`).
 
 **Code first gRPC services.** The gRPC services LaunchPad generates from operation hosts serialize with protobuf-net's runtime model, which
 reflects over contracts and emits IL, so they don't work under native AOT. `Rocket.Surgery.LaunchPad.Grpc` itself is AOT compatible.
