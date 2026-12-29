@@ -449,7 +449,8 @@ The package of the same ID published as `2.0.1-beta` held something else; see th
   AutoMapper. The samples map with [Mapperly](https://github.com/riok/mapperly), a source generator that works under native AOT; any
   mapper, or a hand-written `ToModel()`, works.
 - **Azure Functions.** The `Functions` package is gone, and LaunchPad has no host model of its own for Azure Functions. What LaunchPad has for
-  them is a timer that [sends the outbox of event hosts](../../concepts/events/#sending-from-azure-functions).
+  them is a timer that [sends the outbox of event hosts](../../concepts/events/#sending-from-azure-functions), and triggers with which event
+  hosts [receive from Azure Service Bus](../../concepts/events/#receiving-in-azure-functions).
 
 ## Testing
 

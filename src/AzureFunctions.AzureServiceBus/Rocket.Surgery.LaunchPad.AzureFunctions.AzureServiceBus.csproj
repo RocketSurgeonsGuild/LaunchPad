@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <PackageDescription>Receives the events of LaunchPad's event hosts in an Azure Functions application: a Service Bus trigger for each event the application's event hosts list, added when the application starts, in place of the receiver of an application that is always running.</PackageDescription>
+        <PackageTags>$(PackageTags);azure;azurefunctions;servicebus;events</PackageTags>
+        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- The application brings the worker itself (Microsoft.Azure.Functions.Worker). -->
+        <PackageReference Include="Microsoft.Azure.Functions.Worker.Core" />
+        <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.ServiceBus" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\AzureServiceBus\Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="AzureFunctions.AzureServiceBus.Tests" />
+    </ItemGroup>
+</Project>

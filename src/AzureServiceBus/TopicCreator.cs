@@ -5,20 +5,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-using Rocket.Surgery.LaunchPad.Events;
-
 namespace Rocket.Surgery.LaunchPad.AzureServiceBus;
 
 /// <summary>A topic an event host sends to or receives from.</summary>
 internal sealed record Topic(string Name);
 
-/// <summary>A subscription an event host receives an event from, and what makes the event's receiver.</summary>
-internal sealed record Subscription(string Topic, string Name, Func<IServiceProvider, IEventReceiver> Receiver);
-
 /// <summary>
 ///     Creates the topics and subscriptions that don't exist when the application starts, where <see cref="AzureServiceBusOptions.CreateTopics" /> says so.
 /// </summary>
-internal sealed class TopicCreator(IOptions<AzureServiceBusOptions> options, IEnumerable<Topic> topics, IEnumerable<Subscription> subscriptions, IServiceProvider services) : IHostedService
+internal sealed class TopicCreator(IOptions<AzureServiceBusOptions> options, IEnumerable<Topic> topics, IEnumerable<EventSubscription> subscriptions, IServiceProvider services) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -30,8 +25,9 @@ internal sealed class TopicCreator(IOptions<AzureServiceBusOptions> options, IEn
             await CreateAsync(token => client.TopicExistsAsync(topic.Name, token), token => client.CreateTopicAsync(topic.Name, token), cancellationToken).ConfigureAwait(false);
         }
 
-        foreach (var (topic, name, _) in subscriptions)
+        foreach (var subscription in subscriptions)
         {
+            var (topic, name) = (subscription.Topic, subscription.Name);
             await CreateAsync(token => client.SubscriptionExistsAsync(topic, name, token), token => client.CreateSubscriptionAsync(topic, name, token), cancellationToken)
                .ConfigureAwait(false);
         }

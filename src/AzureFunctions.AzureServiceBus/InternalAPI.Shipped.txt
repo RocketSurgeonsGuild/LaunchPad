@@ -1,0 +1,42 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunction.MessageParameter = "message" -> string!
+override Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.AbandonAsync(System.Collections.Generic.Dictionary<string!, object!>? properties) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.Abort.get -> System.Threading.CancellationToken
+override Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.CompleteAsync() -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.DeadLetterAsync(string! reason, string? description) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.Lost.get -> System.Threading.CancellationToken
+override Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.MaxDuration.get -> System.TimeSpan?
+override Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.Stopping.get -> System.Threading.CancellationToken
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.AssemblyInfo
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.FunctionDelivery(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message, Microsoft.Azure.Functions.Worker.ServiceBusMessageActions! actions, System.TimeSpan? maxDuration, System.TimeSpan maxRenewal, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery!>! logger, System.Threading.CancellationToken stopping) -> void
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.ThrowIfNotSettled() -> void
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionDelivery.WaitAsync(System.Threading.CancellationToken applicationStarted) -> System.Threading.Tasks.Task<bool>!
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionNames
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionTimeout
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionExecutor
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionExecutor.ExecuteAsync(Microsoft.Azure.Functions.Worker.FunctionContext! context) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionExecutor.SubscriptionExecutor(Microsoft.Azure.Functions.Worker.Invocation.IFunctionExecutor! own) -> void
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunction
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.Find(string! function) -> (Rocket.Surgery.LaunchPad.AzureServiceBus.EventSubscription! Subscription, Rocket.Surgery.LaunchPad.Events.IEventReceiver! Receiver)
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.MaxDuration.get -> System.TimeSpan?
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.MaxRenewal.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.Name.get -> string!
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.StartedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.StartingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.StoppedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.StoppingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.SubscriptionFunctions(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.AzureServiceBus.EventSubscription!>! subscriptions, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusOptions!>! options, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.ServiceBusTriggerOptions!>! triggerOptions, Microsoft.Extensions.Configuration.IConfiguration! configuration, System.IServiceProvider! services, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions!>! logger) -> void
+Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunctions.Transform(System.Collections.Generic.IList<Microsoft.Azure.Functions.Worker.Core.FunctionMetadata.IFunctionMetadata!>! original) -> void
+static Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionNames.For(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.AzureServiceBus.EventSubscription!>! subscriptions) -> System.Collections.Generic.IReadOnlyList<(string! Name, Rocket.Surgery.LaunchPad.AzureServiceBus.EventSubscription! Subscription)>!
+static Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.FunctionTimeout.MaxDuration(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! directory) -> System.TimeSpan?
+static Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionExecutor.Wrap(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+static Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunction.EntryPoint.get -> string!
+static Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunction.RunAsync(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message, Microsoft.Azure.Functions.Worker.ServiceBusMessageActions! actions, Microsoft.Azure.Functions.Worker.FunctionContext! context) -> System.Threading.Tasks.Task!
+static Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunction.ScriptFile.get -> string!

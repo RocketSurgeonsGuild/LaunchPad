@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- What the real Functions host does with the functions is proven by test/Sdk.Tests (SdkFunctionsTests). -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="Keryx" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <ProjectReference Include="..\..\src\AsyncApi\Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
+        <ProjectReference Include="..\..\src\Foundation.Events.Receiving\Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
+        <ProjectReference Include="..\..\src\AzureFunctions.AzureServiceBus\Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- ConfigureDovetail on the HostApplicationBuilder, as a Functions application gets it on its own builder -->
+        <DovetailHost
+            Include="GenericHost"
+            HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.Extensions.Hosting.IHost"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+    </ItemGroup>
+</Project>
