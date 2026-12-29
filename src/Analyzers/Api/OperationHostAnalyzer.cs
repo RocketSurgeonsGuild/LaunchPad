@@ -9,7 +9,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api;
 
 /// <summary>
 ///     Reports the host-level rules once per host, whatever its transport: the host must be partial (static for Minimal API), its transport must
-///     be inferable (with the transport's library referenced), and host settings must apply.
+///     be inferable (with the transport's library referenced), and host settings must apply. The generators report an attribute that says who
+///     may call and that the transport never reads (LPAD1058), except one that another generator writes, which only an analyzer sees.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
@@ -17,7 +18,7 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
     [
-        ApiDiagnostics.HostMustBePartial, ApiDiagnostics.HostTransportUnknown, ApiDiagnostics.HostSettingNotApplicable,
+        ApiDiagnostics.HostMustBePartial, ApiDiagnostics.HostTransportUnknown, ApiDiagnostics.HostSettingNotApplicable, ApiDiagnostics.HostAuthorizationIgnored,
     ];
 
     /// <inheritdoc />
@@ -70,6 +71,16 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.HostMustBePartial, location, ImmutableDictionary<string, string?>.Empty.Add("static", needsStatic ? "true" : "false"), host.Name, requirement));
         }
 
+        foreach (var (attribute, arguments) in HostReader.IgnoredAttributes(host, kind, entries))
+        {
+            var application = attribute.ApplicationSyntaxReference;
+            var isInGeneratedCode = application?.SyntaxTree.IsGenerated(context.CancellationToken) == true;
+            if (!isInGeneratedCode && !IsGenerated(attribute.AttributeClass!, context.CancellationToken)) continue;
+            // An analyzer can't report in generated code.
+            var at = isInGeneratedCode ? location : application?.GetSyntax(context.CancellationToken).GetLocation() ?? location;
+            context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.HostAuthorizationIgnored, at, arguments));
+        }
+
         var settings = host.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.OperationHostAttribute));
         if (settings is null) return;
         foreach (var setting in settings.NamedArguments.Select(n => n.Key))
@@ -88,5 +99,16 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
                 );
             }
         }
+    }
+
+    // Whether another generator writes an attribute, or anything it derives from: without it the generators can't tell what the attribute is.
+    private static bool IsGenerated(INamedTypeSymbol attribute, CancellationToken cancellationToken)
+    {
+        for (var current = attribute; current is { }; current = current.BaseType)
+        {
+            if (current.DeclaringSyntaxReferences.Any(r => r.SyntaxTree.IsGenerated(cancellationToken))) return true;
+        }
+
+        return attribute.AllInterfaces.Any(i => i.DeclaringSyntaxReferences.Any(r => r.SyntaxTree.IsGenerated(cancellationToken)));
     }
 }

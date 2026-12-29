@@ -76,6 +76,7 @@ namespace Sample.Server
 
         /// <summary>Sends <see cref="Sample.Contracts.Rockets.DeleteRocket.Request" /> through the mediator.</summary>
         [Authorize(AuthenticationSchemes = "Badge,Bearer")]
+        [global::Rocket.Surgery.LaunchPad.Api.Generated.GrpcProto.ApiDefaultPolicy]
         public override async Task<global::Sample.Protos.Empty> DeleteRocket(global::Sample.Protos.DeleteRocketRequest request, ServerCallContext context)
         {
             var __sender = context.GetHttpContext().RequestServices.GetRequiredService<global::Keryx.ISender>();

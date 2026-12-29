@@ -6,7 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,55)-(7,63),
-      MessageFormat: [{0}] on {1} has no effect, as {1} is a {2} host; {3},
+      MessageFormat: [{0}] on {1} has no effect, as {2}; {3},
       Message: [CrewOnly] on RocketsMutations has no effect, as RocketsMutations is a GraphQL mutation host; authorize each operation with Policy or Roles, or use HotChocolate's own [Authorize], which applies to the whole Mutation type,
       Category: LaunchPad.Api
     }

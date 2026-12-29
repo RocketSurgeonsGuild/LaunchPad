@@ -190,6 +190,21 @@ public class EventHostDiagnosticTests() : EventHostTest()
         await Generated(result).Should().Contain("RequireAuthorization(\"crew, night\")");
     }
 
+    // MVC's own attributes that are about the request and not the caller keep nobody out, so nothing is missing where they have no effect.
+    [Test]
+    [Arguments("Microsoft.AspNetCore.Mvc.RequestSizeLimit(1_000)")]
+    [Arguments("Microsoft.AspNetCore.Mvc.ResponseCache(NoStore = true)")]
+    public async Task Should_Accept_An_Attribute_That_Restricts_No_Caller(string attribute)
+    {
+        var result = await ( await EventServer() )
+                          .AddSources(Source($"[{attribute}] [EventHost(EventTransport.ServerSentEvents)] [Sends<RocketLaunched>] {Launch}"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Reported(result).Should().BeEmpty();
+    }
+
     // The error can be turned off, so what is generated decides; the host beside it stays.
     private async Task ReportsAndLeavesOut(string transport, string host, string id, string types = "")
     {

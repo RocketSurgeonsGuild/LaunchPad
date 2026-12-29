@@ -1,4 +1,8 @@
 using Api.Functional.Keryx.Contracts;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Identity.Web.Resource;
 using Rocket.Surgery.LaunchPad.Api;
 
 namespace Api.Functional.Keryx.Server.ProtoFirst;
@@ -14,3 +18,11 @@ public partial class ProtoGuardedRocketsService : Rockets.RocketsBase;
 [Operation<LaunchRocket.Request>(Policy = ["crew"])]
 [Operation<ListLaunches.Request>(Policy = ["crew"])]
 public partial class ProtoGuardedLaunchesService : Launches.LaunchesBase;
+
+// As RestrictedRocketsService.
+[Host(GuardedApp.RestrictedHost)]
+[Authorize]
+[RequiredScope("launch")]
+[RequestSizeLimit(1_000_000)]
+[Operation<CreateRocket.Request>]
+public partial class ProtoRestrictedRocketsService : Rockets.RocketsBase;

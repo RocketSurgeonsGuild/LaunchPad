@@ -2,7 +2,7 @@
   Diagnostics: [
     {
       Id: LPAD1059,
-      Title: Authorization setting names nothing the server can enforce,
+      Title: Operation setting can't be read or names nothing,
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,5)-(8,68),
