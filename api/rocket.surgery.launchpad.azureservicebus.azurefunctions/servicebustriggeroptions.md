@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus.azurefunctions.md)
-- Version: `2.0.1-beta.650`
+- Version: `2.0.1-beta.651`
 - Namespace: `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/AzureServiceBus.AzureFunctions/ServiceBusTriggerOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e19d6e7115f6a7549e05eff1b50932a0b45df7df/src/AzureServiceBus.AzureFunctions/ServiceBusTriggerOptions.cs)
 
 How the Azure Functions host reaches the namespace the event hosts receive from. What handles the events reads `AzureServiceBus.AzureServiceBusOptions`, as in an application that is always running.
 

@@ -14,7 +14,7 @@ Only a caller with at least one of the scopes it names may send the request.
 - Name: `Scopes`
 - Modifiers: `get`
 - Returns: `IReadOnlyList<string>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/Authorization/RequireAnyScopeAttribute.cs#L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e19d6e7115f6a7549e05eff1b50932a0b45df7df/src/Authorization/RequireAnyScopeAttribute.cs#L21)
 
 The scopes of which the caller needs one.
 

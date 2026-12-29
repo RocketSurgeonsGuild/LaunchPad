@@ -78,3 +78,4 @@ public interface IInboxStore
 ## Exceptions
 
 - `NotSupportedException` -- The application is set up with a database the store doesn't support.
+- `InvalidOperationException` -- The database lacks a setting it needs.

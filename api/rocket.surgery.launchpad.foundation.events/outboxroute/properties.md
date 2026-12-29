@@ -14,7 +14,7 @@ Which event of which event host a message is.
 - Name: `EventHost`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/Foundation.Events/OutboxRoute.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e19d6e7115f6a7549e05eff1b50932a0b45df7df/src/Foundation.Events/OutboxRoute.cs)
 
 The full name of the event host.
 
@@ -29,7 +29,7 @@ public string EventHost { get; init; }
 - Name: `EventName`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/Foundation.Events/OutboxRoute.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e19d6e7115f6a7549e05eff1b50932a0b45df7df/src/Foundation.Events/OutboxRoute.cs)
 
 The event's name on the wire.
 

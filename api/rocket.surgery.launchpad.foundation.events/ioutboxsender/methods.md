@@ -134,5 +134,5 @@ public interface IOutboxSender
 
 ## Exceptions
 
-- `InvalidOperationException` -- Sending can take longer than the lease lasts.
+- `InvalidOperationException` -- Sending can take longer than the lease lasts, or the database lacks a setting the outbox needs.
 - `NotSupportedException` -- The outbox can't be sent from the application's database.

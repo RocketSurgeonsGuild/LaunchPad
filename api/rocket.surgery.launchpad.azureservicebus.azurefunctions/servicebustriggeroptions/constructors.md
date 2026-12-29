@@ -12,7 +12,7 @@ How the Azure Functions host reaches the namespace the event hosts receive from.
 ## ServiceBusTriggerOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/AzureServiceBus.AzureFunctions/ServiceBusTriggerOptions.cs#L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e19d6e7115f6a7549e05eff1b50932a0b45df7df/src/AzureServiceBus.AzureFunctions/ServiceBusTriggerOptions.cs#L27)
 
 ```csharp
 public sealed class ServiceBusTriggerOptions

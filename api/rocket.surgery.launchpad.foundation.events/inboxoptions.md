@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation.Events](/LaunchPad/api/rocket.surgery.launchpad.foundation.events.md)
-- Version: `2.0.1-beta.650`
+- Version: `2.0.1-beta.651`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/Foundation.Events/InboxOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e19d6e7115f6a7549e05eff1b50932a0b45df7df/src/Foundation.Events/InboxOptions.cs)
 
 How the inboxes of an application record the events they handle, and for how long.
 
@@ -28,5 +28,5 @@ public sealed class InboxOptions
 
 - [CleanInBackground](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#cleaninbackground) : `bool` `get; set` -- Whether a background service of this application deletes older events from the inboxes, as it does by default. Without it something else has to call [IInboxCleaner.CleanAsync(CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/iinboxcleaner/methods.md#cleanasync-cancellationtoken), such as the timer of an Azure Functions application, or the inboxes grow.
 - [CleaningInterval](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#cleaninginterval) : `TimeSpan` `get; set` -- How often the background service does that, an hour by default. Every instance does it, which costs the database next to nothing when another has just done it.
-- [IsolationLevel](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#isolationlevel) : `IsolationLevel` `get; set` -- How isolated the transaction is that every handler of a received event runs in, as it can't begin one of its own. The default is the database's, which is `IsolationLevel.ReadCommitted` for PostgreSQL. In a stricter one the database can refuse the commit because of another transaction, and the event is delivered again.
+- [IsolationLevel](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#isolationlevel) : `IsolationLevel` `get; set` -- How isolated the transaction is that every handler of a received event runs in, as it can't begin one of its own. The default is `IsolationLevel.ReadCommitted`. In a stricter one the database can refuse a statement or the commit because of another transaction, and the event is delivered again. A SQL Server database has to allow `IsolationLevel.Snapshot` first.
 - [Retention](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#retention) : `TimeSpan` `get; set` -- How long an event is remembered, 7 days by default. One that is delivered again later than that is handled again, so it has to be longer than an event can stay with the broker after it was handled.

@@ -149,7 +149,7 @@ the project, or a library it uses, declares an event host.</p>
 <td><code dir="auto">LaunchPadEnableAzureServiceBus</code></td>
 </tr>
 <tr>
-<td><code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code>, added or referenced, and <code dir="auto">Npgsql.EntityFrameworkCore.PostgreSQL</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code>, added or referenced, and <code dir="auto">Npgsql.EntityFrameworkCore.PostgreSQL</code> or <code dir="auto">Microsoft.EntityFrameworkCore.SqlServer</code></td>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code></td>
 <td><code dir="auto">LaunchPadEnableEntityFrameworkEvents</code> or <code dir="auto">LaunchPadEnableAzureServiceBus</code></td>
 </tr>
@@ -178,7 +178,7 @@ says which package is missing.</li>
 service of the outbox and the inbox off there, so the SDK never adds it.</li>
 <li><strong>Reference <code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions</code> yourself too</strong>, in an Azure Functions application that
 <a href="../events/#receiving-in-azure-functions">receives events</a>. It adds a function for each of them. With <code dir="auto">Keryx</code> beside it the SDK adds
-<code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events.Receiving</code>, and with <code dir="auto">Npgsql.EntityFrameworkCore.PostgreSQL</code> the inbox,
+<code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events.Receiving</code>, and with <code dir="auto">Npgsql.EntityFrameworkCore.PostgreSQL</code> or <code dir="auto">Microsoft.EntityFrameworkCore.SqlServer</code> the inbox,
 <code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code>.</li>
 <li><strong>An application that only receives, without a database,</strong> sets <code dir="auto">Inbox = false</code> on its event hosts, as the <a href="../events/#handled-once">inbox</a> needs a <code dir="auto">DbContext</code>. LPAD4040 and LPAD4041 say so.</li>
 <li><strong>A library that has only handlers of received events</strong> references <code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events.Receiving</code> itself, as it has no transport.</li>
