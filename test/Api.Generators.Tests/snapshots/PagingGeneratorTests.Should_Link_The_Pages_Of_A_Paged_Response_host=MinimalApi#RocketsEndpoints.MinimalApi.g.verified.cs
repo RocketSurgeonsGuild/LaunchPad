@@ -57,6 +57,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("ListRocketPage");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__ListRocketPageOpenApi);
             ConfigureListRocketPage(endpoint);
@@ -75,6 +76,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("ListNumberedRockets");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__ListNumberedRocketsOpenApi);
             ConfigureListNumberedRockets(endpoint);

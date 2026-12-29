@@ -58,6 +58,7 @@ public static partial class RocketsEndpoints
             endpoint.WithGroupName("internal");
             endpoint.WithSummary("Load a RocketModel by its id.");
             endpoint.WithDescription("Answers 404 when the id is unknown; see RocketModel.");
+            endpoint.DisableCookieRedirect();
             ConfigureGetRocket(endpoint);
         }
 
@@ -74,6 +75,7 @@ public static partial class RocketsEndpoints
             endpoint.WithName("ListRockets");
             endpoint.WithGroupName("internal");
             endpoint.WithSummary("Explicit wins");
+            endpoint.DisableCookieRedirect();
             ConfigureListRockets(endpoint);
         }
 

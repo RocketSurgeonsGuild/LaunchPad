@@ -59,6 +59,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("GetRocket");
             endpoint.WithGroupName("internal-v1");
+            endpoint.DisableCookieRedirect();
             endpoint.WithApiVersionSet(__versionSet);
             endpoint.MapToApiVersion(ApiVersionParser.Default.Parse("1.0"));
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
@@ -80,6 +81,7 @@ public static partial class RocketsEndpoints
             endpoint.WithName("RenameRocket");
             endpoint.WithGroupName("internal-v1");
             endpoint.WithDescription("Deprecated: Use EditRocket instead.");
+            endpoint.DisableCookieRedirect();
             endpoint.WithApiVersionSet(__versionSet);
             endpoint.MapToApiVersion(ApiVersionParser.Default.Parse("1.0"));
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));

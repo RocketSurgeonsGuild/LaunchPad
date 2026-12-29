@@ -64,6 +64,7 @@ namespace Sample.Server
                 endpoint.WithName("GetRocket");
                 endpoint.WithGroupName("internal");
                 endpoint.WithSummary("Load a rocket");
+                endpoint.DisableCookieRedirect();
                 ConfigureGetRocket(endpoint);
             }
 
@@ -79,6 +80,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("ListRockets");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureListRockets(endpoint);
             }
 
@@ -95,6 +97,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("CreateRocket");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureCreateRocket(endpoint);
             }
 
@@ -112,6 +115,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("EditRocket");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureEditRocket(endpoint);
             }
 
@@ -127,6 +131,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("DeleteRocket");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureDeleteRocket(endpoint);
             }
 

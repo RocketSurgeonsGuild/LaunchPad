@@ -53,6 +53,7 @@ public static partial class FindEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("FindByQuery");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             ConfigureFindByQuery(endpoint);
         }
 
@@ -68,6 +69,7 @@ public static partial class FindEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("FindByRoute");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             ConfigureFindByRoute(endpoint);
         }
 
@@ -83,6 +85,7 @@ public static partial class FindEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("FindByHeader");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             ConfigureFindByHeader(endpoint);
         }
 
