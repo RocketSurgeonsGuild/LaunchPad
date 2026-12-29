@@ -19,7 +19,7 @@ using IsolationLevel = System.Data.IsolationLevel;
 
 namespace EntityFramework.Events.Tests;
 
-/// <summary>What there is only on SQL Server. Everything else runs on both databases.</summary>
+/// <summary>What there is only on SQL Server. Everything else runs on all of the databases.</summary>
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
 public class SqlServerTests(TestDatabase database) : OutboxTest(database)
 {
@@ -102,7 +102,18 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await admin.Launch("39A", Cancellation);
         address = ConnectionString;
 
-        await Assert.That(() => Receive(host, "1", (_, _) => Task.FromResult<Outcome>(new Done()))).Throws<InvalidOperationException>().WithMessageContaining(Message);
+        // A delivery can wait for a check that began with the old address, and is made again then, as the broker does.
+        Exception? refusal = null;
+        await HostExtensions.Until(
+            async () =>
+            {
+                refusal = await Record(() => Receive(host, "1", (_, _) => Task.FromResult<Outcome>(new Done())));
+                return refusal is not SqlException;
+            },
+            Cancellation
+        );
+        await ( refusal is InvalidOperationException ).Should().BeTrue();
+        await refusal!.Message.Should().Contain(Message);
         await HostExtensions.Until(() => Logs.Failures.Any(failure => failure.Message.Contains(Message, StringComparison.Ordinal)), Cancellation);
         await sender.Sent.Should().BeEmpty();
 
@@ -240,7 +251,8 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
     [Arguments(IsolationLevel.Snapshot, true)]
     public async Task Should_Not_Leave_Its_Isolation_Level_On_The_Connection(IsolationLevel level, bool succeeds)
     {
-        using var host = BuildReceiver(Database.WithConnections(ConnectionString, 1), level);
+        // The check needs two connections, and the one there is here says what was left on it.
+        using var host = BuildReceiver(Database.WithConnections(ConnectionString, 1), level, services => services.Configure<EventsDatabaseOptions>(options => options.CheckIsolation = false));
         await Execute(host, Database.AllowSnapshots);
 
         await Receive(host, "1", async (context, token) => succeeds ? await Launch("39A")(context, token) : new Retry());
@@ -248,6 +260,25 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         var after = await host.WithContext(context => context.Database.SqlQueryRaw<short>("SELECT transaction_isolation_level AS [Value] FROM sys.dm_exec_sessions WHERE session_id = @@SPID").SingleAsync(Cancellation));
         // Read committed.
         await after.Should().BeEqualTo((short)2);
+    }
+
+    // The clock of its queries goes in steps of a 300th of a second, and is up to two of them behind.
+    [Test]
+    public async Task Should_Not_End_A_Lease_Early_By_A_Step_Of_The_Clock()
+    {
+        using var host = Build(new FakeSender());
+        var store = Store(host);
+        var (holder, duration) = (Guid.NewGuid(), TimeSpan.FromMinutes(1));
+
+        for (var i = 0; i < 100; i++)
+        {
+            var asked = await host.WithContext(context => context.Database.SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS [Value]").SingleAsync(Cancellation));
+            await store.TakeLeaseAsync(holder, duration, Cancellation);
+            var ends = await host.WithContext(context => context.Set<OutboxLease>().Select(lease => lease.ExpiresAt).SingleAsync(Cancellation));
+
+            // As much again for the clock of the one that asks for it next.
+            await ( ends - asked ).Should().BeGreaterThan(duration + TimeSpan.FromMilliseconds(10));
+        }
     }
 
     // The rows a trigger writes are counted with those of the statement.
@@ -263,6 +294,19 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await host.StartAsync(Cancellation);
         await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
         await host.StopAsync(Cancellation);
+    }
+
+    // It runs for a statement that found no row too, and writes one then.
+    [Test]
+    public async Task Should_Not_Give_A_Lease_To_Two_Senders_With_A_Trigger_On_It()
+    {
+        using var host = Build(new FakeSender());
+        await Execute(host, "CREATE TABLE Leases (What nvarchar(100))");
+        await Execute(host, "CREATE TRIGGER audit ON \"LaunchPadOutboxLease\" AFTER UPDATE AS INSERT Leases (What) VALUES ('lease')");
+        var store = Store(host);
+
+        await ( await store.TakeLeaseAsync(Guid.NewGuid(), TimeSpan.FromMinutes(1), Cancellation) ).Should().BeTrue();
+        await ( await store.TakeLeaseAsync(Guid.NewGuid(), TimeSpan.FromMinutes(1), Cancellation) ).Should().BeFalse();
     }
 
     // Under snapshot isolation a transaction doesn't see what was committed since it began, and may not write to it.
@@ -310,12 +354,13 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await ( await Pads(host) ).Should().BeEquivalentTo(["0", "1", "2"]);
     }
 
-    private IHost BuildReceiver(string address, IsolationLevel level = IsolationLevel.Unspecified)
+    private IHost BuildReceiver(string address, IsolationLevel level = IsolationLevel.Unspecified, Action<IServiceCollection>? services = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         builder.Services.AddDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, address));
         builder.Services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
         builder.Services.Configure<InboxOptions>(options => options.IsolationLevel = level);
+        services?.Invoke(builder.Services);
         return builder.Build();
     }
 
@@ -328,6 +373,19 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
             await action();
         }
         catch (Exception e) when (e is DbException or DbUpdateException or InvalidOperationException) { }
+    }
+
+    private static async Task<Exception?> Record(Func<Task> action)
+    {
+        try
+        {
+            await action();
+            return null;
+        }
+        catch (Exception e)
+        {
+            return e;
+        }
     }
 
     private static Func<LaunchContext, CancellationToken, Task<Outcome>> Launch(string pad) =>

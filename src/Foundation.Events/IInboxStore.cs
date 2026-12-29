@@ -28,6 +28,6 @@ public interface IInboxStore
     /// <param name="retention">How long an event stays.</param>
     /// <param name="count">The most events to delete.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>How many were deleted. Fewer than <paramref name="count" /> means there are no others.</returns>
+    /// <returns>How many were deleted. Fewer than <paramref name="count" /> means there are no others, or that another instance is deleting them.</returns>
     Task<int> DeleteAsync(TimeSpan retention, int count, CancellationToken cancellationToken);
 }

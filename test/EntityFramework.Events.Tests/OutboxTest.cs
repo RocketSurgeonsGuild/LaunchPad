@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 using Rocket.Surgery.LaunchPad.Events;
 
 namespace EntityFramework.Events.Tests;
@@ -18,6 +19,9 @@ public abstract class OutboxTest(TestDatabase database)
     protected TestDatabase Database => database;
 
     protected string ConnectionString { get; set; } = null!;
+
+    /// <summary>Skips a test that SQLite has nothing to do with.</summary>
+    protected void SkipSqlite(string reason) => Skip.When(database.Kind == DatabaseKind.Sqlite, $"SQLite {reason}.");
 
     internal TestLogs Logs { get; } = new();
 
@@ -41,6 +45,10 @@ public abstract class OutboxTest(TestDatabase database)
         services?.Invoke(builder.Services);
         return builder.Build();
     }
+
+    /// <summary>The store of an application's outbox, without the sender.</summary>
+    internal static OutboxStore<LaunchContext> Store(IHost host) =>
+        new(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<EventsDatabase<LaunchContext>>(), host.Services.GetRequiredService<OutboxTables>());
 
     protected static Task<int> Waiting(IHost host) => host.WithContext(context => context.Set<OutboxMessage>().CountAsync(Cancellation));
 }

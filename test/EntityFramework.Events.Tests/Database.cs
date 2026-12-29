@@ -3,6 +3,7 @@ using System.Data.Common;
 using EntityFramework.Events.Tests.Sender;
 
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 
 using Npgsql;
 
@@ -15,7 +16,8 @@ using TUnit.Core.Interfaces;
 namespace EntityFramework.Events.Tests;
 
 /// <summary>
-///     A database server in a container, one for the whole run, and what tests have to say in its own words. Every test has a database of its own on it.
+///     A database server in a container, or a folder of files, one for the whole run, and what tests have to say in its own words. Every test has a
+///     database of its own on it.
 /// </summary>
 public abstract class TestDatabase : IAsyncInitializer, IAsyncDisposable
 {
@@ -23,6 +25,9 @@ public abstract class TestDatabase : IAsyncInitializer, IAsyncDisposable
 
     /// <summary>Whether a statement that fails ends the transaction, so that nothing of it is committed.</summary>
     public abstract bool FailureEndsTransaction { get; }
+
+    /// <summary>A statement that fails.</summary>
+    public virtual string FailingStatement => "SELECT 1/0";
 
     /// <summary>What Entity Framework Core asks the database's clock with.</summary>
     public abstract string Clock { get; }
@@ -164,7 +169,7 @@ public sealed class SqlServer : TestDatabase
 
     public override bool FailureEndsTransaction => false;
 
-    public override string Clock => "SYSUTCDATETIME()";
+    public override string Clock => "GETUTCDATE()";
 
     public override string Sleep => "WAITFOR DELAY '00:00:10'";
 
@@ -222,7 +227,7 @@ public sealed class SqlServer : TestDatabase
     public override FormattableString HandledBefore(int count, TimeSpan age, string prefix) =>
         $"""
          INSERT INTO "LaunchPadInbox" ("Key", "Subscription", "EventName", "EventId", "HandledAt")
-         SELECT HASHBYTES('SHA2_256', {prefix} + CAST(value AS nvarchar(20))), 's', 'n', CAST(value AS nvarchar(20)), DATEADD(second, {-(int)age.TotalSeconds}, SYSDATETIMEOFFSET()) FROM GENERATE_SERIES(1, {count})
+         SELECT HASHBYTES('SHA2_256', {prefix} + CAST(value AS nvarchar(20))), 's', 'n', CAST(value AS nvarchar(20)), DATEADD(second, {-(int)age.TotalSeconds}, SYSUTCDATETIME()) FROM GENERATE_SERIES(1, {count})
          """;
 
     // A new database is a copy of the server's model, which is three times as fast as making the tables in each.
@@ -262,4 +267,79 @@ public sealed class SqlServer : TestDatabase
 
         return address.ConnectionString;
     }
+}
+
+/// <summary>Files in a folder that is deleted at the end. A database has one writer at a time, and what others write waits for it.</summary>
+public sealed class Sqlite : TestDatabase
+{
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("launchpad-events-");
+
+    public override DatabaseKind Kind => DatabaseKind.Sqlite;
+
+    public override bool FailureEndsTransaction => false;
+
+    // Dividing by zero is null there.
+    public override string FailingStatement => "SELECT abs(-9223372036854775808)";
+
+    public override string Clock => "strftime('%Y-%m-%d %H:%M:%f', 'now'";
+
+    public override string Sleep => throw Without("cancels no statement that runs");
+
+    public override string FailingQuery => "SELECT CASE WHEN value = 3 THEN abs(-9223372036854775805 - value) ELSE value END AS \"Value\" FROM json_each('[1,2,3]')";
+
+    public override string AllowSnapshots => "SELECT 1";
+
+    public override string Savepoint(string name) => $"SAVEPOINT {name}";
+
+    public override string RollbackToSavepoint(string name) => $"ROLLBACK TO SAVEPOINT {name}";
+
+    public override string RenameTable(string from, string to) => $"ALTER TABLE \"{from}\" RENAME TO \"{to}\"";
+
+    public override string RefuseDeletes(string table) => $"CREATE TRIGGER refuse BEFORE DELETE ON \"{table}\" BEGIN SELECT RAISE(ABORT, 'no'); END";
+
+    public override string AllowDeletes(string table) => "DROP TRIGGER refuse";
+
+    public override DbConnection Connect(string connectionString) => new SqliteConnection(connectionString);
+
+    // Its pool has no limit.
+    public override string WithConnections(string connectionString, int count) => connectionString;
+
+    public override string NoticesLostConnections(string connectionString) => connectionString;
+
+    public override int SessionOf(DbConnection connection) => throw Without("has no sessions that something else can end");
+
+    public override Task Disconnect(string connectionString, int session, CancellationToken cancellationToken) => throw Without("has no sessions that something else can end");
+
+    // A file doesn't say who waits for it. By then whoever was about to does.
+    public override async Task<int?> WaitingForALock(string connectionString, CancellationToken cancellationToken)
+    {
+        await Task.Delay(500, cancellationToken);
+        return 0;
+    }
+
+    public override FormattableString HandledBefore(int count, TimeSpan age, string prefix) =>
+        $"""
+         WITH RECURSIVE numbers (value) AS (SELECT 1 UNION ALL SELECT value + 1 FROM numbers WHERE value < {count})
+         INSERT INTO "LaunchPadInbox" ("Key", "Subscription", "EventName", "EventId", "HandledAt")
+         SELECT CAST({prefix} || value AS BLOB), 's', 'n', CAST(value AS TEXT), strftime('%Y-%m-%d %H:%M:%f', 'now', {$"-{(int)age.TotalSeconds} seconds"}) FROM numbers
+         """;
+
+    public override Task InitializeAsync() => Task.CompletedTask;
+
+    public override ValueTask DisposeAsync()
+    {
+        SqliteConnection.ClearAllPools();
+        _folder.Delete(true);
+        return ValueTask.CompletedTask;
+    }
+
+    public override async Task<string> CreateDatabase(CancellationToken cancellationToken)
+    {
+        var connectionString = new SqliteConnectionStringBuilder { DataSource = Path.Combine(_folder.FullName, $"{Guid.NewGuid():n}.db") }.ConnectionString;
+        using var host = Application.CreateBuilder(Kind, connectionString, _ => new FakeSender()).Build();
+        await host.WithContext(context => context.Database.EnsureCreatedAsync(cancellationToken));
+        return connectionString;
+    }
+
+    private static NotSupportedException Without(string what) => new($"SQLite {what}.");
 }

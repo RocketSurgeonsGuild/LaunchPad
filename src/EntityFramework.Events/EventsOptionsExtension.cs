@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
@@ -41,13 +43,28 @@ internal sealed class EventsOptionsExtension : IDbContextOptionsExtension
     {
         public ConventionSet ModifyConventions(ConventionSet conventionSet)
         {
-            conventionSet.Add(new EventsConvention());
+            var convention = new EventsConvention(conventionSet);
+            conventionSet.Add(convention);
+            // Before the convention that gives every property its type, after everything the application says.
+            conventionSet.ModelFinalizingConventions.Insert(0, convention);
             return conventionSet;
         }
     }
 
-    private sealed class EventsConvention : IModelInitializedConvention
+    private sealed class EventsConvention(ConventionSet conventions) : IModelInitializedConvention, IModelFinalizingConvention
     {
         public void ProcessModelInitialized(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context) => EventsModel.Configure(modelBuilder);
+
+        public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
+        {
+            if (IsOfHistory(modelBuilder.Metadata)) EventsModel.Remove(modelBuilder);
+            else EventsModel.KeepTimes((IMutableModel)modelBuilder.Metadata);
+        }
+
+        // Entity Framework Core makes the table of its migrations from a model of its own, which it builds with the conventions of the context but
+        // the one that finds the DbSets. With LaunchPad's tables in it, it would make them before the application's first migration does, which
+        // then fails. An application can have either of the two in its own model, but hardly both.
+        private bool IsOfHistory(IConventionModel model) =>
+            model.FindEntityType(typeof(HistoryRow)) is { } && !conventions.ModelInitializedConventions.Any(convention => convention is DbSetFindingConvention);
     }
 }

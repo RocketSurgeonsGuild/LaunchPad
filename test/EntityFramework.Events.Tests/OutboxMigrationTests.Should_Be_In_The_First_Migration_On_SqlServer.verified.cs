@@ -45,7 +45,7 @@ public partial class _Initial : Migration
                 EventName = table.Column<string>(type: "nvarchar(512)", maxLength: 512, nullable: false),
                 Source = table.Column<string>(type: "nvarchar(max)", nullable: true),
                 EventId = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                HandledAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
+                HandledAt = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
             constraints: table =>
             {
@@ -61,11 +61,11 @@ public partial class _Initial : Migration
                 EventId = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
                 EventHost = table.Column<string>(type: "nvarchar(512)", maxLength: 512, nullable: false),
                 EventName = table.Column<string>(type: "nvarchar(512)", maxLength: 512, nullable: false),
-                Time = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                Time = table.Column<DateTime>(type: "datetime2", nullable: false),
                 TraceParent = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
                 TraceState = table.Column<string>(type: "nvarchar(max)", nullable: true),
                 Content = table.Column<byte[]>(type: "varbinary(max)", nullable: false),
-                RefusedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
+                RefusedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                 RefusedReason = table.Column<string>(type: "nvarchar(max)", nullable: true)
             },
             constraints: table =>
@@ -79,7 +79,7 @@ public partial class _Initial : Migration
             {
                 Id = table.Column<int>(type: "int", nullable: false),
                 Holder = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                ExpiresAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
+                ExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
             constraints: table =>
             {

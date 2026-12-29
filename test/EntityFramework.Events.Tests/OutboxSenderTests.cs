@@ -19,11 +19,13 @@ namespace EntityFramework.Events.Tests;
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]
     public async Task Should_Send_An_Event_Once_It_Is_Committed_And_Delete_It()
     {
+        SkipSqlite("has one writer at a time, so no other transaction is committed while one is open, as SqliteTests has it");
         var sender = new FakeSender();
         using var host = Build(sender);
         await host.StartAsync(Cancellation);
@@ -166,6 +168,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
     [Test]
     public async Task Should_Not_Wait_For_A_Transaction_That_Is_Open()
     {
+        SkipSqlite("has one writer at a time, so the sender waits for a transaction that is open");
         var sender = new FakeSender();
         // Counts on connections of its own: on one that was left serializable the test itself would wait, and the sender for the test.
         using var counter = Build(new FakeSender());
@@ -215,12 +218,40 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await host.StopAsync(Cancellation);
     }
 
+    // A server that takes over from one that failed can lack its last rows, and give their numbers to the next events. The sender still has to
+    // delete, or set aside, what it had from the first one.
+    [Test]
+    public async Task Should_Leave_An_Event_Alone_That_Has_The_Number_Of_Another()
+    {
+        using var host = Build(new FakeSender());
+        await host.Launch("39A", Cancellation);
+        var store = Store(host);
+        var next = await host.WithContext(context => context.Set<OutboxMessage>().AsNoTracking().SingleAsync(Cancellation));
+        var sent = new OutboxMessage
+        {
+            Sequence = next.Sequence,
+            EventHost = next.EventHost,
+            EventName = next.EventName,
+            EventId = $"{Guid.NewGuid()}",
+            Time = next.Time,
+            Content = next.Content,
+        };
+
+        await store.DeleteAsync([sent], Cancellation);
+        await store.RefuseAsync(sent, "too large", Cancellation);
+        await ( await store.ReadAsync(10, [], Cancellation) ).Should().HaveSingleItem();
+
+        await store.DeleteAsync([next], Cancellation);
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
+    }
+
     // SqlClient says that a query failed when it was cancelled, and an application that stops is not a database that can't be reached.
     [Test]
     [Arguments("UPDATE \"LaunchPadOutboxLease\" SET \"ExpiresAt\" = \"ExpiresAt\"")]
     [Arguments("UPDATE \"LaunchPadInbox\" SET \"HandledAt\" = \"HandledAt\"")]
     public async Task Should_Not_Report_A_Query_It_Cancels_When_It_Stops(string locks)
     {
+        SkipSqlite("cancels no statement that runs");
         using var first = Build(new FakeSender());
         await first.Launch("39A", Cancellation);
         await first.StartAsync(Cancellation);
@@ -299,19 +330,6 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         var thrown = await Assert.That(async () => await host.StartAsync(Cancellation)).Throws<InvalidOperationException>();
 
         await thrown!.Message.Should().Contain("00:02:06").And.Contain("00:00:20");
-    }
-
-    [Test]
-    public async Task Should_Not_Start_On_Another_Database()
-    {
-        using var host = Build(
-            new FakeSender(),
-            services: services => services.AddScoped(_ => new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseSqlite("DataSource=:memory:").Options))
-        );
-
-        var thrown = await Assert.That(async () => await host.StartAsync(Cancellation)).Throws<NotSupportedException>();
-
-        await thrown!.Message.Should().Contain("PostgreSQL").And.Contain("Sqlite");
     }
 
     // Many applications give every string a length. What the broker says about an event, and the trace state of whoever called, can be longer.
@@ -413,7 +431,10 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
     private sealed class ShortContext(DbContextOptions<ShortContext> options) : DbContext(options)
     {
         // Beside the tables of the test's other application.
-        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema("short");
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            foreach (var entity in modelBuilder.Model.GetEntityTypes()) entity.SetTableName($"Short{entity.GetTableName()}");
+        }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.Properties<string>().HaveMaxLength(256);
     }

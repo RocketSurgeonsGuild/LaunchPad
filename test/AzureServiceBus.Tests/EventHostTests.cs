@@ -5,11 +5,12 @@ using ServerSentEvents.Tests.Contracts;
 namespace AzureServiceBus.Tests;
 
 /// <summary>
-///     An application that only declares an event host: what it publishes is saved in PostgreSQL with its own changes, and reaches the broker.
+///     An application that only declares an event host: what it publishes is saved in its database with its own changes, and reaches the broker.
 ///     <see cref="ServiceBusEmulatorTests" /> does the same with Floci's emulator in place of the listener.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 [NotInParallel]
 public class EventHostTests(DatabaseServer server)
 {

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -40,7 +41,7 @@ public static class OutboxServiceCollectionExtensions
         var outbox = typeof(TContext).ToString();
         if (!services.TryAddOutboxRoute(outbox, new(eventHost, eventName), sender)) return services;
 
-        if (services.TryAddOutbox(outbox, static provider => new OutboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<SnapshotIsolation<TContext>>())))
+        if (services.TryAddOutbox(outbox, static provider => new OutboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<EventsDatabase<TContext>>(), provider.GetRequiredService<OutboxTables>())))
         {
             services.AddEventsTo<TContext>();
         }
@@ -67,7 +68,9 @@ public static class OutboxServiceCollectionExtensions
         if (services.Any(service => !service.IsKeyedService && service.ImplementationType == typeof(OutboxTransaction<TContext>))) return;
 
         services.ConfigureDbContext<TContext>(static options => ( (IDbContextOptionsBuilderInfrastructure)options ).AddOrUpdateExtension(new EventsOptionsExtension()));
-        services.AddSingleton<SnapshotIsolation<TContext>>();
+        services.AddOptions();
+        services.AddSingleton<EventsDatabase<TContext>>();
+        services.TryAddSingleton<OutboxTables>();
         services.AddScoped<IEventTransaction, OutboxTransaction<TContext>>();
     }
 }

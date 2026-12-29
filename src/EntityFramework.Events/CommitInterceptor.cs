@@ -80,6 +80,18 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
 
     public void WaitForSave(WaitingPush push) => _unsaved.Add(push);
 
+    InterceptionResult<int> ISaveChangesInterceptor.SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
+    {
+        Saving(eventData.Context);
+        return result;
+    }
+
+    ValueTask<InterceptionResult<int>> ISaveChangesInterceptor.SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken)
+    {
+        Saving(eventData.Context);
+        return new(result);
+    }
+
     int ISaveChangesInterceptor.SavedChanges(SaveChangesCompletedEventData eventData, int result)
     {
         WaitingPushes.Report(Saved(eventData.Context));
@@ -185,9 +197,9 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     {
         ThrowIfInbox(transaction, "commit");
         if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
-        if (AbortedTransaction.Check(eventData.Context, transaction))
+        if (AbortedTransaction.Before(transaction) is { } failure)
         {
-            waiting.End();
+            waiting.Aborted(failure);
             return result;
         }
 
@@ -218,9 +230,9 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     {
         ThrowIfInbox(transaction, "commit");
         if (WaitingPushes.Find(transaction) is not { Waiting: not [] } waiting) return result;
-        if (await AbortedTransaction.CheckAsync(eventData.Context, transaction, cancellationToken).ConfigureAwait(false))
+        if (await AbortedTransaction.BeforeAsync(transaction, cancellationToken).ConfigureAwait(false) is { } failure)
         {
-            waiting.End();
+            waiting.Aborted(failure);
             return result;
         }
 
@@ -243,10 +255,10 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     }
 
     void IDbTransactionInterceptor.TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData) =>
-        WaitingPushes.Report(WaitingPushes.Find(transaction)?.End() ?? []);
+        WaitingPushes.Find(transaction)?.Committed(eventData.Context, transaction);
 
     Task IDbTransactionInterceptor.TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken) =>
-        WaitingPushes.ReportAsync(WaitingPushes.Find(transaction)?.End() ?? []);
+        WaitingPushes.Find(transaction)?.CommittedAsync(eventData.Context, transaction) ?? Task.CompletedTask;
 
     void IDbTransactionInterceptor.TransactionFailed(DbTransaction transaction, TransactionErrorEventData eventData) => CommitFailed(transaction, eventData.Exception);
 
@@ -333,6 +345,19 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         );
     }
 
+    /// <summary>
+    ///     Notes which events that were saved before are written once more, as they were rolled back. Their number doesn't tell: SQLite gives the
+    ///     one of a row that was rolled back to the next.
+    /// </summary>
+    private void Saving(DbContext? context)
+    {
+        if (context is null) return;
+        foreach (var push in _unsaved)
+        {
+            if (push.IsSaved && context.Entry(push.Message!).State == EntityState.Added) push.Saving();
+        }
+    }
+
     /// <summary>Finds the events a save has written.</summary>
     /// <returns>Those whose save is their commit. The others wait for the transaction from now on.</returns>
     private IReadOnlyCollection<WaitingPush> Saved(DbContext? context)
@@ -349,8 +374,8 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
             {
                 EntityState.Added => !sequence.IsTemporary,
                 EntityState.Detached => false,
-                // Saved before: either it was accepted later, in a save that didn't write it, or that row was rolled back and this is another.
-                EntityState.Unchanged or EntityState.Modified or EntityState.Deleted => !push.IsSaved || push.Sequence != sequence.CurrentValue,
+                // Saved before: it was accepted later, and this save didn't write it.
+                EntityState.Unchanged or EntityState.Modified or EntityState.Deleted => !push.IsSaved,
                 _ => false,
             };
             if (!isSaved) continue;
@@ -367,7 +392,7 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
     }
 
     /// <summary>The queries that say which rows of events in doubt are there.</summary>
-    private static IEnumerable<(IReadOnlyList<WaitingPush> Pushes, IQueryable<long> Query)> Rows(IReadOnlyList<WaitingPush> inDoubt, DbTransaction transaction, DbContext? committing)
+    private static IEnumerable<(IReadOnlyList<WaitingPush> Pushes, IQueryable<Row> Query)> Rows(IReadOnlyList<WaitingPush> inDoubt, DbTransaction transaction, DbContext? committing)
     {
         // The context that saved a row can be gone, and then another of its type reads the same table.
         var readers = inDoubt
@@ -379,15 +404,15 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
             var keys = pushes.Select(push => push.Sequence).ToArray();
             yield return (
                 [.. pushes],
-                pushes.Key.Set<OutboxMessage>().IgnoreQueryFilters().AsNoTracking().Where(message => keys.Contains(message.Sequence)).Select(message => message.Sequence)
+                pushes.Key.Set<OutboxMessage>().IgnoreQueryFilters().AsNoTracking().Where(message => keys.Contains(message.Sequence)).Select(message => new Row(message.Sequence, message.EventId))
             );
         }
     }
 
-    private static void Check(WaitingPushes waiting, IReadOnlyList<WaitingPush> pushes, List<long> left, HashSet<WaitingPush> read)
+    private static void Check(WaitingPushes waiting, IReadOnlyList<WaitingPush> pushes, List<Row> left, HashSet<WaitingPush> read)
     {
         read.UnionWith(pushes);
-        waiting.Drop(pushes.Where(push => !left.Contains(push.Sequence)));
+        waiting.Drop(pushes.Where(push => !left.Contains(new(push.Sequence, push.EventId))));
     }
 
     // An error the database answers a commit with means it was rolled back. Any other, such as a lost connection, says nothing.
@@ -408,6 +433,11 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
 
         return false;
     }
+
+    /// <summary>
+    ///     What tells the row of an event. The number alone doesn't: SQLite gives the one of a row that was rolled back to a savepoint to the next.
+    /// </summary>
+    private readonly record struct Row(long Sequence, string EventId);
 
     private sealed class Kept(DbConnection connection) : IDisposable
     {

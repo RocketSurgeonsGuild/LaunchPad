@@ -23,6 +23,7 @@ namespace AzureServiceBus.Tests;
 [NeedsDocker]
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 [NotInParallel]
 public class InboxHostTests(DatabaseServer server)
 {

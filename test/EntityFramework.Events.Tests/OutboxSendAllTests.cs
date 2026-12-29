@@ -12,6 +12,7 @@ namespace EntityFramework.Events.Tests;
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 public class OutboxSendAllTests(TestDatabase database) : OutboxTest(database)
 {
     // More than one batch, and one event that waits longer than the rest of the run would for a background service.
@@ -29,7 +30,7 @@ public class OutboxSendAllTests(TestDatabase database) : OutboxTest(database)
 
         await sender.SentJson.Should().BeEquivalentTo(Enumerable.Range(0, 7).Select(i => $$"""{"pad":"{{i}}"}"""));
         await ( await Waiting(host) ).Should().BeEqualTo(0);
-        await ( await host.WithContext(context => context.Set<OutboxLease>().CountAsync(lease => lease.ExpiresAt > DateTimeOffset.UtcNow, Cancellation)) ).Should().BeEqualTo(0);
+        await ( await host.WithContext(context => context.Set<OutboxLease>().CountAsync(lease => lease.ExpiresAt > DateTime.UtcNow, Cancellation)) ).Should().BeEqualTo(0);
         await host.StopAsync(Cancellation);
     }
 

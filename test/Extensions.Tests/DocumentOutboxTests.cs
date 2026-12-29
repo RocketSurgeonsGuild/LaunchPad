@@ -270,7 +270,7 @@ public partial class DocumentOutboxTests
                 EventName = message.EventName,
                 Time = message.Time,
                 Content = message.Content,
-                RefusedAt = refused is null ? message.RefusedAt : DateTimeOffset.UtcNow,
+                RefusedAt = refused is null ? message.RefusedAt : DateTime.UtcNow,
                 RefusedReason = refused ?? message.RefusedReason,
             };
     }
