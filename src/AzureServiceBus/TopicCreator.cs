@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
+using Rocket.Surgery.LaunchPad.Events;
+
 namespace Rocket.Surgery.LaunchPad.AzureServiceBus;
 
 /// <summary>A topic an event host sends to or receives from.</summary>
@@ -17,7 +19,7 @@ internal sealed class TopicCreator(IOptions<AzureServiceBusOptions> options, IEn
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (!options.Value.CreateTopics || BuildTime.WritesDocuments) return;
+        if (!options.Value.CreateTopics || DocumentBuild.IsRunning) return;
 
         var client = services.GetRequiredService<AzureServiceBusConnection>().CreateAdministrationClient();
         foreach (var topic in topics)

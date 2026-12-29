@@ -46,7 +46,7 @@ internal sealed partial class SubscriptionReceiver(
     public Task StartAsync(CancellationToken cancellationToken)
     {
         var settings = options.Value;
-        if (!settings.Receive || triggers.Any() || BuildTime.WritesDocuments) return Task.CompletedTask;
+        if (!settings.Receive || triggers.Any() || DocumentBuild.IsRunning) return Task.CompletedTask;
 
         var receivers = subscriptions.Select(subscription => (Subscription: subscription, Receiver: subscription.Receiver(services))).ToArray();
         var clientOptions = new ServiceBusClientOptions();

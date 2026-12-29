@@ -28,6 +28,7 @@ override Rocket.Surgery.LaunchPad.Events.Reject.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Events.Retry.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Events.Retry.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.Retry.ToString() -> string!
+Rocket.Surgery.LaunchPad.Events.DocumentBuild
 Rocket.Surgery.LaunchPad.Events.Done
 Rocket.Surgery.LaunchPad.Events.Done.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.Done!
 Rocket.Surgery.LaunchPad.Events.Done.Done() -> void
@@ -249,6 +250,7 @@ Rocket.Surgery.LaunchPad.Events.Retry.Reason.get -> string?
 Rocket.Surgery.LaunchPad.Events.Retry.Reason.init -> void
 Rocket.Surgery.LaunchPad.Events.Retry.Retry(System.TimeSpan? Delay = null) -> void
 Rocket.Surgery.LaunchPad.Events.Rivets.Exports
+static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsRunning.get -> bool
 static Rocket.Surgery.LaunchPad.Events.Done.operator !=(Rocket.Surgery.LaunchPad.Events.Done? left, Rocket.Surgery.LaunchPad.Events.Done? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Done.operator ==(Rocket.Surgery.LaunchPad.Events.Done? left, Rocket.Surgery.LaunchPad.Events.Done? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventCommit.AllCommittedAsync(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.EventCommit!>! commits) -> System.Threading.Tasks.ValueTask

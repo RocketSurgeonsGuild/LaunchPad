@@ -198,7 +198,6 @@ public class SdkFunctionsTests(string targetFramework)
         var library = HostModelShape
                      .Project(HostModel.None, targetFramework)
                      .Property("RootNamespace", "Throwaway.Ledger")
-                     .Property("LaunchPadEnableAsyncApi", "false")
                      .ItemPackageReference("Keryx", Repository.PackageVersion("Keryx", targetFramework))
                      .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version);
         tree.AddProject("ledger", HostModel.None, library);
@@ -207,7 +206,6 @@ public class SdkFunctionsTests(string targetFramework)
         var application = ProjectCreator
                          .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
                          .Property("RootNamespace", HostModelShape.RootNamespace)
-                         .Property("LaunchPadEnableAsyncApi", "false")
                          .ItemProjectReference("../ledger/ledger.csproj")
                          .ItemPackageReference("Keryx", Repository.PackageVersion("Keryx", targetFramework))
                          .ItemPackageReference(Worker, Repository.PackageVersion(Worker, targetFramework))
