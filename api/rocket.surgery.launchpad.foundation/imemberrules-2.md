@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.630`
+- Version: `2.0.1-beta.631`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fffca83967bed3a024d332abb1c02392405f8b7f/src/Foundation/Validation/IMemberRules.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.694e76e1cb14df1055395b0f3d6adeb31486da9d/src/Foundation/Validation/IMemberRules.cs)
 
 The rules of one member of `T`, in the order they are declared. The built-in rules are extension methods ( [MemberRulesExtensions](/LaunchPad/api/rocket.surgery.launchpad.foundation/memberrulesextensions.md)), and an application adds its own with [ValidationRuleAttribute](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationruleattribute.md).
 

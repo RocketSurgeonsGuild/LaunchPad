@@ -14,7 +14,7 @@ What waits for the changes one event was published with: the hosts that push the
 - Name: `EventId`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fffca83967bed3a024d332abb1c02392405f8b7f/src/Foundation.Events/EventCommit.cs#L19)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.694e76e1cb14df1055395b0f3d6adeb31486da9d/src/Foundation.Events/EventCommit.cs#L19)
 
 The ID of the publish, for a log.
 
@@ -29,7 +29,7 @@ public string EventId { get; }
 - Name: `EventType`
 - Modifiers: `get`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fffca83967bed3a024d332abb1c02392405f8b7f/src/Foundation.Events/EventCommit.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.694e76e1cb14df1055395b0f3d6adeb31486da9d/src/Foundation.Events/EventCommit.cs#L24)
 
 The type the event was published as, for a log.
 

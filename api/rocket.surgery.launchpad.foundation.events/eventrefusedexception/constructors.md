@@ -13,7 +13,7 @@ An event that can never be sent as it is, for example because it is larger than 
 ## EventRefusedException(string, Exception?)
 
 - Name: `Constructor(string, Exception?)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fffca83967bed3a024d332abb1c02392405f8b7f/src/Foundation.Events/EventRefusedException.cs#L10)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.694e76e1cb14df1055395b0f3d6adeb31486da9d/src/Foundation.Events/EventRefusedException.cs#L10)
 
 An event that can never be sent as it is, for example because it is larger than the broker allows. An [IEventSender](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/ieventsender.md) throws it, and an outbox then sets the event aside instead of sending it again.
 

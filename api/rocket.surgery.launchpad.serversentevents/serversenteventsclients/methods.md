@@ -14,7 +14,7 @@ The clients connected to one event host over server-sent events. The code Launch
 
 - Name: `ConnectAsync(HttpContext)`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fffca83967bed3a024d332abb1c02392405f8b7f/src/ServerSentEvents/ServerSentEventsClients.cs#L72-L91)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.694e76e1cb14df1055395b0f3d6adeb31486da9d/src/ServerSentEvents/ServerSentEventsClients.cs#L72-L91)
 
 Sends the host's events to a client until it leaves, falls behind or the application stops.
 
