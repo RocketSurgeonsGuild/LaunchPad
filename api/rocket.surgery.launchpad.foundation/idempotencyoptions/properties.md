@@ -14,7 +14,7 @@ How the idempotency behavior keeps the responses it stores. Change them with `se
 - Name: `Expiration`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.f3116fe7eba0445acf8a9ceda888bcc8494c5fb2/src/Foundation/Idempotency/IdempotencyOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/Foundation/Idempotency/IdempotencyOptions.cs)
 
 How long a stored response is kept: 24 hours unless the application says otherwise.
 

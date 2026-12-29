@@ -12,7 +12,7 @@ How the inboxes of an application record the events they handle, and for how lon
 ## InboxOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.f3116fe7eba0445acf8a9ceda888bcc8494c5fb2/src/Foundation.Events/InboxOptions.cs#L15-L34)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/Foundation.Events/InboxOptions.cs#L15-L34)
 
 ```csharp
 public sealed class InboxOptions

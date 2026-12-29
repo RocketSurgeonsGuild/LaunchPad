@@ -13,7 +13,7 @@ The default `Foundation.IIdempotencyScope` of an ASP.NET Core application: the I
 ## UserIdempotencyScope(IHttpContextAccessor)
 
 - Name: `Constructor(IHttpContextAccessor)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.f3116fe7eba0445acf8a9ceda888bcc8494c5fb2/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L16)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L16)
 
 The default `Foundation.IIdempotencyScope` of an ASP.NET Core application: the ID of the authenticated user of the current request, its `ClaimTypes.NameIdentifier` claim or else its `sub` claim. An anonymous request, or one with no such claim, has no scope, and its key belongs to the operation alone.
 

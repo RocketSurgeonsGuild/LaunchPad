@@ -13,7 +13,7 @@ Only a caller with at least one of the scopes it names may send the request.
 ## RequireAnyScopeAttribute(string[])
 
 - Name: `Constructor(string[])`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.f3116fe7eba0445acf8a9ceda888bcc8494c5fb2/src/Authorization/RequireAnyScopeAttribute.cs#L15-L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/Authorization/RequireAnyScopeAttribute.cs#L15-L21)
 
 Only a caller with at least one of the scopes it names may send the request.
 

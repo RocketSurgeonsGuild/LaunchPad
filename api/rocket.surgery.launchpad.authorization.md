@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Authorization
 
 - Package: `Rocket.Surgery.LaunchPad.Authorization`
-- Version: `2.0.1-beta.648`
+- Version: `2.0.1-beta.650`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.f3116fe7eba0445acf8a9ceda888bcc8494c5fb2/src/Authorization)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.21fd031085f7e6f9ba8137d61d942b755ff43892/src/Authorization)
 - NuGet: [Rocket.Surgery.LaunchPad.Authorization](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Authorization)
 
 ## Namespaces
@@ -17,6 +17,7 @@
 - [AuthorizationCheck](/LaunchPad/api/rocket.surgery.launchpad.authorization/authorizationcheck.md) -- `class` `static` -- Refuses a request whose access rules its caller doesn't meet, in every pipeline of every application that has this package, before any other behavior runs ( `docs/adr/0022-a-request-states-who-may-send-it.md`).
 - [AuthorizationInstrumentation](/LaunchPad/api/rocket.surgery.launchpad.authorization/authorizationinstrumentation.md) -- `class` `static` -- The metrics of access rules. The counter `launchpad.authorization.refusals` counts the refused requests by request, rule and reason. It doesn't say who was refused, which would make a time series for each caller; the log does. A refusal is also an event on the current span.
 - [AuthorizationProbes](/LaunchPad/api/rocket.surgery.launchpad.authorization/authorizationprobes.md) -- `class` `static` -- The requests the package sends itself when the host starts, to see that [AuthorizationCheck](/LaunchPad/api/rocket.surgery.launchpad.authorization/authorizationcheck.md) is in the application's pipelines. Only the check answers them; a handler that runs says so. Keryx composes requests with a response, without one and streams separately, so there is one of each.
+- [CallerServiceScopeExtensions](/LaunchPad/api/rocket.surgery.launchpad.authorization/callerservicescopeextensions.md) -- `class` `static` -- Opens a service scope with the caller of another one.
 - [IAuthorizationRefusal<TResponse>](/LaunchPad/api/rocket.surgery.launchpad.authorization/iauthorizationrefusal-1.md) -- `interface` -- Makes the response that refuses a request: its `Foundation.Unauthorized` or its `Foundation.Forbidden` case. Without one registered for a response, a refusal throws `Foundation.NotAuthenticatedException` or `Foundation.NotAuthorizedException`.
 - [ICallerProvider](/LaunchPad/api/rocket.surgery.launchpad.authorization/icallerprovider.md) -- `interface` -- Says who the caller of its service scope is. LaunchPad asks it for every request that is sent in the scope, open ones too, and remembers nothing, so a caller that changes within the scope is seen.
 - [Request](/LaunchPad/api/rocket.surgery.launchpad.authorization/rocket.surgery.launchpad.authorization.request.md) -- `struct` `readonly` -- The request.
