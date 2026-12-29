@@ -215,6 +215,34 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await host.StopAsync(Cancellation);
     }
 
+    // SqlClient says that a query failed when it was cancelled, and an application that stops is not a database that can't be reached.
+    [Test]
+    [Arguments("UPDATE \"LaunchPadOutboxLease\" SET \"ExpiresAt\" = \"ExpiresAt\"")]
+    [Arguments("UPDATE \"LaunchPadInbox\" SET \"HandledAt\" = \"HandledAt\"")]
+    public async Task Should_Not_Report_A_Query_It_Cancels_When_It_Stops(string locks)
+    {
+        using var first = Build(new FakeSender());
+        await first.Launch("39A", Cancellation);
+        await first.StartAsync(Cancellation);
+        await HostExtensions.Until(async () => await Waiting(first) == 0, Cancellation);
+        await first.StopAsync(Cancellation);
+        await first.WithContext(context => context.Database.ExecuteSqlAsync(Database.HandledBefore(1, TimeSpan.FromDays(365), "old"), Cancellation));
+
+        await using var scope = first.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+        await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
+        await context.Database.ExecuteSqlRawAsync(locks, Cancellation);
+        using var host = Build(new FakeSender(), services: services => services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched)));
+        await host.StartAsync(Cancellation);
+        string[] problems() => [.. Logs.Of(LogLevel.Error), .. Logs.Of(LogLevel.Warning)];
+        await HostExtensions.Until(async () => problems() is not [] || await Database.WaitingForALock(ConnectionString, Cancellation) is { }, Cancellation);
+        await problems().Should().BeEmpty();
+
+        await host.StopAsync(Cancellation);
+
+        await problems().Should().BeEmpty();
+    }
+
     [Test]
     public async Task Should_Finish_What_It_Is_Sending_When_It_Stops()
     {

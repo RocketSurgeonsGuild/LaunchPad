@@ -14,13 +14,24 @@ internal static class ContextScopes
 {
     private const string ReadCommitted = "SET TRANSACTION ISOLATION LEVEL READ COMMITTED";
 
+    /// <summary>Uses a DbContext of its own, in a scope of its own.</summary>
+    /// <exception cref="OperationCanceledException">It was cancelled, whatever the database's client calls that.</exception>
     public static async Task<T> WithContextAsync<TContext, T>(this IServiceScopeFactory scopes, Func<TContext, CancellationToken, Task<T>> action, CancellationToken cancellationToken)
         where TContext : DbContext
     {
         var scope = scopes.CreateAsyncScope();
         await using (scope.ConfigureAwait(false))
         {
-            return await action(scope.ServiceProvider.GetRequiredService<TContext>(), cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await action(scope.ServiceProvider.GetRequiredService<TContext>(), cancellationToken).ConfigureAwait(false);
+            }
+            // SqlClient says of a query that was cancelled while it ran that it failed, with one of several exceptions, and an application that
+            // stops would report an error.
+            catch (Exception e) when (e is not OperationCanceledException && cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(e.Message, e, cancellationToken);
+            }
         }
     }
 

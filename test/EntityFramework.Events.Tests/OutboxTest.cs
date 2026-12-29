@@ -52,7 +52,9 @@ internal sealed class TestLogs : ILoggerProvider
 
     public IEnumerable<Exception> Failures => _entries.Select(entry => entry.Failure).OfType<Exception>();
 
-    public IEnumerable<string> Of(LogLevel level) => _entries.Where(entry => entry.Level == level).Select(entry => entry.Message);
+    /// <summary>The messages of a level, each with its exception, so that a test that expected none says what went wrong.</summary>
+    public IEnumerable<string> Of(LogLevel level) =>
+        _entries.Where(entry => entry.Level == level).Select(entry => entry.Failure is { } failure ? $"{entry.Message}{Environment.NewLine}{failure}" : entry.Message);
 
     public ILogger CreateLogger(string categoryName) => new Logger(_entries);
 
