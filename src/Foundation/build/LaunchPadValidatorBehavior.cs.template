@@ -103,7 +103,8 @@ internal static class LaunchPadValidatorBehavior
         // Thrown when the first item is asked for, before the handler has run or a transport has written anything.
         ( await validator.ValidateAsync(request, cancellationToken).ConfigureAwait(false) ).ThrowIfInvalid();
 
-        await foreach (var item in next.InvokeAsync(cancellationToken).ConfigureAwait(false))
+        // An extension method, which only a global using would find.
+        await foreach (var item in global::System.Threading.Tasks.TaskAsyncEnumerableExtensions.ConfigureAwait(next.InvokeAsync(cancellationToken), false))
         {
             yield return item;
         }
