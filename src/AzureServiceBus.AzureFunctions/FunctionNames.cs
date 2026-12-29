@@ -1,9 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 
-namespace Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
+namespace Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 
 /// <summary>
 ///     The names of the functions: the topic and the subscription, such as <c>payment_settled_launch_control</c>.

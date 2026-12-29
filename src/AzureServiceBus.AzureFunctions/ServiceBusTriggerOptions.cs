@@ -1,6 +1,5 @@
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 
-namespace Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
+namespace Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 
 /// <summary>
 ///     How the Azure Functions host reaches the namespace the event hosts receive from. What handles the events reads

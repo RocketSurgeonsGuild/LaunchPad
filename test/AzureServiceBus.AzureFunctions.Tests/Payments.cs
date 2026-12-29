@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Foundation;
 
-namespace AzureFunctions.AzureServiceBus.Tests;
+namespace AzureServiceBus.AzureFunctions.Tests;
 
 [Event(Name = "launch.paid")]
 public record LaunchPaid(string Launch);

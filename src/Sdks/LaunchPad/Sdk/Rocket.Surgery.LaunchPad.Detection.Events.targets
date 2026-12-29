@@ -7,7 +7,7 @@
           - Rocket.Surgery.LaunchPad.Foundation.Events.Receiving, with which an event host over Azure Service Bus receives, when it has
             Rocket.Surgery.LaunchPad.AzureServiceBus, added or referenced itself, and references Keryx, which handles what is received. It has
             no joints: without an event host that receives it does nothing. A reference to
-            Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus counts too, which is there to receive and nothing else.
+            Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions counts too, which is there to receive and nothing else.
           - Rocket.Surgery.LaunchPad.AsyncApi, which describes the events, when it references a transport package itself
             (Rocket.Surgery.LaunchPad.ServerSentEvents, .SignalR or .AzureServiceBus), be it an application, a worker or a library; and when it
             gets Rocket.Surgery.LaunchPad.AzureServiceBus from the SDK, unless it is built for native AOT.
@@ -21,7 +21,7 @@
           - Rocket.Surgery.LaunchPad.ServerSentEvents and Rocket.Surgery.LaunchPad.SignalR: every ASP.NET Core application has both
             technologies from the shared framework;
           - Rocket.Surgery.LaunchPad.AzureFunctions.Events: it adds a function to the application and turns off its outbox's background service;
-          - Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus: it adds a function for each event the application receives, in place of the
+          - Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions: it adds a function for each event the application receives, in place of the
             receiver.
 
         LaunchPadEnableAzureServiceBus set to false opts a project out of Azure Service Bus, the outbox, receiving and the documents it brings included.
@@ -77,7 +77,7 @@
                    and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
                      or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
                      or ('$(LaunchPadEnableAzureServiceBus)' != 'false'
-                       and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus')) == 'true'))
+                       and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions')) == 'true'))
                    and @(PackageReference->AnyHaveMetadataValue('Identity', 'Keryx')) == 'true'"
         />
         <!-- never in the browser, for which there is no ASP.NET Core shared framework -->

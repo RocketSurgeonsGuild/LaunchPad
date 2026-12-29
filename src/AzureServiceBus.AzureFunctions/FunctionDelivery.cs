@@ -3,9 +3,8 @@ using Azure.Messaging.ServiceBus;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 
-namespace Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
+namespace Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 
 /// <summary>
 ///     A delivery the Azure Functions host received, which it also settles, and only for as long as the function runs.

@@ -16,7 +16,7 @@ public class SdkEventPackageTests(string targetFramework)
 {
     private const string AsyncApi = "Rocket.Surgery.LaunchPad.AsyncApi";
     private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.AzureServiceBus";
-    private const string AzureFunctions = "Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus";
+    private const string AzureFunctions = "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions";
     private const string Outbox = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
     private const string Receiving = "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving";
     private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.ServerSentEvents";

@@ -4,9 +4,9 @@ using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
-using Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 
-namespace AzureFunctions.AzureServiceBus.Tests;
+namespace AzureServiceBus.AzureFunctions.Tests;
 
 /// <summary>
 ///     The lock of a message is renewed for as long as its delivery lasts, and a handler is told when it is lost.

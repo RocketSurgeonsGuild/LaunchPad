@@ -3,7 +3,7 @@ using System.Text.Json;
 
 using Microsoft.Extensions.Configuration;
 
-namespace Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
+namespace Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 
 /// <summary>
 ///     How long the host lets a function run. When one takes longer the host restarts the application, with every other function that runs in it.

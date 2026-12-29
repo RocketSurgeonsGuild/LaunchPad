@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Configuration;
 
-using Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 
-namespace AzureFunctions.AzureServiceBus.Tests;
+namespace AzureServiceBus.AzureFunctions.Tests;
 
 public class FunctionTimeoutTests
 {

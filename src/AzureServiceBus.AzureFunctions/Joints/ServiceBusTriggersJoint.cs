@@ -2,10 +2,9 @@ using Microsoft.Azure.Functions.Worker.Core.FunctionMetadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-using Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 
-namespace Rocket.Surgery.LaunchPad.AzureFunctions.Joints;
+namespace Rocket.Surgery.LaunchPad.AzureServiceBus.Joints;
 
 /// <summary>
 ///     Receives the events of the application's event hosts with Service Bus triggers, one function for each event, in place of the receiver of an

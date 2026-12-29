@@ -22,7 +22,7 @@ namespace Sdk.Tests;
 public class SdkFunctionsTests(string targetFramework)
 {
     private const string Worker = "Microsoft.Azure.Functions.Worker";
-    private const string Triggers = "Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus";
+    private const string Triggers = "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions";
     private const string Trace = "0af7651916cd43dd8448eb211c80319c";
     private const string Parent = "b7ad6b7169203331";
 

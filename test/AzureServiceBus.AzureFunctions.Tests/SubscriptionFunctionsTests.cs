@@ -14,11 +14,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-using Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace AzureFunctions.AzureServiceBus.Tests;
+namespace AzureServiceBus.AzureFunctions.Tests;
 
 /// <summary>
 ///     What the worker tells the host about the functions LaunchPad adds, and what keeps an application from starting.
@@ -36,8 +36,8 @@ public class SubscriptionFunctionsTests
 
         await functions.Select(function => function.Name).Should().BeEquivalentTo(["Own", "payment_settled_billing", "payment_refused_billing", "launch_paid_launch_control"]);
         var added = functions[1];
-        await added.EntryPoint.Should().BeEqualTo("Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.SubscriptionFunction.RunAsync");
-        await added.ScriptFile.Should().BeEqualTo("Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus.dll");
+        await added.EntryPoint.Should().BeEqualTo("Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.SubscriptionFunction.RunAsync");
+        await added.ScriptFile.Should().BeEqualTo("Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.dll");
         var trigger = JsonNode.Parse(added.RawBindings!.Single())!;
         await ( (string?)trigger["type"] ).Should().BeEqualTo("serviceBusTrigger");
         await ( (string?)trigger["topicName"] ).Should().BeEqualTo("payment.settled");

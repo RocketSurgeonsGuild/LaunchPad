@@ -5,7 +5,7 @@ using Microsoft.Azure.Functions.Worker.Context.Features;
 using Microsoft.Azure.Functions.Worker.Invocation;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
+namespace Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 
 /// <summary>
 ///     Runs <see cref="SubscriptionFunction" />, which the executor the worker writes into the application doesn't know, as it wasn't there when

@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 
-using Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
 
-namespace AzureFunctions.AzureServiceBus.Tests;
+namespace AzureServiceBus.AzureFunctions.Tests;
 
 public partial class FunctionNamesTests
 {

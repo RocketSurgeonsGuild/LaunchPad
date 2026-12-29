@@ -58,7 +58,7 @@ the project, or a library it uses, declares an event host.
   says which package is missing.
 - **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the outbox's
   background service off there, so the SDK never adds it.
-- **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus` yourself too**, in an Azure Functions application that
+- **Reference `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions` yourself too**, in an Azure Functions application that
   [receives events](../events/#receiving-in-azure-functions). It adds a function for each of them. With `Keryx` beside it the SDK adds
   `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`.
 - **A library that has only handlers of received events** references `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` itself, as it has no transport.

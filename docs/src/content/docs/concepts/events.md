@@ -477,7 +477,7 @@ An Azure Functions application (isolated worker) receives with Service Bus trigg
 handle, and starts it for an event. Reference one package more, and the event hosts and handlers stay as they are above:
 
 ```xml
-<PackageReference Include="Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus" />
+<PackageReference Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" />
 ```
 
 ```csharp
