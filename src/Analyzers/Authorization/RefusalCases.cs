@@ -13,11 +13,23 @@ internal sealed record RefusalCases(INamedTypeSymbol Union, string? Unauthorized
     /// <summary>The cases of a response, or null when it isn't a union.</summary>
     public static RefusalCases? Read(ITypeSymbol response)
     {
-        if (!UnionResults.TryRead(response, out var union, out var cases, out _)) return null;
+        if (!UnionResults.TryRead(response, out var union, out var cases, out _) || !CanBeMade(union)) return null;
         var problem = Case(UnionResults.Problem);
         return new(union, Case(AccessStatements.Unauthorized) ?? problem, Case(AccessStatements.Forbidden) ?? problem);
 
         string? Case(string name) => cases.Any(c => c.Is(name)) ? "global::" + name : null;
+    }
+
+    // A hand-written union can ask for more than its case.
+    private static bool CanBeMade(INamedTypeSymbol union)
+    {
+        if (union.IsAbstract) return false;
+        for (var type = union; type is { SpecialType: SpecialType.None }; type = type.BaseType)
+        {
+            if (type.GetMembers().Any(member => member is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true })) return false;
+        }
+
+        return true;
     }
 
     /// <summary>The response of a request that is answered once with a value. A refused stream, or a request with no response, throws.</summary>

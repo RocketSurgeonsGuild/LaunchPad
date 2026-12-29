@@ -12,16 +12,17 @@
     <Target Name="_LaunchPadAuthorizationIsNotPrivate" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
         <!-- An application is nobody's reference. KeryxHost is defaulted in Keryx's targets, which may be imported after this file. -->
         <ItemGroup Condition="'$(OutputType)' != 'Exe' and '$(OutputType)' != 'WinExe' and '$(KeryxHost)' != 'true'">
+            <!-- The metadata is qualified throughout, since a reference that doesn't have it is an error otherwise. -->
             <_LaunchPadAuthorizationReference
-                Include="@(PackageReference)"
-                Condition="$([System.String]::Copy('%(Identity)').StartsWith('Rocket.Surgery.LaunchPad.Authorization', System.StringComparison.OrdinalIgnoreCase))"
-            >
-                <_Hidden>;$([System.String]::Copy('%(PrivateAssets)').ToLowerInvariant().Replace(' ', '').Replace(',', ';'));</_Hidden>
-            </_LaunchPadAuthorizationReference>
+                Include="%(PackageReference.Identity)"
+                Condition="$([System.String]::Copy('%(PackageReference.Identity)').StartsWith('Rocket.Surgery.LaunchPad.Authorization', System.StringComparison.OrdinalIgnoreCase))"
+                PrivateAssets="%(PackageReference.PrivateAssets)"
+                Hidden=";$([System.Text.RegularExpressions.Regex]::Replace('%(PackageReference.PrivateAssets)', '\s', '').ToLowerInvariant().Replace(',', ';'));"
+            />
             <!-- The default hides build files and analyzers, and nothing of the package itself. -->
             <_LaunchPadHiddenAuthorizationReference
                 Include="@(_LaunchPadAuthorizationReference)"
-                Condition="$([System.String]::Copy('%(_LaunchPadAuthorizationReference._Hidden)').Contains(';all;')) or $([System.String]::Copy('%(_LaunchPadAuthorizationReference._Hidden)').Contains(';compile;')) or $([System.String]::Copy('%(_LaunchPadAuthorizationReference._Hidden)').Contains(';runtime;'))"
+                Condition="$([System.String]::Copy('%(_LaunchPadAuthorizationReference.Hidden)').Contains(';all;')) or $([System.String]::Copy('%(_LaunchPadAuthorizationReference.Hidden)').Contains(';compile;')) or $([System.String]::Copy('%(_LaunchPadAuthorizationReference.Hidden)').Contains(';runtime;'))"
             />
         </ItemGroup>
         <Error

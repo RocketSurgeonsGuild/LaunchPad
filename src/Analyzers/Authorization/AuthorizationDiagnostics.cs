@@ -61,6 +61,17 @@ internal static class AuthorizationDiagnostics
         "LaunchPad asks the access rules of a request, which are on its type or on a base class. An access rule on anything else looks like protection and is none."
     );
 
+    public static readonly DiagnosticDescriptor LibraryRuleNotAsked = new(
+        "LPAD6004",
+        "Access rule where LaunchPad doesn't ask it",
+        "The mediator doesn't ask [{0}] on {1}: {2}",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        "LaunchPad asks the access rules of a request, which are on its type or on a base class. An access rule on anything else looks like protection and is none.",
+        customTags: WellKnownDiagnosticTags.CompilationEnd
+    );
+
     public static readonly DiagnosticDescriptor PatchWithoutRules = new(
         "LPAD6005",
         "Patch request has fewer rules than the request it patches",
@@ -131,5 +142,16 @@ internal static class AuthorizationDiagnostics
         DiagnosticSeverity.Error,
         true,
         "ASP.NET Core checks [Authorize] and other attributes like it at an endpoint, and a request isn't one: it also arrives from other handlers, workers and pages. The mediator checks LaunchPad's access rules only."
+    );
+
+    public static readonly DiagnosticDescriptor LibraryForeignAttribute = new(
+        "LPAD6014",
+        "Authorization attribute that no access rule of LaunchPad reads",
+        "Nothing checks [{0}] on {1} when a request is sent; put what it asks for in a policy and name it with [RequirePolicy] on the request",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        "ASP.NET Core checks [Authorize] and other attributes like it at an endpoint, and a request isn't one: it also arrives from other handlers, workers and pages. The mediator checks LaunchPad's access rules only.",
+        customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 }

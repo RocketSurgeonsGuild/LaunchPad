@@ -30,8 +30,10 @@ internal sealed class RequestTypes(ImmutableHashSet<ISymbol> requests)
     public IEnumerable<IAssemblySymbol> Libraries(Compilation compilation)
     {
         var mediators = requests.Select(request => request.ContainingAssembly.Name).ToImmutableHashSet(StringComparer.Ordinal);
-        return compilation.SourceModule.ReferencedAssemblySymbols.Where(assembly => assembly.Modules.Any(module => module.ReferencedAssemblies.Any(reference => mediators.Contains(reference.Name))));
+        return compilation.SourceModule.ReferencedAssemblySymbols.Where(assembly => mediators.Any(mediator => References(assembly, mediator)));
     }
+
+    public static bool References(IAssemblySymbol assembly, string name) => assembly.Modules.Any(module => module.ReferencedAssemblies.Any(reference => reference.Name == name));
 }
 
 /// <summary>
@@ -119,8 +121,12 @@ internal static class AccessStatements
     /// <summary>The rules of a full request that a patch of it doesn't have.</summary>
     public static ImmutableArray<Stated> MissingFrom(ImmutableArray<Stated> patch, ImmutableArray<Stated> full)
     {
-        var every = patch.Where(rule => rule.Attribute.AttributeClass.Is(RequireScope)).SelectMany(rule => Scopes(rule.Attribute)).ToImmutableHashSet(StringComparer.Ordinal);
         var any = patch.Where(rule => rule.Attribute.AttributeClass.Is(RequireAnyScope)).Select(rule => Scopes(rule.Attribute)).ToArray();
+        // Any one of a single scope is that scope.
+        var every = patch.Where(rule => rule.Attribute.AttributeClass.Is(RequireScope))
+                         .SelectMany(rule => Scopes(rule.Attribute))
+                         .Concat(any.Where(some => some.Length == 1).Select(some => some[0]))
+                         .ToImmutableHashSet(StringComparer.Ordinal);
         return [.. full.Where(rule => NameProblem(rule.Attribute) is null && !Has(rule.Attribute))];
 
         bool Has(AttributeData rule)

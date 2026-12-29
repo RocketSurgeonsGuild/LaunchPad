@@ -34,6 +34,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         AuthorizationDiagnostics.RuleMissing, AuthorizationDiagnostics.RefusalWithoutCase, AuthorizationDiagnostics.NameNotValid, AuthorizationDiagnostics.RuleNotAsked,
         AuthorizationDiagnostics.PatchWithoutRules, AuthorizationDiagnostics.CheckExcluded, AuthorizationDiagnostics.BehaviorBeforeCheck, AuthorizationDiagnostics.PackageMissing,
         AuthorizationDiagnostics.AnonymousWithRule, AuthorizationDiagnostics.ForeignAttribute, AuthorizationDiagnostics.LibraryRuleMissing, AuthorizationDiagnostics.LibraryBehaviorBeforeCheck,
+        AuthorizationDiagnostics.LibraryRuleNotAsked, AuthorizationDiagnostics.LibraryForeignAttribute,
     ];
 
     /// <inheritdoc />
@@ -65,9 +66,10 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
     // The package's types can't be loaded, but the names of the attributes and of their assembly are still there.
     private static void ReportMissingPackage(CompilationAnalysisContext context, RequestTypes requests)
     {
+        // Most applications end here. The rules may come from a base class of another library, so each library is read as soon as one has them.
+        if (!context.Compilation.SourceModule.ReferencedAssemblySymbols.Any(library => RequestTypes.References(library, AccessStatements.Package))) return;
         foreach (var library in requests.Libraries(context.Compilation))
         {
-            if (!library.Modules.Any(module => module.ReferencedAssemblies.Any(reference => reference.Name == AccessStatements.Package))) continue;
             var guarded = EventHostReader
                          .Types(library.GlobalNamespace, context.CancellationToken)
                          .Where(type => requests.Contains(type) && AccessStatements.SelfAndBases(type).Any(current => current.GetAttributes().Any(IsFromPackage)))
@@ -110,7 +112,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
 
             ReadInherited(type, isRequest, report);
             ReadHandlers(type, isRequest, report, cancellationToken);
-            if (BehaviorOrder.IsBefore(type, check) is { }) report(Diagnostic.Create(AuthorizationDiagnostics.BehaviorBeforeCheck, At(type), Name(type)));
+            if (IsBeforeCheck(type)) report(Diagnostic.Create(AuthorizationDiagnostics.BehaviorBeforeCheck, At(type), Name(type)));
         }
 
         /// <summary>The exclusion of the check, and behaviors of a library that are attached to the assembly.</summary>
@@ -135,8 +137,10 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         public void ReadLibraries(CompilationAnalysisContext context)
         {
             var attached = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+            var misplaced = new HashSet<(string Attribute, string On)>();
             foreach (var library in requests.Libraries(compilation))
             {
+                attached.UnionWith(library.GetAttributes().Select(AttachedBy).OfType<INamedTypeSymbol>());
                 foreach (var type in EventHostReader.Types(library.GlobalNamespace, context.CancellationToken))
                 {
                     if (requests.Contains(type) && !type.IsAbstract && !AccessStatements.IsDelivered(type) && AccessStatements.OpenOf(type) is null && AccessStatements.Rules(type).IsEmpty)
@@ -163,15 +167,41 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                            .Select(value => value.Value)
                            .OfType<INamedTypeSymbol>()
                     );
+                    ReadLibraryHandler(type, misplaced, context);
                 }
             }
 
-            attached.ExceptWith(Excluded().OfType<INamedTypeSymbol>());
-            foreach (var behavior in attached.Where(behavior => BehaviorOrder.IsBefore(behavior, check) is { }).OrderBy(behavior => behavior.ToDisplayString(), StringComparer.Ordinal))
+            foreach (var behavior in attached.Where(IsBeforeCheck).OrderBy(behavior => behavior.ToDisplayString(), StringComparer.Ordinal))
             {
                 context.ReportDiagnostic(Diagnostic.Create(AuthorizationDiagnostics.LibraryBehaviorBeforeCheck, Location.None, $"{behavior.ToDisplayString()} of {behavior.ContainingAssembly.Name}"));
             }
         }
+
+        // An attribute that looks like protection and lets an open request run. One around the request itself makes the check refuse it.
+        private void ReadLibraryHandler(INamedTypeSymbol type, HashSet<(string Attribute, string On)> reported, CompilationAnalysisContext context)
+        {
+            // The handler's method is private, and missing where the library was compiled against as a reference assembly.
+            if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is("Keryx.Internal.KeryxHandlerAttribute")) is not { ConstructorArguments: [{ Value: INamedTypeSymbol handled }, ..] }) return;
+            foreach (var current in Concerning(type).Where(current => !requests.Contains(current) && requests.Within(current) is null))
+            {
+                foreach (var attribute in current.GetAttributes())
+                {
+                    var isRule = AccessStatements.IsRule(attribute);
+                    if (!isRule && !AccessStatements.IsForeign(attribute)) continue;
+                    var name = HostReader.AttributeName(attribute.AttributeClass!);
+                    var on = $"{current.ToDisplayString()} of {current.ContainingAssembly.Name}";
+                    if (!reported.Add((name, on))) continue;
+                    context.ReportDiagnostic(
+                        isRule
+                            ? Diagnostic.Create(AuthorizationDiagnostics.LibraryRuleNotAsked, Location.None, name, on, $"it is on a handler, and only the rules of the request are asked; it belongs on {handled.ToDisplayString()}")
+                            : Diagnostic.Create(AuthorizationDiagnostics.LibraryForeignAttribute, Location.None, name, on)
+                    );
+                }
+            }
+        }
+
+        private bool IsBeforeCheck(INamedTypeSymbol behavior) =>
+            BehaviorOrder.IsBefore(behavior, check) is { } && !Excluded().Any(excluded => SymbolEqualityComparer.Default.Equals(excluded, behavior));
 
         // What the application takes out of its pipelines.
         private IEnumerable<ITypeSymbol> Excluded() =>
@@ -221,17 +251,27 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             if (AccessStatements.IsNotification(type)) return "nobody sends a notification, a handler publishes it; put the rule on the request of that handler";
             if (Handled(type).FirstOrDefault() is { } handled) return $"it is on the handler, and only the rules of the request are asked; put it on {Name(handled)}";
             // The base class of requests, some of which may be in another project.
-            return  isRule && ( type is { IsAbstract: true, IsStatic: false } || _bases.Value.Contains(type.OriginalDefinition) ) 
-                ?   null  
-                :  isRule || type is not { IsAbstract: true, IsStatic: false } && !_bases.Value.Contains(type.OriginalDefinition)
-                ? "it is no request, and the mediator asks nothing about anything else; put it on the request it is meant for, and guard an endpoint or a page with [Authorize]"
-                : "it isn't inherited, so that every open request says so itself; put it on each of them";
+            var isBase = type is { IsAbstract: true, IsStatic: false } || _bases.Value.Contains(type.OriginalDefinition);
+            return  !isBase 
+                ?  "it is no request, and the mediator asks nothing about anything else; put it on the request it is meant for, and guard an endpoint or a page with [Authorize]" 
+                :  isRule ? null : "it isn't inherited, so that every open request says so itself; put it on each of them";
         }
 
         // The rules of a base class, on a type whose rules nothing asks.
-        private static void ReadInherited(INamedTypeSymbol type, bool isRequest, Action<Diagnostic> report)
+        private void ReadInherited(INamedTypeSymbol type, bool isRequest, Action<Diagnostic> report)
         {
             if (type.IsAbstract) return;
+            // On a handler and on an operation host the attribute is reported where those are read.
+            if (!isRequest && !AccessStatements.IsNotification(type) && !AccessStatements.IsDelivered(type) && !Handled(type).Any() && !type.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.OperationAttribute)))
+            {
+                foreach (var @base in AccessStatements.SelfAndBases(type).Skip(1).Where(LooksLikeBaseOfRequests))
+                {
+                    ReportNotAsked(@base, type, $"{Name(type)} derives from it and is no request, and the mediator asks nothing about anything else; put it on the request it is meant for", report, CancellationToken.None);
+                }
+
+                return;
+            }
+
             var reason = AccessStatements.IsDelivered(type) ? "only LaunchPad delivers it, and a delivery has no caller to ask about"
                 : !isRequest && AccessStatements.IsNotification(type) ? "nobody sends a notification, a handler publishes it"
                 : null;
@@ -312,7 +352,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             }
 
             if (Handled(type).FirstOrDefault() is not { } handled) return;
-            foreach (var current in AccessStatements.SelfAndBases(type).Concat(AccessStatements.Around(type)))
+            foreach (var current in Concerning(type))
             {
                 foreach (var attribute in current.GetAttributes())
                 {
@@ -320,33 +360,45 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                 }
             }
 
-            // A base class of handlers looks like a base class of requests until something derives from it.
             if (isRequest) return;
-            foreach (var @base in AccessStatements.SelfAndBases(type).Skip(1).Where(@base => @base.IsAbstract && !requests.Contains(@base) && requests.Within(@base) is null && !Handled(@base).Any()))
+            foreach (var current in Concerning(type).Skip(1).Where(LooksLikeBaseOfRequests))
             {
-                foreach (var rule in @base.GetAttributes().Where(AccessStatements.IsRule))
-                {
-                    if (!IsFirst(rule)) continue;
-                    report(
-                        Diagnostic.Create(
-                            AuthorizationDiagnostics.RuleNotAsked,
-                            At(rule, type, cancellationToken),
-                            HostReader.AttributeName(rule.AttributeClass!),
-                            Name(@base),
-                            $"it is on the base class of a handler, and only the rules of the request are asked; put it on {Name(handled)}"
-                        )
-                    );
-                }
+                ReportNotAsked(current, type, $"it is on a base class of a handler or on a class around one, and only the rules of the request are asked; put it on {Name(handled)}", report, cancellationToken);
             }
         }
+
+        // A class whose rules are not reported where they are written: an abstract one, which can be the base of requests in another project, and
+        // one of a library. Whoever finds that it isn't the base of a request reports them.
+        private bool LooksLikeBaseOfRequests(INamedTypeSymbol type) =>
+            !requests.Contains(type)
+         && requests.Within(type) is null
+         && !Handled(type).Any()
+         && !AccessStatements.IsNotification(type)
+         && ( type is { IsAbstract: true, IsStatic: false } || !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly) )
+         && type.GetAttributes().Any(AccessStatements.IsRule)
+         && !_bases.Value.Contains(type.OriginalDefinition);
+
+        private void ReportNotAsked(INamedTypeSymbol on, INamedTypeSymbol found, string reason, Action<Diagnostic> report, CancellationToken cancellationToken)
+        {
+            foreach (var rule in on.GetAttributes().Where(AccessStatements.IsRule).Where(IsFirst))
+            {
+                report(Diagnostic.Create(AuthorizationDiagnostics.RuleNotAsked, At(rule, found, cancellationToken), HostReader.AttributeName(rule.AttributeClass!), Name(on), reason));
+            }
+        }
+
+        // The classes someone may write an attribute on who means a handler.
+        private static IEnumerable<INamedTypeSymbol> Concerning(INamedTypeSymbol handler) =>
+            AccessStatements.SelfAndBases(handler).Concat(AccessStatements.Around(handler).SelectMany(AccessStatements.SelfAndBases));
 
         // A behavior of a library that this project attaches. One of the project's own is reported where it is declared.
         private void ReadAttached(AttributeData attribute, Action<Diagnostic> report, CancellationToken cancellationToken)
         {
-            if (!attribute.AttributeClass.Is("Keryx.BehaviorAttribute") || attribute.ConstructorArguments is not [{ Value: INamedTypeSymbol behavior }]) return;
-            if (SymbolEqualityComparer.Default.Equals(behavior.ContainingAssembly, compilation.Assembly) || BehaviorOrder.IsBefore(behavior, check) is null) return;
+            if (AttachedBy(attribute) is not { } behavior || SymbolEqualityComparer.Default.Equals(behavior.ContainingAssembly, compilation.Assembly) || !IsBeforeCheck(behavior)) return;
             report(Diagnostic.Create(AuthorizationDiagnostics.BehaviorBeforeCheck, At(attribute, behavior, cancellationToken), Name(behavior)));
         }
+
+        private static INamedTypeSymbol? AttachedBy(AttributeData attribute) =>
+            attribute.AttributeClass.Is("Keryx.BehaviorAttribute") && attribute.ConstructorArguments is [{ Value: INamedTypeSymbol behavior }] ? behavior : null;
 
         private void ReportForeign(AttributeData attribute, string on, INamedTypeSymbol found, Action<Diagnostic> report, CancellationToken cancellationToken)
         {

@@ -66,6 +66,7 @@ public class AuthorizationAnalyzerTests
     [Arguments("union Half(Launch, Unauthorized); static class A { [RequireSignedIn] public sealed record Request : IRequest<Half>; }", "LPAD6002 Request")]
     [Arguments("union Any(Launch, Problem); static class A { [RequireSignedIn] public sealed record Request : IRequest<Any?>; }", "")]
     [Arguments("[RequireSignedIn] abstract record Base; static class A { public sealed record Request : Base, IRequest<int?>; }", "LPAD6002 Request")]
+    [Arguments("[System.Runtime.CompilerServices.Union] sealed class Hand : System.Runtime.CompilerServices.IUnion { public Hand(Unauthorized value) => Value = value; public Hand(Forbidden value) => Value = value; public object? Value { get; } public required string Name { get; init; } } static class A { [RequireSignedIn] public sealed record Request : IRequest<Hand>; }", "LPAD6002 Request")]
     // LPAD6003: names that can't exist, wherever the rule is.
     [Arguments("""static class A { [RequireScope("")] public sealed record Request : IRequest<Result>; }""", """LPAD6003 RequireScope("")""")]
     [Arguments("""static class A { [RequireScope] public sealed record Request : IRequest<Result>; }""", "LPAD6003 RequireScope")]
@@ -88,10 +89,17 @@ public class AuthorizationAnalyzerTests
     [Arguments("[AllowAnonymousRequest] abstract record Base : IRequest<Result>;", "LPAD6004 AllowAnonymousRequest")]
     [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [RequireSignedIn] static class Handler { static Result Handle(A.Request request) => new Launch(\"\"); }", "LPAD6004 RequireSignedIn")]
     [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [RequireSignedIn] abstract class Base; sealed class Handler : Base { Result Handle(A.Request request) => new Launch(\"\"); }", "LPAD6004 RequireSignedIn")]
+    [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [RequireSignedIn] abstract class Around { static class Handler { static Result Handle(A.Request request) => new Launch(\"\"); } }", "LPAD6004 RequireSignedIn")]
+    [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [RequireSignedIn] abstract class Base; class Around : Base { static class Handler { static Result Handle(A.Request request) => new Launch(\"\"); } }", "LPAD6004 RequireSignedIn")]
+    [Arguments("[RequireSignedIn] abstract class Worker; sealed class Launcher : Worker; sealed class Lander : Worker;", "LPAD6004 RequireSignedIn")]
+    [Arguments("[RequireSignedIn] abstract record Base; sealed record Model : Base; static class A { public sealed record Request : Base, IRequest<Result>; }", "")]
+    [Arguments("[RequireSignedIn] public abstract record Base;", "")]
     // LPAD6005: a patch that tells more than its full request.
     [Arguments("""static class A { [RequireScope("a", "b"), RequirePolicy("Crew")] public sealed record Full : IRequest<Result>; [RequireScope("a")] public sealed record Patch : IRequest<Result>, IPropertyTracking<Full> { public Full ApplyChanges(Full state) => state; public void ResetChanges() { } } }""", "LPAD6005 Patch")]
     [Arguments("""static class A { [RequireScope("a"), RequireSignedIn, RequireAnyScope("b", "c")] public sealed record Full : IRequest<Result>; [RequireScope("b", "a")] public sealed record Patch : IRequest<Result>, IPropertyTracking<Full> { public Full ApplyChanges(Full state) => state; public void ResetChanges() { } } }""", "")]
     [Arguments("static class A { [RequireSignedIn] public sealed record Full : IRequest<Result>; [AllowAnonymousRequest] public sealed record Patch : IRequest<Result>, IPropertyTracking<Full> { public Full ApplyChanges(Full state) => state; public void ResetChanges() { } } }", "LPAD6005 Patch")]
+    [Arguments("""static class A { [RequireScope("a")] public sealed record Full : IRequest<Result>; [RequireAnyScope("a")] public sealed record Patch : IRequest<Result>, IPropertyTracking<Full> { public Full ApplyChanges(Full state) => state; public void ResetChanges() { } } }""", "")]
+    [Arguments("""static class A { [RequireScope("a")] public sealed record Full : IRequest<Result>; [RequireAnyScope("a", "b")] public sealed record Patch : IRequest<Result>, IPropertyTracking<Full> { public Full ApplyChanges(Full state) => state; public void ResetChanges() { } } }""", "LPAD6005 Patch")]
     // LPAD6006
     [Arguments("[assembly: ExcludeBehavior(typeof(AuthorizationCheck))]", "LPAD6006 ExcludeBehavior(typeof(AuthorizationCheck))")]
     // LPAD6009
@@ -119,6 +127,7 @@ public class AuthorizationAnalyzerTests
     [Arguments("", "[BehaviorOrder((Phase)(-1))]", "LPAD6007 Log")]
     [Arguments("[BehaviorOrder((Phase)(-1))]", "[BehaviorOrder(Phase.Outermost)]", "")]
     [Arguments("[BehaviorOrder(Phase.Outermost, Order = int.MinValue), RunsAfter(typeof(AuthorizationCheck))]", "", "")]
+    [Arguments("[BehaviorOrder(Phase.Outermost, Order = int.MinValue), RunsAfter(typeof(AuthorizationCheck))]", "[RunsAfter(typeof(object))]", "LPAD6007 Log")]
     [Arguments("[BehaviorOrder(Phase.Outermost)]", "", "")]
     [Arguments("", "", "")]
     public async Task Should_Report_A_Behavior_In_Front_Of_The_Check(string onClass, string onMethod, string expected)
@@ -148,6 +157,55 @@ public class AuthorizationAnalyzerTests
             """;
 
         await ( await Report(source) ).Should().BeEmpty();
+        // One class for both, which is early for the notifications only.
+        const string both = """
+            public interface ILaunched : INotification;
+            [RequestBehavior, NotificationBehavior]
+            public static class Log
+            {
+                public static ValueTask<TResponse> Handle<TRequest, TResponse, TNext>(TRequest request, TNext next, CancellationToken cancellationToken) where TRequest : IRequest<TResponse> where TNext : struct, INext<TResponse> => next.InvokeAsync(cancellationToken);
+                [BehaviorOrder((Phase)(-1))] public static ValueTask Handle<TNotification, TNext>(TNotification notification, TNext next, CancellationToken cancellationToken) where TNotification : ILaunched where TNext : struct, INext => default;
+            }
+            """;
+        await ( await Report(both) ).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_Not_Report_A_Behavior_The_Application_Takes_Out() =>
+        await ( await Report("[assembly: ExcludeBehavior(typeof(Log))]" + Behavior("[BehaviorOrder((Phase)(-1))]", "")) ).Should().BeEmpty();
+
+    [Test]
+    public async Task Should_Report_What_Lets_A_Request_Of_A_Library_Run()
+    {
+        // Built without its analyzers. Keryx attaches the behavior to every handler of the library.
+        var library = Compile(
+            "Library",
+            $$"""
+              [assembly: Behavior(typeof(Log))]
+              public sealed record Launch;
+              [AllowAnonymousRequest] public sealed record Request : IRequest<Launch>;
+              [RequireSignedIn] public class Base;
+              [Authorize] public static class Around { [RequireScope("a"), Keryx.Internal.KeryxHandler(typeof(Request), Keryx.Internal.HandlerKind.Request)] public static class Handler; }
+              {{Behavior("[BehaviorOrder((Phase)(-1))]", "").Replace("[GlobalBehavior]", "", StringComparison.Ordinal).Replace(", GlobalBehavior", "", StringComparison.Ordinal)}}
+              """
+        );
+
+        await Verify(( await Report("", true, libraries: library) ).Select(diagnostic => diagnostic.ToString()));
+        await ( await Report("", libraries: library) ).Should().BeEmpty();
+        // The library's class says nothing wrong until a handler derives from it.
+        await ( await Report("static class A { [AllowAnonymousRequest] public sealed record Mine : IRequest<string>; } sealed class Handler : Base { string Handle(A.Mine request) => \"\"; }", libraries: library) ).Select(On)
+           .Should()
+           .BeEquivalentTo(["LPAD6004 Handler"]);
+    }
+
+    [Test]
+    public async Task Should_Report_The_Missing_Package_For_A_Rule_Of_Another_Library()
+    {
+        // The library with the requests names nothing of the package.
+        var contracts = Compile("Contracts", "[RequireSignedIn] public abstract record Base;");
+        var library = Compile("Library", "public static class A { public sealed record Request : Base, IRequest; }", true, contracts);
+
+        await ( await Report("", true, false, library, more: contracts) ).Select(On).Should().BeEquivalentTo(["LPAD6008"]);
     }
 
     [Test]
@@ -388,20 +446,20 @@ public class AuthorizationAnalyzerTests
             [.. References(package), .. libraries],
             new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
         );
-        var x = CSharpGeneratorDriver.Create([new AttributesGenerator().AsSourceGenerator(), new EventAttributesGenerator().AsSourceGenerator()], parseOptions: Parse).RunGeneratorsAndUpdateCompilation(compilation, out var updated, out _);
+        _ = CSharpGeneratorDriver.Create([new AttributesGenerator().AsSourceGenerator(), new EventAttributesGenerator().AsSourceGenerator()], parseOptions: Parse).RunGeneratorsAndUpdateCompilation(compilation, out var updated, out _);
         return (CSharpCompilation)updated;
     }
 
-    private static MetadataReference Compile(string name, string source, bool package = true)
+    private static MetadataReference Compile(string name, string source, bool package = true, params MetadataReference[] libraries)
     {
         using var stream = new MemoryStream();
-        var result = Create(name, source, package, "Library.cs").Emit(stream);
+        var result = Create(name, source, package, "Library.cs", libraries).Emit(stream);
         return result.Success ? MetadataReference.CreateFromImage(stream.ToArray()) : throw new InvalidOperationException(string.Join("\n", result.Diagnostics));
     }
 
-    private static async Task<ImmutableArray<Diagnostic>> Report(string source, bool host = false, bool package = true, MetadataReference? libraries = null, string path = "Program.cs")
+    private static async Task<ImmutableArray<Diagnostic>> Report(string source, bool host = false, bool package = true, MetadataReference? libraries = null, string path = "Program.cs", MetadataReference? more = null)
     {
-        var compilation = Create("Application", source, package, path, libraries is null ? [] : [libraries]);
+        var compilation = Create("Application", source, package, path, [.. new[] { libraries, more }.OfType<MetadataReference>()]);
         var errors = compilation.GetDiagnostics(TestContext.Current!.Execution.CancellationToken).Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
         if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors.Select(error => error.ToString())));
 

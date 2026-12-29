@@ -13,7 +13,7 @@ namespace Sdk.Tests;
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway projects.</param>
 [TargetFrameworks]
-public class SdkAuthorizationTests(string targetFramework)
+public class SdkAccessRuleTests(string targetFramework)
 {
     private const string Authorization = "Rocket.Surgery.LaunchPad.Authorization";
 
@@ -69,7 +69,7 @@ public class SdkAuthorizationTests(string targetFramework)
         );
 
         // The rest without a build. NuGet reads a list with either separator, whatever its case.
-        string[] hiding = ["compile", "Analyzers%3B Runtime", "build%2CCompile"];
+        string[] hiding = ["compile", "Analyzers%3B Runtime", "build%2CCompile", "%0Aall%0A"];
         string[] harmless = ["", "none", "contentfiles%3Banalyzers%3Bbuild"];
         const string check = "msbuild library -nologo -nodeReuse:false -t:_LaunchPadAuthorizationIsNotPrivate -p:Private=";
         await Task.WhenAll(hiding.Select(async assets => await ( await Fail(check + assets.Replace(" ", "", StringComparison.Ordinal), tree) ).Should().Contain("error LPADAUTH0001")));
@@ -86,7 +86,8 @@ public class SdkAuthorizationTests(string targetFramework)
     {
         var packed = await PackedSdk.Pack();
         var tree = new SdkTree(packed, targetFramework);
-        var library = HostModelShape.Project(HostModel.None, targetFramework);
+        // A root namespace of its own: Dovetail writes a type into it that names the library's joints, and the application's would hide it.
+        var library = HostModelShape.Project(HostModel.None, targetFramework).Property("RootNamespace", "Throwaway.Library");
         AddPackages(library, packed.Version);
         tree.AddProject("library", HostModel.None, library);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "library", "Program.cs"), Library, Cancellation);

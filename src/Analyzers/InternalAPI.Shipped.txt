@@ -1994,7 +1994,9 @@ static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDi
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.CheckExcluded -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.ForeignAttribute -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.LibraryBehaviorBeforeCheck -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.LibraryForeignAttribute -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.LibraryRuleMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.LibraryRuleNotAsked -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.NameNotValid -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.PackageMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.PatchWithoutRules -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2408,6 +2410,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCases.operator ==
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCases.Read(Microsoft.CodeAnalysis.ITypeSymbol! response) -> Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCases?
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCases.ResponseOf(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> Microsoft.CodeAnalysis.ITypeSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes.Find(Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes?
+static Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes.References(Microsoft.CodeAnalysis.IAssemblySymbol! assembly, string! name) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated left, Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated left, Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplicationCall.operator !=(Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplicationCall left, Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplicationCall right) -> bool
