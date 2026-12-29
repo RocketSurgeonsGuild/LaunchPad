@@ -128,6 +128,37 @@ internal sealed record DescriptionModel(string WireName, string Summary);
 /// </summary>
 internal sealed record SchemaRuleModel(string Method, EquatableArray<string> Arguments);
 
+/// <summary>What an access rule on a request asks of the caller.</summary>
+internal enum AccessRuleKind
+{
+    /// <summary><c>[RequireSignedIn]</c>: only that somebody is signed in, which every other rule asks too.</summary>
+    SignedIn,
+
+    /// <summary><c>[RequireScope]</c>: every one of the names.</summary>
+    AllScopes,
+
+    /// <summary><c>[RequireAnyScope]</c>: one of the names.</summary>
+    AnyScope,
+
+    /// <summary><c>[RequirePolicy]</c>: the policy of the one name, whose requirements only the running application knows.</summary>
+    Policy,
+
+    /// <summary>A rule the generators don't know, of which they can say only that the caller has to be signed in.</summary>
+    Other,
+}
+
+/// <summary>
+///     One access rule of a request (<c>Rocket.Surgery.LaunchPad.Authorization</c>), its own or one of its base classes'. All the rules of a
+///     request have to pass.
+/// </summary>
+/// <param name="Kind">What the rule asks.</param>
+/// <param name="Names">The scopes, or the one policy.</param>
+/// <param name="IsReadable">
+///     False where a name can't be read when the server is generated, such as a constant another source generator writes. The running
+///     application asks the rule all the same, but nothing may be published as if <paramref name="Names" /> were all of it.
+/// </param>
+internal sealed record AccessRuleModel(AccessRuleKind Kind, EquatableArray<string> Names, bool IsReadable);
+
 internal sealed record OperationModel(
     string Name,
     string RequestType,
@@ -195,7 +226,12 @@ internal sealed record OperationModel(
     // where to read about it. The HTTP servers send them as its Deprecation, Sunset and Link headers, in place of its version's policies.
     string? DeprecatedOn = null,
     string? SunsetOn = null,
-    string? DeprecationLink = null
+    string? DeprecationLink = null,
+    // The access rules on the request, which the mediator checks however the request arrives. Policies, Roles and AuthenticationSchemes are the
+    // operation's own settings, which only its endpoint asks.
+    EquatableArray<AccessRuleModel> AccessRules = default,
+    // [AllowAnonymousRequest] without a rule: the mediator lets anyone send the request. It doesn't open the endpoint, as AllowAnonymous does.
+    bool AllowsAnonymousRequest = false
 )
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
@@ -208,6 +244,12 @@ internal sealed record OperationModel(
 
     /// <summary>The operation names a policy, roles or authentication schemes and doesn't allow anonymous callers: it can answer 401 and 403.</summary>
     public bool RequiresAuthorization => !AllowAnonymous && ( !Policies.IsEmpty || !Roles.IsEmpty || !AuthenticationSchemes.IsEmpty );
+
+    /// <summary>The request states an access rule, so a caller who isn't signed in is always refused.</summary>
+    public bool HasAccessRules => !AccessRules.IsEmpty;
+
+    /// <summary>A GET whose answer is for the caller alone: the HTTP servers send <c>Cache-Control: private</c> unless something else set it.</summary>
+    public bool IsPrivateGet => Verb == HttpVerb.Get && HasAccessRules;
 
     /// <summary>
     ///     The operation's description in the OpenAPI document: the request's remarks (or its <c>Description</c>), and the <c>[Obsolete]</c>
@@ -265,7 +307,10 @@ internal sealed record HostModel(
     LocationInfo? Location,
     // The server references Asp.Versioning.Http: the generated endpoints write the version headers of a route whose version is in the path,
     // and the dates of a [Deprecated] request, themselves.
-    bool WritesVersionHeaders = false
+    bool WritesVersionHeaders = false,
+    // The project references Rocket.Surgery.LaunchPad.Authorization.AspNetCore, whose [RequireAccessOf<TRequest>] asks a request's rules at the
+    // endpoint. Without it the mediator alone refuses.
+    bool HasEndpointAccess = false
 )
 {
     /// <summary>
@@ -308,6 +353,9 @@ internal sealed record HostModel(
 
     /// <summary>Whether an operation writes the dates of its <c>[Deprecated]</c> request, which needs Asp.Versioning.Http.</summary>
     public bool WritesDeprecation(OperationModel operation) => WritesVersionHeaders && operation.DeprecatedOn is { };
+
+    /// <summary>Whether the endpoint of an operation asks the access rules of its request, before anything of the call is read.</summary>
+    public bool GuardsEndpoint(OperationModel operation) => HasEndpointAccess && operation.HasAccessRules;
 
     /// <summary>Whether any operation of the host is mapped under a version segment.</summary>
     public bool HasVersionSegments => Operations.Any(o => VersionSegment(o) is { });
