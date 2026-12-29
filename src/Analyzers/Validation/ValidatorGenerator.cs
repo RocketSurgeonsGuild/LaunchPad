@@ -37,7 +37,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
         var contributors = context
                           .SyntaxProvider.CreateSyntaxProvider(
                                static (node, _) => node is MethodDeclarationSyntax { Identifier.ValueText: "Validate", ParameterList.Parameters.Count: >= 1, },
-                               static (syntax, _) => FunctionReader.Read((MethodDeclarationSyntax)syntax.Node, syntax.SemanticModel)
+                               static (syntax, cancellationToken) => FunctionReader.Read((MethodDeclarationSyntax)syntax.Node, syntax.SemanticModel, cancellationToken)
                            )
                           .Where(static z => z is not null)
                           .Select(static (z, _) => z!)

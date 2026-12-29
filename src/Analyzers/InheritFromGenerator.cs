@@ -20,7 +20,7 @@ public class InheritFromGenerator : IIncrementalGenerator
     {
         return targetSymbol
               .GetAttributes()
-              .Where(z => z.AttributeClass?.Name is "InheritFromAttribute")
+              .Where(InheritFromMembers.IsInheritFrom)
               .Select(
                    attribute => GetInheritingSymbol(attribute) is not { } inheritFromSymbol
                        ? []
@@ -601,8 +601,27 @@ public class InheritFromGenerator : IIncrementalGenerator
             syntaxContext.SemanticModel.Compilation,
             (TypeDeclarationSyntax)syntaxContext.TargetNode,
             (INamedTypeSymbol)syntaxContext.TargetSymbol,
-            [.. syntaxContext.Attributes.Where(z => z.AttributeClass?.Name is "InheritFromAttribute")]
+            [.. syntaxContext.Attributes.Where(InheritFromMembers.IsInheritFrom)]
         );
         return output;
+    }
+
+    /// <summary>
+    ///     The text of the parts this generator writes for a type of the compilation, for a generator that has to bind what they declare: one
+    ///     generator can't see what another writes.
+    /// </summary>
+    internal static IEnumerable<string> PartsOf(INamedTypeSymbol type, Compilation compilation)
+    {
+        var declarations = type
+                          .GetAttributes()
+                          .Where(InheritFromMembers.IsInheritFrom)
+                          .GroupBy(static z => z.ApplicationSyntaxReference?.GetSyntax().FirstAncestorOrSelf<TypeDeclarationSyntax>());
+        foreach (var attributes in declarations)
+        {
+            if (attributes.Key is not ( ClassDeclarationSyntax or RecordDeclarationSyntax )) continue;
+            var output = new GeneratedSources();
+            GenerateInheritance(output, compilation, attributes.Key, type, [.. attributes]);
+            foreach (var text in output.Texts) yield return text;
+        }
     }
 }

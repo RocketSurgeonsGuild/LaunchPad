@@ -116,6 +116,15 @@ public class CompositionTests
         await result.Failures.Select(z => z.Path + ":" + z.Code).Should().BeEquivalentTo(["Code:NotAReservation"]);
     }
 
+    // The copied member's rules, then those the copying type's own function declares for it.
+    [Test]
+    public async Task Should_Apply_A_Function_That_Names_A_Copied_Member()
+    {
+        await MemberCodes(new Pickup { City = "Portland", }, "City").Should().BeEquivalentTo(Array.Empty<string>());
+        await MemberCodes(new Pickup { City = "", Country = "", }, "City").Should().BeEquivalentTo(["City:NotEmpty", "City:CityIsNotTheCountry"]);
+        await MemberCodes(new Pickup { City = "San Francisco", }, "City").Should().BeEquivalentTo(["City:MaxLength"]);
+    }
+
     [Test]
     public async Task Should_Include_The_Rules_Of_The_Members_Shared_With_Another_Type()
     {

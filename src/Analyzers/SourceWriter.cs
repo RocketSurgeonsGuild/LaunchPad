@@ -140,9 +140,13 @@ internal sealed record GeneratedFileFrame(string? Usings, EquatableArray<string>
         var usings = declaration.SyntaxTree.GetCompilationUnitRoot().Usings;
         var written = usings.Count == 0 ? null : declaration.SyntaxTree.GetText().ToString(TextSpan.FromBounds(usings[0].FullSpan.Start, usings[^1].FullSpan.End));
 
-        // A namespace the file already imports, under any name, isn't imported again.
+        // A namespace the file already imports isn't imported again. An alias of one doesn't import it.
         var imported = new HashSet<string?>(StringComparer.Ordinal);
-        foreach (var directive in usings) imported.Add(directive.Name?.ToString());
+        foreach (var directive in usings)
+        {
+            if (directive.Alias is null && directive.StaticKeyword.IsKind(SyntaxKind.None)) imported.Add(directive.Name?.ToString());
+        }
+
         var added = new List<string>();
         foreach (var name in namespaces)
         {

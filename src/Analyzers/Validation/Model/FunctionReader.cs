@@ -27,21 +27,26 @@ internal sealed class FunctionReader
     private const string Runtime = "global::" + ValidationSymbols.RuntimeNamespace;
     private const string Sink = "__sink";
 
-    public static ContributorResult? Read(MethodDeclarationSyntax syntax, SemanticModel model)
+    public static ContributorResult? Read(MethodDeclarationSyntax syntax, SemanticModel model, CancellationToken cancellationToken)
     {
         // The declaration of IValidatorDefinition<T>.Validate itself, or an abstract one, declares no rules.
         if (syntax.Body is null && syntax.ExpressionBody is null) return null;
-        if (model.GetDeclaredSymbol(syntax) is not { Name: "Validate", ReturnsVoid: true, Parameters.Length: >= 1 } method) return null;
-        if (method.Parameters[0].Type is not INamedTypeSymbol { TypeArguments: [var targetType] } builder
-         || !ValidationSymbols.Is(builder.OriginalDefinition, ValidationSymbols.RuntimeNamespace, "IValidationBuilder"))
-        {
-            return null;
-        }
+        if (TargetType(model.GetDeclaredSymbol(syntax, cancellationToken)) is null) return null;
 
-        var reader = new FunctionReader(syntax, model, method);
+        var completed = GeneratedParts.Complete(syntax, model, cancellationToken);
+        if (completed.GetDeclaredSymbol(syntax, cancellationToken) is not { } method || TargetType(method) is not { } targetType) return null;
+
+        var reader = new FunctionReader(syntax, completed, method);
         var result = reader.Read(targetType);
         return new(result, reader._diagnostics.ToEquatableArray());
     }
+
+    // The type a method declares rules for, or null when it isn't a function validator.
+    private static ITypeSymbol? TargetType(IMethodSymbol? method) =>
+        method is { Name: "Validate", ReturnsVoid: true, Parameters: [{ Type: INamedTypeSymbol { TypeArguments: [var target] } builder }, ..] }
+     && ValidationSymbols.Is(builder.OriginalDefinition, ValidationSymbols.RuntimeNamespace, "IValidationBuilder")
+            ? target
+            : null;
 
     private readonly MethodDeclarationSyntax _syntax;
     private readonly SemanticModel _model;
