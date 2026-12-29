@@ -16,6 +16,7 @@ public class ProblemDetailsExceptionFilterTests
     public static IEnumerable<Func<(IExceptionFilter Filter, Exception Exception, int StatusCode)>> Filters()
     {
         yield return () => (new NotFoundExceptionFilter(Factory()), new NotFoundException("no rocket"), StatusCodes.Status404NotFound);
+        yield return () => (new NotAuthenticatedExceptionFilter(Factory()), new NotAuthenticatedException("who are you?"), StatusCodes.Status401Unauthorized);
         yield return () => (new NotAuthorizedExceptionFilter(Factory()), new NotAuthorizedException("not yours"), StatusCodes.Status403Forbidden);
         yield return () => (new RequestFailedExceptionFilter(Factory()), new RequestFailedException("bad request"), StatusCodes.Status400BadRequest);
     }
@@ -34,6 +35,20 @@ public class ProblemDetailsExceptionFilterTests
         var problemDetails = await Assert.That(result.Value).IsTypeOf<ProblemDetails>();
         await problemDetails.Status.Should().BeEqualTo(statusCode);
         await problemDetails.Detail.Should().BeEqualTo(exception.Message);
+    }
+
+    [Test]
+    [Arguments(null, "Forbidden")]
+    [Arguments("NotTheOwner", "NotTheOwner")]
+    public async Task Should_Name_The_Case_Of_A_Refusal_Unless_The_Exception_Does(string? own, string expected)
+    {
+        var exception = new NotAuthorizedException("not yours");
+        if (own is { }) exception.Properties["case"] = own;
+        var context = CreateContext(exception);
+
+        new NotAuthorizedExceptionFilter(Factory()).OnException(context);
+
+        await ( ( (ProblemDetails)( (ObjectResult)context.Result! ).Value! ).Extensions["case"] as string ).Should().BeEqualTo(expected);
     }
 
     [Test]

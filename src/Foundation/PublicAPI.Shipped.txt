@@ -219,6 +219,10 @@ Rocket.Surgery.LaunchPad.Foundation.MutableAttribute<T>.MutableAttribute() -> vo
 Rocket.Surgery.LaunchPad.Foundation.NoContent
 Rocket.Surgery.LaunchPad.Foundation.NoContent.Equals(Rocket.Surgery.LaunchPad.Foundation.NoContent other) -> bool
 Rocket.Surgery.LaunchPad.Foundation.NoContent.NoContent() -> void
+Rocket.Surgery.LaunchPad.Foundation.NotAuthenticatedException
+Rocket.Surgery.LaunchPad.Foundation.NotAuthenticatedException.NotAuthenticatedException() -> void
+Rocket.Surgery.LaunchPad.Foundation.NotAuthenticatedException.NotAuthenticatedException(string! message) -> void
+Rocket.Surgery.LaunchPad.Foundation.NotAuthenticatedException.NotAuthenticatedException(string! message, System.Exception! innerException) -> void
 Rocket.Surgery.LaunchPad.Foundation.NotAuthorizedException
 Rocket.Surgery.LaunchPad.Foundation.NotAuthorizedException.NotAuthorizedException() -> void
 Rocket.Surgery.LaunchPad.Foundation.NotAuthorizedException.NotAuthorizedException(string! message) -> void

@@ -9,6 +9,12 @@
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     </ItemGroup>
     <ItemGroup>
+        <!-- The joints that answer a thrown exception, which RefusalTests adds to the server. -->
+        <ProjectReference Include="../../src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
+        <ProjectReference Include="../../src/Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
+        <ProjectReference Include="../../src/HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
+    </ItemGroup>
+    <ItemGroup>
         <!--
             The server built by the generators. It is aliased: it carries generated types (its mediator, the generated helpers) that this
             project, a Keryx host too, generates under the same names.

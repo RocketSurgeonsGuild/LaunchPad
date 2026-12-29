@@ -55,6 +55,9 @@ internal class GraphqlErrorFilter : IErrorFilter
                .SetCode(error.Code ?? "UNKNOWN");
         }
 
+        // A refusal has the code and the name of the case a union response has for it.
+        if (error.Exception is NotAuthenticatedException) builder.SetExtension("case", nameof(Unauthorized));
+        if (error.Exception is NotAuthorizedException) builder.SetExtension("case", nameof(Forbidden));
         if (error.Exception is IProblemDetailsData ex) builder.WithProblemDetails(ex);
 
         switch (error.Exception)
@@ -65,9 +68,15 @@ internal class GraphqlErrorFilter : IErrorFilter
                     break;
                 }
 
+            case NotAuthenticatedException:
+                {
+                    builder.SetCode("UNAUTHENTICATED");
+                    break;
+                }
+
             case NotAuthorizedException:
                 {
-                    builder.SetCode("NOTAUTHORIZED");
+                    builder.SetCode("FORBIDDEN");
                     break;
                 }
 

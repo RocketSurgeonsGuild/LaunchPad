@@ -493,10 +493,21 @@ A stream of unions (`IAsyncEnumerable<LaunchRocketResult>`) streams its value ca
 response's ProblemDetails when nothing was written yet, otherwise as a last NDJSON line holding the problem; over gRPC, as the `RpcException`
 above. GraphQL hosts skip streams (LPAD1015).
 
-A stream has no response to answer with, so it can also fail by throwing, when its first item is asked for: `NotFoundException` (404,
-gRPC `NotFound`), `NotAuthorizedException` (403, `PermissionDenied`) or `RequestFailedException` (400, `FailedPrecondition`), all in
-`Rocket.Surgery.LaunchPad.Foundation`, and `ValidationFailedException` (422, `InvalidArgument`) for a request that does not meet its
-rules. Over HTTP the exception handler answers it as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
+A stream has no response to answer with, so it can also fail by throwing, when its first item is asked for. A request with no response (an
+`IRequest`) has none either, and throws the same exceptions. They are in `Rocket.Surgery.LaunchPad.Foundation`, except
+`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules:
+
+| Exception                   | HTTP | gRPC                 | GraphQL code      | `case`         |
+| --------------------------- | ---- | -------------------- | ----------------- | -------------- |
+| `NotFoundException`         | 404  | `NotFound`           | `NOTFOUND`        |                |
+| `NotAuthenticatedException` | 401  | `Unauthenticated`    | `UNAUTHENTICATED` | `Unauthorized` |
+| `NotAuthorizedException`    | 403  | `PermissionDenied`   | `FORBIDDEN`       | `Forbidden`    |
+| `RequestFailedException`    | 400  | `FailedPrecondition` | `FAILED`          |                |
+| `ValidationFailedException` | 422  | `InvalidArgument`    | `VALIDATION`      |                |
+
+`NotAuthenticatedException` is for a caller who isn't signed in and `NotAuthorizedException` for one who is and may not do this. Both are
+answered as the `Unauthorized` and `Forbidden` cases of a union response, so a client handles a refusal the same way wherever it comes from.
+Over HTTP the exception handler answers an exception as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
 LaunchPad's interceptors answer it.
 
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure

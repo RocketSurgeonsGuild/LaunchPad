@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 
 using Rocket.Surgery.LaunchPad.Foundation;
@@ -6,11 +7,15 @@ using Rocket.Surgery.LaunchPad.Foundation;
 namespace Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters;
 
 /// <summary>
-///     Not authorized exception that catches not authorized messages that might have been thrown by calling code.
+///     Answers an action that throws because the caller may not do this, as the <see cref="Forbidden" /> case of a union response is answered.
 /// </summary>
-/// <remarks>
-///     Not authorized exception that catches not authorized messages that might have been thrown by calling code.
-/// </remarks>
 internal class NotAuthorizedExceptionFilter
     (ProblemDetailsFactory problemDetailsFactory) : ProblemDetailsExceptionFilter<NotAuthorizedException>(StatusCodes.Status403Forbidden, problemDetailsFactory)
-{ }
+{
+    /// <inheritdoc />
+    protected override ProblemDetails CustomizeProblemDetails(ProblemDetails problemDetails)
+    {
+        problemDetails.Extensions.TryAdd("case", nameof(Forbidden));
+        return problemDetails;
+    }
+}

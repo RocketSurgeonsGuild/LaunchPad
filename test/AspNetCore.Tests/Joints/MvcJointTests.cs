@@ -41,6 +41,7 @@ public class MvcJointTests
 
         // a stream has no response to answer with, so it reports a failure by throwing: an action that throws answers through these
         await filters.Should().Contain(typeof(NotFoundExceptionFilter));
+        await filters.Should().Contain(typeof(NotAuthenticatedExceptionFilter));
         await filters.Should().Contain(typeof(NotAuthorizedExceptionFilter));
         await filters.Should().Contain(typeof(RequestFailedExceptionFilter));
     }

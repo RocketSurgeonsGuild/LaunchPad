@@ -1,8 +1,12 @@
 #nullable enable
+override Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthenticatedExceptionFilter.CustomizeProblemDetails(Microsoft.AspNetCore.Mvc.ProblemDetails! problemDetails) -> Microsoft.AspNetCore.Mvc.ProblemDetails!
+override Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthorizedExceptionFilter.CustomizeProblemDetails(Microsoft.AspNetCore.Mvc.ProblemDetails! problemDetails) -> Microsoft.AspNetCore.Mvc.ProblemDetails!
 override Rocket.Surgery.LaunchPad.AspNetCore.Mvc.MvcJsonSerializerContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthenticatedExceptionFilter
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthenticatedExceptionFilter.NotAuthenticatedExceptionFilter(Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory! problemDetailsFactory) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthorizedExceptionFilter
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotAuthorizedExceptionFilter.NotAuthorizedExceptionFilter(Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory! problemDetailsFactory) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.NotFoundExceptionFilter
