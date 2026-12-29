@@ -36,7 +36,7 @@ internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDa
             async (context, token) =>
             {
                 await database.EnsureAsync(token).ConfigureAwait(false);
-                // In one order, so that instances that clean at the same time wait for each other and not in a circle.
+                // In one order, so that of the instances that clean at the same time one is ahead of all the others.
                 var keys = await context.ReadCommittedAsync(
                                              (_, retryToken) => Messages(context)
                                                                .Where(message => message.HandledAt < before)
@@ -54,8 +54,16 @@ internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDa
                     : await context.InTransactionAsync(
                                          async (_, retryToken) =>
                                          {
-                                             foreach (var key in keys) await Messages(context).Where(message => message.Key == key).ExecuteDeleteAsync(retryToken).ConfigureAwait(false);
-                                             return keys.Count;
+                                             var deleted = 0;
+                                             foreach (var key in keys)
+                                             {
+                                                 // Another instance has deleted it, after this one waited for its transaction. That one is ahead, and
+                                                 // does the rest; going on would be to wait for it again and again.
+                                                 if (await Messages(context).Where(message => message.Key == key).ExecuteDeleteAsync(retryToken).ConfigureAwait(false) == 0) break;
+                                                 deleted++;
+                                             }
+
+                                             return deleted;
                                          },
                                          token
                                      )

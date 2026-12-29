@@ -1008,6 +1008,34 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         await ( await Handled(host) ).Should().BeEqualTo(51);
     }
 
+    // It would wait for each of the other's transactions in turn, only to find that there is nothing left to delete.
+    [Test]
+    public async Task Should_Leave_The_Rest_To_An_Instance_That_Is_Ahead()
+    {
+        SkipSqlite("has one writer at a time, so nobody is ahead");
+        using var host = Build();
+        await Insert(host, 300, TimeSpan.FromDays(8), "old");
+        var cleaner = host.Services.GetServices<IInboxCleaner>().Single();
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+        var messages = context.Set<InboxMessage>();
+        var key = await messages.OrderBy(message => message.HandledAt).ThenBy(message => message.Key).Skip(149).Select(message => message.Key).FirstAsync(Cancellation);
+        await using var ahead = await context.Database.BeginTransactionAsync(Cancellation);
+        await messages.Where(message => message.Key == key).ExecuteDeleteAsync(Cancellation);
+
+        var clean = cleaner.CleanAsync(Cancellation);
+        await HostExtensions.Until(async () => await WaitingForALock() is { }, Cancellation);
+        // What it deleted before is committed, and holds up nobody.
+        await ( await Handled(host) ).Should().BeEqualTo(200);
+        await ahead.CommitAsync(Cancellation);
+        await clean;
+        await ( await Handled(host) ).Should().BeEqualTo(150);
+
+        // The next time it does all of it, if the other one didn't.
+        await cleaner.CleanAsync(Cancellation);
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+    }
+
     [Test]
     [Arguments(true)]
     [Arguments(false)]
