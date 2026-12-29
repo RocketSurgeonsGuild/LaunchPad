@@ -13,7 +13,7 @@ Registers gRPC with the LaunchPad exception interceptors. Implements the `Joints
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6aeb60d270892e655ba6e869b1c424586e00dc33/src/Grpc/Joints/GrpcJoint.cs#L18-L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.c3b7004a2f3517b7e1acc5ea35e322833325ca97/src/Grpc/Joints/GrpcJoint.cs#L18-L28)
 
 Register the Service part.
 

@@ -249,6 +249,8 @@ killed, another one takes over once the lease has ended.</p>
 <code dir="auto">MaxRetryDelay</code>. The events of other topics go on.</li>
 <li><strong>An event the namespace refuses</strong>, because it is larger than the topic takes, is logged as an error and set aside, so the ones behind it
 are sent. Its row stays, with <code dir="auto">RefusedAt</code> and <code dir="auto">RefusedReason</code>; set <code dir="auto">RefusedAt</code> to null to try it again.</li>
+<li><strong>A database that answers too slowly for the lease</strong> costs no event either, but nothing is sent while it lasts. The instance logs a warning,
+gives the lease up so that a faster one can take over, and keeps trying. Raise <code dir="auto">LeaseDuration</code> when that goes on.</li>
 </ul>
 <table>
 <thead>
