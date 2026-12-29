@@ -59,7 +59,7 @@ public static class GuardedApp
             case GuardedTransport.Controller:
                 builder.Services.AddControllers()
                        .AddApplicationPart(typeof(GuardedApp).Assembly)
-                       .ConfigureApplicationPartManager(parts => parts.FeatureProviders.Add(new OnlyGuardedControllers()));
+                       .ConfigureApplicationPartManager(parts => parts.FeatureProviders.Add(new OnlyControllers(typeof(GuardedRocketsController), typeof(RestrictedRocketsController))));
                 break;
             case GuardedTransport.Grpc: ProtoBuf.Grpc.Server.ServicesExtensions.AddCodeFirstGrpc(builder.Services); break;
             case GuardedTransport.ProtoFirstGrpc: builder.Services.AddGrpc(); break;
@@ -97,14 +97,6 @@ public static class GuardedApp
 
     private static void LetEveryoneIn(AuthorizationPolicyBuilder policy) => policy.RequireAssertion(_ => true);
 
-    private sealed class OnlyGuardedControllers : Microsoft.AspNetCore.Mvc.ApplicationParts.IApplicationFeatureProvider<Microsoft.AspNetCore.Mvc.Controllers.ControllerFeature>
-    {
-        public void PopulateFeature(IEnumerable<Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPart> parts, Microsoft.AspNetCore.Mvc.Controllers.ControllerFeature feature)
-        {
-            foreach (var controller in feature.Controllers.Where(c => c.AsType() != typeof(GuardedRocketsController) && c.AsType() != typeof(RestrictedRocketsController)).ToArray()) feature.Controllers.Remove(controller);
-        }
-    }
-
     private sealed class HeaderOptions : AuthenticationSchemeOptions
     {
         public string Header { get; set; } = "";
@@ -119,6 +111,15 @@ public static class GuardedApp
                     ? AuthenticateResult.Success(new(new(new ClaimsIdentity(roles.Split(',').Select(role => role.StartsWith("scope:", StringComparison.Ordinal) ? new Claim("scp", role["scope:".Length..]) : new Claim(ClaimTypes.Role, role)), Scheme.Name)), Scheme.Name))
                     : AuthenticateResult.NoResult()
             );
+    }
+}
+
+/// <summary>Leaves the assembly's other controllers out of a server.</summary>
+internal sealed class OnlyControllers(params Type[] controllers) : Microsoft.AspNetCore.Mvc.ApplicationParts.IApplicationFeatureProvider<Microsoft.AspNetCore.Mvc.Controllers.ControllerFeature>
+{
+    public void PopulateFeature(IEnumerable<Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPart> parts, Microsoft.AspNetCore.Mvc.Controllers.ControllerFeature feature)
+    {
+        foreach (var controller in feature.Controllers.Where(c => !controllers.Contains(c.AsType())).ToArray()) feature.Controllers.Remove(controller);
     }
 }
 

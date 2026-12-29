@@ -78,6 +78,27 @@ public class ReceivedEventTests() : EventHostTest()
         await result.FinalCompilation.SyntaxTrees.Any(tree => tree.ToString().Contains("AddInboxEvent", StringComparison.Ordinal)).Should().BeFalse();
     }
 
+    // Only the generators can't read them, so without their error nothing would say why an application receives nothing: the host with the
+    // subscription isn't registered, and the topic or the document of an event would be another one.
+    [Test]
+    [Arguments("[EventHost(EventTransport.AzureServiceBus, Subscription = Policies.Crew)] [Receives<RocketLaunched>]")]
+    [Arguments($"{Host} [Receives<RocketLaunched>(Audience = (ApiAudience)Policies.Night)]")]
+    [Arguments($"{Host} [Receives<RocketLaunched>(Version = Policies.Version)]")]
+    [Arguments("[EventHost(EventTransport.AzureServiceBus)] [Sends<Launched>]")]
+    public async Task Should_Report_A_Constant_Another_Generator_Writes(string host)
+    {
+        var result = await ( await ReceivingServer() )
+                          .WithGenerator<PoliciesGenerator>()
+                          .AddSources(Usings + $"namespace Sample.Host {{ {host} {Launch} [Event(Name = Policies.Crew)] public record Launched; {OnLaunched} {Context} }}")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.FinalDiagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error && d.Id.StartsWith("CS", StringComparison.Ordinal)).Should().BeEmpty();
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Concat(result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics))
+                    .Select(d => d.Id).Where(id => id.StartsWith("LPAD4", StringComparison.Ordinal)).Should().BeEquivalentTo(["LPAD4012"]);
+        await result.FinalCompilation.SyntaxTrees.Any(t => t.ToString().Contains("\"Launched\"", StringComparison.Ordinal) || t.ToString().Contains("AddInboxEvent", StringComparison.Ordinal)).Should().BeFalse();
+    }
+
     // Warnings are errors in many applications, and the generated code names the request.
     [Test]
     [Arguments("[System.Obsolete(\"Use the other one.\")] public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event);")]

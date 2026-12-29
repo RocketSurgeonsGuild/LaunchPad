@@ -2,7 +2,7 @@
   Diagnostics: [
     {
       Id: LPAD1058,
-      Title: Authorization attribute on an operation host has no effect,
+      Title: Attribute on an operation host has no effect,
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (6,5)-(6,13),

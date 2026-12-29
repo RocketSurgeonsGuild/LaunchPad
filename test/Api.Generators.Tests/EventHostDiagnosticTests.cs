@@ -39,6 +39,8 @@ public class EventHostDiagnosticTests() : EventHostTest()
     [Arguments("LPAD4010", "Both", $"[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true, Policy = [\"badge\"], Roles = [\"director\"])] [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4011", "ServerSentEvents", $"[Microsoft.AspNetCore.Authorization.Authorize(Roles = \"director\")] {Host} [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4011", "SignalR", $"{SignalR} [Sends<RocketLaunched>] {Launch} [Microsoft.AspNetCore.Authorization.AllowAnonymous] static partial class LaunchEvents;")]
+    [Arguments("LPAD4011", "Limits", $"[Microsoft.AspNetCore.Cors.EnableCors(\"front-end\")] [Microsoft.AspNetCore.Cors.DisableCors] [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(\"slow\")] [Microsoft.AspNetCore.RateLimiting.DisableRateLimiting] [Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken] {Host} [Sends<RocketLaunched>] {Launch}")]
+    [Arguments("LPAD4012", "Events", $"[Event(Name = Missing.Name)] public record Launched; {Host} [Sends<Launched>] [Sends<RocketLaunched>(Version = Missing.Version)] [Sends<CountdownHeld>(Audience = (ApiAudience)Missing.Audience)] {Launch} {SignalR} [Sends<Launched>] public static partial class CrewEvents;")]
     [Arguments("LPAD4012", "Settings", $"[EventHost(EventTransport.ServerSentEvents, Policy = [\"\"], Roles = [], AuthenticationSchemes = [\"Badge,Bearer\"])] [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4020", "DiffersOnlyInCase", $"[Event(Name = \"Countdown.Held\")] public record Paused; {SignalR} [Sends<CountdownHeld>] [Sends<Paused>] {Launch}")]
     public async Task Should_Report(string id, string name, string source)
@@ -99,7 +101,9 @@ public class EventHostDiagnosticTests() : EventHostTest()
     [MatrixDataSource]
     public async Task Should_Not_Generate_A_Host_With_An_Authorization_Attribute(
         [Matrix("ServerSentEvents", "SignalR")] string transport,
-        [Matrix("Microsoft.AspNetCore.Authorization.Authorize", "Microsoft.AspNetCore.Authorization.AllowAnonymous", "CrewOnly", "Badge", "Open", "CrewFilter", "Permission", "Scope", "Microsoft.AspNetCore.Routing.Host(\"*:9090\")")] string attribute
+        [Matrix("Microsoft.AspNetCore.Authorization.Authorize", "Microsoft.AspNetCore.Authorization.AllowAnonymous", "CrewOnly", "Badge", "Open", "CrewFilter", "Permission", "Scope", "Microsoft.AspNetCore.Routing.Host(\"*:9090\")",
+            "Microsoft.AspNetCore.Cors.EnableCors(\"front-end\")", "Microsoft.AspNetCore.Cors.DisableCors", "Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(\"slow\")",
+            "Microsoft.AspNetCore.RateLimiting.DisableRateLimiting", "Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken")] string attribute
     )
     {
         const string attributes = """
@@ -161,6 +165,27 @@ public class EventHostDiagnosticTests() : EventHostTest()
         )]
         string settings
     ) => await ReportsAndLeavesOut(transport, $"[EventHost(EventTransport.{transport}, {settings})]", "LPAD4012");
+
+    // Only the event is left out: sent as Launched, or described in another document, it would reach nobody or the wrong readers.
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Leave_Out_An_Event_It_Cannot_Read(
+        [Matrix("ServerSentEvents", "SignalR")] string transport,
+        [Matrix("[Sends<Launched>]", "[Sends<CountdownHeld>(Version = Policies.Version)]", "[Sends<CountdownHeld>(Audience = (ApiAudience)Policies.Night)]")] string listing
+    )
+    {
+        var result = await ( await EventServer() )
+                          .WithGenerator<PoliciesGenerator>()
+                          .AddSources(Source($"[Event(Name = Policies.Crew)] public record Launched; [EventHost(EventTransport.{transport})] [Sends<RocketLaunched>] {listing} {Launch}"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.FinalDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error && d.Id.StartsWith("CS", StringComparison.Ordinal)).Should().BeEmpty();
+        await Reported(result).Should().BeEquivalentTo(["LPAD4012"]);
+        await Generated(result).Should().Contain("global::Sample.Contracts.RocketLaunched");
+        await Generated(result).Should().NotContain("global::Sample.Host.Launched");
+        await Generated(result).Should().NotContain("global::Sample.Contracts.CountdownHeld");
+    }
 
     // The application compiles, so without the generator's own error nothing would say why the host has no methods.
     [Test]
@@ -239,7 +264,7 @@ public sealed class PoliciesGenerator : IIncrementalGenerator
 {
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context) =>
-        context.RegisterSourceOutput(context.CompilationProvider, static (output, _) => output.AddSource("Policies.g.cs", "namespace Sample.Host { public static class Policies { public const string Crew = \"crew\"; } }"));
+        context.RegisterSourceOutput(context.CompilationProvider, static (output, _) => output.AddSource("Policies.g.cs", "namespace Sample.Host { public static class Policies { public const string Crew = \"crew\"; public const int Night = 2; public const string Version = \"2\"; } }"));
 }
 
 /// <summary>

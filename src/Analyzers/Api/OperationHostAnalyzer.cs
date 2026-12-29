@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api;
 /// <summary>
 ///     Reports the host-level rules once per host, whatever its transport: the host must be partial (static for Minimal API), its transport must
 ///     be inferable (with the transport's library referenced), and host settings must apply. The generators report an attribute that says who
-///     may call and that the transport never reads (LPAD1058), except one that another generator writes, which only an analyzer sees.
+///     may call, from where or how often, and that the transport never reads (LPAD1058), except one that another generator writes, which only an analyzer sees.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
