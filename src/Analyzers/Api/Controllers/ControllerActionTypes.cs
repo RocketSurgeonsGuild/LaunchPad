@@ -61,12 +61,18 @@ internal static class ControllerActionTypes
     /// <summary>Whether a result is one of several: <c>Results&lt;Ok&lt;T&gt;, NotFound&gt;</c>.</summary>
     public static bool IsResults(INamedTypeSymbol result) => result.MetadataName().StartsWith(HttpResults + "Results`", StringComparison.Ordinal);
 
-    /// <summary>Whether ASP.NET Core or one of LaunchPad's packages has the metadata of a type, without a context a compilation could read.</summary>
-    public static bool IsResolved(ITypeSymbol type)
+    /// <summary>
+    ///     Whether ASP.NET Core or one of LaunchPad's packages may have the metadata of a type, without a context a compilation could read. A type of
+    ///     one of Microsoft's assemblies counts, since those keep their contexts to themselves (<c>AccessTokenResponse</c>).
+    /// </summary>
+    public static bool HasOwnMetadata(ITypeSymbol type)
     {
         var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
         var ns = value.ContainingNamespace?.ToDisplayString() ?? "";
-        return value.Is(Mvc + "ProblemDetails") || ResolvedNamespaces.Any(n => ns == n || ns.StartsWith(n + ".", StringComparison.Ordinal));
+        return ResolvedNamespaces.Any(n => ns == n || ns.StartsWith(n + ".", StringComparison.Ordinal))
+         || ( value is INamedTypeSymbol { ContainingAssembly: { Identity.IsStrongName: true } assembly } && assembly.Name.StartsWith("Microsoft.", StringComparison.Ordinal) )
+         // HttpValidationProblemDetails.Errors
+         || value.FullyQualified() == "global::System.Collections.Generic.IDictionary<string, string[]>";
     }
 
     /// <summary>Whether MVC takes a class for a controller, as its <c>ControllerFeatureProvider</c> does.</summary>

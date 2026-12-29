@@ -209,9 +209,15 @@ internal static class JsonMetadataCoverage
                     }
                 }
 
-                foreach (var member in named.GetMembers())
+                if (DeserializationConstructor(named) is { } creates)
                 {
-                    if (member.IsStatic || member.DeclaredAccessibility != Accessibility.Public) continue;
+                    foreach (var parameter in creates.Parameters) yield return parameter.Type;
+                }
+
+                // An interface has the members of the ones it extends too.
+                foreach (var member in named.TypeKind == TypeKind.Interface ? named.GetMembers().Concat(named.AllInterfaces.Where(i => !IsFramework(i)).SelectMany(i => i.GetMembers())) : named.GetMembers())
+                {
+                    if (member.IsStatic || ( member.DeclaredAccessibility != Accessibility.Public && !HasAttribute(member, "System.Text.Json.Serialization.JsonIncludeAttribute") )) continue;
                     if (member is IPropertySymbol { IsIndexer: false } property) yield return property.Type;
                     else if (member is IFieldSymbol { IsImplicitlyDeclared: false } field) yield return field.Type;
                 }
@@ -222,8 +228,19 @@ internal static class JsonMetadataCoverage
         }
     }
 
+    // The constructor System.Text.Json creates a type with: the one that says so, or else, for a class, the only one there is.
+    private static IMethodSymbol? DeserializationConstructor(INamedTypeSymbol type)
+    {
+        if (type.InstanceConstructors.FirstOrDefault(c => HasAttribute(c, "System.Text.Json.Serialization.JsonConstructorAttribute")) is { } marked) return marked;
+        var constructors = type.InstanceConstructors.Where(c => c.DeclaredAccessibility == Accessibility.Public).ToArray();
+        return !type.IsValueType && constructors is [var only] ? only : null;
+    }
+
+    private static bool HasAttribute(ISymbol symbol, string attribute) => symbol.GetAttributes().Any(a => a.AttributeClass.Is(attribute));
+
+    // An application may use a namespace of Microsoft's, but its assemblies aren't signed as the framework's are.
     private static bool IsFramework(INamedTypeSymbol type) =>
-        type.ContainingNamespace?.ToDisplayString() is { } ns && ( ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal) || ns.StartsWith("Microsoft.", StringComparison.Ordinal) );
+        type is { ContainingAssembly.Identity.IsStrongName: true, DeclaringSyntaxReferences.IsEmpty: true } && type.ContainingNamespace?.ToDisplayString() is { } ns && ( ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal) || ns.StartsWith("Microsoft.", StringComparison.Ordinal) );
 
     private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol baseType)
     {
@@ -239,7 +256,7 @@ internal static class JsonMetadataCoverage
     private static bool MayDeclareContexts(IAssemblySymbol assembly) =>
         assembly.Name is not ( "netstandard" or "mscorlib" or "System.Text.Json" )
      && !assembly.Name.StartsWith("System.", StringComparison.Ordinal)
-     && !assembly.Name.StartsWith("Microsoft.", StringComparison.Ordinal)
+     && !( assembly.Identity.IsStrongName && assembly.Name.StartsWith("Microsoft.", StringComparison.Ordinal) )
      && assembly.Modules.Any(module => module.ReferencedAssemblies.Any(reference => reference.Name == "System.Text.Json"));
 
     private static IEnumerable<INamedTypeSymbol> Types(INamespaceSymbol ns, CancellationToken cancellationToken)

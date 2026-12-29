@@ -31,6 +31,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
         using Microsoft.AspNetCore.Mvc;
         using Microsoft.AspNetCore.Routing;
         using Microsoft.Extensions.DependencyInjection;
+        using Alias = Sample.Server.Settable;
 
         """;
 
@@ -60,12 +61,31 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
             public class Repository(IClock clock) { public string? Name { get; set; } public IClock Current() => clock; }
             public record Store(IClock Clock);
             public record Fetcher(Func<string> Fetch, int Count);
+            public class Cache<T> { public T? Last { get; set; } }
+            public static class Extensions
+            {
+                public static IServiceCollection ConfigureSettings<T>(this IServiceCollection services) where T : class => services.AddSingleton<T>();
+                public static RouteHandlerBuilder AsText(this RouteHandlerBuilder endpoint) => endpoint;
+                public static void MapOpenApi(this WebApplication app) { }
+            }
+
+            public class Part { public int Id { get; set; } }
+            public class Including { [System.Text.Json.Serialization.JsonInclude] internal Part? Part { get; set; } }
+            public interface IBase { Part Part { get; } }
+            public interface IDerived : IBase;
+            public class Order(IEnumerable<Part> parts) { public IReadOnlyList<Part> Parts { get; } = [.. parts]; }
 
             public record struct Input([FromQuery] int? Page, [FromBody] Status Body);
             public record Mixed([property: FromBody] Status Body, IClock Clock);
             public class SettableInput { public int Page { get; set; } [FromBody] public Status? Body { get; set; } }
             public record Inferred(int Page, Status Body);
             public record WithoutBody(int Page, IClock Clock, [FromHeader] string Tag);
+        }
+
+        namespace Microsoft.Shop
+        {
+            public class Brand { public int Id { get; set; } }
+            public class Item { public Brand? Brand { get; set; } }
         }
         """;
 
@@ -158,6 +178,13 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("app.MapPost(\"/\", ([AsParameters] Mixed input) => \"ok\");", "Status")]
     [Arguments("app.MapPost(\"/\", ([AsParameters] SettableInput input) => \"ok\");", "Status")]
     [Arguments("app.MapPost(\"/\", ([AsParameters] Inferred input) => \"ok\");", "Status")]
+    // Not registered
+    [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); new List<Settable>().Add(new Settable());", "Settable")]
+    [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); new ServiceCollection().AddSingleton<Cache<Settable>>();", "Settable")]
+    // A filter doesn't read the body, and an OpenAPI document describes the response whatever a filter does
+    [Arguments("app.MapPost(\"/\", (Status status) => new Failure(\"\")).AddEndpointFilter(async (context, next) => await next(context));", "Status")]
+    [Arguments("app.MapOpenApi(); app.MapGet(\"/\", () => new Status(\"ok\")).AddEndpointFilter(async (context, next) => await next(context));", "Status")]
+    [Arguments("app.MapGet(\"/\", () => new Status(\"ok\")); app.MapGroup(\"\").AddEndpointFilter(async (context, next) => await next(context));", "Status")]
     // A type is reported once for each endpoint
     [Arguments("app.MapPost(\"/\", (Status status) => status);", "Status")]
     [Arguments("app.MapPost(\"/\", (Status status) => new Failure(status.State));", "Failure, Status")]
@@ -239,6 +266,26 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); new ServiceCollection().AddSingleton<Settable>();")]
     [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); new ServiceCollection().AddSingleton(new Sample.Server.Settable());")]
     [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); new ServiceCollection().AddScoped(typeof(Settable));")]
+    [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); var made = new Settable(); new ServiceCollection().AddSingleton(made);")]
+    [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); new ServiceCollection().AddSingleton(services => services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Settable>>().Value);")]
+    [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); var made = new Settable(); IServiceCollection services = new ServiceCollection(); services.Add(ServiceDescriptor.Singleton(made));")]
+    [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); new ServiceCollection().AddSingleton<Alias>();")]
+    [Arguments("app.MapPost(\"/\", (Settable settable) => \"ok\"); new ServiceCollection().ConfigureSettings<Settable>();")]
+    [Arguments("app.MapPost(\"/\", (Cache<Status> cache) => \"ok\"); new ServiceCollection().AddSingleton<Cache<Status>>();")]
+    [Arguments("app.MapPost(\"/\", (Cache<Status> cache) => \"ok\"); new ServiceCollection().AddSingleton(typeof(Cache<>));")]
+    [Arguments("app.MapPost(\"/\", (List<Status> statuses) => \"ok\"); new ServiceCollection().AddSingleton<List<Status>>();")]
+    [Arguments("app.MapPost(\"/\", ([AsParameters] Inferred input) => \"ok\"); var made = new Status(\"\"); new ServiceCollection().AddSingleton(made);")]
+    // A filter may answer with something else, and nothing here describes the endpoint
+    [Arguments("app.MapGet(\"/\", () => new Status(\"ok\")).AddEndpointFilter(async (context, next) => Results.Text(( (Status)( await next(context) )! ).State));")]
+    [Arguments("app.MapGet(\"/\", () => TypedResults.Ok(new Status(\"ok\"))).WithName(\"status\").AddEndpointFilter(async (context, next) => await next(context));")]
+    [Arguments("app.MapGroup(\"\").AddEndpointFilter(async (context, next) => await next(context)).MapGet(\"/\", () => new Status(\"ok\"));")]
+    [Arguments("group.MapGet(\"/\", () => new Status(\"ok\")); app.MapGroup(\"\").AddEndpointFilterFactory((context, next) => next);")]
+    [Arguments("var endpoint = app.MapGet(\"/\", () => new Status(\"ok\")); endpoint.AddEndpointFilter(async (context, next) => await next(context));")]
+    [Arguments("app.MapGet(\"/\", () => new Status(\"ok\")).AsText();")]
+    [Arguments("app.MapOpenApi(); app.MapGet(\"/\", () => new Status(\"ok\")).ExcludeFromDescription().AddEndpointFilter(async (context, next) => await next(context));")]
+    // ASP.NET Core has metadata of its own
+    [Arguments("app.MapGet(\"/\", IDictionary<string, string[]> () => null!);")]
+    [Arguments("app.MapGet(\"/\", () => TypedResults.Ok(new Microsoft.AspNetCore.Authentication.BearerToken.AccessTokenResponse { AccessToken = \"\", ExpiresIn = 1, RefreshToken = \"\" }));")]
     // An endpoint ASP.NET Core can't build for another reason
     [Arguments("app.MapGet(\"/\", (Settable settable) => \"ok\");")]
     [Arguments("app.MapDelete(\"/\", (Settable settable) => \"ok\");")]
@@ -259,6 +306,10 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("Pet", "() => new Cat(\"Tom\")", "")]
     [Arguments("Shape", "() => new Circle(1)", "")]
     [Arguments("Statuses", "() => new Status(\"ok\")", "")]
+    [Arguments("Including", "() => new Part()", "")]
+    [Arguments("IDerived", "() => new Part()", "")]
+    [Arguments("Order", "IEnumerable<Part> () => []", "")]
+    [Arguments("Microsoft.Shop.Item", "() => new Microsoft.Shop.Brand()", "")]
     public async Task Should_Not_Report_What_A_Context_Of_The_Project_Reaches(string declared, string handler, string types) =>
         await ( await Reported(await Library(Endpoints($"app.MapGet(\"/\", {handler});"), Context(declared))) ).Should().BeEqualTo(types);
 
@@ -299,6 +350,22 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     public async Task Should_Not_Report_What_Another_Resolver_May_Know(string statement, string types) =>
         await ( await Reported(await Library(Endpoints("app.MapGet(\"/\", () => new Status(\"ok\")); " + statement))) ).Should().BeEqualTo(types);
 
+    [Test]
+    [Arguments("json.TypeInfoResolverChain.Add(System.Text.Json.JsonSerializerOptions.Default.TypeInfoResolver!);", "")]
+    [Arguments("json.TypeInfoResolver = System.Text.Json.JsonSerializerOptions.Web.TypeInfoResolver;", "")]
+    [Arguments("json.TypeInfoResolverChain.Insert(0, context);", "Status")]
+    [Arguments("json.TypeInfoResolver = System.Text.Json.Serialization.Metadata.JsonTypeInfoResolver.Combine(context, context);", "Status")]
+    [Arguments("Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonServiceCollectionExtensions.AddJsonTypeInfoResolver(new ServiceCollection(), context);", "Status")]
+    [Arguments("Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonServiceCollectionExtensions.AddJsonTypeInfoResolver(new ServiceCollection(), json.TypeInfoResolver!);", "")]
+    [Arguments("ExceptJoint([typeof(Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint)]); static void ExceptJoint(Type[] joints) { }", "")]
+    public async Task Should_Read_The_Resolvers_A_Project_Adds(string statement, string types) =>
+        await ( await Reported(
+                   await Library(
+                       Endpoints("app.MapGet(\"/\", () => new Status(\"ok\")); var json = new System.Text.Json.JsonSerializerOptions(); AppJsonContext context = null!; " + statement),
+                       Context("Failure")
+                   )
+               ) ).Should().BeEqualTo(types);
+
     // Without LaunchPad's ASP.NET Core package nothing takes the reflection resolver out.
     [Test]
     public async Task Should_Not_Report_Without_LaunchPad_AspNetCore()
@@ -321,6 +388,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("var app = await WebApplication.CreateBuilder(args).ConfigureDovetail(); Other(app);", "static void Other(WebApplication app) => app.MapGet(\"/other\", () => new Failure(\"\"));", "Status, Failure")]
     [Arguments("var app = await WebApplication.CreateBuilder(args).ConfigureDovetail(); Other(app);", "static void Other(WebApplication app) => app.MapGet(\"/other\", () => new Failure(\"\")); static void Plain() => new HostBuilder().Build();", "Status")]
     [Arguments("var app = await WebApplication.CreateBuilder(args).ConfigureDovetail(); Other(app);", "static void Other(WebApplication app) => app.MapGet(\"/other\", () => new Failure(\"\")); static void Plain() => new HostBuilder().Build(); static async Task Joined() => await WebApplication.CreateSlimBuilder().ConfigureDovetail();", "Status, Failure")]
+    [Arguments("var app = await Builder().ConfigureDovetail();", "static WebApplicationBuilder Builder() => WebApplication.CreateSlimBuilder(); static void Other() => Builder().Build();", "Status")]
     public async Task Should_Only_Report_A_Host_The_Joints_Are_Applied_To(string start, string members, string types)
     {
         var project = await Library(
@@ -353,6 +421,26 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
         await string.Join(", ", reported.OrderBy(d => d.Location.SourceSpan.Start).Select(d => d.Properties["type"]!.Replace("global::Sample.Server.", ""))).Should().BeEqualTo(types);
     }
 
+    // Each test of a class may build a host of its own from a builder they share.
+    [Test]
+    public async Task Should_Not_Report_A_Plain_Host_Beside_One_With_The_Joints() =>
+        await ( await Reported(
+                   await Library(
+                       $$"""
+                       {{Usings}}
+                       namespace Sample.Server;
+
+                       public class Tests
+                       {
+                           private static WebApplicationBuilder Builder() => WebApplication.CreateSlimBuilder();
+                           private static Task<WebApplication> ConfigureDovetail(WebApplicationBuilder builder) => Task.FromResult(builder.Build());
+                           public void Plain() { var app = Builder().Build(); app.MapGet("/", () => new Status("ok")); }
+                           public async Task Joined() { var app = await ConfigureDovetail(Builder()); app.MapGet("/", () => new Failure("")); }
+                       }
+                       """
+                   )
+               ) ).Should().BeEqualTo("Failure");
+
     [Test]
     public async Task Should_Say_What_Fails_And_What_To_Do()
     {
@@ -366,6 +454,8 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
                 app.MapGet("/anonymous", () => new { State = "ok" });
                 app.MapGet("/private", () => new Hidden("ok"));
                 app.MapGet("/stream", Stream () => Stream.Null);
+                app.MapOpenApi();
+                app.MapGet("/filtered", () => new Status("ok")).AddEndpointFilter(async (context, next) => await next(context));
                 """,
                 "private static Status Handler() => new(\"ok\"); private record Hidden(string State);"
             )

@@ -38,7 +38,8 @@ internal static class EndpointHandler
     ///     Whether ASP.NET Core asks when it builds the endpoint, which it does for every endpoint of the application together, rather than when the
     ///     endpoint writes a typed result.
     /// </param>
-    public readonly record struct HandlerType(ITypeSymbol Type, Location Location, bool FailsWhenBuilt);
+    /// <param name="IsBody">Whether the handler reads the type, rather than returns it.</param>
+    public readonly record struct HandlerType(ITypeSymbol Type, Location Location, bool FailsWhenBuilt, bool IsBody);
 
     /// <summary>
     ///     The lambda or the method a call hands to <c>MapGet</c> and the like, or nothing: another call, a <c>RequestDelegate</c> (which writes its
@@ -87,13 +88,13 @@ internal static class EndpointHandler
         if (Body(method, InfersBody(call), isRegistered) is var (parameter, bodyType) && Needed(bodyType) is { } body)
         {
             var declared = lambda is null ? null : parameter.DeclaringSyntaxReferences.Select(r => r.GetSyntax(cancellationToken)).OfType<ParameterSyntax>().FirstOrDefault()?.Type;
-            yield return new(body, declared?.GetLocation() ?? fallback, true);
+            yield return new(body, declared?.GetLocation() ?? fallback, true, true);
         }
 
         var returns = ( lambda as ParenthesizedLambdaExpressionSyntax )?.ReturnType?.GetLocation() ?? fallback;
         foreach (var (type, failsWhenBuilt) in Responses(Awaited(method.ReturnType)))
         {
-            if (Needed(type) is { } response) yield return new(response, returns, failsWhenBuilt);
+            if (Needed(type) is { } response) yield return new(response, returns, failsWhenBuilt, false);
         }
     }
 
@@ -218,9 +219,7 @@ internal static class EndpointHandler
     {
         var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
         // The service provider makes an IEnumerable<T> of any T.
-        return  value.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T 
-            ?  false 
-            :  !BindsItself(value) && ControllerActionTypes.InferredBody.Is(value) && IsData(value, 0);
+        return    value.OriginalDefinition.SpecialType  !=  SpecialType.System_Collections_Generic_IEnumerable_T   &&  !BindsItself(value) && ControllerActionTypes.InferredBody.Is(value) && IsData(value, 0)  ;
     }
 
     // Any method of these names counts: ASP.NET Core refuses to build an endpoint for one it can't use.
@@ -264,7 +263,7 @@ internal static class EndpointHandler
     // The type itself, with the ? of a value type: Reading? has metadata of its own. Nothing where the source doesn't name a type, or something
     // other than a context has its metadata.
     private static ITypeSymbol? Needed(ITypeSymbol type) =>
-        type.SpecialType == SpecialType.System_Object || type.IsRefLikeType || !IsKnown(type) || ControllerActionTypes.IsResolved(type) ? null : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        type.SpecialType == SpecialType.System_Object || type.IsRefLikeType || !IsKnown(type) || ControllerActionTypes.HasOwnMetadata(type) ? null : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
 
     // The names of a tuple's elements aren't part of its type, but they are of its name.
     private static bool IsKnown(ITypeSymbol type) =>

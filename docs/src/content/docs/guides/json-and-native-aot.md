@@ -97,7 +97,7 @@ the check off. See [API generators](../api-generators/#native-aot).
 ## Minimal API endpoints you write
 
 An endpoint you map yourself reads and writes through the HTTP JSON options too, and ASP.NET Core builds every endpoint of an application
-together. One handler whose type no context declares is enough to make **every** endpoint answer 500, health checks included:
+together. One handler whose type no context declares is enough to make **every** endpoint answer 500:
 
 ```text
 System.NotSupportedException: JsonTypeInfo metadata for type 'Status' was not provided by TypeInfoResolver of type ...
@@ -116,13 +116,13 @@ builder.Services.AddJsonTypeInfoResolver(StatusJsonContext.Default);
 
 What a missing type stops depends on when ASP.NET Core asks for it:
 
-| The handler                                                                      | Without a context                           |
-| -------------------------------------------------------------------------------- | ------------------------------------------- |
-| Returns the type, alone or in `Task<T>` or `ValueTask<T>`, or takes it as a body | Every endpoint answers 500.                 |
-| Returns a typed result: `Ok<T>`, `Results<...>`, `ServerSentEventsResult<T>`     | That endpoint and the OpenAPI document fail |
+| The handler                                                                      | Without a context                            |
+| -------------------------------------------------------------------------------- | -------------------------------------------- |
+| Returns the type, alone or in `Task<T>` or `ValueTask<T>`, or takes it as a body | Every endpoint answers 500.                  |
+| Returns a typed result: `Ok<T>`, `Results<...>`, `ServerSentEventsResult<T>`     | That endpoint and the OpenAPI document fail. |
 
-The type has to be declared exactly: a context that declares `Status` doesn't have `Status[]`, `IAsyncEnumerable<Status>` or, for a value
-type, `Status?`. An anonymous or a private type can't be named in a context, so use a record.
+The type has to be declared exactly: a context that declares `Status` doesn't have `Status[]` or `IAsyncEnumerable<Status>`, and one that
+declares a struct `Reading` doesn't have `Reading?`. An anonymous or a private type can't be named in a context, so use a record.
 
 The check reads `MapGet`, `MapPost`, `MapPut`, `MapPatch`, `MapDelete`, `MapMethods`, `Map` and `MapFallback`, on the application or a
 group, with a lambda or a method, and takes a parameter for the body by ASP.NET Core's own rules. It says nothing where the source doesn't
@@ -131,9 +131,12 @@ tell, so these can still fail when the application runs:
 - A handler in a variable of a delegate type.
 - What is behind `IResult` (which `Results.Ok(...)` returns), `object` or `TypedResults.Json(...)`. Prefer the other `TypedResults`, which
   also describe the response in the OpenAPI document.
-- A parameter without an attribute that may be a service: an interface, or a class JSON couldn't create. A service that looks like data, a
-  class with a property to set, is taken for the body unless the project registers it; `[FromServices]` says what it is, and `[FromBody]`
-  that a parameter is the body.
+- A parameter without an attribute that may be a service: an interface, a class JSON couldn't create, or a type the project registers. A
+  service that looks like data, a class with a property to set, is taken for the body when another project registers it; `[FromServices]`
+  says what it is, and `[FromBody]` that a parameter is the body.
+- The response of an endpoint that may have an endpoint filter, its own or its group's, since the filter may answer with something else. An
+  OpenAPI document still describes what the handler returns, so the type is reported where the project serves one and leaves no endpoint
+  out of it.
 - Values bound from the route, the query string, headers or a form.
 - A project that adds a JSON resolver other than a context, and a host LaunchPad's Joints aren't applied to (`ConfigureDovetail()`). A
   project that creates both kinds of host is checked where the method or class of the endpoint calls `ConfigureDovetail()`.

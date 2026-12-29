@@ -5,7 +5,7 @@
       Title: JSON type has no source generated metadata,
       Severity: Warning,
       WarningLevel: 1,
-      Location: Input2.cs: (20,24)-(20,32),
+      Location: Input2.cs: (21,24)-(21,32),
       MessageFormat: {0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
       Message: Sample.Server.Reading? is read or written as JSON by the endpoint MapGet("/"), but no JsonSerializerContext in this project or its references declares it, so ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500; add [JsonSerializable(typeof(Sample.Server.Reading?))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
       Category: LaunchPad.Api

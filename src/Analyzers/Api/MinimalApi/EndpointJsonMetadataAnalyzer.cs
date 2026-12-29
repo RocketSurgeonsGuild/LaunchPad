@@ -55,20 +55,30 @@ public sealed class EndpointJsonMetadataAnalyzer : DiagnosticAnalyzer
         var call = (IInvocationOperation)context.Operation;
         if (EndpointHandler.Find(call, out var handler) is not { } method) return;
         var reported = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (type, location, failsWhenBuilt) in EndpointHandler.Read(call, handler!, method,  usage.Value.Registers , context.CancellationToken))
+        foreach (var (type, location, failsWhenBuilt, isBody) in EndpointHandler.Read(call, handler!, method, IsService, context.CancellationToken))
         {
             var name = type.FullyQualified();
-            if (JsonMetadataCoverage.IsLaunchPadType(name) || declared.Value.Contains(name) || !reported.Add(name)) continue;
+            if (IsDeclared(type) || !reported.Add(name)) continue;
             if (usage.Value.HasOtherResolvers || !usage.Value.CoversHostOf(call.Syntax, isApplication)) return;
             if (usage.Value.HasConverterResolver && usage.Value.Registers(type)) continue;
-            context.ReportDiagnostic(EndpointHandler.IsStream(type) ? Stream(type, call, location) : Missing(type, call, location, failsWhenBuilt, context.Compilation));
+            var isFiltered = !isBody && EndpointFilters.MayApplyTo(call, usage.Value.HasSharedFilters);
+            if (isFiltered && ( EndpointHandler.IsStream(type) || !usage.Value.DescribesEndpoints )) continue;
+            var consequence = isFiltered ? "the OpenAPI document that describes the endpoint answers 500"
+                : failsWhenBuilt ? "ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500"
+                : "the endpoint answers 500";
+            context.ReportDiagnostic(EndpointHandler.IsStream(type) ? Stream(type, call, location) : Missing(type, call, location, consequence, context.Compilation));
         }
+
+        bool IsDeclared(ITypeSymbol type) => type.FullyQualified() is var name && ( JsonMetadataCoverage.IsLaunchPadType(name) || declared.Value.Contains(name) );
+
+        // What is declared is no service as far as this check goes, which saves looking for the services of the project.
+        bool IsService(ITypeSymbol type) => !IsDeclared(type) && usage.Value.Registers(type);
     }
 
     private static Diagnostic Stream(ITypeSymbol type, IInvocationOperation call, Location location) =>
         Diagnostic.Create(ApiDiagnostics.EndpointReturnsStream, location, JsonMetadataCoverage.Display(type.FullyQualified()), EndpointHandler.Name(call));
 
-    private static Diagnostic Missing(ITypeSymbol type, IInvocationOperation call, Location location, bool failsWhenBuilt, Compilation compilation)
+    private static Diagnostic Missing(ITypeSymbol type, IInvocationOperation call, Location location, string consequence, Compilation compilation)
     {
         var name = type.FullyQualified();
         var display = JsonMetadataCoverage.Display(name);
@@ -80,7 +90,7 @@ public sealed class EndpointJsonMetadataAnalyzer : DiagnosticAnalyzer
             canBeDeclared ? ImmutableDictionary<string, string?>.Empty.Add(JsonMetadataCoverage.TypeProperty, name) : [],
             display,
             EndpointHandler.Name(call),
-            failsWhenBuilt ? "ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500" : "the endpoint answers 500",
+            consequence,
             canBeDeclared
                 ? $"add [JsonSerializable(typeof({display}))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions"
                 : "a context can't name this type, so use a record or a class that is internal or public, and declare that"

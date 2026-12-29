@@ -148,9 +148,6 @@ override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.Handl
 override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.ToString() -> string!
-override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.Equals(object? obj) -> bool
-override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.GetHashCode() -> int
-override Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.ToString() -> string!
@@ -987,14 +984,17 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionModel.UnionModel(string! Type, 
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionModel.ValueInterface.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionModel.ValueInterface.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Deconstruct(out Microsoft.CodeAnalysis.ITypeSymbol! Type, out Microsoft.CodeAnalysis.Location! Location, out bool FailsWhenBuilt) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Deconstruct(out Microsoft.CodeAnalysis.ITypeSymbol! Type, out Microsoft.CodeAnalysis.Location! Location, out bool FailsWhenBuilt, out bool IsBody) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.FailsWhenBuilt.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.FailsWhenBuilt.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.HandlerType() -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.HandlerType(Microsoft.CodeAnalysis.ITypeSymbol! Type, Microsoft.CodeAnalysis.Location! Location, bool FailsWhenBuilt) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.HandlerType(Microsoft.CodeAnalysis.ITypeSymbol! Type, Microsoft.CodeAnalysis.Location! Location, bool FailsWhenBuilt, bool IsBody) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsBody.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsBody.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Location.get -> Microsoft.CodeAnalysis.Location!
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Type.get -> Microsoft.CodeAnalysis.ITypeSymbol!
@@ -1010,21 +1010,12 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.Types.get -> Rock
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage.Types.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage!
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.AppliesJoints.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.AppliesJoints.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.BuildsPlainHosts.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.BuildsPlainHosts.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.CoversHostOf(Microsoft.CodeAnalysis.SyntaxNode! call, bool isApplication) -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.Deconstruct(out bool AppliesJoints, out bool BuildsPlainHosts, out bool HasOtherResolvers, out System.Collections.Generic.HashSet<string!>! Registered, out bool HasConverterResolver) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.DescribesEndpoints.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.HasConverterResolver.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.HasConverterResolver.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.HasOtherResolvers.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.HasOtherResolvers.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.JsonOptionsUsage(bool AppliesJoints, bool BuildsPlainHosts, bool HasOtherResolvers, System.Collections.Generic.HashSet<string!>! Registered, bool HasConverterResolver) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.Registered.get -> System.Collections.Generic.HashSet<string!>!
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.Registered.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.HasSharedFilters.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.JsonOptionsUsage() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.Registers(Microsoft.CodeAnalysis.ITypeSymbol! type) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag!
@@ -1919,10 +1910,10 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes.AddJsonSerializableCodeF
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.Actions(Microsoft.CodeAnalysis.INamedTypeSymbol! controller, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.IMethodSymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.ActionType.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.ActionType left, Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.ActionType right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.ActionType.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.ActionType left, Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.ActionType right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.HasOwnMetadata(Microsoft.CodeAnalysis.ITypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.InferredBody.Is(Microsoft.CodeAnalysis.ITypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.InferredBody.Properties(Microsoft.CodeAnalysis.ITypeSymbol! type) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.IPropertySymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.IsController(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.IsResolved(Microsoft.CodeAnalysis.ITypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.IsResults(Microsoft.CodeAnalysis.INamedTypeSymbol! result) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.IsTypedResult(Microsoft.CodeAnalysis.INamedTypeSymbol! result) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! controller, Microsoft.CodeAnalysis.IMethodSymbol! action, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.ActionType>!
@@ -2206,6 +2197,8 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.ProblemMembers(M
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Status(Microsoft.CodeAnalysis.ITypeSymbol! errorCase) -> (int Status, string! Grpc, string! GraphQL)?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.TryRead(Microsoft.CodeAnalysis.ITypeSymbol? type, out Microsoft.CodeAnalysis.INamedTypeSymbol! union, out System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.ITypeSymbol!>! cases, out string? valueInterface) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Words.get -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.Adds(string! method) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.MayApplyTo(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call, bool hasSharedFilters) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.Find(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call, out Microsoft.CodeAnalysis.IOperation? handler) -> Microsoft.CodeAnalysis.IMethodSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType right) -> bool
@@ -2223,8 +2216,6 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Pr
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Provider<T>(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context, Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>> hosts) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage!>
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Report(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!> hosts, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage! coverage) -> void
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Report(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel!> hosts, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage! coverage) -> void
-static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage? left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage? right) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage? left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.Read(Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? right) -> bool

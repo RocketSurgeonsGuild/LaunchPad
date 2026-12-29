@@ -102,6 +102,10 @@ public partial class EndpointJsonMetadataTests
         yield return () => ("case of a declared union", () => new KnownCat("Tom"));
         yield return () => ("derived type a declared one names", () => new KnownCircle(1));
         yield return () => ("item of a declared collection", () => new KnownItem(1));
+        yield return () => ("included property of a declared type", () => new KnownPart(1));
+        yield return () => ("property of a base interface", () => new KnownBasePart(1));
+        yield return () => ("parameter of a declared type's constructor", IEnumerable<KnownLine> () => []);
+        yield return () => ("errors of problem details", IDictionary<string, string[]> () => new Dictionary<string, string[]>());
         // Not the body
         yield return () => ("service", (Counter counter) => "ok");
         yield return () => ("sequence of services", (IEnumerable<Counter> counters) => "ok");
@@ -125,6 +129,19 @@ public partial class EndpointJsonMetadataTests
         await response.StatusCode.Should().BeEqualTo(HttpStatusCode.OK).Because(@case);
     }
 
+    // ASP.NET Core writes what the filter returns, so only the document needs the type.
+    [Test]
+    public async Task Should_Only_Stop_The_Document_Of_An_Endpoint_With_A_Filter()
+    {
+        await using var app = await Start(() => new Status("ok"), endpoint => endpoint.AddEndpointFilter(async (context, next) => ( (Status)( await next(context) )! ).State));
+        using var client = app.GetTestClient();
+
+        await ( await client.GetStringAsync(new Uri("/other", UriKind.Relative), Cancellation) ).Should().BeEqualTo("other");
+        using var response = await client.PostAsync(new Uri("/endpoint", UriKind.Relative), null, Cancellation);
+        await ( await response.Content.ReadAsStringAsync(Cancellation) ).Should().BeEqualTo("ok");
+        await ( await Failure(app, HttpMethod.Get, "/openapi/v1.json") ).Should().Contain($"'{typeof(Status)}'");
+    }
+
     // ASP.NET Core writes what a handler returns as JSON, and a stream can't be: TypedResults.Stream writes one.
     [Test]
     public async Task Should_Not_Write_A_Returned_Stream()
@@ -134,7 +151,7 @@ public partial class EndpointJsonMetadataTests
         await ( await Fails(app, HttpMethod.Post, "/endpoint") ).Should().BeTrue();
     }
 
-    private static async Task<WebApplication> Start(Delegate handler)
+    private static async Task<WebApplication> Start(Delegate handler, Action<RouteHandlerBuilder>? configure = null)
     {
         var builder = WebApplication.CreateSlimBuilder(
             new WebApplicationOptions { EnvironmentName = "Development", ApplicationName = typeof(EndpointJsonMetadataTests).Assembly.GetName().Name }
@@ -146,7 +163,8 @@ public partial class EndpointJsonMetadataTests
         var app = await builder.ConfigureDovetail(Cancellation);
         app.MapOpenApi();
         app.MapGet("/other", () => "other");
-        app.MapPost("/endpoint", handler);
+        var endpoint = app.MapPost("/endpoint", handler);
+        configure?.Invoke(endpoint);
         await app.StartAsync(Cancellation);
         return app;
     }
@@ -194,6 +212,13 @@ public partial class EndpointJsonMetadataTests
     public sealed record KnownCircle(int Radius) : KnownShape;
     public sealed record KnownItem(int Id);
     public sealed class KnownItems : List<KnownItem>;
+    public sealed record KnownPart(int Id);
+    public sealed class KnownWhole { [JsonInclude] internal KnownPart? Part { get; set; } }
+    public sealed record KnownBasePart(int Id);
+    public interface IKnownBase { KnownBasePart Part { get; } }
+    public interface IKnownDerived : IKnownBase;
+    public sealed record KnownLine(int Id);
+    public sealed class KnownOrder(IEnumerable<KnownLine> lines) { public IReadOnlyList<KnownLine> Lines { get; } = [.. lines]; }
 
     public sealed class Counter
     {
@@ -215,6 +240,9 @@ public partial class EndpointJsonMetadataTests
     [JsonSerializable(typeof(KnownPet))]
     [JsonSerializable(typeof(KnownShape))]
     [JsonSerializable(typeof(KnownItems))]
+    [JsonSerializable(typeof(KnownWhole))]
+    [JsonSerializable(typeof(IKnownDerived))]
+    [JsonSerializable(typeof(KnownOrder))]
     private sealed partial class KnownContext : JsonSerializerContext;
 
     // Not registered: only a result that is given its metadata uses it.
