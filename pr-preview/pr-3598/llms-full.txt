@@ -52,24 +52,26 @@ With `Rocket.Surgery.LaunchPad.Authorization` a [Keryx](https://github.com/Rocke
 
 In progress
 
-The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324)). This page describes what works: the rules and the check in the mediator. These parts are not there yet:
+The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324)). This page describes what works: the rules, the check in the mediator, and [ASP.NET Core](#aspnet-core). These parts are not there yet:
 
-* the caller of an ASP.NET Core application, and rules at the endpoint;
+* rules at the endpoints that LaunchPad generates, where the mediator alone refuses for now;
 * the caller of a GraphQL field;
 * service identities for background work;
 * a caller’s own stored answers: until then [idempotency keys](../../guides/api-generators/) belong to an operation and not to a caller, unless the application registers an `IIdempotencyScope`, so a caller who may send a request can get the answer another one got for the same key;
 * received events, which an application with this package **refuses** for now;
 * build errors for a request without a rule, and the generated `IAuthorizationRefusal<TResponse>`.
 
-Until then an application writes its `ICallerProvider` and its refusals itself, as below. The [settings of an operation](../../guides/api-generators/#authorization) work without this package.
+Until then an application writes its refusals itself, as below. The [settings of an operation](../../guides/api-generators/#authorization) work without this package.
 
-The package is opt-in, and the SDK doesn’t add it. Reference it in the projects that declare requests:
+The package is opt-in. Reference it in the projects that declare requests, and in the application:
 
 ```xml
 <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" Version="1.0.0" />
 ```
 
-It uses ASP.NET Core’s policies, requirements and handlers without the ASP.NET Core shared framework, so a worker or a console application can use it too. It supports native AOT.
+To an ASP.NET Core application that references it the [LaunchPad SDK](../launchpad-sdk/) adds `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, which says who the caller is ([below](#aspnet-core)). An application that gets the rules only through a library doesn’t get that package, and refuses every request that not everyone may send.
+
+The package uses ASP.NET Core’s policies, requirements and handlers without the ASP.NET Core shared framework, so a worker or a console application can use it too. It supports native AOT.
 
 ## Stating who may send a request
 
@@ -141,7 +143,7 @@ The list is empty by default, and then a role stands for nothing.
 
 [Section titled “Who the caller is”](#who-the-caller-is)
 
-An `ICallerProvider` says who the caller of its service scope is. Register it as a scoped service:
+An `ICallerProvider` says who the caller of its service scope is. In [ASP.NET Core](#aspnet-core) there is one already. Elsewhere, register yours as a scoped service:
 
 ```csharp
 public sealed class JobCaller : ICallerProvider, IDisposable
@@ -169,11 +171,93 @@ services.AddScoped<ICallerProvider>(provider => provider.GetRequiredService<JobC
 * It answers for its own scope. Don’t take the caller from `IHttpContextAccessor` or anything else that flows with the call: that can be another user’s.
 * A caller ends with the service scope. A mediator that is used after its scope was disposed has none, and neither has a mediator a singleton holds, which belongs to no scope.
 * A request can’t be sent while `ExecutionContext.SuppressFlow()` is in effect. It fails, since its caller could be mixed up with another’s.
-* A handler that opens a service scope of its own has no caller in it. The requests it sends there are refused, unless they are open.
+* A handler that opens a service scope of its own has no caller in it. The requests it sends there are refused, unless they are open or the scope was [opened with the caller](#a-service-scope-of-your-own).
 
 A service’s constructor can’t depend on the caller
 
 Keryx creates what the handler and the behaviors of a request inject **before** the check runs. A service whose constructor throws without a user makes a request fail with that exception, for a caller who should have got an `Unauthorized`. One that keeps the user in its constructor may keep nobody. Ask for the caller in the method that needs it.
+
+### A service scope of your own
+
+[Section titled “A service scope of your own”](#a-service-scope-of-your-own)
+
+Work that needs a service scope of its own, such as a second `DbContext`, takes the caller along by saying so:
+
+```csharp
+private static async ValueTask<Result> Handle(Request request, IServiceProvider services, IServiceScopeFactory scopes, CancellationToken cancellationToken)
+{
+    await using var scope = scopes.CreateAsyncScopeWithCallerOf(services);
+    return await scope.ServiceProvider.GetRequiredService<ISender>().Send(new SaveLaunch.Request(request.Id), cancellationToken);
+}
+```
+
+The new scope asks the other one each time who the caller is. **It has no caller any more once either of them is disposed**, so work that goes on after an HTTP request was answered doesn’t run as the request’s user.
+
+## ASP.NET Core
+
+[Section titled “ASP.NET Core”](#aspnet-core)
+
+`Rocket.Surgery.LaunchPad.Authorization.AspNetCore` registers an `ICallerProvider` for everything a web application does. Its Joint does all of it, and the application calls `AddAuthentication()` as ever. A provider the application registers itself is kept.
+
+| The request is sent                                       | The caller                                                            |
+| --------------------------------------------------------- | --------------------------------------------------------------------- |
+| while an HTTP request is handled, gRPC and pages included | the user of the request                                               |
+| in an interactive Blazor Server session                   | the user its `AuthenticationStateProvider` names, asked each time     |
+| in a method of your own SignalR hub                       | the user who opened the connection                                    |
+| in a service scope your code opened                       | nobody, unless it was [opened with one](#a-service-scope-of-your-own) |
+| by a background service or a singleton                    | nobody                                                                |
+
+* **The `HttpContext` counts only in the scope of its own request.** One that is merely around can be somebody else’s: when Alice’s click makes Bob’s page send a request, that page still sends it as Bob.
+* **A component derived from `OwningComponentBase` has no caller.** Blazor opens a scope for it. Send its requests with the session’s `ISender`, which `[Inject]` gives it, and not with one from `ScopedServices`.
+* **A Blazor session is as current as its provider.** ASP.NET Core’s own keeps the user of the connection that opened the session, or of the last one that reconnected to it. Register a `RevalidatingServerAuthenticationStateProvider` to sign out a user who lost their account or a role. When the browser reconnects, the user of its cookie counts again, so end the cookie as well.
+* **The constructor of a hub has no caller**, and neither has its `OnAuthenticationRefreshedAsync`, for which SignalR runs no filter.
+* **The caller ends with the scope**: with the answer to an HTTP request, the end of a session or the end of a call to a hub.
+
+### Rules at an endpoint
+
+[Section titled “Rules at an endpoint”](#rules-at-an-endpoint)
+
+The mediator refuses when the request is sent, which is after the body was read and whatever else the endpoint does first. An endpoint can ask the same rules before that:
+
+```csharp
+app.MapPost("/launches/{id}", (Guid id, ISender sender) => sender.Send(new LaunchRocket.Request(id))).RequireAccessOf<LaunchRocket.Request>();
+```
+
+On an action of a controller, or a method of a gRPC service or a SignalR hub, it is an attribute:
+
+```csharp
+[HttpPost("{id}")]
+[RequireAccessOf<LaunchRocket.Request>]
+public async Task<IActionResult> Launch(Guid id) => ...
+```
+
+* **Each one guards what it is on** and leaves the action or the method beside it alone. The extension also takes a group, a gRPC service or a hub, and guards all of it.
+* **It is added to what else guards the endpoint**, `RequireAuthorization()` and the fallback policy included. A request that says `[AllowAnonymousRequest]` doesn’t open an endpoint.
+* **It doesn’t ask ASP.NET Core’s default policy.** If yours wants more than a sign-in, call `RequireAuthorization()` too.
+* **A policy of the rule gets the endpoint’s user and no resource**, as in the mediator.
+* **A refusal in a hub method** reaches the client as SignalR’s `HubException`.
+* **On the handler method of a Razor Page the attribute does nothing**, as ASP.NET Core reads none there. Use the extension on `MapRazorPages()`, or leave it to the mediator.
+
+**An application doesn’t start** where ASP.NET Core would leave the rules of an endpoint out without a word. The error names the endpoints:
+
+* one that allows anonymous callers as well, with `AllowAnonymous()` or `[AllowAnonymous]` on the endpoint, its method, its controller or a group around it;
+* `MapFallbackToPage()` and `MapFallbackToController()`, which routing replaces with the page or the action. Put the rules on that one;
+* an action in an application that uses `UseMvc()` without endpoint routing.
+
+A call to such an endpoint fails if it was added after the start.
+
+**A page that is shown by running the request again isn’t guarded.** `UseExceptionHandler("/path")` and `UseStatusCodePagesWithReExecute("/path")` run the endpoint at that path without asking its authorization, `RequireAuthorization()` included. The mediator still asks for each request it sends.
+
+A caller who is refused at an endpoint gets the same answer as one the mediator refuses:
+
+| Transport | Not signed in                                  | Not allowed                                     |
+| --------- | ---------------------------------------------- | ----------------------------------------------- |
+| HTTP      | 401, problem details with `case: Unauthorized` | 403, problem details with `case: Forbidden`     |
+| gRPC      | `Unauthenticated`, with `case` in the trailers | `PermissionDenied`, with `case` in the trailers |
+
+`WWW-Authenticate` names the scopes to ask for, as [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750#section-3) says: `Bearer scope="rockets:write"`, and `Bearer error="insufficient_scope", scope="rockets:write"` for a signed-in caller without them. Of a `[RequireAnyScope]` it names the first. A caller who fails a policy gets no such header, since another scope wouldn’t help.
+
+The authentication scheme answers first. If it redirects to a sign-in page or writes a page of its own, that is the answer over HTTP, and its own challenge stays. A gRPC client always gets the status. An application that registers its own `IAuthorizationMiddlewareResultHandler` keeps it, and answers refusals itself.
 
 ## What a refused caller gets
 
@@ -1481,9 +1565,12 @@ A policy can name authentication schemes too, the default policy included. ASP.N
 Each setting is enforced or is an error:
 
 * **Attributes that say who may connect have no effect on a host.** ASP.NET Core never sees the class, and SignalR reads the attributes of the hub LaunchPad generates. So `[Authorize]`, `[AllowAnonymous]`, `[Host]`, an MVC filter such as a `[TypeFilter]`, and Microsoft.Identity.Web’s `[RequiredScope]` are LPAD4011 on the class of a host and on its `ConfigureEndpoint`, whatever the transport. An attribute with an interface only your application knows isn’t recognised. Use the settings instead.
+* **Nor do those of CORS, rate limiting and antiforgery**, which are LPAD4011 as well. Say it in `ConfigureEndpoint`: `RequireCors(...)`, `RequireRateLimiting(...)`, `DisableRateLimiting()` or `WithMetadata(new DisableCorsAttribute())`. A client only receives events, so there is no request to protect with an antiforgery token.
 * **A setting has to name something.** An empty list, a blank name and a role or scheme with a comma in it (ASP.NET Core would split it) are LPAD4012. So is a value that can’t be read while the host is generated: use a literal, or a constant that no other source generator writes. That goes for `Group` and `RoutePrefix` too, as a host on another path than you wrote may be out of reach of a rule in front of the application.
 
 A host with one of these errors gets no `Add{Host}()` and no `Map{Host}()`, so turning the error off never opens it.
+
+What you set for one event has to be readable too: the `Name` of its `[Event]`, and the `Version` and `Audience` in the host’s list. One that isn’t is LPAD4012, over every transport, and only that event is left out. It would otherwise be sent under its type’s name, or be described in another document. The `Subscription` of a host over Azure Service Bus is LPAD4012 as well, and leaves out the host.
 
 Authorization is checked when a client connects. A client whose token expires, or who loses a role, keeps the stream it has until it disconnects.
 
@@ -1820,8 +1907,8 @@ LPAD1030 reports an event that no JSON context declares, and publishing one thro
 | LPAD4008 | two hosts have the same route                                                                             |
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
 | LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
-| LPAD4011 | a host has an attribute that says who may connect, such as `[Authorize]`, which has no effect there       |
-| LPAD4012 | a setting of a host is empty, blank or can’t be read when the host is generated                           |
+| LPAD4011 | a host has an attribute that limits who may connect, such as `[Authorize]`, which has no effect there     |
+| LPAD4012 | a setting of a host or an event is empty, blank or can’t be read when the host is generated               |
 | LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
 | LPAD4030 | a Service Bus host that sends names no `DbContext`, and the application has none or several               |
 | LPAD4031 | the type a host names as its `DbContext` isn’t one the application can have                               |
@@ -1885,6 +1972,7 @@ Each package exports the [Joints](../joints/) for its pair of technologies and d
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
 | `Azure.Messaging.ServiceBus`    | `.AzureServiceBus`, its outbox, inbox and what receives, in an ASP.NET Core application (see [Events](#events))  |
 | an event transport of LaunchPad | `.AsyncApi` (see [Events](#events))                                                                              |
+| `.Authorization` of LaunchPad   | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))      |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report those failures. The Validation packages do the rest: `Rocket.Surgery.LaunchPad.Validation.AspNetCore` writes the rules into the OpenAPI schemas, `Rocket.Surgery.LaunchPad.Validation.Blazor` validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its transport’s error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
 
@@ -1968,7 +2056,7 @@ Each technology can be turned off with its `LaunchPadEnable<Technology>` propert
 </PropertyGroup>
 ```
 
-The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableScalar` (the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`, `LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`, `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
+The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableScalar` (the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`, `LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableAuthorization` (the package for ASP.NET Core only), `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`, `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 
 ## Direct references
 
@@ -2812,9 +2900,10 @@ An operation that sets none of them is open, unless the application says otherwi
 * `AllowAnonymous` together with any of the other settings is LPAD1057, as it would turn them off. So is `[AllowAnonymous]` on the class of a controller or gRPC service, or one it derives from, for each operation that has such a setting.
 * An operation that sets only `AuthenticationSchemes` is for the callers the application’s default policy accepts, which is every caller who is signed in unless you changed it. That stays so beside a policy of your own on the endpoint or its group (`RequireAuthorization(policy => ...)`), where ASP.NET Core leaves the default policy out: both then have to pass. There the default policy is asked about the caller the operation’s schemes know, so schemes it names itself aren’t tried.
 * The settings are read while the server is generated, so a name has to be a literal or a constant that no other source generator writes. One that can’t be read is LPAD1059, and so is an empty list, a blank name (ASP.NET Core would take it for its default policy or scheme) and a role or scheme with a comma in it (ASP.NET Core would split it).
-* The same goes for the settings that decide where an operation is served: `Group`, `RoutePrefix`, `Version` and `VersionInQueryString` of `[OperationHost]`, the template of a controller’s own `[Route]`, and `Route`, `Verb` and `Version` of an operation (or `Path` and `Verb` of `[ApiOperation]` on its request). One that can’t be read is LPAD1059 instead of another address than the one you wrote. On gRPC it is the `Group` of a code-first service and the `Name` of a proto-first operation, and on GraphQL the `Name` of the field.
+* The same goes for the settings that decide where an operation is served: `Group`, `RoutePrefix`, `Version` and `VersionInQueryString` of `[OperationHost]`, the template of a controller’s `[Route]`, and `Route`, `Verb` and `Version` of an operation (or `Path` and `Verb` of `[ApiOperation]` on its request). One that can’t be read is LPAD1059 instead of another address than the one you wrote. On gRPC it is the `Group` of a code-first service and the `Name` of a proto-first operation, and on GraphQL the `Name` of the field.
+* Over HTTP it also goes for the `Audience` of an operation, which would otherwise be described in the `internal` document, and for the `Name` of `[ApiHeader]` or `[ApiQuery]` (or ASP.NET Core’s `[FromHeader]` and `[FromQuery]`) on a member. Bound by the member’s own name instead, a header that only your gateway sets could be sent by any caller.
 
-Attributes you write on a host’s class apply to all of its operations, if its transport reads them. One that says who may call and that the transport never reads is LPAD1058:
+Attributes you write on a host’s class apply to all of its operations, if its transport reads them. One that says who may call, from where or how often and that the transport never reads is LPAD1058:
 
 | On the class of the host                                                                               | Controller | gRPC (code-first and proto-first) | Minimal API, GraphQL  |
 | ------------------------------------------------------------------------------------------------------ | ---------- | --------------------------------- | --------------------- |
@@ -2823,19 +2912,37 @@ Attributes you write on a host’s class apply to all of its operations, if its 
 | `[RequiredScope]` and `[RequiredScopeOrAppPermission]` of Microsoft.Identity.Web                       | Enforced   | Enforced                          | LPAD1058              |
 | An MVC filter: `[TypeFilter]`, `[ServiceFilter]`, or your own authorization, action or resource filter | Enforced   | LPAD1058                          | LPAD1058              |
 | `[AllowAnonymous]`                                                                                     | Applies    | Applies                           | LPAD1058              |
+| `[EnableCors]`, `[DisableCors]`                                                                        | Applies    | Applies                           | LPAD1058              |
+| `[EnableRateLimiting]`, `[DisableRateLimiting]`                                                        | Applies    | Applies                           | LPAD1058              |
+| `[RequireAntiforgeryToken]`                                                                            | Enforced   | LPAD1058                          | LPAD1058              |
 | HotChocolate’s `[Authorize]`                                                                           | LPAD1058   | LPAD1058                          | GraphQL only          |
 | HotChocolate’s `[Authenticated]`, `[Policy]` and `[RequiresScopes]` for composite schemas              | LPAD1058   | LPAD1058                          | In the GraphQL schema |
 
-* A controller and a gRPC service have the attributes of the class they derive from, except one that isn’t inherited, such as `[Host]`. That is LPAD1058 on the base class; put it on the host itself.
+* A controller and a gRPC service have the attributes of the class they derive from, except one that isn’t inherited, such as `[Host]` or `[DisableCors]`. That is LPAD1058 on the base class; put it on the host itself.
 * An `[Authorize]` without a policy or roles asks for the default policy, which ASP.NET Core leaves out where the endpoint or its group has a policy of your own (`RequireAuthorization(policy => ...)`). Name a policy or a role on the class, or require the user in that policy too.
 * HotChocolate’s attributes for composite schemas only put a directive in the GraphQL schema, which a gateway enforces and the server itself doesn’t.
 * A Minimal API host is a static class that ASP.NET Core never sees, and HotChocolate reads only its own attributes. HotChocolate’s `[Authorize]` on one mutation host applies to the whole `Mutation` type, the fields of other hosts included.
 * For a Minimal API, call `RequireAuthorization(...)` or `RequireHost(...)` on the group `Map{Host}()` returns. An attribute on a `Configure{Operation}` hook is LPAD1058 too, as only the generated code calls the hook.
+* CORS and rate limiting go on the same group, or on what `MapGraphQL()` returns: `RequireCors(...)`, `RequireRateLimiting(...)`, `DisableRateLimiting()`, and `WithMetadata(new DisableCorsAttribute())` to turn CORS off.
+* Only MVC turns a request with a wrong antiforgery token away, and a controller needs `AddControllersWithViews()` for it. Everywhere else ASP.NET Core’s middleware checks the token and leaves the rest to the endpoint, so `[RequireAntiforgeryToken]` does nothing, not even as metadata of the group. Call `IAntiforgery.IsRequestValidAsync(...)` yourself: for a Minimal API in an endpoint filter on the group, for GraphQL in a middleware that runs before `MapGraphQL()`. A gRPC service needs no token, as another site can only make a browser call it where CORS allows that. `[RequireAntiforgeryToken(false)]` asks for nothing and is not reported.
 * `[RequiredScope]` is checked by the default policy, once `AddRequiredScopeAuthorization()` has added it there. Without `[Authorize]` beside it on the class nothing checks the scope, and no build can tell.
 * MVC’s filters that are about the request or the response and not the caller, such as `[RequestSizeLimit]`, `[ResponseCache]` and `[Consumes]`, are not reported.
 * An attribute class that another source generator writes, or an attribute it puts on a host’s class, is one LaunchPad’s generators never see. An analyzer reports LPAD1058 for it, but the host is still generated, so don’t turn that error off. LPAD1057 doesn’t cover it: write `[AllowAnonymous]` on a host yourself.
 
 LPAD1056 to LPAD1059 are errors, and what they are about is also left out of the generated server, so turning one of them off never opens an operation or moves it: the operation is not served, or none of the host’s where it is the host’s own attribute or setting.
+
+```csharp
+app.MapRocketsEndpoints()
+   .RequireCors("front-end")
+   .RequireRateLimiting("slow")
+   .AddEndpointFilter(
+        async (context, next) =>
+        {
+            var antiforgery = context.HttpContext.RequestServices.GetRequiredService<IAntiforgery>();
+            return await antiforgery.IsRequestValidAsync(context.HttpContext) ? await next(context) : TypedResults.BadRequest();
+        }
+    );
+```
 
 ### API versions
 
@@ -2899,6 +3006,7 @@ app.MapControllers();
 ```
 
 * The generator adds `[ApiController]`, `[Route("{RoutePrefix}/{Group}")]` and the `ControllerBase` base only when the host doesn’t declare them. A host’s own `[Route]` replaces prefix and group (`[controller]` is the host’s noun), and its hand-written actions, filters and attributes stay as they are.
+* The `[Route]` of a class the host derives from replaces them as well, as for any controller, unless the host’s `[OperationHost]` sets a `Group` or `RoutePrefix`. An attribute of your own that derives from `[Route]` has its template in its code, where the generator can’t read it, and is LPAD1059: write `[Route("...")]` instead.
 * Actions return MVC results, so responses use MVC’s formatters and `AddJsonOptions` settings, and carry `[ProducesResponseType]` for ApiExplorer. Binding failures answer 400 through `[ApiController]`.
 * Keryx’s `ISender` is resolved inside the action, so the host’s constructor is yours.
 * MVC only discovers `public` controllers.
@@ -3039,7 +3147,7 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
 * Route tokens bind to the request member of the same name; a token without a member is LPAD1003, an `[ApiRoute]` member missing from the route is LPAD1004.
 * GET and DELETE take the other members from the query string; complex members there are LPAD1005. POST, PUT and PATCH take the whole request as the JSON body, and route values are applied on top (`request with { Id = id }` for records).
 * Route, query and header values must be parsable: primitives, enums, `Guid`, date and time types, or anything with `IParsable<T>` or a static `TryParse` (LPAD1007). [Domain primitives](../../concepts/domain-primitives/) of one value, strong IDs among them, and smart enums implement `IParsable<T>`, so they bind. A type may implement the interface explicitly, as `bool` and `char` do.
-* `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core’s `[FromRoute]` and friends are honoured too.
+* `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core’s `[FromRoute]` and friends are honoured too. The `Name` of the attribute that binds a member is its name on the wire, whatever name another attribute, such as `[Display]`, gives it.
 
 | Response              | Server answers                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------ |
@@ -3847,8 +3955,8 @@ LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerial
 | LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller’s action.                    |
 | LPAD1056 | Error    | An operation sets `AuthenticationSchemes` on a GraphQL host, which can’t enforce it.                       |
 | LPAD1057 | Error    | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone.          |
-| LPAD1058 | Error    | An attribute on a host’s class says who may call, but its transport never reads it.                        |
-| LPAD1059 | Error    | An authorization setting is empty or blank, or it or a route can’t be read by the generator.               |
+| LPAD1058 | Error    | An attribute on a host’s class limits who may call it, but its transport never reads it.                   |
+| LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header’s name can’t be read.           |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren’t reused.
 
@@ -3907,6 +4015,8 @@ A project that references a transport package also gets `Rocket.Surgery.LaunchPa
 ```xml
 <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" Version="1.0.0" />
 ```
+
+An ASP.NET Core application that references it also gets `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, without which it has no caller. `LaunchPadEnableAuthorization` turns that off.
 
 ## Seeing what was added
 
@@ -4420,6 +4530,7 @@ What works under native AOT lives in its own packages. A package that sets `IsAo
 | `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`                 | **no**     | MVC Core with application parts, the MVC API explorer, MVC’s JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn’t support MVC with native AOT. |
 | `Rocket.Surgery.LaunchPad.Grpc`                           | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t.                                              |
 | `Rocket.Surgery.LaunchPad.Authorization`                  | yes        | Access rules of requests.                                                                                                                                                                    |
+| `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`       | yes        | Their caller in ASP.NET Core, and the refusal at an endpoint.                                                                                                                                |
 | `Rocket.Surgery.LaunchPad.AsyncApi`                       | yes        | The library that writes the documents warns (below).                                                                                                                                         |
 | `Rocket.Surgery.LaunchPad.Foundation.Events`              | yes        |                                                                                                                                                                                              |
 | `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`    | yes        | The request of a received event.                                                                                                                                                             |

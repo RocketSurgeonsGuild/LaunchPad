@@ -699,12 +699,19 @@ Each setting is enforced or is an error:
   the hub LaunchPad generates. So `[Authorize]`, `[AllowAnonymous]`, `[Host]`, an MVC filter such as a `[TypeFilter]`, and
   Microsoft.Identity.Web's `[RequiredScope]` are LPAD4011 on the class of a host and on its `ConfigureEndpoint`, whatever the transport. An
   attribute with an interface only your application knows isn't recognised. Use the settings instead.
+- **Nor do those of CORS, rate limiting and antiforgery**, which are LPAD4011 as well. Say it in `ConfigureEndpoint`: `RequireCors(...)`,
+  `RequireRateLimiting(...)`, `DisableRateLimiting()` or `WithMetadata(new DisableCorsAttribute())`. A client only receives events, so there is
+  no request to protect with an antiforgery token.
 - **A setting has to name something.** An empty list, a blank name and a role or scheme with a comma in it (ASP.NET Core would split it)
   are LPAD4012. So is a value that can't be read while the host is generated: use a literal, or a constant that no other source generator
   writes. That goes for `Group` and `RoutePrefix` too, as a host on another path than you wrote may be out of reach of a rule in front of
   the application.
 
 A host with one of these errors gets no `Add{Host}()` and no `Map{Host}()`, so turning the error off never opens it.
+
+What you set for one event has to be readable too: the `Name` of its `[Event]`, and the `Version` and `Audience` in the host's list. One that
+isn't is LPAD4012, over every transport, and only that event is left out. It would otherwise be sent under its type's name, or be described in
+another document. The `Subscription` of a host over Azure Service Bus is LPAD4012 as well, and leaves out the host.
 
 Authorization is checked when a client connects. A client whose token expires, or who loses a role, keeps the stream it has until it
 disconnects.
@@ -1086,8 +1093,8 @@ has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStruc
 | LPAD4008 | two hosts have the same route                                                                             |
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
 | LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
-| LPAD4011 | a host has an attribute that says who may connect, such as `[Authorize]`, which has no effect there       |
-| LPAD4012 | a setting of a host is empty, blank or can't be read when the host is generated                           |
+| LPAD4011 | a host has an attribute that limits who may connect, such as `[Authorize]`, which has no effect there     |
+| LPAD4012 | a setting of a host or an event is empty, blank or can't be read when the host is generated               |
 | LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
 | LPAD4030 | a Service Bus host that sends names no `DbContext`, and the application has none or several               |
 | LPAD4031 | the type a host names as its `DbContext` isn't one the application can have                               |
