@@ -14,7 +14,7 @@ On an assembly the generator wrote validators into: the class that registers the
 - Name: `Method`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3564-merge.Sha.7e2fa658f1c327cec9688450d87429c5debb70d5/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L79)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3564-merge.Sha.e623aa1b9eca9d1aeb574109806e966cd5bafd85/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L79)
 
 The method's name.
 
@@ -29,7 +29,7 @@ public string Method { get; }
 - Name: `Registration`
 - Modifiers: `get`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3564-merge.Sha.7e2fa658f1c327cec9688450d87429c5debb70d5/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L74)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3564-merge.Sha.e623aa1b9eca9d1aeb574109806e966cd5bafd85/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L74)
 
 The class with the method that registers the assembly's validators.
 

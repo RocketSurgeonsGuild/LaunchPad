@@ -15,7 +15,7 @@ Makes what hands a received event to its handler. The code LaunchPad's analyzer 
 - Name: `Create(IServiceProvider, string, Func<TEvent, IncomingEvent, TRequest>)`
 - Modifiers: `static`
 - Returns: `IEventReceiver`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3564-merge.Sha.7e2fa658f1c327cec9688450d87429c5debb70d5/src/Foundation.Events.Receiving/EventReceiver.cs#L36-L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3564-merge.Sha.e623aa1b9eca9d1aeb574109806e966cd5bafd85/src/Foundation.Events.Receiving/EventReceiver.cs#L36-L42)
 
 Makes the receiver of one event. It fails when the application can't handle the event at all, so that it is known at startup and not with the first message.
 

@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.ServerSentEvents
 
 - Package: `Rocket.Surgery.LaunchPad.ServerSentEvents`
-- Version: `2.0.1-pr.1463`
+- Version: `2.0.1-pr.1478`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3564-merge.Sha.7e2fa658f1c327cec9688450d87429c5debb70d5/src/ServerSentEvents)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3564-merge.Sha.e623aa1b9eca9d1aeb574109806e966cd5bafd85/src/ServerSentEvents)
 - NuGet: [Rocket.Surgery.LaunchPad.ServerSentEvents](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.ServerSentEvents)
 
 ## Namespaces
