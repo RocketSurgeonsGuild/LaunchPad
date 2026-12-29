@@ -18,6 +18,11 @@ public interface IReceivedEvent
     string? Source { get; }
 
     /// <summary>
+    ///     The subscription the event was received from, as the event host that receives it names it, or null when no event host did.
+    /// </summary>
+    string? Subscription { get; }
+
+    /// <summary>
     ///     When the event was published, or null when the message doesn't say it.
     /// </summary>
     DateTimeOffset? Time { get; }

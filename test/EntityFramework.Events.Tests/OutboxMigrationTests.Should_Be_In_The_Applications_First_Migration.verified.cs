@@ -26,6 +26,22 @@ public partial class _Initial : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "LaunchPadInbox",
+            columns: table => new
+            {
+                Key = table.Column<byte[]>(type: "bytea", maxLength: 32, nullable: false),
+                Subscription = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
+                EventName = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
+                Source = table.Column<string>(type: "text", nullable: true),
+                EventId = table.Column<string>(type: "text", nullable: false),
+                HandledAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_LaunchPadInbox", x => x.Key);
+            });
+
+        migrationBuilder.CreateTable(
             name: "LaunchPadOutbox",
             columns: table => new
             {
@@ -77,6 +93,11 @@ public partial class _Initial : Migration
             {
                 table.PrimaryKey("PK_Received", x => x.Id);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_LaunchPadInbox_HandledAt",
+            table: "LaunchPadInbox",
+            column: "HandledAt");
     }
 
     /// <inheritdoc />
@@ -84,6 +105,9 @@ public partial class _Initial : Migration
     {
         migrationBuilder.DropTable(
             name: "Launches");
+
+        migrationBuilder.DropTable(
+            name: "LaunchPadInbox");
 
         migrationBuilder.DropTable(
             name: "LaunchPadOutbox");

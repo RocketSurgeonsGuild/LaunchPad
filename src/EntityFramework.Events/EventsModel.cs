@@ -7,13 +7,14 @@ using Rocket.Surgery.LaunchPad.Events;
 namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
 /// <summary>
-///     The tables of the outbox and its lease, which are part of the application's own model and migrations.
+///     The tables of the outbox, its lease and the inbox, which are part of the application's own model and migrations.
 /// </summary>
 /// <remarks>
 ///     It says as much as the attributes of an entity would and no more, whenever it runs: the application's <c>OnModelCreating</c> can change any
-///     of it, such as a table's name, before or after.
+///     of it, such as a table's name, before or after. All of the tables are there whichever of them an application uses, so that a context has the
+///     same migrations whether its event hosts or <c>AddLaunchPadEvents</c> added them.
 /// </remarks>
-internal static class OutboxModel
+internal static class EventsModel
 {
     public static void Configure(IConventionModelBuilder model)
     {
@@ -31,6 +32,17 @@ internal static class OutboxModel
         {
             lease.ToTable("LaunchPadOutboxLease", fromDataAnnotation: true);
             Key(lease, nameof(OutboxLease.Id), ValueGenerated.Never);
+        }
+
+        if (model.Entity(typeof(InboxMessage), fromDataAnnotation: true) is { } handled)
+        {
+            handled.ToTable("LaunchPadInbox", fromDataAnnotation: true);
+            Key(handled, nameof(InboxMessage.Key), ValueGenerated.Never);
+            MaxLength(handled, nameof(InboxMessage.Key), 32);
+            MaxLength(handled, nameof(InboxMessage.Subscription), 512);
+            MaxLength(handled, nameof(InboxMessage.EventName), 512);
+            // The oldest are deleted.
+            if (Property(handled, nameof(InboxMessage.HandledAt)) is { } handledAt) handled.HasIndex([handledAt.Metadata], fromDataAnnotation: true);
         }
     }
 

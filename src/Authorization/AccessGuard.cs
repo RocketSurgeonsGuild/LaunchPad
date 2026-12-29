@@ -25,14 +25,14 @@ public sealed partial class AccessGuard : IDisposable
     internal AccessGuard(IServiceProvider services, ScopeMarker scope, RootScope root, ILoggerFactory loggers)
     {
         _services = services;
-        HasScope = root.Is(scope);
+        HasScope = !root.Is(scope);
         _logger = loggers.CreateLogger("Rocket.Surgery.LaunchPad.Authorization");
     }
 
     // A mediator that was used once goes on working after its scope is disposed, with this same object. The scope has no caller by then, and
     // nothing was delivered in it. A mediator of the application's root services belongs to no scope: whatever sends through it, such as a
     // singleton, does so for everybody.
-    private bool HasScope => !_disposed && !field;
+    private bool HasScope => !_disposed && field;
 
     /// <summary>
     ///     Ends the caller of the scope.

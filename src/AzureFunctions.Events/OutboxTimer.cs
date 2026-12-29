@@ -5,7 +5,7 @@ using Rocket.Surgery.LaunchPad.Events;
 namespace Rocket.Surgery.LaunchPad.AzureFunctions.Events;
 
 /// <summary>
-///     The function that sends the committed events of every outbox of the application. Azure Functions finds it in this package, so the
+///     The function that sends the committed events of every outbox of the application, and deletes old events from its inboxes. Azure Functions finds it in this package, so the
 ///     application declares nothing; its schedule is the application setting <see cref="ScheduleSetting" />, which has to be set.
 /// </summary>
 /// <remarks>
@@ -14,8 +14,9 @@ namespace Rocket.Surgery.LaunchPad.AzureFunctions.Events;
 ///     fails only when the database does.
 /// </remarks>
 /// <param name="outboxes">The outboxes of the application.</param>
+/// <param name="inboxes">The inboxes of the application.</param>
 [PublicAPI]
-public sealed class OutboxTimer(IEnumerable<IOutboxSender> outboxes)
+public sealed class OutboxTimer(IEnumerable<IOutboxSender> outboxes, IEnumerable<IInboxCleaner> inboxes)
 {
     /// <summary>
     ///     The function's name.
@@ -28,12 +29,12 @@ public sealed class OutboxTimer(IEnumerable<IOutboxSender> outboxes)
     public const string ScheduleSetting = "LaunchPadOutboxSchedule";
 
     /// <summary>
-    ///     Sends what waits.
+    ///     Sends what waits, and cleans the inboxes.
     /// </summary>
     /// <param name="timer">The timer.</param>
     /// <param name="cancellationToken">Cancelled when the application stops.</param>
     /// <returns>A task that completes when nothing is left that can be sent now.</returns>
     [Function(FunctionName)]
     public Task RunAsync([TimerTrigger("%" + ScheduleSetting + "%")] TimerInfo timer, CancellationToken cancellationToken) =>
-        Task.WhenAll(outboxes.Select(outbox => outbox.SendAllAsync(cancellationToken)));
+        Task.WhenAll([.. outboxes.Select(outbox => outbox.SendAllAsync(cancellationToken)), .. inboxes.Select(inbox => inbox.CleanAsync(cancellationToken))]);
 }

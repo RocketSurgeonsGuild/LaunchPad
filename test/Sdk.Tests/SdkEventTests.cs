@@ -163,6 +163,7 @@ public class SdkEventTests(string targetFramework)
 
         await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
             """
+            LaunchPadInbox
             LaunchPadOutbox
             LaunchPadOutboxLease
             PadEvents PadCleaned {"pad":"39A"}

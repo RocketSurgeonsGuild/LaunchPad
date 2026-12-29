@@ -21,7 +21,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
 [Shared]
 public sealed class AddOutboxToModelCodeFix : CodeFixProvider
 {
-    private const string Title = "Add the outbox to the model of the DbContext";
+    private const string Title = "Add the outbox and the inbox to the model of the DbContext";
     private const string OnModelCreating = "OnModelCreating";
 
     /// <inheritdoc />
