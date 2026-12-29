@@ -4,6 +4,7 @@
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <IsPackable>false</IsPackable>
         <IsTestSupportProject>true</IsTestSupportProject>
+        <IsTestProject>false</IsTestProject>
         <KeryxHost>true</KeryxHost>
     </PropertyGroup>
     <ItemGroup>
