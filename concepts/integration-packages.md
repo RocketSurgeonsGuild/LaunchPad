@@ -23,11 +23,8 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | `HotChocolate`                  | `.HotChocolate`                                                                                                  |
 | `StrawberryShake`               | `.StrawberryShake`                                                                                               |
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
-
-The SDK doesn't add `Rocket.Surgery.LaunchPad.ServerSentEvents` and `Rocket.Surgery.LaunchPad.SignalR`, which carry the
-[events](../events/) of an application's event hosts to its clients: reference the one for the host's transport in an application that
-declares one. LPAD4002 says so where it is missing. Nor does it add
-`Rocket.Surgery.LaunchPad.AsyncApi`, which serves the [AsyncAPI documents](../events/#asyncapi-documents) of those hosts.
+| `Azure.Messaging.ServiceBus`    | `.AzureServiceBus` and its outbox, in an ASP.NET Core application (see [Events](#events))                        |
+| an event transport of LaunchPad | `.AsyncApi` (see [Events](#events))                                                                              |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
 case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The
@@ -39,6 +36,36 @@ validates forms, and each of the four answers a `ValidationFailedException` an a
 transport's error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references
 `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework,
 which is no package reference for the SDK to detect.
+
+### Events
+
+These packages carry the [events](../events/) of an application's event hosts, and describe them. None sends, stores or serves anything until
+the project, or a library it uses, declares an event host.
+
+| The project has                                                                                                      | The SDK adds                                      | Left out by                                                                |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| `Azure.Messaging.ServiceBus`, in an ASP.NET Core application                                                         | `Rocket.Surgery.LaunchPad.AzureServiceBus`        | `LaunchPadEnableAzureServiceBus`                                           |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`         | `Rocket.Surgery.LaunchPad.EntityFramework.Events` | `LaunchPadEnableEntityFrameworkEvents` or `LaunchPadEnableAzureServiceBus` |
+| a reference to `Rocket.Surgery.LaunchPad.ServerSentEvents`, `.SignalR` or `.AzureServiceBus`, in any kind of project | `Rocket.Surgery.LaunchPad.AsyncApi`               | `LaunchPadEnableAsyncApi`                                                  |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus` added by the first rule, unless `PublishAot` or `IsAotCompatible`         | `Rocket.Surgery.LaunchPad.AsyncApi`               | `LaunchPadEnableAsyncApi` or `LaunchPadEnableAzureServiceBus`              |
+
+- **Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` and `Rocket.Surgery.LaunchPad.SignalR` yourself.** Every ASP.NET Core application has
+  server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002
+  says which package is missing.
+- **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the outbox's
+  background service off there, so the SDK never adds it.
+- **`Rocket.Surgery.LaunchPad.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that
+  library. A worker that references `Rocket.Surgery.LaunchPad.AzureServiceBus` therefore needs the ASP.NET Core runtime where it runs, such as
+  the `aspnet` container image instead of `runtime`. `LaunchPadEnableAsyncApi=false` avoids that.
+- **A worker or a library references `Rocket.Surgery.LaunchPad.AzureServiceBus` itself.** `Azure.Messaging.ServiceBus` doesn't say that there is an
+  event host, and outside ASP.NET Core the package would change an application that has none: it brings `Rocket.Surgery.LaunchPad.Foundation`, whose
+  Joints give every `HttpClient` retries and service discovery. `Rocket.Surgery.LaunchPad.AspNetCore` has brought that to an ASP.NET Core
+  application already.
+- **`Rocket.Surgery.LaunchPad.AsyncApi` changes one thing without an event host**: an application that writes its OpenAPI documents at build time
+  [sets their version in code](../events/#files-written-by-the-build), as `--openapi-version` has no effect with the package.
+- **A switch is for one project.** A package that a library references reaches the applications that use the library, so set the switch in the
+  library, or in a `Directory.Build.props` for both.
+- A Blazor WebAssembly application never gets the documents, as the browser has no ASP.NET Core shared framework.
 
 ### NodaTime with HotChocolate and StrawberryShake
 

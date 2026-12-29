@@ -1,0 +1,50 @@
+# PublishedEvent<TEvent>
+
+- Kind: `record`
+- Package: [Rocket.Surgery.LaunchPad.Foundation.Events](/LaunchPad/api/rocket.surgery.launchpad.foundation.events.md)
+- Version: `2.0.1-beta.622`
+- Namespace: `Rocket.Surgery.LaunchPad.Events`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6aeb60d270892e655ba6e869b1c424586e00dc33/src/Foundation.Events/PublishedEvent.cs)
+- Implements: `IEquatable<PublishedEvent<TEvent>>`
+
+One publish of an event, as every transport gets it.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Events;
+
+public sealed record PublishedEvent<TEvent>
+    : System.IEquatable<Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>>
+    where TEvent : notnull
+{
+    // ...
+}
+```
+
+## Type Parameters
+
+- `TEvent` -- The event's type.
+
+## Constructors
+
+- [PublishedEvent](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/constructors.md#constructor)
+
+## Properties
+
+- [Event](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/properties.md#event) : `TEvent` `get; init` -- The event.
+- [Id](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/properties.md#id) : `string` `get; init` -- The ID of this publish, the same on every event host, so a receiver can tell that it has seen it before. A version 7 UUID, which sorts by the time it was made.
+- [Time](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/properties.md#time) : `DateTimeOffset` `get; init` -- When the event was published, in UTC.
+- [TraceParent](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/properties.md#traceparent) : `string?` `get; init` -- The trace the event was published in, as a W3C `traceparent`, or null when there was none. A transport that has a place for it sends it with the event, so that what a receiver does belongs to the same trace.
+- [TraceState](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/properties.md#tracestate) : `string?` `get; init` -- The W3C `tracestate` that goes with `PublishedEvent`1.TraceParent`, or null.
+
+## Methods
+
+- [<Clone>$](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/methods.md#clone) : [PublishedEvent<TEvent>](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1.md)
+- [Equals(object?)](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/methods.md#equals-object) : `bool` -- Determines whether the specified object is equal to the current object.
+- [Equals(PublishedEvent<TEvent>)](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/methods.md#equals-publishedevent-tevent) : `bool` -- Indicates whether the current object is equal to another object of the same type.
+- [GetHashCode](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/methods.md#gethashcode) : `int` -- Serves as the default hash function.
+- [op_Equality(PublishedEvent<TEvent>, PublishedEvent<TEvent>)](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/methods.md#op-equality-publishedevent-tevent-publishedevent-tevent) : `bool` `static`
+- [op_Inequality(PublishedEvent<TEvent>, PublishedEvent<TEvent>)](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/methods.md#op-inequality-publishedevent-tevent-publishedevent-tevent) : `bool` `static`
+- [ToString](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/publishedevent-1/methods.md#tostring) : `string` -- Returns a string that represents the current object.

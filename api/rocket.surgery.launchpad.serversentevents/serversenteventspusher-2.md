@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.ServerSentEvents](/LaunchPad/api/rocket.surgery.launchpad.serversentevents.md)
-- Version: `2.0.1-beta.614`
+- Version: `2.0.1-beta.622`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/ServerSentEvents/ServerSentEventsPusher.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6aeb60d270892e655ba6e869b1c424586e00dc33/src/ServerSentEvents/ServerSentEventsPusher.cs)
 - Implements: `IEventPusher<TEvent>`
 
 Pushes one event to the clients of one event host. The code LaunchPad's analyzer writes for the host registers it.

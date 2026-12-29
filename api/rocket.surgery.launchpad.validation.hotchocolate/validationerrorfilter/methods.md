@@ -14,7 +14,7 @@ Reports each failure of a request LaunchPad's validators rejected as a `VALIDATI
 
 - Name: `OnError(IError)`
 - Returns: `IError`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/Validation.HotChocolate/Validation/ValidationErrorFilter.cs#L22-L25)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6aeb60d270892e655ba6e869b1c424586e00dc33/src/Validation.HotChocolate/Validation/ValidationErrorFilter.cs#L22-L25)
 
 OnError is called whenever an error occurred during execution of a query.
 

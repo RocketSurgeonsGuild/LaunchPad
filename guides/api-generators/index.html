@@ -988,7 +988,8 @@ schema or the route, query and header parameters:</p>
 </table>
 <p>A warning or information (<code dir="auto">Severity</code>) doesn’t reject the value and is left out, as are a comparison with another member (<code dir="auto">Member</code>), a
 bound that is not a number, and rules a schema can’t state (<code dir="auto">[Must]</code>, <code dir="auto">[ValidateWith]</code>, <code dir="auto">[IsEnumName]</code>, <code dir="auto">[PrecisionScale]</code>, <code dir="auto">[Equal]</code>,
-<code dir="auto">[NotEqual]</code>, <code dir="auto">[Null]</code>, <code dir="auto">[Empty]</code>). The rules a <code dir="auto">Validate</code> function declares reach the document through
+<code dir="auto">[NotEqual]</code>, <code dir="auto">[Null]</code>, <code dir="auto">[Empty]</code>). A pattern is written as ECMA-262 says it, and left out where it can’t
+(<a href="../../concepts/validation/#patterns">patterns</a>). The rules a <code dir="auto">Validate</code> function declares reach the document through
 <code dir="auto">Rocket.Surgery.LaunchPad.Validation.AspNetCore</code>. The rules constrain the request type’s schema in the
 components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.</p>
 </li>

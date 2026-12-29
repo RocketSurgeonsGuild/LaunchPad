@@ -14,7 +14,7 @@ Pushes one event to the clients of one event host. The code LaunchPad's analyzer
 
 - Name: `PushAsync(PublishedEvent<TEvent>, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6e3d2aadc325bd9afb2e15d814d30d3e40cb86f8/src/ServerSentEvents/ServerSentEventsPusher.cs#L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6aeb60d270892e655ba6e869b1c424586e00dc33/src/ServerSentEvents/ServerSentEventsPusher.cs#L21)
 
 Pushes an event to the clients that are connected now.
 
@@ -33,7 +33,7 @@ public sealed class ServerSentEventsPusher<TClients, TEvent>
 - `published` (`PublishedEvent<TEvent>`)
   The event, with the ID and time of its publish.
 - `cancellationToken` (`CancellationToken`)
-  The cancellation token.
+  The publisher's token when the event is pushed at once. After a commit it is one that is cancelled when the push takes too long, and never the request's.
 
 ## Returns
 

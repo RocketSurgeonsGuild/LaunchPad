@@ -209,6 +209,11 @@ the AOT compatible one. A package whose dependencies aren’t usable under nativ
 <td>The library that writes the documents warns (below).</td>
 </tr>
 <tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events</code></td>
+<td>yes</td>
+<td></td>
+</tr>
+<tr>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.ServerSentEvents</code></td>
 <td>yes</td>
 <td>The event hosts’ endpoints.</td>
@@ -217,6 +222,21 @@ the AOT compatible one. A package whose dependencies aren’t usable under nativ
 <td><code dir="auto">Rocket.Surgery.LaunchPad.SignalR</code></td>
 <td>yes</td>
 <td>The event hosts’ hubs over JSON. ASP.NET Core’s MessagePack protocol for SignalR doesn’t support native AOT.</td>
+</tr>
+<tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code></td>
+<td>yes</td>
+<td>The sender. An event host over Azure Service Bus needs the outbox too, which isn’t supported (below).</td>
+</tr>
+<tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code></td>
+<td><strong>no</strong></td>
+<td>The outbox: Entity Framework Core doesn’t support native AOT yet (below).</td>
+</tr>
+<tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.AzureFunctions.Events</code></td>
+<td><strong>no</strong></td>
+<td>The timer that sends the outbox, which isn’t supported (below).</td>
 </tr>
 <tr>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.StrawberryShake</code></td>
@@ -247,6 +267,9 @@ native AOT as under JIT.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="what-isnt-supported-under-native-aot">What isn’t supported under native AOT</h3><a class="sl-anchor-link" href="#what-isnt-supported-under-native-aot"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What isn’t supported under native AOT”</span></a></div>
 <p><strong>MVC.</strong> ASP.NET Core doesn’t support controllers, Razor Pages or views with native AOT. Reference <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore.Mvc</code>
 only in an application that uses them; <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code> alone gives Minimal APIs, problem details and OpenAPI.</p>
+<p><strong>Entity Framework Core.</strong> Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from
+the application’s types at run time. <code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code> is built on it, so an application with an event host over
+Azure Service Bus can’t be published with <code dir="auto">PublishAot</code>.</p>
 <p><strong>Hot Chocolate.</strong> Most Hot Chocolate packages declare <code dir="auto">IsAotCompatible</code>, but <code dir="auto">HotChocolate.Types</code> still produces trimming and AOT warnings,
 <code dir="auto">HotChocolate.Data</code> (filtering, sorting, projections) and <code dir="auto">GreenDonut</code> declare nothing, and a native AOT server fails at startup unless
 <code dir="auto">HotChocolate.Types</code> is kept from trimming
@@ -259,10 +282,11 @@ safe; its converters for <code dir="auto">IFeature</code>, <code dir="auto">Feat
 <code dir="auto">JsonSerializer</code> by their runtime type, so a native AOT publish warns (IL2104, IL3053 for <code dir="auto">NetTopologySuite.IO.GeoJSON4STJ</code>). Under native AOT
 they only work for values a JSON context in the options knows, and anything else throws <code dir="auto">NotSupportedException</code>. Serialize geometries, or a
 type of your own that holds one, rather than features. No System.Text.Json GeoJSON library is AOT compatible today.</p>
-<p><strong>AsyncAPI documents</strong> work, but publishing an application that references <code dir="auto">Rocket.Surgery.LaunchPad.AsyncApi</code> prints warnings (IL2104,
-IL3053) for <code dir="auto">Bielu.AspNetCore.AsyncApi</code>, <code dir="auto">ByteBard.AsyncAPI</code> and <code dir="auto">System.Reflection.DispatchProxy</code>. They are about attributes, comments and
+<p><strong>AsyncAPI documents</strong> work, but publishing an application with <code dir="auto">Rocket.Surgery.LaunchPad.AsyncApi</code>, which the LaunchPad SDK adds for the
+package of an <a href="../../concepts/integration-packages/#events">event transport</a>, prints warnings (IL2104, IL3053) for
+<code dir="auto">Bielu.AspNetCore.AsyncApi</code>, <code dir="auto">ByteBard.AsyncAPI</code> and <code dir="auto">System.Reflection.DispatchProxy</code>. They are about attributes, comments and
 settings those libraries read through reflection, which LaunchPad doesn’t use. An application that turns warnings into errors has to leave
-these two out (<code dir="auto">WarningsNotAsErrors</code>).</p>
+these two out (<code dir="auto">WarningsNotAsErrors</code>), or the package (<code dir="auto">LaunchPadEnableAsyncApi=false</code>).</p>
 <p><strong>Code first gRPC services.</strong> The gRPC services LaunchPad generates from operation hosts serialize with protobuf-net’s runtime model, which
 reflects over contracts and emits IL, so they don’t work under native AOT. <code dir="auto">Rocket.Surgery.LaunchPad.Grpc</code> itself is AOT compatible.</p>
 <p>The NodaTime converters are LaunchPad’s own until NodaTime.Serialization.SystemTextJson supports native AOT
