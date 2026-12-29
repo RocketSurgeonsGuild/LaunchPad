@@ -53,7 +53,7 @@ public partial class ParameterOpenApiTests
                 var expected = document.StartsWith("mvc", StringComparison.Ordinal) ? parameter.Controller : parameter.MinimalApi;
                 if (expected is null || ( document == "minimal-route" && expected.StartsWith('[') )) continue;
                 // ASP.NET Core takes a type with a TryParse method for a string where no attribute says it is in the query.
-                if (document == "minimal-inferred" && parameter.Name is  "Int128*" or "UInt128*" or "BigInteger*" or "Half*" ) expected = "string";
+                if (document == "minimal-inferred" && parameter.Name is "Int128*" or "UInt128*" or "BigInteger*" or "Half*") expected = "string";
                 await Assert.That(paths.GetValueOrDefault(parameter.Path)).IsEqualTo(expected).Because($"{parameter.Name} in {document}");
             }
         }
@@ -375,6 +375,19 @@ public partial class ParameterOpenApiTests
         await ( await document.Content.ReadAsStringAsync(Cancellation) ).Should().Contain(type);
     }
 
+    [Test]
+    public async Task Should_Describe_A_Form_Of_A_Type_A_Context_Declares()
+    {
+        await using var app = await Start(
+            endpoints => endpoints.MapPost("/", ([FromForm] ParametersFormController.Launch launch) => $"{launch.Crew}"),
+            builder => builder.Services.AddJsonTypeInfoResolver(DeclaredJsonContext.Default)
+        );
+
+        var schema = ( await Operation(app, Document) )["requestBody"]!["content"]!["application/x-www-form-urlencoded"]!["schema"]!;
+
+        await Describe(schema).Should().Contain("crew: integer:uint16");
+    }
+
     // Whatever else reads the API explorer still finds the type.
     [Test]
     public async Task Should_Keep_The_Type_In_The_Api_Explorer()
@@ -494,6 +507,7 @@ public partial class ParameterOpenApiTests
 
     [JsonSerializable(typeof(RocketNumber))]
     [JsonSerializable(typeof(Renamed[]))]
+    [JsonSerializable(typeof(ParametersFormController.Launch))]
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
     private sealed partial class DeclaredJsonContext : JsonSerializerContext;
 }

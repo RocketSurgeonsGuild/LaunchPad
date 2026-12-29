@@ -137,7 +137,9 @@ tell, so these can still fail when the application runs:
 - The response of an endpoint that may have an endpoint filter, its own or its group's, since the filter may answer with something else. An
   OpenAPI document still describes what the handler returns, so the type is reported where the project serves one and leaves no endpoint
   out of it.
-- Values bound from the route, the query string, headers or a form.
+- A class or a collection a form is mapped to (`[FromForm] Upload upload`) in a project that serves no OpenAPI document, or leaves an endpoint
+  out of it: only the document needs its type. The other [values of a route, a query string, headers or a form](#route-query-header-and-form-parameters)
+  need no context.
 - A project that adds a JSON resolver other than a context, and a host LaunchPad's Joints aren't applied to (`ConfigureDovetail()`). A
   project that creates both kinds of host is checked where the method or class of the endpoint calls `ConfigureDovetail()`.
 

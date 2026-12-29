@@ -7,7 +7,8 @@ using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 
 /// <summary>
-///     The types the HTTP JSON options need metadata for to serve the handler of a hand-written Minimal API endpoint: its body and its response.
+///     The types the HTTP JSON options need metadata for to serve the handler of a hand-written Minimal API endpoint, its body and its response, and
+///     to describe it: a form it maps to an object.
 /// </summary>
 /// <remarks>
 ///     It follows ASP.NET Core's <c>RequestDelegateFactory</c>, as far as the source tells. Where only the running application knows (whether a
@@ -39,7 +40,11 @@ internal static class EndpointHandler
     ///     endpoint writes a typed result.
     /// </param>
     /// <param name="IsBody">Whether the handler reads the type, rather than returns it.</param>
-    public readonly record struct HandlerType(ITypeSymbol Type, Location Location, bool FailsWhenBuilt, bool IsBody);
+    /// <param name="IsForm">
+    ///     Whether ASP.NET Core maps a form to the type, which takes no metadata: only an OpenAPI document asks for it. LaunchPad describes every
+    ///     other parameter that isn't JSON itself.
+    /// </param>
+    public readonly record struct HandlerType(ITypeSymbol Type, Location Location, bool FailsWhenBuilt, bool IsBody, bool IsForm);
 
     /// <summary>
     ///     The lambda or the method a call hands to <c>MapGet</c> and the like, or nothing: another call, a <c>RequestDelegate</c> (which writes its
@@ -74,7 +79,7 @@ internal static class EndpointHandler
         }
     }
 
-    /// <summary>The types <paramref name="method" /> needs metadata for, the body first.</summary>
+    /// <summary>The types <paramref name="method" /> needs metadata for, the body first and the forms last.</summary>
     /// <param name="call">The call that maps the endpoint.</param>
     /// <param name="handler">The handler in that call.</param>
     /// <param name="method">The method the handler runs.</param>
@@ -85,16 +90,27 @@ internal static class EndpointHandler
         var lambda = handler.Syntax as LambdaExpressionSyntax;
         // What a method group reads and writes is declared elsewhere, maybe in another assembly.
         var fallback = lambda is null ? handler.Syntax.GetLocation() : MethodName(call);
-        if (Body(method, InfersBody(call), isRegistered) is var (parameter, bodyType) && Needed(bodyType) is { } body)
+        var forms = new List<(IParameterSymbol Parameter, ITypeSymbol Type)>();
+        if (Body(method, InfersBody(call), isRegistered, forms) is var (parameter, bodyType) && Needed(bodyType) is { } body)
         {
-            var declared = lambda is null ? null : parameter.DeclaringSyntaxReferences.Select(r => r.GetSyntax(cancellationToken)).OfType<ParameterSyntax>().FirstOrDefault()?.Type;
-            yield return new(body, declared?.GetLocation() ?? fallback, true, true);
+            yield return new(body, TypeOf(parameter), true, true, false);
         }
 
         var returns = ( lambda as ParenthesizedLambdaExpressionSyntax )?.ReturnType?.GetLocation() ?? fallback;
         foreach (var (type, failsWhenBuilt) in Responses(Awaited(method.ReturnType)))
         {
-            if (Needed(type) is { } response) yield return new(response, returns, failsWhenBuilt, false);
+            if (Needed(type) is { } response) yield return new(response, returns, failsWhenBuilt, false, false);
+        }
+
+        foreach (var (mapped, type) in forms)
+        {
+            if (Needed(type) is { } form) yield return new(form, TypeOf(mapped), false, false, true);
+        }
+
+        Location TypeOf(IParameterSymbol parameter)
+        {
+            var declared = lambda is null ? null : parameter.DeclaringSyntaxReferences.Select(r => r.GetSyntax(cancellationToken)).OfType<ParameterSyntax>().FirstOrDefault()?.Type;
+            return declared?.GetLocation() ?? fallback;
         }
     }
 
@@ -150,8 +166,9 @@ internal static class EndpointHandler
         }
     }
 
-    // The one parameter that is read from the body: the one that says so, or else the only one that can be nothing else.
-    private static (IParameterSymbol Parameter, ITypeSymbol Type)? Body(IMethodSymbol method, bool infersBody, Func<ITypeSymbol, bool> isRegistered)
+    // The one parameter that is read from the body: the one that says so, or else the only one that can be nothing else. Those a form is mapped to
+    // are added to the forms.
+    private static (IParameterSymbol Parameter, ITypeSymbol Type)? Body(IMethodSymbol method, bool infersBody, Func<ITypeSymbol, bool> isRegistered, List<(IParameterSymbol, ITypeSymbol)> forms)
     {
         var bodies = new List<(IParameterSymbol, ITypeSymbol)>();
         var inferred = new List<(IParameterSymbol, ITypeSymbol)>();
@@ -187,9 +204,11 @@ internal static class EndpointHandler
                 return;
             }
 
-            if (attributes.Any(a => Implements(a.AttributeClass, Metadata + "IFromFormMetadata")) || Forms.Any(type.Is))
+            var isFromForm = attributes.Any(a => Implements(a.AttributeClass, Metadata + "IFromFormMetadata"));
+            if (isFromForm || Forms.Any(type.Is))
             {
                 readsForm = true;
+                if (isFromForm && !IsParsed(type)) forms.Add((parameter, type));
                 return;
             }
 
@@ -225,19 +244,35 @@ internal static class EndpointHandler
         return value.OriginalDefinition.SpecialType != SpecialType.System_Collections_Generic_IEnumerable_T && !BindsItself(value) && ControllerActionTypes.InferredBody.Is(value) && IsData(value, 0);
     }
 
-    // Any method of these names counts: ASP.NET Core refuses to build an endpoint for one it can't use.
-    private static bool BindsItself(ITypeSymbol type)
+    private static bool BindsItself(ITypeSymbol type) =>
+        ParsesItself(type) || type.AllInterfaces.Any(i => i.Is("Microsoft.AspNetCore.Http.IBindableFromHttpContext`1")) || HasMethod(type, "BindAsync");
+
+    private static bool ParsesItself(ITypeSymbol type) => type.AllInterfaces.Any(i => i.Is("System.IParsable`1")) || HasMethod(type, "TryParse");
+
+    // Any method of the name counts: ASP.NET Core refuses to build an endpoint for one it can't use.
+    private static bool HasMethod(ITypeSymbol type, string name)
     {
-        if (type.AllInterfaces.Any(i => i.Is("System.IParsable`1") || i.Is("Microsoft.AspNetCore.Http.IBindableFromHttpContext`1") || HasBindingMethod(i))) return true;
+        if (type.AllInterfaces.Any(IsDeclaredBy)) return true;
         for (var current = type; current is { SpecialType: SpecialType.None }; current = current.BaseType)
         {
-            if (HasBindingMethod(current)) return true;
+            if (IsDeclaredBy(current)) return true;
         }
 
         return false;
 
-        static bool HasBindingMethod(ITypeSymbol type) =>
-            type.GetMembers("TryParse").Concat(type.GetMembers("BindAsync")).Any(m => m is IMethodSymbol { DeclaredAccessibility: Accessibility.Public });
+        bool IsDeclaredBy(ITypeSymbol declaring) => declaring.GetMembers(name).Any(m => m is IMethodSymbol { DeclaredAccessibility: Accessibility.Public });
+    }
+
+    // Whether ASP.NET Core parses a parameter from the values of one field of a form, rather than maps the form to it.
+    private static bool IsParsed(ITypeSymbol type)
+    {
+        return IsValue(type) || type.Is("Microsoft.Extensions.Primitives.StringValues") || type is IArrayTypeSymbol { ElementType: var item } && IsValue(item);
+
+        static bool IsValue(ITypeSymbol type)
+        {
+            var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+            return value.SpecialType == SpecialType.System_String || value.TypeKind == TypeKind.Enum || value.Is("System.Uri") || ParsesItself(value);
+        }
     }
 
     // A class whose constructor takes an interface, a client or a function is a service, even one JSON could name the properties of: a record

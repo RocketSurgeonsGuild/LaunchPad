@@ -79,6 +79,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
             public record Mixed([property: FromBody] Status Body, IClock Clock);
             public class SettableInput { public int Page { get; set; } [FromBody] public Status? Body { get; set; } }
             public record Inferred(int Page, Status Body);
+            public record FormInput([FromQuery] Kind Kind, [FromForm] Settable Form);
             public record WithoutBody(int Page, IClock Clock, [FromHeader] string Tag);
         }
 
@@ -191,6 +192,16 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     // A type is reported once for each endpoint
     [Arguments("app.MapPost(\"/\", (Status status) => status);", "Status")]
     [Arguments("app.MapPost(\"/\", (Status status) => new Failure(status.State));", "Failure, Status")]
+    // Only a context says what is in a form that is mapped to an object, which an OpenAPI document needs
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Settable settable) => \"ok\");", "Settable")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Reading? reading, [FromForm] IFormFile file) => \"ok\");", "Reading?")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] List<Kind> kinds) => \"ok\");", "List<Kind>")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Status[] statuses) => \"ok\");", "Status[]")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Bound bound) => \"ok\");", "Bound")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([AsParameters] FormInput input) => \"ok\");", "Settable")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Settable settable) => new Failure(settable.Name!));", "Failure, Settable")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Settable settable) => settable);", "Settable")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Settable settable) => \"ok\").AddEndpointFilter(async (context, next) => await next(context));", "Settable")]
     // Every way to map an endpoint, on the application and on a group
     [Arguments("app.MapPut(\"/\", (Status status) => \"ok\");", "Status")]
     [Arguments("app.MapPatch(\"/\", (Status status) => \"ok\");", "Status")]
@@ -250,6 +261,12 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     // Read from somewhere else
     [Arguments("app.MapPost(\"/{id}\", (Guid id, string? q, Kind kind, int[] pages, Uri uri, DateOnly day) => \"ok\");")]
     [Arguments("app.MapPost(\"/\", (Parsed one, ParsedWithProvider two, Bound three, BoundDerived four) => \"ok\");")]
+    // LaunchPad describes what is parsed, and an endpoint maps a form without metadata
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/{id}\", ([FromRoute] Kind id, [FromQuery] Kind? kind, [FromQuery] Kind[] kinds, [FromHeader] Parsed tag, [FromQuery] ushort size) => \"ok\");")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Kind kind, [FromForm] Kind? other, [FromForm] Kind?[] kinds, [FromForm] int number, [FromForm] Guid?[] ids, [FromForm] string text, [FromForm] string[] texts) => \"ok\");")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Parsed one, [FromForm] ParsedWithProvider[] two, [FromForm] Uri uri, [FromForm] System.Net.IPAddress address, [FromForm] Microsoft.Extensions.Primitives.StringValues values) => \"ok\");")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] IFormFile file, [FromForm] IFormFileCollection files, [FromForm] List<IFormFile> list, IFormCollection form) => \"ok\");")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Settable settable) => \"ok\").ExcludeFromDescription();")]
     [Arguments("app.MapPost(\"/\", ([FromForm] Settable settable) => \"ok\");")]
     [Arguments("app.MapPost(\"/\", ([FromQuery] Kind kind, [FromRoute] string id, [FromHeader] string tag) => \"ok\");")]
     [Arguments("app.MapPost(\"/\", (IFormFile file, IFormFileCollection files, IFormCollection form) => \"ok\");")]
@@ -467,6 +484,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
                 app.MapGet("/private", () => new Hidden("ok"));
                 app.MapGet("/stream", Stream () => Stream.Null);
                 app.MapOpenApi();
+                app.MapPost("/form", ([FromForm] Settable settable) => "ok");
                 app.MapGet("/filtered", () => new Status("ok")).AddEndpointFilter(async (context, next) => await next(context));
                 """,
                 "private static Status Handler() => new(\"ok\"); private record Hidden(string State);"
