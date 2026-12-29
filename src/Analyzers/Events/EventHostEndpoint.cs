@@ -12,6 +12,8 @@ internal static class EventHostEndpoint
     public static IEnumerable<CodeStatement> Authorize(EventHostModel host)
     {
         static CodeStatement Call(string method, params CodeExpression[] arguments) => Statement(Invoke(Member(Authorization, method), [Id("endpoint"), .. arguments]));
+        // Without a policy or a role it is the application's default policy that says who may connect.
+        static CodeStatement KeepDefaultPolicy() => Statement(Invoke(Member("global::Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization", "KeepDefaultPolicy"), Id("endpoint")));
 
         if (host.AllowAnonymous)
         {
@@ -31,5 +33,7 @@ internal static class EventHostEndpoint
         {
             yield return Call("RequireAuthorization");
         }
+
+        if (!host.Policies.Any() && !host.Roles.Any()) yield return KeepDefaultPolicy();
     }
 }

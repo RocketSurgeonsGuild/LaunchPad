@@ -32,6 +32,8 @@ LPAD4007 | LaunchPad.Events | Error | EventHostAnalyzer, the version of a listed
 LPAD4008 | LaunchPad.Events | Error | ServerSentEventsGenerator, two event hosts have the same route
 LPAD4009 | LaunchPad.Events | Warning | EventHostAnalyzer, an event host lists no event, or a class lists events without [EventHost]
 LPAD4010 | LaunchPad.Events | Error | EventHostAnalyzer, an event host sets AllowAnonymous together with Policy, Roles or AuthenticationSchemes
+LPAD4011 | LaunchPad.Events | Error | EventHostAnalyzer, an attribute that says who may connect has no effect on an event host
+LPAD4012 | LaunchPad.Events | Error | EventHostsGenerator, a setting of an event host is empty, blank or can't be read
 LPAD4020 | LaunchPad.Events | Error | EventDiagnostics
 LPAD4030 | LaunchPad.Events | Error | EventHostAnalyzer, an event host over a broker names no DbContext and there is not exactly one
 LPAD4031 | LaunchPad.Events | Error | EventHostAnalyzer, an event host names a type that is not a DbContext it can keep its events in
