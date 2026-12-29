@@ -63,6 +63,7 @@
         <PackageVersion Include="HotChocolate" Version="16.8.3" />
 
         <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.3" />
+        <PackageVersion Include="HotChocolate.AspNetCore.Authorization" Version="16.8.3" />
         <PackageVersion Include="HotChocolate.Data" Version="16.8.3" />
         <PackageVersion Include="HotChocolate.Diagnostics" Version="16.8.3" />
         <PackageVersion Include="HotChocolate.Execution.Abstractions" Version="16.8.3" />

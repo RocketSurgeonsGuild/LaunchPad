@@ -201,9 +201,13 @@ namespace Rocket.Surgery.LaunchPad.Api
         public string Summary { get; set; }
         public string Description { get; set; }
         public string[] Tags { get; set; }
+        /// <summary>The authorization policies the caller has to pass, all of them. Every transport enforces them before the handler runs.</summary>
         public string[] Policy { get; set; }
+        /// <summary>The roles the caller has to have, any one of them.</summary>
         public string[] Roles { get; set; }
+        /// <summary>The schemes that authenticate the caller, in place of the default one. A GraphQL host can't enforce it (LPAD1056).</summary>
         public string[] AuthenticationSchemes { get; set; }
+        /// <summary>Answers callers that aren't signed in, whatever the host or the application asks for otherwise.</summary>
         public bool AllowAnonymous { get; set; }
         public string Version { get; set; }
         /// <summary>

@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1058,
+      Title: Authorization attribute on an operation host has no effect,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (8,5)-(8,57),
+      MessageFormat: [{0}] on {1} has no effect, as {1} is a {2} host; {3},
+      Message: [Authorize] on RocketsEndpoints has no effect, as RocketsEndpoints is a Minimal API host; authorize the group that MapRocketsEndpoints() returns with RequireAuthorization(...), or each operation with Policy, Roles or AuthenticationSchemes,
+      Category: LaunchPad.Api
+    }
+  ]
+}

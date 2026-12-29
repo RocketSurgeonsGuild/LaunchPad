@@ -133,7 +133,8 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
                 continue;
             }
 
-            if (Operation(host, profile, operation, service, mappers, output) is { } method) methods.Add(method);
+            // Grpc.AspNetCore puts the attributes of the rpc's override on its endpoint.
+            if (Operation(host, profile, operation, service, mappers, output) is { } method) methods.Add(method.WithAttributeLists(ServerEmit.AuthorizationAttributes(operation)));
         }
 
         var version = typeof(GrpcProtoServiceGenerator).Assembly.GetName().Version;
