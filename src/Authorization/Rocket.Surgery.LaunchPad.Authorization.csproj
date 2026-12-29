@@ -22,7 +22,9 @@
     <ItemGroup>
         <!-- It gives a scope its caller and asks the rules at the endpoint, neither of which an application should do by itself. -->
         <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" />
         <InternalsVisibleTo Include="Authorization.Tests" />
         <InternalsVisibleTo Include="Authorization.AspNetCore.Tests" />
+        <InternalsVisibleTo Include="Authorization.HotChocolate.Tests" />
     </ItemGroup>
 </Project>

@@ -1,0 +1,15 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.Authorization.HotChocolate.EventScopeInterceptor.OnAfterResolveRootType(HotChocolate.Configuration.ITypeCompletionContext! completionContext, HotChocolate.Types.Descriptors.Configurations.ObjectTypeConfiguration! configuration, HotChocolate.Language.OperationType operationType) -> void
+override Rocket.Surgery.LaunchPad.Authorization.HotChocolate.EventScopeInterceptor.OnBeforeCompleteType(HotChocolate.Configuration.ITypeCompletionContext! completionContext, HotChocolate.Types.Descriptors.Configurations.TypeSystemConfiguration! configuration) -> void
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.AssemblyInfo
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.EventScopeInterceptor
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.EventScopeInterceptor.EventScopeInterceptor() -> void
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.OperationCaller
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.OperationCaller.GiveTo(System.IServiceProvider! services) -> void
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.ResolverScopeInitializer
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.ResolverScopeInitializer.Initialize(HotChocolate.Resolvers.IMiddlewareContext! context, System.IServiceProvider! requestScope, System.IServiceProvider! resolverScope) -> void
+Rocket.Surgery.LaunchPad.Authorization.HotChocolate.ResolverScopeInitializer.ResolverScopeInitializer() -> void
+static Rocket.Surgery.LaunchPad.Authorization.HotChocolate.OperationCaller.BeginAsync(HotChocolate.Execution.RequestContext! context) -> System.Threading.Tasks.ValueTask
+static Rocket.Surgery.LaunchPad.Authorization.HotChocolate.OperationCaller.Of(HotChocolate.Resolvers.IResolverContext! context) -> Rocket.Surgery.LaunchPad.Authorization.HotChocolate.OperationCaller?
