@@ -15,6 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 using Rocket.Surgery.LaunchPad.Foundation;
 
+using OpenApiSchema = Rocket.Surgery.LaunchPad.Tests.OpenApiSchema;
+
 namespace AspNetCore.Tests.OpenApi;
 
 /// <summary>

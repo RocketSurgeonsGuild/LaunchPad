@@ -3,6 +3,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Options;
 
@@ -50,8 +51,11 @@ internal sealed class UndeclaredParameter : ApiParameterDescription
 ///     <para>
 ///         The parameter's type is replaced instead of getting metadata of its own: without a JSON context, metadata of an enum or a type of the
 ///         application takes dynamic code, and it would describe a body or a response of that type too, which does need a context.
-///         <see cref="ApiParameterDescription.ModelMetadata" /> and <see cref="ApiParameterDescription.ParameterDescriptor" /> keep the type for
-///         whatever else reads the API explorer.
+///         <see cref="ApiParameterDescription.ParameterDescriptor" /> keeps the type for whatever else reads the API explorer.
+///     </para>
+///     <para>
+///         A parameter ASP.NET Core describes without metadata of its type is left alone: it takes a type with a <c>TryParse</c> method for a string
+///         where no attribute says where the parameter comes from, and LaunchPad.Primitives describes a domain primitive by the type it finds here.
 ///     </para>
 ///     <para>
 ///         A form a Minimal API endpoint maps to an object is left alone: only a JSON context can say what is in it, and <c>LPAD1030</c> asks for one.
@@ -80,13 +84,18 @@ internal sealed class UndeclaredParameterProvider(IOptions<HttpJsonOptions> opti
         // LPAD1055 reports the collections of uploads LaunchPad has no metadata for.
         if (parameter.Type is not { } type || parameter.Source == BindingSource.Body || IsDeclared(type) || FileTypes.IsUpload(type)) return null;
 
-        var isForm = parameter.Source == BindingSource.Form || parameter.Source == BindingSource.FormFile;
-        var binding = Binding(description, parameter);
-        if (isForm && binding is { Metadata.HasTryParse: false }) return null;
-
-        // ASP.NET Core takes the type of a parameter that is parsed from its model metadata, not from its description. For a form it asks the same
-        // to tell a value from an object.
-        if (!isForm && binding is { Index: var index, Metadata: { HasTryParse: true } metadata }) description.ActionDescriptor.EndpointMetadata[index] = new DescribedBinding(metadata);
+        if (parameter.Source == BindingSource.Form || parameter.Source == BindingSource.FormFile)
+        {
+            // A parameter's binding has its name in C#, its description the one in the request.
+            var info = ( parameter.ParameterDescriptor as IParameterInfoParameterDescriptor )?.ParameterInfo;
+            if (Binding(description, z => z.ParameterInfo == info) is { Metadata.HasTryParse: false }) return null;
+        }
+        else if (Binding(description, z => z.Name == parameter.Name) is { Index: var index, Metadata: { HasTryParse: true } metadata })
+        {
+            // ASP.NET Core finds the binding by the name in the request, and takes the type of one that is parsed from the model metadata.
+            if (!( Nullable.GetUnderlyingType(type) ?? type ).IsEnum && IsDeclared(parameter.ModelMetadata.ModelType)) return null;
+            description.ActionDescriptor.EndpointMetadata[index] = new DescribedBinding(metadata);
+        }
 
         // null is never sent, so what is declared for the value says it all.
         return new(
@@ -98,12 +107,12 @@ internal sealed class UndeclaredParameterProvider(IOptions<HttpJsonOptions> opti
 
     private bool IsDeclared(Type type) => options.Value.SerializerOptions.TryGetTypeInfo(type, out _);
 
-    private static (int Index, IParameterBindingMetadata Metadata)? Binding(ApiDescription description, ApiParameterDescription parameter)
+    private static (int Index, IParameterBindingMetadata Metadata)? Binding(ApiDescription description, Func<IParameterBindingMetadata, bool> isOf)
     {
         if (description.ActionDescriptor is ControllerActionDescriptor) return null;
         for (var i = 0; i < description.ActionDescriptor.EndpointMetadata.Count; i++)
         {
-            if (description.ActionDescriptor.EndpointMetadata[i] is IParameterBindingMetadata metadata && metadata.Name == parameter.Name) return (i, metadata);
+            if (description.ActionDescriptor.EndpointMetadata[i] is IParameterBindingMetadata metadata && isOf(metadata)) return (i, metadata);
         }
 
         return null;

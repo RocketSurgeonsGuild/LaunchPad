@@ -48,12 +48,13 @@ Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterProvider.Order.ge
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterProvider.UndeclaredParameterProvider(Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions!>! options) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.GetTypeInfo(System.Type! type, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
-Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.UndeclaredParameterTypes(System.Text.Json.JsonSerializerOptions! http) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.UndeclaredParameterTypes() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.AppendAddress(Microsoft.Extensions.Configuration.IConfiguration! configuration, int port) -> string!
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter.IsBound(Microsoft.AspNetCore.Http.Features.IFeatureCollection! serverFeatures, int port) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint.ErrorAddingXMLComments(Microsoft.Extensions.Logging.ILogger! logger, System.Exception! exception, string! xmlFile) -> void
+static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.AssignedSchemaFilter.Nullable(Microsoft.OpenApi.IOpenApiSchema! value) -> Microsoft.OpenApi.IOpenApiSchema!
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.IsFile(System.Type! type) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.IsUpload(System.Type? type) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.Resolver.get -> Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes!

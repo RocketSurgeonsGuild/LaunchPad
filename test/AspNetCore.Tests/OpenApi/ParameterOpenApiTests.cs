@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
@@ -16,6 +17,8 @@ using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 using static AspNetCore.Tests.OpenApi.ParameterCase;
+
+using OpenApiSchema = Rocket.Surgery.LaunchPad.Tests.OpenApiSchema;
 
 namespace AspNetCore.Tests.OpenApi;
 
@@ -49,6 +52,8 @@ public partial class ParameterOpenApiTests
             {
                 var expected = document.StartsWith("mvc", StringComparison.Ordinal) ? parameter.Controller : parameter.MinimalApi;
                 if (expected is null || ( document == "minimal-route" && expected.StartsWith('[') )) continue;
+                // ASP.NET Core takes a type with a TryParse method for a string where no attribute says it is in the query.
+                if (document == "minimal-inferred" && parameter.Name is  "Int128*" or "UInt128*" or "BigInteger*" or "Half*" ) expected = "string";
                 await Assert.That(paths.GetValueOrDefault(parameter.Path)).IsEqualTo(expected).Because($"{parameter.Name} in {document}");
             }
         }
@@ -99,7 +104,7 @@ public partial class ParameterOpenApiTests
 
         var schema = ( await Operation(app, "form") )["requestBody"]!["content"]!["application/x-www-form-urlencoded"]!["schema"]!;
 
-        await Describe(schema).Should().BeEqualTo("{State: string(None|InOrbit|Landed), Crew: integer:uint16, Rockets: [string:uuid], Weights: {*: integer:uint16}}");
+        await Describe(schema).Should().BeEqualTo("{State: string(None|InOrbit|Landed), Crew: integer:uint16, Rockets: [string:uuid], Weights: {*: integer:uint16}, Pairs: [anything]}");
     }
 
     [Test]
@@ -137,13 +142,95 @@ public partial class ParameterOpenApiTests
         await Assert.That(parameters.Values.Where(z => z["required"]?.GetValue<bool>() == true).Select(z => z["name"]!.ToString())).IsEquivalentTo(["number"]);
     }
 
+    // An alphabetic value is a string as the enum's names are, and a number isn't one of them.
+    [Test]
+    [Arguments("/{value:alpha}", "string(None|InOrbit|Landed)")]
+    [Arguments("/{value:int}", "integer:int32")]
+    public async Task Should_List_The_Names_Of_An_Enum_Beside_A_Route_Constraint(string pattern, string expected)
+    {
+        await using var app = await Start(endpoints => endpoints.MapGet(pattern, ([FromRoute] Orbit value) => $"{value}"));
+
+        await Describe(Value(await Operation(app, Document))).Should().BeEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Should_Describe_Parameters_By_The_Names_Of_Their_Attributes()
+    {
+        await using var app = await Start(
+            endpoints => endpoints.MapPost(
+                "/",
+                ([FromQuery(Name = "where")] Orbit orbit, [FromHeader(Name = "x-crew")] RocketNumber[] crew, [FromForm(Name = "state")] Orbit? state) => $"{orbit}{crew.Length}{state}"
+            )
+        );
+
+        var operation = await Operation(app, Document);
+
+        await operation["parameters"]!.AsArray()
+             .Select(z => $"{z!["name"]}: {Describe(z["schema"]!)}")
+             .Append(Describe(operation["requestBody"]!["content"]!["application/x-www-form-urlencoded"]!["schema"]!))
+             .Should()
+             .BeEquivalentTo(["where: string(None|InOrbit|Landed)", "x-crew: [string]", "{state: string(None|InOrbit|Landed)}"], CollectionOrdering.Matching);
+    }
+
+    // A struct that can't be compared too.
+    [Test]
+    public async Task Should_Describe_A_Default_Value_Of_Any_Struct()
+    {
+        await using var app = await Start(endpoints => endpoints.MapGet("/", ([FromQuery, DefaultValue(typeof(Coordinate), "3")] Coordinate value) => $"{value.X}"));
+
+        await Value(await Operation(app, Document))["default"]!.ToString().Should().BeEqualTo("3");
+    }
+
+    // The rules of a domain primitive are in the document whether or not an attribute says where the parameter comes from.
+    [Test]
+    public async Task Should_Leave_A_Domain_Primitive_To_Its_Own_Description()
+    {
+        await using var app = await Start(
+            endpoints => endpoints.MapGet("/{inferred}", (PadCode inferred, [FromQuery] PadCode query, PadCode? optional, [AsParameters] PadFilter filter) => $"{inferred}{query}{optional}{filter.Pad}")
+        );
+
+        var parameters = ( await Operation(app, Document) )["parameters"]!.AsArray();
+
+        await parameters.Should().HaveCount(4);
+        await parameters.Select(z => z!["schema"]!["maxLength"]?.ToString()).Should().BeEquivalentTo(["12", "12", "12", "12"]);
+    }
+
+    // The items of an array share the schema of a type another operation has in its body, and must not change it.
+    [Test]
+    public async Task Should_Not_Change_The_Schema_Of_A_Type_For_An_Array_Of_It()
+    {
+        await using var app = await Start(
+            endpoints =>
+            {
+                endpoints.MapGet("/items", ([FromQuery] RocketNumber?[] values) => $"{values.Length}").WithGroupName(Document);
+                endpoints.MapGet("/number", ([FromQuery] int value) => $"{value}").WithGroupName(Document);
+                endpoints.MapGet("/numbers", ([FromQuery] ushort[] values) => $"{values.Length}").WithGroupName(Document);
+                return endpoints.MapPost("/", ([FromBody] RocketNumber value) => $"{value}");
+            },
+            builder =>
+            {
+                builder.Services.AddJsonTypeInfoResolver(DeclaredJsonContext.Default);
+                builder.Services.PostConfigure<Microsoft.AspNetCore.OpenApi.OpenApiOptions>(Document, options => options.CreateSchemaReferenceId = type => type.Type.Name);
+            }
+        );
+        using var client = app.GetTestClient();
+
+        var paths = ( await Read(client, Document) )["paths"]!;
+
+        using var _ = Assert.Multiple();
+        await Assert.That(Describe(paths["/"]!["post"]!["requestBody"]!["content"]!["application/json"]!["schema"]!)).IsEqualTo("{value: integer:int32}");
+        await Assert.That(paths["/items"]!["get"]!["parameters"]![0]!["schema"]!["items"]!["oneOf"]!.AsArray().Count).IsEqualTo(2);
+        await Assert.That(Describe(Value(paths["/number"]!["get"]!))).IsEqualTo("integer:int32");
+        await Assert.That(Describe(Value(paths["/numbers"]!["get"]!))).IsEqualTo("[integer:uint16]");
+    }
+
     // A document of the application's own schema names: the parameters of a type without metadata must not share one.
     [Test]
     public async Task Should_Describe_Parameters_In_Place_Whatever_Names_The_Application_Gives_Schemas()
     {
         await using var app = await Start(
             endpoints => endpoints.MapGet("/", ([FromQuery] Orbit orbit, [FromQuery] Small small) => $"{orbit}{small}"),
-            builder => builder.Services.Configure<Microsoft.AspNetCore.OpenApi.OpenApiOptions>(Document, options => options.CreateSchemaReferenceId = type => type.Type.Name)
+            builder => builder.Services.PostConfigure<Microsoft.AspNetCore.OpenApi.OpenApiOptions>(Document, options => options.CreateSchemaReferenceId = type => type.Type.Name)
         );
 
         await ( await Operation(app, Document) )["parameters"]!.AsArray()
@@ -214,9 +301,45 @@ public partial class ParameterOpenApiTests
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.InternalServerError);
     }
 
+    // System.Text.Json writes what an object holds with the metadata of a base type, and the types that take the place of a parameter's own are
+    // base types of it. Other options are made of the HTTP JSON options too: SignalR's have each of their resolvers.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Not_Make_A_Type_Json_In_Options_Made_Of_The_Http_Ones(bool hasEachResolver)
+    {
+        await using var app = await Start(endpoints => endpoints.MapGet("/", ([FromQuery] Orbit orbit, [FromQuery] Orbit[] orbits) => $"{orbit}{orbits}"));
+        await Operation(app, Document);
+        var http = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>().Value.SerializerOptions;
+        var options = new JsonSerializerOptions(http);
+        if (hasEachResolver)
+        {
+            options = new();
+            foreach (var resolver in http.TypeInfoResolverChain) options.TypeInfoResolverChain.Add(resolver);
+        }
+
+        object[] values = [Orbit.InOrbit, new[] { Orbit.InOrbit }, new Version(1, 2), new Coordinate(1)];
+
+        await values.Where(z => Writes(z, http) || Writes(z, options)).Should().BeEmpty();
+
+        static bool Writes(object value, JsonSerializerOptions options)
+        {
+            try
+            {
+                JsonSerializer.Serialize(new Dictionary<string, object> { ["value"] = value }, options.GetTypeInfo<Dictionary<string, object>>());
+                return true;
+            }
+            catch (NotSupportedException)
+            {
+                return false;
+            }
+        }
+    }
+
     // The types that take the place of a parameter's own are no more JSON than it is.
     [Test]
     [Arguments(typeof(IComparable))]
+    [Arguments(typeof(ValueType))]
     [Arguments(typeof(Array))]
     public async Task Should_Not_Describe_A_Response_Of_A_Type_It_Replaces_One_With(Type type)
     {
@@ -229,17 +352,27 @@ public partial class ParameterOpenApiTests
         await ( await document.Content.ReadAsStringAsync(Cancellation) ).Should().Contain($"No JSON context declares {type}");
     }
 
-    // Only a context can say what is in it: LPAD1030 reports it.
-    [Test]
-    public async Task Should_Not_Describe_A_Form_A_Minimal_Api_Endpoint_Maps_To_An_Object()
+    // Only a context can say what is in it: LPAD1030 reports it. The endpoint itself needs none.
+    public static IEnumerable<Func<(string Case, Delegate Handler, string Type)>> Forms()
     {
-        await using var app = await Start(endpoints => endpoints.MapPost("/", ([FromForm] ParametersFormController.Launch launch) => launch.Crew));
+        yield return () => ("class", ([FromForm] ParametersFormController.Launch launch) => $"{launch.Crew}", nameof(ParametersFormController.Launch));
+        yield return () => ("class with a name", ([FromForm(Name = "launch")] ParametersFormController.Launch value) => $"{value.Crew}", nameof(ParametersFormController.Launch));
+        yield return () => ("list with a name", ([FromForm(Name = "crew-numbers")] List<ushort>? value) => $"{value?.Count}", "UInt16");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Forms))]
+    public async Task Should_Not_Describe_A_Form_A_Minimal_Api_Endpoint_Maps_To_An_Object(string @case, Delegate handler, string type)
+    {
+        await using var app = await Start(endpoints => endpoints.MapPost("/", handler).DisableAntiforgery());
         using var client = app.GetTestClient();
 
+        using var response = await client.PostAsync(new Uri("/", UriKind.Relative), new FormUrlEncodedContent([KeyValuePair.Create("Crew", "7"), KeyValuePair.Create("launch.Crew", "7")]), Cancellation);
         using var document = await client.GetAsync(new Uri($"/openapi/{Document}.json", UriKind.Relative), Cancellation);
 
-        await document.StatusCode.Should().BeEqualTo(HttpStatusCode.InternalServerError);
-        await ( await document.Content.ReadAsStringAsync(Cancellation) ).Should().Contain(nameof(ParametersFormController.Launch));
+        await response.StatusCode.Should().BeEqualTo(HttpStatusCode.OK).Because(@case);
+        await document.StatusCode.Should().BeEqualTo(HttpStatusCode.InternalServerError).Because(@case);
+        await ( await document.Content.ReadAsStringAsync(Cancellation) ).Should().Contain(type);
     }
 
     // Whatever else reads the API explorer still finds the type.
@@ -253,7 +386,6 @@ public partial class ParameterOpenApiTests
                            .Items.Single()
                            .ParameterDescriptions.Single();
 
-        await parameter.ModelMetadata.ModelType.Should().BeEqualTo(typeof(Orbit));
         await parameter.ParameterDescriptor.ParameterType.Should().BeEqualTo(typeof(Orbit));
     }
 
@@ -377,5 +509,34 @@ public class ParametersFormController : ControllerBase
         public ushort Crew { get; set; }
         public List<Guid>? Rockets { get; set; }
         public Dictionary<string, ushort>? Weights { get; set; }
+        public List<KeyValuePair<string, ushort>>? Pairs { get; set; }
     }
 }
+
+// [DefaultValue] makes one with the converter.
+[TypeConverter(typeof(CoordinateConverter))]
+public readonly record struct Coordinate(int X)
+{
+    public static bool TryParse(string? text, out Coordinate value)
+    {
+        var parsed = int.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out var x);
+        value = new(x);
+        return parsed;
+    }
+
+    public override string ToString() => X.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+
+public sealed class CoordinateConverter : TypeConverter
+{
+    public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => sourceType == typeof(string);
+
+    public override object ConvertFrom(ITypeDescriptorContext? context, System.Globalization.CultureInfo? culture, object value) =>
+        Coordinate.TryParse(value as string, out var coordinate) ? coordinate : throw new FormatException();
+}
+
+[Rocket.Surgery.LaunchPad.Primitives.StringPrimitive]
+[Rocket.Surgery.LaunchPad.Primitives.MaxLength(12)]
+public readonly partial record struct PadCode;
+
+public readonly record struct PadFilter(PadCode Pad);

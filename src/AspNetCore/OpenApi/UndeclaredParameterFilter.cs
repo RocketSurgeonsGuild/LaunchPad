@@ -50,6 +50,11 @@ internal sealed class UndeclaredParameterFilter : IOpenApiSchemaTransformer
             schema.Items = described.Items;
             schema.AdditionalProperties = described.AdditionalProperties;
         }
+        else if (schema.Type == described.Type)
+        {
+            // {state:alpha} is a string too, {state:int} isn't one of the names.
+            schema.Enum ??= described.Enum;
+        }
 
         schema.Description ??= described.Description;
         schema.Deprecated |= described.Deprecated;
@@ -66,8 +71,8 @@ internal sealed class UndeclaredParameterFilter : IOpenApiSchemaTransformer
         if (Numbers.TryGetValue(type, out var number))
         {
             var like = await context.GetOrCreateSchemaAsync(number.Like, null, cancellationToken).ConfigureAwait(false);
-            like.Format = number.Format;
-            return like;
+            // It may be the schema of a component of the document, which this isn't.
+            return new() { Type = like.Type, Pattern = like.Pattern, Format = number.Format };
         }
 
         if (type == typeof(StringValues)) return new() { Type = JsonSchemaType.Array, Items = new OpenApiSchema { Type = JsonSchemaType.String } };
@@ -78,7 +83,7 @@ internal sealed class UndeclaredParameterFilter : IOpenApiSchemaTransformer
         if (( type.GetElementType() ?? itemMetadata?.ModelType ) is { } item)
         {
             // A dictionary: value[key]=1
-            return  !type.IsArray && item is { IsGenericType: true, GenericTypeArguments: [_, var value] } && item.GetGenericTypeDefinition() == typeof(KeyValuePair<,>) 
+            return  !isParsed && item is { IsGenericType: true, GenericTypeArguments: [_, var value] } && IsDictionary(type) 
                 ?   new()
                 {
                     Type = JsonSchemaType.Object,
@@ -95,20 +100,23 @@ internal sealed class UndeclaredParameterFilter : IOpenApiSchemaTransformer
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only of a parameter of MVC, which doesn't support native AOT.")]
     private static bool IsObject(ModelMetadata metadata) => metadata.IsComplexType;
 
+    // Not a list of pairs, whose keys and values MVC binds as members of the items.
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Only of a parameter of MVC, which doesn't support trimming.")]
+    private static bool IsDictionary(Type type) =>
+        type.GetInterfaces()
+            .Prepend(type)
+            .Any(static z => z.IsGenericType && ( z.GetGenericTypeDefinition() == typeof(IDictionary<,>) || z.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>) ));
+
     private static async Task<IOpenApiSchema> DescribeItem(Type type, ModelMetadata? metadata, bool isParsed, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         var value = Nullable.GetUnderlyingType(type) ?? type;
         var schema = !value.IsEnum && context.JsonTypeInfo.Options.TryGetTypeInfo(value, out _)
             ? await context.GetOrCreateSchemaAsync(value, null, cancellationToken).ConfigureAwait(false)
             : await Describe(type, metadata, isParsed, context, cancellationToken).ConfigureAwait(false);
+        if (value == type) return schema;
         // An empty value among the others.
-        if (value != type)
-        {
-            schema.Type |= JsonSchemaType.Null;
-            schema.Enum?.Add(null!);
-        }
-
-        return schema;
+        schema.Enum?.Add(null!);
+        return AssignedSchemaFilter.Nullable(schema);
     }
 
     // Both Minimal APIs and MVC parse the names in C#, whatever a JSON converter would write, and the numbers behind them.

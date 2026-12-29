@@ -33,7 +33,7 @@ public partial class OpenApiJoint : IServiceJoint
         services.AddOpenApi();
         // The parameters of a type no JSON context declares, which would make the whole document answer 500.
         services.TryAddEnumerable(ServiceDescriptor.Transient<IApiDescriptionProvider, UndeclaredParameterProvider>());
-        services.PostConfigure<HttpJsonOptions>(static options => options.SerializerOptions.TypeInfoResolverChain.Add(new UndeclaredParameterTypes(options.SerializerOptions)));
+        services.PostConfigure<HttpJsonOptions>(static options => options.SerializerOptions.TypeInfoResolverChain.Add(new UndeclaredParameterTypes()));
         services.PostConfigureAll<OpenApiOptions>(
             static options =>
             {
