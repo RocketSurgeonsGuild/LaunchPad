@@ -18,7 +18,6 @@ Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusConnection.MaxSendDurati
 Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusConnection.SendTimeout.get -> System.TimeSpan
 Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusConnection.Source.get -> string!
 Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusOptions.DelayAfter(int deliveryCount, System.TimeSpan? requested) -> System.TimeSpan
-Rocket.Surgery.LaunchPad.AzureServiceBus.BuildTime
 Rocket.Surgery.LaunchPad.AzureServiceBus.EventMessage
 Rocket.Surgery.LaunchPad.AzureServiceBus.Subscription
 Rocket.Surgery.LaunchPad.AzureServiceBus.Subscription.<Clone>$() -> Rocket.Surgery.LaunchPad.AzureServiceBus.Subscription!
@@ -53,7 +52,6 @@ Rocket.Surgery.LaunchPad.AzureServiceBus.TopicCreator.StartAsync(System.Threadin
 Rocket.Surgery.LaunchPad.AzureServiceBus.TopicCreator.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.AzureServiceBus.TopicCreator.TopicCreator(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusOptions!>! options, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.AzureServiceBus.Topic!>! topics, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.AzureServiceBus.Subscription!>! subscriptions, System.IServiceProvider! services) -> void
 static Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusConnection.CreateClient(Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusOptions! options, Azure.Messaging.ServiceBus.ServiceBusClientOptions! client) -> Azure.Messaging.ServiceBus.ServiceBusClient!
-static Rocket.Surgery.LaunchPad.AzureServiceBus.BuildTime.WritesDocuments.get -> bool
 static Rocket.Surgery.LaunchPad.AzureServiceBus.EventMessage.Create(Rocket.Surgery.LaunchPad.Events.OutgoingEvent! outgoing, string! source) -> Azure.Messaging.ServiceBus.ServiceBusMessage!
 static Rocket.Surgery.LaunchPad.AzureServiceBus.EventMessage.Read(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> Rocket.Surgery.LaunchPad.Events.IncomingEvent!
 static Rocket.Surgery.LaunchPad.AzureServiceBus.Subscription.operator !=(Rocket.Surgery.LaunchPad.AzureServiceBus.Subscription? left, Rocket.Surgery.LaunchPad.AzureServiceBus.Subscription? right) -> bool

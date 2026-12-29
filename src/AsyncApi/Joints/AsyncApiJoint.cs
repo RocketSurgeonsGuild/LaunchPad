@@ -40,8 +40,10 @@ public class AsyncApiJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)
     {
+        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(services);
         services.AddLaunchPadAsyncApi();
+        if (DocumentBuild.IsRunning && context.Get<WebApplicationBuilder>() is null) BuildTimeDocuments.RemoveOpenApi(services);
     }
 
     /// <inheritdoc />

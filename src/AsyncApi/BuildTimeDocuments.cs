@@ -4,7 +4,10 @@ using System.Runtime.CompilerServices;
 
 using Bielu.AspNetCore.ApiDescriptions;
 
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
+
+using Rocket.Surgery.LaunchPad.Events;
 
 namespace Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi;
 
@@ -15,6 +18,8 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class BuildTimeDocuments
 {
+    private const string ApplicationName = "DOTNET_APPLICATIONNAME";
+
     /// <summary>
     ///     Called by the module initializer this package writes into an application, before anything else runs. While the build writes the
     ///     documents, it loads the assembly whose document provider knows both kinds; in every other run it does nothing.
@@ -24,14 +29,17 @@ public static class BuildTimeDocuments
     ///     the one of <see cref="AppDomain.GetAssemblies" />, is documented nowhere. Were it to change, the build would write the OpenAPI
     ///     documents only.
     /// </remarks>
-    public static void Initialize()
+    /// <param name="application">The application's assembly.</param>
+    public static void Initialize(Assembly application)
     {
-        if (AreWritten) Load();
-    }
+        ArgumentNullException.ThrowIfNull(application);
+        if (!DocumentBuild.IsRunning) return;
 
-    // The documented way to tell this run from others:
-    // https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#customize-runtime-behavior-during-build-time-document-generation
-    internal static bool AreWritten => Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+        Load();
+        // The documents have the application's name in their titles. A host takes it from the program that runs, which is the build's tool now,
+        // unless it is told: here, for a builder that isn't given the arguments the tool passes the name in.
+        if (Environment.GetEnvironmentVariable(ApplicationName) is not { Length: > 0 }) Environment.SetEnvironmentVariable(ApplicationName, application.GetName().Name);
+    }
 
     /// <summary>
     ///     Registers the document provider the build asks, for an application that has no AsyncAPI document: without it the build fails, and
@@ -39,6 +47,17 @@ public static class BuildTimeDocuments
     /// </summary>
     /// <param name="services">The service collection.</param>
     internal static void AddProvider(IServiceCollection services) => services.AddBuildTimeDocumentSource<NoDocuments>();
+
+    /// <summary>
+    ///     Takes OpenAPI out of an application without endpoints, which can't write the document <see cref="Joints.OpenApiJoint" /> registers
+    ///     in every application: what lists its operations needs the endpoints of a web application.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    internal static void RemoveOpenApi(IServiceCollection services)
+    {
+        // What the build finds a document by is internal to the library.
+        foreach (var service in services.Where(static z => z.ServiceType.Assembly == typeof(OpenApiOptions).Assembly).ToArray()) services.Remove(service);
+    }
 
     // In a method of its own, so that the assembly is not loaded in any other run.
     [MethodImpl(MethodImplOptions.NoInlining)]
