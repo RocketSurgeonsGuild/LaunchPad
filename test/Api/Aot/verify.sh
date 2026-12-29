@@ -145,6 +145,8 @@ collect() {
     done
     curl -s "$base/scalar/" > "$out/$name-scalar.html"
     grep -q 'internal events' "$out/$name-scalar.html" || fail "expected the viewer of the $name application to list the AsyncAPI documents"
+    # The parameters take what the document lists for them.
+    expect "$(call -H 'others: Round,Square' "$base/patches/Round?backing=Square&stitches=7&rockets=0f8fad5b-d9cb-469f-a165-70867728950e")" 200 'Round Square 7 1 Round+Square Square'
     if grep -q 'fail:' "$out/server.log"; then fail "the $name application logged failures"; fi
     kill "$server_pid"; wait "$server_pid" 2>/dev/null || true
     server_pid=""
@@ -163,4 +165,5 @@ grep -q '"/events/rocket-updates"' "$out/native-asyncapi-internal.json" && grep 
 if grep -q 'messagepack' "$out/native-asyncapi-internal.json"; then fail "expected no MessagePack in an application that doesn't add it"; fi
 if grep -q '/events/' "$out"/native-openapi-*.json; then fail "expected no event host in the OpenAPI documents"; fi
 grep -q '"multipart/form-data"' "$out/native-openapi-v1.json" && grep -q '"image/png"' "$out/native-openapi-v1.json" && grep -q '"format": "binary"' "$out/native-openapi-v1.json" || fail "expected the upload and the file in the OpenAPI document"
+grep -q '"Round",' "$out/native-openapi-v1.json" && grep -q '"default": "Square"' "$out/native-openapi-v1.json" && grep -q '"format": "uint16"' "$out/native-openapi-v1.json" || fail "expected the parameters no JSON context declares in the OpenAPI document"
 echo "OpenAPI and AsyncAPI documents OK: written by the build, and the same under JIT and native AOT ($rid)"

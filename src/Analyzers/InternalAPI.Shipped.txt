@@ -1009,14 +1009,16 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Deconstruct(out Microsoft.CodeAnalysis.ITypeSymbol! Type, out Microsoft.CodeAnalysis.Location! Location, out bool FailsWhenBuilt, out bool IsBody) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Deconstruct(out Microsoft.CodeAnalysis.ITypeSymbol! Type, out Microsoft.CodeAnalysis.Location! Location, out bool FailsWhenBuilt, out bool IsBody, out bool IsForm) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.FailsWhenBuilt.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.FailsWhenBuilt.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.HandlerType() -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.HandlerType(Microsoft.CodeAnalysis.ITypeSymbol! Type, Microsoft.CodeAnalysis.Location! Location, bool FailsWhenBuilt, bool IsBody) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.HandlerType(Microsoft.CodeAnalysis.ITypeSymbol! Type, Microsoft.CodeAnalysis.Location! Location, bool FailsWhenBuilt, bool IsBody, bool IsForm) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsBody.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsBody.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsForm.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.IsForm.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Location.get -> Microsoft.CodeAnalysis.Location!
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.Type.get -> Microsoft.CodeAnalysis.ITypeSymbol!
@@ -1977,6 +1979,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.DeprecatedWith
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.DeprecatedWithoutVersioning.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.DuplicateGraphQLField.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.DuplicateRoute.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EndpointFormMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EndpointJsonMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EndpointReturnsStream.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EntityTagTypeNotSupported.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2251,6 +2254,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.TryRead(Microsof
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Words.get -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.Adds(string! method) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.MayApplyTo(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call, bool hasSharedFilters) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.CanBeDescribed(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.Find(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call, out Microsoft.CodeAnalysis.IOperation? handler) -> Microsoft.CodeAnalysis.IMethodSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType right) -> bool

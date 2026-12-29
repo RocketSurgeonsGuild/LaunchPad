@@ -38,7 +38,8 @@ internal sealed class AssignedSchemaFilter : IOpenApiSchemaTransformer
      || ( property.AttributeProvider is PropertyInfo info
          && new NullabilityInfoContext().Create(info).GenericTypeArguments is [{ WriteState: NullabilityState.Nullable, }] );
 
-    private static IOpenApiSchema Nullable(IOpenApiSchema value)
+    /// <summary>The schema of a value or <see langword="null" />.</summary>
+    public static IOpenApiSchema Nullable(IOpenApiSchema value)
     {
         // a schema that becomes a component (it has a schema id) is replaced with its reference later, so null goes beside it
         if (value is OpenApiSchema { Type: { } type } inline && inline.Metadata?.ContainsKey("x-schema-id") is not true)

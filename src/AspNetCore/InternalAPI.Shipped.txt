@@ -34,15 +34,34 @@ Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ProblemDetailsSchemaFilter.Transform
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.StatusCode201Filter
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.StatusCode201Filter.StatusCode201Filter() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.StatusCode201Filter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameter
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameter.DeclaredType.get -> System.Type!
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameter.IsParsed.get -> bool
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameter.UndeclaredParameter(Microsoft.AspNetCore.Mvc.ApiExplorer.ApiParameterDescription! parameter, System.Type! type, bool isParsed) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterFilter
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterFilter.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterFilter.UndeclaredParameterFilter() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterProvider
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterProvider.OnProvidersExecuted(Microsoft.AspNetCore.Mvc.ApiExplorer.ApiDescriptionProviderContext! context) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterProvider.OnProvidersExecuting(Microsoft.AspNetCore.Mvc.ApiExplorer.ApiDescriptionProviderContext! context) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterProvider.Order.get -> int
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterProvider.UndeclaredParameterProvider(Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions!>! options) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.GetTypeInfo(System.Type! type, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.UndeclaredParameterTypes() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.AppendAddress(Microsoft.Extensions.Configuration.IConfiguration! configuration, int port) -> string!
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter.IsBound(Microsoft.AspNetCore.Http.Features.IFeatureCollection! serverFeatures, int port) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint.ErrorAddingXMLComments(Microsoft.Extensions.Logging.ILogger! logger, System.Exception! exception, string! xmlFile) -> void
+static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.AssignedSchemaFilter.Nullable(Microsoft.OpenApi.IOpenApiSchema! value) -> Microsoft.OpenApi.IOpenApiSchema!
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.IsFile(System.Type! type) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.IsUpload(System.Type? type) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.Resolver.get -> Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes!
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.GeneratedEndpoints.IsGenerated(this Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context) -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.Describe(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.For(System.Type! type, System.Func<System.Type!, bool>! isDeclared) -> System.Type!
+static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.Has(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.AsConfigWithChildren(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.Configuration.IConfiguration?
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.BindCore(Microsoft.Extensions.Configuration.IConfiguration! configuration, ref Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! instance, bool defaultValueIfNotFound) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.BindCore(Microsoft.Extensions.Configuration.IConfiguration! configuration, ref System.Collections.Generic.IDictionary<Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus, int>! instance, bool defaultValueIfNotFound) -> void
