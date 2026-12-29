@@ -45,8 +45,8 @@ internal static class EventHostReader
     private static readonly ImmutableDictionary<string, string?> CodeFixProperties = ImmutableDictionary<string, string?>.Empty.Add("static", "true");
 
     /// <summary>
-    ///     Reads a host, or null when nothing can be generated for it: it is not a static partial class, or its transport's package is not
-    ///     referenced. A listing that is wrong is left out, so the host has its methods and the listing's own error is the only one shown.
+    ///     Reads a host, or null when nothing can be generated for it: it is not a static partial class, its transport's package is not
+    ///     referenced, or it would let in clients that what its author wrote keeps out. A listing that is wrong is left out, so the host has its methods and the listing's own error is the only one shown.
     /// </summary>
     /// <param name="host">The class with <c>[EventHost]</c>.</param>
     /// <param name="compilation">The compilation the host is in.</param>
@@ -122,12 +122,16 @@ internal static class EventHostReader
         var dbContext = needsContext ? DbContext(host, attribute, sends, compilation, Report, attributeLocation, cancellationToken) : null;
         if (needsContext && dbContext is null) canEmit = false;
 
+        if (!CanAuthorize(host, transport, Report, cancellationToken)) canEmit = false;
+        // LPAD4012, which the generators report (UnreadableSettings).
+        var isReadable = !Unreadable(attribute).Any();
+        if (!isBroker && !isReadable) canEmit = false;
         var policies = Strings(attribute, "Policy");
         var roles = Strings(attribute, "Roles");
         var schemes = Strings(attribute, "AuthenticationSchemes");
         var allowAnonymous = Argument(attribute, "AllowAnonymous") is true;
         string[] authorization = [.. new[] { ("Policy", policies), ("Roles", roles), ("AuthenticationSchemes", schemes) }.Where(s => s.Item2.Length > 0).Select(s => s.Item1)];
-        if (allowAnonymous && authorization.Length > 0 && !isBroker)
+        if (allowAnonymous && authorization.Length > 0 && isReadable && !isBroker)
         {
             Report(EventDiagnostics.AnonymousWithAuthorization, attributeLocation, host.Name, string.Join(" and ", authorization));
             // Whatever becomes of the error, the host stays closed.
@@ -152,6 +156,69 @@ internal static class EventHostReader
             )
             { DbContext = dbContext?.FullyQualified(), HasInbox = hasInbox, Subscription = subscription, Description = Documentation.Summary(host, documentation) }
             : null;
+    }
+
+    /// <summary>
+    ///     The settings of a host that can't be read, or ask for less than they say. Only a generator can tell: it doesn't see a constant that
+    ///     another one writes, which an analyzer does.
+    /// </summary>
+    public static IEnumerable<UnreadableSetting> UnreadableSettings(INamedTypeSymbol host, CancellationToken cancellationToken)
+    {
+        if (EventNames.EventHost(host) is not { ConstructorArguments: [{ Value: int transport }] } attribute) return [];
+        // Over a broker they do nothing at all (LPAD4034).
+        if (Transport(transport) is not ( EventTransportKind.ServerSentEvents or EventTransportKind.SignalR )) return [];
+        var location = LocationInfo.From(Location(attribute, cancellationToken));
+        return Unreadable(attribute).Select(s => new UnreadableSetting(host.Name, s.Setting, s.Problem, location));
+    }
+
+    // Something in front of the application can decide by its path who reaches an endpoint, so a host isn't mapped to another one either.
+    private static IEnumerable<(string Setting, string Problem)> Unreadable(AttributeData attribute) =>
+    [
+        .. HostReader.UnreadableAuthorization(attribute.NamedArguments),
+        .. attribute.NamedArguments.Where(a => a is { Key: "Group" or "RoutePrefix", Value.Kind: TypedConstantKind.Error }).Select(a => (a.Key, HostReader.ValueNotReadable)),
+    ];
+
+    // The hooks of the generated class, which the application implements.
+    private static readonly string[] Hooks = ["ConfigureEndpoint", "ConfigureConnections"];
+
+    // Attributes that decide who reaches an endpoint without being authorization to ASP.NET Core: MVC's filters, which a filter attribute can
+    // make authorize (TypeFilterAttribute), and the scopes of Microsoft.Identity.Web.
+    private static readonly string[] Restrictions =
+    [
+        "Microsoft.AspNetCore.Mvc.Filters.IFilterFactory", "Microsoft.AspNetCore.Mvc.Filters.IActionFilter", "Microsoft.AspNetCore.Mvc.Filters.IAsyncActionFilter",
+        "Microsoft.AspNetCore.Mvc.Filters.IResourceFilter", "Microsoft.AspNetCore.Mvc.Filters.IAsyncResourceFilter",
+        KnownNames.RequiredScopeMetadata, KnownNames.RequiredScopeOrAppPermissionMetadata,
+    ];
+
+    // What to do instead of putting an attribute that says who may connect on a host, or null for any other attribute.
+    private static string? Instead(INamedTypeSymbol? attribute, EventTransportKind transport)
+    {
+        if (attribute is null) return null;
+        bool Implements(string name) => attribute.AllInterfaces.Any(i => i.Is(name));
+
+        // An event host is as invisible to every framework as the class of a Minimal API host.
+        var instead = HostReader.IsIgnoredAuthorization(attribute, HostKind.MinimalApi) || Restrictions.Any(Implements)
+            ? "say who may connect with Policy, Roles or AuthenticationSchemes in its [EventHost] instead"
+            : Implements(KnownNames.HostMetadata) ? "call RequireHost(...) in ConfigureEndpoint instead"
+            : Implements(KnownNames.AllowAnonymous) ? "remove it, or set AllowAnonymous = true in its [EventHost] to let everyone connect"
+            : null;
+        return instead is { } && transport is EventTransportKind.AzureServiceBus ? "remove it, as a broker decides itself who may read from it" : instead;
+    }
+
+    // ASP.NET Core never sees the class, which is static and so has no base class either: an endpoint of server-sent events has no class, and
+    // SignalR reads the attributes of the generated hub.
+    private static bool CanAuthorize(INamedTypeSymbol host, EventTransportKind transport, Action<DiagnosticDescriptor, Location?, object[]> report, CancellationToken cancellationToken)
+    {
+        var canAuthorize = true;
+        var hooks = Hooks.SelectMany(name => host.GetMembers(name)).SelectMany(hook => hook.GetAttributes());
+        foreach (var attribute in host.GetAttributes().Concat(hooks))
+        {
+            if (Instead(attribute.AttributeClass, transport) is not { } instead) continue;
+            report(EventDiagnostics.HostAuthorizationIgnored, Location(attribute, cancellationToken) ?? host.Locations.FirstOrDefault(), [HostReader.AttributeName(attribute.AttributeClass!), host.Name, instead]);
+            canAuthorize = false;
+        }
+
+        return canAuthorize;
     }
 
     // A host that lists nothing yet is one that sends.

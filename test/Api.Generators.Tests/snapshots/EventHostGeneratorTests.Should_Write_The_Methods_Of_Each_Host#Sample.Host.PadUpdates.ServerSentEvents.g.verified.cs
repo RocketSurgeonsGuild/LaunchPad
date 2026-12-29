@@ -50,6 +50,7 @@ namespace Sample.Host
             endpoint.DisableRequestTimeout();
             endpoint.DisableCookieRedirect();
             endpoint.RequireAuthorization();
+            global::Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization.KeepDefaultPolicy(endpoint);
             ConfigureEndpoint(endpoint);
             return endpoint;
         }

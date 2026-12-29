@@ -85,6 +85,7 @@ public class AzureServiceBusHostTests() : EventHostTest()
 
     [Test]
     [Arguments("LPAD4002", "AzureServiceBus", $"{Host} [Sends<RocketLaunched>] {Launch} {Context}")]
+    [Arguments("LPAD4011", "AzureServiceBus", $"[Microsoft.AspNetCore.Authorization.Authorize] {Host} [Sends<RocketLaunched>] {Launch} {Context}")]
     [Arguments("LPAD4030", "None", $"{Host} [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4030", "Several", $"{Host} [Sends<RocketLaunched>] {Launch} {Context} public class CrewContext : Microsoft.EntityFrameworkCore.DbContext;")]
     [Arguments("LPAD4031", "NotADbContext", $"[EventHost(EventTransport.AzureServiceBus, DbContext = typeof(RocketLaunched))] [Sends<RocketLaunched>] {Launch} {Context}")]
@@ -114,7 +115,7 @@ public class AzureServiceBusHostTests() : EventHostTest()
            .WithGenerator<ServerSentEventsGenerator>()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients).Assembly)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
            .AddReferences(withPackages ? [typeof(AzureServiceBusOptions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly] : []);
 }
 
