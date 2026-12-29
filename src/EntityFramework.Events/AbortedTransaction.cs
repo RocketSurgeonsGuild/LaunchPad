@@ -27,7 +27,7 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 internal sealed class AbortedTransaction(WaitingPushes waiting) : IEnlistmentNotification
 {
     // A statement that failed by itself, as one that took too long does, has aborted the transaction where that is what a failure does, and the
-    // next one says so.
+    // next one says so. One that lost the connection is for the caller, whose execution strategy knows whether to try all of it again.
     private const int Attempts = 2;
 
     /// <summary>Tries a statement in a transaction that is about to be committed.</summary>
@@ -48,7 +48,7 @@ internal sealed class AbortedTransaction(WaitingPushes waiting) : IEnlistmentNot
                 await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
                 return null;
             }
-            catch (DbException e) when (!cancellationToken.IsCancellationRequested)
+            catch (DbException e) when (connection.State == ConnectionState.Open && !cancellationToken.IsCancellationRequested)
             {
                 if (IsRefusal(e)) return e;
                 if (attempt == Attempts) return null;
@@ -151,7 +151,7 @@ internal sealed class AbortedTransaction(WaitingPushes waiting) : IEnlistmentNot
                 command.ExecuteScalar();
                 return null;
             }
-            catch (DbException e)
+            catch (DbException e) when (connection.State == ConnectionState.Open)
             {
                 if (IsRefusal(e)) return e;
                 if (attempt == Attempts) return null;

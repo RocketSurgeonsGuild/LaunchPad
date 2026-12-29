@@ -113,10 +113,20 @@ internal sealed class EventInbox<TContext, TRequest>(
         {
             if (!await TryRecordAsync(context, transaction, message, cancellationToken).ConfigureAwait(false)) return new() { IsRepeated = true };
 
+            // It is there for as long as this transaction is. MySQL ends a transaction for a deadlock, and its driver doesn't notice: what the handler
+            // does then is committed at once, each statement by itself, and without the event's row.
+            var hasSavepoint = transaction.SupportsSavepoints;
+            if (hasSavepoint)
+            {
+                await transaction.CreateSavepointAsync(Savepoint, cancellationToken).ConfigureAwait(false);
+                // Nobody goes back to it.
+                WaitingPushes.Of(transaction.GetDbTransaction()).SavepointReleased();
+            }
+
             try
             {
                 scope.HasFailed = true;
-                var outcome = await HandleAsync(context, transaction, handler, cancellationToken).ConfigureAwait(false);
+                var outcome = await HandleAsync(context, transaction, hasSavepoint, handler, cancellationToken).ConfigureAwait(false);
                 scope.HasFailed = outcome.Value is not Done;
                 return new() { Outcome = outcome };
             }
@@ -127,21 +137,17 @@ internal sealed class EventInbox<TContext, TRequest>(
         }
     }
 
-    private static async Task<Outcome> HandleAsync(TContext context, IDbContextTransaction transaction, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
+    private static async Task<Outcome> HandleAsync(
+        TContext context,
+        IDbContextTransaction transaction,
+        bool hasSavepoint,
+        Func<CancellationToken, ValueTask<Outcome>> handler,
+        CancellationToken cancellationToken
+    )
     {
         var database = transaction.GetDbTransaction();
         var waiting = WaitingPushes.Of(database);
         Outcome outcome;
-        // It is there for as long as this transaction is. MySQL ends a transaction for a deadlock, and its driver doesn't notice: what the handler
-        // does then is committed at once, each statement by itself, and without the event's row.
-        var hasSavepoint = transaction.SupportsSavepoints;
-        if (hasSavepoint)
-        {
-            await transaction.CreateSavepointAsync(Savepoint, cancellationToken).ConfigureAwait(false);
-            // Nobody goes back to it.
-            waiting.SavepointReleased();
-        }
-
         waiting.IsInbox = true;
         try
         {

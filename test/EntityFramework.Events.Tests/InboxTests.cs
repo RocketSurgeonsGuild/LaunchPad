@@ -425,6 +425,24 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         await ( await Handled(host) ).Should().BeEqualTo(2);
     }
 
+    // Its savepoint is the last thing before the handler.
+    [Test]
+    public async Task Should_Retry_When_The_Connection_Is_Lost_At_The_Savepoint()
+    {
+        var savepoint = new FailingSavepoint();
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: true).AddInterceptors(savepoint)));
+
+        await Receive(host, "0", Launch("before"));
+        savepoint.Created = 0;
+
+        await Receive(host, "1", Launch("39A"));
+
+        // The inbox's two, and the one Entity Framework Core makes for the handler's save.
+        await savepoint.Created.Should().BeEqualTo(3);
+        await ( await Pads(host) ).Should().BeEquivalentTo(["before", "39A"]);
+        await ( await Handled(host) ).Should().BeEqualTo(2);
+    }
+
     // The commit reached the database, and the connection was lost before anyone heard of it.
     [Test]
     public async Task Should_Know_A_Commit_That_Seemed_To_Fail()
@@ -1148,6 +1166,19 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
             InterceptionResult<DbTransaction> result,
             CancellationToken cancellationToken = default
         ) => ++Begun == 1 ? throw new TimeoutException("The connection is gone.") : new(result);
+    }
+
+    private sealed class FailingSavepoint : DbTransactionInterceptor
+    {
+        // The check of the database makes some too, before the first event.
+        public int Created { get; set; } = 1;
+
+        public override ValueTask<InterceptionResult> CreatingSavepointAsync(
+            DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default
+        ) => ++Created == 1 ? throw new TimeoutException("The connection is gone.") : new(result);
     }
 
     /// <summary>Commits the first transaction, and then the connection is lost.</summary>

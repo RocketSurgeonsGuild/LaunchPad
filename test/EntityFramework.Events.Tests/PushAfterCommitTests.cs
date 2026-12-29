@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Diagnostics;
 using System.Transactions;
 
@@ -667,6 +668,42 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await ( await Waiting(host) ).Should().BeEqualTo(1);
     }
 
+    // A failover, between the last statement and the commit. Only what the driver says of it tells the strategy to try again.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Let_A_Strategy_Retry_When_The_Connection_Is_Lost_Before_The_Commit(bool sync)
+    {
+        SkipSqlite("is a file, so there is no session to lose");
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        var attempts = 0;
+
+        await new RetryDriver(app.Context).ExecuteAsync(
+            async () =>
+            {
+                app.Context.ChangeTracker.Clear();
+                await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+                await app.Publish($"attempt {++attempts}");
+                await app.Save();
+                if (attempts == 1) await Database.Disconnect(ConnectionString, Database.SessionOf(app.Context.Database.GetDbConnection()), Cancellation);
+                if (sync)
+                {
+                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+                    transaction.Commit();
+                }
+                else
+                {
+                    await transaction.CommitAsync(Cancellation);
+                }
+            }
+        );
+
+        await clients.Pushed.Should().BeEquivalentTo(["attempt 2"]);
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+    }
+
     // The scope that published can be over when the context that began the transaction commits it.
     [Test]
     [Arguments(true)]
@@ -1033,6 +1070,12 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     private sealed record Counted(string Pad);
 
     /// <summary>What a request has.</summary>
+    /// <summary>Tries again for every error of the driver, whichever number this server ends a session with.</summary>
+    private sealed class RetryDriver(DbContext context) : ExecutionStrategy(context, 3, TimeSpan.FromMilliseconds(100))
+    {
+        protected override bool ShouldRetryOn(Exception exception) => exception is DbException;
+    }
+
     private sealed class Scope(IHost host) : IAsyncDisposable
     {
         private readonly AsyncServiceScope _scope = host.Services.CreateAsyncScope();
@@ -1105,7 +1148,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         public int Commits { get; private set; }
 
         public override ValueTask<InterceptionResult> TransactionCommittingAsync(
-            System.Data.Common.DbTransaction transaction,
+            DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
             CancellationToken cancellationToken = default
@@ -1117,7 +1160,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     {
         public Func<ValueTask>? Action { get; set; }
 
-        public override async Task TransactionCommittedAsync(System.Data.Common.DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+        public override async Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
         {
             if (Action is { }) await Action();
         }
@@ -1127,7 +1170,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     private sealed class CancelOnCommit(CancellationTokenSource request) : DbTransactionInterceptor
     {
         public override async ValueTask<InterceptionResult> TransactionCommittingAsync(
-            System.Data.Common.DbTransaction transaction,
+            DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result,
             CancellationToken cancellationToken = default

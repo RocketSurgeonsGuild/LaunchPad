@@ -27,6 +27,16 @@ public class AbortedTransactionTests
         FakeTransaction Transaction() => new(new(new(answers.Split(',', StringSplitOptions.RemoveEmptyEntries))));
     }
 
+    // An execution strategy tries the whole work again for what the driver says of a lost connection, and not for what it says of a closed one.
+    [Test]
+    public async Task Should_Let_The_Loss_Of_The_Connection_Through()
+    {
+        await Assert.That(() => AbortedTransaction.Before(Transaction())).Throws<FakeException>();
+        await Assert.That(async () => await AbortedTransaction.BeforeAsync(Transaction(), CancellationToken.None)).Throws<FakeException>();
+
+        static FakeTransaction Transaction() => new(new(new(["lost"])));
+    }
+
     // Whoever cancels it has to hear that the commit was not made.
     [Test]
     public async Task Should_Not_Go_On_With_A_Commit_That_Is_Cancelled()
@@ -53,20 +63,22 @@ public class AbortedTransactionTests
     /// <summary>Fails with one state after another, and succeeds after them.</summary>
     private sealed class FakeConnection(Queue<string> answers) : DbConnection
     {
+        private ConnectionState _state = ConnectionState.Open;
+
         [AllowNull]
         public override string ConnectionString { get; set; } = "";
         public override string Database => "";
         public override string DataSource => "";
         public override string ServerVersion => "";
-        public override ConnectionState State => ConnectionState.Open;
+        public override ConnectionState State => _state;
         public override void ChangeDatabase(string databaseName) => throw new NotSupportedException();
-        public override void Close() { }
+        public override void Close() => _state = ConnectionState.Closed;
         public override void Open() { }
         protected override DbTransaction BeginDbTransaction(IsolationLevel isolationLevel) => throw new NotSupportedException();
-        protected override DbCommand CreateDbCommand() => new FakeCommand(answers);
+        protected override DbCommand CreateDbCommand() => new FakeCommand(this, answers);
     }
 
-    private sealed class FakeCommand(Queue<string> answers) : DbCommand
+    private sealed class FakeCommand(FakeConnection connection, Queue<string> answers) : DbCommand
     {
         [AllowNull]
         public override string CommandText { get; set; } = "";
@@ -79,7 +91,15 @@ public class AbortedTransactionTests
         protected override DbTransaction? DbTransaction { get; set; }
         public override void Cancel() { }
         public override int ExecuteNonQuery() => throw new NotSupportedException();
-        public override object ExecuteScalar() => answers.TryDequeue(out var state) ? throw new FakeException(state == "none" ? null : state) : 1;
+
+        public override object ExecuteScalar()
+        {
+            if (connection.State != ConnectionState.Open) throw new InvalidOperationException("Connection is not open");
+            if (!answers.TryDequeue(out var state)) return 1;
+            if (state == "lost") connection.Close();
+            throw new FakeException(state is "none" or "lost" ? null : state);
+        }
+
         public override void Prepare() { }
         protected override DbParameter CreateDbParameter() => throw new NotSupportedException();
         protected override DbDataReader ExecuteDbDataReader(CommandBehavior behavior) => throw new NotSupportedException();
