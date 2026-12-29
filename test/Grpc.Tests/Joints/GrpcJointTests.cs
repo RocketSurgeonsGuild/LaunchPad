@@ -29,6 +29,7 @@ public class GrpcJointTests
                           .ToArray();
 
         await interceptors.Should().BeEquivalentTo([
+                typeof(NotAuthenticatedInterceptor),
                 typeof(NotAuthorizedInterceptor),
                 typeof(NotFoundInterceptor),
                 typeof(RequestFailedInterceptor),

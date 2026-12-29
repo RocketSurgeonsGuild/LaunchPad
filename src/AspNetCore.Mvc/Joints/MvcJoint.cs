@@ -58,6 +58,7 @@ public class MvcJoint(AspNetCoreMvcOptions? options = null) : IServiceJoint
             static options =>
             {
                 options.Filters.Add<NotFoundExceptionFilter>();
+                options.Filters.Add<NotAuthenticatedExceptionFilter>();
                 options.Filters.Add<NotAuthorizedExceptionFilter>();
                 options.Filters.Add<RequestFailedExceptionFilter>();
             }

@@ -1,7 +1,11 @@
 #nullable enable
+override Rocket.Surgery.LaunchPad.Grpc.NotAuthenticatedInterceptor.CustomizeMetadata(Grpc.Core.Metadata! metadata) -> Grpc.Core.Metadata!
+override Rocket.Surgery.LaunchPad.Grpc.NotAuthorizedInterceptor.CustomizeMetadata(Grpc.Core.Metadata! metadata) -> Grpc.Core.Metadata!
 Rocket.Surgery.LaunchPad.Grpc.AssemblyInfo
 Rocket.Surgery.LaunchPad.Grpc.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Grpc.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Grpc.NotAuthenticatedInterceptor
+Rocket.Surgery.LaunchPad.Grpc.NotAuthenticatedInterceptor.NotAuthenticatedInterceptor(Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions!>! options) -> void
 Rocket.Surgery.LaunchPad.Grpc.NotAuthorizedInterceptor
 Rocket.Surgery.LaunchPad.Grpc.NotAuthorizedInterceptor.NotAuthorizedInterceptor(Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions!>! options) -> void
 Rocket.Surgery.LaunchPad.Grpc.NotFoundInterceptor
