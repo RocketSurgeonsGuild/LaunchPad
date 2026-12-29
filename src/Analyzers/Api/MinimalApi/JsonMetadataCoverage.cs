@@ -134,7 +134,13 @@ internal static class JsonMetadataCoverage
     internal static bool IsLaunchPadType(string type) => LaunchPadTypes.Contains(type);
 
     /// <summary>The types the contexts of a compilation and its references declare, and those they reach.</summary>
-    internal static EquatableArray<string> Covered(Compilation compilation, CancellationToken cancellationToken)
+    /// <param name="compilation">The compilation.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="withManifests">
+    ///     Count the types of the JSON context manifests too. An application's own context is written from them, so in an application they are
+    ///     declared already, or the project turned that off; a library can't see that context.
+    /// </param>
+    internal static EquatableArray<string> Covered(Compilation compilation, CancellationToken cancellationToken, bool withManifests = false)
     {
         if (compilation.GetTypeByMetadataName("System.Text.Json.Serialization.JsonSerializerContext") is not { } context
          || compilation.GetTypeByMetadataName("System.Text.Json.Serialization.JsonSerializableAttribute") is not { } serializable)
@@ -143,6 +149,8 @@ internal static class JsonMetadataCoverage
         }
 
         var roots = new List<ITypeSymbol>();
+        // A library of contracts has a manifest whether or not it uses System.Text.Json itself.
+        if (withManifests) roots.AddRange(new[] { compilation.Assembly }.Concat(compilation.SourceModule.ReferencedAssemblySymbols).SelectMany(Listed));
         foreach (var assembly in new[] { compilation.Assembly }.Concat(compilation.SourceModule.ReferencedAssemblySymbols.Where(MayDeclareContexts)))
         {
             foreach (var type in Types(assembly.GlobalNamespace, cancellationToken))
@@ -166,8 +174,16 @@ internal static class JsonMetadataCoverage
         return covered.OrderBy(t => t, StringComparer.Ordinal).ToEquatableArray();
     }
 
-    // The source generator writes metadata for every type a declared type reaches: element and type arguments, base types, and the public
-    // properties and fields it serializes. Framework types are leaves, apart from their type arguments.
+    // The types of an assembly's JSON context manifest (JsonContextManifestGenerator).
+    private static IEnumerable<ITypeSymbol> Listed(IAssemblySymbol assembly) =>
+        assembly.GetAttributes()
+                .Where(a => a.AttributeClass.Is("Rocket.Surgery.LaunchPad.Foundation.JsonContextTypeAttribute"))
+                .Select(a => a.ConstructorArguments is [{ Value: ITypeSymbol listed }, ..] ? listed : null)
+                .OfType<ITypeSymbol>();
+
+    // The source generator writes metadata for every type a declared type reaches: element and type arguments, base types, the cases of a union,
+    // the derived types an attribute names, the items of a collection, and the public properties and fields it serializes. Framework types are
+    // leaves, apart from their type arguments.
     private static IEnumerable<ITypeSymbol> Reached(ITypeSymbol type)
     {
         switch (type)
@@ -179,9 +195,29 @@ internal static class JsonMetadataCoverage
                 foreach (var argument in named.TypeArguments) yield return argument;
                 if (IsFramework(named)) yield break;
                 if (named.BaseType is { SpecialType: SpecialType.None } baseType && !IsFramework(baseType)) yield return baseType;
-                foreach (var member in named.GetMembers())
+                foreach (var attribute in named.GetAttributes())
                 {
-                    if (member.IsStatic || member.DeclaredAccessibility != Accessibility.Public) continue;
+                    if (attribute.AttributeClass.Is("System.Text.Json.Serialization.JsonDerivedTypeAttribute") && attribute.ConstructorArguments is [{ Value: ITypeSymbol derived }, ..]) yield return derived;
+                }
+
+                foreach (var item in named.AllInterfaces.Where(i => i.MetadataName is "IEnumerable`1" or "IAsyncEnumerable`1" or "IDictionary`2" or "IReadOnlyDictionary`2").SelectMany(i => i.TypeArguments)) yield return item;
+                if (named.GetAttributes().Any(a => a.AttributeClass.Is(UnionResults.UnionAttribute)) || named.AllInterfaces.Any(i => i.Is(UnionResults.UnionInterface)))
+                {
+                    foreach (var constructor in named.InstanceConstructors)
+                    {
+                        if (constructor is { DeclaredAccessibility: Accessibility.Public, Parameters: [var unionCase] }) yield return unionCase.Type;
+                    }
+                }
+
+                if (DeserializationConstructor(named) is { } creates)
+                {
+                    foreach (var parameter in creates.Parameters) yield return parameter.Type;
+                }
+
+                // An interface has the members of the ones it extends too.
+                foreach (var member in named.TypeKind == TypeKind.Interface ? named.GetMembers().Concat(named.AllInterfaces.Where(i => !IsFramework(i)).SelectMany(i => i.GetMembers())) : named.GetMembers())
+                {
+                    if (member.IsStatic || ( member.DeclaredAccessibility != Accessibility.Public && !HasAttribute(member, "System.Text.Json.Serialization.JsonIncludeAttribute") )) continue;
                     if (member is IPropertySymbol { IsIndexer: false } property) yield return property.Type;
                     else if (member is IFieldSymbol { IsImplicitlyDeclared: false } field) yield return field.Type;
                 }
@@ -192,8 +228,19 @@ internal static class JsonMetadataCoverage
         }
     }
 
+    // The constructor System.Text.Json creates a type with: the one that says so, or else, for a class, the only one there is.
+    private static IMethodSymbol? DeserializationConstructor(INamedTypeSymbol type)
+    {
+        if (type.InstanceConstructors.FirstOrDefault(c => HasAttribute(c, "System.Text.Json.Serialization.JsonConstructorAttribute")) is { } marked) return marked;
+        var constructors = type.InstanceConstructors.Where(c => c.DeclaredAccessibility == Accessibility.Public).ToArray();
+        return !type.IsValueType && constructors is [var only] ? only : null;
+    }
+
+    private static bool HasAttribute(ISymbol symbol, string attribute) => symbol.GetAttributes().Any(a => a.AttributeClass.Is(attribute));
+
+    // An application may use a namespace of Microsoft's, but its assemblies aren't signed as the framework's are.
     private static bool IsFramework(INamedTypeSymbol type) =>
-        type.ContainingNamespace?.ToDisplayString() is { } ns && ( ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal) || ns.StartsWith("Microsoft.", StringComparison.Ordinal) );
+        type is { ContainingAssembly.Identity.IsStrongName: true, DeclaringSyntaxReferences.IsEmpty: true } && type.ContainingNamespace?.ToDisplayString() is { } ns && ( ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal) || ns.StartsWith("Microsoft.", StringComparison.Ordinal) );
 
     private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol baseType)
     {
@@ -209,7 +256,7 @@ internal static class JsonMetadataCoverage
     private static bool MayDeclareContexts(IAssemblySymbol assembly) =>
         assembly.Name is not ( "netstandard" or "mscorlib" or "System.Text.Json" )
      && !assembly.Name.StartsWith("System.", StringComparison.Ordinal)
-     && !assembly.Name.StartsWith("Microsoft.", StringComparison.Ordinal)
+     && !( assembly.Identity.IsStrongName && assembly.Name.StartsWith("Microsoft.", StringComparison.Ordinal) )
      && assembly.Modules.Any(module => module.ReferencedAssemblies.Any(reference => reference.Name == "System.Text.Json"));
 
     private static IEnumerable<INamedTypeSymbol> Types(INamespaceSymbol ns, CancellationToken cancellationToken)

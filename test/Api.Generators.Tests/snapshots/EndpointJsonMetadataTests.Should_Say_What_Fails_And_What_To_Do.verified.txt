@@ -1,0 +1,84 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1030,
+      Title: JSON type has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (21,12)-(21,18),
+      MessageFormat: {0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
+      Message: Sample.Server.Status is read or written as JSON by the endpoint MapGet("/status"), but no JsonSerializerContext in this project or its references declares it, so ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500; add [JsonSerializable(typeof(Sample.Server.Status))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1030,
+      Title: JSON type has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (22,4)-(22,10),
+      MessageFormat: {0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
+      Message: Sample.Server.Status is read or written as JSON by the endpoint MapGet("/ok"), but no JsonSerializerContext in this project or its references declares it, so the endpoint answers 500; add [JsonSerializable(typeof(Sample.Server.Status))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1030,
+      Title: JSON type has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (23,24)-(23,30),
+      MessageFormat: {0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
+      Message: Sample.Server.Status is read or written as JSON by the endpoint MapPost("/status"), but no JsonSerializerContext in this project or its references declares it, so ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500; add [JsonSerializable(typeof(Sample.Server.Status))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1030,
+      Title: JSON type has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (24,22)-(24,29),
+      MessageFormat: {0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
+      Message: Sample.Server.Status is read or written as JSON by the endpoint MapGet("/method"), but no JsonSerializerContext in this project or its references declares it, so ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500; add [JsonSerializable(typeof(Sample.Server.Status))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1030,
+      Title: JSON type has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (25,4)-(25,10),
+      MessageFormat: {0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
+      Message: <anonymous type: string State> is read or written as JSON by the endpoint MapGet("/anonymous"), but no JsonSerializerContext in this project or its references declares it, so ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500; a context can't name this type, so use a record or a class that is internal or public, and declare that,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1030,
+      Title: JSON type has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (26,4)-(26,10),
+      MessageFormat: {0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
+      Message: Sample.Server.Endpoints.Hidden is read or written as JSON by the endpoint MapGet("/private"), but no JsonSerializerContext in this project or its references declares it, so ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500; a context can't name this type, so use a record or a class that is internal or public, and declare that,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1030,
+      Title: JSON type has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (27,22)-(27,28),
+      MessageFormat: {0} is returned by the handler of the endpoint {1}, which ASP.NET Core writes as JSON, and a stream can't be; return TypedResults.Stream or TypedResults.File,
+      Message: System.IO.Stream is returned by the handler of the endpoint MapGet("/stream"), which ASP.NET Core writes as JSON, and a stream can't be; return TypedResults.Stream or TypedResults.File,
+      Category: LaunchPad.Api
+    },
+    {
+      Id: LPAD1030,
+      Title: JSON type has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (29,4)-(29,10),
+      MessageFormat: {0} is read or written as JSON by the endpoint {1}, but no JsonSerializerContext in this project or its references declares it, so {2}; {3},
+      Message: Sample.Server.Status is read or written as JSON by the endpoint MapGet("/filtered"), but no JsonSerializerContext in this project or its references declares it, so the OpenAPI document that describes the endpoint answers 500; add [JsonSerializable(typeof(Sample.Server.Status))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
+      Category: LaunchPad.Api
+    }
+  ]
+}
