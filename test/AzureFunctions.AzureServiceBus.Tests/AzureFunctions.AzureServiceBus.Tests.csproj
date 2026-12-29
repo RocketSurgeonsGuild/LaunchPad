@@ -5,7 +5,6 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Joinery.Dovetail.Hosting" />
-        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
         <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <ProjectReference Include="..\..\src\AsyncApi\Rocket.Surgery.LaunchPad.AsyncApi.csproj" />

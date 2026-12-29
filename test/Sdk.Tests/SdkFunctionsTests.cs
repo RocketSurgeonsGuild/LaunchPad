@@ -186,17 +186,10 @@ public class SdkFunctionsTests(string targetFramework)
     // One application for the tests that don't need one of their own: building it is most of what a test takes.
     private static readonly ConcurrentDictionary<string, Lazy<Task<SdkTree>>> _applications = new();
 
+    internal static IEnumerable<Task<SdkTree>> Applications => _applications.Values.Select(application => application.Value);
+
     internal static Task<SdkTree> Application(string targetFramework) =>
         _applications.GetOrAdd(targetFramework, static framework => new(() => Tree(framework, ownFunctionAndHost: true))).Value;
-
-    [After(TestSession)]
-    public static async Task RemoveApplications()
-    {
-        foreach (var application in _applications.Values)
-        {
-            if (application.Value.IsCompletedSuccessfully) ( await application.Value ).Dispose();
-        }
-    }
 
     private static async Task<SdkTree> Tree(string targetFramework, bool ownFunctionAndHost)
     {
