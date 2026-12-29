@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AzureFunctions.Events](/LaunchPad/pr-preview/pr-3600/api/rocket.surgery.launchpad.azurefunctions.events.md)
-- Version: `2.0.1-pr.1481`
+- Version: `2.0.1-pr.1484`
 - Namespace: `Rocket.Surgery.LaunchPad.AzureFunctions.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3600-merge.Sha.9a30cc8ff367ee4fda3a5a7e1565f3bc02167b2e/src/AzureFunctions.Events/Joints/OutboxTimerJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3600-merge.Sha.db8199e600c78e939d7006d23346e6117fbca7ba/src/AzureFunctions.Events/Joints/OutboxTimerJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Leaves sending the outbox and cleaning the inbox to the [OutboxTimer](/LaunchPad/pr-preview/pr-3600/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer.md): Azure Functions may stop an application while no function runs, so its background service can't be relied on. Implements the `Joints.IServiceJoint`

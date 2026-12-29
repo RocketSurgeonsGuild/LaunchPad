@@ -76,7 +76,8 @@ through another library, the project gets no NodaTime package; reference NodaTim
 <p>The first adds <code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code>, which sends, and both together <code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code>, whose
 outbox keeps the events with the application’s own changes, and whose inbox has each received event handled once. With <code dir="auto">Keryx</code> beside the first, it gets <code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events.Receiving</code>, to
 <a href="../../concepts/events/#receiving-events">receive events</a>. <code dir="auto">Rocket.Surgery.LaunchPad.AzureFunctions.Events</code>, which sends that outbox and cleans the inbox
-<a href="../../concepts/events/#sending-from-azure-functions">from an Azure Functions application</a>, is never added: reference it yourself. A worker or a
+<a href="../../concepts/events/#sending-from-azure-functions">from an Azure Functions application</a>, is never added: reference it yourself. The same goes for <code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions</code>, with which such an
+application <a href="../../concepts/events/#receiving-in-azure-functions">receives events</a>. A worker or a
 library references <code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code> in place of <code dir="auto">Azure.Messaging.ServiceBus</code>.</p>
 <p>Each of these packages brings <code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events</code>, which has <code dir="auto">IEventPublisher</code>. Reference that one alone in a library
 that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.</p>

@@ -363,6 +363,11 @@ the AOT compatible one. A package whose dependencies aren’t usable under nativ
 <td>Sending needs the outbox too, which isn’t supported (below). An event host that only receives works with <code dir="auto">Inbox = false</code>.</td>
 </tr>
 <tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions</code></td>
+<td><strong>no</strong></td>
+<td>The Service Bus triggers: the Azure Functions worker doesn’t support native AOT.</td>
+</tr>
+<tr>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code></td>
 <td><strong>no</strong></td>
 <td>The outbox and the inbox: Entity Framework Core doesn’t support native AOT yet (below).</td>

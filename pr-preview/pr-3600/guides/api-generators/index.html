@@ -503,7 +503,7 @@ route is LPAD1004.</li>
 request as the JSON body, and route values are applied on top (<code dir="auto">request with { Id = id }</code> for records).</li>
 <li>Route, query and header values must be parsable: primitives, enums, <code dir="auto">Guid</code>, date and time types, or anything with <code dir="auto">IParsable&#x3C;T></code> or a
 static <code dir="auto">TryParse</code> (LPAD1007). <a href="../../concepts/domain-primitives/">Domain primitives</a> of one value, strong IDs among them, and smart
-enums implement <code dir="auto">IParsable&#x3C;T></code>, so they bind.</li>
+enums implement <code dir="auto">IParsable&#x3C;T></code>, so they bind. A type may implement the interface explicitly, as <code dir="auto">bool</code> and <code dir="auto">char</code> do.</li>
 <li><code dir="auto">[ApiQuery]</code>, <code dir="auto">[ApiHeader]</code>, <code dir="auto">[IfMatch]</code> (see <a href="#optimistic-concurrency">optimistic concurrency</a>), <code dir="auto">[ApiBody]</code>, <code dir="auto">[ApiService]</code> and <code dir="auto">[ApiIgnore]</code> on a member override the defaults; ASP.NET Core’s <code dir="auto">[FromRoute]</code>
 and friends are honoured too.</li>
 </ul>

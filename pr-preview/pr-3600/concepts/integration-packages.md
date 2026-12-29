@@ -55,6 +55,10 @@ the project, or a library it uses, declares an event host.
   says which package is missing.
 - **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the background
   service of the outbox and the inbox off there, so the SDK never adds it.
+- **Reference `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions` yourself too**, in an Azure Functions application that
+  [receives events](../events/#receiving-in-azure-functions). It adds a function for each of them. With `Keryx` beside it the SDK adds
+  `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`, and with `Npgsql.EntityFrameworkCore.PostgreSQL` the inbox,
+  `Rocket.Surgery.LaunchPad.EntityFramework.Events`.
 - **An application that only receives, without a database,** sets `Inbox = false` on its event hosts, as the [inbox](../events/#handled-once) needs a `DbContext`. LPAD4040 and LPAD4041 say so.
 - **A library that has only handlers of received events** references `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` itself, as it has no transport.
 - **`Rocket.Surgery.LaunchPad.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that
