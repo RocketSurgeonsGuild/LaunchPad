@@ -61,6 +61,9 @@ package itself:
 <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" Version="1.0.0" />
 ```
 
+An ASP.NET Core application that references it also gets `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, without which it has no caller.
+`LaunchPadEnableAuthorization` turns that off.
+
 ## Seeing what was added
 
 The packages the SDK adds are ordinary `PackageReference` items marked `IsImplicitlyDefined`, so they show up in

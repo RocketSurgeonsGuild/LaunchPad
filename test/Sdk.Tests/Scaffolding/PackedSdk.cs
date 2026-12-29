@@ -71,6 +71,8 @@ internal sealed record PackedSdk(
         Path.Combine("src", "AspNetCore.Mvc", "Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj"),
         Path.Combine("src", "Scalar", "Rocket.Surgery.LaunchPad.Scalar.csproj"),
         Path.Combine("src", "AsyncApi", "Rocket.Surgery.LaunchPad.AsyncApi.csproj"),
+        Path.Combine("src", "Authorization.AspNetCore", "Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj"),
+        Path.Combine("src", "Authorization", "Rocket.Surgery.LaunchPad.Authorization.csproj"),
         Path.Combine("src", "AzureServiceBus", "Rocket.Surgery.LaunchPad.AzureServiceBus.csproj"),
         Path.Combine("src", "Foundation.Events.Receiving", "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj"),
         Path.Combine("src", "EntityFramework.Events", "Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj"),

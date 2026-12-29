@@ -1,0 +1,22 @@
+<Project>
+    <!--
+        Access rules on requests, imported by Rocket.Surgery.LaunchPad.Detection.targets. They are opt-in: a project says so by referencing
+        Rocket.Surgery.LaunchPad.Authorization itself, as no library stands for them. Only then does it get
+          - Rocket.Surgery.LaunchPad.Authorization.AspNetCore, when it is an ASP.NET Core application (the WebApplication host model). It
+            says who the caller is; without it an application refuses every request that not everyone may send.
+        An application that has the rules only through a library it references gets nothing, as everywhere in the detection, and references
+        the package itself. LaunchPadEnableAuthorization set to false leaves it out.
+    -->
+    <PropertyGroup>
+        <LaunchPadEnableAuthorization Condition="'$(LaunchPadEnableAuthorization)' == ''">true</LaunchPadEnableAuthorization>
+    </PropertyGroup>
+    <ItemGroup>
+        <DovetailSdkImplicitPackageReference
+            Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore"
+            Version="$(LaunchPadVersion)"
+            Condition="'$(LaunchPadEnableAuthorization)' != 'false'
+                   and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Authorization')) == 'true'
+                   and @(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AspNetCore')) == 'true'"
+        />
+    </ItemGroup>
+</Project>

@@ -21,6 +21,7 @@ public sealed partial class AccessGuard : IDisposable
     private readonly ILogger _logger;
     private readonly IServiceProvider _services;
     private volatile bool _disposed;
+    private Func<CancellationToken, ValueTask<ClaimsPrincipal?>>? _given;
 
     internal AccessGuard(IServiceProvider services, ScopeMarker scope, RootScope root, ILoggerFactory loggers)
     {
@@ -35,9 +36,25 @@ public sealed partial class AccessGuard : IDisposable
     private bool HasScope => !_disposed && field;
 
     /// <summary>
+    ///     How to ask for the caller this scope was given, or null when it was given none and <see cref="ICallerProvider" /> is asked.
+    /// </summary>
+    internal Func<CancellationToken, ValueTask<ClaimsPrincipal?>>? Given => _disposed ? null : Volatile.Read(ref _given);
+
+    /// <summary>
     ///     Ends the caller of the scope.
     /// </summary>
-    public void Dispose() => _disposed = true;
+    public void Dispose()
+    {
+        _disposed = true;
+        Volatile.Write(ref _given, null);
+    }
+
+    /// <summary>
+    ///     Gives the scope a caller, who is asked for again with each request and comes before <see cref="ICallerProvider" />. A scope is given
+    ///     one once: nothing that runs in it can put somebody else in their place.
+    /// </summary>
+    /// <returns>Whether the scope had none.</returns>
+    internal bool TryGive(Func<CancellationToken, ValueTask<ClaimsPrincipal?>> caller) => HasScope && Interlocked.CompareExchange(ref _given, caller, null) is null;
 
     /// <summary>
     ///     Decides about a request, and records a refusal.
@@ -52,6 +69,18 @@ public sealed partial class AccessGuard : IDisposable
 
         Record(typeof(TRequest), refusal, caller);
         return new(refusal.Answer, caller);
+    }
+
+    /// <summary>
+    ///     Decides whether a caller may use an endpoint that has the rules of a request, and records a refusal. The transport signed the caller in,
+    ///     and the request isn't there yet.
+    /// </summary>
+    /// <returns>Null when the caller may use it.</returns>
+    internal async ValueTask<AccessRefusal?> CheckEndpointAsync(Type request, AccessRules rules, ClaimsPrincipal caller)
+    {
+        var refusal = await EvaluateAsync(rules, caller).ConfigureAwait(false);
+        if (refusal is { }) Record(request, refusal, caller);
+        return refusal;
     }
 
     /// <summary>
@@ -103,17 +132,23 @@ public sealed partial class AccessGuard : IDisposable
         foreach (var (rule, required) in requirements)
         {
             var result = await authorization.AuthorizeAsync(caller, null, required).ConfigureAwait(false);
-            if (!result.Succeeded) return new(AccessAnswer.Forbidden, "rule_not_met", rule.ToString());
+            if (!result.Succeeded) return new(AccessAnswer.Forbidden, "rule_not_met", rule.ToString()) { Unmet = rule };
         }
 
         return null;
     }
 
-    private async ValueTask<ClaimsPrincipal?> CallerAsync(CancellationToken cancellationToken)
+    /// <summary>
+    ///     Asks who the caller of the scope is now: a signed-in user, or null.
+    /// </summary>
+    internal async ValueTask<ClaimsPrincipal?> CallerAsync(CancellationToken cancellationToken)
     {
-        if (!HasScope || _services.GetService<ICallerProvider>() is not { } provider) return null;
-        var caller = await provider.GetCallerAsync(cancellationToken).ConfigureAwait(false);
-        // The scope may have ended while the provider was asked.
+        if (!HasScope) return null;
+        ClaimsPrincipal? caller;
+        if (Given is { } given) caller = await given(cancellationToken).ConfigureAwait(false);
+        else if (HasScope && _services.GetService<ICallerProvider>() is { } provider) caller = await provider.GetCallerAsync(cancellationToken).ConfigureAwait(false);
+        else return null;
+        // The scope may have ended meanwhile.
         return HasScope && CallerClaims.IsSignedIn(caller) ? caller : null;
     }
 
