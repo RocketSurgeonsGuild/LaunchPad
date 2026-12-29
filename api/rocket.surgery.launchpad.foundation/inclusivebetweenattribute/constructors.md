@@ -13,7 +13,7 @@ The member must be between two constants, either of which it may equal.
 ## InclusiveBetweenAttribute(object, object)
 
 - Name: `Constructor(object, object)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e19d6e7115f6a7549e05eff1b50932a0b45df7df/src/Foundation/Validation/Rules/RuleAttributes.cs#L263-L273)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.11ce9f673da14456625619a8a5431833dc87b902/src/Foundation/Validation/Rules/RuleAttributes.cs#L263-L273)
 
 The member must be between two constants, either of which it may equal.
 

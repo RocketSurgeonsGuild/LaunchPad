@@ -12,7 +12,7 @@ A published event on its way to a broker: its JSON, and what the outbox kept of 
 ## OutgoingEvent
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e19d6e7115f6a7549e05eff1b50932a0b45df7df/src/Foundation.Events/OutgoingEvent.cs#L7)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.11ce9f673da14456625619a8a5431833dc87b902/src/Foundation.Events/OutgoingEvent.cs#L7)
 
 ```csharp
 public record OutgoingEvent

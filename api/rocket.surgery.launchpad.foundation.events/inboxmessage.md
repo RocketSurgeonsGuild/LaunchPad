@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation.Events](/LaunchPad/api/rocket.surgery.launchpad.foundation.events.md)
-- Version: `2.0.1-beta.651`
+- Version: `2.0.1-beta.652`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e19d6e7115f6a7549e05eff1b50932a0b45df7df/src/Foundation.Events/InboxMessage.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.11ce9f673da14456625619a8a5431833dc87b902/src/Foundation.Events/InboxMessage.cs)
 
 An event in an inbox: a subscription's delivery of it was handled. It is saved with the changes of the handler, and deleted when it is older than [InboxOptions.Retention](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#retention).
 
@@ -32,7 +32,7 @@ It says nothing about where it is saved, as an [OutboxMessage](/LaunchPad/api/ro
 
 - [EventId](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#eventid) : `string` `get; init` -- The ID of the event's publish.
 - [EventName](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#eventname) : `string` `get; init` -- The event's name on the wire.
-- [HandledAt](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#handledat) : `DateTimeOffset` `get; init` -- When its handler began, in UTC, by the clock of the instance that ran it. Only the retention depends on it, so that has to be far longer than their clocks can differ.
+- [HandledAt](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#handledat) : `DateTime` `get; init` -- When its handler began, in UTC, by the clock of the instance that ran it. Only the retention depends on it, so that has to be far longer than their clocks can differ.
 - [Key](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#key) : `byte[]` `get; init` -- What identifies the event, of which there is one row: the SHA-256 hash of [InboxMessage.Subscription](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#subscription), [InboxMessage.EventName](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#eventname), [InboxMessage.Source](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#source) and [InboxMessage.EventId](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#eventid).
 - [Source](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#source) : `string?` `get; init` -- Which application published the event, or null when the message didn't say.
 - [Subscription](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage/properties.md#subscription) : `string` `get; init` -- The subscription the event was received from.
