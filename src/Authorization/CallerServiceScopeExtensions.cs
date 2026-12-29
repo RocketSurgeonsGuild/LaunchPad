@@ -34,7 +34,7 @@ public static class CallerServiceScopeExtensions
         var scope = scopes.CreateAsyncScope();
         try
         {
-            return  scope.ServiceProvider.GetRequiredService<AccessGuard>().TryGive(other.CallerAsync) 
+            return scope.ServiceProvider.GetRequiredService<AccessGuard>().TryGive(other.CallerAsync)
                 ? scope
                 : throw new InvalidOperationException("The new service scope has a caller already.");
         }

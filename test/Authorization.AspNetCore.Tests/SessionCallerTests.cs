@@ -72,7 +72,7 @@ public class SessionCallerTests
         var bob = await Session.Open(app, Application.Bob);
         var services = await app.Services.GetRequiredService<KeptSenders>().Get("bob");
         var sender = services.GetRequiredService<ISender>();
-        await  ( await sender.Send(new WhoAmI.Request()) ).Text() .Should().BeEqualTo("bob");
+        await ( await sender.Send(new WhoAmI.Request()) ).Text().Should().BeEqualTo("bob");
 
         await bob.DisposeAsync();
 
@@ -86,13 +86,13 @@ public class SessionCallerTests
         await using var bob = await Session.Open(app, Application.Bob);
         var services = await app.Services.GetRequiredService<KeptSenders>().Get("bob");
         var sender = services.GetRequiredService<ISender>();
-        await  ( await sender.Send(new WhoAmI.Request()) ).Text() .Should().BeEqualTo("bob");
+        await ( await sender.Send(new WhoAmI.Request()) ).Text().Should().BeEqualTo("bob");
 
         // What a revalidating provider does for a user who was signed out.
         ( (IHostEnvironmentAuthenticationStateProvider)services.GetRequiredService<AuthenticationStateProvider>() )
            .SetAuthenticationState(Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()))));
 
-        await  ( await sender.Send(new WhoAmI.Request()) ).Text() .Should().BeEqualTo("Unauthorized");
+        await ( await sender.Send(new WhoAmI.Request()) ).Text().Should().BeEqualTo("Unauthorized");
     }
 
     [Test]
