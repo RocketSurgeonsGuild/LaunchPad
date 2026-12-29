@@ -22,7 +22,7 @@ internal static class Application
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    public static async Task<WebApplication> Start(Action<WebApplicationBuilder>? configure = null)
+    public static async Task<WebApplication> Start(Action<WebApplicationBuilder>? configure = null, Action<WebApplication>? map = null)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.WebHost.UseTestServer();
@@ -37,6 +37,7 @@ internal static class Application
         app.MapPublicEvents();
         app.MapStaffEvents();
         app.MapOpenApi();
+        map?.Invoke(app);
         await app.StartAsync(Cancellation);
         return app;
     }

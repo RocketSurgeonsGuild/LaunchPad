@@ -51,6 +51,9 @@ internal static class KnownNames
     public const string MvcAuthorizationFilter = "Microsoft.AspNetCore.Mvc.Filters.IAuthorizationFilter";
     public const string MvcAsyncAuthorizationFilter = "Microsoft.AspNetCore.Mvc.Filters.IAsyncAuthorizationFilter";
     public const string AuthorizationRequirementData = "Microsoft.AspNetCore.Authorization.IAuthorizationRequirementData";
+    public const string HostMetadata = "Microsoft.AspNetCore.Routing.IHostMetadata";
+    public const string RequiredScopeMetadata = "Microsoft.Identity.Web.IAuthRequiredScopeMetadata";
+    public const string RequiredScopeOrAppPermissionMetadata = "Microsoft.Identity.Web.IAuthRequiredScopeOrAppPermissionMetadata";
     public const string GraphQLAuthorizeAttribute = "HotChocolate.Authorization.AuthorizeAttribute";
     public const string GrpcCallContext = "ProtoBuf.Grpc.CallContext";
     public const string BindServiceMethodAttribute = "Grpc.Core.BindServiceMethodAttribute";
