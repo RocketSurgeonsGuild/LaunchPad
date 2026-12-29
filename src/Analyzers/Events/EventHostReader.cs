@@ -159,35 +159,70 @@ internal static class EventHostReader
     }
 
     /// <summary>
-    ///     The settings of a host that can't be read, or ask for less than they say. Only a generator can tell: it doesn't see a constant that
-    ///     another one writes, which an analyzer does.
+    ///     The settings of a host and the events it lists that can't be read, or ask for less than they say. Only a generator can tell: it doesn't
+    ///     see a constant that another one writes, which an analyzer does.
     /// </summary>
     public static IEnumerable<UnreadableSetting> UnreadableSettings(INamedTypeSymbol host, CancellationToken cancellationToken)
     {
-        if (EventNames.EventHost(host) is not { ConstructorArguments: [{ Value: int transport }] } attribute) return [];
-        // Over a broker they do nothing at all (LPAD4034).
-        if (Transport(transport) is not ( EventTransportKind.ServerSentEvents or EventTransportKind.SignalR )) return [];
+        if (EventNames.EventHost(host) is not { ConstructorArguments: [{ Value: int value }] } attribute) return [];
+        var transport = Transport(value);
+        if (transport is EventTransportKind.Unknown) return [];
+        var isBroker = transport is EventTransportKind.AzureServiceBus;
+        // What a host only receives over a broker is the compiler's or the analyzer's to report over another transport.
+        var listings = EventNames.Listings(host).Where(listing => isBroker || !EventNames.IsReceived(listing)).ToArray();
+        var receives = listings.Any(EventNames.IsReceived);
+        // Who may connect and where to do nothing at all over a broker (LPAD4034).
+        var settings = isBroker
+            ? Unreadable(attribute, "Subscription").Where(_ => receives).Select(setting => (setting, HostReader.ValueNotReadable))
+            : Unreadable(attribute);
         var location = LocationInfo.From(Location(attribute, cancellationToken));
-        return Unreadable(attribute).Select(s => new UnreadableSetting(host.Name, s.Setting, s.Problem, location));
+        return settings.Select(s => new UnreadableSetting(host.Name, s.Item1, s.Item2, location))
+                       .Concat(listings.SelectMany(listing => Unreadable(host, listing, cancellationToken)));
     }
+
+    // Sent under another name, or described in another document, an event would reach nobody or the wrong readers.
+    private static IEnumerable<UnreadableSetting> Unreadable(INamedTypeSymbol host, AttributeData listing, CancellationToken cancellationToken)
+    {
+        if (listing.AttributeClass!.TypeArguments[0] is not INamedTypeSymbol type) yield break;
+        var attribute = $"[{( EventNames.IsReceived(listing) ? "Receives" : "Sends" )}<{type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}>]";
+        foreach (var setting in Unreadable(listing, "Version", "Audience"))
+        {
+            yield return new UnreadableSetting(host.Name, $"the {setting} of its {attribute}", HostReader.ValueNotReadable, LocationInfo.From(Location(listing, cancellationToken)));
+        }
+
+        if (EventAttribute(type) is { } named && Unreadable(named, "Name").Any())
+        {
+            yield return new UnreadableSetting(type.Name, "the Name of its [Event]", HostReader.ValueNotReadable, LocationInfo.From(Location(named, cancellationToken)));
+        }
+    }
+
+    private static IEnumerable<string> Unreadable(AttributeData attribute, params string[] settings) =>
+        attribute.NamedArguments.Where(a => a.Value.Kind == TypedConstantKind.Error && settings.Contains(a.Key)).Select(a => a.Key);
+
+    private static AttributeData? EventAttribute(INamedTypeSymbol type) => type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(EventNames.EventAttribute));
 
     // Something in front of the application can decide by its path who reaches an endpoint, so a host isn't mapped to another one either.
     private static IEnumerable<(string Setting, string Problem)> Unreadable(AttributeData attribute) =>
     [
         .. HostReader.UnreadableAuthorization(attribute.NamedArguments),
-        .. attribute.NamedArguments.Where(a => a is { Key: "Group" or "RoutePrefix", Value.Kind: TypedConstantKind.Error }).Select(a => (a.Key, HostReader.ValueNotReadable)),
+        .. Unreadable(attribute, "Group", "RoutePrefix").Select(setting => (setting, HostReader.ValueNotReadable)),
     ];
 
     // The hooks of the generated class, which the application implements.
     private static readonly string[] Hooks = ["ConfigureEndpoint", "ConfigureConnections"];
 
-    // What to do instead of putting an attribute that says who may connect on a host, or null for any other attribute. An event host is as
-    // invisible to every framework as the class of a Minimal API host.
-    private static string? Instead(INamedTypeSymbol? attribute, EventTransportKind transport) =>
+    // What to do instead of putting an attribute that says who may connect, from where or how often on a host, or null for any other attribute. An
+    // event host is as invisible to every framework as the class of a Minimal API host.
+    private static string? Instead(AttributeData attribute, EventTransportKind transport) =>
         HostAttributes.Ignored(attribute, HostKind.MinimalApi) switch
         {
             IgnoredAttribute.None => null,
             _ when transport is EventTransportKind.AzureServiceBus => "remove it, as a broker decides itself who may read from it",
+            IgnoredAttribute.Cors => "call RequireCors(...) in ConfigureEndpoint instead",
+            IgnoredAttribute.NoCors => "call WithMetadata(new DisableCorsAttribute()) in ConfigureEndpoint instead",
+            IgnoredAttribute.RateLimiting => "call RequireRateLimiting(...) in ConfigureEndpoint instead",
+            IgnoredAttribute.NoRateLimiting => "call DisableRateLimiting() in ConfigureEndpoint instead",
+            IgnoredAttribute.Antiforgery => "remove it, as a client only receives events",
             IgnoredAttribute.Authorization => "say who may connect with Policy, Roles or AuthenticationSchemes in its [EventHost] instead",
             IgnoredAttribute.HostName => "call RequireHost(...) in ConfigureEndpoint instead",
             IgnoredAttribute.Anonymous => "remove it, or set AllowAnonymous = true in its [EventHost] to let everyone connect",
@@ -202,7 +237,7 @@ internal static class EventHostReader
         var hooks = Hooks.SelectMany(name => host.GetMembers(name)).SelectMany(hook => hook.GetAttributes());
         foreach (var attribute in host.GetAttributes().Concat(hooks))
         {
-            if (Instead(attribute.AttributeClass, transport) is not { } instead) continue;
+            if (Instead(attribute, transport) is not { } instead) continue;
             report(EventDiagnostics.HostAuthorizationIgnored, Location(attribute, cancellationToken) ?? host.Locations.FirstOrDefault(), [HostReader.AttributeName(attribute.AttributeClass!), host.Name, instead]);
             canAuthorize = false;
         }
@@ -285,7 +320,7 @@ internal static class EventHostReader
 
     /// <summary>The event's name on the wire: <c>[Event(Name)]</c>, or its type's name with the names of the types it is nested in before it.</summary>
     public static string WireName(INamedTypeSymbol type) =>
-        type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(EventNames.EventAttribute)) is { } attribute && Argument(attribute, "Name") is string name
+        EventAttribute(type) is { } attribute && Argument(attribute, "Name") is string name
             ? name
             : DefaultName(type);
 
@@ -363,6 +398,9 @@ internal static class EventHostReader
                 );
                 continue;
             }
+
+            // LPAD4012, which the generators report (UnreadableSettings).
+            if (Unreadable(host, listing, cancellationToken).Any()) continue;
 
             var version = Argument(listing, "Version") as string;
             if (version is { } && !IsVersion(version))

@@ -102,9 +102,10 @@ internal static class EventDiagnostics
     );
 
     // LPAD4011 and LPAD4012: the host is not generated either, so it never lets in more clients than it says, even where the error is turned off.
+    // Where a setting of one event can't be read, only that event is left out.
     public static readonly DiagnosticDescriptor HostAuthorizationIgnored = new(
         "LPAD4011",
-        "Attribute that says who may connect has no effect on an event host",
+        "Attribute has no effect on an event host",
         "[{0}] on {1} has no effect, as ASP.NET Core never sees the class of an event host; {2}",
         Category,
         DiagnosticSeverity.Error,
@@ -113,7 +114,7 @@ internal static class EventDiagnostics
 
     public static readonly DiagnosticDescriptor SettingNotReadable = new(
         "LPAD4012",
-        "Setting of an event host can't be read or names nothing",
+        "Setting of an event host or an event can't be read or names nothing",
         "{0} sets {1}, but {2}",
         Category,
         DiagnosticSeverity.Error,

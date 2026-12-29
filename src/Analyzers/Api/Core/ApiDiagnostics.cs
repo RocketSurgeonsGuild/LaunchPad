@@ -302,7 +302,7 @@ internal static class ApiDiagnostics
 
     public static DiagnosticDescriptor HostAuthorizationIgnored { get; } = Error(
         "LPAD1058",
-        "Authorization attribute on an operation host has no effect",
+        "Attribute on an operation host has no effect",
         "[{0}] on {1} has no effect, as {2}; {3}"
     );
 
