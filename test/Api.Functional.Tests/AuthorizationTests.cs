@@ -121,7 +121,7 @@ public class AuthorizationTests
         await using var server = await Server.GuardedApp.StartAsync(transport, policy: policy);
         await using var strict = await Server.GuardedApp.StartAsync(transport, policy: policy, defaultRole: "director");
         var id = Guid.NewGuid();
-        Task<Outcome> Delete(WebApplication app, string? roles, string? badge) => Call(app, transport, "DeleteRocket", id, roles, badge, cancellationToken);
+        async Task<Outcome> Delete(WebApplication app, string? roles, string? badge) => await Call(app, transport, "DeleteRocket", id, roles, badge, cancellationToken);
 
         await ( await Delete(server, null, null) ).Should().BeEqualTo(Outcome.Unauthenticated);
         await ( await Delete(server, "director", null) ).Should().BeEqualTo(Outcome.Unauthenticated);
@@ -158,7 +158,7 @@ public class AuthorizationTests
     {
         await using var server = await Server.GuardedApp.StartAsync(transport);
         var store = server.Services.GetRequiredService<RocketStore>();
-        Task<Outcome> Create(string? roles) => Call(server, transport, "CreateRestrictedRocket", Guid.Empty, roles, null, cancellationToken);
+        async Task<Outcome> Create(string? roles) => await Call(server, transport, "CreateRestrictedRocket", Guid.Empty, roles, null, cancellationToken);
 
         // The proto-first service has the rpcs of the guarded one, which answers every other host name.
         if (transport != GuardedTransport.ProtoFirstGrpc) await ( await Create("scope:launch") ).Should().BeEqualTo(Outcome.NotFound);
@@ -260,27 +260,9 @@ public class AuthorizationTests
         }
         catch (RpcException error) when (error.StatusCode is StatusCode.Unauthenticated or StatusCode.PermissionDenied or StatusCode.Unimplemented)
         {
-            return error.StatusCode switch
-            {
-                StatusCode.Unauthenticated => Outcome.Unauthenticated,
-                StatusCode.PermissionDenied => Outcome.Forbidden,
-                StatusCode.OK => throw new NotImplementedException(),
-                StatusCode.Cancelled => throw new NotImplementedException(),
-                StatusCode.Unknown => throw new NotImplementedException(),
-                StatusCode.InvalidArgument => throw new NotImplementedException(),
-                StatusCode.DeadlineExceeded => throw new NotImplementedException(),
-                StatusCode.NotFound => throw new NotImplementedException(),
-                StatusCode.AlreadyExists => throw new NotImplementedException(),
-                StatusCode.ResourceExhausted => throw new NotImplementedException(),
-                StatusCode.FailedPrecondition => throw new NotImplementedException(),
-                StatusCode.Aborted => throw new NotImplementedException(),
-                StatusCode.OutOfRange => throw new NotImplementedException(),
-                StatusCode.Unimplemented => throw new NotImplementedException(),
-                StatusCode.Internal => throw new NotImplementedException(),
-                StatusCode.Unavailable => throw new NotImplementedException(),
-                StatusCode.DataLoss => throw new NotImplementedException(),
-                _ => Outcome.NotFound,
-            };
+            return  error.StatusCode is StatusCode.Unauthenticated 
+                ?  Outcome.Unauthenticated 
+                :  error.StatusCode is StatusCode.PermissionDenied ? Outcome.Forbidden : Outcome.NotFound;
         }
     }
 
