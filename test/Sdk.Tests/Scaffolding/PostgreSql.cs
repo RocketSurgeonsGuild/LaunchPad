@@ -18,9 +18,9 @@ public sealed class PostgreSql : IAsyncInitializer, IAsyncDisposable
     public async Task<string[]> Query(string database, string sql, CancellationToken cancellationToken)
     {
         var result = await _container.ExecAsync(["psql", "--username", "postgres", "--dbname", database, "--no-align", "--tuples-only", "--quiet", "--command", sql], cancellationToken);
-        return  result.ExitCode != 0 
+        return result.ExitCode != 0
             ? throw new InvalidOperationException(result.Stderr)
-            :  result.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            : result.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     public Task InitializeAsync() => _container.StartAsync();
