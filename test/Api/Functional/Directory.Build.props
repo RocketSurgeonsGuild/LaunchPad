@@ -28,6 +28,7 @@
         <PackageReference Include="protobuf-net.Grpc.Reflection" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <PackageReference Include="HotChocolate.AspNetCore" />
+        <PackageReference Include="HotChocolate.AspNetCore.Authorization" />
         <PackageReference Include="Asp.Versioning.Http" />
         <PackageReference Include="Asp.Versioning.Mvc" />
         <Compile Include="$(MSBuildThisFileDirectory)Shared/FixtureOpenApi.cs" Link="FixtureOpenApi.cs" />

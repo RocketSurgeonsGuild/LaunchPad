@@ -47,6 +47,9 @@ public class DiagnosticMatrixTests() : GeneratorTest()
         ("LPAD1023", Http, BuiltIn),
         ("LPAD1024", Http, BuiltIn),
         ("LPAD1028", AllHosts, BuiltIn),
+        ("LPAD1056", [HostCase.GraphQLMutation], BuiltIn),
+        ("LPAD1057", AllHosts, BuiltIn),
+        ("LPAD1058", [HostCase.MinimalApi, HostCase.GraphQLMutation], BuiltIn),
     ];
 
     public static IEnumerable<(string Id, HostCase Host, Mediator Mediator)> Cases() =>
@@ -110,6 +113,11 @@ public class DiagnosticMatrixTests() : GeneratorTest()
             "LPAD1024" => new($"[OperationHost(Version = \"1.0\", VersionInQueryString = true)] [Operation<GetRocket.Request>] {Declare(host)}"),
             // A union error case whose name implies no status and that has no [ApiError].
             "LPAD1028" => new($"[Operation<LaunchRocket.Request>] {Declare(host)}"),
+            // The operations with an error are left out of the server, and the one beside them stays.
+            "LPAD1056" => new($"[Operation<{op}.Request>(Policy = [\"crew\"], AuthenticationSchemes = [\"Badge\"])] [Operation<DeleteRocket.Request>(Policy = [\"crew\"])] {Declare(host)}"),
+            "LPAD1057" => new($"[Operation<{op}.Request>(AllowAnonymous = true, Policy = [\"crew\"], Roles = [\"pilot\"])] [Operation<DeleteRocket.Request>(AllowAnonymous = true)] {Declare(host)}"),
+            // Nothing of a host whose own authorization is ignored is served.
+            "LPAD1058" => new($"[Microsoft.AspNetCore.Authorization.Authorize(\"crew\")] [Operation<{op}.Request>] {Declare(host)}"),
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
     }

@@ -46,6 +46,9 @@ internal static class KnownNames
     public const string EndpointRouteBuilder = "Microsoft.AspNetCore.Routing.IEndpointRouteBuilder";
     public const string ExtendObjectTypeAttribute = "HotChocolate.Types.ExtendObjectTypeAttribute";
     public const string ServiceContractAttribute = "System.ServiceModel.ServiceContractAttribute";
+    public const string AuthorizeData = "Microsoft.AspNetCore.Authorization.IAuthorizeData";
+    public const string AuthorizationRequirementData = "Microsoft.AspNetCore.Authorization.IAuthorizationRequirementData";
+    public const string GraphQLAuthorizeAttribute = "HotChocolate.Authorization.AuthorizeAttribute";
     public const string GrpcCallContext = "ProtoBuf.Grpc.CallContext";
     public const string BindServiceMethodAttribute = "Grpc.Core.BindServiceMethodAttribute";
     public const string ServerCallContext = "Grpc.Core.ServerCallContext";

@@ -265,6 +265,26 @@ internal static class ApiDiagnostics
         "{0} is read or written by the controller action {1}.{2}, but no JsonSerializerContext in this project or its references declares it, so an OpenAPI document that lists the action can't be written and answers 500; add [JsonSerializable(typeof({0}))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions"
     );
 
+    // LPAD1056 and up: authorization a host can't enforce. The operation (LPAD1058: every operation of the host) is left out of the generated
+    // server as well, so it is never served without the authorization it asks for, even where the error is turned off.
+    public static DiagnosticDescriptor AuthorizationNotEnforceable { get; } = Error(
+        "LPAD1056",
+        "Authorization setting cannot be enforced by the transport",
+        "{0} sets {1}, which {2} can't enforce, as it is a {3} host: a GraphQL request is authenticated once, before any of its fields. Authenticate the GraphQL endpoint with the schemes (MapGraphQL().RequireAuthorization(...)) and authorize the operation with Policy or Roles"
+    );
+
+    public static DiagnosticDescriptor AllowAnonymousWithAuthorization { get; } = Error(
+        "LPAD1057",
+        "Operation both allows anonymous callers and asks for authorization",
+        "{0} sets AllowAnonymous together with {1} on {2}; keep one of them, as AllowAnonymous turns every other authorization setting off"
+    );
+
+    public static DiagnosticDescriptor HostAuthorizationIgnored { get; } = Error(
+        "LPAD1058",
+        "Authorization attribute on an operation host has no effect",
+        "[{0}] on {1} has no effect, as {1} is a {2} host; {3}"
+    );
+
     public static IReadOnlyList<DiagnosticDescriptor> All { get; } =
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
@@ -272,6 +292,7 @@ internal static class ApiDiagnostics
         PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString, IdempotentRequestWithoutCases,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
         DeprecatedWithoutObsolete, DeprecatedDatesInvalid, DeprecatedWithoutVersioning, ControllerJsonMetadataMissing,
+        AuthorizationNotEnforceable, AllowAnonymousWithAuthorization, HostAuthorizationIgnored,
     ];
 
     public static DiagnosticDescriptor Find(string id) => All.First(d => d.Id == id);

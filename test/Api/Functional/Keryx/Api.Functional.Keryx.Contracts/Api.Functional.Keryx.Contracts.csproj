@@ -17,6 +17,7 @@
         <ProjectReference Include="$(MSBuildThisFileDirectory)../../../../../src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- The handlers' store: Keryx handles a request in the assembly that declares it. -->
         <Compile Include="$(MSBuildThisFileDirectory)../../Shared/RocketStore.cs" Link="RocketStore.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)../../Shared/GuardedTransport.cs" Link="GuardedTransport.cs" />
         <PackageReference Include="Polyfill" PrivateAssets="all" />
     </ItemGroup>
 </Project>

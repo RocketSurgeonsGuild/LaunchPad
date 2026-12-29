@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1057,
+      Title: Operation both allows anonymous callers and asks for authorization,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (8,5)-(8,94),
+      MessageFormat: {0} sets AllowAnonymous together with {1} on {2}; keep one of them, as AllowAnonymous turns every other authorization setting off,
+      Message: GetRocket sets AllowAnonymous together with Policy and Roles on RocketsController; keep one of them, as AllowAnonymous turns every other authorization setting off,
+      Category: LaunchPad.Api
+    }
+  ]
+}

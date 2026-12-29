@@ -33,8 +33,10 @@ internal static class HostReader
                           .Where(a => a.AttributeClass is { IsGenericType: true } c && c.Is(KnownNames.OperationAttribute))
                           .ToArray();
 
+        // A host whose own authorization would be ignored serves nothing, as an error alone can be turned off.
+        var authorizes = CanAuthorize(host, kind, diagnostics);
         var operations = new List<OperationModel>();
-        if (profile.Profile is { } mediator)
+        if (authorizes && profile.Profile is { } mediator)
         {
             // A proto-first host implements the rpcs of its Grpc.Tools service base: each operation is matched to one.
             var serviceBase = kind == HostKind.GrpcProtoService ? HostInference.ProtoServiceBase(host) : null;
@@ -119,6 +121,9 @@ internal static class HostReader
             diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.ResponseNotFound, location, request.ToDisplayString(), profile.Name));
             return null;
         }
+
+        // An operation whose authorization can't be what it says is left out of the host, as an error alone can be turned off.
+        if (!CanAuthorize(args, name, host, hostKind, location, diagnostics)) return null;
 
         // A union response: the handler returns the union, the transports carry its value case and answer each error case in their own error
         // shape. Everything below (status, Created, gRPC messages, GraphQL names) is about the value case.
@@ -377,6 +382,75 @@ internal static class HostReader
             DeprecationLink: deprecationLink
         );
     }
+
+    // Whether the host can enforce the authorization settings of an operation, and they don't contradict each other.
+    private static bool CanAuthorize(Dictionary<string, TypedConstant> args, string name, INamedTypeSymbol host, HostKind hostKind, LocationInfo? location, List<DiagnosticInfo> diagnostics)
+    {
+        var set = AuthorizationSettings.Where(setting => Strings(args, setting) is { Length: > 0 }).ToArray();
+        var contradicts = Bool(args, "AllowAnonymous") is true && set.Length > 0;
+        if (contradicts) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AllowAnonymousWithAuthorization, location, name, string.Join(" and ", set), host.Name));
+        // HotChocolate authorizes a field against the user its request was authenticated as; it has no scheme of its own.
+        var unenforceable = hostKind is HostKind.GraphQLMutation or HostKind.GraphQLQuery && set.Contains("AuthenticationSchemes");
+        if (unenforceable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AuthorizationNotEnforceable, location, name, "AuthenticationSchemes", host.Name, hostKind.Describe()));
+        return !contradicts && !unenforceable;
+    }
+
+    // Whether the transport reads the authorization attributes on the host's class (or a class it derives from). MVC and gRPC put ASP.NET Core's
+    // on every endpoint of the class and HotChocolate reads its own; a Minimal API has no class to read any from.
+    private static bool CanAuthorize(INamedTypeSymbol host, HostKind kind, List<DiagnosticInfo> diagnostics)
+    {
+        var ignored = AttributesWithInherited(host).Where(a => IsIgnoredAuthorization(a.AttributeClass, kind)).ToArray();
+        foreach (var attribute in ignored)
+        {
+            var instead = kind switch
+            {
+                HostKind.MinimalApi => $"authorize the group that Map{host.Name}() returns with RequireAuthorization(...), or each operation with Policy, Roles or AuthenticationSchemes",
+                HostKind.GraphQLMutation or HostKind.GraphQLQuery => "authorize each operation with Policy or Roles, or use HotChocolate's own [Authorize], which applies to the whole Mutation type",
+                HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService or HostKind.Unknown => "use ASP.NET Core's [Authorize]",
+                _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+            };
+            var name = attribute.AttributeClass!.Name;
+            diagnostics.Add(
+                DiagnosticInfo.Create(
+                    ApiDiagnostics.HostAuthorizationIgnored,
+                    LocationInfo.From(attribute),
+                    name.EndsWith("Attribute", StringComparison.Ordinal) ? name[..^"Attribute".Length] : name,
+                    host.Name,
+                    kind.Describe(),
+                    instead
+                )
+            );
+        }
+
+        return ignored.Length == 0;
+    }
+
+    private static bool IsIgnoredAuthorization(INamedTypeSymbol? attribute, HostKind kind)
+    {
+        if (attribute is null) return false;
+        // [Authorize], and an application's own attribute that derives from it or is a requirement itself.
+        var isAspNetCore = attribute.AllInterfaces.Any(i => i.Is(KnownNames.AuthorizeData) || i.Is(KnownNames.AuthorizationRequirementData));
+        var isHotChocolate = attribute.Is(KnownNames.GraphQLAuthorizeAttribute) || attribute.InheritsFrom(KnownNames.GraphQLAuthorizeAttribute);
+        return kind switch
+        {
+            HostKind.MinimalApi => isAspNetCore || isHotChocolate,
+            HostKind.GraphQLMutation or HostKind.GraphQLQuery => isAspNetCore,
+            HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService => isHotChocolate,
+            // No server is generated for it (LPAD1017).
+            HostKind.Unknown => false,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+    }
+
+    private static IEnumerable<AttributeData> AttributesWithInherited(INamedTypeSymbol type)
+    {
+        for (var current = type; current is { SpecialType: not SpecialType.System_Object }; current = current.BaseType)
+        {
+            foreach (var attribute in current.GetAttributes()) yield return attribute;
+        }
+    }
+
+    private static readonly string[] AuthorizationSettings = ["Policy", "Roles", "AuthenticationSchemes"];
 
     // [Obsolete] on the request, or on a type it is nested in (GetRocket.Request in an obsolete GetRocket warns as well): the operation is
     // deprecated.

@@ -187,7 +187,7 @@ public static partial class FleetEndpoints
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `Route`, `Verb`, `Name`                                      | Override the path, verb and endpoint name.                                                  |
 | `Summary`, `Description`, `Tags`                             | OpenAPI metadata.                                                                           |
-| `Policy`, `Roles`, `AuthenticationSchemes`, `AllowAnonymous` | Authorization on the endpoint.                                                              |
+| `Policy`, `Roles`, `AuthenticationSchemes`, `AllowAnonymous` | Who may call the operation, on every transport (see [authorization](#authorization)).       |
 | `Input`                                                      | Bind a transport-specific input type and convert it with its `Create()` (LPAD1020).         |
 | `Version`                                                    | The API version of the operation, overriding the host's (see below).                        |
 | `Audience`                                                   | Who the operation is for, which decides its OpenAPI document (see [audiences](#audiences)). |
@@ -202,6 +202,45 @@ Summaries and descriptions come from, in order: the operation's `Summary`/`Descr
 the request type or of the type that contains it (`GetRocket` for `GetRocket.Request`). For a request in a referenced project, the base
 package's build targets hand that project's XML documentation file to the generators, so turn on `GenerateDocumentationFile` there. A
 contracts package can be added with `<AdditionalFiles Include="path/to/Contracts.xml" LaunchPadApiDocumentation="true" />`.
+
+### Authorization
+
+An operation says who may call it with `Policy`, `Roles` and `AuthenticationSchemes`, or lets everyone in with `AllowAnonymous`:
+
+```csharp
+[Operation<GetRocket.Request>(AllowAnonymous = true)]
+[Operation<EditRocket.Request>(Policy = ["rockets.write", "crew"])]                          // both policies
+[Operation<LaunchRocket.Request>(Roles = ["pilot", "engineer"])]                             // either role
+[Operation<ScrubLaunch.Request>(Policy = ["crew"], AuthenticationSchemes = ["Badge"])]       // the policy, for a caller the scheme knows
+public partial class RocketsService;
+```
+
+An operation that sets none of them is open, unless the application says otherwise with a fallback policy or on what `Map{Host}()` returns.
+A caller that is turned away never reaches the handler:
+
+| Setting                 | Minimal API, controllers | gRPC (code-first and proto-first) | GraphQL                  |
+| ----------------------- | ------------------------ | --------------------------------- | ------------------------ |
+| `Policy`                | Enforced                 | Enforced                          | Enforced                 |
+| `Roles`                 | Enforced                 | Enforced                          | Enforced                 |
+| `AuthenticationSchemes` | Enforced                 | Enforced                          | LPAD1056                 |
+| `AllowAnonymous`        | Enforced                 | Enforced                          | Enforced, for the field  |
+| No caller               | 401                      | `Unauthenticated`                 | `AUTH_NOT_AUTHENTICATED` |
+| A caller it doesn't let | 403                      | `PermissionDenied`                | `AUTH_NOT_AUTHORIZED`    |
+
+- The application registers the schemes and policies (`AddAuthentication()`, `AddAuthorization()`), and for GraphQL also calls
+  `AddAuthorization()` on the GraphQL server builder, from `HotChocolate.AspNetCore.Authorization`. Without it the schema can't be built.
+- On gRPC the settings are `[Authorize]` and `[AllowAnonymous]` on the generated methods, unary and streaming, which ASP.NET Core's
+  authorization middleware reads before the call starts. It answers with the HTTP status 401 or 403, and a gRPC client reports those as
+  `Unauthenticated` and `PermissionDenied`.
+- A GraphQL request is authenticated once, before any of its fields, so a field can't ask for a scheme: `AuthenticationSchemes` on a
+  GraphQL host is LPAD1056. Put the schemes on the endpoint instead (`MapGraphQL().RequireAuthorization(...)`).
+- `AllowAnonymous` together with any of the other settings is LPAD1057, as it would turn them off.
+- An `[Authorize]` you write on a host's class applies to all of it on a controller and a gRPC service. A Minimal API host is a static class
+  that ASP.NET Core never sees, and HotChocolate reads only its own `[Authorize]`, so ASP.NET Core's on either is LPAD1058. (HotChocolate's
+  own on one mutation host applies to the whole `Mutation` type, the fields of other hosts included.)
+
+LPAD1056, LPAD1057 and LPAD1058 are errors, and what they are about is also left out of the generated server, so turning one of them off
+never opens an operation.
 
 ### API versions
 
@@ -415,7 +454,8 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
   `[ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]` to keep it.
 - `Input` types work as on HTTP. An input implementing LaunchPad's `IOptionalTracking<TRequest>` gets its `Create()` from another generator,
   which counts.
-- The summary (or XML documentation) is the field's description; `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization.
+- The summary (or XML documentation) is the field's description; `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization,
+  and `AuthenticationSchemes` is LPAD1056 (see [authorization](#authorization)).
 
 **Queries aren't generated.** They usually return `IQueryable` with paging, filtering and projections, which a mediator response can't; a
 `*Queries` host is LPAD1017. Write queries by hand.
@@ -1397,6 +1437,9 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1053 | Error    | A `[Deprecated]` date isn't a day (`yyyy-MM-dd`), or its sunset comes before its deprecation.              |
 | LPAD1054 | Warning  | A `[Deprecated]` request is on an HTTP host whose server doesn't reference `Asp.Versioning.Http`.          |
 | LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller's action.                    |
+| LPAD1056 | Error    | An operation sets `AuthenticationSchemes` on a GraphQL host, which can't enforce it.                       |
+| LPAD1057 | Error    | An operation sets `AllowAnonymous` together with `Policy`, `Roles` or `AuthenticationSchemes`.             |
+| LPAD1058 | Error    | An authorization attribute on a host's class is one its transport never reads.                             |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 
