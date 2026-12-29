@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -73,6 +74,50 @@ public partial class DocumentOutboxTests
         await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
 
         await broker.Sent.Should().BeEquivalentTo(["""{"pad":"39A"}"""]);
+    }
+
+    // This instance can't use the lease it gets, and must not keep it from one that can.
+    [Test]
+    public async Task Should_Say_So_And_Let_Another_Send_When_The_Lease_Always_Comes_Too_Late()
+    {
+        var (database, slow, fast, logs) = (new DocumentDatabase { EveryLeaseTakes = TimeSpan.FromSeconds(0.6) }, new Broker(), new Broker(), new Warnings());
+        await using var services = Services(database, slow, options => options.LeaseDuration = TimeSpan.FromSeconds(1), logs.AddTo);
+        await using var others = Services(database, fast);
+        await Launch(services, "39A", save: true);
+
+        for (var run = 0; run < 2; run++) await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
+
+        await slow.Sent.Should().BeEmpty();
+        await logs.Messages.Single().Should().Contain("OutboxOptions.LeaseDuration");
+        await database.Holder.Should().BeNull();
+
+        database.EveryLeaseTakes = TimeSpan.Zero;
+        await others.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
+        await fast.Sent.Should().BeEquivalentTo(["""{"pad":"39A"}"""]);
+    }
+
+    // The batch is full, so there can be more; but a run that went on at once would never end.
+    [Test]
+    public async Task Should_End_A_Run_When_Reading_Uses_Up_The_Lease()
+    {
+        var (database, broker, logs) = (new DocumentDatabase { ReadTakes = TimeSpan.FromSeconds(1.1) }, new Broker(), new Warnings());
+        await using var services = Services(
+            database,
+            broker,
+            options =>
+            {
+                options.LeaseDuration = TimeSpan.FromSeconds(1);
+                options.BatchSize = 1;
+            },
+            logs.AddTo
+        );
+        await Launch(services, "39A", save: true);
+
+        await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+
+        await broker.Sent.Should().BeEmpty();
+        await logs.Messages.Single().Should().Contain("OutboxOptions.LeaseDuration");
+        await database.Holder.Should().BeNull();
     }
 
     [Test]
@@ -171,11 +216,15 @@ public partial class DocumentOutboxTests
 
         public TimeSpan FirstLeaseTakes { get; set; }
 
+        public TimeSpan EveryLeaseTakes { get; set; }
+
+        public TimeSpan ReadTakes { get; init; }
+
         public async Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken)
         {
             var takes = FirstLeaseTakes;
             FirstLeaseTakes = TimeSpan.Zero;
-            await Task.Delay(takes, cancellationToken);
+            await Task.Delay(takes + EveryLeaseTakes, cancellationToken);
             return ( Holder ??= holder ) == holder;
         }
 
@@ -185,15 +234,17 @@ public partial class DocumentOutboxTests
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<OutboxMessage>> ReadAsync(int count, IReadOnlyCollection<OutboxRoute> except, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<OutboxMessage>>(
-                [
-                    .. Documents.Values.SelectMany(document => document.Outbox.Select(message => Read(document, message, null)))
-                                .Where(message => message.RefusedAt is null && !except.Contains(new(message.EventHost, message.EventName)))
-                                .OrderBy(message => message.Time)
-                                .Take(count),
-                ]
-            );
+        public async Task<IReadOnlyList<OutboxMessage>> ReadAsync(int count, IReadOnlyCollection<OutboxRoute> except, CancellationToken cancellationToken)
+        {
+            await Task.Delay(ReadTakes, cancellationToken);
+            return
+            [
+                .. Documents.Values.SelectMany(document => document.Outbox.Select(message => Read(document, message, null)))
+                            .Where(message => message.RefusedAt is null && !except.Contains(new(message.EventHost, message.EventName)))
+                            .OrderBy(message => message.Time)
+                            .Take(count),
+            ];
+        }
 
         public Task DeleteAsync(IReadOnlyCollection<OutboxMessage> messages, CancellationToken cancellationToken)
         {
@@ -224,6 +275,26 @@ public partial class DocumentOutboxTests
             };
     }
 
+    private sealed class Warnings : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Messages { get; } = [];
+
+        public void AddTo(IServiceCollection services) => services.AddLogging(logging => logging.AddProvider(this));
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel)) Messages.Enqueue(formatter(state, exception));
+        }
+
+        public void Dispose() { }
+    }
+
     private sealed class Clients : IEventPusher<Launched>
     {
         public List<string> Pushed { get; } = [];
@@ -241,7 +312,7 @@ public partial class DocumentOutboxTests
 
         public string? Refuses { get; init; }
 
-        public TimeSpan MaxSendDuration => TimeSpan.FromSeconds(1);
+        public TimeSpan MaxSendDuration => TimeSpan.FromMilliseconds(500);
 
         public ValueTask<int> SendAsync(IReadOnlyList<OutgoingEvent> events, CancellationToken cancellationToken)
         {

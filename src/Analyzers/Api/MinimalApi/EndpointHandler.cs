@@ -104,8 +104,11 @@ internal static class EndpointHandler
             ? $"{call.TargetMethod.Name}(\"{pattern}\")"
             : call.TargetMethod.Name;
 
-    /// <summary>Whether a type is a stream, which System.Text.Json never writes, whatever a context says.</summary>
-    public static bool IsStream(ITypeSymbol type) => type.Is("System.IO.Stream") || type.InheritsFrom("System.IO.Stream");
+    /// <summary>
+    ///     Whether a type is a stream, which System.Text.Json never writes, whatever a context says. The metadata LaunchPad has of one is for the
+    ///     OpenAPI documents only.
+    /// </summary>
+    public static bool IsStream(ITypeSymbol type) => RawBodies.Any(raw => type.Is(raw) || type.InheritsFrom(raw));
 
     private static Location MethodName(IInvocationOperation call) =>
         call.Syntax is InvocationExpressionSyntax { Expression: var expression }
@@ -263,7 +266,7 @@ internal static class EndpointHandler
     // The type itself, with the ? of a value type: Reading? has metadata of its own. Nothing where the source doesn't name a type, or something
     // other than a context has its metadata.
     private static ITypeSymbol? Needed(ITypeSymbol type) =>
-        type.SpecialType == SpecialType.System_Object || type.IsRefLikeType || !IsKnown(type) || ControllerActionTypes.HasOwnMetadata(type) ? null : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        type.SpecialType == SpecialType.System_Object || type.IsRefLikeType || !IsKnown(type) || ( !IsStream(type) && ControllerActionTypes.HasOwnMetadata(type) ) ? null : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
 
     // The names of a tuple's elements aren't part of its type, but they are of its name.
     private static bool IsKnown(ITypeSymbol type) =>

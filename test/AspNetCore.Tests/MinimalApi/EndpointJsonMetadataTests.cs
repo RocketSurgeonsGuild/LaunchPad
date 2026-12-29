@@ -142,13 +142,25 @@ public partial class EndpointJsonMetadataTests
         await ( await Failure(app, HttpMethod.Get, "/openapi/v1.json") ).Should().Contain($"'{typeof(Status)}'");
     }
 
-    // ASP.NET Core writes what a handler returns as JSON, and a stream can't be: TypedResults.Stream writes one.
-    [Test]
-    public async Task Should_Not_Write_A_Returned_Stream()
+    // LaunchPad describes a stream in the OpenAPI documents, but ASP.NET Core writes what a handler returns as JSON, which a stream can't be.
+    public static IEnumerable<Func<(string Case, Delegate Handler)>> Streams()
     {
-        await using var app = await Start(() => new MemoryStream([1, 2, 3]));
+        yield return () => ("Stream", Stream () => new MemoryStream([1, 2, 3]));
+        yield return () => ("MemoryStream", () => new MemoryStream([1, 2, 3]));
+        yield return () => ("PipeReader", () => System.IO.Pipelines.PipeReader.Create(new MemoryStream([1, 2, 3])));
+        yield return () => ("Ok of a Stream", () => TypedResults.Ok<Stream>(new MemoryStream([1, 2, 3])));
+    }
 
-        await ( await Fails(app, HttpMethod.Post, "/endpoint") ).Should().BeTrue();
+    [Test]
+    [MethodDataSource(nameof(Streams))]
+    public async Task Should_Not_Write_A_Returned_Stream(string @case, Delegate handler)
+    {
+        await using var app = await Start(handler);
+        using var client = app.GetTestClient();
+
+        await ( await client.GetStringAsync(new Uri("/other", UriKind.Relative), Cancellation) ).Should().BeEqualTo("other").Because(@case);
+        await ( await client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), Cancellation) ).Should().Contain("/endpoint").Because(@case);
+        await ( await Failure(app, HttpMethod.Post, "/endpoint") ).Should().Contain("TypedResults.Stream").Because(@case);
     }
 
     private static async Task<WebApplication> Start(Delegate handler, Action<RouteHandlerBuilder>? configure = null)

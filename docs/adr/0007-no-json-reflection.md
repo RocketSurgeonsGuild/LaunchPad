@@ -26,6 +26,10 @@ than only trimmed and native AOT ones; `LaunchPadApiRequireJsonContext=false` tu
 controller actions: MVC serializes them through reflection, but the OpenAPI documents, written with the HTTP JSON options, can't describe
 them without a context.
 
+Uploads, streams and file results (`IFormFile`, `Stream`, `FileResult`) are never JSON, but the OpenAPI documents need metadata for them too.
+LaunchPad supplies it from converters that only throw, last in the HTTP JSON options' chain, rather than from a JSON context, which would
+describe the members of `Stream`.
+
 ## Amendment, 2026-12-28
 
 LPAD1030 covers hand-written Minimal API endpoints too. Without the reflection resolver, a handler that returns or reads a type no context

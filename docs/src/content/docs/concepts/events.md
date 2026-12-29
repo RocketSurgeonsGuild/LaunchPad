@@ -209,12 +209,48 @@ has them:
 dotnet ef migrations add AddOutbox
 ```
 
-- **A context made without the application's services** doesn't have them, such as one an `IDesignTimeDbContextFactory` makes for the
-  migrations. Call `modelBuilder.AddLaunchPadEvents()` in its `OnModelCreating`. Doing both changes nothing.
+- **You need no `IDesignTimeDbContextFactory`.** `dotnet ef` takes the `DbContext` from the application, with the tables. If you have one, it
+  has to [apply the application's Joints](#a-design-time-factory), or its next migration drops them.
 - **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two
   contexts on the same database, each with an event host, need tables with different names.
 - **A row says which event host and event it is for.** Renaming an event host's class, or an event, leaves the rows that weren't sent yet
   behind: they are logged and stay in the table. Send them first, or rename them there with a migration.
+
+#### A design-time factory
+
+Most applications need none. `dotnet ef` builds the application's host, without starting it, and takes the `DbContext` from its services, with
+everything the Joints configure: the outbox, and the columns of [domain primitives](../domain-primitives/). An
+`IDesignTimeDbContextFactory` replaces that with a `DbContext` that has none of it.
+
+Keep a factory where the application doesn't register the `DbContext`, such as in an application of its own for the migrations, or where the
+migrations need other options. Make them with a `JointDbContextOptionsBuilder`, which applies the Joints first:
+
+```csharp
+using Rocket.Surgery.LaunchPad.EntityFramework;
+
+public sealed class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext>
+{
+    public LaunchContext CreateDbContext(string[] args) =>
+        new(new JointDbContextOptionsBuilder<LaunchContext>(args).UseNpgsql("Host=localhost;Database=launches").Options);
+}
+```
+
+- **What the factory configures wins.** The Joints are applied when the builder is made, so the database is the factory's, even when a Joint
+  registers the `DbContext` with another connection or another provider.
+- **Nothing starts.** The Joints that configure services run, with the application's configuration and `args` as its command line. What
+  `Program.cs` registers itself isn't there.
+- **Only an application has it.** It is a [template](../templates/#the-foundation-templates) written into a project on the generic host or
+  ASP.NET Core that references Entity Framework Core. A class library can't know the Joints of the applications that use it. A factory there needs
+  `modelBuilder.AddLaunchPadEvents()` in the context's `OnModelCreating`; with the event host's registration as well, the tables are still
+  added once.
+
+**LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox of an event host, the domain primitives of
+its entities, or a Joint of the project that calls `ConfigureDbContext`. It has two fixes:
+
+- **Remove the factory.** Offered only when the application registers the `DbContext` in `Program.cs` or in a Joint of the same project, the
+  factory sets nothing the registration doesn't, and nothing else uses it. When the factory names another database, the fix says so:
+  `dotnet ef database update` then changes the application's. `dotnet format` never removes a factory.
+- **Apply the Joints**, as above.
 
 This outbox needs PostgreSQL. With another provider the application stops when it starts.
 SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
@@ -229,6 +265,8 @@ killed, another one takes over once the lease has ended.
   `MaxRetryDelay`. The events of other topics go on.
 - **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and set aside, so the ones behind it
   are sent. Its row stays, with `RefusedAt` and `RefusedReason`; set `RefusedAt` to null to try it again.
+- **A database that answers too slowly for the lease** costs no event either, but nothing is sent while it lasts. The instance logs a warning,
+  gives the lease up so that a faster one can take over, and keeps trying. Raise `LeaseDuration` when that goes on.
 
 | `OutboxOptions`    | Default    | Meaning                                                                                                                                                |
 | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |

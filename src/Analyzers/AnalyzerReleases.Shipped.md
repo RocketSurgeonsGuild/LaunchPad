@@ -38,3 +38,4 @@ LPAD4031 | LaunchPad.Events | Error | EventHostAnalyzer, an event host names a t
 LPAD4032 | LaunchPad.Events | Error | EventHostAnalyzer, an event's name can't be the name of a topic
 LPAD4033 | LaunchPad.Events | Error | AzureServiceBusGenerator, two events are sent to the same topic
 LPAD4034 | LaunchPad.Events | Error | EventHostAnalyzer, an event host has a setting its transport doesn't use
+LPAD5001 | LaunchPad.EntityFramework | Warning | DesignTimeFactoryAnalyzer, a design-time factory makes a DbContext without what the application's joints add to it

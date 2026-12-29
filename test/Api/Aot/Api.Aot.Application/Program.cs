@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Api.Aot.Application;
 using Api.Aot.Contracts;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -11,6 +12,9 @@ app.MapRocketsEndpoints();
 app.MapRocketEvents();
 app.MapGroup("/tenants/{tenant}").MapTenantEvents();
 app.MapRocketUpdates();
+// No JSON context declares an upload or a file: LaunchPad describes them.
+app.MapPost("/patches", (IFormFile file) => TypedResults.Ok(file.Length)).DisableAntiforgery();
+app.MapGet("/patches", () => TypedResults.File("patch"u8.ToArray(), "image/png")).Produces<FileContentHttpResult>(200, "image/png");
 await app.RunAsync();
 
 namespace Api.Aot.Application

@@ -158,6 +158,9 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("app.MapGet(\"/\", () => new { State = \"ok\" });", "<anonymous type: string State>")]
     [Arguments("app.MapGet(\"/\", Stream () => Stream.Null);", "System.IO.Stream")]
     [Arguments("app.MapGet(\"/\", () => Task.FromResult(new MemoryStream()));", "System.IO.MemoryStream")]
+    [Arguments("app.MapGet(\"/\", System.IO.Pipelines.PipeReader () => null!);", "System.IO.Pipelines.PipeReader")]
+    [Arguments("app.MapGet(\"/\", () => new BufferedStream(Stream.Null));", "System.IO.BufferedStream")]
+    [Arguments("app.MapGet(\"/\", () => TypedResults.Ok(Stream.Null));", "System.IO.Stream")]
     // Typed results name what they write
     [Arguments("app.MapGet(\"/\", () => TypedResults.Ok(new Status(\"ok\")));", "Status")]
     [Arguments("app.MapGet(\"/\", () => Task.FromResult(TypedResults.Created(\"/\", new Status(\"ok\"))));", "Status")]
@@ -252,6 +255,15 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("app.MapPost(\"/\", (IFormFile file, IFormFileCollection files, IFormCollection form) => \"ok\");")]
     [Arguments("app.MapPost(\"/\", (HttpContext a, HttpRequest b, HttpResponse c, ClaimsPrincipal d, CancellationToken e, Stream f, System.IO.Pipelines.PipeReader g) => \"ok\");")]
     [Arguments("app.MapPost(\"/\", ([FromBody] Stream body) => \"ok\");")]
+    [Arguments("app.MapPost(\"/\", ([FromBody] System.IO.Pipelines.PipeReader body) => \"ok\");")]
+    // LaunchPad has the metadata of uploads and files
+    [Arguments("app.MapPost(\"/\", ([FromForm] IFormFile[] files) => \"ok\");")]
+    [Arguments("app.MapPost(\"/\", ([FromForm] List<IFormFile> files) => \"ok\");")]
+    [Arguments("app.MapPost(\"/\", (IFormFile[] files) => \"ok\");")]
+    [Arguments("app.MapPost(\"/\", (List<IFormFile> files) => \"ok\");")]
+    [Arguments("app.MapGet(\"/\", IFormFile[] () => []);")]
+    [Arguments("app.MapGet(\"/\", () => TypedResults.PhysicalFile(\"/a.png\", \"image/png\"));")]
+    [Arguments("app.MapGet(\"/\", Results<FileContentHttpResult, FileStreamHttpResult, NotFound> () => TypedResults.NotFound());")]
     [Arguments("app.MapPost(\"/\", ([AsParameters] WithoutBody input) => \"ok\");")]
     // Services, or what may be one
     [Arguments("app.MapPost(\"/\", ([FromServices] Settable settable) => \"ok\");")]

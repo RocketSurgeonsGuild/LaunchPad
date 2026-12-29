@@ -61,6 +61,8 @@ public sealed class EndpointJsonMetadataAnalyzer : DiagnosticAnalyzer
             if (IsDeclared(type) || !reported.Add(name)) continue;
             if (usage.Value.HasOtherResolvers || !usage.Value.CoversHostOf(call.Syntax, isApplication)) return;
             if (usage.Value.HasConverterResolver && usage.Value.Registers(type)) continue;
+            // [FromBody] MemoryStream can't work either, but it isn't what the message about a returned stream says.
+            if (isBody && EndpointHandler.IsStream(type)) continue;
             var isFiltered = !isBody && EndpointFilters.MayApplyTo(call, usage.Value.HasSharedFilters);
             if (isFiltered && ( EndpointHandler.IsStream(type) || !usage.Value.DescribesEndpoints )) continue;
             var consequence = isFiltered ? "the OpenAPI document that describes the endpoint answers 500"
