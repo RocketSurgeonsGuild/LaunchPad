@@ -260,9 +260,9 @@ public class AuthorizationTests
         }
         catch (RpcException error) when (error.StatusCode is StatusCode.Unauthenticated or StatusCode.PermissionDenied or StatusCode.Unimplemented)
         {
-            return  error.StatusCode is StatusCode.Unauthenticated 
-                ?  Outcome.Unauthenticated 
-                :  error.StatusCode is StatusCode.PermissionDenied ? Outcome.Forbidden : Outcome.NotFound;
+            return error.StatusCode is StatusCode.Unauthenticated
+                ? Outcome.Unauthenticated
+                : error.StatusCode is StatusCode.PermissionDenied ? Outcome.Forbidden : Outcome.NotFound;
         }
     }
 

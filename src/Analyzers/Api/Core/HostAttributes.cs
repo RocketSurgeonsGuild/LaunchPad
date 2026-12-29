@@ -68,12 +68,12 @@ internal static class HostAttributes
         var readsMetadata = kind is HostKind.Controller or HostKind.GrpcService or HostKind.GrpcProtoService;
         var readsHotChocolate = kind is HostKind.GraphQLMutation or HostKind.GraphQLQuery;
 
-        if (kind is not HostKind.Controller && interfaces.Any(MvcFilters.Contains) && !NotAboutTheCaller.Contains(attribute.MetadataName())) return IgnoredAttribute.Authorization;
-        if (!readsHotChocolate && CompositeSchema.Contains(attribute.MetadataName())) return IgnoredAttribute.Authorization;
-        if (!readsHotChocolate && ( attribute.Is(KnownNames.GraphQLAuthorizeAttribute) || attribute.InheritsFrom(KnownNames.GraphQLAuthorizeAttribute) )) return IgnoredAttribute.Authorization;
-        return readsMetadata
-            ?  IgnoredAttribute.None 
-            :  interfaces.Any(AuthorizationMetadata.Contains) ? IgnoredAttribute.Authorization
+        var isFilter = kind is not HostKind.Controller && interfaces.Any(MvcFilters.Contains) && !NotAboutTheCaller.Contains(attribute.MetadataName());
+        var isHotChocolate = !readsHotChocolate
+         && ( CompositeSchema.Contains(attribute.MetadataName()) || attribute.Is(KnownNames.GraphQLAuthorizeAttribute) || attribute.InheritsFrom(KnownNames.GraphQLAuthorizeAttribute) );
+        return isFilter || isHotChocolate ? IgnoredAttribute.Authorization
+            : readsMetadata ? IgnoredAttribute.None
+            : interfaces.Any(AuthorizationMetadata.Contains) ? IgnoredAttribute.Authorization
             : interfaces.Contains(KnownNames.HostMetadata) ? IgnoredAttribute.HostName
             : interfaces.Contains(KnownNames.AllowAnonymous) ? IgnoredAttribute.Anonymous
             : IgnoredAttribute.None;
