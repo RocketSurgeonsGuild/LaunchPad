@@ -195,7 +195,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                     context.ReportDiagnostic(
                         isRule
                             ? Diagnostic.Create(AuthorizationDiagnostics.LibraryRuleNotAsked, Location.None, name, on, $"it is on a handler, and only the rules of the request are asked; it belongs on {handled.ToDisplayString()}")
-                            : Diagnostic.Create(AuthorizationDiagnostics.LibraryForeignAttribute, Location.None, name, on)
+                            : Diagnostic.Create(AuthorizationDiagnostics.LibraryForeignAttribute, Location.None, name, on, AuthorizationDiagnostics.ForeignOnRequest)
                     );
                 }
             }
@@ -332,6 +332,31 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             }
         }
 
+        // A notification has no caller to ask about. The class around it or its handler is left alone: ASP.NET Core reads the attributes of a
+        // page or a controller, and a notification that is published there runs all the same.
+        private void ReadNotification(INamedTypeSymbol type, Action<Diagnostic> report, CancellationToken cancellationToken)
+        {
+            var methods = type.GetMembers().OfType<IMethodSymbol>().Where(IsNotificationHandler).ToArray();
+            foreach (var method in methods)
+            {
+                foreach (var attribute in method.GetAttributes().Where(AccessStatements.IsForeign)) Report(attribute, $"a notification handler of {Name(type)}");
+            }
+
+            if (methods.Length == 0 && !AccessStatements.IsNotification(type)) return;
+            foreach (var current in AccessStatements.SelfAndBases(type))
+            {
+                foreach (var attribute in current.GetAttributes().Where(AccessStatements.IsForeign))
+                {
+                    if (!IsReportedOnHost(current, attribute)) Report(attribute, Name(current));
+                }
+            }
+
+            void Report(AttributeData attribute, string on) => ReportForeign(attribute, on, type, report, cancellationToken, AuthorizationDiagnostics.ForeignOnNotification);
+        }
+
+        private static bool IsNotificationHandler(IMethodSymbol method) =>
+            method is { MethodKind: MethodKind.Ordinary, Name: "Handle" or "HandleAsync" } && method.Parameters.Any(parameter => parameter.Type is INamedTypeSymbol type && AccessStatements.IsNotification(type));
+
         private void ReadHandlers(INamedTypeSymbol type, bool isRequest, Action<Diagnostic> report, CancellationToken cancellationToken)
         {
             foreach (var method in type.GetMembers().OfType<IMethodSymbol>())
@@ -341,6 +366,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                 foreach (var attribute in method.GetAttributes().Where(AccessStatements.IsForeign)) ReportForeign(attribute, $"the handler of {Name(request)}", type, report, cancellationToken);
             }
 
+            ReadNotification(type, report, cancellationToken);
             if (Handled(type).FirstOrDefault() is not { } handled) return;
             foreach (var current in AccessStatements.SelfAndBases(type).Concat(AccessStatements.Around(type)))
             {
@@ -389,9 +415,9 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         private static INamedTypeSymbol? AttachedBy(AttributeData attribute) =>
             attribute.AttributeClass.Is("Keryx.BehaviorAttribute") && attribute.ConstructorArguments is [{ Value: INamedTypeSymbol behavior }] ? behavior : null;
 
-        private void ReportForeign(AttributeData attribute, string on, INamedTypeSymbol found, Action<Diagnostic> report, CancellationToken cancellationToken)
+        private void ReportForeign(AttributeData attribute, string on, INamedTypeSymbol found, Action<Diagnostic> report, CancellationToken cancellationToken, string advice = AuthorizationDiagnostics.ForeignOnRequest)
         {
-            if (IsFirst(attribute)) report(Diagnostic.Create(AuthorizationDiagnostics.ForeignAttribute, At(attribute, found, cancellationToken), HostReader.AttributeName(attribute.AttributeClass!), on));
+            if (IsFirst(attribute)) report(Diagnostic.Create(AuthorizationDiagnostics.ForeignAttribute, At(attribute, found, cancellationToken), HostReader.AttributeName(attribute.AttributeClass!), on, advice));
         }
 
         // An attribute of a referenced assembly is reported on each type of the project it concerns.

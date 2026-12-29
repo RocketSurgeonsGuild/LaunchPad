@@ -75,6 +75,8 @@ const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.RequireS
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Unauthorized = "Rocket.Surgery.LaunchPad.Foundation.Unauthorized" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer.RequestProperty = "request" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer.RulesProperty = "rules" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.ForeignOnNotification = "notification is published; whoever sends the request whose handler publishes it is asked, so put what it asks for in a policy and name it with [RequirePolicy] on that request" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.ForeignOnRequest = "request is sent; put what it asks for in a policy and name it with [RequirePolicy] on the request" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.DesignTimeFactoryAnalyzer.DbContextProperty = "DbContext" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.DesignTimeFactoryAnalyzer.RemovalProperty = "Removal" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.DesignTimeFactoryReader.AddLaunchPadEvents = "AddLaunchPadEvents" -> string!

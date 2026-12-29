@@ -117,6 +117,13 @@ public class AuthorizationAnalyzerTests
     [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Result>; } [Authorize] static class Around { static class Handler { static Result Handle(A.Request request) => new Launch(\"\"); } }", "LPAD6014 Authorize")]
     [Arguments("static class A { [HotChocolate.Authorization.Authorize, RequireSignedIn] public sealed record Request : IRequest<Result>; }", "LPAD6014 HotChocolate.Authorization.Authorize")]
     [Arguments("[Authorize] abstract class Base : Microsoft.AspNetCore.Mvc.ControllerBase; sealed class LaunchController : Base { [RequireSignedIn] public sealed record Request : IRequest<Result>; static class Handler { static Result Handle(Request request) => new Launch(\"\"); } }", "")]
+    // On a notification, which has no caller, and on its handler, but not on a page or a controller around them.
+    [Arguments("[Authorize] sealed record Launched : INotification;", "LPAD6014 Authorize")]
+    [Arguments("[Authorize] abstract record Base : INotification; sealed record Launched : Base; sealed record Landed : Base;", "LPAD6014 Authorize")]
+    [Arguments("sealed record Launched : INotification; [Authorize] sealed class Handler { ValueTask Handle(Launched launched) => default; }", "LPAD6014 Authorize")]
+    [Arguments("sealed record Launched : INotification; [Authorize] abstract class Base; sealed class Handler : Base { ValueTask Handle(Launched launched) => default; }", "LPAD6014 Authorize")]
+    [Arguments("sealed record Launched : INotification; sealed class Handler { [Authorize] ValueTask Handle(Launched launched) => default; }", "LPAD6014 Authorize")]
+    [Arguments("[Authorize] sealed class LaunchController : Microsoft.AspNetCore.Mvc.ControllerBase { public sealed record Launched : INotification; sealed class Handler { ValueTask Handle(Launched launched) => default; } }", "")]
     [Arguments("[Authorize] sealed class LaunchController : Microsoft.AspNetCore.Mvc.ControllerBase;", "")]
     // Reported on the host already (LPAD4011), apart from what only this package knows.
     [Arguments("""[EventHost(EventTransport.ServerSentEvents), Sends<Launch>, RequireScope("a"), AllowAnonymousRequest] static partial class LaunchEvents;""", "LPAD6004 AllowAnonymousRequest")]

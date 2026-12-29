@@ -184,18 +184,18 @@ services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(Authorizatio
 LaunchPad's analyzer reports a request nobody guards, and rules that nobody asks, in every project that references the package. All of these are
 errors, apart from the warning LPAD6007:
 
-| ID       | What is wrong                                                                                                             | Code fix                                         |
-| -------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| LPAD6001 | A request has no access rule. An application is also told about the requests of the libraries it references               | writes `[RequireScope("")]`, for you to fill in  |
-| LPAD6002 | The response of a request with a rule can carry neither `Unauthorized` and `Forbidden` nor `Problem`                      | adds the missing cases to a union of your own    |
-| LPAD6003 | A scope or policy name that can't exist: none at all, a blank one, or a scope with white space                            |                                                  |
-| LPAD6004 | An access rule where the mediator doesn't ask it, such as on a notification, a handler or the class around the request    | moves it to the request, where the class has one |
-| LPAD6005 | A request that patches another one lacks a rule of that request, so a refused caller could learn whether the thing exists | adds the missing rules                           |
-| LPAD6006 | `[assembly: ExcludeBehavior(typeof(AuthorizationCheck))]` takes the check out                                             | removes it                                       |
-| LPAD6007 | Warning: a behavior runs before the check, so it sees requests that will be refused and could answer them                 |                                                  |
-| LPAD6008 | An application doesn't have the package, and a library it references has requests with access rules                       |                                                  |
-| LPAD6009 | `[AllowAnonymousRequest]` beside a rule                                                                                   |                                                  |
-| LPAD6014 | An authorization attribute that isn't LaunchPad's on a request, a base class of it, the class around it or its handler    |                                                  |
+| ID       | What is wrong                                                                                                                                               | Code fix                                         |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| LPAD6001 | A request has no access rule. An application is also told about the requests of the libraries it references                                                 | writes `[RequireScope("")]`, for you to fill in  |
+| LPAD6002 | The response of a request with a rule can carry neither `Unauthorized` and `Forbidden` nor `Problem`                                                        | adds the missing cases to a union of your own    |
+| LPAD6003 | A scope or policy name that can't exist: none at all, a blank one, or a scope with white space                                                              |                                                  |
+| LPAD6004 | An access rule where the mediator doesn't ask it, such as on a notification, a handler or the class around the request                                      | moves it to the request, where the class has one |
+| LPAD6005 | A request that patches another one lacks a rule of that request, so a refused caller could learn whether the thing exists                                   | adds the missing rules                           |
+| LPAD6006 | `[assembly: ExcludeBehavior(typeof(AuthorizationCheck))]` takes the check out                                                                               | removes it                                       |
+| LPAD6007 | Warning: a behavior runs before the check, so it sees requests that will be refused and could answer them                                                   |                                                  |
+| LPAD6008 | An application doesn't have the package, and a library it references has requests with access rules                                                         |                                                  |
+| LPAD6009 | `[AllowAnonymousRequest]` beside a rule                                                                                                                     |                                                  |
+| LPAD6014 | An authorization attribute that isn't LaunchPad's on a request, a base class of it, the class around it or its handler, or on a notification or its handler |                                                  |
 
 - **No code fix decides who may send a request.** The one for a missing rule leaves an error behind until you name the scope. None can be applied
   to a whole project at once, and `dotnet format` applies none of them.

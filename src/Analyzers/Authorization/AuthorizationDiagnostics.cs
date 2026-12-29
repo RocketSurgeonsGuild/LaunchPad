@@ -10,6 +10,12 @@ internal static class AuthorizationDiagnostics
 {
     private const string Category = "LaunchPad.Authorization";
 
+    /// <summary>What LPAD6014 says about an attribute on a request or its handler.</summary>
+    public const string ForeignOnRequest = "request is sent; put what it asks for in a policy and name it with [RequirePolicy] on the request";
+
+    /// <summary>What LPAD6014 says about an attribute on a notification or its handler.</summary>
+    public const string ForeignOnNotification = "notification is published; whoever sends the request whose handler publishes it is asked, so put what it asks for in a policy and name it with [RequirePolicy] on that request";
+
     public static readonly DiagnosticDescriptor RuleMissing = new(
         "LPAD6001",
         "Request says nothing about who may send it",
@@ -137,7 +143,7 @@ internal static class AuthorizationDiagnostics
     public static readonly DiagnosticDescriptor ForeignAttribute = new(
         "LPAD6014",
         "Authorization attribute that no access rule of LaunchPad reads",
-        "Nothing checks [{0}] on {1} when a request is sent; put what it asks for in a policy and name it with [RequirePolicy] on the request",
+        "Nothing checks [{0}] on {1} when a {2}",
         Category,
         DiagnosticSeverity.Error,
         true,
@@ -147,7 +153,7 @@ internal static class AuthorizationDiagnostics
     public static readonly DiagnosticDescriptor LibraryForeignAttribute = new(
         "LPAD6014",
         "Authorization attribute that no access rule of LaunchPad reads",
-        "Nothing checks [{0}] on {1} when a request is sent; put what it asks for in a policy and name it with [RequirePolicy] on the request",
+        "Nothing checks [{0}] on {1} when a {2}",
         Category,
         DiagnosticSeverity.Error,
         true,
