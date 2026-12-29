@@ -14,7 +14,7 @@ How the event hosts over server-sent events treat the clients connected to them.
 - Name: `ClientBufferCapacity`
 - Modifiers: `get; set`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.11ce9f673da14456625619a8a5431833dc87b902/src/ServerSentEvents/ServerSentEventsOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ca8c1a08b4af8b6658684fe859ba9c4a78ea6062/src/ServerSentEvents/ServerSentEventsOptions.cs)
 
 How many events can wait for one client, 256 by default. A client that falls further behind is disconnected, as it would miss events without knowing it; it can connect again. It has to be at least 1.
 
@@ -29,7 +29,7 @@ public int ClientBufferCapacity { get; set; }
 - Name: `KeepAliveInterval`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.11ce9f673da14456625619a8a5431833dc87b902/src/ServerSentEvents/ServerSentEventsOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ca8c1a08b4af8b6658684fe859ba9c4a78ea6062/src/ServerSentEvents/ServerSentEventsOptions.cs)
 
 How often a comment is sent to a client, so that no proxy closes a connection it takes for idle. 15 seconds by default; `Timeout.InfiniteTimeSpan` sends none.
 

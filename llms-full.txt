@@ -48,7 +48,7 @@ LaunchPad adds the Joints most applications want (health checks, logging, teleme
 
 > A request states who may send it, and LaunchPad checks that in the mediator, before validation and before a stored answer is replayed, however the request arrives.
 
-With `Rocket.Surgery.LaunchPad.Authorization` a [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) request carries its own **access rules**. LaunchPad checks them in the mediator, so they hold however the request arrives: over HTTP, gRPC or GraphQL, from a worker, or from another handler. A request that states nothing is refused.
+With `Rocket.Surgery.LaunchPad.Authorization` a [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) request carries its own **access rules**. LaunchPad checks them in the mediator, so they hold however the request arrives: over HTTP, gRPC or GraphQL, from a worker, or from another handler. A request that states nothing is a build error, and is refused if it is sent anyway.
 
 In progress
 
@@ -58,10 +58,9 @@ The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/Launc
 * the caller of a GraphQL field;
 * service identities for background work;
 * a caller’s own stored answers: until then [idempotency keys](../../guides/api-generators/) belong to an operation and not to a caller, unless the application registers an `IIdempotencyScope`, so a caller who may send a request can get the answer another one got for the same key;
-* received events, which an application with this package **refuses** for now;
-* build errors for a request without a rule, and the generated `IAuthorizationRefusal<TResponse>`.
+* received events, which an application with this package **refuses** for now.
 
-Until then an application writes its refusals itself, as below. The [settings of an operation](../../guides/api-generators/#authorization) work without this package.
+The [settings of an operation](../../guides/api-generators/#authorization) work without this package.
 
 The package is opt-in. Reference it in the projects that declare requests, and in the application:
 
@@ -107,7 +106,9 @@ public static partial class LaunchRocket
 * **A caller who isn’t signed in is refused before any policy runs**, whatever claims come with them.
 * **A policy sees the caller and nothing else.** It gets no resource, so one that expects an `HttpContext` never passes. One that names authentication schemes refuses the request, since the mediator can’t sign anyone in: that policy belongs on the [operation](../../guides/api-generators/#authorization).
 * **Other authorization attributes refuse the request**: ASP.NET Core’s `[Authorize]` and `[AllowAnonymous]`, and any attribute of your own that implements `IAuthorizeData`, `IAuthorizationRequirementData` or `IAllowAnonymous`. The mediator wouldn’t check them, and nobody would notice. Put your requirement in a policy and name it with `[RequirePolicy]`.
-* **An authorization attribute on a class around the request refuses it too.** It looks like a rule and isn’t one. One on a separate handler class, on an interface, or one that implements none of those three, such as HotChocolate’s `[Authorize]`, can’t be seen: put the rule on the request.
+* **An authorization attribute on a class around the request refuses it too.** It looks like a rule and isn’t one. One on a separate handler class, on an interface, or one that implements none of those three, such as HotChocolate’s `[Authorize]`, can’t be seen when the request is sent: put the rule on the request.
+
+The [build reports](#what-the-build-reports) most of these mistakes.
 
 Policies are added as in any ASP.NET Core application, with `AddAuthorizationCore()` or `AddAuthorization()`:
 
@@ -120,6 +121,8 @@ A policy gets the whole caller, as in ASP.NET Core, also what a claims transform
 An `IAuthorizationHandler` of yours counts for access rules as well. One that lets administrators pass every requirement does so here too.
 
 A library that declares requests references the package and states their rules. An application can’t state a rule for a library’s request.
+
+Don’t set `PrivateAssets` on that reference. It hides the package from the applications that use the library, and then nobody asks the library’s rules. A library that does it doesn’t build (`LPADAUTH0001`).
 
 ## Scopes and roles
 
@@ -269,18 +272,7 @@ The authentication scheme answers first. If it redirects to a sign-in page or wr
 | has no response | throws `NotAuthenticatedException`               | throws `NotAuthorizedException` |
 | is a stream     | throws the same when its first item is asked for | throws the same                 |
 
-Each response needs an `IAuthorizationRefusal<TResponse>`, which makes the case. Without one the refusal is thrown instead:
-
-```csharp
-public sealed class LaunchRocketRefusal : IAuthorizationRefusal<LaunchRocket.Result>
-{
-    public LaunchRocket.Result Create(Unauthorized problem) => problem;
-    public LaunchRocket.Result Create(Forbidden problem) => problem;
-}
-
-
-services.AddSingleton<IAuthorizationRefusal<LaunchRocket.Result>, LaunchRocketRefusal>();
-```
+The cases are those of the response, so a request with a rule answers with a union that has both `Unauthorized` and `Forbidden`, or with one that has [`Problem`](../../guides/api-generators/), which then holds the one or the other. LaunchPad writes the `IAuthorizationRefusal<TResponse>` that makes the case where the request is declared, and registers it. One you register yourself for a response replaces it. A response that can carry neither is a build error (LPAD6002), and if it is built anyway, the refusal is thrown.
 
 The check runs before every other behavior. A refused caller sees no validation error, and no answer that was stored for an [idempotency key](../../guides/api-generators/). Your own behaviors don’t see a refused request either.
 
@@ -303,6 +295,34 @@ services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(Authorizatio
 | `policy_with_schemes` | the policy names authentication schemes                                              |
 | `no_requirement`      | the policy asks for nothing                                                          |
 | `not_delivered`       | the request is one that only LaunchPad delivers (`IDeliveredRequest`), and it didn’t |
+
+## What the build reports
+
+[Section titled “What the build reports”](#what-the-build-reports)
+
+LaunchPad’s analyzer reports a request nobody guards, and rules that nobody asks, in every project that references the package. All of these are errors, apart from the warning LPAD6007:
+
+| ID       | What is wrong                                                                                                                                               | Code fix                                         |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| LPAD6001 | A request has no access rule. An application is also told about the requests of the libraries it references                                                 | writes `[RequireScope("")]`, for you to fill in  |
+| LPAD6002 | The response of a request with a rule can carry neither `Unauthorized` and `Forbidden` nor `Problem`                                                        | adds the missing cases to a union of your own    |
+| LPAD6003 | A scope or policy name that can’t exist: none at all, a blank one, or a scope with white space                                                              |                                                  |
+| LPAD6004 | An access rule where the mediator doesn’t ask it, such as on a notification, a handler or the class around the request                                      | moves it to the request, where the class has one |
+| LPAD6005 | A request that patches another one lacks a rule of that request, so a refused caller could learn whether the thing exists                                   | adds the missing rules                           |
+| LPAD6006 | `[assembly: ExcludeBehavior(typeof(AuthorizationCheck))]` takes the check out                                                                               | removes it                                       |
+| LPAD6007 | Warning: a behavior runs before the check, so it sees requests that will be refused and could answer them                                                   |                                                  |
+| LPAD6008 | An application doesn’t have the package, and a library it references has requests with access rules                                                         |                                                  |
+| LPAD6009 | `[AllowAnonymousRequest]` beside a rule                                                                                                                     |                                                  |
+| LPAD6014 | An authorization attribute that isn’t LaunchPad’s on a request, a base class of it, the class around it or its handler, or on a notification or its handler |                                                  |
+
+* **No code fix decides who may send a request.** The one for a missing rule leaves an error behind until you name the scope. None can be applied to a whole project at once, and `dotnet format` applies none of them.
+* **An application without the package sees none of them**, except LPAD6008.
+* An application is also told what its libraries leave open: LPAD6001, and LPAD6004, LPAD6007 and LPAD6014 where a library’s request would run in spite of an attribute that looks like a rule. A build reports these, and not the editor while you type.
+* On an [operation host](../../guides/api-generators/#authorization) LPAD1058 reports authorization attributes that do nothing, and on an [event host](../events/) LPAD4011 does.
+
+Run the analyzers in CI
+
+A build with `RunAnalyzers=false` or `RunAnalyzersDuringBuild=false` reports none of this. Most of these mistakes only make LaunchPad refuse the request, but some let it run: a package the application doesn’t have, a behavior that answers before the check, and a rule on a separate handler class. Let **at least one CI build of each application** run the analyzers.
 
 ## The self test
 
