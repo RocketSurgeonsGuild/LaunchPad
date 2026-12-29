@@ -2,13 +2,13 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AzureFunctions.Events](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.azurefunctions.events.md)
-- Version: `2.0.1-pr.1477`
+- Version: `2.0.1-pr.1479`
 - Namespace: `Rocket.Surgery.LaunchPad.AzureFunctions.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.99bba0756458f4014a6c67955c5a8e2e3bc482cd/src/AzureFunctions.Events/Joints/OutboxTimerJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.c25c239339ee8fe0ac6081a89ae6ff3d6cd90a49/src/AzureFunctions.Events/Joints/OutboxTimerJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
-Leaves sending the outbox to the [OutboxTimer](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer.md): Azure Functions may stop an application while no function runs, so its background service can't be relied on to send. Implements the `Joints.IServiceJoint`
+Leaves sending the outbox and cleaning the inbox to the [OutboxTimer](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer.md): Azure Functions may stop an application while no function runs, so its background service can't be relied on. Implements the `Joints.IServiceJoint`
 
 ## Definition
 
@@ -25,7 +25,7 @@ public class OutboxTimerJoint
 
 ## Remarks
 
-An application that is always on can set `OutboxOptions.SendInBackground` to have both.
+An application that is always on can set `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to have both.
 
 ## Constructors
 

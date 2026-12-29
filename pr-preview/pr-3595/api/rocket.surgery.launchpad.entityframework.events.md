@@ -1,15 +1,16 @@
 # Rocket.Surgery.LaunchPad.EntityFramework.Events
 
 - Package: `Rocket.Surgery.LaunchPad.EntityFramework.Events`
-- Version: `2.0.1-pr.1477`
+- Version: `2.0.1-pr.1479`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3595-merge.Sha.99bba0756458f4014a6c67955c5a8e2e3bc482cd/src/EntityFramework.Events)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3595-merge.Sha.c25c239339ee8fe0ac6081a89ae6ff3d6cd90a49/src/EntityFramework.Events)
 - NuGet: [Rocket.Surgery.LaunchPad.EntityFramework.Events](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.EntityFramework.Events)
 
 ## Namespaces
 
 ### Rocket.Surgery.LaunchPad.EntityFramework.Events
 
-- [EventsModelBuilderExtensions](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.entityframework.events/eventsmodelbuilderextensions.md) -- `class` `static` -- Adds the outbox to a model.
+- [EventsModelBuilderExtensions](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.entityframework.events/eventsmodelbuilderextensions.md) -- `class` `static` -- Adds the outbox and the inbox to a model.
+- [InboxServiceCollectionExtensions](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.entityframework.events/inboxservicecollectionextensions.md) -- `class` `static` -- Registers the inbox of event hosts.
 - [OutboxLease](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.entityframework.events/outboxlease.md) -- `class` `sealed` -- The one row that says which instance of the application sends the outbox, and until when. The sender inserts it when it is missing: a row seeded by the model would be in every migration.
 - [OutboxServiceCollectionExtensions](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.entityframework.events/outboxservicecollectionextensions.md) -- `class` `static` -- Registers the outbox of event hosts.

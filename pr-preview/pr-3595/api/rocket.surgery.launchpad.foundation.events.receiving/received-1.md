@@ -2,10 +2,10 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Foundation.Events.Receiving](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving.md)
-- Version: `2.0.1-pr.1477`
+- Version: `2.0.1-pr.1479`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.99bba0756458f4014a6c67955c5a8e2e3bc482cd/src/Foundation.Events.Receiving/Received.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.c25c239339ee8fe0ac6081a89ae6ff3d6cd90a49/src/Foundation.Events.Receiving/Received.cs)
 - Implements: `IRequest<Outcome>`, [IReceivedEvent](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving/ireceivedevent.md), `IEquatable<Received<TEvent>>`
 
 The Keryx request of an event the application receives. An application derives one sealed type from it for each event its event hosts list with `[Receives<TEvent>]`, beside the event's one handler, which answers an `Events.Outcome`.
@@ -39,6 +39,7 @@ The derived type takes the event and nothing else. LaunchPad makes one for each 
 - [Event](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving/received-1/properties.md#event) : `TEvent` `get; init` -- The event.
 - [Id](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving/received-1/properties.md#id) : `string` `get; init` -- The ID of the publish, the same for every delivery of the event. It is unique for one [IReceivedEvent.Source](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving/ireceivedevent/properties.md#source).
 - [Source](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving/received-1/properties.md#source) : `string?` `get; init` -- Which application published the event, as a CloudEvents `source`, or null when the message doesn't say it.
+- [Subscription](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving/received-1/properties.md#subscription) : `string?` `get; init` -- The subscription the event was received from, as the event host that receives it names it, or null when no event host did.
 - [Time](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving/received-1/properties.md#time) : `DateTimeOffset?` `get; init` -- When the event was published, or null when the message doesn't say it.
 
 ## Methods

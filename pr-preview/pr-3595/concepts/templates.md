@@ -67,6 +67,9 @@ declares it. They have no host gate, so a library gets them too. `LaunchPadEvent
 `LaunchPadEventsInstrumentationJoint` is the exception: it adds the [traces of events](../events/#tracing) to OpenTelemetry in an application
 on the generic host or ASP.NET Core that references `Joinery.Dovetail.OpenTelemetry`.
 
+`LaunchPadInboxBehavior` is not a Joint but a Keryx behavior: it has the [inbox](../events/#handled-once) handle each received event once. An application that
+uses Keryx and references `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` gets it.
+
 `LaunchPadJointDbContextOptionsBuilder` is not a Joint but a class, `JointDbContextOptionsBuilder<TContext>`, with which a
 [design-time factory](../events/#a-design-time-factory) applies the application's Joints. An application on the generic host or ASP.NET Core
 that references `Microsoft.EntityFrameworkCore` gets it.

@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `1`
 
-Adds the outbox to a model.
+Adds the outbox and the inbox to a model.
 
 <a id="addlaunchpadevents"></a>
 <a id="addlaunchpadevents-modelbuilder"></a>
@@ -15,9 +15,9 @@ Adds the outbox to a model.
 - Name: `AddLaunchPadEvents(ModelBuilder)`
 - Modifiers: `extension`
 - Returns: `ModelBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.99bba0756458f4014a6c67955c5a8e2e3bc482cd/src/EntityFramework.Events/EventsModelBuilderExtensions.cs#L22-L25)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.c25c239339ee8fe0ac6081a89ae6ff3d6cd90a49/src/EntityFramework.Events/EventsModelBuilderExtensions.cs#L22-L25)
 
-Adds the outbox and its lease to the model. The registration of an event host does it for the host's `EntityFrameworkCore.DbContext`, so an application calls it in `OnModelCreating` only for a context that is made without its joints, such as one an `IDesignTimeDbContextFactory` in a library makes for migrations; one in an application applies them with a `JointDbContextOptionsBuilder`. Doing both changes nothing.
+Adds the outbox, its lease and the inbox to the model. The registration of an event host does it for the host's `EntityFrameworkCore.DbContext`, so an application calls it in `OnModelCreating` only for a context that is made without its joints, such as one an `IDesignTimeDbContextFactory` in a library makes for migrations; one in an application applies them with a `JointDbContextOptionsBuilder`. Doing both changes nothing.
 
 ```csharp
 public static class EventsModelBuilderExtensions

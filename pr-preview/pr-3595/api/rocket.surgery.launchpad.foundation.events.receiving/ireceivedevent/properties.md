@@ -3,7 +3,7 @@
 - Package: [Rocket.Surgery.LaunchPad.Foundation.Events.Receiving](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving.md)
 - Type: [IReceivedEvent](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.foundation.events.receiving/ireceivedevent.md)
 - Kind: `Properties`
-- Members: `4`
+- Members: `5`
 
 What every `Events.Received`1` knows about its message, whatever the event. A Keryx behavior that is only for received events constrains its request to it.
 
@@ -47,6 +47,20 @@ Which application published the event, as a CloudEvents `source`, or null when t
 
 ```csharp
 public abstract string? Source { get; }
+```
+
+<a id="subscription"></a>
+
+## Subscription
+
+- Name: `Subscription`
+- Modifiers: `abstract` `nullable` `get`
+- Returns: `string?`
+
+The subscription the event was received from, as the event host that receives it names it, or null when no event host did.
+
+```csharp
+public abstract string? Subscription { get; }
 ```
 
 <a id="time"></a>

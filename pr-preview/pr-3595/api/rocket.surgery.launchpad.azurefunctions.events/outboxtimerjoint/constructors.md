@@ -5,7 +5,7 @@
 - Kind: `Constructors`
 - Members: `1`
 
-Leaves sending the outbox to the [OutboxTimer](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer.md): Azure Functions may stop an application while no function runs, so its background service can't be relied on to send. Implements the `Joints.IServiceJoint`
+Leaves sending the outbox and cleaning the inbox to the [OutboxTimer](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer.md): Azure Functions may stop an application while no function runs, so its background service can't be relied on. Implements the `Joints.IServiceJoint`
 
 <a id="constructor"></a>
 

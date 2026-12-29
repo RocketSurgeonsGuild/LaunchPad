@@ -14,7 +14,7 @@ The one row that says which instance of the application sends the outbox, and un
 - Name: `ExpiresAt`
 - Modifiers: `get; init`
 - Returns: `DateTimeOffset`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.99bba0756458f4014a6c67955c5a8e2e3bc482cd/src/EntityFramework.Events/OutboxLease.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.c25c239339ee8fe0ac6081a89ae6ff3d6cd90a49/src/EntityFramework.Events/OutboxLease.cs)
 
 When the lease ends unless its holder renews it, by the database's clock.
 
@@ -29,7 +29,7 @@ public DateTimeOffset ExpiresAt { get; init; }
 - Name: `Holder`
 - Modifiers: `get; init`
 - Returns: `Guid`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.99bba0756458f4014a6c67955c5a8e2e3bc482cd/src/EntityFramework.Events/OutboxLease.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.c25c239339ee8fe0ac6081a89ae6ff3d6cd90a49/src/EntityFramework.Events/OutboxLease.cs)
 
 The instance that holds the lease. Every sender has an ID of its own, which it makes when it starts.
 
@@ -44,7 +44,7 @@ public Guid Holder { get; init; }
 - Name: `Id`
 - Modifiers: `get; init`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.99bba0756458f4014a6c67955c5a8e2e3bc482cd/src/EntityFramework.Events/OutboxLease.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.c25c239339ee8fe0ac6081a89ae6ff3d6cd90a49/src/EntityFramework.Events/OutboxLease.cs)
 
 The row's key.
 

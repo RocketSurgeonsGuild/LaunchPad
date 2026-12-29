@@ -5,23 +5,24 @@
 - Kind: `Constructors`
 - Members: `1`
 
-The function that sends the committed events of every outbox of the application. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [OutboxTimer.ScheduleSetting](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer/fields.md#schedulesetting), which has to be set.
+The function that sends the committed events of every outbox of the application, and deletes old events from its inboxes. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [OutboxTimer.ScheduleSetting](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer/fields.md#schedulesetting), which has to be set.
 
 <a id="constructor"></a>
-<a id="constructor-ienumerable-ioutboxsender"></a>
+<a id="constructor-ienumerable-ioutboxsender-ienumerable-iinboxcleaner"></a>
 
-## OutboxTimer(IEnumerable<IOutboxSender>)
+## OutboxTimer(IEnumerable<IOutboxSender>, IEnumerable<IInboxCleaner>)
 
-- Name: `Constructor(IEnumerable<IOutboxSender>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.99bba0756458f4014a6c67955c5a8e2e3bc482cd/src/AzureFunctions.Events/OutboxTimer.cs#L18)
+- Name: `Constructor(IEnumerable<IOutboxSender>, IEnumerable<IInboxCleaner>)`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3595-merge.Sha.c25c239339ee8fe0ac6081a89ae6ff3d6cd90a49/src/AzureFunctions.Events/OutboxTimer.cs#L19)
 
-The function that sends the committed events of every outbox of the application. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [OutboxTimer.ScheduleSetting](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer/fields.md#schedulesetting), which has to be set.
+The function that sends the committed events of every outbox of the application, and deletes old events from its inboxes. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [OutboxTimer.ScheduleSetting](/LaunchPad/pr-preview/pr-3595/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer/fields.md#schedulesetting), which has to be set.
 
 ```csharp
 public sealed class OutboxTimer
 {
     public OutboxTimer(
-        IEnumerable<IOutboxSender> outboxes)
+        IEnumerable<IOutboxSender> outboxes,
+        IEnumerable<IInboxCleaner> inboxes)
     {
         // ...
     }
@@ -32,6 +33,8 @@ public sealed class OutboxTimer
 
 - `outboxes` (`IEnumerable<IOutboxSender>`)
   The outboxes of the application.
+- `inboxes` (`IEnumerable<IInboxCleaner>`)
+  The inboxes of the application.
 
 ## Remarks
 
