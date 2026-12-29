@@ -5,6 +5,7 @@ import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { changelogsLoader } from "starlight-changelogs/loader";
 import { starlightTagsExtension } from "starlight-tags/schema";
+import { retryChangelogs } from "./utils/changelogs";
 
 export const collections = {
     docs: defineCollection({
@@ -34,14 +35,16 @@ export const collections = {
             .passthrough(),
     }),
     changelogs: defineCollection({
-        loader: changelogsLoader([
-            {
-                provider: "github",
-                base: "changelog",
-                owner: "RocketSurgeonsGuild",
-                repo: "LaunchPad",
-                token: import.meta.env.GH_API_TOKEN,
-            },
-        ]),
+        loader: retryChangelogs(
+            changelogsLoader([
+                {
+                    provider: "github",
+                    base: "changelog",
+                    owner: "RocketSurgeonsGuild",
+                    repo: "LaunchPad",
+                    token: import.meta.env.GH_API_TOKEN,
+                },
+            ]),
+        ),
     }),
 };

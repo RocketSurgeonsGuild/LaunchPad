@@ -510,7 +510,7 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
   request as the JSON body, and route values are applied on top (`request with { Id = id }` for records).
 - Route, query and header values must be parsable: primitives, enums, `Guid`, date and time types, or anything with `IParsable<T>` or a
   static `TryParse` (LPAD1007). [Domain primitives](../../concepts/domain-primitives/) of one value, strong IDs among them, and smart
-  enums implement `IParsable<T>`, so they bind.
+  enums implement `IParsable<T>`, so they bind. A type may implement the interface explicitly, as `bool` and `char` do.
 - `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core's `[FromRoute]`
   and friends are honoured too.
 

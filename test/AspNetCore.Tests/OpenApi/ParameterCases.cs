@@ -33,6 +33,8 @@ public abstract record ParameterCase(string Name, string Sample, string? Minimal
         new ParameterCase<string>("String", "x", "string"),
         new ParameterCase<bool>("Boolean", "true", "boolean"),
         new ParameterCase<bool?>("NullableBoolean*", "true", "boolean"),
+        new ParameterCase<char>("Char", "x", "string:char"),
+        new ParameterCase<char?>("NullableChar*", "x", "string:char"),
         new ParameterCase<byte>("Byte", "1", $"{Number}:uint8"),
         new ParameterCase<sbyte>("SByte*", "1", Number),
         new ParameterCase<short>("Int16", "1", $"{Number}:int16"),
@@ -59,6 +61,9 @@ public abstract record ParameterCase(string Name, string Sample, string? Minimal
         new ParameterCase<RocketNumber>("TryParse*", "1", "string"),
         new ParameterCase<RocketNumber?>("NullableTryParse*", "1", "string"),
         new ParameterCase<RocketName>("Parsable*", "x", "string"),
+        new ParameterCase<RocketStage>("ExplicitlyParsable*", "1", "string"),
+        new ParameterCase<RocketStage?>("NullableExplicitlyParsable*", "1", "string"),
+        new ParameterCase<RocketStage[]>("ExplicitlyParsableArray*", "1", "[string]"),
         new ParameterCase<string[]>("StringArray", "x", "[string]"),
         new ParameterCase<int[]>("Int32Array", "1", $"[{Number}:int32]"),
         new ParameterCase<int?[]>("NullableInt32Array*", "1", $"[{Number}?:int32]"),
@@ -133,6 +138,21 @@ public abstract record ParameterCase(string Name, string Sample, string? Minimal
         {
             var parsed = int.TryParse(text, CultureInfo.InvariantCulture, out var value);
             number = new(value);
+            return parsed;
+        }
+
+        public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    // As bool and char: only the interface has its TryParse.
+    public readonly record struct RocketStage(int Value) : IParsable<RocketStage>
+    {
+        static RocketStage IParsable<RocketStage>.Parse(string s, IFormatProvider? provider) => new(int.Parse(s, provider));
+
+        static bool IParsable<RocketStage>.TryParse(string? s, IFormatProvider? provider, out RocketStage result)
+        {
+            var parsed = int.TryParse(s, provider, out var value);
+            result = new(value);
             return parsed;
         }
 

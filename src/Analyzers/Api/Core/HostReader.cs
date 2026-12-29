@@ -809,7 +809,8 @@ internal static class HostReader
                     source is BindingSource.Service or BindingSource.Ignored ? EquatableArray<SchemaRuleModel>.Empty : SchemaRules.Read(member.Attributes),
                     source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation),
                     entityTag,
-                    isEntityTag ? EntityTagType(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null
+                    isEntityTag ? EntityTagType(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
+                    isCollection && HasNullableItems(member.Type)
                 )
             );
         }
@@ -899,11 +900,20 @@ internal static class HostReader
         { SpecialType: SpecialType.System_String } => ParseKind.String,
         { TypeKind: TypeKind.Enum } => ParseKind.Enum,
         _ when type.ToDisplayString() == "System.Uri" => ParseKind.Uri,
-        _ when type.AllInterfaces.Any(i => i.Is("System.IParsable`1")) => ParseKind.Parsable,
+        _ when type.AllInterfaces.FirstOrDefault(i => i.Is("System.IParsable`1")) is { } parsable => ImplementsExplicitly(type, parsable) ? ParseKind.ParsableExplicitly : ParseKind.Parsable,
         _ when TryParseMethods(type).Any(m => m.Parameters.Length == 3 && m.Parameters[1].Type.ToDisplayString() == "System.IFormatProvider") => ParseKind.TryParseWithProvider,
         _ when TryParseMethods(type).Any(m => m.Parameters.Length == 2 && m.Parameters[1].RefKind == RefKind.Out) => ParseKind.TryParse,
         _ => ParseKind.None,
     };
+
+    // bool, char and any type that says `static bool IParsable<T>.TryParse(...)`: the method is the interface's only, not one of the type itself.
+    private static bool ImplementsExplicitly(ITypeSymbol type, INamedTypeSymbol parsable) =>
+        parsable.GetMembers("TryParse").FirstOrDefault() is { } declared
+     && type.FindImplementationForInterfaceMember(declared) is IMethodSymbol { MethodKind: MethodKind.ExplicitInterfaceImplementation };
+
+    // An array of a Nullable<T>, one of whose values may be empty.
+    private static bool HasNullableItems(ITypeSymbol type) =>
+        type is IArrayTypeSymbol { ElementType: INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } };
 
     // Static bool TryParse(string, ...) methods.
     private static IEnumerable<IMethodSymbol> TryParseMethods(ITypeSymbol type) =>

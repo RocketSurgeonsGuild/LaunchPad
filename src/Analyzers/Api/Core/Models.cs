@@ -57,6 +57,12 @@ internal enum ParseKind
     /// <summary>The type implements <c>IParsable&lt;T&gt;</c>: <c>T.TryParse(value, CultureInfo.InvariantCulture, out var result)</c>.</summary>
     Parsable,
 
+    /// <summary>
+    ///     The type implements <c>IParsable&lt;T&gt;</c> explicitly, as <c>bool</c> and <c>char</c> do: its <c>TryParse</c> can only be called
+    ///     through a type parameter, which <c>ApiBinding.TryParse&lt;T&gt;(value, out var result)</c> does.
+    /// </summary>
+    ParsableExplicitly,
+
     /// <summary>A static <c>TryParse(string, IFormatProvider, out T)</c> outside <c>IParsable&lt;T&gt;</c>.</summary>
     TryParseWithProvider,
 
@@ -82,7 +88,9 @@ internal sealed record MemberModel(
     // [IfMatch]: the member is read from the If-Match header as an entity tag, without its quotes, and converted to its type.
     EntityTagKind EntityTag = EntityTagKind.None,
     // The type an [IfMatch] member parses to, without its nullability: the header's text is bound as a string.
-    string? EntityTagType = null
+    string? EntityTagType = null,
+    // An array of a Nullable<T>: an empty value among the others is null.
+    bool HasNullableItems = false
 )
 {
     public bool IsEntityTag => EntityTag != EntityTagKind.None;

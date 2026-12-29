@@ -24,6 +24,7 @@ public static class ServerApp
     ///     With <paramref name="cacheControl" />, a middleware sends that Cache-Control on every response before the endpoint runs.
     ///     <paramref name="services" /> registers what the application would before the joints run.
     ///     With <paramref name="refusals" />, the Refusals* hosts of the same transport answer too.
+    ///     With <paramref name="parameters" />, the Parameters* hosts answer too, which are HTTP only.
     /// </summary>
     public static async Task<WebApplication> StartAsync(
         bool controllers = false,
@@ -34,7 +35,8 @@ public static class ServerApp
         bool protoFirst = false,
         string? cacheControl = null,
         Action<IServiceCollection>? services = null,
-        bool refusals = false
+        bool refusals = false,
+        bool parameters = false
     )
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -57,7 +59,7 @@ public static class ServerApp
         {
             var mvc = builder.Services.AddControllers().AddApplicationPart(typeof(ServerApp).Assembly);
             // VersionedRocketsController answers only with versioning on, so the other servers' documents (no versioned hosts) match this one's.
-            mvc.ConfigureApplicationPartManager(parts => parts.FeatureProviders.Add(new WithoutOptionalControllers(versioned, unions, refusals)));
+            mvc.ConfigureApplicationPartManager(parts => parts.FeatureProviders.Add(new WithoutOptionalControllers(versioned, unions, refusals, parameters)));
         }
         if (grpc) ProtoBuf.Grpc.Server.ServicesExtensions.AddCodeFirstGrpc(builder.Services);
         if (protoFirst) builder.Services.AddGrpc();
@@ -119,6 +121,7 @@ public static class ServerApp
             app.MapRocketsEndpoints();
             if (unions) app.MapLaunchesEndpoints();
             if (refusals) app.MapRefusalsEndpoints();
+            if (parameters) app.MapParametersEndpoints();
         }
 
         await app.StartAsync();
@@ -127,7 +130,7 @@ public static class ServerApp
 }
 
 // The controllers of the optional hosts answer only when asked for, so the other servers' documents match this one's.
-internal sealed class WithoutOptionalControllers(bool versioned, bool unions, bool refusals)
+internal sealed class WithoutOptionalControllers(bool versioned, bool unions, bool refusals, bool parameters)
     : Microsoft.AspNetCore.Mvc.ApplicationParts.IApplicationFeatureProvider<Microsoft.AspNetCore.Mvc.Controllers.ControllerFeature>
 {
     public void PopulateFeature(IEnumerable<Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPart> parts, Microsoft.AspNetCore.Mvc.Controllers.ControllerFeature feature)
@@ -139,6 +142,7 @@ internal sealed class WithoutOptionalControllers(bool versioned, bool unions, bo
         }
         if (!unions) feature.Controllers.Remove(typeof(LaunchesController).GetTypeInfo());
         if (!refusals) feature.Controllers.Remove(typeof(RefusalsController).GetTypeInfo());
+        if (!parameters) feature.Controllers.Remove(typeof(ParametersController).GetTypeInfo());
     }
 }
 
@@ -298,3 +302,18 @@ public partial class RefusalsService;
 [Operation<ThrowRefusal.Request>]
 [Operation<ThrowRefusalWithoutResponse.Request>]
 public partial class RefusalsMutations;
+
+// Members of types that can only be parsed through IParsable<T>.
+[Operation<ReadRoute.Request>(Route = "route/{crewed}/{pad}/{stage}", Verb = "GET")]
+[Operation<ReadRequiredQuery.Request>(Route = "required", Verb = "GET")]
+[Operation<ReadOptionalQuery.Request>(Route = "optional", Verb = "GET")]
+[Operation<ReadHeaders.Request>(Route = "headers", Verb = "GET")]
+[Operation<ReadArrays.Request>(Route = "arrays", Verb = "GET")]
+public static partial class ParametersEndpoints;
+
+[Operation<ReadRoute.Request>(Route = "route/{crewed}/{pad}/{stage}", Verb = "GET")]
+[Operation<ReadRequiredQuery.Request>(Route = "required", Verb = "GET")]
+[Operation<ReadOptionalQuery.Request>(Route = "optional", Verb = "GET")]
+[Operation<ReadHeaders.Request>(Route = "headers", Verb = "GET")]
+[Operation<ReadArrays.Request>(Route = "arrays", Verb = "GET")]
+public partial class ParametersController;
