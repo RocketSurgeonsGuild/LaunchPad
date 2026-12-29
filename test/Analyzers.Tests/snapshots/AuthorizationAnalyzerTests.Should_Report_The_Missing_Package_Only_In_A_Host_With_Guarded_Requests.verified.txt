@@ -1,0 +1,3 @@
+﻿[
+  error LPAD6008: Library states who may send its requests (A.Request), but this application can't see Rocket.Surgery.LaunchPad.Authorization, so nothing asks these rules and everyone may send them; add a PackageReference to it
+]

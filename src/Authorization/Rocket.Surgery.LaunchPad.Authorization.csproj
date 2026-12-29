@@ -16,6 +16,10 @@
         <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <None Include="build/*.*" Pack="true" PackagePath="build" />
+        <None Include="buildTransitive/*.*" Pack="true" PackagePath="buildTransitive" />
+    </ItemGroup>
+    <ItemGroup>
         <InternalsVisibleTo Include="Authorization.Tests" />
     </ItemGroup>
 </Project>
