@@ -13,7 +13,7 @@ Pushes one event to the clients of one event host. The code LaunchPad's analyzer
 ## ServerSentEventsPusher(TClients, string)
 
 - Name: `Constructor(TClients, string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a5ef1c26dc5f2ff002afdd1b1e01d4f84f049c17/src/ServerSentEvents/ServerSentEventsPusher.cs#L16)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e7e0a803f8bfe06e2dc43399df208d3f7128a586/src/ServerSentEvents/ServerSentEventsPusher.cs#L16)
 
 Pushes one event to the clients of one event host. The code LaunchPad's analyzer writes for the host registers it.
 

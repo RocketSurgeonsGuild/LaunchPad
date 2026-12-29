@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `1`
 
-The function that sends the committed events of every outbox of the application. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [OutboxTimer.ScheduleSetting](/LaunchPad/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer/fields.md#schedulesetting), which has to be set.
+The function that sends the committed events of every outbox of the application, and deletes old events from its inboxes. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [OutboxTimer.ScheduleSetting](/LaunchPad/api/rocket.surgery.launchpad.azurefunctions.events/outboxtimer/fields.md#schedulesetting), which has to be set.
 
 <a id="runasync"></a>
 <a id="runasync-timerinfo-cancellationtoken"></a>
@@ -14,9 +14,9 @@ The function that sends the committed events of every outbox of the application.
 
 - Name: `RunAsync(TimerInfo, CancellationToken)`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a5ef1c26dc5f2ff002afdd1b1e01d4f84f049c17/src/AzureFunctions.Events/OutboxTimer.cs#L38)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e7e0a803f8bfe06e2dc43399df208d3f7128a586/src/AzureFunctions.Events/OutboxTimer.cs#L39)
 
-Sends what waits.
+Sends what waits, and cleans the inboxes.
 
 ```csharp
 public sealed class OutboxTimer

@@ -3,7 +3,7 @@
 - Package: [Rocket.Surgery.LaunchPad.Foundation.Events](/LaunchPad/api/rocket.surgery.launchpad.foundation.events.md)
 - Type: [EventsInstrumentation](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/eventsinstrumentation.md)
 - Kind: `Methods`
-- Members: `5`
+- Members: `6`
 
 The traces of events. Publishing one is a span of the trace it is published in, such as an HTTP request's, each event host that sends it adds a span below that, and so does each delivery to an application that handles it. Nothing is recorded until a listener subscribes to [EventsInstrumentation.Name](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/eventsinstrumentation/fields.md#name), which `LaunchPadEventsInstrumentationJoint` does in an application with OpenTelemetry.
 
@@ -14,7 +14,7 @@ The traces of events. Publishing one is a span of the trace it is published in, 
 
 - Name: `Fail(Activity?, Exception)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a5ef1c26dc5f2ff002afdd1b1e01d4f84f049c17/src/Foundation.Events/EventsInstrumentation.cs#L139-L145)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e7e0a803f8bfe06e2dc43399df208d3f7128a586/src/Foundation.Events/EventsInstrumentation.cs#L155-L161)
 
 Records on a span that what it describes failed.
 
@@ -44,7 +44,7 @@ public static class EventsInstrumentation
 
 - Name: `SetOutcome(Activity, Outcome)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a5ef1c26dc5f2ff002afdd1b1e01d4f84f049c17/src/Foundation.Events/EventsInstrumentation.cs#L117-L129)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e7e0a803f8bfe06e2dc43399df208d3f7128a586/src/Foundation.Events/EventsInstrumentation.cs#L117-L129)
 
 Records on the span of a delivery what became of the event. Anything but [Done](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/done.md) marks the span as failed.
 
@@ -67,6 +67,33 @@ public static class EventsInstrumentation
 - `outcome` ([Outcome](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/outcome.md))
   What the handler answered.
 
+<a id="setrepeated"></a>
+<a id="setrepeated-activity"></a>
+
+## SetRepeated(Activity?)
+
+- Name: `SetRepeated(Activity?)`
+- Modifiers: `static`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e7e0a803f8bfe06e2dc43399df208d3f7128a586/src/Foundation.Events/EventsInstrumentation.cs#L139-L145)
+
+Records on the span of a delivery that the event was handled before, so an inbox skipped it ( `launchpad.event.repeated`). The answer, [Done](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/done.md), doesn't tell it from an event that was handled now.
+
+```csharp
+public static class EventsInstrumentation
+{
+    public static void SetRepeated(
+        Activity? activity)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `activity` (`Activity?`)
+  The span that is current, which is the delivery's or one below it.
+
 <a id="startprocess"></a>
 <a id="startprocess-string-string-string-string-incomingevent"></a>
 
@@ -75,7 +102,7 @@ public static class EventsInstrumentation
 - Name: `StartProcess(string, string, string, string, IncomingEvent)`
 - Modifiers: `static`
 - Returns: `Activity`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a5ef1c26dc5f2ff002afdd1b1e01d4f84f049c17/src/Foundation.Events/EventsInstrumentation.cs#L75-L106)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e7e0a803f8bfe06e2dc43399df208d3f7128a586/src/Foundation.Events/EventsInstrumentation.cs#L75-L106)
 
 Starts the span of handling one delivery of an event, in the trace the event was published in. A transport calls it, and runs the handler while the span is current, so what the handler does is in that trace too.
 
@@ -123,7 +150,7 @@ A span the broker's own client has started already is the parent when it is in t
 - Name: `StartSend(string, string, string, PublishedEvent<TEvent>)`
 - Modifiers: `static` `nullable`
 - Returns: `Activity?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a5ef1c26dc5f2ff002afdd1b1e01d4f84f049c17/src/Foundation.Events/EventsInstrumentation.cs#L38-L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e7e0a803f8bfe06e2dc43399df208d3f7128a586/src/Foundation.Events/EventsInstrumentation.cs#L38-L39)
 
 Starts the span of one event host sending an event. A transport calls it. The span belongs to the publish and not to what is running now, so an event that is sent later, or from a background service, stays in the trace of its publish.
 
@@ -163,7 +190,7 @@ public static class EventsInstrumentation
 - Name: `StartSend(string, string, OutgoingEvent)`
 - Modifiers: `static` `nullable`
 - Returns: `Activity?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a5ef1c26dc5f2ff002afdd1b1e01d4f84f049c17/src/Foundation.Events/EventsInstrumentation.cs#L53-L54)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.e7e0a803f8bfe06e2dc43399df208d3f7128a586/src/Foundation.Events/EventsInstrumentation.cs#L53-L54)
 
 Starts the span of one event host sending an event an outbox kept. A transport calls it. The span belongs to the trace the event was published in, however long ago that was, and not to the outbox that sends it.
 
