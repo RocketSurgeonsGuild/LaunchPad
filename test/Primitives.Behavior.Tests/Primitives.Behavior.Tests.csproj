@@ -8,8 +8,15 @@
         <IsPackable>false</IsPackable>
         <!-- On purpose, to prove how they behave: the tests create default instances (LPAD2007) and declare domain primitives without rules (LPAD2009). -->
         <NoWarn>$(NoWarn);LPAD2007;LPAD2009</NoWarn>
+        <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
+        <NoWarn>$(NoWarn);CTJ001</NoWarn>
     </PropertyGroup>
     <ItemGroup>
+        <!-- The OpenAPI document the schemas are read from, and the validator that reads them as any other does. -->
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <PackageReference Include="Corvus.Text.Json.Validator" />
         <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />
         <ProjectReference
             Include="..\..\src\Primitives.Analyzers\Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"
@@ -22,11 +29,14 @@
         <PackageReference Include="NodaTime.Testing" />
         <PackageReference Include="CsCheck" />
         <PackageReference Include="Dapper" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     </ItemGroup>
     <ItemGroup>
         <!--
-            The registry and EF Core templates, compiled here as they are written into an application: Dovetail only writes them into a project
+            The registry, EF Core and OpenAPI templates, compiled here as they are written into an application: Dovetail only writes them into a project
             that declares a host model (DovetailHost), which a test project doesn't, so they are compiled from the files Primitives ships.
         -->
         <Compile Include="..\..\src\Primitives\build\LaunchPadPrimitives.cs.template" Link="Templates\LaunchPadPrimitives.cs" />
@@ -34,5 +44,12 @@
             Include="..\..\src\Primitives\build\LaunchPadPrimitivesEntityFrameworkJoint.cs.template"
             Link="Templates\LaunchPadPrimitivesEntityFrameworkJoint.cs"
         />
+        <Compile Include="..\..\src\Primitives\build\LaunchPadPrimitivesOpenApiJoint.cs.template" Link="Templates\LaunchPadPrimitivesOpenApiJoint.cs" />
     </ItemGroup>
+    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
+    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+        </ItemGroup>
+    </Target>
 </Project>

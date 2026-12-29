@@ -4,6 +4,7 @@ using Joinery.Dovetail.Joints;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -70,7 +71,32 @@ public class JointDbContextOptionsBuilderTests
         await options.FindExtension<CoreOptionsExtension>()!.ApplicationServiceProvider!.GetRequiredService<Started>().Value.Should().BeFalse();
     }
 
+    // What dotnet ef database update does. The outbox watches the commits of its DbContext, which must change nothing here.
+    [Test]
+    [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
+    public async Task Should_Update_A_Database(PostgreSql postgreSql)
+    {
+        await using var context = new LaunchContext(new JointDbContextOptionsBuilder<LaunchContext>([]).UseNpgsql(postgreSql.NewDatabase).Options);
+        var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+
+        await context.Database.MigrateAsync(cancellationToken);
+
+        await ( await context.Database.GetAppliedMigrationsAsync(cancellationToken) ).Should().BeEquivalentTo([AddLaunches.Id]);
+        await ( await context.Launches.CountAsync(cancellationToken) ).Should().BeEqualTo(0);
+    }
+
     private static RelationalOptionsExtension Provider(DbContextOptions options) => options.Extensions.OfType<RelationalOptionsExtension>().Single();
+}
+
+/// <summary>A migration as an application has one. The other tests make their databases without it.</summary>
+[DbContext(typeof(LaunchContext))]
+[Migration(Id)]
+public sealed class AddLaunches : Migration
+{
+    public const string Id = "20260101000000_AddLaunches";
+
+    protected override void Up(MigrationBuilder migrationBuilder) =>
+        migrationBuilder.CreateTable("Launches", table => new { Id = table.Column<Guid>(), Pad = table.Column<string>() }, constraints: table => table.PrimaryKey("PK_Launches", launch => launch.Id));
 }
 
 public sealed class RegisteredContext(DbContextOptions<RegisteredContext> options) : DbContext(options);

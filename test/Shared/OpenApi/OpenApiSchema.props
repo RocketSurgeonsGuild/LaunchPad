@@ -1,0 +1,14 @@
+<Project>
+    <!-- Checks OpenAPI documents against the official schemas (OpenApiSchema.cs). A test project of an application with documents imports this. -->
+    <PropertyGroup>
+        <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
+        <NoWarn>$(NoWarn);CTJ001</NoWarn>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Corvus.Text.Json.Validator" />
+        <Compile Include="$(MSBuildThisFileDirectory)../JsonSchemaExtensions.cs" Link="Shared/JsonSchemaExtensions.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)OpenApiSchema.cs" Link="Shared/OpenApiSchema.cs" />
+        <None Include="$(MSBuildThisFileDirectory)Schema/*.json" Link="OpenApiSchema/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Using Include="Rocket.Surgery.LaunchPad.Tests" />
+    </ItemGroup>
+</Project>

@@ -30,6 +30,12 @@
     -->
     <PackageVersion Include="Sourcy.DotNet" Version="1.1.1" />
     <PackageVersion Include="Sourcy.Git" Version="1.1.1" />
+    <!--
+        Versions below 18.1.2 have a known vulnerability (NU1903, GHSA-r5w3-c3gf-w53h). sample/Sample.AppHost (Aspire.Hosting 17.0.2 asks for
+        18.1.0) and build/Build.cs (Rocket.Surgery.ModularPipelines.Extensions 0.3.1 brings 18.1.1) reference it only to lift it. Drop each
+        reference once a release of its package asks for 18.1.2 or later, and this version with the last of them.
+    -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
 
         <PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.22.0-rc.1" />
 
@@ -218,6 +224,7 @@
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="11.1.0" />
         <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />

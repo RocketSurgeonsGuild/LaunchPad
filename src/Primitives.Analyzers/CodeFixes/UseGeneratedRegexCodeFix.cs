@@ -9,13 +9,16 @@ using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Simplification;
 
+using Rocket.Surgery.LaunchPad.Patterns;
+
 namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes;
 
 /// <summary>
-///     Fixes LPAD2023 by replacing a <c>[Regex]</c> with a <c>[GeneratedRegex]</c> property of the domain primitive, with the same pattern, the
+///     Fixes LPAD2023 by replacing a <c>[Regex]</c> with a <c>[GeneratedRegex]</c> property of the domain primitive, with a pattern that matches
+///     the same (<c>\z</c> for <c>$</c>, <c>[0-9]</c> for <c>\d</c>), the
 ///     options and the one second timeout the generator gives a <c>[Regex]</c>:
 ///     <code>
-///     [GeneratedRegex("^[A-Z]{3}$", RegexOptions.CultureInvariant, 1000)]
+///     [GeneratedRegex(@"^[A-Z]{3}\z", RegexOptions.CultureInvariant, 1000)]
 ///     private static partial Regex Format { get; }
 ///     </code>
 ///     The property is named Format (Format2, Format3, ... when the name is taken), never Pattern followed by a number, the names of the fields
@@ -71,8 +74,13 @@ public sealed class UseGeneratedRegexCodeFix : CodeFixProvider
         var endOfLine = AddNotEmptyCodeFix.EndOfLine(root);
         var newLine = SyntaxFactory.EndOfLine(endOfLine);
 
-        // The pattern as it is written: a literal of any form, or a constant.
-        var pattern = attribute.ArgumentList!.Arguments[0].Expression.WithoutTrivia();
+        // The pattern as it is written, a literal of any form or a constant, unless a [Regex] with it matches something else than the regular
+        // expression generator builds: then the pattern the [Regex] is checked with.
+        var written = attribute.ArgumentList!.Arguments[0].Expression;
+        var pattern = written.WithoutTrivia().ToString();
+        if (model.GetConstantValue(written, cancellationToken) is { Value: string text } && PublishedPattern.Read(text).Checked is var rewritten && rewritten != text)
+            pattern = rewritten.Contains("\\") && !rewritten.Contains("\n") ? $"@\"{rewritten.Replace("\"", "\"\"")}\"" : SymbolDisplay.FormatLiteral(rewritten, true);
+
         var member = (PropertyDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
             $"[{RegularExpressions}.GeneratedRegex({pattern}, {RegularExpressions}.RegexOptions.CultureInvariant, 1000)]{endOfLine}"
           + $"private static partial {RegularExpressions}.Regex {name} {{ get; }}{endOfLine}"

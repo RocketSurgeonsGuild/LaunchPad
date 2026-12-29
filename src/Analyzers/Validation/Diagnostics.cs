@@ -136,6 +136,16 @@ internal static class Diagnostics
         true
     );
 
+    public static readonly DiagnosticDescriptor PatternNotPublished = new(
+        "LPAD3113",
+        "The pattern can't be published",
+        "The pattern '{0}' of '{1}' is left out of the OpenAPI and AsyncAPI documents: {2}",
+        Category,
+        DiagnosticSeverity.Warning,
+        true,
+        "A schema's pattern is an ECMA-262 (JavaScript) expression. The rule is checked, but no document can say so: write it with what both have, or pass a [GeneratedRegex] to Matches, which no document states."
+    );
+
     public static DiagnosticDescriptor? Find(string id) => id switch
     {
         "LPAD3101" => GenericType,
@@ -150,6 +160,7 @@ internal static class Diagnostics
         "LPAD3110" => TargetNotSupported,
         "LPAD3111" => ConstantRequired,
         "LPAD3112" => RulesNotCarried,
+        "LPAD3113" => PatternNotPublished,
         _ => null,
     };
 }

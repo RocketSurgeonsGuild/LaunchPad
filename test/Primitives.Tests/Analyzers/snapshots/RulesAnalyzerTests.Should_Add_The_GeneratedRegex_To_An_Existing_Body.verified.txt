@@ -26,7 +26,7 @@ public sealed partial record Digits
 {
     public static string Format => "digits";
 
-    [GeneratedRegex("^[0-9]+$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex(@"^[0-9]+\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Format2 { get; }
 }
         }

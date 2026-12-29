@@ -21,6 +21,7 @@ LPAD3109 | LaunchPad.Validation | Error | ValidatorGenerator, the type that cont
 LPAD3110 | LaunchPad.Validation | Error | ValidatorGenerator, a Validate function for a type rules can't be declared for
 LPAD3111 | LaunchPad.Validation | Error | ValidatorGenerator, an argument that must be a constant is not
 LPAD3112 | LaunchPad.Validation | Warning | ValidatorGenerator, the rules of a member [InheritFrom] or Include copies can't be checked for the type that copies it
+LPAD3113 | LaunchPad.Validation | Warning | ValidatorGenerator, a pattern ECMA-262 can't express is left out of the published documents
 LPAD4001 | LaunchPad.Events | Error | EventHostAnalyzer, an event host is not a top-level static partial class
 LPAD4002 | LaunchPad.Events | Error | EventHostAnalyzer, the package of an event host's transport is not referenced
 LPAD4003 | LaunchPad.Events | Error | EventHostAnalyzer, an event host lists an event twice

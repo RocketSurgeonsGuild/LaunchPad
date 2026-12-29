@@ -27,6 +27,12 @@ public record Landed(string Site);
 
 public record Lost(string LastContact);
 
+/// <summary>An event with other types inside it.</summary>
+[Event]
+public record CrewAssigned(Astronaut Commander, IReadOnlyList<Astronaut> Crew, LaunchWindow? Window);
+
+public record Astronaut(string Name);
+
 /// <summary>An event no event host lists.</summary>
 [Event]
 public record PadCleaned(string Pad);

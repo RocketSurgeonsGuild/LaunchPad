@@ -1,11 +1,11 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
-
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Rocket.Surgery.LaunchPad.Patterns;
 
 namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model;
 
@@ -378,9 +378,10 @@ internal static class PrimitiveReader
         bool Has(string name) => rules.Any(z => z.AttributeClass!.Name == name);
         AttributeData? Rule(string name) => rules.FirstOrDefault(z => z.AttributeClass!.Name == name);
 
-        var trim = Has("TrimAttribute");
-        var lower = Has("LowerCaseAttribute");
-        var upper = Has("UpperCaseAttribute");
+        var (kindTrims, kindLowers, kindUppers) = KindDefaults.Normalization(kind);
+        var trim = kindTrims || Has("TrimAttribute");
+        var lower = kindLowers || Has("LowerCaseAttribute");
+        var upper = kindUppers || Has("UpperCaseAttribute");
         var notEmpty = Rule("NotEmptyAttribute") is { } notEmptyRule ? Error(notEmptyRule, "EMPTY") : null;
         int? min = null, max = null;
         var exact = false;
@@ -427,17 +428,18 @@ internal static class PrimitiveReader
                            .Select(
                                 z =>
                                 {
-                                    var pattern = (string)z.ConstructorArguments[0].Value!;
-                                    return new RegexRule(FieldName(), pattern, Error(z, "FORMAT"), pattern);
+                                    // Built to match what the published pattern matches.
+                                    var pattern = PublishedPattern.Read((string)z.ConstructorArguments[0].Value!);
+                                    return new RegexRule(FieldName(), pattern.Checked, Error(z, "FORMAT"), pattern.Text);
                                 }
                             )
                            .ToList();
-        regexes.AddRange(GeneratedRegexes.Members(type).Select(z => new RegexRule(z.Expression, null, new("FORMAT", null), GeneratedRegexes.Describe(z.Attribute))));
+        regexes.AddRange(GeneratedRegexes.Members(type).Select(z => new RegexRule(z.Expression, null, new("FORMAT", null), GeneratedRegexes.Read(z.Attribute)?.Published.Text)));
         var schemes = new List<string>();
         string? registry = null;
         var kindCheck = Error(null, "FORMAT", kindError);
 
-        void Pattern(string name) => regexes.Insert(0, new($"{GeneratedRegexes.PrimitivePatterns}.{name}", null, kindCheck, null));
+        void Pattern(string name) => regexes.Insert(0, new($"{GeneratedRegexes.PrimitivePatterns}.{name}", null, kindCheck, null, true));
 
         // The length the kind sets (its MinLength and MaxLength, or its defaults), where no rule sets it.
         var (kindMin, kindMax) = KindDefaults.Length(kind, primitive);
@@ -446,74 +448,60 @@ internal static class PrimitiveReader
         switch (kind)
         {
             case "Email":
-                trim = lower = true;
                 notEmpty ??= Error(null, "EMPTY", kindError);
                 Pattern("Email");
                 break;
             case "Phone":
-                trim = true;
                 notEmpty ??= Error(null, "EMPTY", kindError);
                 Pattern("Phone");
                 break;
             case "Url":
-                trim = true;
                 notEmpty ??= Error(null, "EMPTY", kindError);
                 if (Named(primitive, "AllowedSchemes") is { Kind: TypedConstantKind.Array, IsNull: false } allowed)
                     schemes.AddRange(allowed.Values.Select(z => z.Value as string).Where(z => !string.IsNullOrWhiteSpace(z))!);
                 if (schemes.Count == 0) schemes.AddRange(["https", "http"]);
                 break;
             case "Slug":
-                trim = lower = true;
                 notEmpty ??= Error(null, "EMPTY", kindError);
                 Pattern("Slug");
                 break;
             case "CountryCode":
-                trim = upper = true;
                 exact = min == max;
                 registry = "Country";
                 break;
             case "LanguageCode":
-                trim = lower = true;
                 exact = min == max;
                 Pattern("LanguageCode");
                 break;
             case "CurrencyCode":
-                trim = upper = true;
                 exact = min == max;
                 registry = "Currency";
                 break;
             case "Username":
-                trim = true;
                 Pattern("Username");
                 break;
             case "PasswordHash":
                 notEmpty ??= Error(null, "EMPTY", kindError);
                 break;
             case "HexColor":
-                trim = upper = true;
                 Pattern("HexColor");
                 break;
             case "IPAddress":
-                trim = true;
                 notEmpty ??= Error(null, "EMPTY", kindError);
                 Pattern("IPAddress");
                 break;
             case "MacAddress":
-                trim = upper = true;
                 Pattern("MacAddress");
                 break;
             case "IBAN":
-                trim = upper = true;
                 Pattern("Iban");
                 registry = "Iban";
                 break;
             case "ISBN":
-                trim = true;
                 notEmpty ??= Error(null, "EMPTY", kindError);
                 Pattern("Isbn");
                 break;
             case "VIN":
-                trim = upper = true;
                 Pattern("Vin");
                 break;
             default:

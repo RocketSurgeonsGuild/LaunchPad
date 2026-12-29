@@ -20,7 +20,6 @@ public class SdkEventTests(string targetFramework)
 {
     private const string Foundation = "Rocket.Surgery.LaunchPad.Foundation";
     private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.ServerSentEvents";
-    private const string AsyncApi = "Rocket.Surgery.LaunchPad.AsyncApi";
     private const string DocumentsAtBuild = "Microsoft.Extensions.ApiDescription.Server";
     private const string SignalR = "Rocket.Surgery.LaunchPad.SignalR";
     private const string SignalRClient = "Microsoft.AspNetCore.SignalR.Client";
@@ -143,17 +142,18 @@ public class SdkEventTests(string targetFramework)
     }
 
     // Neither a database nor a namespace: what is sent from the outbox is proven by the tests of the packages themselves. This is that an
-    // application gets there with the packages, a DbContext and an event host, and nothing registered by hand.
+    // application gets there with the two libraries, for which the SDK adds the packages, a DbContext and an event host, and nothing
+    // registered by hand.
     [Test]
     public async Task Should_Put_An_Event_In_The_Outbox_Of_The_Application()
     {
         var packed = await PackedSdk.Pack();
         using var tree = new SdkTree(packed, targetFramework);
+        const string serviceBus = "Azure.Messaging.ServiceBus";
         const string npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
         var application = HostModelShape
                          .Project(HostModel.AspNetCore, targetFramework)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.EntityFramework.Events", packed.Version)
+                         .ItemPackageReference(serviceBus, Repository.PackageVersion(serviceBus, targetFramework))
                          .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework));
         tree.AddProject("app", HostModel.AspNetCore, application);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), OutboxApp, Cancellation);
@@ -208,8 +208,7 @@ public class SdkEventTests(string targetFramework)
 
         await ( await Migration() ).Should().BeEqualTo(migration);
         await migration.Should().Contain("LaunchPadOutboxLease");
-        // The joint gives the length to the value converter and not to the model, so there is no maxLength beside the type.
-        await migration.Should().Contain("Name = table.Column<string>(type: \"character varying(40)\", nullable: false)");
+        await migration.Should().Contain("Name = table.Column<string>(type: \"character varying(40)\", maxLength: 40, nullable: false)");
         await database.Should().Contain("Database name: factory");
         await ( await Database() ).Should().Contain("Database name: joint");
 
@@ -228,7 +227,8 @@ public class SdkEventTests(string targetFramework)
     }
 
     // The functions Azure Functions would run are those the worker's own generator finds, here in a package. The host itself (`func`) isn't
-    // run: it needs a storage account.
+    // run: it needs a storage account. The application references the transport as well, as one does whose event hosts are those of another,
+    // and so gets the AsyncAPI package.
     [Test]
     public async Task Should_Send_The_Outbox_From_An_Azure_Functions_Timer()
     {
@@ -239,6 +239,7 @@ public class SdkEventTests(string targetFramework)
                          .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
                          .Property("RootNamespace", HostModelShape.RootNamespace)
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureFunctions.Events", packed.Version);
         tree.AddProject("app", HostModel.None, application);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), FunctionsApp, Cancellation);
@@ -256,7 +257,7 @@ public class SdkEventTests(string targetFramework)
         );
     }
 
-    // The library brings the event host and the package that describes it; the application says nothing of either but the mapping. The build
+    // The library brings the event host, and the SDK the package that describes it; the application says nothing of either but the mapping. The build
     // runs the application to write the documents, so what makes it write both kinds has to reach the application through the library.
     [Test]
     public async Task Should_Describe_The_Events_In_AsyncApi_Documents_And_Write_Them_At_Build()
@@ -268,8 +269,7 @@ public class SdkEventTests(string targetFramework)
                      .Project(HostModel.None, targetFramework)
                      .Property("RootNamespace", "Throwaway.Pads")
                      .ItemInclude("FrameworkReference", "Microsoft.AspNetCore.App")
-                     .ItemPackageReference(ServerSentEvents, packed.Version)
-                     .ItemPackageReference(AsyncApi, packed.Version);
+                     .ItemPackageReference(ServerSentEvents, packed.Version);
         tree.AddProject("pads", HostModel.None, library);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "pads", "Program.cs"), Pads, Cancellation);
 

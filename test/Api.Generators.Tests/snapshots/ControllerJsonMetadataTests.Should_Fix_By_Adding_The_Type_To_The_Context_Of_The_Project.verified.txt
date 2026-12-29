@@ -1,0 +1,34 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1055,
+      Title: JSON type of a controller action has no source generated metadata,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input2.cs: (16,21)-(16,42),
+      MessageFormat: {0} is read or written by the controller action {1}.{2}, but no JsonSerializerContext in this project or its references declares it, so an OpenAPI document that lists the action can't be written and answers 500; add [JsonSerializable(typeof({0}))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
+      Message: System.Collections.Generic.IEnumerable<Sample.Server.Forecast> is read or written by the controller action WeatherController.Get, but no JsonSerializerContext in this project or its references declares it, so an OpenAPI document that lists the action can't be written and answers 500; add [JsonSerializable(typeof(System.Collections.Generic.IEnumerable<Sample.Server.Forecast>))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions,
+      Category: LaunchPad.Api
+    }
+  ],
+  CodeFixes: [
+    {
+      Title: Add [JsonSerializable(typeof(System.Collections.Generic.IEnumerable<Sample.Server.Forecast>))] to AppJsonContext,
+      Documents: [
+        {
+          Name: Input3.cs,
+          Text:
+namespace Sample.Server
+{
+    [System.Text.Json.Serialization.JsonSerializable(typeof(Failure))]
+    [System.Text.Json.Serialization.JsonSerializable(typeof(System.Collections.Generic.IEnumerable<Sample.Server.Forecast>), TypeInfoPropertyName = "IEnumerableOfForecast")]
+    public abstract partial class AppJsonContext : System.Text.Json.Serialization.JsonSerializerContext
+    {
+        protected AppJsonContext() : base(null) { }
+    }
+}
+        }
+      ]
+    }
+  ]
+}

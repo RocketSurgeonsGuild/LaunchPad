@@ -14,8 +14,8 @@ using Rocket.Surgery.LaunchPad.Json;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
 
 /// <summary>
-///     Adds the <c>[JsonSerializable]</c> entries LPAD1030 asks for to a <c>JsonSerializerContext</c> of the project, or creates one beside the
-///     operation host when the project has none.
+///     Adds the <c>[JsonSerializable]</c> entries LPAD1030 and LPAD1055 ask for to a <c>JsonSerializerContext</c> of the project, or creates
+///     one beside the operation host or the controller when the project has none.
 /// </summary>
 /// <remarks>
 ///     Every entry gets a <c>TypeInfoPropertyName</c> named the way LaunchPad's generated context names them (<c>CreateRocket.Request</c> is
@@ -33,7 +33,7 @@ public sealed class AddJsonSerializableCodeFix : CodeFixProvider
     private const string SerializableMetadataName = "System.Text.Json.Serialization.JsonSerializableAttribute";
 
     /// <inheritdoc />
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [ApiDiagnostics.JsonMetadataMissing.Id];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = [ApiDiagnostics.JsonMetadataMissing.Id, ApiDiagnostics.ControllerJsonMetadataMissing.Id];
 
     /// <inheritdoc />
     public override FixAllProvider GetFixAllProvider() => AllTypesFixer.Instance;
@@ -321,7 +321,7 @@ public sealed class AddJsonSerializableCodeFix : CodeFixProvider
             var projects = new Dictionary<ProjectId, (DocumentId Document, TextSpan Span, List<string> Types)>();
             foreach (var diagnostic in diagnostics)
             {
-                if (diagnostic.Id != ApiDiagnostics.JsonMetadataMissing.Id
+                if (( diagnostic.Id != ApiDiagnostics.JsonMetadataMissing.Id && diagnostic.Id != ApiDiagnostics.ControllerJsonMetadataMissing.Id )
                  || !diagnostic.Properties.TryGetValue(JsonMetadataCoverage.TypeProperty, out var type)
                  || type is null
                  || DocumentOf(solution, diagnostic) is not { } document)

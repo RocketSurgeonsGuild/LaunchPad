@@ -1,0 +1,53 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD2023,
+      Severity: Info,
+      Location: Input.cs: (4,18)-(4,36),
+      Source: Regex("(?i)^abc$"),
+      Message: The pattern of [Regex] on 'Code' is built at run time and interpreted: declare it as a [GeneratedRegex] member of the domain primitive
+    },
+    {
+      Id: LPAD2025,
+      Severity: Warning,
+      Location: Input.cs: (4,18)-(4,36),
+      Source: Regex("(?i)^abc$"),
+      Message: The pattern '(?i)^abc$' of 'Code' is left out of the OpenAPI and AsyncAPI documents: ECMA-262 has no options in a pattern ('(?i)')
+    },
+    {
+      Id: LPAD2023,
+      Severity: Info,
+      Location: Input.cs: (4,38)-(4,62),
+      Source: Regex(@"^\p{IsGreek}+$"),
+      Message: The pattern of [Regex] on 'Code' is built at run time and interpreted: declare it as a [GeneratedRegex] member of the domain primitive
+    },
+    {
+      Id: LPAD2025,
+      Severity: Warning,
+      Location: Input.cs: (4,38)-(4,62),
+      Source: Regex(@"^\p{IsGreek}+$"),
+      Message: The pattern '^\p{IsGreek}+$' of 'Code' is left out of the OpenAPI and AsyncAPI documents: ECMA-262 has no Unicode blocks ('\p{IsGreek}'): write the range of characters
+    },
+    {
+      Id: LPAD2025,
+      Severity: Warning,
+      Location: Input.cs: (10,5)-(10,118),
+      Source: System.Text.RegularExpressions.GeneratedRegex("^[a-z]+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase),
+      Message: The pattern '^[a-z]+$' of 'Name' is left out of the OpenAPI and AsyncAPI documents: a published pattern carries no options, and IgnoreCase changes what 'a-z' matches
+    },
+    {
+      Id: LPAD2023,
+      Severity: Info,
+      Location: Input.cs: (14,19)-(14,36),
+      Source: Regex("^(?>a+)$"),
+      Message: The pattern of [Regex] on 'Id' is built at run time and interpreted: declare it as a [GeneratedRegex] member of the domain primitive
+    },
+    {
+      Id: LPAD2025,
+      Severity: Warning,
+      Location: Input.cs: (14,19)-(14,36),
+      Source: Regex("^(?>a+)$"),
+      Message: The pattern '^(?>a+)$' of 'Id' is left out of the OpenAPI and AsyncAPI documents: ECMA-262 has no atomic groups ('(?>')
+    }
+  ]
+}

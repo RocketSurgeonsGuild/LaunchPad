@@ -1,8 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
+        <NoWarn>$(NoWarn);CTJ001</NoWarn>
+        <!-- On purpose, to prove that a document leaves out a pattern it can't state. The generator reports it, so a #pragma doesn't turn it off. -->
+        <NoWarn>$(NoWarn);LPAD3113</NoWarn>
     </PropertyGroup>
     <ItemGroup>
+        <!-- Reads a published pattern as any JSON Schema validator does. -->
+        <PackageReference Include="Corvus.Text.Json.Validator" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
     </ItemGroup>

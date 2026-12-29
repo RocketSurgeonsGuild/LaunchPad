@@ -25,9 +25,15 @@ public sealed class Launch
 [Sends<CountdownHeld>]
 [Sends<Rockets.Retired>]
 [Sends<MissionOutcome>]
+[Sends<CrewAssigned>]
 public static partial class LaunchEvents;
 
 /// <summary>What the application tells its own clients: one of the events other services get too.</summary>
 [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
 [Sends<RocketLaunched>]
 public static partial class LaunchStream;
+
+/// <summary>What it tells the same clients over SignalR.</summary>
+[EventHost(EventTransport.SignalR, AllowAnonymous = true)]
+[Sends<RocketLaunched>]
+public static partial class LaunchUpdates;

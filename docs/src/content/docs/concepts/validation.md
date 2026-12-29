@@ -132,6 +132,18 @@ that was accepted with its response.
 The ASP.NET Core package also states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail
 addresses and URLs.
 
+### Patterns
+
+A document states a pattern as an ECMA-262 (JavaScript) expression, which doesn't read every pattern as .NET does. `[Matches]`,
+`[RegularExpression]` and `Matches("...")` in a function check a value the way the document says it, so `^\d+$` takes the digits 0 to 9
+only and `^[a-z]+$` rejects a line feed after the letters.
+[Domain primitives](../domain-primitives/#patterns-and-the-published-documents) do the same, and that page lists the differences.
+
+A pattern ECMA-262 can't express (`(?i)^abc$`, `^\p{IsGreek}+$`, or `RegexOptions.IgnoreCase` on one with letters) is checked as .NET reads
+it and left out of the document, and LPAD3113 warns about it. A rule a document never states, a warning or one with a `When`, is not
+reported. The generator reports LPAD3113, so `#pragma warning disable` doesn't reach it. To keep such a pattern, pass a
+`[GeneratedRegex]` member to `Matches` in a `Validate` function: no document states a `Regex` you pass, and it is used as it is.
+
 In a Blazor form, put `<LaunchPadValidator />` inside the `EditForm`. A field is validated when it changes, and
 `EditContext.IsValidationPending` is `true` for it while a rule that waits is running.
 
