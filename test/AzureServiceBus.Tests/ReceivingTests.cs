@@ -257,10 +257,18 @@ public class ReceivingTests(PostgreSql postgreSql)
         await broker.AllSettled.Select(settled => $"{settled.Outcome} {settled.DeliveryCount}").Should().BeEquivalentTo(["abandoned 1"]);
     }
 
+    // However long the broker takes to say that it has the event back, within what the receiver gives it.
     [Test]
-    public async Task Should_Cancel_The_Handlers_The_Host_Can_No_Longer_Wait_For()
+    [Arguments(0)]
+    [Arguments(500)]
+    public async Task Should_Cancel_The_Handlers_The_Host_Can_No_Longer_Wait_For(int milliseconds)
     {
         using var broker = new FakeServiceBus();
+        broker.RefuseSettlement = _ =>
+        {
+            Thread.Sleep(milliseconds);
+            return null;
+        };
         using var host = await Start(broker);
         var handling = host.Services.GetRequiredService<Handling>();
         handling.Answer = async (_, cancellationToken) =>

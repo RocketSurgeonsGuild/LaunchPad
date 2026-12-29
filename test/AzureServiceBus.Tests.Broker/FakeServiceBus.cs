@@ -82,7 +82,7 @@ public sealed class FakeServiceBus : IDisposable
     /// <summary>What settling a message is answered with in place of being done, by the message's ID.</summary>
     public Func<string, Error?> RefuseSettlement { get; set; } = _ => null;
 
-    /// <summary>Raised for every message that is settled.</summary>
+    /// <summary>Raised for every message that is settled, before the client is told.</summary>
     public event Action<Settled>? Settling;
 
     /// <summary>The next settlement, once for each.</summary>
@@ -372,10 +372,11 @@ public sealed class FakeServiceBus : IDisposable
                     break;
             }
 
-            dispositionContext.Complete();
+            // Before the answer: a client that has it may be done, and a test looks at what was settled once its application has stopped.
             owner.AllSettled.Enqueue(settled);
             owner._settled.Writer.TryWrite(settled);
             owner.Settling?.Invoke(settled);
+            dispositionContext.Complete();
             if (settled.Outcome == "abandoned") Add(pending with { Failures = pending.Failures + 1 });
         }
 

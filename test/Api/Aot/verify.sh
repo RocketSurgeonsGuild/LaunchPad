@@ -113,8 +113,7 @@ expect "$(call -X POST "$base/api/rockets" -d '{"name":"Slow"}')" 201
 for _ in $(seq 1 40); do grep -q '^Building Slow' "$out/server.log" && break; sleep 0.25; done
 kill "$events_pid" "$hub_pid" "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true
 finished() { grep -cxF "rocket.added/Subscriptions/workshop completed 1" "$broker_log"; }
-# The broker says so after it has answered the server, which is gone by now.
-for _ in $(seq 1 8); do [[ "$(finished)" == 2 ]] && break; sleep 0.25; done
+# The broker says so before it answers the server, which is gone by now.
 [[ "$(finished)" == 2 ]] || fail "expected the server to finish what it handled: $(cat "$broker_log")"
 if grep -q 'fail:' "$out/server.log"; then fail "server logged failures"; fi
 echo "native AOT round trip, event stream, SignalR hub, topic and subscription OK ($rid)"
