@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
 
 /// <summary>
 ///     Reports LPAD5001 for an <c>IDesignTimeDbContextFactory</c> that makes a DbContext without the application's joints, when they would change
-///     it. A factory in a library, whose own build doesn't know the application, is reported on the event host whose outbox it leaves out.
+///     it. A factory in a library, whose own build doesn't know the application, is reported on the event host whose outbox or inbox it leaves out.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DesignTimeFactoryAnalyzer : DiagnosticAnalyzer
@@ -82,10 +82,10 @@ public sealed class DesignTimeFactoryAnalyzer : DiagnosticAnalyzer
     private static void ReportReferencedFactory(SymbolAnalysisContext context, INamedTypeSymbol host)
     {
         var compilation = context.Compilation;
-        if (EventHostReader.OutboxContext(host, compilation, context.CancellationToken) is not { } dbContext
+        if (EventHostReader.EventsContext(host, compilation, context.CancellationToken) is not var (dbContext, tables)
          || SymbolEqualityComparer.Default.Equals(dbContext.ContainingAssembly, compilation.Assembly)
          || compilation.GetTypeByMetadataName(DesignTimeFactoryReader.DbContext) is not { } entityFramework
-         || !DesignTimeFactoryReader.LeavesOutTheOutbox(dbContext, compilation, context.CancellationToken))
+         || !DesignTimeFactoryReader.LeavesOutTheEvents(dbContext, compilation, context.CancellationToken))
         {
             return;
         }
@@ -94,7 +94,7 @@ public sealed class DesignTimeFactoryAnalyzer : DiagnosticAnalyzer
                                      .SelectMany(a => EventHostReader.Types(a.GlobalNamespace, context.CancellationToken))
                                      .FirstOrDefault(t => DesignTimeFactoryReader.Contexts(t, compilation).Contains(dbContext, SymbolEqualityComparer.Default));
         if (factory is null) return;
-        context.ReportDiagnostic(Diagnostic.Create(FactoryWithoutJoints, host.Locations.FirstOrDefault(), factory.ToDisplayString(), dbContext.Name, $"the outbox of {host.Name}", Library(dbContext)));
+        context.ReportDiagnostic(Diagnostic.Create(FactoryWithoutJoints, host.Locations.FirstOrDefault(), factory.ToDisplayString(), dbContext.Name, $"{tables} of {host.Name}", Library(dbContext)));
     }
 
     // A library doesn't know the joints of the applications that use it.

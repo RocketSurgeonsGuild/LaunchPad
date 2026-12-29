@@ -86,6 +86,7 @@ public class SdkImplicitUsingsTests(string targetFramework)
         "LaunchPadHybridCacheIdempotencyStore",
         "LaunchPadIdempotencyBehavior",
         "LaunchPadIdempotentRequestsJoint",
+        "LaunchPadInboxBehavior",
         "LaunchPadJointDbContextOptionsBuilder",
         "LaunchPadKeryxJoint",
         "LaunchPadNotificationValidatorBehavior",

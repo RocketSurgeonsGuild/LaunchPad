@@ -1,5 +1,6 @@
 #nullable enable
 Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsModelBuilderExtensions
+Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxServiceCollectionExtensions
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxLease
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxLease.ExpiresAt.get -> System.DateTimeOffset
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxLease.ExpiresAt.init -> void
@@ -10,4 +11,5 @@ Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxLease.Id.init -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxLease.OutboxLease() -> void
 Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxServiceCollectionExtensions
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsModelBuilderExtensions.AddLaunchPadEvents(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rocket.Surgery.LaunchPad.EntityFramework.Events.InboxServiceCollectionExtensions.AddInboxEvent<TContext, TRequest>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! subscription, string! eventName) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxServiceCollectionExtensions.AddOutboxEvent<TContext, TEvent>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! eventHost, string! eventName, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventSender!>! sender) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

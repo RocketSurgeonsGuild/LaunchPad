@@ -104,6 +104,14 @@
             Include="LaunchPadHybridCacheIdempotencyStore"
             References="Keryx;Microsoft.Extensions.Caching.Hybrid;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
+        <!--
+            Handles each received event once, through the IEventInbox an event host registers for it: in the Caching phase, after validation. It
+            is there for a host whose inbox is off too, where it does nothing.
+        -->
+        <_LaunchPadFoundationKeryxHostTemplate
+            Include="LaunchPadInboxBehavior"
+            References="Keryx;Rocket.Surgery.LaunchPad.Foundation.Events.Receiving"
+        />
         <_LaunchPadFoundationTemplate Include="@(_LaunchPadFoundationKeryxHostTemplate)" />
     </ItemGroup>
     <ItemGroup>

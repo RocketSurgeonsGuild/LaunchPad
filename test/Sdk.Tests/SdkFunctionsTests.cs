@@ -14,7 +14,8 @@ namespace Sdk.Tests;
 
 /// <summary>
 ///     Azure Functions applications built from the packed packages receive the events of their event hosts in the real Functions host
-///     (<c>func</c>), from a small AMQP broker that says what became of each message (<see cref="FakeServiceBus" />).
+///     (<c>func</c>), from a small AMQP broker that says what became of each message (<see cref="FakeServiceBus" />). They have no database and so
+///     no inbox, which <see cref="SdkFunctionsInboxTests" /> has.
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway projects.</param>
 [TargetFrameworks]
@@ -309,7 +310,7 @@ public class SdkFunctionsTests(string targetFramework)
         [JsonSerializable(typeof(PaymentSettled))]
         internal sealed partial class BillingJson : JsonSerializerContext;
 
-        [EventHost(EventTransport.AzureServiceBus, Subscription = "billing")]
+        [EventHost(EventTransport.AzureServiceBus, Subscription = "billing", Inbox = false)]
         [Receives<PaymentSettled>]
         public static partial class PaymentEvents;
 
@@ -367,7 +368,7 @@ public class SdkFunctionsTests(string targetFramework)
         [Event(Name = "payment.refused")]
         public record PaymentRefused(string What);
 
-        [EventHost(EventTransport.AzureServiceBus, Subscription = "ledger")]
+        [EventHost(EventTransport.AzureServiceBus, Subscription = "ledger", Inbox = false)]
         [Receives<PaymentRefused>]
         public static partial class LedgerEvents;
 

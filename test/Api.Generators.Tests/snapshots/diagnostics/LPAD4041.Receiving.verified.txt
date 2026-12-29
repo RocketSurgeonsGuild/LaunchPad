@@ -1,0 +1,14 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4041,
+      Title: The package of an event host's inbox is not referenced,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (4,25)-(4,89),
+      MessageFormat: {0} records each event it receives in the inbox of a DbContext, so that it is handled once, which needs a PackageReference to {1}; turn the inbox off with Inbox = false if every handler is safe to run twice for one event,
+      Message: LaunchEvents records each event it receives in the inbox of a DbContext, so that it is handled once, which needs a PackageReference to Rocket.Surgery.LaunchPad.EntityFramework.Events; turn the inbox off with Inbox = false if every handler is safe to run twice for one event,
+      Category: LaunchPad.Events
+    }
+  ]
+}

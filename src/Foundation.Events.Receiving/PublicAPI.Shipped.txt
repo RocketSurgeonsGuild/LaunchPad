@@ -8,6 +8,7 @@ Rocket.Surgery.LaunchPad.Events.IReceivedEvent
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent.DeliveryCount.get -> int
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent.Id.get -> string!
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent.Source.get -> string?
+Rocket.Surgery.LaunchPad.Events.IReceivedEvent.Subscription.get -> string?
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent.Time.get -> System.DateTimeOffset?
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Deconstruct(out TEvent Event) -> void
@@ -21,6 +22,8 @@ Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Received(Rocket.Surgery.LaunchP
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Received(TEvent Event) -> void
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Source.get -> string?
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Source.init -> void
+Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Subscription.get -> string?
+Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Subscription.init -> void
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Time.get -> System.DateTimeOffset?
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Time.init -> void
 Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions

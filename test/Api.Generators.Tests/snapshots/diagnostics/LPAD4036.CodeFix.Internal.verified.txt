@@ -33,6 +33,8 @@ namespace Sample.Host
     internal record Held;
 
     public static class OnHeld;
+
+    public class LaunchContext(Microsoft.EntityFrameworkCore.DbContextOptions<LaunchContext> options) : Microsoft.EntityFrameworkCore.DbContext(options);
 }
     }
   ]

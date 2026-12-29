@@ -15,7 +15,7 @@ namespace AzureServiceBus.AzureFunctions.Tests;
 public record LaunchPaid(string Launch);
 
 /// <summary>What the application receives by an event host of its own; the tests add other subscriptions by hand.</summary>
-[EventHost(EventTransport.AzureServiceBus, Subscription = "launch-control")]
+[EventHost(EventTransport.AzureServiceBus, Subscription = "launch-control", Inbox = false)]
 [Receives<LaunchPaid>]
 public static partial class LaunchPayments;
 

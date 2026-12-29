@@ -71,8 +71,8 @@ namespace Api.Aot.Server
     [Sends<RocketFate>]
     public static partial class RocketUpdates;
 
-    // What this server sends comes back to it, as it would from another service.
-    [EventHost(EventTransport.AzureServiceBus, Subscription = "workshop")]
+    // What this server sends comes back to it, as it would from another service. The inbox needs Entity Framework Core, which has no native AOT.
+    [EventHost(EventTransport.AzureServiceBus, Subscription = "workshop", Inbox = false)]
     [Receives<RocketAdded>]
     public static partial class WorkshopEvents;
 
