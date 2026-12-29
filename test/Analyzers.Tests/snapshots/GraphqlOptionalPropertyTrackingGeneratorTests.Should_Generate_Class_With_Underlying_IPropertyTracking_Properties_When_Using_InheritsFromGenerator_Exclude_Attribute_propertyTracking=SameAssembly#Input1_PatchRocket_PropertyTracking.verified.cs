@@ -72,7 +72,7 @@ namespace Sample.Core.Operations.Rockets
         }
 
         [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage, System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Analyzers", "version"), System.Runtime.CompilerServices.CompilerGenerated]
-        void IPropertyTracking<global::Request>.ResetChanges()
+        void global::Rocket.Surgery.LaunchPad.Foundation.IPropertyTracking<global::Request>.ResetChanges()
         {
             ResetChanges();
         }
