@@ -109,7 +109,7 @@ small packages, which the <a href="../launchpad-sdk/">LaunchPad SDK</a> chooses 
 </tr>
 <tr>
 <td><code dir="auto">Azure.Messaging.ServiceBus</code></td>
-<td><code dir="auto">.AzureServiceBus</code> and its outbox, in an ASP.NET Core application (see <a href="#events">Events</a>)</td>
+<td><code dir="auto">.AzureServiceBus</code>, its outbox and what receives, in an ASP.NET Core application (see <a href="#events">Events</a>)</td>
 </tr>
 <tr>
 <td>an event transport of LaunchPad</td>
@@ -150,6 +150,11 @@ the project, or a library it uses, declares an event host.</p>
 <td><code dir="auto">LaunchPadEnableEntityFrameworkEvents</code> or <code dir="auto">LaunchPadEnableAzureServiceBus</code></td>
 </tr>
 <tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code>, added or referenced, and <code dir="auto">Keryx</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events.Receiving</code></td>
+<td><code dir="auto">LaunchPadEnableEventsReceiving</code> or <code dir="auto">LaunchPadEnableAzureServiceBus</code></td>
+</tr>
+<tr>
 <td>a reference to <code dir="auto">Rocket.Surgery.LaunchPad.ServerSentEvents</code>, <code dir="auto">.SignalR</code> or <code dir="auto">.AzureServiceBus</code>, in any kind of project</td>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.AsyncApi</code></td>
 <td><code dir="auto">LaunchPadEnableAsyncApi</code></td>
@@ -167,6 +172,7 @@ server-sent events and SignalR from the shared framework, so no reference tells 
 says which package is missing.</li>
 <li><strong>Reference <code dir="auto">Rocket.Surgery.LaunchPad.AzureFunctions.Events</code> yourself too.</strong> It adds a function to the application and turns the outbox’s
 background service off there, so the SDK never adds it.</li>
+<li><strong>A library that has only handlers of received events</strong> references <code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events.Receiving</code> itself, as it has no transport.</li>
 <li><strong><code dir="auto">Rocket.Surgery.LaunchPad.AsyncApi</code> needs the ASP.NET Core shared framework</strong>, also in a worker or a library, and in whatever uses that
 library. A worker that references <code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code> therefore needs the ASP.NET Core runtime where it runs, such as
 the <code dir="auto">aspnet</code> container image instead of <code dir="auto">runtime</code>. <code dir="auto">LaunchPadEnableAsyncApi=false</code> avoids that.</li>

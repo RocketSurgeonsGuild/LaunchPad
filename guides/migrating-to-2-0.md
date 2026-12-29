@@ -237,14 +237,25 @@ HTTP, a status with the case in the trailers over gRPC, an error with its code o
   `PreconditionFailed`, and their base `Problem`. A case of your own gets its status from its name or from `[ApiError]`.
 - Return the case where 1.x threw: `throw new NotFoundException()` becomes `return new NotFound("...")`, and a `NotAuthorizedException`
   becomes `Forbidden`.
-- An exception thrown by an operation that answers once is an unexpected error: 500 over HTTP.
+- An operation that answers once does not report a failure by throwing: an exception LaunchPad doesn't know is an unexpected error, 500 over
+  HTTP.
 - The OpenAPI document and the `.proto` describe each error case, so generated clients see them.
 
 A **stream** still reports a failure by throwing, because it has no response to answer with
 ([ADR-0014](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0014-a-stream-reports-a-failure-by-throwing.md)). An
 `IStreamRequest<T>` handler throws `NotFoundException`, `NotAuthorizedException` or `RequestFailedException`, still in
-`Rocket.Surgery.LaunchPad.Foundation`, when its first item is asked for. Over HTTP the exception handler answers it as problem details, so
-the application calls `app.UseExceptionHandler()`.
+`Rocket.Surgery.LaunchPad.Foundation`, when its first item is asked for. So does the handler of a request with no response (an `IRequest`).
+Over HTTP the exception handler answers it as problem details, so the application calls `app.UseExceptionHandler()`.
+
+Refusals change in two ways:
+
+- **The GraphQL code of `NotAuthorizedException` is `FORBIDDEN`**, the code of the `Forbidden` case. It was `NOTAUTHORIZED`, so change a
+  client that looks for that code in `extensions.code`.
+- `NotAuthenticatedException` is new, for a caller who isn't signed in: 401 over HTTP, `Unauthenticated` over gRPC and `UNAUTHENTICATED` over
+  GraphQL. In 1.x `NotAuthorizedException` was the only exception for both, and answered 403.
+
+Both now also name the case a union response has for them, `Unauthorized` or `Forbidden`, as `case` in the problem details, the gRPC
+trailers and the GraphQL extensions.
 
 ## Operations are exposed through operation hosts
 
@@ -372,7 +383,8 @@ native AOT ([ADR-0007](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/mai
 - ASP.NET Core's reflection resolver is taken out of the HTTP JSON options too, so a missing type fails during development.
   `LaunchPadAspNetCoreJsonReflection=true` keeps it while you migrate.
 - LPAD1030 names each Minimal API body or response type that no JSON context declares, in the generated endpoints and your own. One in an
-  endpoint of your own makes every endpoint of the application answer 500. LPAD1055 names those of your own controllers' actions, without
+  endpoint of your own makes every endpoint of the application answer 500. It names a form mapped to an object too, without which the OpenAPI
+  document answers 500. LPAD1055 names those of your own controllers' actions, without
   which the OpenAPI document answers 500.
 
 See [JSON and native AOT](../json-and-native-aot/).

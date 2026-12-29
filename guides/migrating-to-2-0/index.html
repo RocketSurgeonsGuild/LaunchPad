@@ -323,14 +323,24 @@ HTTP, a status with the case in the trailers over gRPC, an error with its code o
 <code dir="auto">PreconditionFailed</code>, and their base <code dir="auto">Problem</code>. A case of your own gets its status from its name or from <code dir="auto">[ApiError]</code>.</li>
 <li>Return the case where 1.x threw: <code dir="auto">throw new NotFoundException()</code> becomes <code dir="auto">return new NotFound("...")</code>, and a <code dir="auto">NotAuthorizedException</code>
 becomes <code dir="auto">Forbidden</code>.</li>
-<li>An exception thrown by an operation that answers once is an unexpected error: 500 over HTTP.</li>
+<li>An operation that answers once does not report a failure by throwing: an exception LaunchPad doesn’t know is an unexpected error, 500 over
+HTTP.</li>
 <li>The OpenAPI document and the <code dir="auto">.proto</code> describe each error case, so generated clients see them.</li>
 </ul>
 <p>A <strong>stream</strong> still reports a failure by throwing, because it has no response to answer with
 (<a href="https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0014-a-stream-reports-a-failure-by-throwing.md">ADR-0014</a>). An
 <code dir="auto">IStreamRequest&#x3C;T></code> handler throws <code dir="auto">NotFoundException</code>, <code dir="auto">NotAuthorizedException</code> or <code dir="auto">RequestFailedException</code>, still in
-<code dir="auto">Rocket.Surgery.LaunchPad.Foundation</code>, when its first item is asked for. Over HTTP the exception handler answers it as problem details, so
-the application calls <code dir="auto">app.UseExceptionHandler()</code>.</p>
+<code dir="auto">Rocket.Surgery.LaunchPad.Foundation</code>, when its first item is asked for. So does the handler of a request with no response (an <code dir="auto">IRequest</code>).
+Over HTTP the exception handler answers it as problem details, so the application calls <code dir="auto">app.UseExceptionHandler()</code>.</p>
+<p>Refusals change in two ways:</p>
+<ul>
+<li><strong>The GraphQL code of <code dir="auto">NotAuthorizedException</code> is <code dir="auto">FORBIDDEN</code></strong>, the code of the <code dir="auto">Forbidden</code> case. It was <code dir="auto">NOTAUTHORIZED</code>, so change a
+client that looks for that code in <code dir="auto">extensions.code</code>.</li>
+<li><code dir="auto">NotAuthenticatedException</code> is new, for a caller who isn’t signed in: 401 over HTTP, <code dir="auto">Unauthenticated</code> over gRPC and <code dir="auto">UNAUTHENTICATED</code> over
+GraphQL. In 1.x <code dir="auto">NotAuthorizedException</code> was the only exception for both, and answered 403.</li>
+</ul>
+<p>Both now also name the case a union response has for them, <code dir="auto">Unauthorized</code> or <code dir="auto">Forbidden</code>, as <code dir="auto">case</code> in the problem details, the gRPC
+trailers and the GraphQL extensions.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="operations-are-exposed-through-operation-hosts">Operations are exposed through operation hosts</h2><a class="sl-anchor-link" href="#operations-are-exposed-through-operation-hosts"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Operations are exposed through operation hosts”</span></a></div>
 <p>1.x mapped mediator requests to MVC actions through <code dir="auto">RestfulApiController</code> and partial action methods. In 2.0 an operation is reachable
 over a transport only where an <strong>operation host</strong> lists it, and the generator writes the endpoint, action, gRPC method or GraphQL field
@@ -426,7 +436,8 @@ context of your own.</li>
 <li>ASP.NET Core’s reflection resolver is taken out of the HTTP JSON options too, so a missing type fails during development.
 <code dir="auto">LaunchPadAspNetCoreJsonReflection=true</code> keeps it while you migrate.</li>
 <li>LPAD1030 names each Minimal API body or response type that no JSON context declares, in the generated endpoints and your own. One in an
-endpoint of your own makes every endpoint of the application answer 500. LPAD1055 names those of your own controllers’ actions, without
+endpoint of your own makes every endpoint of the application answer 500. It names a form mapped to an object too, without which the OpenAPI
+document answers 500. LPAD1055 names those of your own controllers’ actions, without
 which the OpenAPI document answers 500.</li>
 </ul>
 <p>See <a href="../json-and-native-aot/">JSON and native AOT</a>.</p>

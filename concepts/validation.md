@@ -109,7 +109,8 @@ warning (`Severity = ValidationSeverity.Warning`) is reported and does not rejec
 
 - A rule declared for a **base class** or an **interface** applies to every type that derives from or implements it, in the same
   assembly or in one that references it.
-- `[InheritFrom<T>]` and `v.Include<T>()` bring `T`'s rules for the members the type takes from it.
+- `[InheritFrom<T>]` and `v.Include<T>()` bring `T`'s rules for the members the type takes from it. A `Validate` function can name
+  those members too, to add rules of its own.
 - The view model of a `[Mutable<T>]` type is validated as the `T` it makes, and one field at a time with `T`'s rules.
 - An application can add rules to a type a library declares. Its validator runs the library's rules and then its own.
 

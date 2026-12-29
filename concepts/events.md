@@ -1,7 +1,7 @@
 # Events
 
 An **event** is a message that says something happened, sent to other processes without any of them asking for it. An application lists
-the events it sends on an **event host**, a class for one transport, the way an [operation host](../operations/) lists operations.
+the events it sends, and those it [receives](#receiving-events), on an **event host**, a class for one transport, the way an [operation host](../operations/) lists operations.
 LaunchPad writes the code that carries them. One publish sends the event over every event host that lists it.
 
 | Transport                                 | For                                      | An event is sent                                                                     |
@@ -332,10 +332,10 @@ one on Entity Framework Core.
 Each event goes to **a topic of its own, with the event's name**. The code that deploys the namespace creates the topics, and a subscription
 for each service that receives one. An application runs with the right to send and no more.
 
-For local development and tests, `CreateTopics = true` creates the topics that are missing, with the namespace's defaults. It needs the role
-**Azure Service Bus Data Owner**, so leave it off in production. It creates no subscriptions.
+For local development and tests, `CreateTopics = true` creates the topics that are missing, and the subscriptions the application receives
+from, with the namespace's defaults. It needs the role **Azure Service Bus Data Owner**, so leave it off in production.
 
-An event can be listed on one Service Bus host only, since it has one topic (LPAD4033).
+An event can be sent by one Service Bus host only, since it has one topic (LPAD4033).
 
 ### The message
 
@@ -353,8 +353,120 @@ A message is a [CloudEvent](https://cloudevents.io) in binary mode, which any Se
 | `cloudEvents_traceparent`, `traceparent`, `Diagnostic-Id` | the [trace](#tracing) it was published in                                      |
 | `cloudEvents_tracestate`, `tracestate`                    | the vendors' part of the trace, where there is one                             |
 
-The [AsyncAPI documents](#asyncapi-documents) describe the topics and these properties to the services that read them. LaunchPad doesn't
-receive events yet ([#3506](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3506)).
+The [AsyncAPI documents](#asyncapi-documents) describe the topics and these properties to the services that read them.
+
+## Receiving events
+
+An application receives events over Azure Service Bus. It lists them on an event host with `[Receives<T>]`, and names the **subscription** it
+reads on the topic of each:
+
+```csharp
+[EventHost(EventTransport.AzureServiceBus, Subscription = "launch-control")]
+[Receives<PaymentSettled>]
+public static partial class PaymentEvents;
+```
+
+Reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [the package that sends](#azure-service-bus), and the
+[LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`. Without the SDK, reference both packages of
+LaunchPad and Keryx yourself. A host that only receives needs no `DbContext` and no outbox. The identity needs the role **Azure Service Bus Data Receiver**.
+
+Each event has **one handler**. Declare a request derived from `Received<TEvent>`, with the handler beside it:
+
+```csharp
+public static partial class OnPaymentSettled
+{
+    public sealed record Message(PaymentSettled Event) : Received<PaymentSettled>(Event);
+
+    private static async ValueTask<Outcome> Handle(Message message, LaunchContext context, CancellationToken cancellationToken)
+    {
+        var launch = await context.Launches.FindAsync([message.Event.LaunchId], cancellationToken);
+        if (launch is null) return new Reject("No such launch");
+
+        launch.IsPaid = true;
+        await context.SaveChangesAsync(cancellationToken);
+        return new Done();
+    }
+}
+```
+
+- **It is a Keryx request like any other**, so its behaviors run, and it can be sent in a test without a broker. Each delivery has a service scope of its own.
+- **The request and its handler can be in a library** the application references. LPAD4036 reports a listed event with no request, and its code
+  fix writes one. Keryx reports a request with no handler, or with two.
+- **`message` has what the sender said about the event**: its `Id`, the same at every delivery, its `Source` and `Time`, and the
+  `DeliveryCount`.
+- **An interface or abstract event needs `[JsonDerivedType]`s** that say which types it can be. The application doesn't start without them.
+- **An event the handler publishes** goes out when the handler's changes are committed, as [anywhere else](#when-clients-get-an-event), and
+  not at all when it fails before that. It is in the trace of the event being handled.
+- **An event host can both send and receive**, and an event can be on both lists: the application then gets its own.
+- **The JSON context LaunchPad writes covers** the events a host receives, as it does those it sends. Register a context of your own with
+  `AddJsonTypeInfoResolver`, as for [the outbox](#publishing-with-the-applications-changes): an application that has none for an event stops
+  when it starts.
+
+### What a handler answers
+
+| Outcome                    | What becomes of the event                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `new Done()`               | It is handled, and leaves the subscription.                                                             |
+| `new Retry()`              | It is delivered again later. `new Retry(TimeSpan.FromMinutes(1))` says when; `Reason` says why.         |
+| `new Reject("The reason")` | It goes to the subscription's dead-letter queue at once, with the reason and an optional `Description`. |
+| an exception               | The same as `Retry()`, with the exception logged and kept as the reason.                                |
+
+**An event can arrive more than once**, for example when the application dies between handling it and saying so. A handler must be safe
+to run twice, or remember the `Id`s it has seen. LaunchPad will do that itself in a later release
+([#3507](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3507)).
+
+### Retries
+
+The wait before the next delivery is two seconds, then four, and doubles up to five minutes. A subscription allows ten deliveries unless it
+says otherwise, which with these defaults take over thirteen minutes, so a shorter outage costs no event. After the last one Azure Service
+Bus moves the event to the dead-letter queue itself. Why the last delivery failed is in the message's `launchpad_retryReason` property.
+
+- **An event that waits stays locked to the instance**, because Azure Service Bus has no delay of its own, and counts towards
+  `MaxConcurrentEvents`. An instance whose handlers all fail therefore stops taking events, rather than failing all of them.
+- **`MaxRetryDelay` is the longest delay**, also for one the handler asks for. For a longer wait, save the work and answer `Done`.
+- **The last delivery waits too**, before Azure Service Bus gets it back and moves it to the dead-letter queue.
+- **When the application stops**, it takes no new events, gives back those that wait at once, and waits for the handlers that run, for as
+  long as the host's `ShutdownTimeout` (30 seconds by default). After that their cancellation token is cancelled, and their events are
+  delivered to another instance. A handler that needs a hosted service of the application works until that service stops: one registered
+  after the event host stops first.
+
+### What no handler sees
+
+These go to the dead-letter queue at once, since no later delivery would change them:
+
+| Dead-letter reason | When                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `Unreadable`       | The body isn't JSON the event can be read from, or doesn't say which derived type it is.                      |
+| `UnknownEvent`     | The message's `cloudEvents_type` isn't the name of the event the host receives from the topic, or is missing. |
+| `Invalid`          | The event breaks its [validation](../validation/) rules. The description says which.                          |
+
+The rules are the event's own: attributes on a type marked `[Validate]`, or a `Validate` function, which can be in the application that
+receives it. An event without rules is always valid. Rules for the `Received<TEvent>` request are not used, and LPAD3110 reports a
+`Validate` function that declares some.
+
+```csharp
+public static partial class OnPaymentSettled
+{
+    private static void Validate(IValidationBuilder<PaymentSettled> v) => v.Ensure(x => x.Amount).GreaterThan(0);
+}
+```
+
+A message from a service without LaunchPad is read too, as long as it is a CloudEvent in binary mode with the attribute names of
+[the message](#the-message).
+
+### Settings for receiving
+
+These are on `AzureServiceBusOptions`, beside those for [the namespace](#who-sends):
+
+| Setting               | Default   | Meaning                                                                                                  |
+| --------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
+| `Receive`             | on        | Off, this instance leaves the events to the others.                                                      |
+| `MaxConcurrentEvents` | 10        | How many events of one subscription an instance handles at a time, those that wait for a retry included  |
+| `MaxHandlingTime`     | 5 minutes | How long a handler may take. Then its cancellation token is cancelled, and the event is delivered again. |
+| `RetryDelay`          | 2 seconds | The wait before the second delivery. It doubles with each one after that.                                |
+| `MaxRetryDelay`       | 5 minutes | The longest wait                                                                                         |
+
+An application doesn't receive while its [documents are written](#files-written-by-the-build) by the build.
 
 ## Server-sent events
 
@@ -588,8 +700,8 @@ that adds it warns (IL2026, IL2104, IL3053). Event hosts over JSON publish witho
   [OpenAPI documents](../../guides/api-generators/#audiences), and like those they are served in every environment and to anyone.
 - The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
 
-A document has the address of each event host the application maps and the topic of each event it sends to Azure Service Bus, and the events
-with their JSON schemas. An event that is on several hosts is an operation of each. The descriptions are the XML
+A document has the address of each event host the application maps and the topic of each event it sends to or receives from Azure Service Bus, and the events
+with their JSON schemas. An event the application receives is an operation with the action `receive`. An event that is on several hosts is an operation of each. The descriptions are the XML
 documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its
 cases. An `[Obsolete]` event is marked deprecated, with the dates of its
 [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport
@@ -599,7 +711,7 @@ knows is under `bindings`, in a field of its own:
 - **`x-signalr`**, for SignalR, has the `protocols` a client of the hub can speak and the `method` each event calls. The method's two
   `arguments` are the message's payload, which is the event, and its headers, which are the CloudEvents attributes. `messagepack` is one of the
   protocols only when the application [adds it](#messagepack).
-- **`x-servicebus`**, for Azure Service Bus, has the `Subject` of the message. The [properties](#the-message) beside the body are the message's
+- **`x-servicebus`**, for Azure Service Bus, has the `Subject` of a message the application sends and the `subscription` of one it receives. The [properties](#the-message) beside the body are the message's
   `headers`. The server is `{namespace}.servicebus.windows.net`, as only a deployment knows its namespace.
 
 Every event and every type inside one is a schema of its own, named after the type, so a client generator has a name for each: objects, enums,
@@ -644,7 +756,7 @@ services.Configure<AsyncApiOptions>("public-v2", options => options
 
 Without a server of the transport's protocol, a document names the one it was asked from.
 
-A worker serves nothing, so ask for its document in the process. With the package it
+A worker serves nothing. [Its build writes its documents](#the-documents-of-a-worker), or ask for one in the process. With the package it
 [needs the ASP.NET Core runtime](../integration-packages/#events):
 
 ```csharp
@@ -676,6 +788,45 @@ that name. The build doesn't know where the application will run, so its files h
 - An application with this package that applies no Joints calls `services.AddLaunchPadAsyncApi()` even without an event host, or this build step
   fails ("Unable to find service type"). `LaunchPadEnableAsyncApi=false` leaves the package out instead.
 - A project with `<TargetFrameworks>` that is built or published with `-f` gets no files of either kind. Build it without `-f`.
+- A build that changed nothing doesn't write the files again.
+
+The build starts the application to write its documents, on a machine without its database, broker or settings. LaunchPad's receiver, its
+outbox and what creates topics and subscriptions don't start then, and need no settings. The application's own hosted services do, and one
+that throws fails the build. Such a service asks first, as does code before `ConfigureDovetail()` that needs a setting:
+
+```csharp
+// Rocket.Surgery.LaunchPad.Events
+if (!DocumentBuild.IsRunning) builder.Services.AddHostedService<Countdown>();
+```
+
+It is true in that build only, whatever the application's name, settings, environment variables and arguments are.
+
+### The documents of a worker
+
+A worker opts in with one package, and its build writes a file for each of its documents, such as `obj/Launch.Control_internal.json`:
+
+```xml
+<PropertyGroup>
+    <!-- optional: the files go to obj otherwise -->
+    <OpenApiDocumentsDirectory>documents</OpenApiDocumentsDirectory>
+</PropertyGroup>
+<ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+</ItemGroup>
+```
+
+A worker isn't started for it. The build runs its program up to `ConfigureDovetail()`, which builds the host and ends the program there with
+.NET's `HostAbortedException`, as `dotnet ef` does. So no hosted service starts, the application's own included, and nothing after that line
+runs, such as a migration of the database. What the program does before that line does run: it has to work without the settings the build
+doesn't have, or ask `DocumentBuild.IsRunning`.
+
+The exception has to leave the program as it is. Await `ConfigureDovetail()`, as `.Result` and `.Wait()` wrap it in another, and let it pass
+where the program catches everything: `catch (Exception e) when (e is not HostAbortedException)`.
+
+- The file is byte for byte the document the running worker gives for itself.
+- The documents are those of the first host the program builds, and only that one ends the program.
+- A worker that applies no Joints is started, as a web application is, and its own hosted services with it.
+- A worker without an event has no document, and this build step fails ("Unable to find any registered documents").
 
 ## Tracing
 
@@ -686,6 +837,7 @@ setup. Publishing an event is part of the trace of the request that does it, and
 POST /launch                    the HTTP request, in its caller's trace
   publish RocketLaunched        IEventPublisher
     send RocketLaunched         one for each event host
+    process RocketLaunched      each delivery, in the service that receives it
 ```
 
 - The spans come from the activity source `EventsInstrumentation.Name` (`Rocket.Surgery.LaunchPad.Events`), which
@@ -693,6 +845,10 @@ POST /launch                    the HTTP request, in its caller's trace
 - `messaging.message.id` on the spans is the event's ID, the one a client gets as `id`. On the send span, `launchpad.event.clients` is how many clients
   were connected, over server-sent events; SignalR doesn't say. An event that could not be sent marks both spans as failed, or its own alone after a commit,
   when the publish has ended.
+- **An event the application receives is handled in the trace it carries.** The handler, the requests it sends and the events it publishes
+  are all under `process RocketLaunched`, a span for each delivery with its number (`messaging.servicebus.message.delivery_count`) and
+  outcome (`launchpad.event.outcome`: `done`, `retry` or `reject`). Anything but `done` marks it as failed. An event without a trace starts a
+  new one.
 - **An event sent from the outbox stays in the trace of its request**, however long ago that ended: its row keeps the `traceparent` and
   `tracestate` of the publish. The message carries them under the names of CloudEvents, OpenTelemetry and the Azure SDKs, so a receiver
   continues the trace.
@@ -704,37 +860,42 @@ POST /launch                    the HTTP request, in its caller's trace
 ## Native AOT
 
 Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox doesn't**, because
-[Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn't, so neither does an event host over Azure
-Service Bus. `Rocket.Surgery.LaunchPad.AzureServiceBus` itself does, which is the part that sends a message.
+[Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn't, so neither does an event host that
+sends over Azure Service Bus. One that only receives does. `Rocket.Surgery.LaunchPad.AzureServiceBus` itself does too, which is the part that sends a message.
 Publishing an application with the documents prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot).
 
 LPAD1030 reports an event that no JSON context declares, and publishing
 one throws. The JSON context LaunchPad writes covers the events of referenced libraries: those marked `[Event]`, and those listed by an
-event host in a library. For an event declared in the application's own project, or one of a library that marks nothing, declare a
+event host in a library, sent or received. For an event declared in the application's own project, or one of a library that marks nothing, declare a
 [context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own). A library with an event host is told LPAD1030 all the
 same, since it can't see the context of the application that will use it; `LaunchPadApiRequireJsonContext=false` in the library turns that off.
 
 `System.Text.Json` warns (SYSLIB1227) about a union whose cases all have the same JSON shape in the project whose JSON context declares it,
-as it couldn't tell them apart when reading. An event is only written here, so the warning can be turned off on the union. A client can't tell the cases
-apart either: list the cases as events of their own when it has to.
+as it couldn't tell them apart when reading. An event that is only sent is never read here, so the warning can be turned off on its union. A client can't tell the cases
+apart either: list the cases as events of their own when it has to. An application that _receives_ such a union doesn't start until the union
+has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]`.
 
 ## Diagnostics
 
-| ID       | Reported when                                                                                        |
-| -------- | ---------------------------------------------------------------------------------------------------- |
-| LPAD4001 | an event host is not a top-level static partial class; the code fix makes it one                     |
-| LPAD4002 | the project doesn't reference the package of the host's transport                                    |
-| LPAD4003 | a host lists an event twice                                                                          |
-| LPAD4004 | an event's name has other characters than letters, digits, `.`, `_` and `-`, or is `open` or `error` |
-| LPAD4005 | two events of a host have the same name                                                              |
-| LPAD4006 | a listed type can't be an event, such as an array or a type the host can't name                      |
-| LPAD4007 | a version is not a number like `2.1` or a date like `2024-12-01`, with or without a status (`-beta`) |
-| LPAD4008 | two hosts have the same route                                                                        |
-| LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                     |
-| LPAD4010 | a host allows anonymous clients and asks for authorization                                           |
-| LPAD4020 | two events of a SignalR host have names that differ only in case                                     |
-| LPAD4030 | a Service Bus host names no `DbContext`, and the application has none or several                     |
-| LPAD4031 | the type a host names as its `DbContext` isn't one the application can have                          |
-| LPAD4032 | an event's name can't be the name of a topic                                                         |
-| LPAD4033 | two events have the same topic, or two Service Bus hosts list one event                              |
-| LPAD4034 | a host has a setting its transport doesn't use, such as `Policy` over Service Bus                    |
+| ID       | Reported when                                                                                             |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| LPAD4001 | an event host is not a top-level static partial class; the code fix makes it one                          |
+| LPAD4002 | the project doesn't reference the package of the host's transport                                         |
+| LPAD4003 | a host lists an event to send, or to receive, twice                                                       |
+| LPAD4004 | an event's name has other characters than letters, digits, `.`, `_` and `-`, or is `open` or `error`      |
+| LPAD4005 | two events of a host have the same name                                                                   |
+| LPAD4006 | a listed type can't be an event, such as an array or a type the host can't name                           |
+| LPAD4007 | a version is not a number like `2.1` or a date like `2024-12-01`, with or without a status (`-beta`)      |
+| LPAD4008 | two hosts have the same route                                                                             |
+| LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
+| LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
+| LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
+| LPAD4030 | a Service Bus host names no `DbContext`, and the application has none or several                          |
+| LPAD4031 | the type a host names as its `DbContext` isn't one the application can have                               |
+| LPAD4032 | an event's name can't be the name of a topic                                                              |
+| LPAD4033 | two events have the same topic, or two Service Bus hosts send, or receive, one event                      |
+| LPAD4034 | a host has a setting its transport doesn't use, such as `Policy` over Service Bus                         |
+| LPAD4036 | a received event has no request derived from `Received<TEvent>` that can be used; the code fix writes one |
+| LPAD4037 | a received event has several requests derived from `Received<TEvent>`                                     |
+| LPAD4038 | a host that receives names no `Subscription`, or one that can't be the name of a subscription             |
+| LPAD4039 | a host receives an event over a transport that only sends                                                 |

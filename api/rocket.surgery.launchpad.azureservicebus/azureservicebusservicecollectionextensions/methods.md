@@ -3,9 +3,50 @@
 - Package: [Rocket.Surgery.LaunchPad.AzureServiceBus](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus.md)
 - Type: [AzureServiceBusServiceCollectionExtensions](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus/azureservicebusservicecollectionextensions.md)
 - Kind: `Methods`
-- Members: `1`
+- Members: `2`
 
-Registers what the event hosts over Azure Service Bus send with.
+Registers what the event hosts over Azure Service Bus send and receive with.
+
+<a id="addazureservicebussubscription"></a>
+<a id="addazureservicebussubscription-iservicecollection-string-string-func-iserviceprovider-ieventreceiver"></a>
+
+## AddAzureServiceBusSubscription(IServiceCollection, string, string, Func<IServiceProvider, IEventReceiver>)
+
+- Name: `AddAzureServiceBusSubscription(IServiceCollection, string, string, Func<IServiceProvider, IEventReceiver>)`
+- Modifiers: `extension`
+- Returns: `IServiceCollection`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a5ef1c26dc5f2ff002afdd1b1e01d4f84f049c17/src/AzureServiceBus/AzureServiceBusServiceCollectionExtensions.cs#L49-L57)
+
+Registers a subscription an event host receives an event from. The `Add{Host}` LaunchPad's analyzer writes for the host calls it for each event the host receives. Adding a subscription again changes nothing.
+
+```csharp
+public static class AzureServiceBusServiceCollectionExtensions
+{
+    public static IServiceCollection AddAzureServiceBusSubscription(
+        this IServiceCollection services,
+        string topic,
+        string subscription,
+        Func<IServiceProvider, IEventReceiver> receiver)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `services` (`IServiceCollection`)
+  The service collection.
+- `topic` (`string`)
+  The topic's name, which is the event's.
+- `subscription` (`string`)
+  The subscription's name.
+- `receiver` (`Func<IServiceProvider, IEventReceiver>`)
+  Makes what handles the event. It is called once, when the application starts.
+
+## Returns
+
+`IServiceCollection` -- The service collection.
 
 <a id="addazureservicebustopic"></a>
 <a id="addazureservicebustopic-iservicecollection-string"></a>
@@ -15,7 +56,7 @@ Registers what the event hosts over Azure Service Bus send with.
 - Name: `AddAzureServiceBusTopic(IServiceCollection, string)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.694e76e1cb14df1055395b0f3d6adeb31486da9d/src/AzureServiceBus/AzureServiceBusServiceCollectionExtensions.cs#L25-L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a5ef1c26dc5f2ff002afdd1b1e01d4f84f049c17/src/AzureServiceBus/AzureServiceBusServiceCollectionExtensions.cs#L27-L34)
 
 Registers a topic an event host sends to, and the application's connection to the namespace. The `Add{Host}` LaunchPad's analyzer writes for the host calls it for each event the host lists. Adding a topic again changes nothing.
 

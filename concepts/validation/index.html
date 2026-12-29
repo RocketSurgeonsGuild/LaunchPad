@@ -120,7 +120,8 @@ warning (<code dir="auto">Severity = ValidationSeverity.Warning</code>) is repor
 <ul>
 <li>A rule declared for a <strong>base class</strong> or an <strong>interface</strong> applies to every type that derives from or implements it, in the same
 assembly or in one that references it.</li>
-<li><code dir="auto">[InheritFrom&#x3C;T>]</code> and <code dir="auto">v.Include&#x3C;T>()</code> bring <code dir="auto">T</code>’s rules for the members the type takes from it.</li>
+<li><code dir="auto">[InheritFrom&#x3C;T>]</code> and <code dir="auto">v.Include&#x3C;T>()</code> bring <code dir="auto">T</code>’s rules for the members the type takes from it. A <code dir="auto">Validate</code> function can name
+those members too, to add rules of its own.</li>
 <li>The view model of a <code dir="auto">[Mutable&#x3C;T>]</code> type is validated as the <code dir="auto">T</code> it makes, and one field at a time with <code dir="auto">T</code>’s rules.</li>
 <li>An application can add rules to a type a library declares. Its validator runs the library’s rules and then its own.</li>
 </ul>
