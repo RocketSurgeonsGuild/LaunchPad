@@ -9,6 +9,8 @@
         <!-- The application brings the worker itself (Microsoft.Azure.Functions.Worker). -->
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Core" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.ServiceBus" />
+        <!-- The trigger extension brings 2.55.0, which doesn't work with the resilience handlers LaunchPad gives every HttpClient (2.64.0 and later do). -->
+        <PackageReference Include="Grpc.Net.ClientFactory" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\AzureServiceBus\Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />

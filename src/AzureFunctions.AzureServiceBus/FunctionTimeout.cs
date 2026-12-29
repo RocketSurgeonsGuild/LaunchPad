@@ -26,9 +26,12 @@ internal static class FunctionTimeout
     // of days, is no limit.
     private static TimeSpan? Read(IConfiguration configuration, string directory)
     {
-        return  TimeSpan.TryParse(configuration["AzureFunctionsJobHost:functionTimeout"] ?? HostJson(directory), CultureInfo.InvariantCulture, out var timeout) 
-            ?   timeout > TimeSpan.Zero ? timeout : null  
-            : (TimeSpan?)( string.Equals(configuration["WEBSITE_SKU"], "Dynamic", StringComparison.OrdinalIgnoreCase) ? TimeSpan.FromMinutes(5) : TimeSpan.FromMinutes(30) );
+        if (!TimeSpan.TryParse(configuration["AzureFunctionsJobHost:functionTimeout"] ?? HostJson(directory), CultureInfo.InvariantCulture, out var timeout))
+        {
+            timeout = TimeSpan.FromMinutes(string.Equals(configuration["WEBSITE_SKU"], "Dynamic", StringComparison.OrdinalIgnoreCase) ? 5 : 30);
+        }
+
+        return timeout > TimeSpan.Zero ? timeout : null;
     }
 
     private static string? HostJson(string directory)
