@@ -244,6 +244,8 @@ A caller that is turned away never reaches the handler:
 - An `[Authorize]` you write on a host's class applies to all of it on a controller and a gRPC service. A Minimal API host is a static class
   that ASP.NET Core never sees, and HotChocolate reads only its own `[Authorize]`, so ASP.NET Core's on either is LPAD1058. (HotChocolate's
   own on one mutation host applies to the whole `Mutation` type, the fields of other hosts included.)
+- An attribute that another source generator puts on a host's class, or on a class it derives from, is one LaunchPad's generator never sees,
+  so neither LPAD1057 nor LPAD1058 reports it. Write `[AllowAnonymous]` and `[Authorize]` on a host yourself.
 
 LPAD1056 to LPAD1059 are errors, and what they are about is also left out of the generated server, so turning one of them off
 never opens an operation.

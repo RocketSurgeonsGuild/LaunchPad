@@ -413,16 +413,17 @@ internal static class HostReader
     private static string? Unreadable(string setting, TypedConstant value)
     {
         const string unknown = "its value can't be read when the server is generated; use a literal, or a constant that no source generator writes";
-        if (value.Kind == TypedConstantKind.Error) return unknown;
-        if (setting == "AllowAnonymous") return value.Value is bool ? null : unknown;
-        if (value.Kind != TypedConstantKind.Array) return unknown;
-        if (value.IsNull || value.Values.IsEmpty) return "it is empty; say what the caller has to have, or leave the setting out";
-        if (value.Values.Any(v => v.Kind == TypedConstantKind.Error)) return unknown;
-        return  value.Values.Any(v => string.IsNullOrWhiteSpace(v.Value as string)) 
-            ?  "one of its names is null or blank, which asks for nothing" 
-            :  setting != "Policy" && value.Values.Select(v => (string)v.Value!).FirstOrDefault(v => v.Contains(',')) is { } list
-            ? $"\"{list}\" has a comma, at which ASP.NET Core splits it; list each name on its own"
-            : null;
+        return value switch
+        {
+            { Kind: TypedConstantKind.Error } => unknown,
+            _ when setting == "AllowAnonymous" => value.Value is bool ? null : unknown,
+            { Kind: not TypedConstantKind.Array } => unknown,
+            { IsNull: true } or { Values.IsEmpty: true } => "it is empty; say what the caller has to have, or leave the setting out",
+            _ when value.Values.Any(v => v.Kind == TypedConstantKind.Error) => unknown,
+            _ when value.Values.Any(v => string.IsNullOrWhiteSpace(v.Value as string)) => "one of its names is null or blank, which asks for nothing",
+            _ when setting != "Policy" && value.Values.Select(v => (string)v.Value!).FirstOrDefault(v => v.Contains(',')) is { } list => $"\"{list}\" has a comma, at which ASP.NET Core splits it; list each name on its own",
+            _ => null,
+        };
     }
 
     // ASP.NET Core puts the attributes of a controller's or a gRPC service's class, inherited ones included, on its endpoints, where one that
