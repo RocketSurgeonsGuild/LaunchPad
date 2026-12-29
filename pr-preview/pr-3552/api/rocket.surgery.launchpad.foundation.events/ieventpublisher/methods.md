@@ -39,11 +39,11 @@ public interface IEventPublisher
 
 ## Returns
 
-`ValueTask` -- A task that completes when every host has taken the event, not when its clients have received it.
+`ValueTask` -- A task that completes when every host has taken the event or waits for the commit, not when its clients have received it.
 
 ## Exceptions
 
-- `AggregateException` -- Several hosts could not take the event. One host's exception is thrown as it is. The other hosts still got it.
+- `AggregateException` -- Several hosts could not take the event. One host's exception is thrown as it is. The other hosts still got it, but nothing is pushed to clients when the outbox could not keep it. A push that fails after a commit is logged instead.
 
 ## Remarks
 

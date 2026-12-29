@@ -76,57 +76,57 @@ references itself is left alone.</li>
 <p>LaunchPad has an SDK for each SDK Dovetail ships. Each chains its Dovetail counterpart and adds what
 <code dir="auto">Rocket.Surgery.LaunchPad.Sdk</code> adds, so a project gets LaunchPad by changing its SDK name and nothing else:</p>
 <div class="expressive-code"><link rel="stylesheet" href="/LaunchPad/pr-preview/pr-3552/_astro/ec.w36nc.css"><script type="module" src="/LaunchPad/pr-preview/pr-3552/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="xml"><code><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;</span><span style="--0:#CAECE6">Project</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">Sdk</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Microsoft.NET.Sdk.Web</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">></span><span style="--0:#D6DEEB;--1:#403F53">                   </span><span style="--0:#919F9F;--1:#5F636F">&#x3C;!-- before --></span></div></div><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;</span><span style="--0:#CAECE6">Project</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">Sdk</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Rocket.Surgery.LaunchPad.Sdk.Web/1.0.0</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">></span><span style="--0:#D6DEEB;--1:#403F53">  </span><span style="--0:#919F9F;--1:#5F636F">&#x3C;!-- after --></span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="<Project Sdk=&#x22;Microsoft.NET.Sdk.Web&#x22;>                   <!-- before --><Project Sdk=&#x22;Rocket.Surgery.LaunchPad.Sdk.Web/1.0.0&#x22;>  <!-- after -->"><div></div></button></div></figure></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Microsoft SDK</th><th>Dovetail SDK</th><th>LaunchPad SDK</th></tr></thead><tbody><tr><td><code dir="auto">Microsoft.NET.Sdk</code></td><td><code dir="auto">Joinery.Dovetail.Sdk</code></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk</code></td></tr><tr><td>(console applications)</td><td><code dir="auto">Joinery.Dovetail.Sdk.Console</code></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Console</code></td></tr><tr><td><code dir="auto">Microsoft.NET.Sdk.Web</code></td><td><code dir="auto">Joinery.Dovetail.Sdk.Web</code></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Web</code></td></tr><tr><td><code dir="auto">Microsoft.NET.Sdk.Worker</code></td><td><code dir="auto">Joinery.Dovetail.Sdk.Worker</code></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Worker</code></td></tr><tr><td><code dir="auto">Microsoft.NET.Sdk.Razor</code></td><td><code dir="auto">Joinery.Dovetail.Sdk.Razor</code></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Razor</code></td></tr><tr><td><code dir="auto">Microsoft.NET.Sdk.BlazorWebAssembly</code></td><td><code dir="auto">Joinery.Dovetail.Sdk.BlazorWebAssembly</code></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly</code></td></tr><tr><td><code dir="auto">Microsoft.NET.Sdk.WebAssembly</code></td><td><code dir="auto">Joinery.Dovetail.Sdk.WebAssembly</code></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.WebAssembly</code></td></tr><tr><td><code dir="auto">Microsoft.NET.Sdk.WindowsDesktop</code></td><td><code dir="auto">Joinery.Dovetail.Sdk.WindowsDesktop</code></td><td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.WindowsDesktop</code></td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Microsoft SDK</th>
+<th>Dovetail SDK</th>
+<th>LaunchPad SDK</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">Microsoft.NET.Sdk</code></td>
+<td><code dir="auto">Joinery.Dovetail.Sdk</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk</code></td>
+</tr>
+<tr>
+<td>(console applications)</td>
+<td><code dir="auto">Joinery.Dovetail.Sdk.Console</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Console</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Microsoft.NET.Sdk.Web</code></td>
+<td><code dir="auto">Joinery.Dovetail.Sdk.Web</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Web</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Microsoft.NET.Sdk.Worker</code></td>
+<td><code dir="auto">Joinery.Dovetail.Sdk.Worker</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Worker</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Microsoft.NET.Sdk.Razor</code></td>
+<td><code dir="auto">Joinery.Dovetail.Sdk.Razor</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Razor</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Microsoft.NET.Sdk.BlazorWebAssembly</code></td>
+<td><code dir="auto">Joinery.Dovetail.Sdk.BlazorWebAssembly</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Microsoft.NET.Sdk.WebAssembly</code></td>
+<td><code dir="auto">Joinery.Dovetail.Sdk.WebAssembly</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.WebAssembly</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Microsoft.NET.Sdk.WindowsDesktop</code></td>
+<td><code dir="auto">Joinery.Dovetail.Sdk.WindowsDesktop</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.WindowsDesktop</code></td>
+</tr>
+</tbody>
+</table>
 <p><code dir="auto">Rocket.Surgery.LaunchPad.Sdk.Web</code> and the others below it are <strong>mirrors</strong>: each imports Dovetail’s mirror of the Microsoft
 SDK, which imports the Microsoft SDK and chains <code dir="auto">Joinery.Dovetail.Sdk</code>, and then adds LaunchPad. A project whose only SDK is a
 mirror gets exactly what the Microsoft SDK with <code dir="auto">&#x3C;Sdk Name="Rocket.Surgery.LaunchPad.Sdk" /></code> next to it gets.</p>
@@ -172,8 +172,9 @@ switches to <code dir="auto">Rocket.Surgery.LaunchPad.Sdk</code> as above.</p>
 way: <code dir="auto">true</code> adds MVC to a native AOT project, <code dir="auto">false</code> leaves it out of any other.</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="xml"><code><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;</span><span style="--0:#CAECE6">Project</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">Sdk</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Rocket.Surgery.LaunchPad.Sdk.Web</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">></span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;</span><span style="--0:#CAECE6">PropertyGroup</span><span style="--0:#7FDBCA">></span></span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;</span><span style="--0:#CAECE6">PublishAot</span><span style="--0:#7FDBCA">></span></span><span style="--0:#D6DEEB;--1:#403F53">true</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;/</span><span style="--0:#CAECE6">PublishAot</span><span style="--0:#7FDBCA">></span></span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;/</span><span style="--0:#CAECE6">PropertyGroup</span><span style="--0:#7FDBCA">></span></span></div></div><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;/</span><span style="--0:#CAECE6">Project</span><span style="--0:#7FDBCA">></span></span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="<Project Sdk=&#x22;Rocket.Surgery.LaunchPad.Sdk.Web&#x22;>  <PropertyGroup>    <PublishAot>true</PublishAot>  </PropertyGroup></Project>"><div></div></button></div></figure></div>
 <p>The packages that follow from a library the project references, such as <code dir="auto">Rocket.Surgery.LaunchPad.HotChocolate</code> for Hot Chocolate,
-are added either way: the project chose that library. <a href="../../guides/json-and-native-aot/#package-compatibility">JSON and native AOT</a>
-lists which packages are compatible.</p>
+are added either way: the project chose that library. <code dir="auto">Rocket.Surgery.LaunchPad.AsyncApi</code> is added for an
+<a href="../integration-packages/#events">event transport</a> the project chose, and publishing with it prints warnings of the libraries it is built
+on. <a href="../../guides/json-and-native-aot/#package-compatibility">JSON and native AOT</a> lists which packages are compatible.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="opting-in">Opting in</h2><a class="sl-anchor-link" href="#opting-in"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Opting in”</span></a></div>
 <p>Make a LaunchPad SDK the project’s only SDK, as above, or name <code dir="auto">Rocket.Surgery.LaunchPad.Sdk</code> next to the one the project
 already uses:</p>

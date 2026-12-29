@@ -13,7 +13,7 @@ One rule a request did not meet.
 ## ValidationFailureDetail(string, string, string, string, IDictionary<string, string?>)
 
 - Name: `Constructor(string, string, string, string, IDictionary<string, string?>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.937cd0d828b6f765016a96b8afe8fe4963f8720d/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs#L61)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.b70f00cc19bb4265b50df81cbc7c62c83ff4ecff/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs#L61)
 
 One rule a request did not meet.
 

@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Primitives](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives.md)
-- Version: `2.0.1-pr.1481`
+- Version: `2.0.1-pr.1498`
 - Namespace: `Rocket.Surgery.LaunchPad.Primitives.Descriptions`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.937cd0d828b6f765016a96b8afe8fe4963f8720d/src/Primitives/Descriptions/DomainPrimitiveDescription.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.b70f00cc19bb4265b50df81cbc7c62c83ff4ecff/src/Primitives/Descriptions/DomainPrimitiveDescription.cs)
 
 What an integration needs to know about one domain primitive that holds one value: its value type, the format it is written in, and the constraints of its rules (lengths, patterns, bounds, allowed values). A rule written as code ( `[CustomValidator<T>]`) is not described.
 
@@ -36,7 +36,7 @@ The descriptions of an application's domain primitives are written by the Primit
 - [Minimum](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives/domainprimitivedescription/properties.md#minimum) : `string?` `get; init` -- The least a value may be, written in the invariant culture.
 - [MinimumIsExclusive](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives/domainprimitivedescription/properties.md#minimumisexclusive) : `bool` `get; init` -- Whether [DomainPrimitiveDescription.Minimum](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives/domainprimitivedescription/properties.md#minimum) itself is excluded.
 - [MinLength](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives/domainprimitivedescription/properties.md#minlength) : `int?` `get; init` -- The shortest a text value may be.
-- [Patterns](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives/domainprimitivedescription/properties.md#patterns) : `IReadOnlyList<string>` `get; init` -- The regular expressions a text value must match, every one of them.
+- [Patterns](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives/domainprimitivedescription/properties.md#patterns) : `IReadOnlyList<string>` `get; init` -- The regular expressions a text value must match, every one of them, as a schema states them: in ECMA-262 (JavaScript) with the `u` flag. A pattern that can't be written that way is left out (LPAD2025).
 - [Scale](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives/domainprimitivedescription/properties.md#scale) : `int?` `get; init` -- The number of digits after the decimal point a decimal value keeps, when its kind sets one.
 - [Type](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives/domainprimitivedescription/properties.md#type) : `Type` `abstract` `get` -- The domain primitive.
 - [ValueType](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.primitives/domainprimitivedescription/properties.md#valuetype) : `Type` `abstract` `get` -- The value the domain primitive holds, which is what it is written as.

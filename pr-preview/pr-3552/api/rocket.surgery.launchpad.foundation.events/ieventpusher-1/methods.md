@@ -35,7 +35,7 @@ public interface IEventPusher<TEvent>
 - `published` ([PublishedEvent<TEvent>](/LaunchPad/pr-preview/pr-3552/api/rocket.surgery.launchpad.foundation.events/publishedevent-1.md))
   The event, with the ID and time of its publish.
 - `cancellationToken` (`CancellationToken`)
-  The cancellation token.
+  The publisher's token when the event is pushed at once. After a commit it is one that is cancelled when the push takes too long, and never the request's.
 
 ## Returns
 

@@ -131,25 +131,46 @@ Rules are attributes on the domain primitive. The normalizations change the valu
 | `[MaxLength(n)]`                | strings           | At most `n` characters.                                                                                                                |
 | `[Length(min, max)]`            | strings           | From `min` to `max` characters.                                                                                                        |
 | `[ExactLength(n)]`              | strings           | Exactly `n` characters.                                                                                                                |
-| `[Regex(pattern)]`              | strings           | Matches the pattern. Repeatable; the analyzers check the pattern.                                                                      |
+| `[Regex(pattern)]`              | strings           | Matches the pattern, as the published documents read it. Repeatable. See below.                                                        |
 | a `[GeneratedRegex]` member     | strings           | Matches the pattern, which the regular expression generator turns into code. See below.                                                |
 | `[PrimitiveRange(min, max)]`    | numbers and dates | From `min` to `max`: numbers for a number, ISO 8601 text for a date or a time. `MinExclusive` and `MaxExclusive` leave out the bounds. |
 | `[CustomValidator<TValidator>]` | any value         | Checks with an `ICustomValidator<T>`, after every other rule. Repeatable.                                                              |
 
 The string rules apply to a string strong ID too, and `[PrimitiveRange]` to a strong ID of an `int` or a `long`. After the built-in normalizations and before any `[Normalize<T>]`, a string is normalized to Unicode form C, and a string that can’t be (an unpaired surrogate) is rejected with `INVALID_UNICODE`. A string far longer than its maximum length is rejected before it is normalized, so a huge value costs nothing to reject.
 
-The pattern of a primitive kind is a `[GeneratedRegex]` of `PrimitivePatterns` (in `Rocket.Surgery.LaunchPad.Primitives.Advanced`), which the regular expression generator turns into code when Primitives is built. A pattern of your own can be a `[GeneratedRegex]` too: every static `[GeneratedRegex]` property, or method without parameters, of a string domain primitive or a string strong ID is a rule, checked after its `[Regex]` rules, that reports `FORMAT` with the default message. Its description (and so the pattern of its OpenAPI schema) is its pattern with the options that change what it matches written inline: `RegexOptions.IgnoreCase` makes `^[a-z]+$` `(?i)^[a-z]+$`.
+The pattern of a primitive kind is a `[GeneratedRegex]` of `PrimitivePatterns` (in `Rocket.Surgery.LaunchPad.Primitives.Advanced`), which the regular expression generator turns into code when Primitives is built. A pattern of your own can be a `[GeneratedRegex]` too: every static `[GeneratedRegex]` property, or method without parameters, of a string domain primitive or a string strong ID is a rule, checked after its `[Regex]` rules, that reports `FORMAT` with the default message.
 
 ```csharp
 [StringPrimitive, Trim, UpperCase]
 public readonly partial record struct Sku
 {
-    [GeneratedRegex("^[A-Z]{3}-[0-9]+$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex(@"^[A-Z]{3}-[0-9]+\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Format { get; }
 }
 ```
 
 You declare the `[GeneratedRegex]` yourself because the Primitives generator can’t: the regular expression generator is a source generator too, and one source generator doesn’t see what another writes, so a `[GeneratedRegex]` the Primitives generator wrote would never be implemented. A `[Regex]` is built once into a static `Regex` with `RegexOptions.CultureInvariant` and a one second timeout, and interpreted rather than compiled, as native AOT interprets every pattern built at run time. LPAD2023 suggests a `[GeneratedRegex]` for a `[Regex]` that doesn’t set its own `ErrorCode` or `ErrorMessage` and comes after every `[Regex]` that does, and its fix writes it. The patterns of the kinds have the same one second timeout. A match that times out rejects the value.
+
+### Patterns and the published documents
+
+[Section titled “Patterns and the published documents”](#patterns-and-the-published-documents)
+
+The OpenAPI and AsyncAPI documents state a pattern as an ECMA-262 (JavaScript) expression, as JSON Schema asks, and the two languages don’t read every expression alike. LaunchPad checks a value against what the document says, so a client that validates with the document and the application give the same answer:
+
+| You write        | What .NET alone would do          | What a `[Regex]` does                                                   |
+| ---------------- | --------------------------------- | ----------------------------------------------------------------------- |
+| `^\d+$`          | takes the digits of every script  | takes 0 to 9, as the document says                                      |
+| `^\w+$`          | takes the letters of every script | takes `A` to `Z`, `a` to `z`, 0 to 9 and `_`; write `\p{L}` for letters |
+| `^[a-z]+$`       | takes `abc` and a line feed       | rejects the line feed                                                   |
+| `^.$`            | counts an emoji as two characters | counts it as one                                                        |
+| `(?i)^abc$`      | takes `ABC`                       | takes `ABC`; the document leaves the pattern out, and LPAD2025 says so  |
+| `^\p{IsGreek}+$` | takes `αβ`                        | takes `αβ`; the document leaves the pattern out, and LPAD2025 says so   |
+
+You write .NET syntax, and the document gets the ECMA-262 form of it: `\A` and `\z` become `^` and `$`, for example. ECMA-262 has no form for inline options, Unicode blocks, atomic, conditional and balancing groups, class subtraction, `\Z` and `\G`, and a schema has none for options such as `RegexOptions.IgnoreCase` where they change what the pattern matches. Such a pattern is checked as .NET reads it, and LPAD2025 warns that no document states it. Write it with what both have (`^[aA][bB][cC]$`), or turn the warning off where the documents need not say it.
+
+A `[GeneratedRegex]` member is built by the regular expression generator as it is written, so LaunchPad can’t give it the published meaning. LPAD2026 warns where it and its published pattern disagree on a value, names the value if it finds one, and suggests how to write it: `^[0-9]+\z` instead of `^\d+$`. It reports nothing where the two agree on every value it tries, or only disagree on one that `[Trim]` or another normalization never lets through. The fix of LPAD2023 writes the pattern that agrees.
+
+One difference is left: .NET tests a general category (`\p{L}`, `\p{Lu}`) one UTF-16 code unit at a time, so a letter outside the Basic Multilingual Plane, such as one of the Gothic script, matches in the document and not in LaunchPad.
 
 Every check but `[CustomValidator<T>]` has `ErrorCode` and `ErrorMessage` too; a custom validator returns its own `PrimitiveError`. A normalizer and a custom validator are static, so nothing is allocated or resolved to run them:
 
@@ -559,14 +580,24 @@ An application that references Primitives itself gets [Joints](../joints/) that 
 | Entity Framework Core        | a column of its value, with its maximum length and decimal scale, in every `DbContext` the application declares or references; a value object (`[Money]`, `[DateRange]`, `[TimeRange]` among them), struct or class, is a complex property                                                                    |
 | Dapper                       | a parameter and a column of its value                                                                                                                                                                                                                                                                         |
 
-For EF Core the registry generator writes a value converter for each domain primitive of one value, and `LaunchPadPrimitivesEntityFrameworkJoint` configures every `DbContext` the application declares or references: it replaces the context’s `IValueConverterSelector`, so a domain primitive is a property of its value wherever it appears, and adds conventions that map every value object as a complex property and give a key that is a strong ID of a `Guid` a value generator, which calls its `Create()` when the entity is added. A context that replaces `IValueConverterSelector` itself keeps its own selector; it calls `ConfigureDomainPrimitives()`, which the EF Core template declares on `LaunchPadPrimitivesEntityFramework`, from its own `ConfigureConventions` instead:
+For EF Core the registry generator writes a value converter for each domain primitive of one value, and `LaunchPadPrimitivesEntityFrameworkJoint` configures every `DbContext` the application declares or references: it replaces the context’s `IValueConverterSelector`, so a domain primitive is a property of its value wherever it appears, and adds a convention that
+
+* gives a property the maximum length, or the precision and scale, of its domain primitive (`HasMaxLength`, `HasPrecision`), so they are in the model and in migrations (`maxLength: 320`);
+* maps a list of domain primitives as a primitive collection, and every value object with a setter, nullable or not, as a complex property;
+* gives a key that is a strong ID of a `Guid` a value generator, which calls its `Create()` when the entity is added, unless the key is another entity’s too (a one to one relationship, or an owned type).
+
+What the application says of a property wins, in an attribute (`[MaxLength]`, `[Precision]`, `[Column]`) or in `OnModelCreating`. A property with a conversion of its own, or a column type with a size (`varchar(500)`), gets no length or precision, and a foreign key has the column of the key it refers to.
+
+A context that replaces `IValueConverterSelector` itself keeps its own selector; it calls `ConfigureDomainPrimitives()`, which the EF Core template declares on `LaunchPadPrimitivesEntityFramework`, from its own `ConfigureConventions` instead:
 
 ```csharp
 protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
     configurationBuilder.ConfigureDomainPrimitives();
 ```
 
-A `DbContext` that an `IDesignTimeDbContextFactory` makes for `dotnet ef` doesn’t have the Joint’s configuration, so Entity Framework Core can’t map a domain primitive and makes no migration. Remove the factory, as `dotnet ef` can take the `DbContext` from the application itself, or have it [apply the application’s Joints](../events/#a-design-time-factory) with a `JointDbContextOptionsBuilder`. LPAD5001 warns about such a factory and has a fix for each.
+It adds the same convention, so the model and its migrations are the same as the Joint’s, and a context may have both. Only the Joint’s selector tells EF Core of a domain primitive outside the model, though. Without it, compare a smart enum that is a class with a variable (`var pending = OrderStatus.Pending;`) and not with its member in a query, pass the `Value` of a domain primitive to `FromSql`, and don’t give a property a conversion to the value type it has already (`HasConversion<Guid>()`).
+
+A `DbContext` that an `IDesignTimeDbContextFactory` makes for `dotnet ef` doesn’t have the Joint’s configuration. Unless it calls `ConfigureDomainPrimitives()` itself, Entity Framework Core can’t map a domain primitive and makes no migration. Remove the factory, as `dotnet ef` can take the `DbContext` from the application itself, or have it [apply the application’s Joints](../events/#a-design-time-factory) with a `JointDbContextOptionsBuilder`. LPAD5001 warns about such a factory and has a fix for each.
 
 For Dapper, when the application references it, the registry generator writes a type handler for each domain primitive of one value it can see and a module initializer that registers them, so there is nothing to call. Two assemblies that register a handler for the same type register the same handler. Dapper looks a handler up by a value’s runtime type when a parameter’s type isn’t known, as with `DynamicParameters.Add`, and a member of a closed smart enum is an instance of its own class, so the smart enum’s handler is registered for each member’s class (`OrderStatus.Shipped_`) too. Dapper doesn’t run a type handler on the items of a list parameter (`where Status in @statuses`), for any type, so pass their values there (`statuses.Select(z => z.Value)`).
 
@@ -616,7 +647,7 @@ A rejected value also adds a `domain_primitive.validation.failure` event to the 
 
 [Section titled “Analyzers”](#analyzers)
 
-LPAD2001 to LPAD2024 are analyzers. LPAD2024 is LaunchPad’s own analyzer, which every LaunchPad application runs, as Primitives’ analyzers don’t run in an application that only gets Primitives through a library. LPAD2101 to LPAD2105 are reported by the generator itself: they are declarations it has to refuse to complete as written, so it is the generator that finds them. LPADSPR2001 isn’t a diagnostic: it suppresses CS0282 on a record struct smart enum that carries data (see [a record struct](#a-record-struct)).
+LPAD2001 to LPAD2026 are analyzers. LPAD2024 is LaunchPad’s own analyzer, which every LaunchPad application runs, as Primitives’ analyzers don’t run in an application that only gets Primitives through a library. LPAD2101 to LPAD2105 are reported by the generator itself: they are declarations it has to refuse to complete as written, so it is the generator that finds them. LPADSPR2001 isn’t a diagnostic: it suppresses CS0282 on a record struct smart enum that carries data (see [a record struct](#a-record-struct)).
 
 | ID       | Severity | Reports                                                                                                                                                                                                                                                                                 |
 | -------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -644,6 +675,8 @@ LPAD2001 to LPAD2024 are analyzers. LPAD2024 is LaunchPad’s own analyzer, whic
 | LPAD2022 | Warning  | A rule that doesn’t apply to the kind: a string rule on a number, a date or a `Guid` strong ID, `[PrimitiveRange]` on a string, a string strong ID or a `Guid` strong ID, a `[PrimitiveRange]` of numbers on a date or of text on a number, any rule on a smart enum or a value object. |
 | LPAD2023 | Info     | A `[Regex]` without its own `ErrorCode` or `ErrorMessage`, which can be a `[GeneratedRegex]` member (code fix).                                                                                                                                                                         |
 | LPAD2024 | Error    | An application (not a test project) that uses the domain primitives of its references with OpenAPI, HotChocolate, EF Core or Dapper but doesn’t reference Primitives itself, so it gets none of the Primitives Joints.                                                                  |
+| LPAD2025 | Warning  | A pattern that ECMA-262 can’t express, so [the published documents](#patterns-and-the-published-documents) leave it out.                                                                                                                                                                |
+| LPAD2026 | Warning  | A `[GeneratedRegex]` that accepts or rejects a value its published pattern doesn’t, with the value and another way to write it.                                                                                                                                                         |
 | LPAD2101 | Error    | A value type the primitive attribute doesn’t support (a strong ID of a `double`, say), or a date `Kind` whose type the project doesn’t reference.                                                                                                                                       |
 | LPAD2102 | Error    | More than one primitive attribute on a type.                                                                                                                                                                                                                                            |
 | LPAD2103 | Error    | An invalid argument or declaration: a `GuidVersion` other than 4 or 7, or on a strong ID not of a `Guid`, a `Kind` the attribute doesn’t take, a domain primitive in a generic type, a `[Money]` or range named like its values, or a [smart enum](#smart-enums) it can’t complete.     |
@@ -665,8 +698,8 @@ An **event** is a message that says something happened, sent to other processes 
 | Transport                                 | For                                      | An event is sent                                                                     |
 | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |
 | [Azure Service Bus](#azure-service-bus)   | other services                           | once the application’s changes are committed, and again until the namespace takes it |
-| [Server-sent events](#server-sent-events) | the browsers and other clients connected | at once, to whoever is connected                                                     |
-| [SignalR](#signalr)                       | the browsers and other clients connected | at once, to whoever is connected                                                     |
+| [Server-sent events](#server-sent-events) | the browsers and other clients connected | once the application’s changes are committed, to whoever is connected then           |
+| [SignalR](#signalr)                       | the browsers and other clients connected | once the application’s changes are committed, to whoever is connected then           |
 
 The reasons behind the design are in [ADR 0019](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0019-events-are-declared-on-event-hosts.md) and [ADR 0020](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0020-launchpad-carries-events-itself.md).
 
@@ -729,34 +762,65 @@ public static partial class LaunchRocket
     public record Response(DateTimeOffset LaunchedAt);
 
 
-    private static async ValueTask<Response> Handle(Request request, IEventPublisher events, TimeProvider time, CancellationToken cancellationToken)
+    private static async ValueTask<Response> Handle(
+        Request request, LaunchContext context, IEventPublisher events, TimeProvider time, CancellationToken cancellationToken)
     {
-        // ... save the launch with cancellationToken, and commit it
-        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), CancellationToken.None);
+        context.Launches.Add(new() { RocketId = request.Id });
+        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
         return new(time.GetUtcNow());
     }
 }
 ```
 
-* **When an event is sent depends on the transport.** Over Azure Service Bus it is [saved with the application’s changes](#publishing-with-the-applications-changes), so publish *before* `SaveChangesAsync`. Server-sent events are pushed at once, as above: publish after the transaction has committed, since one that rolls back later doesn’t take the push back.
-* **An event listed on both kinds of host** is published before the save, for the outbox. Clients then get it a moment before the commit, and get it even when the commit fails. Pushing after the commit comes with a later release ([#3508](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3508)). Until then, publish two events where that matters.
-* **Don’t pass the request’s cancellation token once something is saved.** `PublishAsync` stops when its token is cancelled, so a caller that disconnects between the commit and the publish would lose the event for everyone. Pass `CancellationToken.None`, as above: publishing doesn’t wait for clients, so there is little to cancel.
+* **An event an Azure Service Bus host lists is published before the save**, as above. It is [saved with the application’s changes](#publishing-with-the-applications-changes), and once they are committed it goes to Service Bus and to every host over server-sent events and SignalR that lists it too. When they are rolled back, or never saved, nobody gets it.
+* **An event only hosts over server-sent events and SignalR list** [is pushed at once](#when-clients-get-an-event), unless a transaction is open. Without one, publish it *after* the save, and pass `CancellationToken.None`: `PublishAsync` stops when its token is cancelled, so a caller that disconnects between the save and the publish would lose the event for everyone.
 * **The type argument decides which hosts get the event**, not the type of the value. A union is listed and published as the union, and written as its case: `PublishAsync<MissionOutcome>(new Landed("LZ-1"))`.
 * **Publishing doesn’t wait for clients or for a broker.** The task completes when every host has queued the event, given it to SignalR’s [backplane](#several-instances) or added it to its outbox.
 * **The publisher is a scoped service.** A singleton, such as a background service, creates a scope to publish.
-* When a host fails, for example because no JSON context declares the event, the other hosts still get the event, and `PublishAsync` throws the failure.
+* **When a host fails**, for example because no JSON context declares the event, `PublishAsync` throws the failure. The other hosts still get the event, except that clients don’t get one the outbox could not take. A push that fails after the commit can’t be thrown any more, so it is [logged](#when-clients-get-an-event).
+
+### When clients get an event
+
+[Section titled “When clients get an event”](#when-clients-get-an-event)
+
+An outbox keeps an event for Azure Service Bus until it is sent. Clients connected over server-sent events and SignalR have none: the instance that published the event pushes it, once, when nothing can take the event back any more.
+
+| The event is listed                 | and it is published                                     | Clients get it                                 |
+| ----------------------------------- | ------------------------------------------------------- | ---------------------------------------------- |
+| on an Azure Service Bus host too    | outside a transaction                                   | when the next `SaveChangesAsync` has succeeded |
+| on an Azure Service Bus host too    | in a transaction, or saved in one                       | when that transaction is committed             |
+| on hosts that push to clients alone | in a transaction of a `DbContext` that has an outbox    | when that transaction is committed             |
+| on hosts that push to clients alone | anywhere else, such as in an application with no outbox | at once                                        |
+
+A transaction is one of `Database.BeginTransactionAsync`, or a `TransactionScope`. The `DbContext` is the one of the scope the event is published in.
+
+* **A push can be lost.** When the process dies right after the commit, clients never get the event, though Service Bus still does. A client that needs the current state [reads it after connecting](#what-a-client-can-rely-on).
+* **A push that fails doesn’t fail the save.** The changes are committed by then, so `SaveChangesAsync` and `CommitAsync` succeed, the failure is logged as an error, and the span of that event host is marked as failed. A request that is cancelled after the commit doesn’t stop the push either.
+* **The save or commit waits for the pushes**, and a transaction of your own keeps its database connection meanwhile. That is short, as a push doesn’t wait for clients, only for a SignalR [backplane](#several-instances). After 10 seconds for all the events of a commit, what isn’t pushed is given up and logged. The events are pushed in the order they were published.
+* **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
+* **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an error. So before a transaction with waiting events is committed, LaunchPad runs a `SELECT 1` in it, which fails in such a transaction.
+* **Don’t change an event after publishing it.** Clients get the object as it is at the commit; Service Bus gets it as it was published.
+
+Some cases need care with transactions of your own. Where LaunchPad can’t tell whether an event was committed, clients don’t get it, and a warning is logged except where noted:
+
+* **Begin and commit through a `DbContext` with an outbox.** LaunchPad doesn’t see what is done on the `DbTransaction` itself, by another `DbContext` or in SQL. Give the `DbContext` a transaction of another library with `Database.UseTransactionAsync`, and commit it with `Database.CommitTransactionAsync`. Without the first, the save counts as the commit, and clients get an event that can still be rolled back. A transaction begun with `Database.BeginTransactionAsync` and committed on its `DbTransaction` pushes nothing, without a warning.
+* **A rollback to a savepoint** with `RollbackToSavepointAsync` takes back the events saved since it was made. One on the `DbTransaction` or in SQL isn’t seen, and clients still get them. An event only push hosts list has no row that says on which side of the savepoint it was, so clients don’t get those published since the first savepoint that wasn’t released.
+* **A commit that fails without saying whether it happened**, because the connection was lost, pushes nothing. If it did happen, Service Bus still gets the event.
+* **Publish in a `TransactionScope` before `Complete()`.** An event only push hosts list goes out at once after it.
 
 ## Azure Service Bus
 
 [Section titled “Azure Service Bus”](#azure-service-bus)
 
-Reference two packages in the application, which the LaunchPad SDK doesn’t add, and the PostgreSQL provider of Entity Framework Core:
+In an ASP.NET Core application, reference Azure’s client library and the PostgreSQL provider of Entity Framework Core:
 
 ```xml
-<PackageReference Include="Rocket.Surgery.LaunchPad.AzureServiceBus" Version="1.0.0" />
-<PackageReference Include="Rocket.Surgery.LaunchPad.EntityFramework.Events" Version="1.0.0" />
+<PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
+
+For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.AzureServiceBus` and `Rocket.Surgery.LaunchPad.EntityFramework.Events`. A worker, or a library that has the event host, references `Rocket.Surgery.LaunchPad.AzureServiceBus` in place of Azure’s library, and the SDK adds the outbox. Without the SDK, reference both packages yourself.
 
 Declare the event host, and say which namespace it sends to:
 
@@ -897,7 +961,8 @@ Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `S
 
 The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Foundation.Events` describes. Another database can have one, such as a document database whose documents hold their own events:
 
-* an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves;
+* an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it is given with it. Call its `CommittedAsync()`, or `EventCommit.AllCommittedAsync()` for several, once the changes are committed, and never when they aren’t: that is what [pushes the event to clients](#when-clients-get-an-event). It is null when no host does;
+* an `IEventTransaction`, registered as a scoped service, is optional. It makes an event no outbox keeps wait for a transaction that is open;
 * an `IOutboxStore` reads the committed messages, deletes the sent ones, and keeps the lease. Its messages can derive from `OutboxMessage`, to say which document they are in;
 * `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
 
@@ -937,7 +1002,7 @@ The [AsyncAPI documents](#asyncapi-documents) describe the topics and these prop
 
 [Section titled “Server-sent events”](#server-sent-events)
 
-Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` in the application; the LaunchPad SDK doesn’t add it. Then map each event host:
+Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` in the application. The LaunchPad SDK can’t add it, since every ASP.NET Core application has server-sent events without a reference. Then map each event host:
 
 ```csharp
 var app = await builder.ConfigureDovetail();
@@ -1024,7 +1089,7 @@ public static partial class LaunchEvents
 
 [Section titled “SignalR”](#signalr)
 
-Reference `Rocket.Surgery.LaunchPad.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, a Joint registers what the host needs:
+Reference `Rocket.Surgery.LaunchPad.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, the SDK can’t add the package, and a Joint registers what the host needs:
 
 ```csharp
 [EventHost(EventTransport.SignalR, Policy = ["launch-control"])]
@@ -1099,7 +1164,7 @@ public static partial class LaunchUpdates
 
 [Section titled “Several instances”](#several-instances)
 
-Only the publishing instance’s clients get an event, unless the application adds a SignalR backplane, such as `services.AddSignalR().AddStackExchangeRedis(...)`, which carries it to the clients of every instance. Publishing then waits until the backplane has taken the event, and throws when it fails to.
+Only the publishing instance’s clients get an event, unless the application adds a SignalR backplane, such as `services.AddSignalR().AddStackExchangeRedis(...)`, which carries it to the clients of every instance. The push then waits until the backplane has taken the event. When it fails to, `PublishAsync` throws, or [after a commit](#when-clients-get-an-event) the failure is logged.
 
 ### JSON
 
@@ -1147,17 +1212,41 @@ public sealed class CountdownHeldMessage
 
 [Section titled “AsyncAPI documents”](#asyncapi-documents)
 
-[AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. Reference `Rocket.Surgery.LaunchPad.AsyncApi` in the application, or in the library that has its event hosts; the LaunchPad SDK doesn’t add it. A Joint does the rest:
+[AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. The LaunchPad SDK adds `Rocket.Surgery.LaunchPad.AsyncApi` to a project, application or library, that references the package of a transport; `LaunchPadEnableAsyncApi=false` [leaves it out](../integration-packages/#events). Without the SDK, reference it yourself. A Joint does the rest:
 
 * The application serves an AsyncAPI 3.1 document for each audience and version its event hosts list events for, at `/asyncapi/{documentName}.json`: `/asyncapi/internal.json`, `/asyncapi/public-v2.json`. They have the names of the [OpenAPI documents](../../guides/api-generators/#audiences), and like those they are served in every environment and to anyone.
 * The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
 
-A document has the address of each event host the application maps and the topic of each event it sends to Azure Service Bus, and the events with their JSON schemas. An event that is on both kinds of host is an operation of each. SignalR hosts are not in the documents yet. The descriptions are the XML documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its cases. An `[Obsolete]` event is marked deprecated, with the dates of its [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport knows is under `bindings`:
+A document has the address of each event host the application maps and the topic of each event it sends to Azure Service Bus, and the events with their JSON schemas. An event that is on several hosts is an operation of each. The descriptions are the XML documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its cases. An `[Obsolete]` event is marked deprecated, with the dates of its [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport knows is under `bindings`, in a field of its own:
 
-* **`x-sse`** for server-sent events, with the name a client listens for.
-* **`x-servicebus`** for Azure Service Bus, with the `Subject` of the message. The [properties](#the-message) beside the body are the message’s `headers`. The server is `{namespace}.servicebus.windows.net`, as only a deployment knows its namespace.
+* **`x-sse`**, for server-sent events, has the name a client listens for.
+* **`x-signalr`**, for SignalR, has the `protocols` a client of the hub can speak and the `method` each event calls. The method’s two `arguments` are the message’s payload, which is the event, and its headers, which are the CloudEvents attributes. `messagepack` is one of the protocols only when the application [adds it](#messagepack).
+* **`x-servicebus`**, for Azure Service Bus, has the `Subject` of the message. The [properties](#the-message) beside the body are the message’s `headers`. The server is `{namespace}.servicebus.windows.net`, as only a deployment knows its namespace.
 
-[Validation rules](../validation/) are not written into these schemas, unlike in OpenAPI.
+Every event and every type inside one is a schema of its own, named after the type, so a client generator has a name for each: objects, enums, unions and their cases, and domain primitives. The OpenAPI documents name the same types the same way, starting with a capital:
+
+```json
+"rocketLaunched": {
+  "type": "object",
+  "properties": {
+    "pad": { "type": "string" },
+    "window": { "$ref": "#/components/schemas/launchWindow" },
+    "crew": { "type": "array", "items": { "$ref": "#/components/schemas/astronaut" } },
+    "outcome": { "anyOf": [{ "type": "null" }, { "$ref": "#/components/schemas/missionOutcome" }] },
+    "commander": { "description": "Who leads the flight.", "allOf": [{ "$ref": "#/components/schemas/astronaut" }] }
+  }
+}
+```
+
+* **Text, numbers, dates, `Guid` and `Uri`, lists and dictionaries** have no name of their own and are written in place, as in OpenAPI. So is a member with a `[JsonConverter]` of its own, which isn’t written as its type is.
+* **What a member says of itself** (its description, that it can be null, its default and its `System.ComponentModel.DataAnnotations` rules) is beside the reference, and not in the schema of the type.
+* **A domain primitive** has a name and no more: its schema allows any value. The OpenAPI documents describe its value too.
+* **A type derived from another** (`[JsonDerivedType]`) is named after both where the other is expected, `vesselTug`, since it is written with its discriminator there.
+* **Two types of one name** (`Landed` in two namespaces) get a number, `landed` and `landed2`. A nested type has the name of its container first, `countdownStateRunning`. Give them other names with `AsyncApiOptions.CreateSchemaReferenceId`.
+* **Mark such types `[Event]`**, each of them. The JSON context LaunchPad writes has room for only one type of a name otherwise, and an event that needs the other can’t be written, nor its document.
+* **A union can’t contain itself through a nullable member** (`RocketPart? Next` in one of its cases). `System.Text.Json` can’t describe it, and the document answers 500. A list of the union, or a member of it that isn’t nullable, works.
+
+The rules of a [validator](../validation/) are not written into these schemas, unlike in OpenAPI.
 
 To change a document, configure it by its name:
 
@@ -1169,7 +1258,7 @@ services.Configure<AsyncApiOptions>("public-v2", options => options
 
 Without a server of the transport’s protocol, a document names the one it was asked from.
 
-A worker serves nothing, so ask for its document in the process:
+A worker serves nothing, so ask for its document in the process. With the package it [needs the ASP.NET Core runtime](../integration-packages/#events):
 
 ```csharp
 var provider = host.Services.GetRequiredKeyedService<IAsyncApiDocumentProvider>("internal");
@@ -1197,6 +1286,7 @@ An application that writes its OpenAPI documents at build time writes the AsyncA
 An AsyncAPI document is written as `{project}_{documentName}.json`, or `{project}_asyncapi-{documentName}.json` where an OpenAPI document has that name. The build doesn’t know where the application will run, so its files have the server `{host}`.
 
 * `--openapi-version` in `OpenApiGenerateDocumentsOptions` has no effect in an application with this package. Set the version in the application: `services.ConfigureAll<OpenApiOptions>(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0)`.
+* An application with this package that applies no Joints calls `services.AddLaunchPadAsyncApi()` even without an event host, or this build step fails (“Unable to find service type”). `LaunchPadEnableAsyncApi=false` leaves the package out instead.
 * A project with `<TargetFrameworks>` that is built or published with `-f` gets no files of either kind. Build it without `-f`.
 
 ## Tracing
@@ -1212,7 +1302,7 @@ POST /launch                    the HTTP request, in its caller's trace
 ```
 
 * The spans come from the activity source `EventsInstrumentation.Name` (`Rocket.Surgery.LaunchPad.Events`), which [a Joint](../templates/#the-foundation-templates) adds. An application without Joints calls `tracing.AddSource(EventsInstrumentation.Name)`.
-* `messaging.message.id` on the spans is the event’s ID, the one a client gets as `id`. On the send span, `launchpad.event.clients` is how many clients were connected, over server-sent events; SignalR doesn’t say. An event that could not be sent marks both spans as failed.
+* `messaging.message.id` on the spans is the event’s ID, the one a client gets as `id`. On the send span, `launchpad.event.clients` is how many clients were connected, over server-sent events; SignalR doesn’t say. An event that could not be sent marks both spans as failed, or its own alone after a commit, when the publish has ended.
 * **An event sent from the outbox stays in the trace of its request**, however long ago that ended: its row keeps the `traceparent` and `tracestate` of the publish. The message carries them under the names of CloudEvents, OpenTelemetry and the Azure SDKs, so a receiver continues the trace.
 * **A SignalR client can continue the trace** with the `traceparent` it gets in the second argument.
 * **A client over server-sent events can’t join the trace**, as the format has no place for it. Log the event’s ID in the client to find the trace that sent it.
@@ -1299,10 +1389,31 @@ Each package exports the [Joints](../joints/) for its pair of technologies and d
 | `HotChocolate`                  | `.HotChocolate`                                                                                                  |
 | `StrawberryShake`               | `.StrawberryShake`                                                                                               |
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
-
-The SDK doesn’t add the packages that carry the [events](../events/) of an application’s event hosts: reference `Rocket.Surgery.LaunchPad.ServerSentEvents` or `Rocket.Surgery.LaunchPad.SignalR` for clients, and `Rocket.Surgery.LaunchPad.AzureServiceBus` with `Rocket.Surgery.LaunchPad.EntityFramework.Events` for other services. LPAD4002 says so where one is missing. Nor does it add `Rocket.Surgery.LaunchPad.AsyncApi`, which serves the [AsyncAPI documents](../events/#asyncapi-documents) of those hosts.
+| `Azure.Messaging.ServiceBus`    | `.AzureServiceBus` and its outbox, in an ASP.NET Core application (see [Events](#events))                        |
+| an event transport of LaunchPad | `.AsyncApi` (see [Events](#events))                                                                              |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report those failures. The Validation packages do the rest: `Rocket.Surgery.LaunchPad.Validation.AspNetCore` writes the rules into the OpenAPI schemas, `Rocket.Surgery.LaunchPad.Validation.Blazor` validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its transport’s error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
+
+### Events
+
+[Section titled “Events”](#events)
+
+These packages carry the [events](../events/) of an application’s event hosts, and describe them. None sends, stores or serves anything until the project, or a library it uses, declares an event host.
+
+| The project has                                                                                                      | The SDK adds                                      | Left out by                                                                |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| `Azure.Messaging.ServiceBus`, in an ASP.NET Core application                                                         | `Rocket.Surgery.LaunchPad.AzureServiceBus`        | `LaunchPadEnableAzureServiceBus`                                           |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`         | `Rocket.Surgery.LaunchPad.EntityFramework.Events` | `LaunchPadEnableEntityFrameworkEvents` or `LaunchPadEnableAzureServiceBus` |
+| a reference to `Rocket.Surgery.LaunchPad.ServerSentEvents`, `.SignalR` or `.AzureServiceBus`, in any kind of project | `Rocket.Surgery.LaunchPad.AsyncApi`               | `LaunchPadEnableAsyncApi`                                                  |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus` added by the first rule, unless `PublishAot` or `IsAotCompatible`         | `Rocket.Surgery.LaunchPad.AsyncApi`               | `LaunchPadEnableAsyncApi` or `LaunchPadEnableAzureServiceBus`              |
+
+* **Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` and `Rocket.Surgery.LaunchPad.SignalR` yourself.** Every ASP.NET Core application has server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002 says which package is missing.
+* **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the outbox’s background service off there, so the SDK never adds it.
+* **`Rocket.Surgery.LaunchPad.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that library. A worker that references `Rocket.Surgery.LaunchPad.AzureServiceBus` therefore needs the ASP.NET Core runtime where it runs, such as the `aspnet` container image instead of `runtime`. `LaunchPadEnableAsyncApi=false` avoids that.
+* **A worker or a library references `Rocket.Surgery.LaunchPad.AzureServiceBus` itself.** `Azure.Messaging.ServiceBus` doesn’t say that there is an event host, and outside ASP.NET Core the package would change an application that has none: it brings `Rocket.Surgery.LaunchPad.Foundation`, whose Joints give every `HttpClient` retries and service discovery. `Rocket.Surgery.LaunchPad.AspNetCore` has brought that to an ASP.NET Core application already.
+* **`Rocket.Surgery.LaunchPad.AsyncApi` changes one thing without an event host**: an application that writes its OpenAPI documents at build time [sets their version in code](../events/#files-written-by-the-build), as `--openapi-version` has no effect with the package.
+* **A switch is for one project.** A package that a library references reaches the applications that use the library, so set the switch in the library, or in a `Directory.Build.props` for both.
+* A Blazor WebAssembly application never gets the documents, as the browser has no ASP.NET Core shared framework.
 
 ### NodaTime with HotChocolate and StrawberryShake
 
@@ -1523,7 +1634,7 @@ Every package the SDKs add is native AOT compatible, except the ones LaunchPad s
 </Project>
 ```
 
-The packages that follow from a library the project references, such as `Rocket.Surgery.LaunchPad.HotChocolate` for Hot Chocolate, are added either way: the project chose that library. [JSON and native AOT](../../guides/json-and-native-aot/#package-compatibility) lists which packages are compatible.
+The packages that follow from a library the project references, such as `Rocket.Surgery.LaunchPad.HotChocolate` for Hot Chocolate, are added either way: the project chose that library. `Rocket.Surgery.LaunchPad.AsyncApi` is added for an [event transport](../integration-packages/#events) the project chose, and publishing with it prints warnings of the libraries it is built on. [JSON and native AOT](../../guides/json-and-native-aot/#package-compatibility) lists which packages are compatible.
 
 ## Opting in
 
@@ -1861,6 +1972,14 @@ Each transport has an integration package, which the [LaunchPad SDK](../launchpa
 | `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form | shown as messages                 |
 
 The ASP.NET Core package also states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail addresses and URLs.
+
+### Patterns
+
+[Section titled “Patterns”](#patterns)
+
+A document states a pattern as an ECMA-262 (JavaScript) expression, which doesn’t read every pattern as .NET does. `[Matches]`, `[RegularExpression]` and `Matches("...")` in a function check a value the way the document says it, so `^\d+$` takes the digits 0 to 9 only and `^[a-z]+$` rejects a line feed after the letters. [Domain primitives](../domain-primitives/#patterns-and-the-published-documents) do the same, and that page lists the differences.
+
+A pattern ECMA-262 can’t express (`(?i)^abc$`, `^\p{IsGreek}+$`, or `RegexOptions.IgnoreCase` on one with letters) is checked as .NET reads it and left out of the document, and LPAD3113 warns about it. A rule a document never states, a warning or one with a `When`, is not reported. The generator reports LPAD3113, so `#pragma warning disable` doesn’t reach it. To keep such a pattern, pass a `[GeneratedRegex]` member to `Matches` in a `Validate` function: no document states a `Regex` you pass, and it is used as it is.
 
 In a Blazor form, put `<LaunchPadValidator />` inside the `EditForm`. A field is validated when it changes, and `EditContext.IsValidationPending` is `true` for it while a rule that waits is running.
 
@@ -2865,7 +2984,7 @@ When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets
   | `[EmailAddress]`                                                      | `format: email`                            |
   | `[Url]`                                                               | `format: uri`                              |
 
-  A warning or information (`Severity`) doesn’t reject the value and is left out, as are a comparison with another member (`Member`), a bound that is not a number, and rules a schema can’t state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`, `[NotEqual]`, `[Null]`, `[Empty]`). The rules a `Validate` function declares reach the document through `Rocket.Surgery.LaunchPad.Validation.AspNetCore`. The rules constrain the request type’s schema in the components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
+  A warning or information (`Severity`) doesn’t reject the value and is left out, as are a comparison with another member (`Member`), a bound that is not a number, and rules a schema can’t state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`, `[NotEqual]`, `[Null]`, `[Empty]`). A pattern is written as ECMA-262 says it, and left out where it can’t ([patterns](../../concepts/validation/#patterns)). The rules a `Validate` function declares reach the document through `Rocket.Surgery.LaunchPad.Validation.AspNetCore`. The rules constrain the request type’s schema in the components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 
 Domain primitives are described by the Primitives package’s own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad’s OpenAPI filters for hand-written endpoints (`OpenApiJoint`: operation ids, parameter names, the 201 header, the 401/403 header, media types) skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
 
@@ -3111,7 +3230,7 @@ builder.Services.AddJsonTypeInfoResolver(RocketsJsonContext.Default);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, RocketsJsonContext.Default));
 ```
 
-LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerializable]` entry needs its own `TypeInfoPropertyName`; without it, SYSLIB1031 silently skips the type. LPAD1030 names each body and response type no context in the project or its references declares, or reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code fix writes the missing entries, each with a `TypeInfoPropertyName`, onto the project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint filters don’t apply. `test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP.
+LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerializable]` entry needs its own `TypeInfoPropertyName`; without it, SYSLIB1031 silently skips the type. LPAD1030 names each body and response type no context in the project or its references declares, or reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code fix writes the missing entries, each with a `TypeInfoPropertyName`, onto the project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1055 is the same check for the actions of [controllers you write yourself](../json-and-native-aot/#controllers). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint filters don’t apply. `test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP.
 
 ## Diagnostics
 
@@ -3159,6 +3278,7 @@ LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerial
 | LPAD1052 | Error    | A request with `[Deprecated]` isn’t `[Obsolete]`.                                                          |
 | LPAD1053 | Error    | A `[Deprecated]` date isn’t a day (`yyyy-MM-dd`), or its sunset comes before its deprecation.              |
 | LPAD1054 | Warning  | A `[Deprecated]` request is on an HTTP host whose server doesn’t reference `Asp.Versioning.Http`.          |
+| LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller’s action.                    |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren’t reused.
 
@@ -3192,18 +3312,25 @@ This project gets `Rocket.Surgery.LaunchPad.NodaTime`, `Rocket.Surgery.LaunchPad
 
 Only [direct references](../../concepts/integration-packages/#direct-references) count. If NodaTime reaches the project only through another library, the project gets no NodaTime package; reference NodaTime itself to get one.
 
-Server-sent events and SignalR are part of ASP.NET Core, so there is no library to reference for them. An application that declares an [event host](../../concepts/events/) references LaunchPad’s package for its transport itself, which has no property to turn it off:
+Server-sent events and SignalR are part of ASP.NET Core, so there is no library to reference for them. An application that declares an [event host](../../concepts/events/) over one of them references LaunchPad’s package for it itself:
 
 ```xml
 <PackageReference Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Version="1.0.0" />
 <PackageReference Include="Rocket.Surgery.LaunchPad.SignalR" Version="1.0.0" />
 ```
 
-An event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) needs two: `Rocket.Surgery.LaunchPad.AzureServiceBus`, which sends, and `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application’s own changes. `Rocket.Surgery.LaunchPad.AzureFunctions.Events` sends that outbox [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions).
+In an ASP.NET Core application, an event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) follows the libraries it uses:
+
+```xml
+<PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+```
+
+The first adds `Rocket.Surgery.LaunchPad.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application’s own changes. `Rocket.Surgery.LaunchPad.AzureFunctions.Events`, which sends that outbox [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions), is never added: reference it yourself. A worker or a library references `Rocket.Surgery.LaunchPad.AzureServiceBus` in place of `Azure.Messaging.ServiceBus`.
 
 Each of these packages brings `Rocket.Surgery.LaunchPad.Foundation.Events`, which has `IEventPublisher`. Reference that one alone in a library that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.
 
-`Rocket.Surgery.LaunchPad.AsyncApi`, which describes those events in [AsyncAPI documents](../../concepts/events/#asyncapi-documents), is referenced the same way.
+A project that references a transport package also gets `Rocket.Surgery.LaunchPad.AsyncApi`, which describes those events in [AsyncAPI documents](../../concepts/events/#asyncapi-documents). [Integration packages](../../concepts/integration-packages/#events) has the exact rules, and what they mean for a worker or a library.
 
 ## Seeing what was added
 
@@ -3224,7 +3351,7 @@ Set the technology’s `LaunchPadEnable<Technology>` property to `false`. That r
 </PropertyGroup>
 ```
 
-`LaunchPadEnableHosting`, `LaunchPadEnableAspNetCore` and `LaunchPadEnableOpenTelemetry` turn off the packages that come with the host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. Dovetail’s own packages have properties of their own, such as `DovetailEnableSerilog` and `DovetailEnableOpenTelemetry`.
+`LaunchPadEnableHosting`, `LaunchPadEnableAspNetCore` and `LaunchPadEnableOpenTelemetry` turn off the packages that come with the host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. `LaunchPadEnableAsyncApi` turns off the AsyncAPI documents of events, `LaunchPadEnableAzureServiceBus` what Azure Service Bus adds, and `LaunchPadEnableEntityFrameworkEvents` its outbox alone. Dovetail’s own packages have properties of their own, such as `DovetailEnableSerilog` and `DovetailEnableOpenTelemetry`.
 
 ## Logging and telemetry sinks
 
@@ -3581,6 +3708,31 @@ Rocket.Surgery.LaunchPad.Foundation ships a generator that registers a camel cas
 
 The generated Minimal API endpoints read and write through the HTTP JSON options. Generators can’t see each other’s output, so they can’t declare a context for you; **LPAD1030** names each body and response type, and each event an event host sends, that no context in the project or its references declares, in every project, and its code fix adds them to the project’s context (or creates one). Set `LaunchPadApiRequireJsonContext` to `false` to turn the check off. See [API generators](../api-generators/#native-aot).
 
+## Controllers
+
+[Section titled “Controllers”](#controllers)
+
+MVC’s own JSON options keep the reflection resolver, so an action of a hand-written controller answers without a JSON context. ASP.NET Core writes the OpenAPI documents with the HTTP JSON options though, where LaunchPad takes that resolver out: one body or response type no context declares, and the whole document that lists the action answers 500. **LPAD1055** names those types while you build, and LPAD1030’s code fix adds them to the project’s context:
+
+```csharp
+[JsonSerializable(typeof(IEnumerable<WeatherForecast>))]
+internal sealed partial class WeatherForecastJsonContext : JsonSerializerContext;
+
+
+builder.Services.AddJsonTypeInfoResolver(WeatherForecastJsonContext.Default);
+```
+
+The generated JSON context can’t declare them for you: the build writes it from the libraries an application references, before the application itself, where controllers usually are, is compiled. A controller’s types that come from such a library can say `[IncludeInJsonContext]` there instead, but a collection of one (`IEnumerable<WeatherForecast>`) is a type of its own and needs its own entry.
+
+The check reads what ASP.NET Core reads: the return type (inside `Task`, `ValueTask`, `ActionResult<T>` and typed results such as `Ok<T>`), `[ProducesResponseType]`, `[Produces(typeof(T))]`, `[ProducesDefaultResponseType]`, `[ProducesErrorResponseType]` and the body parameter. It says nothing where the source doesn’t tell:
+
+* An action that only returns `IActionResult` or `IResult`, without an attribute that names a type, has no type in the document.
+* An action no document lists: one with `[ApiExplorerSettings(IgnoreApi = true)]`, or of a controller without `[ApiController]`.
+* Files, streams and uploads, and the types of query, route and form parameters.
+* A parameter without a binding attribute that may be a service: an interface, or a class JSON couldn’t create. A service that looks like data, a class with a property to set, is taken for the body of a `POST`; `[FromServices]` says what it is.
+
+`LaunchPadApiRequireJsonContext=false` turns this check off too, and a project that keeps the reflection resolver (`LaunchPadAspNetCoreJsonReflection=true`) doesn’t get it.
+
 ## Package compatibility
 
 [Section titled “Package compatibility”](#package-compatibility)
@@ -3620,7 +3772,7 @@ What works under native AOT lives in its own packages. A package that sets `IsAo
 
 **GeoJSON features.** `Rocket.Surgery.LaunchPad.Spatial` adds NetTopologySuite.IO.GeoJSON4STJ’s converters. Its geometry converters are AOT safe; its converters for `IFeature`, `FeatureCollection` and `IAttributesTable` serialize the id, the attributes and the geometry with `JsonSerializer` by their runtime type, so a native AOT publish warns (IL2104, IL3053 for `NetTopologySuite.IO.GeoJSON4STJ`). Under native AOT they only work for values a JSON context in the options knows, and anything else throws `NotSupportedException`. Serialize geometries, or a type of your own that holds one, rather than features. No System.Text.Json GeoJSON library is AOT compatible today.
 
-**AsyncAPI documents** work, but publishing an application that references `Rocket.Surgery.LaunchPad.AsyncApi` prints warnings (IL2104, IL3053) for `Bielu.AspNetCore.AsyncApi`, `ByteBard.AsyncAPI` and `System.Reflection.DispatchProxy`. They are about attributes, comments and settings those libraries read through reflection, which LaunchPad doesn’t use. An application that turns warnings into errors has to leave these two out (`WarningsNotAsErrors`).
+**AsyncAPI documents** work, but publishing an application with `Rocket.Surgery.LaunchPad.AsyncApi`, which the LaunchPad SDK adds for the package of an [event transport](../../concepts/integration-packages/#events), prints warnings (IL2104, IL3053) for `Bielu.AspNetCore.AsyncApi`, `ByteBard.AsyncAPI` and `System.Reflection.DispatchProxy`. They are about attributes, comments and settings those libraries read through reflection, which LaunchPad doesn’t use. An application that turns warnings into errors has to leave these two out (`WarningsNotAsErrors`), or the package (`LaunchPadEnableAsyncApi=false`).
 
 **Code first gRPC services.** The gRPC services LaunchPad generates from operation hosts serialize with protobuf-net’s runtime model, which reflects over contracts and emits IL, so they don’t work under native AOT. `Rocket.Surgery.LaunchPad.Grpc` itself is AOT compatible.
 
@@ -3960,7 +4112,7 @@ LaunchPad 2.0 reads and writes JSON only with System.Text.Json source generated 
 * Newtonsoft.Json is no longer supported: `Foundation.NewtonsoftJson`, `AspNetCore.NewtonsoftJson`, `Spatial.NewtonsoftJson` and `Mapping.NewtonsoftJson` are gone. Move to System.Text.Json.
 * An executable gets a JSON context written for it from the JSON context manifests of the libraries it references: every Keryx request and its response, every patch type and every type marked `[IncludeInJsonContext]`. A type that crosses the wire any other way needs a context of your own.
 * ASP.NET Core’s reflection resolver is taken out of the HTTP JSON options too, so a missing type fails during development. `LaunchPadAspNetCoreJsonReflection=true` keeps it while you migrate.
-* LPAD1030 names each Minimal API body or response type that no JSON context declares.
+* LPAD1030 names each Minimal API body or response type that no JSON context declares, and LPAD1055 those of your own controllers’ actions, without which the OpenAPI document answers 500.
 
 See [JSON and native AOT](../json-and-native-aot/).
 

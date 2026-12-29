@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.AsyncApi
 
 - Package: `Rocket.Surgery.LaunchPad.AsyncApi`
-- Version: `2.0.1-pr.1481`
+- Version: `2.0.1-pr.1498`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3552-merge.Sha.937cd0d828b6f765016a96b8afe8fe4963f8720d/src/AsyncApi)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3552-merge.Sha.b70f00cc19bb4265b50df81cbc7c62c83ff4ecff/src/AsyncApi)
 - NuGet: [Rocket.Surgery.LaunchPad.AsyncApi](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AsyncApi)
 
 ## Namespaces

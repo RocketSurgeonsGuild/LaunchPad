@@ -64,40 +64,40 @@ reaches its handler through the mediator, <a href="https://github.com/RocketSurg
 describe: their OpenAPI document, GraphQL schema or <code dir="auto">.proto</code>. The <a href="../../guides/api-generators/">API generators guide</a> shows how to use
 them; this page explains the vocabulary.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-pieces">The pieces</h2><a class="sl-anchor-link" href="#the-pieces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The pieces”</span></a></div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>Operation</strong></td><td>A mediator request and its response, exposed over a transport. Its name comes from the request: <code dir="auto">GetRocket.Request</code> is <code dir="auto">GetRocket</code>.</td></tr><tr><td><strong>Contracts project</strong></td><td>The project holding the requests and responses, shared by the servers that expose them.</td></tr><tr><td><strong>Transport</strong></td><td>A way of carrying an operation: Minimal API, MVC controllers, gRPC or GraphQL.</td></tr><tr><td><strong>Operation host</strong></td><td>A server type that lists, one by one, the operations it exposes over one transport.</td></tr><tr><td><strong>Group</strong></td><td>The name a host gives its operations: the middle of their routes, the gRPC package and service.</td></tr><tr><td><strong>Mediator</strong></td><td>The library that dispatches an operation’s request to its handler. LaunchPad’s is Keryx.</td></tr></tbody></table>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Operation</strong></td>
+<td>A mediator request and its response, exposed over a transport. Its name comes from the request: <code dir="auto">GetRocket.Request</code> is <code dir="auto">GetRocket</code>.</td>
+</tr>
+<tr>
+<td><strong>Contracts project</strong></td>
+<td>The project holding the requests and responses, shared by the servers that expose them.</td>
+</tr>
+<tr>
+<td><strong>Transport</strong></td>
+<td>A way of carrying an operation: Minimal API, MVC controllers, gRPC or GraphQL.</td>
+</tr>
+<tr>
+<td><strong>Operation host</strong></td>
+<td>A server type that lists, one by one, the operations it exposes over one transport.</td>
+</tr>
+<tr>
+<td><strong>Group</strong></td>
+<td>The name a host gives its operations: the middle of their routes, the gRPC package and service.</td>
+</tr>
+<tr>
+<td><strong>Mediator</strong></td>
+<td>The library that dispatches an operation’s request to its handler. LaunchPad’s is Keryx.</td>
+</tr>
+</tbody>
+</table>
 <div class="sl-heading-wrapper level-h2"><h2 id="operation-hosts">Operation hosts</h2><a class="sl-anchor-link" href="#operation-hosts"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Operation hosts”</span></a></div>
 <p>An operation is reachable only where a host lists it with <code dir="auto">[Operation&#x3C;TRequest>]</code>:</p>
 <div class="expressive-code"><link rel="stylesheet" href="/LaunchPad/pr-preview/pr-3552/_astro/ec.w36nc.css"><script type="module" src="/LaunchPad/pr-preview/pr-3552/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5D6376">// A Minimal API host in the web project.</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[Operation&#x3C;GetRocket</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#D6DEEB;--1:#403F53">Request>]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">[Operation&#x3C;CreateRocket</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#D6DEEB;--1:#403F53">Request>]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">static</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">partial</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">RocketsEndpoints</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="// A Minimal API host in the web project.[Operation<GetRocket.Request>][Operation<CreateRocket.Request>]public static partial class RocketsEndpoints;"><div></div></button></div></figure></div>

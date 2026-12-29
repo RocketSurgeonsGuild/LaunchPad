@@ -14,7 +14,7 @@ Pushes one event to the clients of one event host, by calling the client's metho
 
 - Name: `PushAsync(PublishedEvent<TEvent>, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.937cd0d828b6f765016a96b8afe8fe4963f8720d/src/SignalR/SignalRPusher.cs#L59-L71)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3552-merge.Sha.b70f00cc19bb4265b50df81cbc7c62c83ff4ecff/src/SignalR/SignalRPusher.cs#L59-L71)
 
 Pushes an event to the clients that are connected now.
 
@@ -33,7 +33,7 @@ public sealed class SignalRPusher<THub, TEvent>
 - `published` (`PublishedEvent<TEvent>`)
   The event, with the ID and time of its publish.
 - `cancellationToken` (`CancellationToken`)
-  The cancellation token.
+  The publisher's token when the event is pushed at once. After a commit it is one that is cancelled when the push takes too long, and never the request's.
 
 ## Returns
 
