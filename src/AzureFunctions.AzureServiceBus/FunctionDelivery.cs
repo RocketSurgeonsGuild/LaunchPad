@@ -133,9 +133,11 @@ internal sealed partial class FunctionDelivery : EventDelivery, IAsyncDisposable
     {
         var now = _timeProvider.GetUtcNow();
         var last = now + _maxRenewal;
-        var duration = TimeSpan.FromTicks(Math.Clamp(( Message.LockedUntil - now ).Ticks, _shortestLock.Ticks, _longestLock.Ticks));
+        var left = Message.LockedUntil - now;
+        var duration = TimeSpan.FromTicks(Math.Clamp(left.Ticks, _shortestLock.Ticks, _longestLock.Ticks));
         var end = now + duration;
-        var next = duration / 2;
+        // A worker that is busy or just started gets the message late, when there may be little left of the lock.
+        var next = left > TimeSpan.Zero ? TimeSpan.FromTicks(Math.Min(left.Ticks, duration.Ticks)) / 2 : TimeSpan.Zero;
         while (true)
         {
             await Task.Delay(next, _timeProvider, _done.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -167,7 +169,7 @@ internal sealed partial class FunctionDelivery : EventDelivery, IAsyncDisposable
             }
             catch (Exception e)
             {
-                var left = end - _timeProvider.GetUtcNow();
+                left = end - _timeProvider.GetUtcNow();
                 if (left <= TimeSpan.Zero)
                 {
                     LogLost(e, Message.MessageId);

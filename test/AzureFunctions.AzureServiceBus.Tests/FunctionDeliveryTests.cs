@@ -31,6 +31,21 @@ public class FunctionDeliveryTests
         await delivery.Lost.IsCancellationRequested.Should().BeFalse();
     }
 
+    // A busy worker gets the message long after the host locked it.
+    [Test]
+    [Arguments(2, 1)]
+    [Arguments(0, 0)]
+    [Arguments(-3, 0)]
+    public async Task Should_Renew_In_Time_What_Has_Little_Of_Its_Lock_Left(int left, int renewedAfter)
+    {
+        await using var delivery = Delivery(TimeSpan.FromSeconds(left));
+
+        await Pass(TimeSpan.FromSeconds(renewedAfter));
+
+        await _actions.Until(1);
+        await delivery.Lost.IsCancellationRequested.Should().BeFalse();
+    }
+
     [Test]
     public async Task Should_Try_Again_Until_The_Lock_Ends()
     {
