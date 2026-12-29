@@ -1,3 +1,6 @@
+using Microsoft.CodeAnalysis;
+
+using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
 
 namespace Api.Generators.Tests;
@@ -34,6 +37,9 @@ public class EventHostDiagnosticTests() : EventHostTest()
     [Arguments("LPAD4009", "NoEvents", $"{Host} {Launch}")]
     [Arguments("LPAD4009", "NoHost", $"[Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4010", "Both", $"[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true, Policy = [\"badge\"], Roles = [\"director\"])] [Sends<RocketLaunched>] {Launch}")]
+    [Arguments("LPAD4011", "ServerSentEvents", $"[Microsoft.AspNetCore.Authorization.Authorize(Roles = \"director\")] {Host} [Sends<RocketLaunched>] {Launch}")]
+    [Arguments("LPAD4011", "SignalR", $"{SignalR} [Sends<RocketLaunched>] {Launch} [Microsoft.AspNetCore.Authorization.AllowAnonymous] static partial class LaunchEvents;")]
+    [Arguments("LPAD4012", "Settings", $"[EventHost(EventTransport.ServerSentEvents, Policy = [\"\"], Roles = [], AuthenticationSchemes = [\"Badge,Bearer\"])] [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4020", "DiffersOnlyInCase", $"[Event(Name = \"Countdown.Held\")] public record Paused; {SignalR} [Sends<CountdownHeld>] [Sends<Paused>] {Launch}")]
     public async Task Should_Report(string id, string name, string source)
     {
@@ -88,6 +94,105 @@ public class EventHostDiagnosticTests() : EventHostTest()
         await source.Should().NotContain("AllowAnonymous");
     }
 
+    // Whatever asks for authorization on the class is ignored, wherever it comes from, so the host isn't served, nor registered.
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Not_Generate_A_Host_With_An_Authorization_Attribute(
+        [Matrix("ServerSentEvents", "SignalR")] string transport,
+        [Matrix("Microsoft.AspNetCore.Authorization.Authorize", "Microsoft.AspNetCore.Authorization.AllowAnonymous", "CrewOnly", "Badge", "Open", "CrewFilter")] string attribute
+    )
+    {
+        const string attributes = """
+            public sealed class CrewOnlyAttribute() : Microsoft.AspNetCore.Authorization.AuthorizeAttribute("crew");
+            public sealed class BadgeAttribute : System.Attribute, Microsoft.AspNetCore.Authorization.IAuthorizationRequirementData
+            {
+                public System.Collections.Generic.IEnumerable<Microsoft.AspNetCore.Authorization.IAuthorizationRequirement> GetRequirements() => [];
+            }
+            public sealed class OpenAttribute : System.Attribute, Microsoft.AspNetCore.Authorization.IAllowAnonymous;
+            public sealed class CrewFilterAttribute : System.Attribute, Microsoft.AspNetCore.Mvc.Filters.IAuthorizationFilter
+            {
+                public void OnAuthorization(Microsoft.AspNetCore.Mvc.Filters.AuthorizationFilterContext context) { }
+            }
+            """;
+        await ReportsAndLeavesOut(transport, $"[{attribute}] [EventHost(EventTransport.{transport}, Policy = [\"badge\"])]", "LPAD4011", attributes);
+    }
+
+    // Each would ask for less than it says if it were read as a setting that isn't there.
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Not_Generate_A_Host_With_A_Setting_It_Cannot_Read(
+        [Matrix("ServerSentEvents", "SignalR")] string transport,
+        [Matrix(
+            "Policy = [null!]",
+            "Policy = [\"\"]",
+            "Policy = [\"crew\", \" \"]",
+            "Policy = []",
+            "Policy = null!",
+            "Policy = [Missing.Policy]",
+            "Policy = [\"crew\", Missing.Policy + \"2\"]",
+            "Policy = Missing.Policies",
+            "Roles = []",
+            "Roles = [\"\"]",
+            "Roles = [\"pilot,engineer\"]",
+            "Roles = [Missing.Role]",
+            "AuthenticationSchemes = [\" \"]",
+            "AuthenticationSchemes = [\"Badge,Bearer\"]",
+            "AuthenticationSchemes = [Missing.Scheme]",
+            "AllowAnonymous = Missing.Anonymous",
+            "AllowAnonymous = true, Policy = []",
+            "AllowAnonymous = true, Policy = [Missing.Policy]"
+        )]
+        string settings
+    ) => await ReportsAndLeavesOut(transport, $"[EventHost(EventTransport.{transport}, {settings})]", "LPAD4012");
+
+    // The application compiles, so without the generator's own error nothing would say why the host has no methods.
+    [Test]
+    public async Task Should_Report_A_Constant_Another_Generator_Writes()
+    {
+        var result = await ( await EventServer() )
+                          .WithGenerator<PoliciesGenerator>()
+                          .AddSources(Source($"[EventHost(EventTransport.ServerSentEvents, Policy = [Policies.Crew])] [Sends<RocketLaunched>] {Launch}"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.FinalDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error && d.Id.StartsWith("CS", StringComparison.Ordinal)).Should().BeEmpty();
+        await Reported(result).Should().BeEquivalentTo(["LPAD4012"]);
+    }
+
+    // A policy is one name, whatever it holds, and other attributes on the class are the application's to use.
+    [Test]
+    public async Task Should_Accept_A_Policy_With_A_Comma()
+    {
+        var result = await ( await EventServer() )
+                          .AddSources(Source($"[System.ComponentModel.Description(\"Launches\")] [EventHost(EventTransport.ServerSentEvents, Policy = [\"crew, night\"], AllowAnonymous = false)] [Sends<RocketLaunched>] {Launch}"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Reported(result).Should().BeEmpty();
+        await Generated(result).Should().Contain("RequireAuthorization(\"crew, night\")");
+    }
+
+    // The error can be turned off, so what is generated decides; the host beside it stays.
+    private async Task ReportsAndLeavesOut(string transport, string host, string id, string types = "")
+    {
+        var result = await ( await EventServer() )
+                          .AddSources(Source($"{host} [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.{transport})] [Sends<RocketLaunched>] public static partial class CrewEvents; {types}"), Joint)
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await Reported(result).Distinct().Should().BeEquivalentTo([id]);
+        await Generated(result).Should().NotContain("LaunchEvents");
+        await Generated(result).Should().Contain("MapCrewEvents");
+        await Generated(result).Should().Contain("AddCrewEvents(services)");
+    }
+
+    private static IEnumerable<string> Reported(GeneratorTestResults result) =>
+        result.Results.Values.SelectMany(r => r.Diagnostics).Concat(result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics)).Select(d => d.Id).Where(id => id.StartsWith("LPAD4", StringComparison.Ordinal));
+
+    private static string Generated(GeneratorTestResults result) =>
+        string.Concat(result.FinalCompilation.SyntaxTrees.Where(t => t.FilePath.EndsWith(".g.cs", StringComparison.Ordinal)).Select(t => t.ToString()));
+
     private static string Source(string body) => Usings + $$"""
 
         namespace Sample.Host
@@ -95,6 +200,14 @@ public class EventHostDiagnosticTests() : EventHostTest()
             {{body}}
         }
         """;
+}
+
+/// <summary>Writes a constant that no other generator can see.</summary>
+public sealed class PoliciesGenerator : IIncrementalGenerator
+{
+    /// <inheritdoc />
+    public void Initialize(IncrementalGeneratorInitializationContext context) =>
+        context.RegisterSourceOutput(context.CompilationProvider, static (output, _) => output.AddSource("Policies.g.cs", "namespace Sample.Host { public static class Policies { public const string Crew = \"crew\"; } }"));
 }
 
 /// <summary>

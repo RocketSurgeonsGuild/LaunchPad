@@ -387,15 +387,9 @@ internal static class HostReader
     // Whether the host can enforce the authorization settings of an operation, and they don't contradict each other.
     private static bool CanAuthorize(Dictionary<string, TypedConstant> args, string name, INamedTypeSymbol host, HostKind hostKind, LocationInfo? location, List<DiagnosticInfo> diagnostics)
     {
-        var readable = true;
-        foreach (var setting in args.Keys.Where(key => key == "AllowAnonymous" || AuthorizationSettings.Contains(key)))
-        {
-            if (Unreadable(setting, args[setting]) is not { } problem) continue;
-            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AuthorizationNotReadable, location, name, setting, host.Name, problem));
-            readable = false;
-        }
-
-        if (!readable) return false;
+        var unreadable = UnreadableAuthorization(args).ToArray();
+        foreach (var (setting, problem) in unreadable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AuthorizationNotReadable, location, name, setting, host.Name, problem));
+        if (unreadable.Length > 0) return false;
 
         var set = AuthorizationSettings.Where(args.ContainsKey).ToArray();
         var anonymous = Bool(args, "AllowAnonymous") is true ? "together with AllowAnonymous" : AnonymousHost(host, hostKind);
@@ -405,6 +399,18 @@ internal static class HostReader
         var unenforceable = hostKind is HostKind.GraphQLMutation or HostKind.GraphQLQuery && set.Contains("AuthenticationSchemes");
         if (unenforceable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AuthorizationNotEnforceable, location, name, "AuthenticationSchemes", host.Name, hostKind.Describe()));
         return !contradicts && !unenforceable;
+    }
+
+    /// <summary>
+    ///     The authorization settings of an <c>[Operation&lt;T&gt;]</c> or an <c>[EventHost]</c> that would ask for less than they say, and why.
+    /// </summary>
+    public static IEnumerable<(string Setting, string Problem)> UnreadableAuthorization(IEnumerable<KeyValuePair<string, TypedConstant>> arguments)
+    {
+        foreach (var argument in arguments)
+        {
+            if (argument.Key != "AllowAnonymous" && !AuthorizationSettings.Contains(argument.Key)) continue;
+            if (Unreadable(argument.Key, argument.Value) is { } problem) yield return (argument.Key, problem);
+        }
     }
 
     // Why a setting that is there would ask for less than it says, or null. A constant another source generator writes has no value here, though
@@ -463,7 +469,8 @@ internal static class HostReader
         return ignored.Length == 0;
     }
 
-    private static bool IsIgnoredAuthorization(INamedTypeSymbol? attribute, HostKind kind)
+    /// <summary>Whether an attribute on a host's class asks for authorization that its transport never reads.</summary>
+    public static bool IsIgnoredAuthorization(INamedTypeSymbol? attribute, HostKind kind)
     {
         if (attribute is null) return false;
         // [Authorize], and an application's own attribute that derives from it or is a requirement itself.
@@ -482,7 +489,8 @@ internal static class HostReader
         };
     }
 
-    private static string AttributeName(INamedTypeSymbol attribute) =>
+    /// <summary>The name of an attribute as it is written: without its Attribute suffix.</summary>
+    public static string AttributeName(INamedTypeSymbol attribute) =>
         attribute.Name.EndsWith("Attribute", StringComparison.Ordinal) ? attribute.Name[..^"Attribute".Length] : attribute.Name;
 
     private static IEnumerable<AttributeData> AttributesWithInherited(INamedTypeSymbol type)

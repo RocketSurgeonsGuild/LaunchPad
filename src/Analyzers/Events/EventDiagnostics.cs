@@ -3,8 +3,9 @@ using Microsoft.CodeAnalysis;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 /// <summary>
-///     The diagnostics of event hosts, LPAD4001 and up. <see cref="EventHostAnalyzer" /> reports them, apart from
-///     <see cref="DuplicateRoute" /> and <see cref="DuplicateTopic" />, which take every host of the project and which the generators report.
+///     The diagnostics of event hosts, LPAD4001 and up. <see cref="EventHostAnalyzer" /> reports them, apart from those the generators report:
+///     <see cref="DuplicateRoute" /> and <see cref="DuplicateTopic" />, which take every host of the project, and
+///     <see cref="AuthorizationNotReadable" />, as an analyzer can read what a generator can't.
 /// </summary>
 internal static class EventDiagnostics
 {
@@ -95,6 +96,25 @@ internal static class EventDiagnostics
         "LPAD4010",
         "Event host both allows anonymous clients and asks for authorization",
         "{0} sets AllowAnonymous together with {1}; keep one of them, as AllowAnonymous turns every other authorization setting off",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    // LPAD4011 and LPAD4012: the host is not generated either, so it never lets in more clients than it says, even where the error is turned off.
+    public static readonly DiagnosticDescriptor HostAuthorizationIgnored = new(
+        "LPAD4011",
+        "Authorization attribute on an event host has no effect",
+        "[{0}] on {1} has no effect, as nothing reads the authorization attributes on the class of an event host; {2}",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor AuthorizationNotReadable = new(
+        "LPAD4012",
+        "Authorization setting of an event host names nothing the server can enforce",
+        "{0} sets {1}, but {2}",
         Category,
         DiagnosticSeverity.Error,
         true

@@ -197,6 +197,9 @@ override Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.ToStr
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.ToString() -> string!
@@ -1238,6 +1241,19 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind.SignalR = 2 -> Rock
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind.Unknown = 0 -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind
 Rocket.Surgery.LaunchPad.Analyzers.Events.ReceivedRequests
 Rocket.Surgery.LaunchPad.Analyzers.Events.ReceivedRequests.Single(Microsoft.CodeAnalysis.INamedTypeSymbol! type, out (Microsoft.CodeAnalysis.DiagnosticDescriptor! Descriptor, string! Detail) problem) -> Microsoft.CodeAnalysis.INamedTypeSymbol?
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting!
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Deconstruct(out string! Host, out string! Setting, out string! Problem, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Equals(Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Host.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Host.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Location.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Problem.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Problem.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Setting.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Setting.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.UnreadableSetting(string! Host, string! Setting, string! Problem, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location) -> void
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame!
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.AddedUsings.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
@@ -1912,6 +1928,7 @@ Rocket.Surgery.LaunchPad.Patterns.SequenceNode
 Rocket.Surgery.LaunchPad.Patterns.SequenceNode.SequenceNode(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Patterns.PatternNode!>! parts) -> void
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>.Empty -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.AnonymousWithAuthorization -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.AuthorizationNotReadable -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.DbContextNotFound -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.DuplicateRoute -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.DuplicateTopic -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -1919,6 +1936,7 @@ static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.Event
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.EventNameDiffersOnlyInCase -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.EventNameNotUnique -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.EventNameNotValid -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.HostAuthorizationIgnored -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.HostMustBeStaticPartial -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.HostSendsNothing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.NotADbContext -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2166,8 +2184,11 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostInference.ProtoServiceBas
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostPipeline.Hosts(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context, params Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind[]! kinds) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!>>
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.AttributeName(Microsoft.CodeAnalysis.INamedTypeSymbol! attribute) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.IsIgnoredAuthorization(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind kind) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.Obsolete(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> Microsoft.CodeAnalysis.AttributeData?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, (Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ProfileModel? Profile, string? Problem) profile, System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry!>! documentation, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.UnreadableAuthorization(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, Microsoft.CodeAnalysis.TypedConstant>>! arguments) -> System.Collections.Generic.IEnumerable<(string! Setting, string! Problem)>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.FullyQualified(this Microsoft.CodeAnalysis.ITypeSymbol! symbol) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.FullyQualifiedNullable(this Microsoft.CodeAnalysis.ITypeSymbol! symbol) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.InheritsFrom(this Microsoft.CodeAnalysis.ITypeSymbol! symbol, string! metadataName) -> bool
@@ -2309,11 +2330,13 @@ static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostEndpoint.Authorize(Roc
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostPipeline.Hosts(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel!>>
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostPipeline.UnreadableAuthorization(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting!>>
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.DefaultName(Microsoft.CodeAnalysis.ITypeSymbol! type) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.EntityFrameworkAssemblies(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.INamedTypeSymbol! dbContext) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.IAssemblySymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.OutboxContext(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> Microsoft.CodeAnalysis.INamedTypeSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Action<Microsoft.CodeAnalysis.Diagnostic!>? report, System.Threading.CancellationToken cancellationToken, System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry!>? documentation = null) -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel?
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.Types(Microsoft.CodeAnalysis.INamespaceOrTypeSymbol! container, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.UnreadableAuthorization(Microsoft.CodeAnalysis.INamedTypeSymbol! host, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.WireName(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription? right) -> bool
@@ -2324,6 +2347,8 @@ static Rocket.Surgery.LaunchPad.Analyzers.Events.EventNames.IsReceived(Microsoft
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventNames.Listings(Microsoft.CodeAnalysis.ITypeSymbol! type) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.AttributeData!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventNames.Packages(Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind transport, bool sends, bool receives) -> (string! Transport, string! Package, string! Type)[]!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.ReceivedRequests.Find(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Events.ReceivedRequests?
+static Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? left, Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? left, Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.operator !=(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.operator ==(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Read(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration, Microsoft.CodeAnalysis.INamespaceSymbol! containingNamespace, System.Collections.Generic.IEnumerable<string!>! namespaces, System.Collections.Generic.ICollection<Microsoft.CodeAnalysis.Diagnostic!>! diagnostics) -> Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame!

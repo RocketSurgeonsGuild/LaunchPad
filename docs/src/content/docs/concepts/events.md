@@ -513,7 +513,19 @@ Every client that is connected to a host and passed its authorization gets every
 
 A host that says nothing asks for an authenticated user. An operation host that says nothing doesn't: an operation can still refuse in its
 handler, and an event has none. The application needs `AddAuthentication()` and `AddAuthorization()` unless every host allows anonymous
-clients.
+clients. A host that names no policy or role has to pass the application's default policy, which asks for an authenticated user unless the
+application changes it. The fallback policy doesn't apply, as every host has authorization of its own.
+
+These settings are the only ones that count. Each of them is enforced or is an error:
+
+- **ASP.NET Core's attributes on the class have no effect.** `[Authorize]`, `[AllowAnonymous]` or an attribute of your own like them is
+  LPAD4011, whatever the transport: ASP.NET Core never sees the class, and SignalR reads the attributes of the hub LaunchPad generates.
+  Use the settings instead.
+- **A setting has to name something.** An empty list, a blank name and a role or scheme with a comma in it (ASP.NET Core would split it)
+  are LPAD4012. So is a value that can't be read while the host is generated: use a literal, or a constant that no other source generator
+  writes.
+
+A host with one of these errors gets no `Add{Host}()` and no `Map{Host}()`, so turning the error off never opens it.
 
 Authorization is checked when a client connects. A client whose token expires, or who loses a role, keeps the stream it has until it
 disconnects.
@@ -853,6 +865,8 @@ has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStruc
 | LPAD4008 | two hosts have the same route                                                                             |
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
 | LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
+| LPAD4011 | the class of a host has an authorization attribute, such as `[Authorize]`, which has no effect there      |
+| LPAD4012 | an authorization setting of a host is empty, blank or can't be read when the host is generated            |
 | LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
 | LPAD4030 | a Service Bus host names no `DbContext`, and the application has none or several                          |
 | LPAD4031 | the type a host names as its `DbContext` isn't one the application can have                               |
