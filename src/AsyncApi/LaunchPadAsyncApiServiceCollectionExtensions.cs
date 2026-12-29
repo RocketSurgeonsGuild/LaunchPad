@@ -39,6 +39,7 @@ public static class LaunchPadAsyncApiServiceCollectionExtensions
                             .Distinct(StringComparer.OrdinalIgnoreCase)
                             .Order(StringComparer.Ordinal)
                             .ToArray();
+        if (names.Length == 0 && BuildTimeDocuments.AreWritten) KeepingEveryService(services, BuildTimeDocuments.AddProvider);
         foreach (var name in names)
         {
             if (services.Any(z => !z.IsKeyedService && z.ImplementationInstance is EventDocument document && string.Equals(document.Name, name, StringComparison.OrdinalIgnoreCase))) continue;

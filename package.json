@@ -10,7 +10,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "glob": "15.0.17"
+    "glob": "15.0.18"
   },
   "overrides": {
     "starlight-plugin-icons": {
