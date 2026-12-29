@@ -15,7 +15,7 @@ What the idempotency behavior keeps in the [IIdempotencyStore](/LaunchPad/pr-pre
 - Name: `Answered(string, ReadOnlyMemory<byte>)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/Idempotency/IdempotencyEntry.cs#L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/Idempotency/IdempotencyEntry.cs#L36)
 
 The entry of a key whose first request was answered.
 
@@ -50,7 +50,7 @@ public struct IdempotencyEntry
 - Name: `HashOf(T, string, JsonSerializerOptions)`
 - Modifiers: `static`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/Idempotency/IdempotencyEntry.cs#L74-L98)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/Idempotency/IdempotencyEntry.cs#L74-L98)
 
 A hash of a request's JSON, written through the application's JSON options, without the property of its key: SHA-256 of the remaining JSON, as base 64.
 
@@ -88,7 +88,7 @@ public struct IdempotencyEntry
 - Name: `Open(ReadOnlyMemory<byte>)`
 - Modifiers: `static`
 - Returns: [IdempotencyEntry](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/idempotencyentry.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/Idempotency/IdempotencyEntry.cs#L45-L61)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/Idempotency/IdempotencyEntry.cs#L45-L61)
 
 Opens a stored entry.
 
@@ -120,7 +120,7 @@ public struct IdempotencyEntry
 - Name: `Running(string)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/Idempotency/IdempotencyEntry.cs#L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/Idempotency/IdempotencyEntry.cs#L30)
 
 The entry of a key whose first request is still running.
 

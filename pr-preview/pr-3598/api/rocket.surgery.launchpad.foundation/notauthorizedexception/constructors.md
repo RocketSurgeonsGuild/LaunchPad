@@ -12,7 +12,7 @@ NotAuthorizedException.
 ## NotAuthorizedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/NotAuthorizedException.cs#L14)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/NotAuthorizedException.cs#L14)
 
 Initializes a new instance of the [NotAuthorizedException](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) class.
 
@@ -37,7 +37,7 @@ public class NotAuthorizedException
 ## NotAuthorizedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/NotAuthorizedException.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/NotAuthorizedException.cs#L24)
 
 Initializes a new instance of the [NotAuthorizedException](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) class.
 
@@ -65,7 +65,7 @@ public class NotAuthorizedException
 ## NotAuthorizedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/NotAuthorizedException.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/NotAuthorizedException.cs#L29)
 
 Initializes a new instance of the [NotAuthorizedException](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) class.
 

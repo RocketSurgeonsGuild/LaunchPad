@@ -12,7 +12,7 @@ The caller isn't signed in: what a stream or a request with no response throws w
 ## NotAuthenticatedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/NotAuthenticatedException.cs#L16)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/NotAuthenticatedException.cs#L16)
 
 Initializes a new instance of the [NotAuthenticatedException](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/notauthenticatedexception.md) class.
 
@@ -37,7 +37,7 @@ public class NotAuthenticatedException
 ## NotAuthenticatedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/NotAuthenticatedException.cs#L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/NotAuthenticatedException.cs#L26)
 
 Initializes a new instance of the [NotAuthenticatedException](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/notauthenticatedexception.md) class.
 
@@ -65,7 +65,7 @@ public class NotAuthenticatedException
 ## NotAuthenticatedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation/NotAuthenticatedException.cs#L31)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation/NotAuthenticatedException.cs#L31)
 
 Initializes a new instance of the [NotAuthenticatedException](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/notauthenticatedexception.md) class.
 

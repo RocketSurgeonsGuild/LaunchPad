@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Foundation
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation`
-- Version: `2.0.1-pr.1486`
+- Version: `2.0.1-pr.1493`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3598-merge.Sha.88c479221a2329208457a8ffb201b18fbe73f349/src/Foundation)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3598-merge.Sha.a8aec25d86a51cdcb8b5a1ee4cb44ff3ceb4cf8d/src/Foundation)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation)
 
 ## Namespaces
@@ -22,6 +22,8 @@
 - [FoundationOptions](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/foundationoptions.md) -- `class` -- Common foundation options
 - [GenerationIgnoreAttribute](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/generationignoreattribute.md) -- `class` `sealed` -- Exclude the given property from the generation via launch pad source generators
 - [ICursorPageRequest](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/icursorpagerequest.md) -- `interface` -- The members of a request that asks for one page of a cursor paged list: where the page starts and how many items it holds. The request declares them itself (as query string members of a GET), and its response is a `Foundation.CursorPage`1`.
+- [IDeliveredRequest](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/ideliveredrequest.md) -- `interface` -- Marks a mediator request that only LaunchPad itself delivers, such as an event the application receives from a broker. Nobody asked for it, so it states no access rule. With `Rocket.Surgery.LaunchPad.Authorization` it runs only where [IDeliveries](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/ideliveries.md) says that this very object was delivered in the service scope it is sent in, and is refused when anything else sends it.
+- [IDeliveries](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/ideliveries.md) -- `interface` -- Says what was delivered in a service scope. The package that delivers a request registers it as a scoped service, opens a scope for each delivery and puts the one request it is about to send in it. How it does that is internal to that package, or anything could claim to be a delivery.
 - [IdempotencyEntry](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/idempotencyentry.md) -- `struct` `readonly` -- What the idempotency behavior keeps in the [IIdempotencyStore](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/iidempotencystore.md) for a key: the hash of the request that first sent it, and either that the request is still running or the response it was answered with (an [IdempotentResponse](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/idempotentresponse.md)).
 - [IdempotencyOptions](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/idempotencyoptions.md) -- `class` `sealed` -- How the idempotency behavior keeps the responses it stores. Change them with `services.Configure<IdempotencyOptions>(options => options.Expiration = TimeSpan.FromHours(1))`.
 - [IdempotentResponse](/LaunchPad/pr-preview/pr-3598/api/rocket.surgery.launchpad.foundation/idempotentresponse.md) -- `struct` `readonly` -- A stored response: the name of its case and the case's value, written and read through the metadata of the application's JSON options, never by reflection. The `Foundation.IIdempotentRequest`2` s LaunchPad's analyzer writes use it.
