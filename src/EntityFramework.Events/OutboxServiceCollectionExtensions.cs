@@ -42,8 +42,7 @@ public static class OutboxServiceCollectionExtensions
 
         if (services.TryAddOutbox(outbox, static provider => new OutboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>())))
         {
-            services.ConfigureDbContext<TContext>(static options => ( (IDbContextOptionsBuilderInfrastructure)options ).AddOrUpdateExtension(new EventsOptionsExtension()));
-            services.AddScoped<IEventTransaction, OutboxTransaction<TContext>>();
+            services.AddEventsTo<TContext>();
         }
 
         services.AddScoped<IEventOutbox<TEvent>>(
@@ -56,5 +55,18 @@ public static class OutboxServiceCollectionExtensions
             )
         );
         return services;
+    }
+
+    /// <summary>
+    ///     Adds the tables to a context's model, watches its commits, and has events only clients get wait for its transactions. A context with
+    ///     both an outbox and an inbox needs it once.
+    /// </summary>
+    internal static void AddEventsTo<TContext>(this IServiceCollection services)
+        where TContext : DbContext
+    {
+        if (services.Any(service => !service.IsKeyedService && service.ImplementationType == typeof(OutboxTransaction<TContext>))) return;
+
+        services.ConfigureDbContext<TContext>(static options => ( (IDbContextOptionsBuilderInfrastructure)options ).AddOrUpdateExtension(new EventsOptionsExtension()));
+        services.AddScoped<IEventTransaction, OutboxTransaction<TContext>>();
     }
 }

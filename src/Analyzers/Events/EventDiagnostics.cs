@@ -191,4 +191,23 @@ internal static class EventDiagnostics
         DiagnosticSeverity.Error,
         true
     );
+
+    // LPAD4040 and up: the inbox of a host that receives events.
+    public static readonly DiagnosticDescriptor InboxDbContextNotFound = new(
+        "LPAD4040",
+        "Event host has no single DbContext to record its events in",
+        "{0} records each event it receives in the inbox of a DbContext, so that it is handled once, but {1}; name the one its handlers save their changes with: [EventHost(..., DbContext = typeof(...))], or turn the inbox off with Inbox = false if every handler is safe to run twice for one event",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
+
+    public static readonly DiagnosticDescriptor InboxPackageNotReferenced = new(
+        "LPAD4041",
+        "The package of an event host's inbox is not referenced",
+        "{0} records each event it receives in the inbox of a DbContext, so that it is handled once, which needs a PackageReference to {1}; turn the inbox off with Inbox = false if every handler is safe to run twice for one event",
+        Category,
+        DiagnosticSeverity.Error,
+        true
+    );
 }

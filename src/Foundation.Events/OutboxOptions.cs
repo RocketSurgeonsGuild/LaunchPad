@@ -52,6 +52,6 @@ public sealed class OutboxOptions
         return delay < MaxRetryDelay ? delay : MaxRetryDelay;
     }
 
-    private static TimeSpan Between(TimeSpan value, TimeSpan minimum, TimeSpan maximum, string name) =>
+    internal static TimeSpan Between(TimeSpan value, TimeSpan minimum, TimeSpan maximum, string name) =>
         value >= minimum && value <= maximum ? value : throw new ArgumentOutOfRangeException(name, value, $"It has to be between {minimum} and {maximum}.");
 }

@@ -129,6 +129,22 @@ public static class EventsInstrumentation
     }
 
     /// <summary>
+    ///     Records on the span of a delivery that the event was handled before, so an inbox skipped it (<c>launchpad.event.repeated</c>). The
+    ///     answer, <see cref="Done" />, doesn't tell it from an event that was handled now.
+    /// </summary>
+    /// <param name="activity">The span that is current, which is the delivery's or one below it.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void SetRepeated(Activity? activity)
+    {
+        for (; activity is { }; activity = activity.Parent)
+        {
+            if (activity is not { Kind: ActivityKind.Consumer, Source.Name: Name }) continue;
+            activity.SetTag("launchpad.event.repeated", true);
+            return;
+        }
+    }
+
+    /// <summary>
     ///     Records on a span that what it describes failed.
     /// </summary>
     /// <param name="activity">The span, if there is one.</param>

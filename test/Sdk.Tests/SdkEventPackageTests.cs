@@ -226,7 +226,7 @@ public class SdkEventPackageTests(string targetFramework)
 
     /// <summary>
     ///     A worker that references the transport and Keryx, and nothing else of LaunchPad's, handles the events it receives: the request, the
-    ///     event's rules and the outcome work from the packages alone, and its document has the subscription.
+    ///     event's rules and the outcome work from the packages alone, and its document has the subscription. It has no database, so no inbox.
     /// </summary>
     [Test]
     public async Task Should_Handle_What_A_Worker_Receives()
@@ -248,6 +248,41 @@ public class SdkEventPackageTests(string targetFramework)
         await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
             """
             39A: Done
+            nowhere: Reject
+            "action": "receive"
+            "subscription": "pad-crew"
+            """
+        );
+    }
+
+    /// <summary>
+    ///     With Entity Framework Core's provider beside them the SDK adds the inbox, and everything that uses it is written into the worker. There
+    ///     is no database here, which only the inbox needs: a valid event doesn't get to its handler.
+    /// </summary>
+    [Test]
+    public async Task Should_Have_An_Inbox_In_A_Worker_That_Receives()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        var worker = HostModelShape
+                    .Project(HostModel.GenericHost, targetFramework)
+                    .Property("ImplicitUsings", "enable")
+                    .ItemPackageReference(AzureServiceBus, packed.Version)
+                    .ItemPackageReference(Keryx, Repository.PackageVersion(Keryx, targetFramework))
+                    .ItemPackageReference(Npgsql, Repository.PackageVersion(Npgsql, targetFramework));
+        tree.AddProject("inbox", HostModel.GenericHost, worker);
+        var program = Receiver.Replace(", Inbox = false", "", StringComparison.Ordinal)
+                              .Replace("using var host =", "builder.Services.AddDbContext<PadContext>(options => options.UseNpgsql(\"Host=nowhere.invalid\"));\nusing var host =", StringComparison.Ordinal)
+                              .Replace("using Keryx;", "using Keryx;\nusing Microsoft.EntityFrameworkCore;", StringComparison.Ordinal)
+                    + "\npublic sealed class PadContext(DbContextOptions<PadContext> options) : DbContext(options);\n";
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "inbox", "Program.cs"), program, Cancellation);
+
+        await tree.Build("inbox", Cancellation);
+        var output = await tree.Run("inbox", Cancellation);
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            39A: SocketException
             nowhere: Reject
             "action": "receive"
             "subscription": "pad-crew"
@@ -422,8 +457,18 @@ public class SdkEventPackageTests(string targetFramework)
         foreach (var pad in new[] { "39A", "" })
         {
             await using var scope = host.Services.CreateAsyncScope();
-            var outcome = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new OnPadCleaned.Message(new PadCleaned(pad)));
-            Console.WriteLine($"{(pad is "" ? "nowhere" : pad)}: {outcome.Value!.GetType().Name}");
+            string answer;
+            try
+            {
+                var outcome = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new OnPadCleaned.Message(new PadCleaned(pad)) { Id = "1", Subscription = "pad-crew" });
+                answer = outcome.Value!.GetType().Name;
+            }
+            catch (Exception e)
+            {
+                answer = e.GetBaseException().GetType().Name;
+            }
+
+            Console.WriteLine($"{(pad is "" ? "nowhere" : pad)}: {answer}");
         }
 
         var document = await host.Services.GetRequiredKeyedService<IAsyncApiDocumentProvider>("internal").GetAsyncApiDocumentAsync(CancellationToken.None);
@@ -439,7 +484,7 @@ public class SdkEventPackageTests(string targetFramework)
         [JsonSerializable(typeof(PadCleaned))]
         internal sealed partial class ReceiverJson : JsonSerializerContext;
 
-        [EventHost(EventTransport.AzureServiceBus, Subscription = "pad-crew")]
+        [EventHost(EventTransport.AzureServiceBus, Subscription = "pad-crew", Inbox = false)]
         [Receives<PadCleaned>]
         public static partial class PadReceipts;
 

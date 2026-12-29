@@ -85,6 +85,14 @@ internal static class EventHostReader
         }
 
         var hasOutbox = isBroker && sends;
+        var hasInbox = receives && HasInbox(attribute);
+        // For a host that sends it is reported already.
+        if (hasInbox && !sends && compilation.GetTypeByMetadataName(EventNames.InboxExtensions) is null)
+        {
+            Report(EventDiagnostics.InboxPackageNotReferenced, attributeLocation, host.Name, EventNames.OutboxPackage);
+            canEmit = false;
+        }
+
         void ReportUnused(string reason, params string[] settings)
         {
             string[] unused = [.. attribute.NamedArguments.Select(a => a.Key).Where(settings.Contains)];
@@ -94,13 +102,13 @@ internal static class EventHostReader
         if (isBroker)
         {
             ReportUnused("over a broker, which decides itself who may read from it", ClientSettings);
-            if (!sends) ReportUnused("on a host that sends no event, as only sending needs an outbox", "DbContext");
-            if (!receives) ReportUnused("on a host that receives no event", "Subscription");
+            if (!sends && !hasInbox) ReportUnused("on a host that sends no event and has no inbox", "DbContext");
+            if (!receives) ReportUnused("on a host that receives no event", "Subscription", "Inbox");
         }
         else if (transport is not EventTransportKind.Unknown)
         {
             ReportUnused("over a transport that keeps no outbox", "DbContext");
-            ReportUnused("over a transport that receives no events", "Subscription");
+            ReportUnused("over a transport that receives no events", "Subscription", "Inbox");
         }
 
         var subscription = receives ? Argument(attribute, "Subscription") as string : null;
@@ -110,8 +118,9 @@ internal static class EventHostReader
             canEmit = false;
         }
 
-        var dbContext = hasOutbox ? DbContext(host, attribute, compilation, Report, attributeLocation, cancellationToken) : null;
-        if (hasOutbox && dbContext is null) canEmit = false;
+        var needsContext = hasOutbox || hasInbox;
+        var dbContext = needsContext ? DbContext(host, attribute, sends, compilation, Report, attributeLocation, cancellationToken) : null;
+        if (needsContext && dbContext is null) canEmit = false;
 
         var policies = Strings(attribute, "Policy");
         var roles = Strings(attribute, "Roles");
@@ -141,25 +150,39 @@ internal static class EventHostReader
                 events.ToEquatableArray(),
                 LocationInfo.From(attributeLocation)
             )
-            { DbContext = dbContext?.FullyQualified(), Subscription = subscription, Description = Documentation.Summary(host, documentation) }
+            { DbContext = dbContext?.FullyQualified(), HasInbox = hasInbox, Subscription = subscription, Description = Documentation.Summary(host, documentation) }
             : null;
     }
 
     // A host that lists nothing yet is one that sends.
     private static bool Sends(IReadOnlyCollection<AttributeData> listings) => listings.Count == 0 || listings.Any(listing => !EventNames.IsReceived(listing));
 
-    /// <summary>The DbContext whose outbox keeps a host's events, or null for a host that has none, as one that only receives.</summary>
-    public static INamedTypeSymbol? OutboxContext(INamedTypeSymbol host, Compilation compilation, CancellationToken cancellationToken) =>
-        EventNames.EventHost(host) is { ConstructorArguments: [{ Value: int transport }] } attribute
-     && Transport(transport) is EventTransportKind.AzureServiceBus
-     && Sends([.. EventNames.Listings(host)])
-            ? DbContext(host, attribute, compilation, static (_, _, _) => { }, null, cancellationToken)
-            : null;
+    private static bool HasInbox(AttributeData attribute) => Argument(attribute, "Inbox") is not false;
+
+    /// <summary>
+    ///     The DbContext a host's events are kept in and what it has for them, as a sentence names it: <c>the outbox</c>, <c>the inbox</c> or
+    ///     both. Null for a host that has neither.
+    /// </summary>
+    public static (INamedTypeSymbol DbContext, string Tables)? EventsContext(INamedTypeSymbol host, Compilation compilation, CancellationToken cancellationToken)
+    {
+        if (EventNames.EventHost(host) is not { ConstructorArguments: [{ Value: int transport }] } attribute || Transport(transport) is not EventTransportKind.AzureServiceBus) return null;
+
+        var listings = EventNames.Listings(host).ToArray();
+        var tables = (Sends(listings), HasInbox(attribute) && listings.Any(EventNames.IsReceived)) switch
+        {
+            (true, true) => "the outbox and the inbox",
+            (true, false) => "the outbox",
+            (false, true) => "the inbox",
+            (false, false) => null,
+        };
+        return tables is { } && DbContext(host, attribute, true, compilation, static (_, _, _) => { }, null, cancellationToken) is { } context ? (context, tables) : null;
+    }
 
     // The DbContext a host names, or the only one there is: of the project, or of what it references when it has none itself.
     private static INamedTypeSymbol? DbContext(
         INamedTypeSymbol host,
         AttributeData attribute,
+        bool sends,
         Compilation compilation,
         Action<DiagnosticDescriptor, Location?, object[]> report,
         Location? location,
@@ -192,7 +215,7 @@ internal static class EventHostReader
 
         if (found is [var only]) return only;
         report(
-            EventDiagnostics.DbContextNotFound,
+            sends ? EventDiagnostics.DbContextNotFound : EventDiagnostics.InboxDbContextNotFound,
             location,
             [
                 host.Name,
