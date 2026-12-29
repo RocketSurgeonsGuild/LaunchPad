@@ -408,14 +408,18 @@ public class SdkFunctionsLockTests(string targetFramework)
 
     /// <summary>
     ///     The handler takes longer than the lock lasts, and so does the delay before a retry. The host is told not to renew any lock, so it is the
-    ///     application that does.
+    ///     application that does. The lock is twice the shortest there is, so that a slow machine renews it in time.
     /// </summary>
     [Test]
     public async Task Should_Keep_The_Lock_While_It_Handles_And_Waits()
     {
         var administration = new ServiceBusAdministrationClient(Emulator.AdministrationConnectionString);
+        // The application's own function has a trigger too. The host asks for a topic that doesn't exist again at once, hundreds of times a
+        // second, which leaves too little time to renew a lock this short.
+        await administration.CreateTopicAsync("by.hand", Cancellation);
+        await administration.CreateSubscriptionAsync("by.hand", "hand", Cancellation);
         await administration.CreateTopicAsync("payment.settled", Cancellation);
-        await administration.CreateSubscriptionAsync(new CreateSubscriptionOptions("payment.settled", "billing") { LockDuration = TimeSpan.FromSeconds(5) }, Cancellation);
+        await administration.CreateSubscriptionAsync(new CreateSubscriptionOptions("payment.settled", "billing") { LockDuration = TimeSpan.FromSeconds(10) }, Cancellation);
         var tree = await SdkFunctionsTests.Application(targetFramework);
         var written = Path.Combine(tree.Directory, $"{Guid.NewGuid():n}.txt");
         await using var host = SdkFunctionsTests.Start(
@@ -431,6 +435,8 @@ public class SdkFunctionsLockTests(string targetFramework)
         await SdkFunctionsTests.Send(client, "payment.settled", "slow", "retry");
         await host.Until(() => SdkFunctionsTests.Read(written).Count(line => line.StartsWith("span", StringComparison.Ordinal)) >= 3, Cancellation);
 
+        // Which delivery it was, when there is one too many.
+        TestContext.Current!.Output.WriteLine(host.Output);
         // One delivery of the slow one, and two of the other, the second after the delay.
         await SdkFunctionsTests.Read(written)
                                .Where(line => line.StartsWith("handled", StringComparison.Ordinal))
