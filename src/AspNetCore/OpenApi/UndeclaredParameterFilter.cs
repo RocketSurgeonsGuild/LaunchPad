@@ -1,8 +1,9 @@
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using System.ComponentModel;
+using System.Globalization;
 using System.Numerics;
 using System.Reflection;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -39,7 +40,7 @@ internal sealed class UndeclaredParameterFilter : IOpenApiSchemaTransformer
             throw new NotSupportedException($"No JSON context declares {context.JsonTypeInfo.Type}, the type of a body or a response.");
         }
 
-        var described = await Describe(parameter.DeclaredType, parameter.ModelMetadata, parameter.IsParsed, context, cancellationToken).ConfigureAwait(false);
+        var described = await Describe(parameter.DeclaredType, parameter.ModelMetadata, parameter.IsParsed, [], context, cancellationToken).ConfigureAwait(false);
         // What a route constraint or a validation attribute says of the parameter is there already.
         if (schema.Type is null)
         {
@@ -58,13 +59,14 @@ internal sealed class UndeclaredParameterFilter : IOpenApiSchemaTransformer
 
         schema.Description ??= described.Description;
         schema.Deprecated |= described.Deprecated;
-        if (schema.Default is JsonValue value && value.GetValueKind() == JsonValueKind.Number) schema.Default = Name(parameter.DeclaredType, value) ?? schema.Default;
+        if (schema.Default is JsonValue value) schema.Default = Name(parameter.DeclaredType, value) ?? schema.Default;
         if (described.Type != JsonSchemaType.Array) return;
         // ASP.NET Core takes the length of what it doesn't know is an array for that of a string.
         (schema.MinItems, schema.MaxItems, schema.MinLength, schema.MaxLength) = (schema.MinItems ?? schema.MinLength, schema.MaxItems ?? schema.MaxLength, null, null);
     }
 
-    private static async Task<OpenApiSchema> Describe(Type declared, ModelMetadata? metadata, bool isParsed, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+    // The collections the type is an item of end one that has itself for its items: class Tree : List<Tree>.
+    private static async Task<OpenApiSchema> Describe(Type declared, ModelMetadata? metadata, bool isParsed, ImmutableArray<Type> collections, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         var type = Nullable.GetUnderlyingType(declared) ?? declared;
         if (type.IsEnum) return DescribeEnum(type, isParsed);
@@ -80,16 +82,21 @@ internal sealed class UndeclaredParameterFilter : IOpenApiSchemaTransformer
         if (type == typeof(byte[]) && !isParsed) return new() { Type = JsonSchemaType.String, Format = "byte" };
         // A Minimal API endpoint reads no other collection than an array, and its metadata says nothing of the items.
         var itemMetadata = isParsed ? null : metadata?.ElementMetadata;
-        if (( type.GetElementType() ?? itemMetadata?.ModelType ) is { } item)
+        var item = type.GetElementType() ?? itemMetadata?.ModelType;
+        if (item is { } && collections.Contains(type)) return new();
+        // A dictionary: value[key]=1
+        if (!isParsed && item is { IsGenericType: true, GenericTypeArguments: [_, var value] } && IsDictionary(type))
         {
-            // A dictionary: value[key]=1
-            return  !isParsed && item is { IsGenericType: true, GenericTypeArguments: [_, var value] } && IsDictionary(type) 
-                ?   new()
-                {
-                    Type = JsonSchemaType.Object,
-                    AdditionalProperties = await DescribeItem(value, itemMetadata?.Properties["Value"], isParsed, context, cancellationToken).ConfigureAwait(false),
-                }  
-                :   new() { Type = JsonSchemaType.Array, Items = await DescribeItem(item, itemMetadata, isParsed, context, cancellationToken).ConfigureAwait(false) };
+            return new()
+            {
+                Type = JsonSchemaType.Object,
+                AdditionalProperties = await DescribeItem(value, itemMetadata?.Properties["Value"], isParsed, collections.Add(type), context, cancellationToken).ConfigureAwait(false),
+            };
+        }
+
+        if (item is { })
+        {
+            return new() { Type = JsonSchemaType.Array, Items = await DescribeItem(item, itemMetadata, isParsed, collections.Add(type), context, cancellationToken).ConfigureAwait(false) };
         }
 
         // An object MVC binds with a model binder of the application, or that has nothing to bind: only the binder knows what it takes.
@@ -107,12 +114,12 @@ internal sealed class UndeclaredParameterFilter : IOpenApiSchemaTransformer
             .Prepend(type)
             .Any(static z => z.IsGenericType && ( z.GetGenericTypeDefinition() == typeof(IDictionary<,>) || z.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>) ));
 
-    private static async Task<IOpenApiSchema> DescribeItem(Type type, ModelMetadata? metadata, bool isParsed, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+    private static async Task<IOpenApiSchema> DescribeItem(Type type, ModelMetadata? metadata, bool isParsed, ImmutableArray<Type> collections, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         var value = Nullable.GetUnderlyingType(type) ?? type;
         var schema = !value.IsEnum && context.JsonTypeInfo.Options.TryGetTypeInfo(value, out _)
             ? await context.GetOrCreateSchemaAsync(value, null, cancellationToken).ConfigureAwait(false)
-            : await Describe(type, metadata, isParsed, context, cancellationToken).ConfigureAwait(false);
+            : await Describe(type, metadata, isParsed, collections, context, cancellationToken).ConfigureAwait(false);
         if (value == type) return schema;
         // An empty value among the others.
         schema.Enum?.Add(null!);
@@ -134,8 +141,12 @@ internal sealed class UndeclaredParameterFilter : IOpenApiSchemaTransformer
     }
 
     // The default value of a nullable enum parameter is the number behind it.
-    private static JsonNode? Name(Type declared, JsonValue value) =>
-        ( Nullable.GetUnderlyingType(declared) ?? declared ) is { IsEnum: true } type && long.TryParse(value.ToJsonString(), out var number)
-            ? JsonValue.Create(Enum.ToObject(type, number).ToString())
+    private static JsonNode? Name(Type declared, JsonValue value)
+    {
+        if (( Nullable.GetUnderlyingType(declared) ?? declared ) is not { IsEnum: true } type) return null;
+        var text = value.ToString();
+        return long.TryParse(text, CultureInfo.InvariantCulture, out var number) ? JsonValue.Create(Enum.ToObject(type, number).ToString())
+            : ulong.TryParse(text, CultureInfo.InvariantCulture, out var large) ? JsonValue.Create(Enum.ToObject(type, large).ToString())
             : null;
+    }
 }

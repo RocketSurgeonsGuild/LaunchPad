@@ -39,7 +39,7 @@ public partial class OpenApiJoint : IServiceJoint
             {
                 // They share the type that takes the place of their own, so none of them has a schema of that name.
                 var createSchemaReferenceId = options.CreateSchemaReferenceId;
-                options.CreateSchemaReferenceId = type => UndeclaredParameterTypes.Has(type) ? null : createSchemaReferenceId(type);
+                options.CreateSchemaReferenceId = type => UndeclaredParameterTypes.Describe(type) ? null : createSchemaReferenceId(type);
             }
         );
         services.ConfigureAll<OpenApiOptions>(options =>

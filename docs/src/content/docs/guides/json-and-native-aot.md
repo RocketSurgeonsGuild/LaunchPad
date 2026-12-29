@@ -90,7 +90,7 @@ keeps it.
 ## The API generators
 
 The generated Minimal API endpoints read and write through the HTTP JSON options. Generators can't see each other's output, so they can't
-declare a context for you; **LPAD1030** names each body and response type, and each event an event host sends, that no context in the
+declare a context for you; **LPAD1030** names each body and response type, each form a Minimal API endpoint maps to an object, and each event an event host sends, that no context in the
 project or its references declares, in every project, and its code fix adds them to the project's context (or creates one). Set `LaunchPadApiRequireJsonContext` to `false` to turn
 the check off. See [API generators](../api-generators/#native-aot).
 
@@ -209,6 +209,9 @@ Minimal API endpoint is strict about their case. It takes the number behind a na
 A type a JSON context declares is described by that context. For an enum ASP.NET Core still writes the names in C#, but the items of an array
 of a declared enum have the names its converter writes, which the endpoint only takes where they are the names in C#.
 
+A [domain primitive](../../concepts/domain-primitives/) is described with its rules where it is a parameter of the route, the query string or a header. In an array or
+a form, the document only says that it is a string.
+
 The descriptions are for the parameters only: a body or a response of the same type still needs a context.
 
 ## Files and uploads
@@ -235,7 +238,7 @@ public IActionResult GetPatch(Guid id) => File(patches.Open(id), "image/png");
 LPAD1055 reports any other stream, result or collection of uploads: name one of the types above instead, such as `Stream` for a stream of your
 own. A class or a collection a Minimal API endpoint binds a form to (`[FromForm] Upload upload`) is your own type, which only a JSON context
 can say the members of, with or without a file in it. The endpoint works without one, but the document that describes it answers 500, and
-**LPAD1030** names the type where the project serves one. MVC lists the members of such a class itself, so a controller needs no context.
+**LPAD1030** names the type where the project serves one. No document lists an endpoint mapped with `Map` or `MapFallback`. MVC lists the members of such a class itself, so a controller needs no context.
 
 The metadata is for the documents only. ASP.NET Core writes what a Minimal API handler returns as JSON, so a handler that returns a `Stream`
 answers 500; return `TypedResults.Stream` or `TypedResults.File`.

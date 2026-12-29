@@ -100,7 +100,7 @@ internal sealed class UndeclaredParameterProvider(IOptions<HttpJsonOptions> opti
         // null is never sent, so what is declared for the value says it all.
         return new(
             parameter,
-            Nullable.GetUnderlyingType(type) is { } value && IsDeclared(value) ? value : UndeclaredParameterTypes.For(type),
+            Nullable.GetUnderlyingType(type) is { } value && IsDeclared(value) ? value : UndeclaredParameterTypes.For(type, IsDeclared),
             description.ActionDescriptor is not ControllerActionDescriptor
         );
     }

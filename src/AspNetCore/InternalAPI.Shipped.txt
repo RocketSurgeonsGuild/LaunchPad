@@ -59,7 +59,8 @@ static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.IsFile(System.Type!
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.IsUpload(System.Type? type) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.Resolver.get -> Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes!
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.GeneratedEndpoints.IsGenerated(this Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context) -> bool
-static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.For(System.Type! type) -> System.Type!
+static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.Describe(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.For(System.Type! type, System.Func<System.Type!, bool>! isDeclared) -> System.Type!
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.Has(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.AsConfigWithChildren(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.Configuration.IConfiguration?
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.BindCore(Microsoft.Extensions.Configuration.IConfiguration! configuration, ref Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! instance, bool defaultValueIfNotFound) -> void

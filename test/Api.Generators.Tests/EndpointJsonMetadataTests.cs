@@ -198,7 +198,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] List<Kind> kinds) => \"ok\");", "List<Kind>")]
     [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Status[] statuses) => \"ok\");", "Status[]")]
     [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Bound bound) => \"ok\");", "Bound")]
-    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([AsParameters] FormInput input) => \"ok\");", "Settable")]
+    [Arguments("app.MapOpenApi(); app.MapMethods(\"/\", [\"POST\"], ([FromForm] Settable settable) => \"ok\");", "Settable")]
     [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Settable settable) => new Failure(settable.Name!));", "Failure, Settable")]
     [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Settable settable) => settable);", "Settable")]
     [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Settable settable) => \"ok\").AddEndpointFilter(async (context, next) => await next(context));", "Settable")]
@@ -268,6 +268,10 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] IFormFile file, [FromForm] IFormFileCollection files, [FromForm] List<IFormFile> list, IFormCollection form) => \"ok\");")]
     [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([FromForm] Settable settable) => \"ok\").ExcludeFromDescription();")]
     [Arguments("app.MapPost(\"/\", ([FromForm] Settable settable) => \"ok\");")]
+    // No document lists an endpoint without an HTTP method
+    [Arguments("app.MapOpenApi(); app.Map(\"/\", ([FromForm] Settable settable) => \"ok\");")]
+    [Arguments("app.MapOpenApi(); app.MapFallback(([FromForm] Settable settable) => \"ok\");")]
+    [Arguments("app.MapOpenApi(); app.Map(\"/\", () => new Status(\"ok\")).AddEndpointFilter(async (context, next) => await next(context));")]
     [Arguments("app.MapPost(\"/\", ([FromQuery] Kind kind, [FromRoute] string id, [FromHeader] string tag) => \"ok\");")]
     [Arguments("app.MapPost(\"/\", (IFormFile file, IFormFileCollection files, IFormCollection form) => \"ok\");")]
     [Arguments("app.MapPost(\"/\", (HttpContext a, HttpRequest b, HttpResponse c, ClaimsPrincipal d, CancellationToken e, Stream f, System.IO.Pipelines.PipeReader g) => \"ok\");")]
@@ -322,6 +326,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("var methods = new[] { \"POST\" }; app.MapMethods(\"/\", methods, (Settable settable) => \"ok\");")]
     [Arguments("app.MapPost(\"/\", (Settable one, Status other) => \"ok\");")]
     [Arguments("app.MapPost(\"/\", (IFormFile file, Status status) => \"ok\");")]
+    [Arguments("app.MapOpenApi(); app.MapPost(\"/\", ([AsParameters] FormInput input) => \"ok\");")]
     public async Task Should_Not_Report(string statements) => await ( await Reported(await Library(Endpoints(statements))) ).Should().BeEqualTo("");
 
     [Test]

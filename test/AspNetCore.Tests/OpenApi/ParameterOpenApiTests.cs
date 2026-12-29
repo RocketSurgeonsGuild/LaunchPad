@@ -4,11 +4,13 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -181,6 +183,68 @@ public partial class ParameterOpenApiTests
         await Value(await Operation(app, Document))["default"]!.ToString().Should().BeEqualTo("3");
     }
 
+    // The number behind it is too large for a long.
+    [Test]
+    public async Task Should_Name_The_Default_Value_Of_An_Enum_Of_Large_Numbers()
+    {
+        await using var app = await Start(endpoints => endpoints.MapGet("/", ([FromQuery] Large? value = Large.Last, [FromQuery] ulong number = ulong.MaxValue) => $"{value}{number}"));
+
+        var parameters = ( await Operation(app, Document) )["parameters"]!.AsArray();
+
+        await parameters.Select(z => z!["schema"]!["default"]!.ToString()).Should().BeEquivalentTo(["Last", "18446744073709551615"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Should_Say_What_The_Attributes_Of_An_Enum_Say()
+    {
+#pragma warning disable CS0618 // The enum is obsolete, which is what the document says.
+        await using var app = await Start(endpoints => endpoints.MapGet("/", ([FromQuery] Retired value) => $"{value}"));
+#pragma warning restore CS0618
+
+        var schema = Value(await Operation(app, Document));
+
+        await schema["description"]!.ToString().Should().BeEqualTo("No longer flown.");
+        await schema["deprecated"]!.GetValue<bool>().Should().BeTrue();
+    }
+
+    // A description that never ends would take the process down, not only the document.
+    [Test]
+    public async Task Should_Describe_A_Collection_Of_Itself()
+    {
+        await using var app = await Start(configure: builder => builder.Services.AddOpenApi("tree", options => options.ShouldInclude = z => z.RelativePath == "parameters/tree"));
+
+        var parameters = ( await Operation(app, "tree") )["parameters"]!.AsArray();
+
+        await parameters.Select(z => Describe(z!["schema"]!)).Should().BeEquivalentTo(["[anything]", "{*: anything}"], CollectionOrdering.Matching);
+    }
+
+    // What the application's context says of a type that takes the place of others is not about them.
+    [Test]
+    public async Task Should_Describe_Parameters_Where_A_Context_Declares_A_Type_It_Replaces_One_With()
+    {
+        await using var app = await Start(
+            endpoints => endpoints.MapGet("/", ([FromQuery] ushort[] crew, [FromQuery] Orbit orbit = Orbit.Landed) => $"{orbit}{crew.Length}"),
+            builder => builder.Services.AddJsonTypeInfoResolver(BaseTypesJsonContext.Default)
+        );
+
+        var parameters = ( await Operation(app, Document) )["parameters"]!.AsArray();
+
+        await parameters.Select(z => Describe(z!["schema"]!)).Should().BeEquivalentTo(["[integer:uint16]", "string(None|InOrbit|Landed)"], CollectionOrdering.Matching);
+        await parameters[1]!["schema"]!["default"]!.ToString().Should().BeEqualTo("Landed");
+    }
+
+    // Another library's provider may add parameters after ASP.NET Core's.
+    [Test]
+    public async Task Should_Describe_A_Parameter_Another_Provider_Adds()
+    {
+        await using var app = await Start(
+            endpoints => endpoints.MapGet("/", () => "ok"),
+            builder => builder.Services.AddSingleton<IApiDescriptionProvider, OrbitProvider>()
+        );
+
+        await Describe(Value(await Operation(app, Document))).Should().BeEqualTo("string(None|InOrbit|Landed)");
+    }
+
     // The rules of a domain primitive are in the document whether or not an attribute says where the parameter comes from.
     [Test]
     public async Task Should_Leave_A_Domain_Primitive_To_Its_Own_Description()
@@ -304,15 +368,17 @@ public partial class ParameterOpenApiTests
     // System.Text.Json writes what an object holds with the metadata of a base type, and the types that take the place of a parameter's own are
     // base types of it. Other options are made of the HTTP JSON options too: SignalR's have each of their resolvers.
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task Should_Not_Make_A_Type_Json_In_Options_Made_Of_The_Http_Ones(bool hasEachResolver)
+    [Arguments("copied")]
+    [Arguments("each resolver")]
+    [Arguments("wrapped")]
+    public async Task Should_Not_Make_A_Type_Json_In_Options_Made_Of_The_Http_Ones(string made)
     {
         await using var app = await Start(endpoints => endpoints.MapGet("/", ([FromQuery] Orbit orbit, [FromQuery] Orbit[] orbits) => $"{orbit}{orbits}"));
         await Operation(app, Document);
         var http = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>().Value.SerializerOptions;
         var options = new JsonSerializerOptions(http);
-        if (hasEachResolver)
+        if (made == "wrapped") options = new() { TypeInfoResolver = http.TypeInfoResolver!.WithAddedModifier(static _ => { }) };
+        if (made == "each resolver")
         {
             options = new();
             foreach (var resolver in http.TypeInfoResolverChain) options.TypeInfoResolverChain.Add(resolver);
@@ -554,3 +620,40 @@ public sealed class CoordinateConverter : TypeConverter
 public readonly partial record struct PadCode;
 
 public readonly record struct PadFilter(PadCode Pad);
+
+public enum Large : ulong { First, Last = ulong.MaxValue }
+
+[Description("No longer flown.")]
+[Obsolete("Use another.")]
+public enum Retired { Shuttle }
+
+public sealed class Tree : List<Tree>;
+
+public sealed class Forest : Dictionary<string, Forest>;
+
+[ApiController]
+public sealed class TreeController : ControllerBase
+{
+    [HttpGet("parameters/tree")]
+    public IActionResult Get([FromQuery] Tree tree, [FromQuery] Forest forest) => Ok($"{tree.Count}{forest.Count}");
+}
+
+public sealed record Filter(IComparable Value, Array Values);
+
+[JsonSerializable(typeof(Filter))]
+internal sealed partial class BaseTypesJsonContext : JsonSerializerContext;
+
+public sealed class OrbitProvider(IModelMetadataProvider metadata) : IApiDescriptionProvider
+{
+    public int Order => -5000;
+
+    public void OnProvidersExecuting(ApiDescriptionProviderContext context) { }
+
+    public void OnProvidersExecuted(ApiDescriptionProviderContext context)
+    {
+        foreach (var description in context.Results.Where(z => z.ActionDescriptor is not Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor))
+        {
+            description.ParameterDescriptions.Add(new() { Name = "orbit", Type = typeof(Orbit), ModelMetadata = metadata.GetMetadataForType(typeof(Orbit)), Source = BindingSource.Query });
+        }
+    }
+}

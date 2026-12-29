@@ -2226,6 +2226,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.TryRead(Microsof
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Words.get -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.Adds(string! method) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.MayApplyTo(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call, bool hasSharedFilters) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.CanBeDescribed(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.Find(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call, out Microsoft.CodeAnalysis.IOperation? handler) -> Microsoft.CodeAnalysis.IMethodSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType left, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointHandler.HandlerType right) -> bool

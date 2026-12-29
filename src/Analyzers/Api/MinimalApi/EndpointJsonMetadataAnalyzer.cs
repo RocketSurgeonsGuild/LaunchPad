@@ -64,14 +64,15 @@ public sealed class EndpointJsonMetadataAnalyzer : DiagnosticAnalyzer
             if (usage.Value.HasConverterResolver && usage.Value.Registers(type)) continue;
             // [FromBody] MemoryStream can't work either, but it isn't what the message about a returned stream says.
             if (isBody && EndpointHandler.IsStream(type)) continue;
+            var isDescribed = EndpointHandler.CanBeDescribed(call) && usage.Value.DescribesEndpoints;
             if (isForm)
             {
-                if (usage.Value.DescribesEndpoints) context.ReportDiagnostic(Missing(ApiDiagnostics.EndpointFormMetadataMissing, type, call, location, "the OpenAPI document that describes the endpoint answers 500", context.Compilation));
+                if (isDescribed) context.ReportDiagnostic(Missing(ApiDiagnostics.EndpointFormMetadataMissing, type, call, location, "the OpenAPI document that describes the endpoint answers 500", context.Compilation));
                 continue;
             }
 
             var isFiltered = !isBody && EndpointFilters.MayApplyTo(call, usage.Value.HasSharedFilters);
-            if (isFiltered && ( EndpointHandler.IsStream(type) || !usage.Value.DescribesEndpoints )) continue;
+            if (isFiltered && ( EndpointHandler.IsStream(type) || !isDescribed )) continue;
             var consequence = isFiltered ? "the OpenAPI document that describes the endpoint answers 500"
                 : failsWhenBuilt ? "ASP.NET Core can't build the endpoint and every endpoint of the application can answer 500"
                 : "the endpoint answers 500";

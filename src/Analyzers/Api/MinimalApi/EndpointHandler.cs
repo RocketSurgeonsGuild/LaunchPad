@@ -114,6 +114,9 @@ internal static class EndpointHandler
         }
     }
 
+    /// <summary>Whether an OpenAPI document can list the endpoint: ASP.NET Core leaves out one that is mapped for no HTTP method in particular.</summary>
+    public static bool CanBeDescribed(IInvocationOperation call) => call.TargetMethod.Name is not ( "Map" or "MapFallback" );
+
     /// <summary>The endpoint as its source maps it: <c>MapGet("/status")</c>.</summary>
     public static string Name(IInvocationOperation call) =>
         call.Arguments.FirstOrDefault(a => a.Parameter?.Name == "pattern")?.Value.ConstantValue is { HasValue: true, Value: string pattern }
@@ -177,11 +180,11 @@ internal static class EndpointHandler
         {
             if (parameter.GetAttributes().Any(a => a.AttributeClass.Is(AsParameters)) && !HasSource(parameter.GetAttributes()))
             {
-                foreach (var (type, attributes) in Members(parameter.Type)) Bind(parameter, type, attributes);
+                foreach (var (type, attributes) in Members(parameter.Type)) Bind(parameter, type, attributes, true);
             }
             else
             {
-                Bind(parameter, parameter.Type, parameter.GetAttributes());
+                Bind(parameter, parameter.Type, parameter.GetAttributes(), false);
             }
         }
 
@@ -190,7 +193,7 @@ internal static class EndpointHandler
             : bodies.Count == 0 && !readsForm && infersBody && inferred is [var only] ? only
             : null;
 
-        void Bind(IParameterSymbol parameter, ITypeSymbol type, IEnumerable<AttributeData> attributes)
+        void Bind(IParameterSymbol parameter, ITypeSymbol type, IEnumerable<AttributeData> attributes, bool isMember)
         {
             // In the order ASP.NET Core asks.
             foreach (var attribute in OtherSources)
@@ -208,7 +211,8 @@ internal static class EndpointHandler
             if (isFromForm || Forms.Any(type.Is))
             {
                 readsForm = true;
-                if (isFromForm && !IsParsed(type)) forms.Add((parameter, type));
+                // ASP.NET Core can't build an endpoint that maps a form to a member of an [AsParameters] type, whatever a context declares.
+                if (isFromForm && !isMember && !IsParsed(type)) forms.Add((parameter, type));
                 return;
             }
 
