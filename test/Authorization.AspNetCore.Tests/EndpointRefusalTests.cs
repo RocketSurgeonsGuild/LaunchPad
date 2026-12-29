@@ -129,6 +129,17 @@ public partial class EndpointRefusalTests
         await ( await Post(app, "guarded/nothing", null) ).Status.Should().BeEqualTo(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>A cache may keep the answer to a GET, so it is never a gRPC answer with the status 200.</summary>
+    [Test]
+    public async Task Should_Not_Answer_A_Get_As_Grpc()
+    {
+        await using var app = await Application.Start(it => it.MapGet("/log", () => "log").RequireAccessOf<LaunchRocket.Request>());
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/log") { Content = new ByteArrayContent([]) };
+        request.Content.Headers.ContentType = new("application/grpc");
+        using var response = await app.Client(null).SendAsync(request, Application.Cancellation);
+        await response.StatusCode.Should().BeEqualTo(HttpStatusCode.Unauthorized);
+    }
+
     /// <summary>The fallback policy holds beside the rules of a request, and beside a request that anyone may send. The default policy is not asked.</summary>
     [Test]
     public async Task Should_Leave_The_Fallback_Policy_In_Force()
@@ -243,7 +254,7 @@ public partial class EndpointRefusalTests
         using var channel = Channel(app);
         var context = Context(user);
         var expected = await Refusal(async () => await channel.CreateGrpcService<ICasesServiceContract>().LaunchRocket(new(), context));
-        await  (expected.Status, expected.Case) .Should().BeEqualTo(user is null ? (StatusCode.Unauthenticated, "Unauthorized") : (StatusCode.PermissionDenied, "Forbidden"));
+        await (expected.Status, expected.Case).Should().BeEqualTo(user is null ? (StatusCode.Unauthenticated, "Unauthorized") : (StatusCode.PermissionDenied, "Forbidden"));
 
         var actual = await Refusal(async () => await channel.CreateGrpcService<IGuardedService>().Launch(new(), context));
         await ( actual with { Challenge = null } ).Should().BeEqualTo(expected with { Challenge = null });

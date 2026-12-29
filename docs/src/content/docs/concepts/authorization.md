@@ -175,9 +175,10 @@ it, and the application calls `AddAuthentication()` as ever. A provider the appl
   Bob's page send a request, that page still sends it as Bob.
 - **A component derived from `OwningComponentBase` has no caller.** Blazor opens a scope for it. Send its requests with the session's `ISender`, which
   `[Inject]` gives it, and not with one from `ScopedServices`.
-- **A Blazor session is as current as its provider.** ASP.NET Core's own keeps the user who opened the session. Register a
-  `RevalidatingServerAuthenticationStateProvider` to end the session of a user who was signed out or lost a role.
-- **`OnAuthenticationRefreshedAsync` of a hub has no caller.** SignalR runs no filter for it.
+- **A Blazor session is as current as its provider.** ASP.NET Core's own keeps the user of the connection that opened the session, or of the last
+  one that reconnected to it. Register a `RevalidatingServerAuthenticationStateProvider` to sign out a user who lost their account or a role. When the
+  browser reconnects, the user of its cookie counts again, so end the cookie as well.
+- **The constructor of a hub has no caller**, and neither has its `OnAuthenticationRefreshedAsync`, for which SignalR runs no filter.
 - **The caller ends with the scope**: with the answer to an HTTP request, the end of a session or the end of a call to a hub.
 
 ### Rules at an endpoint
@@ -207,10 +208,17 @@ public async Task<IActionResult> Launch(Guid id) => ...
 - **On the handler method of a Razor Page the attribute does nothing**, as ASP.NET Core reads none there. Use the extension on `MapRazorPages()`, or
   leave it to the mediator.
 
-**An application doesn't start** when an endpoint with the rules of a request allows anonymous callers as well, with `AllowAnonymous()` or
-`[AllowAnonymous]` on the endpoint, its method, its controller or a group around it. ASP.NET Core would let everybody in without a word. The error
-names the endpoints. They are checked once, when the application starts; a data source of your own that changes its endpoints later isn't
-checked again.
+**An application doesn't start** where ASP.NET Core would leave the rules of an endpoint out without a word. The error names the endpoints:
+
+- one that allows anonymous callers as well, with `AllowAnonymous()` or `[AllowAnonymous]` on the endpoint, its method, its controller or a group
+  around it;
+- `MapFallbackToPage()` and `MapFallbackToController()`, which routing replaces with the page or the action. Put the rules on that one;
+- an action in an application that uses `UseMvc()` without endpoint routing.
+
+A call to such an endpoint fails if it was added after the start.
+
+**A page that is shown by running the request again isn't guarded.** `UseExceptionHandler("/path")` and `UseStatusCodePagesWithReExecute("/path")` run the
+endpoint at that path without asking its authorization, `RequireAuthorization()` included. The mediator still asks for each request it sends.
 
 A caller who is refused at an endpoint gets the same answer as one the mediator refuses:
 

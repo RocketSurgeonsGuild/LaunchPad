@@ -1,6 +1,8 @@
+using System.Net;
 using System.Reflection;
 
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +29,9 @@ public class AnonymousEndpointTests
         yield return () => ("Tests.GuardedService/Abort", app => app.MapGrpcService<GuardedService>().AllowAnonymous());
         yield return () => ("/hub", app => app.MapHub<OpenHub>("/hub").RequireAccessOf<LaunchRocket.Request>());
         yield return () => ("/hub", app => app.MapHub<LaunchHub>("/hub").RequireAccessOf<LaunchRocket.Request>().AllowAnonymous());
+        // Routing replaces these with the action, and the rules stay behind.
+        yield return () => ("Fallback", app => app.MapFallbackToController("Beside", "Guarded").RequireAccessOf<LaunchRocket.Request>());
+        yield return () => ("Fallback", app => app.MapGroup("/group").RequireAccessOf<LaunchRocket.Request>().MapFallbackToController("Beside", "Guarded"));
     }
 
     [Test]
@@ -46,6 +51,28 @@ public class AnonymousEndpointTests
         await error!.Message.Should().Contain($"{controller.Name}.Launch");
     }
 
+    /// <summary>Without endpoint routing MVC asks an [Authorize] itself, and no other attribute.</summary>
+    [Test]
+    public async Task Should_Not_Start_Without_Endpoint_Routing()
+    {
+        var error = await Assert.That(async () => await Start(app => app.UseMvc(), configure: builder => builder.Services.Configure<MvcOptions>(options => options.EnableEndpointRouting = false)))
+                                .Throws<InvalidOperationException>();
+        await error!.Message.Should().Contain("GuardedController.Launch");
+        await error.Message.Should().NotContain("GuardedController.Beside");
+    }
+
+    /// <summary>ASP.NET Core serves an endpoint that is mapped after the start and before the first request.</summary>
+    [Test]
+    public async Task Should_Fail_A_Call_To_An_Endpoint_That_Is_Mapped_Later()
+    {
+        await using var app = await Start(it => it.MapGet("/early", () => ""));
+        app.MapPost("/late", () => "launched").RequireAccessOf<LaunchRocket.Request>().AllowAnonymous();
+        app.MapPost("/guarded", () => "launched").RequireAccessOf<LaunchRocket.Request>();
+        await Assert.That(async () => await app.Client(null).PostAsync("/late", null, Application.Cancellation)).Throws<InvalidOperationException>().WithMessageContaining("/late");
+        await ( await app.Client(null).PostAsync("/guarded", null, Application.Cancellation) ).StatusCode.Should().BeEqualTo(HttpStatusCode.Unauthorized);
+        await ( await app.Client(Application.Alice).PostAsync("/guarded", null, Application.Cancellation) ).StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+    }
+
     [Test]
     public async Task Should_Start_Where_Nothing_Is_Turned_Off()
     {
@@ -57,13 +84,14 @@ public class AnonymousEndpointTests
                 app.MapHub<OpenHub>("/hub");
                 app.MapPost("/one", () => "").RequireAccessOf<LaunchRocket.Request>();
                 app.MapPost("/open", () => "").AllowAnonymous();
+                app.MapFallbackToController("Beside", "Guarded");
                 // Anyone may send it, so there is nothing to turn off.
                 app.MapPost("/ping", () => "").RequireAccessOf<Ping.Request>().AllowAnonymous();
             }
         );
     }
 
-    private static Task<WebApplication> Start(Action<WebApplication> map, Type? controller = null) =>
+    private static Task<WebApplication> Start(Action<WebApplication> map, Type? controller = null, Action<WebApplicationBuilder>? configure = null) =>
         Application.Start(
             map,
             builder =>
@@ -73,6 +101,7 @@ public class AnonymousEndpointTests
                        .ConfigureApplicationPartManager(it => it.FeatureProviders.Add(new WithoutOpenControllers(controller)));
                 builder.Services.AddCodeFirstGrpc();
                 builder.Services.AddSignalR();
+                configure?.Invoke(builder);
             }
         );
 }

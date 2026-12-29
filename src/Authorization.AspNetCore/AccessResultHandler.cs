@@ -62,7 +62,9 @@ internal sealed class AccessResultHandler : IAuthorizationMiddlewareResultHandle
         await TypedResults.Problem(problem).ExecuteAsync(context).ConfigureAwait(false);
     }
 
-    private static bool IsGrpc(HttpRequest request) => request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) is true;
+    // Every gRPC call is a POST. A GET that says it is one would get an answer with the status 200, which a cache may keep.
+    private static bool IsGrpc(HttpRequest request) =>
+        HttpMethods.IsPost(request.Method) && request.ContentType?.StartsWith("application/grpc", StringComparison.OrdinalIgnoreCase) is true;
 
     // The headers alone, which is how a gRPC server answers a call that failed before its first message.
     private static void AnswerGrpc(HttpResponse response, bool challenged)

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -40,6 +41,7 @@ public class AuthorizationAspNetCoreJoint : IServiceJoint
         // What UseAuthorization() needs, which AddAuthorizationCore() leaves out. Transient, as a singleton may ask for IAuthorizationService.
         services.AddAuthorization();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IAuthorizationHandler, AccessRequirementHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<MatcherPolicy, EndpointGuardPolicy>());
         // In place of ASP.NET Core's own only, which it calls.
         if (services.LastOrDefault(static it => it.ServiceType == typeof(IAuthorizationMiddlewareResultHandler)) is { ImplementationType: { } handler } original
          && handler == typeof(AuthorizationMiddlewareResultHandler))
@@ -50,7 +52,7 @@ public class AuthorizationAspNetCoreJoint : IServiceJoint
         // Before the application's own: its hub filters may send requests, and its startup filters may map endpoints.
         if (services.Any(static it => it.ImplementationType == typeof(HubCallerFilterSetup))) return;
         services.Insert(0, ServiceDescriptor.Singleton<IConfigureOptions<HubOptions>, HubCallerFilterSetup>());
-        services.Insert(0, ServiceDescriptor.Singleton<IStartupFilter, AnonymousEndpointCheck>());
+        services.Insert(0, ServiceDescriptor.Singleton<IStartupFilter, EndpointGuardCheck>());
     }
 
     private sealed class HubCallerFilterSetup : IConfigureOptions<HubOptions>
