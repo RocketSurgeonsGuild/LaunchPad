@@ -15,7 +15,7 @@ Registers what the event hosts over Azure Service Bus send and receive with.
 - Name: `AddAzureServiceBusSubscription(IServiceCollection, string, string, Func<IServiceProvider, IEventReceiver>)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3596-merge.Sha.ecb8e255b21aab64b9fd664532a035ac24ffdf9b/src/AzureServiceBus/AzureServiceBusServiceCollectionExtensions.cs#L49-L58)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3596-merge.Sha.3d245e4ccfc14d3b512eef2ce3139538349c85c2/src/AzureServiceBus/AzureServiceBusServiceCollectionExtensions.cs#L49-L58)
 
 Registers a subscription an event host receives an event from. The `Add{Host}` LaunchPad's analyzer writes for the host calls it for each event the host receives. Adding a subscription again changes nothing.
 
@@ -56,7 +56,7 @@ public static class AzureServiceBusServiceCollectionExtensions
 - Name: `AddAzureServiceBusTopic(IServiceCollection, string)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3596-merge.Sha.ecb8e255b21aab64b9fd664532a035ac24ffdf9b/src/AzureServiceBus/AzureServiceBusServiceCollectionExtensions.cs#L27-L34)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3596-merge.Sha.3d245e4ccfc14d3b512eef2ce3139538349c85c2/src/AzureServiceBus/AzureServiceBusServiceCollectionExtensions.cs#L27-L34)
 
 Registers a topic an event host sends to, and the application's connection to the namespace. The `Add{Host}` LaunchPad's analyzer writes for the host calls it for each event the host lists. Adding a topic again changes nothing.
 

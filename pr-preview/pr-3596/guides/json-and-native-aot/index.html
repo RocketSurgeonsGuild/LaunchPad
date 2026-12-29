@@ -355,17 +355,17 @@ the AOT compatible one. A package whose dependencies aren’t usable under nativ
 <tr>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code></td>
 <td>yes</td>
-<td>The sender. An event host over Azure Service Bus needs the outbox too, which isn’t supported (below).</td>
+<td>Sending needs the outbox too, which isn’t supported (below). An event host that only receives works with <code dir="auto">Inbox = false</code>.</td>
+</tr>
+<tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions</code></td>
+<td><strong>no</strong></td>
+<td>The Service Bus triggers: the Azure Functions worker doesn’t support native AOT.</td>
 </tr>
 <tr>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code></td>
 <td><strong>no</strong></td>
-<td>The outbox: Entity Framework Core doesn’t support native AOT yet (below).</td>
-</tr>
-<tr>
-<td><code dir="auto">Rocket.Surgery.LaunchPad.AzureFunctions.AzureServiceBus</code></td>
-<td><strong>no</strong></td>
-<td>The Service Bus triggers: the Azure Functions worker doesn’t support native AOT.</td>
+<td>The outbox and the inbox: Entity Framework Core doesn’t support native AOT yet (below).</td>
 </tr>
 <tr>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.AzureFunctions.Events</code></td>
@@ -403,7 +403,8 @@ native AOT as under JIT.</p>
 only in an application that uses them; <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code> alone gives Minimal APIs, problem details and OpenAPI.</p>
 <p><strong>Entity Framework Core.</strong> Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from
 the application’s types at run time. <code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code> is built on it, so an application with an event host over
-Azure Service Bus can’t be published with <code dir="auto">PublishAot</code>.</p>
+Azure Service Bus can’t be published with <code dir="auto">PublishAot</code>, unless the host only receives and turns its
+<a href="../../concepts/events/#handled-once">inbox</a> off.</p>
 <p><strong>Hot Chocolate.</strong> Most Hot Chocolate packages declare <code dir="auto">IsAotCompatible</code>, but <code dir="auto">HotChocolate.Types</code> still produces trimming and AOT warnings,
 <code dir="auto">HotChocolate.Data</code> (filtering, sorting, projections) and <code dir="auto">GreenDonut</code> declare nothing, and a native AOT server fails at startup unless
 <code dir="auto">HotChocolate.Types</code> is kept from trimming
