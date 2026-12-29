@@ -50,10 +50,28 @@ internal static class ControllerActionTypes
         [HttpResults + "InternalServerError`1"] = 500,
     };
 
-    // Not JSON: files and what a request or a response is made of. LaunchPad.NodaTime and LaunchPad.Spatial resolve the metadata of the types of
-    // their libraries at run time, from the converters in the options, and ASP.NET Core has a context of its own for ProblemDetails.
-    private static readonly string[] ResolvedTypes = ["System.IO.Stream", "System.IO.Pipelines.PipeReader", "System.Threading.CancellationToken"];
-    private static readonly string[] ResolvedNamespaces = ["Microsoft.AspNetCore.Http", "NodaTime", "NetTopologySuite", "System.Net.ServerSentEvents"];
+    // LaunchPad's ASP.NET Core package has the metadata of these uploads, streams and file results (FileTypes in src/AspNetCore), and no other
+    // stream, result or collection of uploads. ASP.NET Core has a context of its own for its problem details.
+    private const string FormFile = "Microsoft.AspNetCore.Http.IFormFile";
+    private static readonly HashSet<string> ResolvedTypes =
+    [
+        with(StringComparer.Ordinal),
+        FormFile, "Microsoft.AspNetCore.Http.IFormFileCollection", "Microsoft.AspNetCore.Http.IFormCollection",
+        "System.IO.Stream", "System.IO.MemoryStream", "System.IO.FileStream", "System.IO.Pipelines.PipeReader",
+        Mvc + "FileResult", Mvc + "FileContentResult", Mvc + "FileStreamResult", Mvc + "PhysicalFileResult", Mvc + "VirtualFileResult",
+        HttpResults + "FileContentHttpResult", HttpResults + "FileStreamHttpResult", HttpResults + "PhysicalFileHttpResult", HttpResults + "VirtualFileHttpResult",
+        Mvc + "ProblemDetails", "Microsoft.AspNetCore.Http.HttpValidationProblemDetails",
+    ];
+
+    private static readonly HashSet<string> ResolvedUploads =
+    [
+        with(StringComparer.Ordinal),
+        "System.Collections.Generic.List`1", "System.Collections.Generic.IList`1", "System.Collections.Generic.ICollection`1", "System.Collections.Generic.IEnumerable`1",
+        "System.Collections.Generic.IReadOnlyList`1", "System.Collections.Generic.IReadOnlyCollection`1",
+    ];
+
+    // LaunchPad.NodaTime and LaunchPad.Spatial resolve the metadata of the types of their libraries at run time, from the converters in the options.
+    private static readonly string[] ResolvedNamespaces = ["NodaTime", "NetTopologySuite", "System.Net.ServerSentEvents"];
 
     /// <summary>Whether MVC takes a class for a controller, as its <c>ControllerFeatureProvider</c> does.</summary>
     public static bool IsController(INamedTypeSymbol type) =>
@@ -94,7 +112,12 @@ internal static class ControllerActionTypes
         var inherited = controller.Locations.FirstOrDefault(l => l.IsInSource) ?? Location.None;
         if (Body(controller, action) is { } body && Unwrap(body.Type) is { } bodyType)
         {
-            yield return new(bodyType, own ? Syntax<ParameterSyntax>(body, cancellationToken)?.Type?.GetLocation() ?? inherited : inherited);
+            yield return new(bodyType, ParameterLocation(body));
+        }
+
+        foreach (var parameter in action.Parameters)
+        {
+            foreach (var upload in Uploads(parameter)) yield return new(upload, ParameterLocation(parameter));
         }
 
         var returns = own ? Syntax<MethodDeclarationSyntax>(action, cancellationToken)?.ReturnType.GetLocation() ?? inherited : inherited;
@@ -102,6 +125,20 @@ internal static class ControllerActionTypes
         {
             if (Unwrap(response.Type) is { } responseType) yield return new(responseType, response.Location);
         }
+
+        Location ParameterLocation(IParameterSymbol parameter) =>
+            own ? Syntax<ParameterSyntax>(parameter, cancellationToken)?.Type?.GetLocation() ?? inherited : inherited;
+    }
+
+    // The collections of uploads an action reads from a form, by itself or in the class the form is bound to, that LaunchPad has no metadata for.
+    private static IEnumerable<ITypeSymbol> Uploads(IParameterSymbol parameter)
+    {
+        var types = parameter.GetAttributes().Any(a => IsOrInherits(a.AttributeClass, Mvc + "FromFormAttribute"))
+            ? InferredBody.Properties(parameter.Type).Select(p => p.Type).Prepend(parameter.Type)
+            : [parameter.Type];
+        return types.Where(t => t.AllInterfaces.Any(i => i.Is("System.Collections.Generic.IEnumerable`1") && i.TypeArguments[0].Is(FormFile)))
+                    .Select(Unwrap)
+                    .OfType<ITypeSymbol>();
     }
 
     // Visible in a document: what [ApiExplorerSettings] of the action or else of the controller says, or that the controller is an API controller.
@@ -248,12 +285,20 @@ internal static class ControllerActionTypes
     {
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable) type = nullable.TypeArguments[0];
         if (type is null or IErrorTypeSymbol or ITypeParameterSymbol or IDynamicTypeSymbol or { SpecialType: SpecialType.System_Void or SpecialType.System_Object }) return null;
-        if (IsOrImplements(type, ActionResult) || IsOrImplements(type, MinimalApiResult)) return null;
         var ns = type.ContainingNamespace?.ToDisplayString() ?? "";
-        return ResolvedNamespaces.Any(n => ns == n || ns.StartsWith(n + ".", StringComparison.Ordinal))
+        return ResolvedNamespaces.Any(n => ns == n || ns.StartsWith(n + ".", StringComparison.Ordinal)) || IsResolved(type)
             ? null
-            : type.Is(Mvc + "ProblemDetails") || ResolvedTypes.Any(name => IsOrInherits(type, name)) ? null : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+            : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
     }
+
+    private static bool IsResolved(ITypeSymbol type) =>
+        type switch
+        {
+            IArrayTypeSymbol { Rank: 1 } array => array.ElementType.Is(FormFile),
+            INamedTypeSymbol { TypeArguments: [var item] } named when item.Is(FormFile) => ResolvedUploads.Contains(named.MetadataName()),
+            INamedTypeSymbol named => ResolvedTypes.Contains(named.MetadataName()),
+            _ => false,
+        };
 
     private static bool IsGenerated(IMethodSymbol method, CancellationToken cancellationToken) =>
         method.DeclaringSyntaxReferences.Any(r => r.SyntaxTree.IsGenerated(cancellationToken))
@@ -356,9 +401,9 @@ internal static class ControllerActionTypes
         private static bool IsPositional(IMethodSymbol constructor, IPropertySymbol[] properties) =>
             constructor.Parameters.All(p => properties.Any(property => string.Equals(property.Name, p.Name, StringComparison.OrdinalIgnoreCase)));
 
-        private static IEnumerable<IPropertySymbol> Properties(INamedTypeSymbol type)
+        public static IEnumerable<IPropertySymbol> Properties(ITypeSymbol type)
         {
-            for (var current = type; current is { SpecialType: SpecialType.None }; current = current.BaseType)
+            for (var current = type as INamedTypeSymbol; current is { SpecialType: SpecialType.None }; current = current.BaseType)
             {
                 foreach (var property in current.GetMembers().OfType<IPropertySymbol>())
                 {

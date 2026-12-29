@@ -33,6 +33,7 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
     private const string Types = """
         #nullable enable
         using System.Collections.Generic;
+        using Microsoft.AspNetCore.Http;
 
         namespace Sample.Server
         {
@@ -44,6 +45,8 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
             public class GetOnly(int value) { public int Value => value; }
             public class Forecasts : List<Forecast>;
             public class Bound { [Microsoft.AspNetCore.Mvc.FromRoute] public int Id { get; set; } public string? Name { get; set; } }
+            public class Upload { public string? Title { get; set; } public IFormFile? File { get; set; } public List<IFormFile>? Others { get; set; } }
+            public class Attachments { public string? Title { get; set; } public HashSet<IFormFile>? Files { get; set; } }
             public class Parsed { public int X { get; set; } public static bool TryParse(string? s, out Parsed value) { value = new(); return true; } }
             [System.ComponentModel.TypeConverter(typeof(System.ComponentModel.StringConverter))] public class Converted { public int X { get; set; } }
             public interface IClock { System.DateTimeOffset Now { get; } }
@@ -143,6 +146,12 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
     [Arguments("[HttpPost] public IActionResult Post(Forecast[] forecasts) => Ok();", "Forecast[]")]
     [Arguments("[HttpPost] public IActionResult Post(Forecasts forecasts) => Ok();", "Forecasts")]
     [Arguments("[HttpPost] public ActionResult<Failure> Post(Forecast forecast) => new Failure(\"\");", "Failure, Forecast")]
+    // A stream, a collection of uploads or a result LaunchPad has no metadata for
+    [Arguments("[HttpGet] public BufferedStream Get() => new(Stream.Null);", "System.IO.BufferedStream")]
+    [Arguments("[HttpPost] public IActionResult Post(HashSet<IFormFile> files) => Ok();", "HashSet<Microsoft.AspNetCore.Http.IFormFile>")]
+    [Arguments("[HttpPost] public IActionResult Post([FromForm] Attachments form) => Ok();", "HashSet<Microsoft.AspNetCore.Http.IFormFile>")]
+    [Arguments("[HttpGet, ProducesResponseType(typeof(IActionResult), 200)] public IActionResult Get() => Ok();", "Microsoft.AspNetCore.Mvc.IActionResult")]
+    [Arguments("[HttpGet, ProducesResponseType<JsonResult>(200)] public IActionResult Get() => Ok();", "Microsoft.AspNetCore.Mvc.JsonResult")]
     public async Task Should_Report(string action, string types) => await ( await Reported(await Application(Controller(action))) ).Should().BeEqualTo(types);
 
     [Test]
@@ -161,6 +170,28 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
     [Arguments("[HttpGet, ProducesResponseType(typeof(FileContentResult), 200)] public IActionResult Get() => Ok();")]
     [Arguments("[HttpPost] public IActionResult Post(IFormFile file) => Ok();")]
     [Arguments("[HttpPost] public IActionResult Post(IFormFileCollection files) => Ok();")]
+    [Arguments("[HttpPost] public IActionResult Post(IFormCollection form) => Ok();")]
+    [Arguments("[HttpPost] public IActionResult Post(IFormFile[] files) => Ok();")]
+    [Arguments("[HttpPost] public IActionResult Post(List<IFormFile> files) => Ok();")]
+    [Arguments("[HttpPost] public IActionResult Post(IList<IFormFile> files) => Ok();")]
+    [Arguments("[HttpPost] public IActionResult Post(ICollection<IFormFile> files) => Ok();")]
+    [Arguments("[HttpPost] public IActionResult Post(IEnumerable<IFormFile> files) => Ok();")]
+    [Arguments("[HttpPost] public IActionResult Post(IReadOnlyList<IFormFile> files) => Ok();")]
+    [Arguments("[HttpPost] public IActionResult Post(IReadOnlyCollection<IFormFile> files) => Ok();")]
+    [Arguments("[HttpPost] public IActionResult Post([FromForm] Upload upload) => Ok();")]
+    [Arguments("[HttpGet] public MemoryStream Get() => new();")]
+    [Arguments("[HttpGet] public ActionResult<Stream> Get() => Stream.Null;")]
+    [Arguments("[HttpGet, ProducesResponseType<FileStream>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<System.IO.Pipelines.PipeReader>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<IFormFile>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<FileResult>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<FileStreamResult>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<PhysicalFileResult>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<VirtualFileResult>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<FileContentHttpResult>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<FileStreamHttpResult>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<PhysicalFileHttpResult>(200)] public IActionResult Get() => Ok();")]
+    [Arguments("[HttpGet, ProducesResponseType<VirtualFileHttpResult>(200)] public IActionResult Get() => Ok();")]
     // LaunchPad and ASP.NET Core declare these
     [Arguments("[HttpGet] public ActionResult<List<string>> Get() => new List<string>();")]
     [Arguments("[HttpGet] public int? Get() => 1;")]

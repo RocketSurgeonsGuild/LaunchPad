@@ -135,6 +135,43 @@ public class JsonMetadataTests() : GeneratorTest()
         await VerifyDiagnostics(result, settings => settings.UseFileName($"{nameof(JsonMetadataTests)}.Should_Report_Only_The_Types_No_Context_Declares"));
     }
 
+    // LaunchPad has metadata of a stream for the OpenAPI documents only (LPAD1055 leaves it alone): a generated endpoint can't write one as JSON.
+    [Test]
+    public async Task Should_Report_A_Stream()
+    {
+        var contracts = await CompileContracts(
+            Mediator.Keryx,
+            """
+            using Keryx;
+
+            namespace Sample.Contracts
+            {
+                public static class GetPatch { public sealed record Request(System.Guid Id) : IRequest<System.IO.Stream>; }
+            }
+            """
+        );
+        var result = await Server(Mediator.Keryx, contracts)
+                          .AddSources(
+                               """
+                               using Rocket.Surgery.LaunchPad.Api;
+                               using Sample.Contracts;
+
+                               namespace Sample.Server;
+
+                               [OperationHost, Operation<GetPatch.Request>]
+                               public static partial class PatchesEndpoints;
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.Results.Values.SelectMany(r => r.Diagnostics)
+                    .Where(d => d.Id == "LPAD1030")
+                    .Select(d => d.Properties["type"])
+                    .Should()
+                    .BeEquivalentTo(["global::System.IO.Stream"], CollectionOrdering.Matching);
+    }
+
     // The types every test of the code fix leaves out of the referenced context, so only CreateRocket.Request is reported: the harness runs one
     // fix per diagnostic against the same workspace.
     private static readonly string[] AllButCreateRequest =
