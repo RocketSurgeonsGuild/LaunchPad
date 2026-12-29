@@ -759,7 +759,7 @@ services.Configure<AsyncApiOptions>("public-v2", options => options
 
 Without a server of the transport's protocol, a document names the one it was asked from.
 
-A worker serves nothing, so ask for its document in the process. With the package it
+A worker serves nothing. [Its build writes its documents](#the-documents-of-a-worker), or ask for one in the process. With the package it
 [needs the ASP.NET Core runtime](../integration-packages/#events):
 
 ```csharp
@@ -791,6 +791,45 @@ that name. The build doesn't know where the application will run, so its files h
 - An application with this package that applies no Joints calls `services.AddLaunchPadAsyncApi()` even without an event host, or this build step
   fails ("Unable to find service type"). `LaunchPadEnableAsyncApi=false` leaves the package out instead.
 - A project with `<TargetFrameworks>` that is built or published with `-f` gets no files of either kind. Build it without `-f`.
+- A build that changed nothing doesn't write the files again.
+
+The build starts the application to write its documents, on a machine without its database, broker or settings. LaunchPad's receiver, its
+outbox and what creates topics and subscriptions don't start then, and need no settings. The application's own hosted services do, and one
+that throws fails the build. Such a service asks first, as does code before `ConfigureDovetail()` that needs a setting:
+
+```csharp
+// Rocket.Surgery.LaunchPad.Events
+if (!DocumentBuild.IsRunning) builder.Services.AddHostedService<Countdown>();
+```
+
+It is true in that build only, whatever the application's name, settings, environment variables and arguments are.
+
+### The documents of a worker
+
+A worker opts in with one package, and its build writes a file for each of its documents, such as `obj/Launch.Control_internal.json`:
+
+```xml
+<PropertyGroup>
+    <!-- optional: the files go to obj otherwise -->
+    <OpenApiDocumentsDirectory>documents</OpenApiDocumentsDirectory>
+</PropertyGroup>
+<ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+</ItemGroup>
+```
+
+A worker isn't started for it. The build runs its program up to `ConfigureDovetail()`, which builds the host and ends the program there with
+.NET's `HostAbortedException`, as `dotnet ef` does. So no hosted service starts, the application's own included, and nothing after that line
+runs, such as a migration of the database. What the program does before that line does run: it has to work without the settings the build
+doesn't have, or ask `DocumentBuild.IsRunning`.
+
+The exception has to leave the program as it is. Await `ConfigureDovetail()`, as `.Result` and `.Wait()` wrap it in another, and let it pass
+where the program catches everything: `catch (Exception e) when (e is not HostAbortedException)`.
+
+- The file is byte for byte the document the running worker gives for itself.
+- The documents are those of the first host the program builds, and only that one ends the program.
+- A worker that applies no Joints is started, as a web application is, and its own hosted services with it.
+- A worker without an event has no document, and this build step fails ("Unable to find any registered documents").
 
 ## Tracing
 

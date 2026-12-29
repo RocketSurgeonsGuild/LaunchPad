@@ -19,7 +19,7 @@ Rocket.Surgery.LaunchPad.AsyncApi.AssemblyInfo
 Rocket.Surgery.LaunchPad.AsyncApi.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.AsyncApi.AssemblyInfo.Strings
 static Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.BuildTimeDocuments.AddProvider(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
-static Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.BuildTimeDocuments.AreWritten.get -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.BuildTimeDocuments.AreAskedOf(Microsoft.Extensions.Hosting.IHost! host) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.JsonText.Bindings<TBinding>(string? json) -> ByteBard.AsyncAPI.Models.AsyncApiBindings<TBinding>!
 static Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.JsonText.Schema(string! json) -> ByteBard.AsyncAPI.Models.AsyncApiMultiFormatSchema!
 static Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi.JsonText.Text(string! value) -> ByteBard.AsyncAPI.Models.Interfaces.IAsyncApiExtension!

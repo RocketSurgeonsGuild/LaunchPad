@@ -59,6 +59,7 @@ Rocket.Surgery.LaunchPad.Foundation.Events.AssemblyInfo
 Rocket.Surgery.LaunchPad.Foundation.Events.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Foundation.Events.AssemblyInfo.Strings
 static readonly Rocket.Surgery.LaunchPad.Events.EventPublisher.PushTimeout -> System.TimeSpan
+static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsTool(System.Reflection.AssemblyName? program) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.StartPublish(System.Type! eventType, string! id) -> System.Diagnostics.Activity?
 static Rocket.Surgery.LaunchPad.Events.OutboxName.operator !=(Rocket.Surgery.LaunchPad.Events.OutboxName? left, Rocket.Surgery.LaunchPad.Events.OutboxName? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.OutboxName.operator ==(Rocket.Surgery.LaunchPad.Events.OutboxName? left, Rocket.Surgery.LaunchPad.Events.OutboxName? right) -> bool
