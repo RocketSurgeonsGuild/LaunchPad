@@ -25,6 +25,8 @@ internal sealed class GeneratedSources : IEquatable<GeneratedSources>
     public static string HintNameRelativeTo(TypeDeclarationSyntax declaration, string suffix) =>
         $"{Path.GetFileNameWithoutExtension(declaration.SyntaxTree.FilePath)}_{string.Join("_", declaration.GetParentDeclarationsWithSelf().Reverse().Select(z => z.Identifier.Text))}_{suffix}";
 
+    public IEnumerable<string> Texts => _sources.Select(static z => z.Text);
+
     public void AddSource(string hintName, string text) => _sources.Add((hintName, text));
 
     public void ReportDiagnostic(Diagnostic diagnostic) => _diagnostics.Add(diagnostic);

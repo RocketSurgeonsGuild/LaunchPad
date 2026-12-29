@@ -253,7 +253,7 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         writer.Line();
 
         writer.Line(Helpers.CompilerAttributesText);
-        writer.Line("void IPropertyTracking<" + target + ">.ResetChanges()");
+        writer.Line("void global::Rocket.Surgery.LaunchPad.Foundation.IPropertyTracking<" + target + ">.ResetChanges()");
         writer.OpenBlock();
         // a readonly struct can't be reset in place: ResetChanges() returns the reset copy instead
         if (!isReadOnly) writer.Line("ResetChanges();");
@@ -277,15 +277,8 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         var models = context
                     .SyntaxProvider
                     .CreateSyntaxProvider(
-                         static (node, _) =>
-                             node is ( ClassDeclarationSyntax or RecordDeclarationSyntax )
-                                 and TypeDeclarationSyntax
-                             {
-                                 BaseList: { } baseList,
-                             }
-                          && baseList.Types.Any(
-                                 z => z.Type is GenericNameSyntax qns && qns.Identifier.Text.EndsWith("IPropertyTracking", StringComparison.Ordinal)
-                             ),
+                         // Any base list: the interface can be written with its namespace, or be behind an alias of any name, in another file too.
+                         static (node, _) => node is ClassDeclarationSyntax { BaseList: { } } or RecordDeclarationSyntax { BaseList: { } },
                          static (syntaxContext, cancellationToken) => Read(syntaxContext, cancellationToken)
                      )
                     .Where(static result => result is { })
@@ -309,8 +302,9 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         var syntax = (TypeDeclarationSyntax)syntaxContext.Node;
         if (syntaxContext.SemanticModel.GetDeclaredSymbol(syntax, cancellationToken) is not { } symbol) return null;
 
-        var interfaceSymbol = symbol.Interfaces.FirstOrDefault(z => z.Name.StartsWith("IPropertyTracking", StringComparison.Ordinal));
-        return interfaceSymbol is not { ContainingAssembly.Name: "Rocket.Surgery.LaunchPad.Foundation", TypeArguments: [INamedTypeSymbol targetSymbol,], }
+        // Another part of the type with a base list of its own doesn't get the members a second time.
+        return TrackingInterfaces.PropertyTrackingTarget(symbol) is not { } targetSymbol
+            || !TrackingInterfaces.IsDeclaredOn(syntax, syntaxContext.SemanticModel, TrackingInterfaces.IsPropertyTracking, cancellationToken)
             ? null
             : Read(syntax, symbol, targetSymbol);
     }

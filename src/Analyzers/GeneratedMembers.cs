@@ -9,7 +9,8 @@ namespace Rocket.Surgery.LaunchPad.Generation;
 /// <summary>Which members <c>[InheritFrom]</c> copies from one type onto another.</summary>
 internal static class InheritFromMembers
 {
-    public static bool IsInheritFrom(AttributeData attribute) => attribute.AttributeClass?.Name is "InheritFromAttribute";
+    public static bool IsInheritFrom(AttributeData attribute) =>
+        attribute.AttributeClass is { Name: "InheritFromAttribute", ContainingNamespace: var ns, } && ns.ToDisplayString() == "Rocket.Surgery.LaunchPad.Foundation";
 
     /// <summary>The type the attribute copies from: its type argument, or the type its constructor is given.</summary>
     public static INamedTypeSymbol? Source(AttributeData attribute) => attribute switch

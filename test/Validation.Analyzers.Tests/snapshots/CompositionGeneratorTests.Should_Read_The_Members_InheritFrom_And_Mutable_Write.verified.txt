@@ -1,0 +1,8 @@
+﻿{
+  FinalDiagnostics: [],
+  GeneratorDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator: [],
+    Rocket.Surgery.LaunchPad.Analyzers.MutableGenerator: [],
+    Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator: []
+  }
+}
