@@ -238,17 +238,51 @@ A caller that is turned away never reaches the handler:
   authenticated and ignores its schemes, which no build can see.
 - `AllowAnonymous` together with any of the other settings is LPAD1057, as it would turn them off. So is `[AllowAnonymous]` on the class of a
   controller or gRPC service, or one it derives from, for each operation that has such a setting.
+- An operation that sets only `AuthenticationSchemes` is for the callers the application's default policy accepts, which is every caller who
+  is signed in unless you changed it. That stays so beside a policy of your own on the endpoint or its group
+  (`RequireAuthorization(policy => ...)`), where ASP.NET Core leaves the default policy out: both then have to pass. There the default policy
+  is asked about the caller the operation's schemes know, so schemes it names itself aren't tried.
 - The settings are read while the server is generated, so a name has to be a literal or a constant that no other source generator writes.
   One that can't be read is LPAD1059, and so is an empty list, a blank name (ASP.NET Core would take it for its default policy or scheme) and
   a role or scheme with a comma in it (ASP.NET Core would split it).
-- An `[Authorize]` you write on a host's class applies to all of it on a controller and a gRPC service. A Minimal API host is a static class
-  that ASP.NET Core never sees, and HotChocolate reads only its own `[Authorize]`, so ASP.NET Core's on either is LPAD1058. (HotChocolate's
-  own on one mutation host applies to the whole `Mutation` type, the fields of other hosts included.)
-- An attribute that another source generator puts on a host's class, or on a class it derives from, is one LaunchPad's generator never sees,
-  so neither LPAD1057 nor LPAD1058 reports it. Write `[AllowAnonymous]` and `[Authorize]` on a host yourself.
+- The same goes for the settings that decide where an operation is served: `Group`, `RoutePrefix`, `Version` and `VersionInQueryString` of
+  `[OperationHost]`, the template of a controller's own `[Route]`, and `Route`, `Verb` and `Version` of an operation (or `Path` and `Verb` of
+  `[ApiOperation]` on its request). One that can't be read is LPAD1059 instead of another address than the one you wrote. On gRPC it is the
+  `Group` of a code-first service and the `Name` of a proto-first operation, and on GraphQL the `Name` of the field.
+
+Attributes you write on a host's class apply to all of its operations, if its transport reads them. One that says who may call and that the
+transport never reads is LPAD1058:
+
+| On the class of the host                                                                               | Controller | gRPC (code-first and proto-first) | Minimal API, GraphQL  |
+| ------------------------------------------------------------------------------------------------------ | ---------- | --------------------------------- | --------------------- |
+| `[Authorize]`, or your own attribute with `IAuthorizeData` or `IAuthorizationRequirementData`          | Enforced   | Enforced                          | LPAD1058              |
+| `[Host]`                                                                                               | Enforced   | Enforced                          | LPAD1058              |
+| `[RequiredScope]` and `[RequiredScopeOrAppPermission]` of Microsoft.Identity.Web                       | Enforced   | Enforced                          | LPAD1058              |
+| An MVC filter: `[TypeFilter]`, `[ServiceFilter]`, or your own authorization, action or resource filter | Enforced   | LPAD1058                          | LPAD1058              |
+| `[AllowAnonymous]`                                                                                     | Applies    | Applies                           | LPAD1058              |
+| HotChocolate's `[Authorize]`                                                                           | LPAD1058   | LPAD1058                          | GraphQL only          |
+| HotChocolate's `[Authenticated]`, `[Policy]` and `[RequiresScopes]` for composite schemas              | LPAD1058   | LPAD1058                          | In the GraphQL schema |
+
+- A controller and a gRPC service have the attributes of the class they derive from, except one that isn't inherited, such as `[Host]`. That
+  is LPAD1058 on the base class; put it on the host itself.
+- An `[Authorize]` without a policy or roles asks for the default policy, which ASP.NET Core leaves out where the endpoint or its group has a
+  policy of your own (`RequireAuthorization(policy => ...)`). Name a policy or a role on the class, or require the user in that policy too.
+- HotChocolate's attributes for composite schemas only put a directive in the GraphQL schema, which a gateway enforces and the server itself
+  doesn't.
+- A Minimal API host is a static class that ASP.NET Core never sees, and HotChocolate reads only its own attributes. HotChocolate's
+  `[Authorize]` on one mutation host applies to the whole `Mutation` type, the fields of other hosts included.
+- For a Minimal API, call `RequireAuthorization(...)` or `RequireHost(...)` on the group `Map{Host}()` returns. An attribute on a
+  `Configure{Operation}` hook is LPAD1058 too, as only the generated code calls the hook.
+- `[RequiredScope]` is checked by the default policy, once `AddRequiredScopeAuthorization()` has added it there. Without `[Authorize]` beside it
+  on the class nothing checks the scope, and no build can tell.
+- MVC's filters that are about the request or the response and not the caller, such as `[RequestSizeLimit]`, `[ResponseCache]` and
+  `[Consumes]`, are not reported.
+- An attribute class that another source generator writes, or an attribute it puts on a host's class, is one LaunchPad's generators never see.
+  An analyzer reports LPAD1058 for it, but the host is still generated, so don't turn that error off. LPAD1057 doesn't cover it: write
+  `[AllowAnonymous]` on a host yourself.
 
 LPAD1056 to LPAD1059 are errors, and what they are about is also left out of the generated server, so turning one of them off
-never opens an operation.
+never opens an operation or moves it: the operation is not served, or none of the host's where it is the host's own attribute or setting.
 
 ### API versions
 
@@ -1459,8 +1493,8 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller's action.                    |
 | LPAD1056 | Error    | An operation sets `AuthenticationSchemes` on a GraphQL host, which can't enforce it.                       |
 | LPAD1057 | Error    | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone.          |
-| LPAD1058 | Error    | An authorization attribute on a host's class is one its transport never reads.                             |
-| LPAD1059 | Error    | An authorization setting is empty, blank or can't be read when the server is generated.                    |
+| LPAD1058 | Error    | An attribute on a host's class says who may call, but its transport never reads it.                        |
+| LPAD1059 | Error    | An authorization setting is empty or blank, or it or a route can't be read by the generator.               |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 

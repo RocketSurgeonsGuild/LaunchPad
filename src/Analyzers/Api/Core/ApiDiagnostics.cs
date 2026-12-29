@@ -285,8 +285,9 @@ internal static class ApiDiagnostics
         "{0} is read or written by the controller action {1}.{2}, but no JsonSerializerContext in this project or its references declares it, so an OpenAPI document that lists the action can't be written and answers 500; add [JsonSerializable(typeof({0}))] to a context (a nested type needs a TypeInfoPropertyName) and chain the context with AddJsonTypeInfoResolver or ConfigureHttpJsonOptions"
     );
 
-    // LPAD1056 and up: authorization a host can't enforce. The operation (LPAD1058: every operation of the host) is left out of the generated
-    // server as well, so it is never served without the authorization it asks for, even where the error is turned off.
+    // LPAD1056 and up: authorization a host can't enforce, and an address that can't be read. The operation (every operation of the host, where
+    // it is the host's own attribute or setting) is left out of the generated server as well, so it is never served without the authorization
+    // or at another address than it asks for, even where the error is turned off.
     public static DiagnosticDescriptor AuthorizationNotEnforceable { get; } = Error(
         "LPAD1056",
         "Authorization setting cannot be enforced by the transport",
@@ -302,12 +303,12 @@ internal static class ApiDiagnostics
     public static DiagnosticDescriptor HostAuthorizationIgnored { get; } = Error(
         "LPAD1058",
         "Authorization attribute on an operation host has no effect",
-        "[{0}] on {1} has no effect, as {1} is a {2} host; {3}"
+        "[{0}] on {1} has no effect, as {2}; {3}"
     );
 
-    public static DiagnosticDescriptor AuthorizationNotReadable { get; } = Error(
+    public static DiagnosticDescriptor SettingNotReadable { get; } = Error(
         "LPAD1059",
-        "Authorization setting names nothing the server can enforce",
+        "Operation setting can't be read or names nothing",
         "{0} sets {1} on {2}, but {3}"
     );
 
@@ -318,7 +319,7 @@ internal static class ApiDiagnostics
         PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString, IdempotentRequestWithoutCases,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
         DeprecatedWithoutObsolete, DeprecatedDatesInvalid, DeprecatedWithoutVersioning, ControllerJsonMetadataMissing,
-        AuthorizationNotEnforceable, AllowAnonymousWithAuthorization, HostAuthorizationIgnored, AuthorizationNotReadable,
+        AuthorizationNotEnforceable, AllowAnonymousWithAuthorization, HostAuthorizationIgnored, SettingNotReadable,
     ];
 
     public static DiagnosticDescriptor Find(string id) => All.First(d => d.Id == id);

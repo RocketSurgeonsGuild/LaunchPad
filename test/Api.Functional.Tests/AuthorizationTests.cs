@@ -21,6 +21,9 @@ public enum Outcome
     Answered,
     Unauthenticated,
     Forbidden,
+
+    /// <summary>No operation answers at that address.</summary>
+    NotFound,
 }
 
 /// <summary>
@@ -105,6 +108,69 @@ public class AuthorizationTests
         await ( await Call(server, transport, "GetRocket", id, null, null, cancellationToken) ).Should().BeEqualTo(Outcome.Answered);
     }
 
+    // DeleteRocket names a scheme and nothing else, so it is the default policy that says who may call it. ASP.NET Core leaves that policy out
+    // where the endpoint, or a group it is in, has a policy written in place.
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Keep_The_Default_Policy_Beside_One_Of_The_Application(
+        [Matrix(GuardedTransport.MinimalApi, GuardedTransport.Controller, GuardedTransport.Grpc, GuardedTransport.ProtoFirstGrpc)] GuardedTransport transport,
+        [Matrix(GuardedPolicy.None, GuardedPolicy.Group, GuardedPolicy.Endpoint)] GuardedPolicy policy,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var server = await Server.GuardedApp.StartAsync(transport, policy: policy);
+        await using var strict = await Server.GuardedApp.StartAsync(transport, policy: policy, defaultRole: "director");
+        var id = Guid.NewGuid();
+        Task<Outcome> Delete(WebApplication app, string? roles, string? badge) => Call(app, transport, "DeleteRocket", id, roles, badge, cancellationToken);
+
+        await ( await Delete(server, null, null) ).Should().BeEqualTo(Outcome.Unauthenticated);
+        await ( await Delete(server, "director", null) ).Should().BeEqualTo(Outcome.Unauthenticated);
+        await ( await Delete(server, null, "visitor") ).Should().BeEqualTo(Outcome.Answered);
+        await ( await Delete(strict, null, null) ).Should().BeEqualTo(Outcome.Unauthenticated);
+        await ( await Delete(strict, null, "visitor") ).Should().BeEqualTo(Outcome.Forbidden);
+        await ( await Delete(strict, null, "director") ).Should().BeEqualTo(Outcome.Answered);
+        await strict.Services.GetRequiredService<RocketStore>().Uses.Should().BeEqualTo(1);
+    }
+
+    // The other settings say themselves who may call, whatever the default policy asks for.
+    [Test]
+    [Arguments(GuardedTransport.MinimalApi)]
+    [Arguments(GuardedTransport.Controller)]
+    [Arguments(GuardedTransport.Grpc)]
+    [Arguments(GuardedTransport.ProtoFirstGrpc)]
+    public async Task Should_Not_Add_The_Default_Policy_To_Other_Settings(GuardedTransport transport, CancellationToken cancellationToken)
+    {
+        await using var server = await Server.GuardedApp.StartAsync(transport, policy: GuardedPolicy.Group, defaultRole: "director");
+        var id = server.Services.GetRequiredService<RocketStore>().Add("Falcon");
+
+        await ( await Call(server, transport, "GetRocket", id, null, null, cancellationToken) ).Should().BeEqualTo(Outcome.Answered);
+        await ( await Call(server, transport, "CreateRocket", id, "pilot", null, cancellationToken) ).Should().BeEqualTo(Outcome.Answered);
+        await ( await Call(server, transport, "EditRocket", id, null, "crew,pilot", cancellationToken) ).Should().BeEqualTo(Outcome.Answered);
+        await ( await Call(server, transport, "LaunchRocket", id, "crew", null, cancellationToken) ).Should().BeEqualTo(Outcome.Answered);
+    }
+
+    // [Host], a scope beside [Authorize] and, on a controller, an MVC filter: what these transports read on a host's class works as written.
+    [Test]
+    [Arguments(GuardedTransport.Controller)]
+    [Arguments(GuardedTransport.Grpc)]
+    [Arguments(GuardedTransport.ProtoFirstGrpc)]
+    public async Task Should_Enforce_The_Attributes_Its_Transport_Reads_On_A_Class(GuardedTransport transport, CancellationToken cancellationToken)
+    {
+        await using var server = await Server.GuardedApp.StartAsync(transport);
+        var store = server.Services.GetRequiredService<RocketStore>();
+        Task<Outcome> Create(string? roles) => Call(server, transport, "CreateRestrictedRocket", Guid.Empty, roles, null, cancellationToken);
+
+        // The proto-first service has the rpcs of the guarded one, which answers every other host name.
+        if (transport != GuardedTransport.ProtoFirstGrpc) await ( await Create("scope:launch") ).Should().BeEqualTo(Outcome.NotFound);
+        server.GetTestServer().BaseAddress = new($"http://{Server.GuardedApp.RestrictedHost}/");
+        await ( await Create(null) ).Should().BeEqualTo(Outcome.Unauthenticated);
+        await ( await Create("crew") ).Should().BeEqualTo(Outcome.Forbidden);
+        if (transport == GuardedTransport.Controller) await ( await Create("scope:launch,grounded") ).Should().BeEqualTo(Outcome.Forbidden);
+        await store.Uses.Should().BeEqualTo(0);
+        await ( await Create("scope:launch") ).Should().BeEqualTo(Outcome.Answered);
+        await store.Uses.Should().BeEqualTo(1);
+    }
+
     [Test]
     [Arguments("createGuardedRocket", null, Outcome.Unauthenticated)]
     [Arguments("createGuardedRocket", "crew", Outcome.Forbidden)]
@@ -164,6 +230,7 @@ public class AuthorizationTests
         {
             "GetRocket" => http.GetAsync($"api/guarded/{id}", cancellationToken),
             "ListRockets" => http.GetAsync("api/guarded/all", cancellationToken),
+            "CreateRestrictedRocket" => http.PostAsync("api/restricted/new", Json(new { name = "Starship" }), cancellationToken),
             "CreateRocket" => http.PostAsync("api/guarded/new", Json(new { name = "Starship" }), cancellationToken),
             "EditRocket" => http.PutAsync($"api/guarded/{id}", Json(new { name = "Starship" }), cancellationToken),
             "DeleteRocket" => http.DeleteAsync($"api/guarded/{id}", cancellationToken),
@@ -175,6 +242,7 @@ public class AuthorizationTests
         await response.Content.ReadAsStringAsync(cancellationToken);
         if (response.StatusCode == HttpStatusCode.Unauthorized) return Outcome.Unauthenticated;
         if (response.StatusCode == HttpStatusCode.Forbidden) return Outcome.Forbidden;
+        if (response.StatusCode == HttpStatusCode.NotFound) return Outcome.NotFound;
         response.EnsureSuccessStatusCode();
         return Outcome.Answered;
     }
@@ -190,9 +258,29 @@ public class AuthorizationTests
             await call(channel, new(headers, cancellationToken: cancellationToken));
             return Outcome.Answered;
         }
-        catch (RpcException error) when (error.StatusCode is StatusCode.Unauthenticated or StatusCode.PermissionDenied)
+        catch (RpcException error) when (error.StatusCode is StatusCode.Unauthenticated or StatusCode.PermissionDenied or StatusCode.Unimplemented)
         {
-            return error.StatusCode == StatusCode.Unauthenticated ? Outcome.Unauthenticated : Outcome.Forbidden;
+            return error.StatusCode switch
+            {
+                StatusCode.Unauthenticated => Outcome.Unauthenticated,
+                StatusCode.PermissionDenied => Outcome.Forbidden,
+                StatusCode.OK => throw new NotImplementedException(),
+                StatusCode.Cancelled => throw new NotImplementedException(),
+                StatusCode.Unknown => throw new NotImplementedException(),
+                StatusCode.InvalidArgument => throw new NotImplementedException(),
+                StatusCode.DeadlineExceeded => throw new NotImplementedException(),
+                StatusCode.NotFound => throw new NotImplementedException(),
+                StatusCode.AlreadyExists => throw new NotImplementedException(),
+                StatusCode.ResourceExhausted => throw new NotImplementedException(),
+                StatusCode.FailedPrecondition => throw new NotImplementedException(),
+                StatusCode.Aborted => throw new NotImplementedException(),
+                StatusCode.OutOfRange => throw new NotImplementedException(),
+                StatusCode.Unimplemented => throw new NotImplementedException(),
+                StatusCode.Internal => throw new NotImplementedException(),
+                StatusCode.Unavailable => throw new NotImplementedException(),
+                StatusCode.DataLoss => throw new NotImplementedException(),
+                _ => Outcome.NotFound,
+            };
         }
     }
 
@@ -203,6 +291,9 @@ public class AuthorizationTests
         {
             case "GetRocket": await rockets.GetRocket(new GetRocket.Request(id), context); break;
             case "ListRockets": await Read(rockets.ListRockets(new ListRockets.Request(null), context), cancellationToken); break;
+            case "CreateRestrictedRocket":
+                await channel.CreateGrpcService<Server.IRestrictedRocketsServiceContract>().CreateRocket(new CreateRocket.Request("Starship"), context);
+                break;
             case "CreateRocket": await rockets.CreateRocket(new CreateRocket.Request("Starship"), context); break;
             case "EditRocket": await rockets.EditRocket(new EditRocket.Request(id, "Starship"), context); break;
             case "DeleteRocket": await rockets.DeleteRocket(new DeleteRocket.Request(id), context); break;
@@ -223,7 +314,7 @@ public class AuthorizationTests
             case "ListRockets":
                 using (var list = rockets.ListRockets(new() { Name = "Falcon" }, options)) await Read(list.ResponseStream.ReadAllAsync(cancellationToken), cancellationToken);
                 break;
-            case "CreateRocket": await rockets.CreateRocketAsync(new() { Name = "Starship" }, options); break;
+            case "CreateRestrictedRocket" or "CreateRocket": await rockets.CreateRocketAsync(new() { Name = "Starship" }, options); break;
             case "EditRocket": await rockets.EditRocketAsync(new() { Id = id, Name = "Starship" }, options); break;
             case "DeleteRocket": await rockets.DeleteRocketAsync(new() { Id = id }, options); break;
             case "LaunchRocket": await launches.LaunchRocketAsync(new() { Id = id }, options); break;
