@@ -1,6 +1,6 @@
 # Design: authorization
 
-Status: designed 2026-12-28, part of LaunchPad 2.0. The package `Rocket.Surgery.LaunchPad.Authorization` with the rules and the check in the mediator is built ([#3576](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3576)), and so is `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` with the caller and the refusal at the endpoint ([#3578](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3578)); the rest follows in the tickets listed in [#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324). The decisions and their reasons are in [ADR-0022](../adr/0022-a-request-states-who-may-send-it.md). The trials the design rests on are [at the end](#what-the-trials-showed).
+Status: designed 2026-12-28, part of LaunchPad 2.0. The package `Rocket.Surgery.LaunchPad.Authorization` with the rules and the check in the mediator is built ([#3576](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3576)), and so is `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` with the caller and the refusal at the endpoint ([#3578](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3578)), and the service identity and the caller of an idempotency key ([#3582](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3582)); the rest follows in the tickets listed in [#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324). The decisions and their reasons are in [ADR-0022](../adr/0022-a-request-states-who-may-send-it.md). The trials the design rests on are [at the end](#what-the-trials-showed).
 
 Names of types and diagnostics are the ones to build. Where a ticket finds a better one, it changes this document too.
 
@@ -254,13 +254,13 @@ An event host is an endpoint, and takes the same attributes as a request, checke
 **Idempotency** ([ADR-0016](../adr/0016-idempotency-is-a-mediator-behavior.md)):
 
 - The check runs first, so a stored answer is only replayed to a caller who may still send the request. A refusal by the check is never stored.
-- The package replaces LaunchPad's own `IIdempotencyScope`, and leaves an application's alone, with one that names the caller the check used: the issuer, the user's ID and the client ID, each escaped before they are joined. The ID is the name identifier or `sub` claim, the issuer is that claim's `Issuer`, and the client is `client_id`, `azp` or `appid`. A service identity is named by its own name, in a form no user can have.
+- The package replaces LaunchPad's own `IIdempotencyScope`, and leaves an application's alone, with one that names the caller the check used: the issuer, the user's ID and the client ID, each escaped before they are joined. The ID is the name identifier or `sub` claim, the issuer is that claim's `Issuer`, and the client is `client_id`, `azp` or `appid`. A caller with several authenticated identities, such as a cookie and a token, is named by all of them. A service identity is named by its own name, in a form no user can have. LaunchPad's own scope is registered after every joint that doesn't say when it runs, and only where there is none yet.
 - The check hands the caller on with the call, in an `AsyncLocal` it sets around the rest of the pipeline, for every request it lets run: open and delivered ones too, and as "nobody" when there is none. Otherwise two signed-in users who send an open request with the same key would share an answer, and a request sent from another's handler would be stored for that other caller. A field in the service scope would be shared by requests that run at the same time.
 - The idempotency scope answers with no caller for "nobody", and throws where the check set nothing, since it didn't run.
 - A stream has no idempotency key, so the check sets nothing for it. A request that a stream's handler sends is checked itself.
 - An application with tenants that the issuer doesn't tell apart registers a scope of its own that names the tenant. Otherwise the same user and key get one tenant's answer in another.
-- For a signed-in caller without an ID the request fails. Two such callers would otherwise get each other's answers. This holds for every request with a key, `[AllowAnonymousRequest]` ones included, since the scope doesn't know the request.
-- A handler's own `Unauthorized` or `Forbidden` answer is not stored, so a caller who is given the right can send the request again with the same key. This changes Foundation, and so every application that uses idempotency keys.
+- For a signed-in caller with an authenticated identity that has no ID the request fails, also where another of its identities has one, such as a gateway's. Two such callers would otherwise get each other's answers. A client ID alone is not enough, as it can't be told from a user's token without an ID, whose users would share the key. An issuer that gives a client's own token no `sub` needs a claims transformation that adds one to that identity, with the token's issuer as the claim's, or a scope of the application's own. A claim made without an issuer has the same one for every token. This holds for every request with a key, `[AllowAnonymousRequest]` ones included, since the scope doesn't know the request.
+- A handler's own `Unauthorized` or `Forbidden` answer, or any other case that answers 401 or 403, is not stored, so a caller who is given the right can send the request again with the same key. One that was stored before the change isn't replayed. This changes Foundation, and so every application that uses idempotency keys.
 - A replayed answer skips the handler, and with it the rules in the handler.
 
 **Conditional GETs.** The handler runs before a 304 is answered, and the check before the handler, so a refused caller gets 401 or 403 and never a 304. The response of a GET whose request has an access rule carries `Cache-Control: private` unless something set the header. With an `[ETag]` member it is `private, no-cache`, as today.
@@ -275,7 +275,8 @@ An event host is an endpoint, and takes the same attributes as a request, checke
 - `[RunAsServiceIdentity]` is the one exception. The check gives the identity to the delivery's scope, which the receiving package opened before and which has no caller, through something internal.
 - It isn't passed on. A scope opened within one that has a service identity has none.
 - Code that has to do more than its user may opens a scope with an identity, which is easy to find in a review.
-- It is a `ClaimsPrincipal` like any other, with a `scope` claim, so policies apply to it. In the log its ID is `service:launch-watcher`.
+- It is a `ClaimsPrincipal` like any other, with a `scope` claim, so policies apply to it. In the log its ID is `service:launch-watcher`. It has the claim also when it has no scope, so a role among its other claims stands for none.
+- It comes before `ICallerProvider`, also an application's own.
 - LaunchPad doesn't verify the name. It is the application's own code speaking for itself.
 
 **A host LaunchPad doesn't know**, such as Azure Functions or Blazor WebAssembly, has no `ICallerProvider`, so every request with a rule is refused. A function that a user calls over HTTP needs a provider that reads the user. A service identity there would give every caller the rights of the service, anonymous ones too. Only timers and queues name one. In the browser a check protects nothing, since the user controls the code.
@@ -380,7 +381,7 @@ The four in bold are the ones only the build can see. Turning those diagnostics 
 - "Scope" says that with the authorization package the caller is the issuer, the ID and the client, or the service identity, and that a signed-in caller without an ID is an error.
 - Authorization runs before validation, and before a stored answer is looked up.
 
-Neither ADR is changed before that, since both describe what LaunchPad does today.
+Neither ADR was changed before its ticket, since both describe what LaunchPad does.
 
 ## Ability rules after 2.0
 

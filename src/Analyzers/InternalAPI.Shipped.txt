@@ -2364,6 +2364,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Members(Microsof
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.ProblemMembers(Microsoft.CodeAnalysis.ITypeSymbol! errorCase) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel!>
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Status(Microsoft.CodeAnalysis.ITypeSymbol! errorCase) -> (int Status, string! Grpc, string! GraphQL)?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.TryRead(Microsoft.CodeAnalysis.ITypeSymbol? type, out Microsoft.CodeAnalysis.INamedTypeSymbol! union, out System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.ITypeSymbol!>! cases, out string? valueInterface) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.ValueCase(System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.ITypeSymbol!>! cases) -> Microsoft.CodeAnalysis.ITypeSymbol!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Words.get -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.Adds(string! method) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.EndpointFilters.MayApplyTo(Microsoft.CodeAnalysis.Operations.IInvocationOperation! call, bool hasSharedFilters) -> bool

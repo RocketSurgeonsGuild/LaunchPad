@@ -79,6 +79,9 @@ Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.StopAsync(System.Th
 Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.StoppedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.StoppingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Authorization.CallerClaims
+Rocket.Surgery.LaunchPad.Authorization.CallerIdempotencyScope
+Rocket.Surgery.LaunchPad.Authorization.CallerIdempotencyScope.CallerIdempotencyScope() -> void
+Rocket.Surgery.LaunchPad.Authorization.CallerIdempotencyScope.GetScope() -> string?
 Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller
 Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.Caller.get -> System.Security.Claims.ClaimsPrincipal?
 Rocket.Surgery.LaunchPad.Authorization.IAuthorizationProbe
@@ -109,6 +112,11 @@ Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.Scopes.get -> System.Col
 Rocket.Surgery.LaunchPad.Authorization.ScopeRequirement.Scopes.init -> void
 Rocket.Surgery.LaunchPad.Authorization.ScopeRequirementHandler
 Rocket.Surgery.LaunchPad.Authorization.ScopeRequirementHandler.ScopeRequirementHandler(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Authorization.AccessRuleOptions!>! options) -> void
+Rocket.Surgery.LaunchPad.Authorization.ServicePrincipal
+Rocket.Surgery.LaunchPad.Authorization.ServicePrincipal.ServiceName.get -> string!
+Rocket.Surgery.LaunchPad.Authorization.ServicePrincipal.ServicePrincipal(Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity! service) -> void
+static readonly Rocket.Surgery.LaunchPad.Authorization.CallerClaims.ClientIds -> string![]!
+static readonly Rocket.Surgery.LaunchPad.Authorization.CallerClaims.UserIds -> string![]!
 static Rocket.Surgery.LaunchPad.Authorization.AccessDecision.operator !=(Rocket.Surgery.LaunchPad.Authorization.AccessDecision left, Rocket.Surgery.LaunchPad.Authorization.AccessDecision right) -> bool
 static Rocket.Surgery.LaunchPad.Authorization.AccessDecision.operator ==(Rocket.Surgery.LaunchPad.Authorization.AccessDecision left, Rocket.Surgery.LaunchPad.Authorization.AccessDecision right) -> bool
 static Rocket.Surgery.LaunchPad.Authorization.AccessRefusal.operator !=(Rocket.Surgery.LaunchPad.Authorization.AccessRefusal? left, Rocket.Surgery.LaunchPad.Authorization.AccessRefusal? right) -> bool
@@ -121,9 +129,13 @@ static Rocket.Surgery.LaunchPad.Authorization.AccessRules.operator ==(Rocket.Sur
 static Rocket.Surgery.LaunchPad.Authorization.AccessRules.Read(System.Type! request) -> Rocket.Surgery.LaunchPad.Authorization.AccessRules!
 static Rocket.Surgery.LaunchPad.Authorization.AuthorizationInstrumentation.RecordRefusal(string! request, string! rule, string! reason) -> void
 static Rocket.Surgery.LaunchPad.Authorization.AuthorizationSelfTest.Answers<TRequest>(TRequest request) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.CallerClaims.Authenticated(System.Security.Claims.ClaimsPrincipal! caller) -> System.Collections.Generic.IEnumerable<System.Security.Claims.ClaimsIdentity!>!
+static Rocket.Surgery.LaunchPad.Authorization.CallerClaims.First(System.Security.Claims.ClaimsIdentity! identity, string![]! types) -> System.Security.Claims.Claim?
 static Rocket.Surgery.LaunchPad.Authorization.CallerClaims.Id(System.Security.Claims.ClaimsPrincipal? caller) -> string!
+static Rocket.Surgery.LaunchPad.Authorization.CallerClaims.IsScope(System.Security.Claims.Claim! claim) -> bool
 static Rocket.Surgery.LaunchPad.Authorization.CallerClaims.IsSignedIn(System.Security.Claims.ClaimsPrincipal? caller) -> bool
 static Rocket.Surgery.LaunchPad.Authorization.CallerClaims.Scopes(System.Security.Claims.ClaimsPrincipal! caller, Rocket.Surgery.LaunchPad.Authorization.RoleScopes! roles) -> System.Collections.Generic.HashSet<string!>!
+static Rocket.Surgery.LaunchPad.Authorization.CallerServiceScopeExtensions.Open(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Security.Claims.ClaimsPrincipal?>>! caller) -> Microsoft.Extensions.DependencyInjection.IServiceScope!
 static Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.Current.get -> Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller?
 static Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.RequireFlow() -> void
 static Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.Set(System.Security.Claims.ClaimsPrincipal? caller) -> void

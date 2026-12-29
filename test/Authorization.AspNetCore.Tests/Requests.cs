@@ -6,6 +6,7 @@ using Keryx;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 
@@ -77,6 +78,23 @@ public static partial class Ping
     private static async ValueTask<Result> Handle(Request request, ICallerProvider provider, CancellationToken cancellationToken) => await Caller.Of(provider, cancellationToken);
 }
 
+public sealed record Note(string By, Guid Id);
+
+/// <summary>Anyone may send it, and it has an idempotency key.</summary>
+public static partial class SaveNote
+{
+    [AllowAnonymousRequest]
+    public sealed record Request(string Text) : IRequest<Answer>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public readonly union Answer(Note, UnprocessableEntity, Conflict);
+
+    private static Answer Handle(Request request) => new Note(HandedOnCaller.Current?.Caller?.Identity?.Name ?? "nobody", Guid.NewGuid());
+}
+
 /// <summary>States nothing, which nobody may send.</summary>
 public static partial class SaysNothing
 {
@@ -100,5 +118,7 @@ public static partial class SendsFromItsOwnScope
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Launch))]
+[JsonSerializable(typeof(Note))]
+[JsonSerializable(typeof(SaveNote.Request), TypeInfoPropertyName = "SaveNoteRequest")]
 [JsonSerializable(typeof(LaunchRocket.Request), TypeInfoPropertyName = "LaunchRocketRequest")]
 internal sealed partial class RequestsJsonContext : JsonSerializerContext;
