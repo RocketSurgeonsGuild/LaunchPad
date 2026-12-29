@@ -112,9 +112,17 @@ public partial class SubscriptionReceiverTests
            .BuildServiceProvider();
 
     private static SubscriptionReceiver Receiver() =>
-        new(Options.Create(new AzureServiceBusOptions()), [], new ServiceCollection().BuildServiceProvider(), TimeProvider.System, NullLogger<SubscriptionReceiver>.Instance);
+        new(
+            Options.Create(new AzureServiceBusOptions()),
+            [],
+            [],
+            new(Options.Create(new AzureServiceBusOptions()), TimeProvider.System, NullLogger<EventDeliveryHandler>.Instance),
+            new ServiceCollection().BuildServiceProvider(),
+            TimeProvider.System,
+            NullLogger<SubscriptionReceiver>.Instance
+        );
 
-    private static Subscription Subscription(IEventReceiver receiver) => new("RocketLaunched", "launch-control", _ => receiver);
+    private static EventSubscription Subscription(IEventReceiver receiver) => new("RocketLaunched", "launch-control", _ => receiver);
 
     private sealed class Handler : IEventReceiver
     {

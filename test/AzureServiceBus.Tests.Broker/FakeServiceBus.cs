@@ -345,8 +345,8 @@ public sealed class FakeServiceBus : IDisposable
         public void DisposeMessage(ReceiveContext receiveContext, DispositionContext dispositionContext)
         {
             var pending = (Pending)receiveContext.UserToken;
-            // The link was gone before the message was sent.
-            if (dispositionContext.DeliveryState is Released)
+            // The link was gone before the message was sent, or before the client said anything about it: AMQPNetLite settles that itself, without a state.
+            if (dispositionContext.DeliveryState is Released or null)
             {
                 Add(pending);
                 return;
@@ -368,8 +368,10 @@ public sealed class FakeServiceBus : IDisposable
                 case Modified modified:
                     settled = settled with { Outcome = "abandoned", Reason = modified.MessageAnnotations?.Values.OfType<string>().FirstOrDefault() };
                     break;
-                default:
+                case Accepted:
                     break;
+                default:
+                    throw new InvalidOperationException($"The client settled {id} with {dispositionContext.DeliveryState}.");
             }
 
             // Before the answer: a client that has it may be done, and a test looks at what was settled once its application has stopped.

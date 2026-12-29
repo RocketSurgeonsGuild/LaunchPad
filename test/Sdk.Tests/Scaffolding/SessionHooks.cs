@@ -13,5 +13,13 @@ internal sealed class BuildsInParallel : IParallelLimit
 internal static class SessionHooks
 {
     [After(TestSession)]
-    public static void CleanUp() => PackedSdk.Clean();
+    public static async Task CleanUp()
+    {
+        foreach (var application in SdkFunctionsTests.Applications)
+        {
+            if (application.IsCompletedSuccessfully) ( await application ).Dispose();
+        }
+
+        PackedSdk.Clean();
+    }
 }
