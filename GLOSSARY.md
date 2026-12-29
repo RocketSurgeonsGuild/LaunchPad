@@ -104,6 +104,30 @@ _Avoid_: Serializer context, type resolver, JSON options
 The list of its types an assembly declares as crossing the wire as JSON, from which the applications that reference it get their JSON context.
 _Avoid_: JSON registry, type list
 
+**Access rule**:
+What a request states about who may send it: a caller with a scope, one who passes a policy, or anyone who is signed in. It looks at the caller, never at the data the request is about. The mediator refuses a request that states none.
+_Avoid_: Rule on its own (that is a domain primitive's or a validator's), permission, guard, requirement (that is ASP.NET Core's type)
+
+**Scope**:
+A named right in a caller's token, such as `rockets:write`, which a client asks the token's issuer for. LaunchPad publishes the scopes a request needs.
+_Avoid_: Permission, claim (that is what carries it), role (a role can stand for scopes, where an application says so); say service scope for the lifetime of services
+
+**Policy**:
+A named rule of ASP.NET Core's authorization, which the application writes and a request or an operation refers to by name.
+_Avoid_: Access rule (that is what refers to it)
+
+**Caller**:
+Who sends a request: a signed-in user, a client application, a service identity, or nobody. A request sent by a handler has the caller of the service scope it is sent in.
+_Avoid_: User (when it can be a service), principal, sender (that is the mediator's)
+
+**Service identity**:
+The name and scopes that code without a user gives itself for one service scope. LaunchPad never assumes one.
+_Avoid_: System user, service account (that is the issuer's), background user
+
+**Refusal**:
+The answer to a caller who may not send a request: not signed in, or not allowed. A refused request never reaches its handler.
+_Avoid_: Denial, rejection (a received event is rejected), authorization failure
+
 **Domain primitive**:
 A type that holds a value of a domain concept (an email address, an amount, an order's ID) and only accepts values its rules allow.
 _Avoid_: Strong type (LaunchPad's earlier name for it; say domain primitive), wrapper, primitive on its own (that is a built-in type such as `int` or `string`, and Primitives is LaunchPad's package)
