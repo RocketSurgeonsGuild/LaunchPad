@@ -1,0 +1,40 @@
+# EventSubscription Constructors
+
+- Package: [Rocket.Surgery.LaunchPad.AzureServiceBus](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus.md)
+- Type: [EventSubscription](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus/eventsubscription.md)
+- Kind: `Constructors`
+- Members: `1`
+
+A subscription an event host receives an event from. LaunchPad's Azure Functions package makes a function for each.
+
+<a id="constructor"></a>
+<a id="constructor-string-string-func-iserviceprovider-ieventreceiver"></a>
+
+## EventSubscription(string, string, Func<IServiceProvider, IEventReceiver>)
+
+- Name: `Constructor(string, string, Func<IServiceProvider, IEventReceiver>)`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cbcabf1f656bd48420a75f904fa2a51c1096ffd3/src/AzureServiceBus/EventSubscription.cs#L15-L30)
+
+A subscription an event host receives an event from. LaunchPad's Azure Functions package makes a function for each.
+
+```csharp
+public sealed class EventSubscription
+{
+    public EventSubscription(
+        string topic,
+        string name,
+        Func<IServiceProvider, IEventReceiver> receiver)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `topic` (`string`)
+  The topic's name, which is the event's.
+- `name` (`string`)
+  The subscription's name.
+- `receiver` (`Func<IServiceProvider, IEventReceiver>`)
+  Makes what handles the event. It is called once, when the application starts.

@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.EntityFramework.Events](/LaunchPad/api/rocket.surgery.launchpad.entityframework.events.md)
-- Version: `2.0.1-beta.643`
+- Version: `2.0.1-beta.644`
 - Namespace: `Rocket.Surgery.LaunchPad.EntityFramework.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.12596222e99593cd12f9873a9bc09a285765273e/src/EntityFramework.Events/EventsModelBuilderExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cbcabf1f656bd48420a75f904fa2a51c1096ffd3/src/EntityFramework.Events/EventsModelBuilderExtensions.cs)
 
 Adds the outbox and the inbox to a model.
 

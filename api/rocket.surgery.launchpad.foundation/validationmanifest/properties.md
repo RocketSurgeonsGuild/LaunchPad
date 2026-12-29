@@ -14,7 +14,7 @@ The rules of a type's members, as data: what describes them where nothing is val
 - Name: `Members`
 - Modifiers: `get`
 - Returns: [IReadOnlyList<ValidatedMember>](/LaunchPad/api/rocket.surgery.launchpad.foundation/validatedmember.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.12596222e99593cd12f9873a9bc09a285765273e/src/Foundation/Validation/ValidationManifest.cs#L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cbcabf1f656bd48420a75f904fa2a51c1096ffd3/src/Foundation/Validation/ValidationManifest.cs#L23)
 
 Its members that have rules.
 
@@ -29,7 +29,7 @@ public IReadOnlyList<ValidatedMember> Members { get; }
 - Name: `Type`
 - Modifiers: `get`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.12596222e99593cd12f9873a9bc09a285765273e/src/Foundation/Validation/ValidationManifest.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cbcabf1f656bd48420a75f904fa2a51c1096ffd3/src/Foundation/Validation/ValidationManifest.cs#L18)
 
 The type validated.
 

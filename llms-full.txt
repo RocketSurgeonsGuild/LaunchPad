@@ -1160,6 +1160,63 @@ These are on `AzureServiceBusOptions`, beside those for [the namespace](#who-sen
 
 An application doesn’t receive while its [documents are written](#files-written-by-the-build) by the build.
 
+### Receiving in Azure Functions
+
+[Section titled “Receiving in Azure Functions”](#receiving-in-azure-functions)
+
+An Azure Functions application (isolated worker) receives with Service Bus triggers, so that Azure can stop it while there is nothing to handle, and starts it for an event. Reference one package more, and the event hosts and handlers stay as they are above:
+
+```xml
+<PackageReference Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" />
+```
+
+```csharp
+var builder = FunctionsApplication.CreateBuilder(args);
+using var host = await builder.ConfigureDovetail();
+await host.RunAsync();
+```
+
+LaunchPad adds the functions when the application starts, one for each event its hosts receive. You write none, and functions of your own work beside them. An application whose event hosts and handlers are all in a library needs no function of its own either.
+
+Two application settings are needed. The first says where to receive from; its name is `ServiceBus`, unless `ServiceBusTriggerOptions.Connection` says another. The second makes Azure Functions stop receiving before it stops the application:
+
+```json
+{
+    "Values": {
+        "ServiceBus__fullyQualifiedNamespace": "my-namespace.servicebus.windows.net",
+        "FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING": "true"
+    }
+}
+```
+
+Caution
+
+Without `FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING` an event can end in the dead-letter queue without having been handled. Azure Functions then ends the application’s process first and goes on receiving for a moment. Each delivery in that moment fails at once, and the ten that a subscription allows by default are used up. This is so for every Service Bus trigger, also those you write yourself. A warning when the application starts says that the setting is missing. On Kubernetes it isn’t needed.
+
+* **The namespace of `AzureServiceBusOptions` isn’t used for receiving**, as it is Azure Functions that connects. Set it too, to the same namespace, in an application that also sends, or that creates its topics.
+* **Without the first setting nothing is received**, and the application runs on. A warning when it starts says so.
+* **A function is named after the topic and the subscription**, with an underscore for everything but letters and digits: `payment.settled` for `launch-control` is `payment_settled_launch_control`. That is the name in the portal and the logs, and in the setting `AzureWebJobs.payment_settled_launch_control.Disabled`. Where two names would be the same, each gets a hash at its end. An application with a function of its own by such a name doesn’t start receiving.
+* **Outcomes, retries and dead-letter reasons are the same**, and so are the spans.
+* **The [inbox](#handled-once) is the same**, and an application that only receives needs nothing else to keep it small. Old events are deleted each time the application starts, and every hour while it runs.
+* **What a handler publishes is saved with its changes**, but Azure may stop the application before the event is sent, which then waits until the application runs again. An application that also sends should [send on a timer](#sending-from-azure-functions). That timer then cleans the inbox too.
+* **An event that waits for a retry keeps its function running**, and you pay for that time. Lower `MaxRetryDelay` to pay less: the ten deliveries are then used up sooner.
+* **A run counts as a success whatever the handler answered**, since the function did its work. It fails only when the event could not be settled. Look at the logs, the `process` spans or the dead-letter queue for what failed, and not at the function’s failures.
+* **When the instance stops**, the cancellation tokens of its handlers are canceled, and events that aren’t done are delivered again. That uses up one delivery.
+
+What differs in the settings:
+
+| Setting                         | In Azure Functions                                                                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Receive`                       | Off, there are no functions.                                                                                                                                                                                       |
+| `MaxHandlingTime`               | A handler and the wait after it together also end 30 seconds before `functionTimeout` in `host.json` (5 minutes on the Consumption plan and 30 on the others, if it isn’t set). A warning says so if you set more. |
+| `RetryDelay`, `MaxRetryDelay`   | The same, within that time                                                                                                                                                                                         |
+| `MaxConcurrentEvents`           | No effect, and a warning if you set it. Set `extensions.serviceBus.maxConcurrentCalls` in `host.json`.                                                                                                             |
+| `ConfigureClient`, `Credential` | Only for sending                                                                                                                                                                                                   |
+
+Caution
+
+A handler that goes on after its cancellation token is canceled can reach `functionTimeout`. Azure Functions then ends the whole application, with every other function that runs in it. Pass the token on.
+
 ## Server-sent events
 
 [Section titled “Server-sent events”](#server-sent-events)
@@ -1631,6 +1688,7 @@ These packages carry the [events](../events/) of an application’s event hosts,
 
 * **Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` and `Rocket.Surgery.LaunchPad.SignalR` yourself.** Every ASP.NET Core application has server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002 says which package is missing.
 * **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the background service of the outbox and the inbox off there, so the SDK never adds it.
+* **Reference `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions` yourself too**, in an Azure Functions application that [receives events](../events/#receiving-in-azure-functions). It adds a function for each of them. With `Keryx` beside it the SDK adds `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`, and with `Npgsql.EntityFrameworkCore.PostgreSQL` the inbox, `Rocket.Surgery.LaunchPad.EntityFramework.Events`.
 * **An application that only receives, without a database,** sets `Inbox = false` on its event hosts, as the [inbox](../events/#handled-once) needs a `DbContext`. LPAD4040 and LPAD4041 say so.
 * **A library that has only handlers of received events** references `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` itself, as it has no transport.
 * **`Rocket.Surgery.LaunchPad.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that library. A worker that references `Rocket.Surgery.LaunchPad.AzureServiceBus` therefore needs the ASP.NET Core runtime where it runs, such as the `aspnet` container image instead of `runtime`. `LaunchPadEnableAsyncApi=false` avoids that.
@@ -3601,7 +3659,7 @@ In an ASP.NET Core application, an event host over [Azure Service Bus](../../con
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
-The first adds `Rocket.Surgery.LaunchPad.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application’s own changes, and whose inbox has each received event handled once. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`, to [receive events](../../concepts/events/#receiving-events). `Rocket.Surgery.LaunchPad.AzureFunctions.Events`, which sends that outbox and cleans the inbox [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions), is never added: reference it yourself. A worker or a library references `Rocket.Surgery.LaunchPad.AzureServiceBus` in place of `Azure.Messaging.ServiceBus`.
+The first adds `Rocket.Surgery.LaunchPad.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application’s own changes, and whose inbox has each received event handled once. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`, to [receive events](../../concepts/events/#receiving-events). `Rocket.Surgery.LaunchPad.AzureFunctions.Events`, which sends that outbox and cleans the inbox [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions), is never added: reference it yourself. The same goes for `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`, with which such an application [receives events](../../concepts/events/#receiving-in-azure-functions). A worker or a library references `Rocket.Surgery.LaunchPad.AzureServiceBus` in place of `Azure.Messaging.ServiceBus`.
 
 Each of these packages brings `Rocket.Surgery.LaunchPad.Foundation.Events`, which has `IEventPublisher`. Reference that one alone in a library that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.
 
@@ -4111,25 +4169,26 @@ The metadata is for the documents only. ASP.NET Core writes what a Minimal API h
 
 What works under native AOT lives in its own packages. A package that sets `IsAotCompatible` has no trimming or native AOT warning in its own code; where a dependency can’t be AOT compatible, the part that needs it is in a separate package named for what it is, which references the AOT compatible one. A package whose dependencies aren’t usable under native AOT doesn’t claim it.
 
-| Package                                                | Native AOT | Notes                                                                                                                                                                                        |
-| ------------------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Rocket.Surgery.LaunchPad.Foundation`                  | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.Primitives`                  | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.AspNetCore`                  | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
-| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`              | **no**     | MVC Core with application parts, the MVC API explorer, MVC’s JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn’t support MVC with native AOT. |
-| `Rocket.Surgery.LaunchPad.Grpc`                        | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t.                                              |
-| `Rocket.Surgery.LaunchPad.AsyncApi`                    | yes        | The library that writes the documents warns (below).                                                                                                                                         |
-| `Rocket.Surgery.LaunchPad.Foundation.Events`           | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` | yes        | The request of a received event.                                                                                                                                                             |
-| `Rocket.Surgery.LaunchPad.ServerSentEvents`            | yes        | The event hosts’ endpoints.                                                                                                                                                                  |
-| `Rocket.Surgery.LaunchPad.SignalR`                     | yes        | The event hosts’ hubs over JSON. ASP.NET Core’s MessagePack protocol for SignalR doesn’t support native AOT.                                                                                 |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus`             | yes        | Sending needs the outbox too, which isn’t supported (below). An event host that only receives works with `Inbox = false`.                                                                    |
-| `Rocket.Surgery.LaunchPad.EntityFramework.Events`      | **no**     | The outbox and the inbox: Entity Framework Core doesn’t support native AOT yet (below).                                                                                                      |
-| `Rocket.Surgery.LaunchPad.AzureFunctions.Events`       | **no**     | The timer that sends the outbox, which isn’t supported (below).                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.StrawberryShake`             | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.NodaTime`                    | yes        | LaunchPad’s own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn’t AOT compatible yet.                                                         |
-| `Rocket.Surgery.LaunchPad.Spatial`                     | yes        | Geometries only: GeoJSON features aren’t supported under native AOT (below).                                                                                                                 |
-| `Rocket.Surgery.LaunchPad.HotChocolate`                | **no**     | Hot Chocolate’s server isn’t usable under native AOT yet (below).                                                                                                                            |
+| Package                                                   | Native AOT | Notes                                                                                                                                                                                        |
+| --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Rocket.Surgery.LaunchPad.Foundation`                     | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Primitives`                     | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.AspNetCore`                     | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
+| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`                 | **no**     | MVC Core with application parts, the MVC API explorer, MVC’s JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn’t support MVC with native AOT. |
+| `Rocket.Surgery.LaunchPad.Grpc`                           | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t.                                              |
+| `Rocket.Surgery.LaunchPad.AsyncApi`                       | yes        | The library that writes the documents warns (below).                                                                                                                                         |
+| `Rocket.Surgery.LaunchPad.Foundation.Events`              | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`    | yes        | The request of a received event.                                                                                                                                                             |
+| `Rocket.Surgery.LaunchPad.ServerSentEvents`               | yes        | The event hosts’ endpoints.                                                                                                                                                                  |
+| `Rocket.Surgery.LaunchPad.SignalR`                        | yes        | The event hosts’ hubs over JSON. ASP.NET Core’s MessagePack protocol for SignalR doesn’t support native AOT.                                                                                 |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`                | yes        | Sending needs the outbox too, which isn’t supported (below). An event host that only receives works with `Inbox = false`.                                                                    |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions` | **no**     | The Service Bus triggers: the Azure Functions worker doesn’t support native AOT.                                                                                                             |
+| `Rocket.Surgery.LaunchPad.EntityFramework.Events`         | **no**     | The outbox and the inbox: Entity Framework Core doesn’t support native AOT yet (below).                                                                                                      |
+| `Rocket.Surgery.LaunchPad.AzureFunctions.Events`          | **no**     | The timer that sends the outbox, which isn’t supported (below).                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.StrawberryShake`                | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.NodaTime`                       | yes        | LaunchPad’s own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn’t AOT compatible yet.                                                         |
+| `Rocket.Surgery.LaunchPad.Spatial`                        | yes        | Geometries only: GeoJSON features aren’t supported under native AOT (below).                                                                                                                 |
+| `Rocket.Surgery.LaunchPad.HotChocolate`                   | **no**     | Hot Chocolate’s server isn’t usable under native AOT yet (below).                                                                                                                            |
 
 `test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them. It fails on any warning except the dependency warnings `test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below. `test/Api/Aot/Api.Aot.Application` is an application wired by its Joints, whose OpenAPI and AsyncAPI documents have to be the same under native AOT as under JIT.
 
@@ -4555,7 +4614,7 @@ The package of the same ID published as `2.0.1-beta` held something else; see th
 [Section titled “AutoMapper and Azure Functions are gone”](#automapper-and-azure-functions-are-gone)
 
 * **AutoMapper.** The `Mapping` packages, which held AutoMapper profiles and converters, are gone, and nothing in LaunchPad uses AutoMapper. The samples map with [Mapperly](https://github.com/riok/mapperly), a source generator that works under native AOT; any mapper, or a hand-written `ToModel()`, works.
-* **Azure Functions.** The `Functions` package is gone, and LaunchPad has no host model of its own for Azure Functions. What LaunchPad has for them is a timer that [sends the outbox of event hosts](../../concepts/events/#sending-from-azure-functions).
+* **Azure Functions.** The `Functions` package is gone, and LaunchPad has no host model of its own for Azure Functions. What LaunchPad has for them is a timer that [sends the outbox of event hosts](../../concepts/events/#sending-from-azure-functions), and triggers with which event hosts [receive from Azure Service Bus](../../concepts/events/#receiving-in-azure-functions).
 
 ## Testing
 

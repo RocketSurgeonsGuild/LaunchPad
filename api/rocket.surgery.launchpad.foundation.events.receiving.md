@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Foundation.Events.Receiving
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`
-- Version: `2.0.1-beta.643`
+- Version: `2.0.1-beta.644`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.12596222e99593cd12f9873a9bc09a285765273e/src/Foundation.Events.Receiving)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.cbcabf1f656bd48420a75f904fa2a51c1096ffd3/src/Foundation.Events.Receiving)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation.Events.Receiving](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving)
 
 ## Namespaces
