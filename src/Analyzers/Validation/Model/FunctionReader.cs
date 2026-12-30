@@ -191,6 +191,10 @@ internal sealed class FunctionReader
 
         if (_members.Count == 0 && _includes.Count == 0) return null;
 
+        // A request of this compilation is looked at where it is declared, with every rule it has: one that derives from the abstract
+        // request or the interface this function is for as well.
+        if (foreign && !target.IsAbstract && ValidatedResponses.Unanswered(target, location.GetLocation()) is { } unanswered) _diagnostics.Add(unanswered);
+
         var tree = _syntax.SyntaxTree;
         var namespaces = _syntax.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().ToList();
         var containerName = string.Join(".", containers.Select(static z => z.Name));

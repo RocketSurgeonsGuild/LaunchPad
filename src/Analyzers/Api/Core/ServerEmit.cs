@@ -111,7 +111,12 @@ namespace /*Namespace*/
     ///     The handler's or action's parameters as syntax: route, query (no body), header and service members, the body, then the sender
     ///     (when <paramref name="service" /> is given) and the cancellation token.
     /// </summary>
-    public static IEnumerable<(CodeParameter Parameter, bool HasTryParse, bool IsOptional)> Parameters(OperationModel operation, string? service, string cancellationToken)
+    public static IEnumerable<(CodeParameter Parameter, bool HasTryParse, bool IsOptional)> Parameters(
+        OperationModel operation,
+        string? service,
+        string cancellationToken,
+        string bodyAttribute = "global::Microsoft.AspNetCore.Mvc.FromBody"
+    )
     {
         foreach (var member in operation.Members)
         {
@@ -131,7 +136,7 @@ namespace /*Namespace*/
             yield return (ApiSyntax.Parameter(Type(member.Type), Parameter(member), attribute), member.Source != BindingSource.Service && member.ParseKind != ParseKind.String, member.Source != BindingSource.Service && member.IsNullable);
         }
 
-        if (operation.HasBody) yield return (ApiSyntax.Parameter(Type(operation.WireType), "__body", Attribute("global::Microsoft.AspNetCore.Mvc.FromBody")), false, false);
+        if (operation.HasBody) yield return (ApiSyntax.Parameter(Type(operation.WireType), "__body", Attribute(bodyAttribute)), false, false);
         if (service is { }) yield return (ApiSyntax.Parameter(Type(service), ServerDispatch.SenderParameter, Attribute("global::Microsoft.AspNetCore.Mvc.FromServices")), false, false);
         yield return (ApiSyntax.Parameter(Type(CancellationTokenType), cancellationToken), false, false);
     }
