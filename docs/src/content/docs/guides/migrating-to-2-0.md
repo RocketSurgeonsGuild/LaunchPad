@@ -471,6 +471,7 @@ The package of the same ID published as `2.0.1-beta` held something else; see th
   without arguments, has no `With`.
 - `With` also sets a member your type declares itself, where the other type has one with the same name and a type that fits. One that can't be
   null doesn't get a value that can.
+- A copied property has `new` where it hides one of your base class, and in a sealed type what is `protected` becomes `private`.
 - Nested enums and delegates are not copied, like the other nested types. The copied members name the enum of the type they come from. Only
   one that your type can't name, such as a private enum, is still copied.
 - `Exclude` and `[ExcludeFromGeneration]` leave out methods, fields and events too, where both types are in one project. They left out
