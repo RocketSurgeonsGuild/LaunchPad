@@ -31,7 +31,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 [DovetailExport]
 [AfterJoint<OpenApiJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class ScalarJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
+public sealed class ScalarJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
 {
     /// <summary>
     ///     The order of the endpoints the joint maps: after the application's own, which have the order 0, so an application's own

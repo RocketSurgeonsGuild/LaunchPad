@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class StandardResilienceJoint : IServiceJoint
+public sealed class StandardResilienceJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

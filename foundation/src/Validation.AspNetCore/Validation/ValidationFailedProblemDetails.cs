@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Validation;
 ///     and the warnings and information that came with them.
 /// </summary>
 [PublicAPI]
-public class ValidationFailedProblemDetails : ProblemDetails
+public sealed class ValidationFailedProblemDetails : ProblemDetails
 {
     /// <summary>
     ///     Creates the problem details for the result of a <see cref="ValidationFailedException" />.
@@ -58,7 +58,7 @@ public class ValidationFailedProblemDetails : ProblemDetails
 /// <param name="Severity">How serious it is: <c>Error</c>, <c>Warning</c> or <c>Info</c>.</param>
 /// <param name="Arguments">The values of the message's placeholders, as text, for a client that writes the message itself.</param>
 [PublicAPI]
-public record ValidationFailureDetail(string Path, string Code, string Message, string Severity, IDictionary<string, string?> Arguments)
+public sealed record ValidationFailureDetail(string Path, string Code, string Message, string Severity, IDictionary<string, string?> Arguments)
 {
     /// <summary>
     ///     Creates the detail of a failure.

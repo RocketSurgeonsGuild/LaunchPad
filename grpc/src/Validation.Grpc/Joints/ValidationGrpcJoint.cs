@@ -23,7 +23,7 @@ namespace Rocket.Surgery.LaunchPad.Grpc.Joints;
 [DovetailExport]
 [AfterJoint<GrpcJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class ValidationGrpcJoint : IServiceJoint
+public sealed class ValidationGrpcJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

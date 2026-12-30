@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rocket.Surgery.LaunchPad.EntityFramework;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Sample.Core.Domain;
 
@@ -10,7 +10,7 @@ namespace Sample.Core.Domain;
 /// <remarks>
 ///     Every save gives each <see cref="IVersioned" /> entity it adds or changes a new version, the entity tag of its models.
 /// </remarks>
-public class RocketDbContext(DbContextOptions<RocketDbContext>? options = null) : LpContext<RocketDbContext>(options ?? new DbContextOptions<RocketDbContext>())
+public class RocketDbContext(DbContextOptions<RocketDbContext>? options = null) : DbContext(options ?? new DbContextOptions<RocketDbContext>())
 {
     public DbSet<ReadyRocket> Rockets { get; set; } = null!;
     public DbSet<LaunchRecord> LaunchRecords { get; set; } = null!;
@@ -27,6 +27,23 @@ public class RocketDbContext(DbContextOptions<RocketDbContext>? options = null) 
     {
         NewVersions();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(RocketDbContext).Assembly);
+        base.OnModelCreating(modelBuilder);
+    }
+
+    /// <summary>
+    ///     SQLite has no type for a date with an offset and stores one as text, which it can't compare or sort
+    ///     (https://learn.microsoft.com/ef/core/providers/sqlite/limitations#query-limitations), so there each date is a number.
+    /// </summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        if (Database.IsSqlite()) configurationBuilder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
     }
 
     private void NewVersions()

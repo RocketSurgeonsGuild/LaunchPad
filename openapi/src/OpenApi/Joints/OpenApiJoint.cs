@@ -14,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.OpenApi.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class OpenApiJoint : IServiceJoint
+public sealed class OpenApiJoint : IServiceJoint
 {
     /// <summary>
     ///     Registers the specified context.

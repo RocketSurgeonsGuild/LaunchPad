@@ -149,11 +149,12 @@ second column.
 | `Mapping`                                 | None: [AutoMapper is no longer supported](#automapper-and-azure-functions-are-gone)                                                                                     |
 | `Mapping.NewtonsoftJson`                  | None                                                                                                                                                                    |
 | `Functions`                               | None: [Azure Functions are no longer supported](#automapper-and-azure-functions-are-gone)                                                                               |
+| `EntityFramework`                         | None: [write the two settings of `LpContext` yourself](#types-that-are-gone)                                                                                            |
 | `Metadata`                                | None: build information comes from `Rocket.Surgery.Build.Information`                                                                                                   |
 | `Testing`                                 | None: [see testing](#testing)                                                                                                                                           |
 | `AspNetCore.Testing`                      | None: [see testing](#testing)                                                                                                                                           |
 
-These keep their ID: `Foundation`, `Hosting`, `AspNetCore`, `EntityFramework`, `Grpc`, `HotChocolate`, `StrawberryShake`,
+These keep their ID: `Foundation`, `Hosting`, `AspNetCore`, `Grpc`, `HotChocolate`, `StrawberryShake`,
 `StrawberryShake.Spatial`, `Spatial` and `Analyzers`. Each changed with the rest of 2.0, and `Spatial` is not deprecated.
 
 `Primitives` also keeps its ID, but it is a different package. The `2.0.1-beta` builds of it held core types (the problem details
@@ -474,6 +475,54 @@ validation, parsing, JSON, OpenAPI, GraphQL and EF Core support. It depends on n
 
 The package of the same ID published as `2.0.1-beta` held something else; see the [package map](#package-map). See
 [Domain primitives](../../concepts/domain-primitives/).
+
+## Types that are gone
+
+Nothing in 2.0 uses these.
+
+| 1.x type                                                                 | Instead                                                                                                                             |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `LpContext<TContext>`                                                    | Derive from `DbContext`, with the two settings below.                                                                               |
+| `WithMvc()`, `WithMvcCore()`                                             | `AddMvc()` or `AddControllers()` of ASP.NET Core. `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` adds MVC to an application by itself.   |
+| `FoundationOptions`                                                      | See the settings below.                                                                                                             |
+| `RocketChocolateOptions`                                                 | Its one setting added the query `version`, with what the application's assembly says of itself. Write it as a query of your own.    |
+| `[GenerationIgnore]`                                                     | `[ExcludeFromGeneration]`, which means the same.                                                                                    |
+| `IntToStructBaseType`, `StringToStructBaseType`, `StringToClassBaseType` | Hot Chocolate's `ScalarType<TRuntimeType, TLiteral>`, or a [domain primitive](#domain-primitives), which gets its scalar by itself. |
+| `VoidType`                                                               | A mutation that answers with nothing returns `true`. A scalar of your own derives from Hot Chocolate's `ScalarType`.                |
+
+The settings of `FoundationOptions`:
+
+- `DateTimeZoneSource` is a setting of `NodaTimeOptions` in `Rocket.Surgery.LaunchPad.NodaTime`. Set it there, or the application goes on with
+  the time zones NodaTime ships.
+- `RegisterValidationOptionsAsHealthChecks` has no replacement: invalid options are not reported as a health check. A type with
+  [LaunchPad's validation](#launchpad-owns-validation) is an `IValidateOptions<T>` too, so `ValidateOnStart()` stops an application with invalid options.
+- `ValidatorLifetime` and `MediatorLifetime` have no replacement. The validation generator picks the lifetime of each validator, and Keryx that
+  of its handlers.
+- `EntryAssembly` has no replacement, as nothing scans for assemblies when the application runs.
+
+`LpContext` applied the entity configurations of the context's assembly, and stored dates as numbers on SQLite, which can't compare or sort a
+`DateTimeOffset`. A context that says so itself reads the same database, where the dates are
+properties of the entities. `LpContext` left shadow properties and those of complex types as they were, and replaced a conversion an entity
+configuration sets. If you have any of them, compare the next migration before you apply it:
+
+```csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.ApplyConfigurationsFromAssembly(typeof(RocketDbContext).Assembly);
+    base.OnModelCreating(modelBuilder);
+}
+
+protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+{
+    base.ConfigureConventions(configurationBuilder);
+    if (!Database.IsSqlite()) return;
+    configurationBuilder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+    configurationBuilder.Properties<DateTime>().HaveConversion<DateTimeToBinaryConverter>();
+}
+```
+
+The public classes and records that stay are sealed, unless their documentation says what is derived from them. An exception of your own derives
+from `ProblemDetailsException`.
 
 ## AutoMapper and Azure Functions are gone
 

@@ -18,7 +18,6 @@ override Rocket.Surgery.LaunchPad.Foundation.Conflict.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.ToString() -> string!
-override Rocket.Surgery.LaunchPad.Foundation.ExistingValueOptionsFactory<TOptions>.CreateInstance(string! name) -> TOptions!
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.Forbidden!
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.GetHashCode() -> int
@@ -108,14 +107,6 @@ Rocket.Surgery.LaunchPad.Foundation.Forbidden
 Rocket.Surgery.LaunchPad.Foundation.Forbidden.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.Forbidden.Equals(Rocket.Surgery.LaunchPad.Foundation.Forbidden? other) -> bool
 Rocket.Surgery.LaunchPad.Foundation.Forbidden.Forbidden(string? Detail = null) -> void
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.FoundationOptions() -> void
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.RegisterValidationOptionsAsHealthChecks.get -> bool?
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.RegisterValidationOptionsAsHealthChecks.set -> void
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.ValidatorLifetime.get -> Microsoft.Extensions.DependencyInjection.ServiceLifetime
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.ValidatorLifetime.set -> void
-Rocket.Surgery.LaunchPad.Foundation.GenerationIgnoreAttribute
-Rocket.Surgery.LaunchPad.Foundation.GenerationIgnoreAttribute.GenerationIgnoreAttribute() -> void
 Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore
 Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
 Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.HybridCacheIdempotencyStore(Microsoft.Extensions.Caching.Hybrid.HybridCache! cache) -> void
