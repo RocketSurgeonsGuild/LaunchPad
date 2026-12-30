@@ -1,10 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-using Rocket.Surgery.LaunchPad.HotChocolate.Validation;
-using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.HotChocolate.Joints;
 
-namespace Rocket.Surgery.LaunchPad.HotChocolate.Joints;
+namespace Rocket.Surgery.LaunchPad.Validation.HotChocolate.Joints;
 
 /// <summary>
 ///     Reports each failure of a request LaunchPad's validators rejected as a GraphQL <c>VALIDATION</c> error, and sends the warnings of

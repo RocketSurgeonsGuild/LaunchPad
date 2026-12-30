@@ -1,9 +1,7 @@
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 
-using Rocket.Surgery.LaunchPad.Validation;
-
-namespace Rocket.Surgery.LaunchPad.Grpc.Validation;
+namespace Rocket.Surgery.LaunchPad.Validation.Grpc;
 
 /// <summary>
 ///     Turns a <see cref="ValidationFailedException" /> into an <see cref="StatusCode.InvalidArgument" /> <see cref="RpcException" />: the

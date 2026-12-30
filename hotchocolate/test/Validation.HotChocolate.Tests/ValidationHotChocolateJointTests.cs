@@ -10,9 +10,10 @@ using Joinery.Dovetail.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 using Rocket.Surgery.LaunchPad.HotChocolate.Joints;
-using Rocket.Surgery.LaunchPad.HotChocolate.Rivets;
-using Rocket.Surgery.LaunchPad.HotChocolate.Validation;
 using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.Validation.HotChocolate;
+using Rocket.Surgery.LaunchPad.Validation.HotChocolate.Joints;
+using Rocket.Surgery.LaunchPad.Validation.HotChocolate.Rivets;
 
 using ValidationResult = Rocket.Surgery.LaunchPad.Validation.ValidationResult;
 

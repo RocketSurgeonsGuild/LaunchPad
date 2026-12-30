@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
-using Rocket.Surgery.LaunchPad.Validation;
-
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Blazor;
+namespace Rocket.Surgery.LaunchPad.Validation.Blazor;
 
 /// <summary>
 ///     Validates the model of the surrounding <see cref="EditForm" /> with the validator LaunchPad generated for it, and reports the

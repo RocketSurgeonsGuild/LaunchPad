@@ -2,9 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 
-using Rocket.Surgery.LaunchPad.Validation;
-
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Validation;
+namespace Rocket.Surgery.LaunchPad.Validation.AspNetCore;
 
 /// <summary>
 ///     Sends the warnings and information the validators of a request gathered (<see cref="ValidationNotices" />) with its response, in

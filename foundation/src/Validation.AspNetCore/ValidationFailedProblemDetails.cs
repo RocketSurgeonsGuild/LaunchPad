@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-using Rocket.Surgery.LaunchPad.Validation;
-
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Validation;
+namespace Rocket.Surgery.LaunchPad.Validation.AspNetCore;
 
 /// <summary>
 ///     The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about,

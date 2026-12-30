@@ -3,10 +3,9 @@ using Grpc.AspNetCore.Server;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-using Rocket.Surgery.LaunchPad.Grpc.Validation;
-using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.Grpc.Joints;
 
-namespace Rocket.Surgery.LaunchPad.Grpc.Joints;
+namespace Rocket.Surgery.LaunchPad.Validation.Grpc.Joints;
 
 /// <summary>
 ///     Turns a <see cref="ValidationFailedException" /> into an <see cref="global::Grpc.Core.StatusCode.InvalidArgument" /> status with the

@@ -16,10 +16,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
-using Rocket.Surgery.LaunchPad.AspNetCore.Rivets;
-using Rocket.Surgery.LaunchPad.AspNetCore.Validation;
 using Rocket.Surgery.LaunchPad.Foundation.Joints;
 using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.Validation.AspNetCore;
+using Rocket.Surgery.LaunchPad.Validation.AspNetCore.Joints;
+using Rocket.Surgery.LaunchPad.Validation.AspNetCore.Rivets;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Validation.AspNetCore.Tests;

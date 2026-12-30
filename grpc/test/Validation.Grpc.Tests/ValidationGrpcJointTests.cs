@@ -8,9 +8,10 @@ using Joinery.Dovetail.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.Grpc.Joints;
-using Rocket.Surgery.LaunchPad.Grpc.Rivets;
-using Rocket.Surgery.LaunchPad.Grpc.Validation;
 using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.Validation.Grpc;
+using Rocket.Surgery.LaunchPad.Validation.Grpc.Joints;
+using Rocket.Surgery.LaunchPad.Validation.Grpc.Rivets;
 using ValidationResult = Rocket.Surgery.LaunchPad.Validation.ValidationResult;
 
 namespace Validation.Grpc.Tests;
