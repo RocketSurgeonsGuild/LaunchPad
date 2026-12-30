@@ -12,7 +12,6 @@ using ApiProblems = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiProble
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
-using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromHeaderAttribute = global::Microsoft.AspNetCore.Mvc.FromHeaderAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
@@ -23,6 +22,7 @@ using ObjectResult = global::Microsoft.AspNetCore.Mvc.ObjectResult;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
+using RequestBodyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.RequestBodyAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
 using ValidationProblemDetails = global::Microsoft.AspNetCore.Mvc.ValidationProblemDetails;
@@ -41,8 +41,13 @@ public partial class RocketsController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), 422, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), 409, "application/problem+json")]
-    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> CreateRocket([FromHeader(Name = "Idempotency-Key")] string? @idempotencyKey, [FromBody] global::Sample.Contracts.CreateRocket.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> CreateRocket([FromHeader(Name = "Idempotency-Key")] string? @idempotencyKey, [RequestBody] global::Sample.Contracts.CreateRocket.Request __body, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         __wire = __wire with
         {
@@ -86,8 +91,13 @@ public partial class RocketsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), 409, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), 412, "application/problem+json")]
     [ProducesResponseType(typeof(ProblemDetails), 500, "application/problem+json")]
-    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> LaunchRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "Idempotency-Key")] string? @key, [FromBody] global::Sample.Contracts.LaunchRocket.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> LaunchRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "Idempotency-Key")] string? @key, [RequestBody] global::Sample.Contracts.LaunchRocket.Request __body, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         __wire = __wire with
         {
