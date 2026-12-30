@@ -6,162 +6,33 @@
         <Configuration>
           <Format>Cobertura</Format>
           <CodeCoverage>
+            <!--
+                Static instrumentation covers everything. The dynamic one is a profiler that slows down every test process. Linux and macOS
+                have it on x64 only.
+            -->
             <EnableStaticManagedInstrumentation>True</EnableStaticManagedInstrumentation>
-            <!-- Static instrumentation covers all of it. The dynamic one is a profiler that slows down every test process. Linux and macOS have it on x64 only. -->
             <EnableDynamicManagedInstrumentation>False</EnableDynamicManagedInstrumentation>
+            <!--
+                Not CompilerGeneratedAttribute: the compiler puts it on what it makes of async methods, iterators, local functions and lambdas, and
+                the report would leave them all out. ExcludeFromCodeCoverageAttribute is on every template LaunchPad writes into a project.
+            -->
             <Attributes>
               <Exclude>
                 <Attribute>^System\.CodeDom\.Compiler\.GeneratedCodeAttribute$</Attribute>
                 <Attribute>^System\.Diagnostics\.CodeAnalysis\.ExcludeFromCodeCoverageAttribute$</Attribute>
-                <Attribute>^System\.Diagnostics\.DebuggerHiddenAttribute$</Attribute>
-                <Attribute>^System\.Diagnostics\.DebuggerNonUserCodeAttribute$</Attribute>
-                <Attribute>^System\.Runtime\.CompilerServices\.CompilerGeneratedAttribute$</Attribute>
               </Exclude>
             </Attributes>
-            <Functions>
+            <!-- What generators and the build write. -->
+            <Sources>
               <Exclude>
-                <Function>^Bogus.*</Function>
-                <Function>^DryIoc.*</Function>
-                <Function>^FakeItEasy.*</Function>
-                <Function>^FluentAssertions.*</Function>
-                <Function>^JetBrains\..*</Function>
-                <Function>^Microsoft\..*</Function>
-                <Function>^Moq.*</Function>
-                <Function>^NSubstitute.*</Function>
-                <Function>^Nuke.*</Function>
-                <Function>^Serilog.*</Function>
-                <Function>^System\..*</Function>
-                <Function>^TUnit.*</Function>
-                <Function>^Verify.*</Function>
+                <Source>.*[\\/]obj[\\/].*</Source>
               </Exclude>
-            </Functions>
+            </Sources>
             <ModulePaths>
               <Include>
-                <!-- every LaunchPad package and the samples, by name, so a new package is covered without being listed here -->
+                <!-- Every LaunchPad package, by the name of its assembly: a new one is covered without being listed, and samples and tests are not. -->
                 <ModulePath>.*[\\/]Rocket\.Surgery\.LaunchPad\.[^\\/]*\.dll$</ModulePath>
-                <ModulePath>.*[\\/]Sample\.[^\\/]*\.dll$</ModulePath>
               </Include>
-              <Exclude>
-                <ModulePath>.*[\\/]Alba\.dll</ModulePath>
-                <ModulePath>.*[\\/]Bogus\.dll</ModulePath>
-                <ModulePath>.*[\\/]FakeItEasy\.Analyzer\.CSharp\.dll</ModulePath>
-                <ModulePath>.*[\\/]FakeItEasy\.dll</ModulePath>
-                <ModulePath>.*[\\/]GitVersion\.Tool\.dll</ModulePath>
-                <ModulePath>.*[\\/]Grpc\.AspNetCore\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.AspNetCore\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.Data\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.Data\.Spatial\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.Diagnostics\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.Execution\.Abstractions\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.Types\.Analyzers\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.Types\.CursorPagination\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.Types\.NodaTime\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.Types\.OffsetPagination\.dll</ModulePath>
-                <ModulePath>.*[\\/]HotChocolate\.Types\.Spatial\.dll</ModulePath>
-                <ModulePath>.*[\\/]Humanizer\.Core\.dll</ModulePath>
-                <ModulePath>.*[\\/]JetBrains\.Annotations\.Sources\.dll</ModulePath>
-                <ModulePath>.*[\\/]JetBrains\.dotCover\.CommandLineTools\.dll</ModulePath>
-                <ModulePath>.*[\\/]JetBrains\.ExternalAnnotations\.dll</ModulePath>
-                <ModulePath>.*[\\/]JetBrains\.ReSharper\.GlobalTools\.dll</ModulePath>
-                <ModulePath>.*[\\/]ZeroAlloc\..*\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.AspNetCore\.Components\.Web\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.AspNetCore\.Components\.WebAssembly\.DevServer\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.AspNetCore\.Components\.WebAssembly\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.AspNetCore\.Mvc\.NewtonsoftJson\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.AspNetCore\.Mvc\.Testing\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.AspNetCore\.OpenApi\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.AspNetCore\.TestHost\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.CodeAnalysis\.Analyzers\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.CodeAnalysis\.BannedApiAnalyzers\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.CodeAnalysis\.Common\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.CodeAnalysis\.CSharp\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.CodeAnalysis\.CSharp\.Workspaces\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.CodeAnalysis\.Features\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.CodeAnalysis\.Workspaces\.Common\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.CodeCoverage\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.EntityFrameworkCore\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.EntityFrameworkCore\.Sqlite\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.Extensions\.Configuration\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.Extensions\.DependencyInjection\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.Extensions\.Diagnostics\.HealthChecks\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.Extensions\.Hosting\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.Extensions\.Http\.Resilience\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.Extensions\.Logging\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.Extensions\.Options\.ConfigurationExtensions\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.Extensions\.ServiceDiscovery\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.Extensions\.TimeProvider\.Testing\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.NET\.Test\.Sdk\.dll</ModulePath>
-                <ModulePath>.*[\\/]Microsoft\.SourceLink\.GitHub\.dll</ModulePath>
-                <ModulePath>.*[\\/]NETStandard\.Library\.dll</ModulePath>
-                <ModulePath>.*[\\/]NetTopologySuite\.dll</ModulePath>
-                <ModulePath>.*[\\/]NetTopologySuite\.IO\.GeoJSON\.dll</ModulePath>
-                <ModulePath>.*[\\/]NetTopologySuite\.IO\.GeoJSON4STJ\.dll</ModulePath>
-                <ModulePath>.*[\\/]Newtonsoft\.Json\.dll</ModulePath>
-                <ModulePath>.*[\\/]NodaTime\.dll</ModulePath>
-                <ModulePath>.*[\\/]NodaTime\.Serialization\.JsonNet\.dll</ModulePath>
-                <ModulePath>.*[\\/]NodaTime\.Serialization\.SystemTextJson\.dll</ModulePath>
-                <ModulePath>.*[\\/]NodaTime\.Testing\.dll</ModulePath>
-                <ModulePath>.*[\\/]Nuke\.Common\.dll</ModulePath>
-                <ModulePath>.*[\\/]OpenTelemetry\.dll</ModulePath>
-                <ModulePath>.*[\\/]OpenTelemetry\.Extensions\.Hosting\.dll</ModulePath>
-                <ModulePath>.*[\\/]OpenTelemetry\.Instrumentation\.AspNetCore\.dll</ModulePath>
-                <ModulePath>.*[\\/]OpenTelemetry\.Instrumentation\.Http\.dll</ModulePath>
-                <ModulePath>.*[\\/]OpenTelemetry\.Instrumentation\.Process\.dll</ModulePath>
-                <ModulePath>.*[\\/]OpenTelemetry\.Instrumentation\.Runtime\.dll</ModulePath>
-                <ModulePath>.*[\\/]Polly\.dll</ModulePath>
-                <ModulePath>.*[\\/]Polyfill\.dll</ModulePath>
-                <ModulePath>.*[\\/]ReportGenerator\.dll</ModulePath>
-                <ModulePath>.*[\\/]Riok\.Mapperly\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.Build\.Information\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.Extensions\.Testing\.FakeItEasy\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.Extensions\.Testing\.SourceGenerators\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.Extensions\.Testing\.TUnit\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.MSBuild\.CI\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.MSBuild\.GitVersion\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.MSBuild\.GlobalAnalyzerConfig\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.MSBuild\.SourceLink\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.AssemblyInfo\.dll</ModulePath>
-                <ModulePath>.*[\\/]Rocket\.Surgery\.Nuke\.dll</ModulePath>
-                <ModulePath>.*[\\/]Roslynator\.Analyzers\.dll</ModulePath>
-                <ModulePath>.*[\\/]Roslynator\.CodeAnalysis\.Analyzers\.dll</ModulePath>
-                <ModulePath>.*[\\/]Roslynator\.CodeFixes\.dll</ModulePath>
-                <ModulePath>.*[\\/]Roslynator\.Formatting\.Analyzers\.dll</ModulePath>
-                <ModulePath>.*[\\/]Roslynator\.Refactorings\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.AspNetCore\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Enrichers\.AssemblyName\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Enrichers\.Demystifier\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Enrichers\.Environment\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Enrichers\.Process\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Enrichers\.Span\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Enrichers\.Thread\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Exceptions\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Extensions\.Hosting\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Extensions\.Logging\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Settings\.Configuration\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Sinks\.ApplicationInsights\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Sinks\.Async\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Sinks\.BrowserConsole\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Sinks\.Console\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Sinks\.Debug\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Sinks\.Observable\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Sinks\.OpenTelemetry\.dll</ModulePath>
-                <ModulePath>.*[\\/]Serilog\.Sinks\.Trace\.dll</ModulePath>
-                <ModulePath>.*[\\/]Shouldly\.dll</ModulePath>
-                <ModulePath>.*[\\/]StrawberryShake\.Core\.dll</ModulePath>
-                <ModulePath>.*[\\/]StrawberryShake\.Server\.dll</ModulePath>
-                <ModulePath>.*[\\/]StrawberryShake\.Transport\.Http\.dll</ModulePath>
-                <ModulePath>.*[\\/]Swashbuckle\.AspNetCore\.ReDoc\.dll</ModulePath>
-                <ModulePath>.*[\\/]Swashbuckle\.AspNetCore\.SwaggerUI\.dll</ModulePath>
-                <ModulePath>.*[\\/]System\.Net\.Http\.Json\.dll</ModulePath>
-                <ModulePath>.*[\\/]System\.Text\.Json\.dll</ModulePath>
-                <ModulePath>.*[\\/]Verify\.DiffPlex\.dll</ModulePath>
-                <ModulePath>.*[\\/]Verify\.NewtonsoftJson\.dll</ModulePath>
-                <ModulePath>.*[\\/]Verify\.NodaTime\.dll</ModulePath>
-                <ModulePath>.*[\\/]Verify\.SourceGenerators\.dll</ModulePath>
-                <ModulePath>.*[\\/]Verify\.SystemJson\.dll</ModulePath>
-                <ModulePath>.*[\\/]Verify\.TUnit\.dll</ModulePath>
-              </Exclude>
             </ModulePaths>
           </CodeCoverage>
         </Configuration>
