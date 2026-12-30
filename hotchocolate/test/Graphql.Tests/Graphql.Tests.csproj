@@ -3,8 +3,29 @@
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="HotChocolate.AspNetCore" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <ProjectReference Include="..\..\src\HotChocolate\Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
         <ProjectReference Include="..\..\src\StrawberryShake\Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
         <ProjectReference Include="..\..\src\StrawberryShake.Spatial\Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
+        <!-- The errors of an invalid request, which the SDK gives every application with a GraphQL server. -->
+        <ProjectReference Include="..\..\src\Validation.HotChocolate\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
+        <DovetailHost
+            Include="WebApplication"
+            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+    </ItemGroup>
+    <!-- Hot Chocolate's global using, whose Path collides with System.IO's in the code of Joinery.Dovetail.Hosting, as in Sample.Graphql. -->
+    <Target Name="RemoveHotChocolateGlobalUsing" BeforeTargets="GenerateGlobalUsings">
+        <ItemGroup>
+            <Using Remove="HotChocolate" />
+        </ItemGroup>
+    </Target>
 </Project>
