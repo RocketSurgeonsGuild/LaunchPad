@@ -15,7 +15,7 @@ namespace Generators.TestSupport;
 
 /// <summary>
 ///     Describes a project of a test, with the names and the results of the harness's <see cref="GeneratorTestContextBuilder" />. The harness makes
-///     Roslyn's services and reads every referenced assembly again for each project, and emits and loads each one: most of what these tests took.
+///     Roslyn's services and reads every referenced assembly again for each project, which was most of what these tests took, and emits each one.
 ///     Here all projects share both, and only <see cref="TestProject.EmitAsync" /> writes an assembly.
 /// </summary>
 public sealed record TestProjectBuilder
@@ -68,11 +68,14 @@ public sealed record TestProjectBuilder
 
     public TestProjectBuilder AddAdditionalText(string path, string text) => this with { _additionalTexts = _additionalTexts.Add(new TestAdditionalText(path, text)) };
 
-    public TestProjectBuilder AddGlobalOption(string key, string value) => this with { _globalOptions = _globalOptions.SetItem(key, value) };
+    /// <summary>Sets an option of the whole project, such as an MSBuild property the compiler sees.</summary>
+    /// <exception cref="NotSupportedException">The key is a <c>dotnet_diagnostic.*</c> or <c>generated_code</c>, which nothing here would read.</exception>
+    public TestProjectBuilder AddGlobalOption(string key, string value) => this with { _globalOptions = _globalOptions.SetItem(Supported(key), value) };
 
     /// <summary>Sets an option of one file, such as the metadata of an additional file.</summary>
+    /// <exception cref="NotSupportedException">The key is a <c>dotnet_diagnostic.*</c> or <c>generated_code</c>, which nothing here would read.</exception>
     public TestProjectBuilder AddOption(string path, string key, string value) =>
-        this with { _fileOptions = _fileOptions.SetItem(path, _fileOptions.GetValueOrDefault(path, []).SetItem(key, value)) };
+        this with { _fileOptions = _fileOptions.SetItem(path, _fileOptions.GetValueOrDefault(path, []).SetItem(Supported(key), value)) };
 
     /// <summary>Leaves a generated file out of the results, but not out of the compilation.</summary>
     public TestProjectBuilder IgnoreOutputFile(string path) => this with { _ignoredFiles = _ignoredFiles.Add(path) };
@@ -85,6 +88,11 @@ public sealed record TestProjectBuilder
 
     /// <summary>Names the compiler errors and warnings a file a generator writes has, because the source it is written from is wrong.</summary>
     public TestProjectBuilder ExpectCompilerDiagnosticsInGeneratedFiles(params string[] ids) => this with { _expected = _expected.Union(ids.Select(CompilerDiagnostics.InGeneratedFile)) };
+
+    private static string Supported(string key) =>
+        key.StartsWith("dotnet_diagnostic.", StringComparison.OrdinalIgnoreCase) || key.Equals("generated_code", StringComparison.OrdinalIgnoreCase)
+            ? throw new NotSupportedException($"{key} would have to be an option of the compilation as well.")
+            : key;
 
     public TestProject Build()
     {

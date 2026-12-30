@@ -16,7 +16,6 @@ using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using CreatedResult = global::Microsoft.AspNetCore.Mvc.CreatedResult;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
-using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromQueryAttribute = global::Microsoft.AspNetCore.Mvc.FromQueryAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
@@ -30,6 +29,7 @@ using NoContentResult = global::Microsoft.AspNetCore.Mvc.NoContentResult;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
+using RequestBodyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.RequestBodyAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
 using Uri = global::System.Uri;
@@ -53,6 +53,11 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ProblemDetails), 403, "application/problem+json")]
         public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> GetRocket([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = new global::Sample.Contracts.Rockets.GetRocket.Request(@id);
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -86,6 +91,11 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]
         public IActionResult ListLaunches([FromQuery(Name = "name")] string? @name, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = new global::Sample.Contracts.Rockets.ListLaunches.Request(@name);
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -119,8 +129,13 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
         [ProducesResponseType(typeof(ProblemDetails), 422, "application/problem+json")]
         [ProducesResponseType(typeof(ProblemDetails), 409, "application/problem+json")]
-        public async Task<ActionResult<global::Sample.Contracts.Rockets.CreateRocket.Response>> CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)
+        public async Task<ActionResult<global::Sample.Contracts.Rockets.CreateRocket.Response>> CreateRocket([RequestBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = __body;
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -153,6 +168,11 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]
         public async Task<IActionResult> DeleteRocket([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = new global::Sample.Contracts.Rockets.DeleteRocket.Request(@id);
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -179,8 +199,13 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
         [ProducesResponseType(typeof(ProblemDetails), 422, "application/problem+json")]
         [ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]
-        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> LaunchRocket([FromBody] global::Sample.Contracts.Rockets.LaunchRocket.Request __body, CancellationToken __cancellationToken)
+        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> LaunchRocket([RequestBody] global::Sample.Contracts.Rockets.LaunchRocket.Request __body, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = __body;
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
