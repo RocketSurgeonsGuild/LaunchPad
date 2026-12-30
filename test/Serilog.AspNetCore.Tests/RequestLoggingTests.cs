@@ -67,6 +67,19 @@ public class RequestLoggingTests
         await ( await host.Sink.SingleRequestEventAsync() ).Properties["QueryString"].ToString().Should().BeEqualTo("\"?name=value\"");
     }
 
+    // At startup, and not when the first request with a query string is logged.
+    [Test]
+    public async Task Should_Not_Start_With_A_Setting_That_Is_Not_A_Boolean()
+    {
+        await Assert.That(
+                         async () => await RequestLoggingHost.StartAsync(
+                             app => app.MapGet("/ping", () => "pong"),
+                             builder => builder.Configuration["LaunchPad:RequestLogging:IncludeQueryString"] = "yes"
+                         )
+                     )
+                    .Throws<InvalidOperationException>();
+    }
+
     [Test]
     public async Task Should_Leave_Out_An_Empty_Query_String()
     {

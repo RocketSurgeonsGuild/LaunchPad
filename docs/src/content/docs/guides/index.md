@@ -70,7 +70,8 @@ ASP.NET Core has the health checks in its shared framework, so they need no othe
 ### Request logging
 
 `app.UseLaunchPadRequestLogging()` writes one Serilog event for each request, with its method, path, status and duration, the host, protocol
-and scheme, the content type of the response and the endpoint that answered.
+and scheme, the content type of the response and the endpoint that answered. It needs a Serilog logger: reference Serilog and
+[a sink](./choosing-packages/#logging-and-telemetry-sinks).
 
 It leaves out the query string, which can hold a secret: SignalR's clients, for one, send their
 [access token](../concepts/events/#signalr) in it. Where no client sends such a value, set `IncludeQueryString` and the event gets the whole
@@ -86,9 +87,23 @@ query string as its `QueryString` property:
 }
 ```
 
-or `services.Configure<LaunchPadRequestLoggingOptions>(options => options.IncludeQueryString = true)` in code. ASP.NET Core has a log of its
-own that names the query string of each request, at the level `Information` of the category `Microsoft.AspNetCore.Hosting.Diagnostics`: set
-that category to `Warning` to leave it out there too.
+or `services.Configure<LaunchPadRequestLoggingOptions>(options => options.IncludeQueryString = true)` in code.
+
+ASP.NET Core has a log of its own that names the query string of each request, at the level `Information` of the category
+`Microsoft.AspNetCore.Hosting.Diagnostics`. To leave it out there too, set the category to `Warning` where the application's levels are read
+from. With Serilog that is its own section, and `Logging:LogLevel` has no effect:
+
+```json
+{
+    "Serilog": {
+        "MinimumLevel": {
+            "Override": {
+                "Microsoft.AspNetCore.Hosting.Diagnostics": "Warning"
+            }
+        }
+    }
+}
+```
 
 ## Every project in a repository
 

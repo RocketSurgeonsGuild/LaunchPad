@@ -12,7 +12,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore;
 ///     <c>services.Configure&lt;LaunchPadRequestLoggingOptions&gt;</c>.
 /// </remarks>
 [PublicAPI]
-[Optionary(SectionName)]
+[Optionary(SectionName, ValidateOnStart = true)]
 public sealed class LaunchPadRequestLoggingOptions
 {
     /// <summary>The configuration section the options are bound from.</summary>
