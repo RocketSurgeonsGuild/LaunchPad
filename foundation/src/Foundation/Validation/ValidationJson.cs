@@ -7,7 +7,7 @@ namespace Rocket.Surgery.LaunchPad.Validation;
 /// <summary>
 ///     Failures as JSON, written without a serializer: what a transport sends where it has no shape of its own for them (an HTTP header, a
 ///     gRPC trailer). Each failure is an object of its <c>path</c>, <c>code</c>, <c>message</c>, <c>severity</c> and <c>arguments</c>, the
-///     values of the message's placeholders as text.
+///     values of the message's placeholders as text, without the value the client sent.
 /// </summary>
 [PublicAPI]
 public static class ValidationJson
@@ -45,9 +45,9 @@ public static class ValidationJson
             writer.WriteString("message", failure.Message);
             writer.WriteString("severity", failure.Severity.ToString());
             writer.WriteStartObject("arguments");
-            foreach (var argument in failure.Arguments)
+            foreach (var argument in failure.ToValidationError().Arguments)
             {
-                writer.WriteString(argument.Key, Format(argument.Value));
+                writer.WriteString(argument.Key, argument.Value);
             }
 
             writer.WriteEndObject();

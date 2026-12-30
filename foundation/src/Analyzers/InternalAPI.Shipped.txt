@@ -59,6 +59,7 @@ const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerDispatch.SenderType = "g
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.PreconditionRequired = 428 -> int
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.PreconditionRequiredTitle = "Precondition required" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.VersionsField = "__apiVersions" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Failures = "global::System.Collections.Generic.IReadOnlyDictionary<string, global::Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.ProblemDetailsData = "Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionResults.UnionAttribute = "System.Runtime.CompilerServices.UnionAttribute" -> string!
@@ -1025,6 +1026,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.<Clone>$() -> Rocket.
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.Deconstruct(out string! Name, out string! Type, out int StatusCode, out string! GrpcStatus, out string! GraphQLCode, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel!> Members, out string? NestedName, out bool IsMessage, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel!> ProblemMembers, out string? Summary) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.DetailMember.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.FailuresMember.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.GraphQLCode.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.GraphQLCode.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.GrpcStatus.get -> string!
@@ -1048,15 +1050,17 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.Type.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel.UnionCaseModel(string! Name, string! Type, int StatusCode, string! GrpcStatus, string! GraphQLCode, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel!> Members, string? NestedName, bool IsMessage, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel!> ProblemMembers, string? Summary = null) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel!
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.Deconstruct(out string! Name, out string! WireName, out string? Type, out string? Summary) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.Deconstruct(out string! Name, out string! WireName, out string? Type, out string? Summary, out bool IsFailures) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.IsFailures.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.IsFailures.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.Name.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.Summary.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.Summary.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.Type.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.Type.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.UnionMemberModel(string! Name, string! WireName, string? Type = null, string? Summary = null) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.UnionMemberModel(string! Name, string! WireName, string? Type = null, string? Summary = null, bool IsFailures = false) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.WireName.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionMemberModel.WireName.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionModel
@@ -2336,6 +2340,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>.operator !=
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T> left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T> right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.Contract(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!>! operations, System.Version? version) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeTypeDeclaration!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.ContractName(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.Details(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel! error, Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! value) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.ErrorCaseMessages(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!>! operations) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionCaseModel!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.Message(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host, string! type) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeType!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.ModelConfiguration(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!>! operations) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeMember!>!

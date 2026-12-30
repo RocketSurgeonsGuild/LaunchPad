@@ -1,5 +1,5 @@
 #nullable enable
-const Rocket.Surgery.LaunchPad.Validation.HotChocolate.ValidationErrorFilter.ValidationCode = "VALIDATION" -> string!
+const Rocket.Surgery.LaunchPad.Validation.HotChocolate.ValidationErrorFilter.ErrorCode = "BAD_USER_INPUT" -> string!
 const Rocket.Surgery.LaunchPad.Validation.HotChocolate.ValidationNoticesMiddleware.ExtensionName = "validationNotices" -> string!
 Rocket.Surgery.LaunchPad.Validation.HotChocolate.Joints.ValidationHotChocolateJoint
 Rocket.Surgery.LaunchPad.Validation.HotChocolate.Joints.ValidationHotChocolateJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void

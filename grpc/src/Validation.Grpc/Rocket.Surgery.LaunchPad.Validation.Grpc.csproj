@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <PackageDescription>LaunchPad's validation for gRPC services: a rejected request answers InvalidArgument with the failures in the status detail and in a trailer, with their codes and placeholder values, and warnings travel in a trailer of successful calls.</PackageDescription>
+        <PackageDescription>LaunchPad's validation for gRPC services: a rejected request answers InvalidArgument with the failures in the status detail and in a trailer, with their codes and placeholder values, and warnings travel in a trailer, whether the call was accepted or rejected.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;validation;grpc;interceptor</PackageTags>
         <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
         <DovetailExportClassName>ValidationExports</DovetailExportClassName>

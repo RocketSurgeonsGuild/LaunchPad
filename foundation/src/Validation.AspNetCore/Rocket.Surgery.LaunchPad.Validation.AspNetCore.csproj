@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <PackageDescription>LaunchPad's validation for ASP.NET Core applications: a rejected request answers 422 with problem details that list the failures by path, with their codes and placeholder values, and warnings travel on successful responses.</PackageDescription>
+        <PackageDescription>LaunchPad's validation for ASP.NET Core applications: a rejected request answers 422 with problem details that list the failures by path, with their codes and placeholder values, and warnings travel in a header, whether the request was accepted or rejected.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;validation;aspnetcore;problem-details</PackageTags>
         <DovetailExportClassName>ValidationExports</DovetailExportClassName>
     </PropertyGroup>

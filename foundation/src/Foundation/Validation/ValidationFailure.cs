@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 
+using Rocket.Surgery.LaunchPad.Foundation;
+
 namespace Rocket.Surgery.LaunchPad.Validation;
 
 /// <summary>
@@ -28,4 +30,20 @@ public sealed record ValidationFailure(
     /// <param name="severity">How serious the failure is.</param>
     public ValidationFailure(string path, string code, string message, ValidationSeverity severity = ValidationSeverity.Error)
         : this(path, code, message, severity, []) { }
+
+    /// <summary>
+    ///     The failure as every transport tells its client: without the value, which the client sent, may be a password, and for a rule about the
+    ///     whole request is everything in it.
+    /// </summary>
+    /// <returns>The code, the message and the values of the message's other placeholders as text.</returns>
+    public ValidationError ToValidationError()
+    {
+        var arguments = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (name, value) in Arguments)
+        {
+            if (name != "Value" && ValidationJson.Format(value) is { } text) arguments[name] = text;
+        }
+
+        return new(Code, Message) { Arguments = arguments };
+    }
 }

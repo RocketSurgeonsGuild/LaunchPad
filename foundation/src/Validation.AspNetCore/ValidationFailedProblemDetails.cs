@@ -6,8 +6,8 @@ using Rocket.Surgery.LaunchPad.Foundation;
 namespace Rocket.Surgery.LaunchPad.Validation.AspNetCore;
 
 /// <summary>
-///     The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about,
-///     and the warnings and information that came with them.
+///     The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about.
+///     The warnings and information that came with them are <see cref="ValidationNotices" />, which travel in a header of the response.
 /// </summary>
 [PublicAPI]
 public sealed class ValidationFailedProblemDetails : ProblemDetails
@@ -33,7 +33,6 @@ public sealed class ValidationFailedProblemDetails : ProblemDetails
         Status = StatusCodes.Status422UnprocessableEntity,
         Title = "One or more validation errors occurred.",
         Errors = result.ToUnprocessableEntity().Errors,
-        Notices = [.. result.Failures.Where(static failure => failure.Severity != ValidationSeverity.Error).Select(ValidationFailureDetail.From),],
     };
 
     /// <summary>
@@ -41,38 +40,4 @@ public sealed class ValidationFailedProblemDetails : ProblemDetails
     ///     <see cref="UnprocessableEntity" /> case of a response.
     /// </summary>
     public IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; } = new Dictionary<string, ValidationError[]>(StringComparer.Ordinal);
-
-    /// <summary>
-    ///     The warnings and the information: what the validators had to say that did not reject the request.
-    /// </summary>
-    public ValidationFailureDetail[] Notices { get; init; } = [];
-}
-
-/// <summary>
-///     One rule a request did not meet and was not rejected for: a warning, or information.
-/// </summary>
-/// <param name="Path">The member the rule is about, from the request: <c>Stages[2].Thrust</c>.</param>
-/// <param name="Code">The rule's code, which stays the same whatever the message says.</param>
-/// <param name="Message">The message.</param>
-/// <param name="Severity">How serious it is: <c>Warning</c> or <c>Info</c>.</param>
-/// <param name="Arguments">The values of the message's placeholders, as text, for a client that writes the message itself.</param>
-[PublicAPI]
-public sealed record ValidationFailureDetail(string Path, string Code, string Message, string Severity, IDictionary<string, string?> Arguments)
-{
-    /// <summary>
-    ///     Creates the detail of a failure.
-    /// </summary>
-    /// <param name="failure">The failure.</param>
-    /// <returns>The detail.</returns>
-    public static ValidationFailureDetail From(ValidationFailure failure)
-    {
-        ArgumentNullException.ThrowIfNull(failure);
-        var arguments = new Dictionary<string, string?>(StringComparer.Ordinal);
-        foreach (var argument in failure.Arguments)
-        {
-            arguments[argument.Key] = ValidationJson.Format(argument.Value);
-        }
-
-        return new(failure.Path, failure.Code, failure.Message, failure.Severity.ToString(), arguments);
-    }
 }

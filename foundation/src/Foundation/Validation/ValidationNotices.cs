@@ -15,6 +15,7 @@ public sealed class ValidationNotices
 {
     private static readonly AsyncLocal<ValidationNotices?> Ambient = new();
     private readonly List<ValidationFailure> _items = [];
+    private bool _isComplete;
 
     /// <summary>
     ///     The notices of the request being handled, if a transport began them.
@@ -59,13 +60,28 @@ public sealed class ValidationNotices
     }
 
     /// <summary>
-    ///     Adds what a result holds that is not an error.
+    ///     Ends the notices: what is added from here on is dropped, as the response is on its way. A connection that stays open after its response
+    ///     has begun, as a WebSocket does, would otherwise gather what nobody will read.
+    /// </summary>
+    /// <returns>The warnings and information, for the response.</returns>
+    public IReadOnlyList<ValidationFailure> Complete()
+    {
+        lock (_items)
+        {
+            _isComplete = true;
+            return ToList();
+        }
+    }
+
+    /// <summary>
+    ///     Adds what a result holds that is not an error, unless the notices are complete.
     /// </summary>
     /// <param name="result">The result of a validation.</param>
     public void Add(ValidationResult result)
     {
         lock (_items)
         {
+            if (_isComplete) return;
             foreach (var failure in result.Failures)
             {
                 if (failure.Severity != ValidationSeverity.Error) _items.Add(failure);

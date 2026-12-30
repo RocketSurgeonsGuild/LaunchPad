@@ -23,8 +23,8 @@ public class GraphqlJointTests
     [Arguments("failedWithTitle", "FAILED", "The pad is closed", null)]
     [Arguments("failedInSilence", "FAILED", "Unexpected Execution Error", null)]
     // Without LaunchPad.Validation.HotChocolate, which makes an error of each failure.
-    [Arguments("invalid", "VALIDATION", "Name must not be empty", null)]
-    [Arguments("invalidInSilence", "VALIDATION", "Unexpected Execution Error", null)]
+    [Arguments("invalid", "BAD_USER_INPUT", "Name must not be empty", null)]
+    [Arguments("invalidInSilence", "BAD_USER_INPUT", "Unexpected Execution Error", null)]
     public async Task Gives_Each_Exception_Its_Code(string field, string code, string message, string? @case)
     {
         var executor = await Executor();

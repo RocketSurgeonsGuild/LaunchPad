@@ -33,9 +33,15 @@ internal static class LaunchPadNotificationValidatorBehavior
         // The validator of a notification none of whose rules waits has answered already.
         if (!validation.IsCompletedSuccessfully) return Awaited(validation, next, cancellationToken);
         var answer = validation.Result;
-        return answer.IsValid
-            ? next.InvokeAsync(cancellationToken)
-            : global::System.Threading.Tasks.ValueTask.FromException(new global::Rocket.Surgery.LaunchPad.Validation.ValidationFailedException(answer));
+        if (!answer.IsValid) return global::System.Threading.Tasks.ValueTask.FromException(new global::Rocket.Surgery.LaunchPad.Validation.ValidationFailedException(answer));
+        Notice(answer);
+        return next.InvokeAsync(cancellationToken);
+    }
+
+    // The warnings go to the client whose request publishes the notification.
+    private static void Notice(global::Rocket.Surgery.LaunchPad.Validation.ValidationResult validation)
+    {
+        if (!validation.Failures.IsEmpty) global::Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Current?.Add(validation);
     }
 
     private static async global::System.Threading.Tasks.ValueTask Awaited<TNext>(
@@ -46,7 +52,7 @@ internal static class LaunchPadNotificationValidatorBehavior
         where TNext : struct, global::Keryx.INext
     {
         var answer = await validation.ConfigureAwait(false);
-        answer.ThrowIfInvalid();
+        Notice(answer.ThrowIfInvalid());
         await next.InvokeAsync(cancellationToken).ConfigureAwait(false);
     }
 }

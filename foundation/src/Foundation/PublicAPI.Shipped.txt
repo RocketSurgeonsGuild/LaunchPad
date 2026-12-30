@@ -478,6 +478,7 @@ Rocket.Surgery.LaunchPad.Validation.ValidatedRule.Name.init -> void
 Rocket.Surgery.LaunchPad.Validation.ValidatedRule.TryGetNumber(int index, out double value) -> bool
 Rocket.Surgery.LaunchPad.Validation.ValidatedRule.TryGetText(int index, out string! value) -> bool
 Rocket.Surgery.LaunchPad.Validation.ValidatedRule.ValidatedRule(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Arguments, bool ForEachItem, bool IsConditional) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationErrors
 Rocket.Surgery.LaunchPad.Validation.ValidationFailedException
 Rocket.Surgery.LaunchPad.Validation.ValidationFailedException.Result.get -> Rocket.Surgery.LaunchPad.Validation.ValidationResult
 Rocket.Surgery.LaunchPad.Validation.ValidationFailedException.ValidationFailedException() -> void
@@ -498,6 +499,7 @@ Rocket.Surgery.LaunchPad.Validation.ValidationFailure.Path.get -> string!
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.Path.init -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.Severity.get -> Rocket.Surgery.LaunchPad.Validation.ValidationSeverity
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.Severity.init -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationFailure.ToValidationError() -> Rocket.Surgery.LaunchPad.Foundation.ValidationError!
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.ValidationFailure(string! path, string! code, string! message, Rocket.Surgery.LaunchPad.Validation.ValidationSeverity severity = Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error) -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.ValidationFailure(string! Path, string! Code, string! Message, Rocket.Surgery.LaunchPad.Validation.ValidationSeverity Severity, System.Collections.Immutable.ImmutableArray<System.Collections.Generic.KeyValuePair<string!, object?>> Arguments) -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationJson
@@ -508,6 +510,7 @@ Rocket.Surgery.LaunchPad.Validation.ValidationManifest.ValidationManifest(System
 Rocket.Surgery.LaunchPad.Validation.ValidationMessage
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Add(Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Complete() -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>!
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices.IsEmpty.get -> bool
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices.ToList() -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>!
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices.ValidationNotices() -> void
@@ -670,6 +673,9 @@ static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.Url(string? value) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidatedRule.operator !=(Rocket.Surgery.LaunchPad.Validation.ValidatedRule? left, Rocket.Surgery.LaunchPad.Validation.ValidatedRule? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidatedRule.operator ==(Rocket.Surgery.LaunchPad.Validation.ValidatedRule? left, Rocket.Surgery.LaunchPad.Validation.ValidatedRule? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidatedRule.Parse(string! text) -> Rocket.Surgery.LaunchPad.Validation.ValidatedRule!
+static Rocket.Surgery.LaunchPad.Validation.ValidationErrors.Describe(string? detail, System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>? errors) -> string?
+static Rocket.Surgery.LaunchPad.Validation.ValidationErrors.ToExtension(System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>! errors) -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+static Rocket.Surgery.LaunchPad.Validation.ValidationErrors.ToUtf8Json(System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>? errors) -> byte[]?
 static Rocket.Surgery.LaunchPad.Validation.ValidationFailure.operator !=(Rocket.Surgery.LaunchPad.Validation.ValidationFailure? left, Rocket.Surgery.LaunchPad.Validation.ValidationFailure? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidationFailure.operator ==(Rocket.Surgery.LaunchPad.Validation.ValidationFailure? left, Rocket.Surgery.LaunchPad.Validation.ValidationFailure? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidationJson.Format(object? value) -> string?

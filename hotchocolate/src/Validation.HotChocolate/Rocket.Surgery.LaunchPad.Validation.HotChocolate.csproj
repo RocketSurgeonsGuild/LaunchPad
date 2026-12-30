@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <PackageDescription>LaunchPad's validation for GraphQL servers: a rejected request reports one VALIDATION error per failure, with the path of the member, the rule's code and its placeholder values.</PackageDescription>
+        <PackageDescription>LaunchPad's validation for GraphQL servers: a rejected request is one error that lists every failure by the path of its member, with the rule's code, the message and its placeholder values.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;validation;hotchocolate;graphql</PackageTags>
         <DovetailExportClassName>ValidationExports</DovetailExportClassName>
     </PropertyGroup>

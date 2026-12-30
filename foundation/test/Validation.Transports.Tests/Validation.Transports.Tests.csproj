@@ -20,13 +20,19 @@
         <ProjectReference Include="$(GrpcSource)Validation.Grpc/Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(HotChocolateSource)Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(OpenApiSource)OpenApi/Rocket.Surgery.LaunchPad.OpenApi.csproj" IncludeAssets="all" />
+        <!-- a proto-first service: Grpc.Tools generates its base and the client, ZeroAlloc.Mapping the mappings -->
+        <PackageReference Include="Grpc.AspNetCore" />
         <PackageReference Include="Grpc.Net.ClientFactory" />
         <PackageReference Include="HotChocolate.AspNetCore" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <!-- the store of the answers that are replayed for an idempotency key -->
+        <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
         <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
         <PackageReference Include="protobuf-net.Grpc.Reflection" />
+        <PackageReference Include="ZeroAlloc.Mapping" />
+        <Protobuf Include="Protos/cargo.proto" GrpcServices="Both" />
     </ItemGroup>
     <ItemGroup>
         <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->

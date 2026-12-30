@@ -41,15 +41,18 @@ public class ValidationGrpcJointTests
         await services.Count(x => x.ServiceType == typeof(ValidationNotices) && x.Lifetime == ServiceLifetime.Scoped).Should().BeEqualTo(1);
     }
 
-    // The detail lists the errors; the trailer carries every failure, the warning too, with its path, code, severity and placeholder values.
+    // The detail lists the errors and a trailer carries them, each with its path, code and placeholder values. The warning is among the notices.
     [Test]
     public async Task Rejects_An_Invalid_Request_With_Invalid_Argument()
     {
         var interceptor = new ValidationInterceptor();
+        var trailers = new Metadata();
+        var context = Mock.Of<ServerCallContext>();
+        context.ResponseTrailersCore.Returns(trailers);
 
         var exception = await ( (Func<Task>)( () => interceptor.UnaryServerHandler<string, string>(
                 "request",
-                Mock.Of<ServerCallContext>().Object,
+                context.Object,
                 (_, _) => throw Failure(
                     new("Stages[2].Thrust", "GreaterThan", "Thrust must be greater than 0", ValidationSeverity.Error, [new("Other", 0d),]),
                     new("", "Must", "The request is not valid"),
@@ -58,13 +61,16 @@ public class ValidationGrpcJointTests
             ) ) ).Should().Throw<RpcException>();
 
         await exception.StatusCode.Should().BeEqualTo(StatusCode.InvalidArgument);
-        await exception.Status.Detail.Should().BeEqualTo("Stages[2].Thrust: Thrust must be greater than 0" + Environment.NewLine + "The request is not valid");
+        await exception.Status.Detail.Should().BeEqualTo("One or more validation errors occurred.\nStages[2].Thrust: Thrust must be greater than 0\nThe request is not valid");
         using var failures = JsonDocument.Parse(exception.Trailers.GetValueBytes(ValidationInterceptor.FailuresTrailer)!);
-        await failures.RootElement.GetArrayLength().Should().BeEqualTo(3);
+        await failures.RootElement.GetArrayLength().Should().BeEqualTo(2);
         await failures.RootElement[0].GetProperty("path").GetString().Should().BeEqualTo("Stages[2].Thrust");
         await failures.RootElement[0].GetProperty("code").GetString().Should().BeEqualTo("GreaterThan");
         await failures.RootElement[0].GetProperty("arguments").GetProperty("Other").GetString().Should().BeEqualTo("0");
-        await failures.RootElement[2].GetProperty("severity").GetString().Should().BeEqualTo("Warning");
+        await exception.Trailers.GetValue("case").Should().BeEqualTo("UnprocessableEntity");
+        using var notices = JsonDocument.Parse(trailers.GetValueBytes(ValidationInterceptor.NoticesTrailer)!);
+        await notices.RootElement.GetArrayLength().Should().BeEqualTo(1);
+        await notices.RootElement[0].GetProperty("path").GetString().Should().BeEqualTo("Crew");
     }
 
     [Test]
