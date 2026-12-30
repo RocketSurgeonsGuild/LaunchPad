@@ -11,8 +11,9 @@ public class StringRulesReaderTests : PrimitiveReaderTest
     [Arguments("[StringPrimitive]", null, null, false, "LENGTH")]
     [Arguments("[StringPrimitive, MinLength(2), MaxLength(9)]", 2, 9, false, "LENGTH")]
     [Arguments("[StringPrimitive, Length(3, 7)]", 3, 7, false, "LENGTH")]
-    // Whichever is written first gives the error its code.
+    // [Length] gives the error its code before [MinLength] and [MaxLength], in whichever order they are written.
     [Arguments("[StringPrimitive, Length(3, 7, ErrorCode = \"A\"), MaxLength(5, ErrorCode = \"B\")]", 3, 5, false, "A")]
+    [Arguments("[StringPrimitive, MaxLength(5, ErrorCode = \"B\"), Length(3, 7, ErrorCode = \"A\")]", 3, 5, false, "A")]
     [Arguments("[StringPrimitive, MaxLength(5, ErrorCode = \"B\")]", null, 5, false, "B")]
     [Arguments("[StringPrimitive, ExactLength(4), MaxLength(9)]", 4, 4, true, "LENGTH")]
     [Arguments("[Username]", 3, 50, false, "LENGTH")]
@@ -60,7 +61,7 @@ public class StringRulesReaderTests : PrimitiveReaderTest
 
         await string.Join(' ', patterns.Select(static z => z.Expression.Split('.')[^1])).Should().BeEqualTo("Iban Pattern1 Pattern2 Own()");
         await string.Join(' ', patterns.Select(static z => z.Error.Code)).Should().BeEqualTo("FORMAT R FORMAT FORMAT");
-        await patterns.Select(static z => z.Described).Should().BeEquivalentTo([null, "^A", null, "c$"]);
+        await patterns.Select(static z => z.Described).Should().BeEquivalentTo([null, "^A", null, "c$"], CollectionOrdering.Matching);
     }
 
     [Test]

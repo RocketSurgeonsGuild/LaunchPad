@@ -1,5 +1,4 @@
 using System.Text;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
@@ -57,11 +56,10 @@ internal sealed record RuleCondition(ExpressionSyntax Expression, bool Negate, s
 /// <summary>Where a statement is read.</summary>
 /// <param name="Builder">The builder's name.</param>
 /// <param name="Instance">The value its lambdas are about.</param>
-/// <param name="Model">The type of that value.</param>
 /// <param name="Conditions">The conditions of the groups it is in.</param>
 /// <param name="Into">Inside EnsureEach, the method being written.</param>
 /// <param name="Indent">How far that method is indented there.</param>
-internal sealed record RuleScope(string Builder, string Instance, ITypeSymbol Model, IReadOnlyList<RuleCondition> Conditions, RuleMethodBuilder? Into, string Indent)
+internal sealed record RuleScope(string Builder, string Instance, IReadOnlyList<RuleCondition> Conditions, RuleMethodBuilder? Into, string Indent)
 {
     /// <summary>How a member is read there; an empty name is the whole value.</summary>
     public string ValueOf(string member) =>

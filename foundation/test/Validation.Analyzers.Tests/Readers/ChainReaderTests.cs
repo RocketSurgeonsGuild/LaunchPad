@@ -10,8 +10,8 @@ public class ChainReaderTests : FunctionReaderTest
     {
         var (chain, into, context) = Chain("Name", ".NotEmpty().MaxLength(5)");
 
-        await chain.Rules.Select(static z => z.Check).Should().BeEquivalentTo([$"{Rule}.NotEmpty(__value)", $"{Rule}.MaxLength(__value, 5)"]);
-        await chain.Rules.Select(static z => z.Manifest).Should().BeEquivalentTo(["NotEmpty", "MaxLength(5)"]);
+        await chain.Rules.Select(static z => z.Check).Should().BeEquivalentTo([$"{Rule}.NotEmpty(__value)", $"{Rule}.MaxLength(__value, 5)"], CollectionOrdering.Matching);
+        await chain.Rules.Select(static z => z.Manifest).Should().BeEquivalentTo(["NotEmpty", "MaxLength(5)"], CollectionOrdering.Matching);
         await chain.Rules[1].Placeholders.Single().Expression.Should().BeEqualTo("5");
         await into.IsAsync.Should().BeFalse();
         await into.ReadsValue.Should().BeFalse();
@@ -52,7 +52,7 @@ public class ChainReaderTests : FunctionReaderTest
         await chain.StopsOnFailure.Should().BeTrue();
         await chain.Rules.Select(static z => $"{z.Severity} {string.Join('&', z.Conditions)}")
                    .Should()
-                   .BeEquivalentTo(["Error __rule0(__instance)&!__rule1(__instance)", "Warning __rule0(__instance)&!__rule1(__instance)", "Info !__rule1(__instance)"]);
+                   .BeEquivalentTo(["Error __rule0(__instance)&!__rule1(__instance)", "Warning __rule0(__instance)&!__rule1(__instance)", "Info !__rule1(__instance)"], CollectionOrdering.Matching);
         await chain.Rules[0].Message.Should().BeEqualTo("none");
         await chain.Rules[1].Code.Should().BeEqualTo("Long");
     }

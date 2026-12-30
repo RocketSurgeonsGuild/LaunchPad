@@ -17,16 +17,11 @@ internal sealed record PrimitiveValue(ITypeSymbol? Type, ValueTypeInfo? Info, st
         return CanBe(declaration, type, info) ? new(type, info, FormatOf(declaration, info)) : null;
     }
 
-    private static ITypeSymbol? TypeOf(DeclaredPrimitive declaration)
-    {
-        return  declaration.Shape == PrimitiveShape.String 
-            ?   declaration.Compilation.GetSpecialType(SpecialType.System_String)  
-            :  declaration.Shape == PrimitiveShape.Date
-            ? DateType(declaration)
-            : declaration.Attribute.AttributeClass is { IsGenericType: true, TypeArguments: [var argument, ..] }
-            ? argument
-            : PrimitiveKinds.NumericKindValue(declaration.Kind, declaration.Compilation);
-    }
+    private static ITypeSymbol? TypeOf(DeclaredPrimitive declaration) =>
+        declaration.Shape == PrimitiveShape.String ? declaration.Compilation.GetSpecialType(SpecialType.System_String)
+        : declaration.Shape == PrimitiveShape.Date ? DateType(declaration)
+        : declaration.Attribute.AttributeClass is { IsGenericType: true, TypeArguments: [var argument, ..] } ? argument
+        : PrimitiveKinds.NumericKindValue(declaration.Kind, declaration.Compilation);
 
     private static ITypeSymbol? DateType(DeclaredPrimitive declaration)
     {
@@ -45,9 +40,10 @@ internal sealed record PrimitiveValue(ITypeSymbol? Type, ValueTypeInfo? Info, st
     private static bool CanBe(DeclaredPrimitive declaration, ITypeSymbol type, ValueTypeInfo info)
     {
         // Conditions, not a switch: dotnet format fills a switch over an enum with throwing arms (IDE0072).
-        var reason = declaration.Shape == PrimitiveShape.StrongId && !CanIdentify(type) ? "a strong ID is a Guid, int, long or string"
-            : declaration.Shape != PrimitiveShape.SmartEnum && info.Category == ValueCategory.Other ? "the value must be a string, a number, a Guid, a date or time, or a NodaTime type"
-            : null;
+        string? reason = null;
+        if (declaration.Shape == PrimitiveShape.StrongId && !CanIdentify(type)) reason = "a strong ID is a Guid, int, long or string";
+        else if (declaration.Shape != PrimitiveShape.SmartEnum && info.Category == ValueCategory.Other) reason = "the value must be a string, a number, a Guid, a date or time, or a NodaTime type";
+
         if (reason is null) return true;
         declaration.NotSupported(type.ToDisplayString(), reason);
         return false;
