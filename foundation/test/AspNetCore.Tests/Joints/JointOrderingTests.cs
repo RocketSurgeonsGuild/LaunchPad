@@ -38,7 +38,6 @@ public class JointOrderingTests
     }
 
     [Test]
-    [Arguments(typeof(OpenApiJoint))]
     [Arguments(typeof(ProblemDetailsJoint))]
     [Arguments(typeof(SystemJsonTextJoint))]
     [Arguments(typeof(MvcJoint))]

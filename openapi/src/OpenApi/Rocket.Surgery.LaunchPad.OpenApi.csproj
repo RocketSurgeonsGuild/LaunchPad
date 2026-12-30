@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsAotCompatible>true</IsAotCompatible>
+        <PackageDescription>The OpenAPI documents of an ASP.NET Core application, with LaunchPad's schema and operation transformers on every document: names of nested types, problem details, uploads and files, parameters no JSON context declares, and the rules of LaunchPad's validation in the schemas.</PackageDescription>
+        <PackageTags>$(PackageTags);dovetail;aspnetcore;openapi;validation</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- FileTypes, the JSON metadata of uploads and files, is internal to it: an application needs that without OpenAPI too. -->
+        <ProjectReference Include="$(FoundationSource)AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <PackageReference Include="Joinery.Dovetail" />
+        <InternalsVisibleTo Include="OpenApi.Tests" />
+    </ItemGroup>
+</Project>

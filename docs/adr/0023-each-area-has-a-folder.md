@@ -21,7 +21,7 @@ An integration with ASP.NET Core or Blazor is in `foundation`, as those have no 
 
 ## What names a folder
 
-`eng/Paths.props` has the folders of each area as properties, and project files name another area by them. Scripts, workflows and tests find a project by its name. So a move takes the area's lines there, its entries in `LaunchPad.slnx` and a line in `build/scripts/retired-folders.txt`, which moves what an older branch still adds to the old folder. Moving `foundation` also takes the path of the coverage settings in `build/appsettings.yaml`. A new area needs no build files of its own: the kind of a project comes from the `src` or `test` folder it is in (`eng/ProjectKind.props`).
+`eng/Paths.props` has the folders of each area as properties, and project files name another area by them. Scripts, workflows and tests find a project by its name. So a move takes the area's lines there, its entries in `LaunchPad.slnx`, the solution filters (`mise run filters`) and a line in `build/scripts/retired-folders.txt`, which moves what an older branch still adds to the old folder. Moving `foundation` also takes the path of the coverage settings in `build/appsettings.yaml`. A new area needs no build files of its own: the kind of a project comes from the `src` or `test` folder it is in (`eng/ProjectKind.props`).
 
 The names of packages and namespaces say nothing about areas, and a move changes neither.
 
