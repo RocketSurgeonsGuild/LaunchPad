@@ -1,0 +1,27 @@
+# ValidationNoticesBase Methods
+
+- Package: [Rocket.Surgery.LaunchPad.Validation.Blazor](/LaunchPad/pr-preview/pr-3729/api/rocket.surgery.launchpad.validation.blazor.md)
+- Type: [ValidationNoticesBase](/LaunchPad/pr-preview/pr-3729/api/rocket.surgery.launchpad.validation.blazor/validationnoticesbase.md)
+- Kind: `Methods`
+- Members: `1`
+
+Draws again when the validation of the surrounding form has something new to say.
+
+<a id="dispose"></a>
+
+## Dispose
+
+- Name: `Dispose`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3729-merge.Sha.6a1b86735d6a5aa9a50f969d018ff14d479c46b4/foundation/src/Validation.Blazor/ValidationNotice.cs#L105-L107)
+
+Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.
+
+```csharp
+public abstract class ValidationNoticesBase
+{
+    public void Dispose()
+    {
+        // ...
+    }
+}
+```
