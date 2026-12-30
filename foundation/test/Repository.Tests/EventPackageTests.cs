@@ -25,7 +25,10 @@ public partial class EventPackageTests
     [Test]
     [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents")]
     [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.SignalR")]
-    public async Task Should_Bring_The_Publisher_With_What_Only_Sends(string package) =>
+    [Arguments("Rocket.Surgery.LaunchPad.Events.EntityFramework")]
+    [Arguments("Rocket.Surgery.LaunchPad.Events.AzureServiceBus")]
+    [Arguments("Rocket.Surgery.LaunchPad.Events.AzureFunctions")]
+    public async Task Should_Bring_The_Publisher_With_What_Sends(string package) =>
         await Reached(package).Should().Contain(Producers).And.NotContain(Consumers);
 
     // It describes the events of both directions and carries neither.

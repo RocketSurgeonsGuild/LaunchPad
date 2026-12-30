@@ -172,7 +172,7 @@ public class SdkEventTests(string targetFramework)
     }
 
     // The library knows the publisher and nothing of a transport. The application has an event host over one that pushes and one over Azure
-    // Service Bus, and gets the publisher through their packages.
+    // Service Bus, and nothing of either knows the other.
     [Test]
     public async Task Should_Publish_From_A_Library_That_References_Only_The_Producers()
     {
@@ -346,6 +346,8 @@ public class SdkEventTests(string targetFramework)
 
         namespace Throwaway.Cleaning;
 
+        // Has it in the JSON context the application gets.
+        [Event]
         public record PadCleaned(string Pad);
 
         public sealed class Cleaner(IEventPublisher events)

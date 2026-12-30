@@ -23,6 +23,7 @@
         Not added, as nothing the project references says that it wants them:
           - Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents and Rocket.Surgery.LaunchPad.Events.Producers.SignalR: every ASP.NET Core application has both
             technologies from the shared framework;
+          - Rocket.Surgery.LaunchPad.Events.Producers: every package that sends brings it, and a library that only publishes references it itself;
           - Rocket.Surgery.LaunchPad.Events.AzureFunctions: it adds a function to the application and turns off the background services of its outbox and inbox;
           - Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions: it adds a function for each event the application receives, in place of the
             receiver.

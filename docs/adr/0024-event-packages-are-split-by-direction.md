@@ -24,7 +24,7 @@ A reference also becomes readable. `Events.Producers.AzureServiceBus` in a proje
 ## The rules
 
 - **A name has the feature first and the technology last**, with the direction between them where a package has one.
-- **References go toward `Events`.** A package of one direction references the base package of its technology and the package of its direction without a technology. Nothing for producers references anything for consumers, or the other way around.
+- **References go toward `Events`.** A package of one direction references the base package of its technology and the package of its direction without a technology. Nothing for producers references anything for consumers, or the other way around. The base package for Entity Framework Core references `Events.Producers`, as the commit it watches is what a push waits for. So an application that receives through the inbox gets the publisher too, but one that sends never gets Keryx.
 - **A base package shares its internals with the packages of its two directions**, as the outbox and the inbox use the same transaction, model and connection. The three are released together, and each direction depends on exactly its own version of the base package.
 - **The namespace of a package is its ID, except for the three without a technology.** They share `Rocket.Surgery.LaunchPad.Events`, where the attributes of an event host are too, so application code doesn't change when a type moves between them.
 - **An application references the packages of its transports**, and gets the others through them. A library that publishes events and has no event host references `Events.Producers`.
