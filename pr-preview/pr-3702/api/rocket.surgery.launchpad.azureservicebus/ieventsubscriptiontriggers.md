@@ -1,0 +1,21 @@
+# IEventSubscriptionTriggers
+
+- Kind: `interface`
+- Package: [Rocket.Surgery.LaunchPad.AzureServiceBus](/LaunchPad/pr-preview/pr-3702/api/rocket.surgery.launchpad.azureservicebus.md)
+- Version: `2.0.1-pr.1550`
+- Namespace: `Rocket.Surgery.LaunchPad.AzureServiceBus`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3702-merge.Sha.1320d7e69724d25e9abfe41ff49262f1494e41c6/src/AzureServiceBus/IEventSubscriptionTriggers.cs)
+
+What receives the events of every [EventSubscription](/LaunchPad/pr-preview/pr-3702/api/rocket.surgery.launchpad.azureservicebus/eventsubscription.md) in place of the receiver that runs for as long as the application does. Where one is registered that receiver never starts, so no event is received by both.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.AzureServiceBus;
+
+public interface IEventSubscriptionTriggers
+{
+    // ...
+}
+```
