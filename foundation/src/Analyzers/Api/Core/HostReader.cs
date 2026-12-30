@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
+using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
@@ -10,10 +11,10 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// </summary>
 internal static class HostReader
 {
-    public static HostModel Read(
+    public static HostReading Read(
         INamedTypeSymbol host,
         Compilation compilation,
-        (ProfileModel? Profile, string? Problem) profile,
+        bool hasMediator,
         IReadOnlyDictionary<string, DocumentationEntry> documentation,
         CancellationToken cancellationToken
     )
@@ -25,9 +26,9 @@ internal static class HostReader
         var hostNoun = Naming.HostNoun(host.Name);
         var group = String(hostArgs, "Group") ?? Naming.KebabCase(hostNoun);
 
-        if (profile.Profile is null && kind != HostKind.Unknown)
+        if (!hasMediator && kind != HostKind.Unknown)
         {
-            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.NoMediatorProfile, LocationInfo.From(host), host.Name, profile.Problem ?? "unknown"));
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.NoMediator, LocationInfo.From(host), host.Name, "the project does not reference " + KeryxMediator.Name));
         }
 
         var entries = host.GetAttributes()
@@ -40,32 +41,36 @@ internal static class HostReader
         var authorizes = CanAuthorize(host, kind, entries, diagnostics);
         var isServed = HasAddress(host, kind, settings, declaredRoutes, diagnostics) && authorizes && host.ContainingType is null;
         var operations = new List<OperationModel>();
-        if (isServed && profile.Profile is { } mediator)
+        var locations = new List<LocationInfo>();
+        if (isServed && hasMediator)
         {
             // A proto-first host implements the rpcs of its Grpc.Tools service base: each operation is matched to one.
             var serviceBase = kind == HostKind.GrpcProtoService ? HostInference.ProtoServiceBase(host) : null;
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var operation = ReadOperation(entry, host, hostNoun, kind, mediator, compilation, documentation, diagnostics);
-                if (operation is { } && serviceBase is { }) operation = ProtoRpcs.Match(host, serviceBase, operation, diagnostics);
-                if (operation is { }) operations.Add(operation);
+                var location = LocationInfo.From(entry) ?? LocationInfo.None;
+                var operation = ReadOperation(entry, location, host, hostNoun, kind, compilation, documentation, diagnostics);
+                if (operation is { } && serviceBase is { }) operation = ProtoRpcs.Match(host, serviceBase, operation, location, diagnostics);
+                if (operation is null) continue;
+                operations.Add(operation);
+                locations.Add(location);
             }
 
             foreach (var duplicate in DuplicateRoutes(operations, kind, String(hostArgs, "Version")))
             {
-                var first = duplicate[0];
-                for (var i = 1; i < duplicate.Length; i++)
+                var first = operations[duplicate[0]];
+                foreach (var index in duplicate.Skip(1))
                 {
-                    var other = duplicate[i];
+                    var other = operations[index];
                     diagnostics.Add(
-                        DiagnosticInfo.Create(ApiDiagnostics.DuplicateRoute, other.Location, first.Verb.ToString().ToUpperInvariant(), RouteText.Join(group, first.Route), first.Name, other.Name)
+                        DiagnosticInfo.Create(ApiDiagnostics.DuplicateRoute, locations[index], first.Verb.ToString().ToUpperInvariant(), RouteText.Join(group, first.Route), first.Name, other.Name)
                     );
                 }
             }
         }
 
-        return new HostModel(
+        var model = new HostModel(
             host.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
             host.Name,
             host.FullyQualified(),
@@ -93,38 +98,36 @@ internal static class HostReader
             kind == HostKind.GrpcService && compilation.GetTypeByMetadataName("ProtoBuf.Grpc.Reflection.SchemaGenerator") is { },
             // The OpenAPI transformers need Microsoft.AspNetCore.OpenApi; without it an HTTP host describes itself through metadata alone.
             kind is HostKind.MinimalApi or HostKind.Controller && compilation.GetTypeByMetadataName(OpenApiEmit.TransformerContext) is { },
-            profile.Profile,
+            hasMediator,
             operations.ToEquatableArray(),
-            diagnostics.ToEquatableArray(),
-            LocationInfo.From(host),
             // The version headers are written with Asp.Versioning.Http's policy managers and reporter, on either HTTP transport.
             kind is HostKind.MinimalApi or HostKind.Controller && compilation.GetTypeByMetadataName("Asp.Versioning.IReportApiVersions") is { },
             compilation.GetTypeByMetadataName(AccessStatements.RequireAccessOf) is { }
         );
+        return new(model, diagnostics.ToEquatableArray(), LocationInfo.From(host) ?? LocationInfo.None, locations.ToEquatableArray());
     }
 
     private static OperationModel? ReadOperation(
         AttributeData entry,
+        LocationInfo location,
         INamedTypeSymbol host,
         string hostNoun,
         HostKind hostKind,
-        ProfileModel profile,
         Compilation compilation,
         IReadOnlyDictionary<string, DocumentationEntry> documentation,
         List<DiagnosticInfo> diagnostics
     )
     {
-        var location = LocationInfo.From(entry);
         if (entry.AttributeClass!.TypeArguments[0] is not INamedTypeSymbol request) return null;
         var args = Named(entry);
         var apiOperation = Named(request.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ApiOperationAttribute)));
         var name = Naming.OperationName(request.Name, request.ContainingType?.Name);
 
-        // Response and request kind, from the profile.
-        var (requestKind, response) = MatchKind(request, profile);
+        // Response and request kind, from the interface the request implements.
+        var (requestKind, response) = MatchKind(request);
         if (requestKind == RequestKind.Infer)
         {
-            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.ResponseNotFound, location, request.ToDisplayString(), profile.Name));
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.ResponseNotFound, location, request.ToDisplayString(), KeryxMediator.Name));
             return null;
         }
 
@@ -176,12 +179,12 @@ internal static class HostReader
 
             if (errors.Count < errorCases.Length) return null;
             var unionNullable = dispatchResponse!.NullableAnnotation == NullableAnnotation.Annotated || dispatchResponse.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-            union = new UnionModel(unionType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(), valueInterface, unionNullable, errors.ToEquatableArray());
+            union = new UnionModel(unionType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualifiedNullable(), valueInterface, unionNullable, errors.ToEquatableArray());
             response = valueCase;
         }
 
-        // A response, or a union's value case, is void when it's the mediator's unit type.
-        var isUnit = response is { } && requestKind != RequestKind.Stream && response.Is(profile.UnitType);
+        // A response, or a union's value case, is void when it's NoContent.
+        var isUnit = response is { } && requestKind != RequestKind.Stream && response.Is(KeryxMediator.UnitType);
         if (isUnit) requestKind = RequestKind.Void;
 
         // An input type that the transport carries instead of the request, converted with Create().
@@ -334,7 +337,7 @@ internal static class HostReader
             input?.FullyQualified(),
             requestKind,
             response?.FullyQualifiedNullable(),
-            responseNotNull?.FullyQualified(),
+            responseNotNull?.FullyQualifiedNullable(),
             responseNullable,
             responseIsNullableValueType,
             isUnit,
@@ -371,7 +374,6 @@ internal static class HostReader
             // A void operation (Unit included) answers Empty: its response isn't carried.
             responseNotNull is { } && requestKind != RequestKind.Void && IsStructMessage(responseNotNull),
             union,
-            location,
             Documentation.Summary(wireType, documentation),
             responseNotNull is INamedTypeSymbol describedResponse && requestKind != RequestKind.Void && !isUnit ? Documentation.Summary(describedResponse, documentation) : null,
             responseNotNull is INamedTypeSymbol documentedResponse && requestKind != RequestKind.Void && !isUnit
@@ -389,7 +391,9 @@ internal static class HostReader
             SunsetOn: sunsetOn,
             DeprecationLink: deprecationLink,
             AccessRules: rules.Select(rule => AccessStatements.Model(rule.Attribute)).ToEquatableArray(),
-            AllowsAnonymousRequest: rules.IsEmpty && AccessStatements.OpenOf(request) is { }
+            AllowsAnonymousRequest: rules.IsEmpty && AccessStatements.OpenOf(request) is { },
+            ResponseJsonType: ( requestKind == RequestKind.Stream && union is null ? response : responseNotNull )?.FullyQualified(),
+            NamesObsolete: new[] { request, wireType, response, dispatchResponse, createdTarget }.Concat(errorCases).Any(type => type is { } && NamesObsolete(type))
         );
     }
 
@@ -669,14 +673,36 @@ internal static class HostReader
         return null;
     }
 
-    private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request, ProfileModel profile)
-    {
-        foreach (var kind in profile.Kinds)
+    // Whether a server that names a type and its members gets the compiler's obsolete warnings: too often does no harm, as they are only
+    // turned off in the generated file.
+    private static bool NamesObsolete(ITypeSymbol type) =>
+        MentionsObsolete(type)
+     || SelfAndBases(type).SelectMany(t => t.GetMembers()).Any(member => IsObsolete(member) || member is IPropertySymbol property && MentionsObsolete(property.Type))
+     || type is INamedTypeSymbol named && named.TypeArguments.Any(NamesObsolete);
+
+    private static bool MentionsObsolete(ITypeSymbol type) =>
+        type switch
         {
-            var match = request.AllInterfaces.FirstOrDefault(i => i.Is(kind.RequestInterface));
+            IArrayTypeSymbol array => MentionsObsolete(array.ElementType),
+            INamedTypeSymbol named => Obsolete(named) is { } || named.TypeArguments.Any(MentionsObsolete),
+            _ => false,
+        };
+
+    private static IEnumerable<ITypeSymbol> SelfAndBases(ITypeSymbol type)
+    {
+        for (var current = type; current is { SpecialType: SpecialType.None }; current = current.BaseType) yield return current;
+    }
+
+    private static bool IsObsolete(ISymbol symbol) => symbol.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute));
+
+    private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request)
+    {
+        foreach (var kind in KeryxMediator.Requests)
+        {
+            var match = request.AllInterfaces.FirstOrDefault(i => i.Is(kind.MetadataName));
             if (match is null) continue;
             var response = match.Arity > kind.ResponseTypeArgumentIndex ? match.TypeArguments[kind.ResponseTypeArgumentIndex] : null;
-            return (kind.Kind, response);
+            return ((RequestKind)(int)kind.Shape, response);
         }
 
         return (RequestKind.Infer, null);
@@ -686,8 +712,12 @@ internal static class HostReader
 
     // Helpers for the loops in this file, so no loop body runs LINQ itself.
     // Two operations of different versions are told apart by their version, in the path or the query string.
-    private static IEnumerable<OperationModel[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind, string? hostVersion) =>
-        operations.Where(_ => HostInference.IsHttp(kind)).GroupBy(o => (o.Verb, Route: NormalizeRoute(o.Route), Version: o.Version ?? hostVersion)).Where(g => g.Count() > 1).Select(g => g.ToArray());
+    private static IEnumerable<int[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind, string? hostVersion) =>
+        !HostInference.IsHttp(kind)
+            ? []
+            : Enumerable.Range(0, operations.Count)
+                        .GroupBy(i => (operations[i].Verb, Route: NormalizeRoute(operations[i].Route), Version: operations[i].Version ?? hostVersion), static (_, same) => same.ToArray())
+                        .Where(static same => same.Length > 1);
 
     private static IEnumerable<IPropertySymbol> NewProperties(INamedTypeSymbol type, List<IPropertySymbol> properties) =>
         type.GetMembers()
@@ -889,7 +919,8 @@ internal static class HostReader
                     source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation),
                     entityTag,
                     isEntityTag ? EntityTagType(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
-                    isCollection && HasNullableItems(member.Type)
+                    isCollection && HasNullableItems(member.Type),
+                    member.Type.IsReferenceType && !isNullable
                 )
             );
         }
@@ -978,9 +1009,9 @@ internal static class HostReader
     {
         { SpecialType: SpecialType.System_String } => ParseKind.String,
         { TypeKind: TypeKind.Enum } => ParseKind.Enum,
-        _ when type.ToDisplayString() == "System.Uri" => ParseKind.Uri,
+        _ when type.Is("System.Uri") => ParseKind.Uri,
         _ when type.AllInterfaces.FirstOrDefault(i => i.Is("System.IParsable`1")) is { } parsable => ImplementsExplicitly(type, parsable) ? ParseKind.ParsableExplicitly : ParseKind.Parsable,
-        _ when TryParseMethods(type).Any(m => m.Parameters.Length == 3 && m.Parameters[1].Type.ToDisplayString() == "System.IFormatProvider") => ParseKind.TryParseWithProvider,
+        _ when TryParseMethods(type).Any(m => m.Parameters.Length == 3 && m.Parameters[1].Type.Is("System.IFormatProvider")) => ParseKind.TryParseWithProvider,
         _ when TryParseMethods(type).Any(m => m.Parameters.Length == 2 && m.Parameters[1].RefKind == RefKind.Out) => ParseKind.TryParse,
         _ => ParseKind.None,
     };
@@ -1014,16 +1045,14 @@ internal static class HostReader
         INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable => IsSimple(nullable.TypeArguments[0]),
         { SpecialType: >= SpecialType.System_Boolean and <= SpecialType.System_String or SpecialType.System_DateTime } => true,
         { TypeKind: TypeKind.Enum } => true,
-        _ => type.ToDisplayString() is "System.Guid" or "System.DateTimeOffset" or "System.DateOnly" or "System.TimeOnly" or "System.TimeSpan" or "System.Uri" or "System.Version"
+        _ => type.MetadataName() is "System.Guid" or "System.DateTimeOffset" or "System.DateOnly" or "System.TimeOnly" or "System.TimeSpan" or "System.Uri" or "System.Version"
          || type.AllInterfaces.Any(i => i.Is("System.IParsable`1"))
          || TryParseMethods(type).Any(m => m.Parameters.Length is 2 or 3 && m.Parameters[^1].RefKind == RefKind.Out),
     };
 
-
     private static string NormalizeRoute(string route) => string.Join("/", route.Trim('/').Split('/').Select(s => s.StartsWith("{", StringComparison.Ordinal) ? "{}" : s.ToLowerInvariant()));
 
-    private static Dictionary<string, TypedConstant> Named(AttributeData? attribute) =>
-        attribute?.NamedArguments.ToDictionary(kv => kv.Key, kv => kv.Value) ?? [];
+    private static Dictionary<string, TypedConstant> Named(AttributeData? attribute) => attribute is null ? [] : AttributeSettings.Of(attribute);
 
     private static string? String(Dictionary<string, TypedConstant> args, string name) => args.TryGetValue(name, out var v) ? v.Value as string : null;
 

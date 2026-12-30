@@ -7,6 +7,7 @@ abstract Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDelivery
 abstract Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDelivery.Stopping.get -> System.Threading.CancellationToken
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDelivery
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDelivery.EventDelivery(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDelivery.EventId.get -> string!
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDelivery.Message.get -> Azure.Messaging.ServiceBus.ServiceBusReceivedMessage!
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDeliveryHandler
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDeliveryHandler.EventDeliveryHandler(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions!>! options, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDeliveryHandler!>! logger) -> void

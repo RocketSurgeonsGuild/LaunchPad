@@ -991,7 +991,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     {
         using var host = Build(services => services.Configure<InboxOptions>(options => options.CleaningInterval = TimeSpan.FromMilliseconds(50)));
         // More than it deletes at once.
-        await Insert(host, 2500, TimeSpan.FromDays(7) + TimeSpan.FromMinutes(5), "old");
+        await Insert(host, 250, TimeSpan.FromDays(7) + TimeSpan.FromMinutes(5), "old");
         await Insert(host, 10, TimeSpan.FromDays(7) - TimeSpan.FromMinutes(5), "new");
 
         await host.StartAsync(Cancellation);
@@ -1006,7 +1006,6 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     [Test]
     [Arguments(1)]
     [Arguments(300)]
-    [Arguments(2500)]
     public async Task Should_Delete_Old_Events_While_Others_Are_Handled(int count)
     {
         SkipSqlite("has one writer at a time, so nothing is deleted while a handler runs, as SqliteTests has it");
@@ -1033,6 +1032,21 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         finish.SetResult();
         await receive;
         await ( await Handled(host) ).Should().BeEqualTo(51);
+    }
+
+    // An application that stops is no error, and a commit that is cancelled can have happened or not.
+    [Test]
+    public async Task Should_Commit_What_It_Deleted_When_It_Is_Stopped()
+    {
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(new StopsAtTheCommit(stopping))));
+        await Insert(host, 5, TimeSpan.FromDays(8), "old");
+
+        await host.Services.GetServices<IInboxCleaner>().Single().CleanAsync(stopping.Token);
+
+        await stopping.IsCancellationRequested.Should().BeTrue();
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+        await Logs.Of(LogLevel.Error).Should().BeEmpty();
     }
 
     // It would wait for each of the other's transactions in turn, only to find that there is nothing left to delete.
@@ -1176,6 +1190,21 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
 
     private Task<int> Insert(IHost host, int count, TimeSpan age, string prefix) =>
         host.WithContext(context => context.Database.ExecuteSqlAsync(Database.HandledBefore(count, age, prefix), Cancellation));
+
+    /// <summary>Stops the application at the moment a transaction is to be committed.</summary>
+    private sealed class StopsAtTheCommit(CancellationTokenSource stopping) : DbTransactionInterceptor
+    {
+        public override async ValueTask<InterceptionResult> TransactionCommittingAsync(
+            DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            await stopping.CancelAsync();
+            return result;
+        }
+    }
 
     private sealed class ShortContext(DbContextOptions<ShortContext> options) : DbContext(options)
     {

@@ -12,7 +12,7 @@ internal static class StructSmartEnumEmitter
 {
     public static void Emit(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         var vt = v.Display;
         var members = model.EnumMembers.Select(static z => z.Name).ToArray();
@@ -50,7 +50,7 @@ internal static class StructSmartEnumEmitter
             writer.Line("public bool IsDefault => !_initialized;");
             writer.Line();
             writer.Line("/// <summary>The value. Reading it from the default value throws <see cref=\"global::System.InvalidOperationException\" />.</summary>");
-            writer.Line($"public {vt} Value => IsDefault ? throw new global::System.InvalidOperationException(\"Value accessed on a default instance of {t}.\") : _value;");
+            writer.Line($"public {vt} Value => IsDefault ? throw new global::System.InvalidOperationException(\"Value accessed on a default instance of {model.Name}.\") : _value;");
         }
         else
         {
@@ -63,7 +63,7 @@ internal static class StructSmartEnumEmitter
         writer.Line($"public string Name => {( model.IsStruct ? "IsDefault ? string.Empty : " : "" )}Names.TryGetValue(_value, out var name) ? name : _value.ToString() ?? string.Empty;");
         writer.Line();
         writer.Line("/// <inheritdoc />");
-        writer.Line($"public static string PrimitiveName => {Names.Literal(t)};");
+        writer.Line($"public static string PrimitiveName => {Names.Literal(model.Name)};");
         writer.Line();
         var allowed = members.Select(Names.CamelCase).OrderBy(z => z, StringComparer.Ordinal).Select(Names.Literal);
         writer.Line("/// <inheritdoc />");
@@ -111,7 +111,7 @@ internal static class StructSmartEnumEmitter
         writer.Line("return true;");
         writer.Close();
         writer.Line();
-        writer.Line($"validationError = {Names.NewError("UNKNOWN_MEMBER", $"$\"{t} has no member with the value '{{value}}'.\"")};");
+        writer.Line($"validationError = {Names.NewError("UNKNOWN_MEMBER", $"$\"{model.Name} has no member with the value '{{value}}'.\"")};");
         PrimitiveEmitter.RecordFailure(writer);
         writer.Line("result = default;");
         writer.Line("return false;");
@@ -125,7 +125,7 @@ internal static class StructSmartEnumEmitter
         writer.Line();
         writer.Line("/// <summary>The member with a name, or throws when there is none.</summary>");
         writer.Line($"public static {t} FromName(string name, bool ignoreCase = false) =>");
-        writer.Line($"    TryFromName(name, ignoreCase, out var result) ? result : throw Fail({Names.NewError("UNKNOWN_MEMBER", $"$\"{t} has no member named '{{name}}'.\"")});");
+        writer.Line($"    TryFromName(name, ignoreCase, out var result) ? result : throw Fail({Names.NewError("UNKNOWN_MEMBER", $"$\"{model.Name} has no member named '{{name}}'.\"")});");
         writer.Line();
         writer.Line("/// <summary>The member with a name.</summary>");
         writer.Line($"public static bool TryFromName(string? name, bool ignoreCase, [{Names.NotNullWhen}(true)] out {t}{nullable} result)");
@@ -145,7 +145,7 @@ internal static class StructSmartEnumEmitter
 
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static {t} Parse(string s, global::System.IFormatProvider? provider) =>");
-        writer.Line($"    TryParse(s, provider, out var result) ? result : throw new global::System.FormatException($\"'{{s}}' is not a {t}.\");");
+        writer.Line($"    TryParse(s, provider, out var result) ? result : throw new global::System.FormatException($\"'{{s}}' is not a {model.Name}.\");");
         writer.Line();
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static bool TryParse([{Names.NotNullWhen}(true)] string? s, global::System.IFormatProvider? provider, [{Names.MaybeNullWhen}(false)] out {t} result)");
@@ -191,13 +191,13 @@ internal static class StructSmartEnumEmitter
 
     private static void Exhaustive(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var members = model.EnumMembers.Select(static z => z.Name).ToArray();
         if (members.Length == 0) return;
         string Parameter(string member) => "when" + member;
         // Match and Map are generic in TResult, so a member is named through the smart enum: a member named TResult is the type parameter there.
         string Is(string member) => $"global::System.Collections.Generic.EqualityComparer<{model.Value!.Display}>.Default.Equals(_value, {Names.SmartEnumMember(t, member)}._value)";
-        var unknown = $"throw new global::System.InvalidOperationException($\"{{this}} is not a member of {t}.\")";
+        var unknown = $"throw new global::System.InvalidOperationException($\"{{this}} is not a member of {model.Name}.\")";
 
         writer.Line("/// <summary>The result of the function for this member.</summary>");
         writer.Line($"public TResult Match<TResult>({string.Join(", ", members.Select(m => $"global::System.Func<TResult> {Parameter(m)}"))})");
@@ -236,7 +236,7 @@ internal static class StructSmartEnumEmitter
 
     private static void TypeConverter(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var vt = model.Value!.Display;
         writer.Line($"private sealed class {t}TypeConverter : global::System.ComponentModel.TypeConverter");
         writer.Open();
@@ -273,7 +273,7 @@ internal static class StructSmartEnumEmitter
 
     private static void JsonConverter(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         writer.Line("// A member is written as its name in camel case, and read by its name (in any case) or its value.");
         // Public, so the JSON context of an application (System.Text.Json's source generator) can create it from another assembly.
@@ -286,7 +286,7 @@ internal static class StructSmartEnumEmitter
         if (model.IsStruct) writer.Line($"if (reader.TokenType == {Names.Json}.JsonTokenType.Null) return default;");
         writer.Line($"if (reader.TokenType == {Names.Json}.JsonTokenType.String && TryFromName(reader.GetString(), true, out var named)) return named;");
         writer.Line($"var value = {PrimitiveEmitter.ReadJson(v)};");
-        writer.Line($"return TryFromValue(value, out var result) ? result : throw new {Names.Json}.JsonException($\"'{{value}}' is not a member of {t}.\");");
+        writer.Line($"return TryFromValue(value, out var result) ? result : throw new {Names.Json}.JsonException($\"'{{value}}' is not a member of {model.Name}.\");");
         writer.Close();
         writer.Line();
         writer.Line($"public override void Write({Names.Json}.Utf8JsonWriter writer, {t} value, {Names.Json}.JsonSerializerOptions options)");
@@ -307,7 +307,7 @@ internal static class StructSmartEnumEmitter
         writer.Line(
             $"public override {t} ReadAsPropertyName(ref {Names.Json}.Utf8JsonReader reader, global::System.Type typeToConvert, {Names.Json}.JsonSerializerOptions options) =>"
         );
-        writer.Line($"    TryFromName(reader.GetString(), true, out var result) ? result : throw new {Names.Json}.JsonException(\"The property name is not a member of {t}.\");");
+        writer.Line($"    TryFromName(reader.GetString(), true, out var result) ? result : throw new {Names.Json}.JsonException(\"The property name is not a member of {model.Name}.\");");
         writer.Line();
         writer.Line($"public override void WriteAsPropertyName({Names.Json}.Utf8JsonWriter writer, {t} value, {Names.Json}.JsonSerializerOptions options) =>");
         writer.Line($"    writer.WritePropertyName({Names.Json}.JsonNamingPolicy.CamelCase.ConvertName(value.Name));");

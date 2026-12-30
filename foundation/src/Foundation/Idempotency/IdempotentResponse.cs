@@ -44,7 +44,7 @@ public readonly struct IdempotentResponse
         return buffer.WrittenSpan.ToArray();
     }
 
-    /// <summary>Writes a response of a case that has no value: the mediator's unit, or a null response.</summary>
+    /// <summary>Writes a response of a case that has no value: <c>NoContent</c>, or a null response.</summary>
     /// <param name="case">The name of the case.</param>
     /// <returns>The entry.</returns>
     public static byte[] Write(string @case)

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Producers.Tests;
 
@@ -57,12 +58,15 @@ public partial class DocumentOutboxTests
     public async Task Should_Keep_A_Refused_Event_In_Its_Document()
     {
         var database = new DocumentDatabase();
-        await using var services = Services(database, new Broker { Refuses = "39A" });
+        var logs = new TestLogs();
+        await using var services = Services(database, new Broker { Refuses = "39A" }, configureServices: collection => collection.AddLogging(logging => logging.AddProvider(logs)));
 
         await Launch(services, "39A", save: true);
         await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
 
-        await database.Documents["39A"].Outbox.Single().RefusedReason.Should().BeEqualTo("too large");
+        var refused = database.Documents["39A"].Outbox.Single();
+        await refused.RefusedReason.Should().BeEqualTo("too large");
+        await logs.Of(LogLevel.Error).Single().Should().Contain($"({refused.EventId}) of");
     }
 
     // The first question to a database can take long, as it opens the connection. Nobody else has the lease, so the run has to send.

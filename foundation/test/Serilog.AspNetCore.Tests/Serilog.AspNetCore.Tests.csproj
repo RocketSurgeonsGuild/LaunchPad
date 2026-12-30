@@ -3,7 +3,6 @@
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <UseDovetail>true</UseDovetail>
         <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
-        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Joinery.Dovetail.Hosting" />
