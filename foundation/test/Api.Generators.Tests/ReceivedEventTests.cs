@@ -169,12 +169,12 @@ public class ReceivedEventTests() : EventHostTest()
     }
 
     private async Task<TestProjectBuilder> ReceivingServer(string events = Events, Type[]? packages = null) =>
-        Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events, typeof(IEventPublisher).Assembly, typeof(EventReceiver).Assembly), withMinimalApi: false)
+        Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events, typeof(EventHostMetadata).Assembly, typeof(IEventPublisher).Assembly, typeof(EventReceiver).Assembly), withMinimalApi: false)
            .WithLanguageVersion(LanguageVersion.Preview)
            .WithGenerator<AzureServiceBusGenerator>()
            .WithGenerator<ServerSentEventsGenerator>()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(EventHostMetadata).Assembly, typeof(IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
            .AddReferences([.. ( packages ?? [typeof(AzureServiceBusOptions), typeof(OutboxServiceCollectionExtensions), typeof(EventReceiver)] ).Select(type => type.Assembly)]);
 }

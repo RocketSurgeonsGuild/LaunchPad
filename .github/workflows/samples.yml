@@ -77,6 +77,7 @@ jobs:
                           - '**/src/Foundation/**'
                           - '**/src/Foundation.Tasks/**'
                           - '**/src/Events/**'
+                          - '**/src/Events.Producers/**'
                           - '**/src/Events.Consumers/**'
                           - '**/src/Hosting/**'
                           - '**/src/AspNetCore/**'

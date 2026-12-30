@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Events.Tests;
+namespace Events.Producers.Tests;
 
 /// <summary>An instance of an application whose only outbox is in memory.</summary>
 internal static class OutboxHost

@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Events.Tests;
+namespace Events.Producers.Tests;
 
 /// <summary>
 ///     What the sender does whatever the outbox is kept in and whatever broker takes the events. The tests of Entity Framework Core have what

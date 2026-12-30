@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Events.Tests;
+namespace Events.Producers.Tests;
 
 /// <summary>
 ///     An event carries the trace it was published in, and what sends it is part of that trace, whenever it does. TUnit listens to every

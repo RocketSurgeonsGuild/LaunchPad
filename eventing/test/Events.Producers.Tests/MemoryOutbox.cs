@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Events.Tests;
+namespace Events.Producers.Tests;
 
 /// <summary>An outbox in memory, whose lease ends by the clock as in a database, and which fails when a test says so.</summary>
 internal sealed class MemoryOutbox : IOutboxStore

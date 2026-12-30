@@ -3,13 +3,13 @@ using Microsoft.Extensions.Hosting;
 
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Events.Tests;
+namespace Events.Producers.Tests;
 
 /// <summary>
-///     An outbox and an inbox each have a background service of their own, so an application that only sends events runs nothing that is about
-///     receiving them, and the other way around.
+///     An outbox has a background service of its own, so an application that only sends events runs nothing that is about receiving them, and
+///     one that has an inbox too turns either off without the other.
 /// </summary>
-public class EventBackgroundServiceTests
+public class OutboxBackgroundServiceTests
 {
     // So that a service that does nothing fails its test and doesn't hold it up.
     private static readonly TimeSpan _limit = TimeSpan.FromSeconds(30);
@@ -30,22 +30,6 @@ public class EventBackgroundServiceTests
 
         await outbox.Verified.Should().BeEqualTo(1);
         await outbox.Holder.Should().BeNull();
-    }
-
-    [Test]
-    public async Task Should_Only_Clean_In_An_Application_With_An_Inbox()
-    {
-        var inbox = new Inbox();
-        using var host = Build(services => services.TryAddInbox("launches", _ => inbox));
-
-        await host.Services.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(InboxBackgroundService)]);
-        await host.Services.GetServices<IOutboxSender>().Should().BeEmpty();
-        await host.Services.GetService<IEventPublisher>().Should().BeNull();
-        await host.StartAsync(Cancellation);
-        await inbox.Cleaned.Task.WaitAsync(_limit, Cancellation);
-        await host.StopAsync(Cancellation);
-
-        await inbox.Verified.Should().BeEqualTo(1);
     }
 
     // What a timer does instead. The stores are checked all the same, as the application can't do without them.
@@ -74,21 +58,19 @@ public class EventBackgroundServiceTests
         await host.Services.GetServices<IHostedService>()
                   .Cast<BackgroundService>()
                   .Where(service => service.ExecuteTask is { })
-                  .Select(service => service.GetType())
+                  .Select(service => service.GetType().Name)
                   .Should()
-                  .BeEquivalentTo([.. sends ? [typeof(OutboxBackgroundService)] : Type.EmptyTypes, .. cleans ? [typeof(InboxBackgroundService)] : Type.EmptyTypes]);
+                  .BeEquivalentTo([.. sends ? ["OutboxBackgroundService"] : Array.Empty<string>(), .. cleans ? ["InboxBackgroundService"] : Array.Empty<string>()]);
         await host.StopAsync(Cancellation);
         await (outbox.Verified, inbox.Verified).Should().BeEqualTo((1, 1));
     }
 
     [Test]
-    public async Task Should_Not_Start_With_A_Store_That_Can_Not_Be_Used()
+    public async Task Should_Not_Start_With_An_Outbox_That_Can_Not_Be_Used()
     {
-        using var sender = Build(services => services.TryAddOutbox("launches", _ => new Outbox { Unusable = true }));
-        using var receiver = Build(services => services.TryAddInbox("launches", _ => new Inbox { Unusable = true }));
+        using var host = Build(services => services.TryAddOutbox("launches", _ => new Outbox { Unusable = true }));
 
-        await Assert.That(() => sender.StartAsync(Cancellation)).Throws<NotSupportedException>().WithMessage("not this database");
-        await Assert.That(() => receiver.StartAsync(Cancellation)).Throws<NotSupportedException>().WithMessage("not this database");
+        await Assert.That(() => host.StartAsync(Cancellation)).Throws<NotSupportedException>().WithMessage("not this database");
     }
 
     private static IHost Build(Action<IServiceCollection> configure)
@@ -97,8 +79,6 @@ public class EventBackgroundServiceTests
         configure(builder.Services);
         return builder.Build();
     }
-
-    private static Task Verify(bool unusable) => unusable ? Task.FromException(new NotSupportedException("not this database")) : Task.CompletedTask;
 
     private sealed class Outbox : IOutboxStore
     {
@@ -113,7 +93,7 @@ public class EventBackgroundServiceTests
         public Task VerifyAsync(CancellationToken cancellationToken)
         {
             Verified++;
-            return Verify(Unusable);
+            return Unusable ? Task.FromException(new NotSupportedException("not this database")) : Task.CompletedTask;
         }
 
         public Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken)
@@ -141,8 +121,6 @@ public class EventBackgroundServiceTests
 
     private sealed class Inbox : IInboxStore
     {
-        public bool Unusable { get; init; }
-
         public int Verified { get; private set; }
 
         public TaskCompletionSource Cleaned { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -150,7 +128,7 @@ public class EventBackgroundServiceTests
         public Task VerifyAsync(CancellationToken cancellationToken)
         {
             Verified++;
-            return Verify(Unusable);
+            return Task.CompletedTask;
         }
 
         public Task<int> DeleteAsync(TimeSpan retention, int count, CancellationToken cancellationToken)

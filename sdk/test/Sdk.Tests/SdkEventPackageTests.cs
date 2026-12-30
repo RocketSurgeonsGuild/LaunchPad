@@ -58,6 +58,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(HostModel.GenericHost, Keryx)]
     [Arguments(HostModel.AspNetCore, "Microsoft.AspNetCore.SignalR.StackExchangeRedis")]
     [Arguments(HostModel.None, "Rocket.Surgery.LaunchPad.Events")]
+    [Arguments(HostModel.None, "Rocket.Surgery.LaunchPad.Events.Producers")]
     [Arguments(HostModel.GenericHost, "Rocket.Surgery.LaunchPad.Events.AzureFunctions")]
     [Arguments(HostModel.GenericHost, "Microsoft.Azure.Functions.Worker.Extensions.ServiceBus")]
     public async Task Should_Not_Add_An_Event_Package_Without_A_Transport(HostModel host, string? package) =>
@@ -355,7 +356,7 @@ public class SdkEventPackageTests(string targetFramework)
         foreach (var package in packages) project.ItemPackageReference(package);
         tree.AddProject("app", host, project);
 
-        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.Events.AzureFunctions", AzureFunctions];
+        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.Events.Producers", "Rocket.Surgery.LaunchPad.Events.AzureFunctions", AzureFunctions];
         var references = ( await tree.Evaluate("app", Cancellation) ).PackageReferences;
         return [.. events.Where(z => references.Contains($"{z} {{LaunchPadVersion}} (SDK)"))];
     }

@@ -1,6 +1,6 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Events.Tests;
+namespace Events.Producers.Tests;
 
 /// <summary>
 ///     What a sender knows of its lease without asking. It has to give it up in its own mind no later than the store does, or two senders send at

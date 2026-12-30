@@ -40,3 +40,5 @@ An event is a type of its own that says something happened. An application decla
 ## Amended
 
 Amended 2026-12-23: the Keryx request of a received event is a sealed type the application derives from LaunchPad's `Received<TEvent>`. This ADR first chose a generic `Received<TEvent>` in Keryx itself, which is now the first of the rejected ways above to handle a received event. The rest of the decision stands.
+
+Amended 2026-12-30: [ADR-0024](0024-event-packages-are-split-by-direction.md) says which packages the events come in. `Received<TEvent>` is in `Events.Consumers`, with everything else that receives.

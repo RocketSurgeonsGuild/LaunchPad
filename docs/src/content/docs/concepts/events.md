@@ -65,7 +65,7 @@ An application may declare as many event hosts as it has groups of clients.
 ## Publishing
 
 Inject `IEventPublisher`, which the package of any transport brings. A library that publishes and has no event host references
-`Rocket.Surgery.LaunchPad.Events` itself:
+`Rocket.Surgery.LaunchPad.Events.Producers` itself:
 
 ```csharp
 public static partial class LaunchRocket
@@ -408,8 +408,8 @@ Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `S
 
 ### An outbox of your own
 
-The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Events` describes. Another database
-can have one, such as a document database whose documents hold their own events:
+The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Events.Producers` describes. Another
+database can have one, such as a document database whose documents hold their own events:
 
 - an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it
   is given with it. Call its `CommittedAsync()`, or `EventCommit.AllCommittedAsync()` for several, once the changes are committed, and never when they aren't: that is what
