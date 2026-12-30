@@ -4,7 +4,6 @@ using System.Reflection;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
-using Microsoft.CodeAnalysis.CodeRefactorings;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
@@ -189,7 +188,7 @@ public sealed class TestProject(
         GeneratorTest.AssertCompiles(result);
         using var stream = new MemoryStream();
         var emitted = result.FinalCompilation.Emit(stream, cancellationToken: cancellationToken);
-        return  !emitted.Success 
+        return !emitted.Success
             ? throw new InvalidOperationException("The project was not emitted:\n" + string.Join("\n", emitted.Diagnostics))
             : (MetadataReference)MetadataReference.CreateFromImage(stream.ToArray());
     }
