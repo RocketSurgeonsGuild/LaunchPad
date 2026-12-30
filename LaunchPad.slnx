@@ -138,6 +138,23 @@
     <Project Path="sample/Sample.Tracking/Sample.Tracking.csproj" />
     <Project Path="sample/Sample.Worker/Sample.Worker.csproj" />
   </Folder>
+  <Folder Name="/sdk/" />
+  <Folder Name="/sdk/src/">
+    <File Path="sdk/src/Directory.Build.props" />
+    <File Path="sdk/src/Directory.Build.targets" />
+    <File Path="sdk/src/Mirror/Rocket.Surgery.LaunchPad.Mirror.props" />
+    <Project Path="sdk/src/LaunchPad/Rocket.Surgery.LaunchPad.Sdk.csproj" />
+    <Project Path="sdk/src/Console/Rocket.Surgery.LaunchPad.Sdk.Console.csproj" />
+    <Project Path="sdk/src/BlazorWebAssembly/Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly.csproj" />
+    <Project Path="sdk/src/Razor/Rocket.Surgery.LaunchPad.Sdk.Razor.csproj" />
+    <Project Path="sdk/src/Web/Rocket.Surgery.LaunchPad.Sdk.Web.csproj" />
+    <Project Path="sdk/src/WebAssembly/Rocket.Surgery.LaunchPad.Sdk.WebAssembly.csproj" />
+    <Project Path="sdk/src/WindowsDesktop/Rocket.Surgery.LaunchPad.Sdk.WindowsDesktop.csproj" />
+    <Project Path="sdk/src/Worker/Rocket.Surgery.LaunchPad.Sdk.Worker.csproj" />
+  </Folder>
+  <Folder Name="/sdk/test/">
+    <Project Path="sdk/test/Sdk.Tests/Sdk.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" />
     <Project Path="src/Foundation.Tasks/Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj" />
@@ -154,19 +171,6 @@
     <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
     <Project Path="src/Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
     <Project Path="src/Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
-  </Folder>
-  <Folder Name="/src/Sdks/">
-    <File Path="src/Sdks/Directory.Build.props" />
-    <File Path="src/Sdks/Directory.Build.targets" />
-    <File Path="src/Sdks/Mirror/Rocket.Surgery.LaunchPad.Mirror.props" />
-    <Project Path="src/Sdks/LaunchPad/Rocket.Surgery.LaunchPad.Sdk.csproj" />
-    <Project Path="src/Sdks/Console/Rocket.Surgery.LaunchPad.Sdk.Console.csproj" />
-    <Project Path="src/Sdks/BlazorWebAssembly/Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly.csproj" />
-    <Project Path="src/Sdks/Razor/Rocket.Surgery.LaunchPad.Sdk.Razor.csproj" />
-    <Project Path="src/Sdks/Web/Rocket.Surgery.LaunchPad.Sdk.Web.csproj" />
-    <Project Path="src/Sdks/WebAssembly/Rocket.Surgery.LaunchPad.Sdk.WebAssembly.csproj" />
-    <Project Path="src/Sdks/WindowsDesktop/Rocket.Surgery.LaunchPad.Sdk.WindowsDesktop.csproj" />
-    <Project Path="src/Sdks/Worker/Rocket.Surgery.LaunchPad.Sdk.Worker.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Analyzers.Tests/Analyzers.Tests.csproj" />
@@ -200,7 +204,6 @@
     <Project Path="test/Sample.Pages.Tests/Sample.Pages.Tests.csproj" />
     <Project Path="test/Sample.Restful.Tests/Sample.Restful.Tests.csproj" />
     <Project Path="test/Sample.Worker.Tests/Sample.Worker.Tests.csproj" />
-    <Project Path="test/Sdk.Tests/Sdk.Tests.csproj" />
     <Project Path="test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
     <Project Path="test/Spatial.Serilog.Tests/Spatial.Serilog.Tests.csproj" />
     <Project Path="test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />

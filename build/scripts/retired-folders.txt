@@ -47,3 +47,5 @@ test/EntityFramework.Events.Tests.Sender -> eventing/test/EntityFramework.Events
 test/ServerSentEvents.Tests -> eventing/test/ServerSentEvents.Tests
 test/ServerSentEvents.Tests.Contracts -> eventing/test/ServerSentEvents.Tests.Contracts
 test/SignalR.Tests -> eventing/test/SignalR.Tests
+src/Sdks -> sdk/src
+test/Sdk.Tests -> sdk/test/Sdk.Tests

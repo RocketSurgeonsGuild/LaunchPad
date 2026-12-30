@@ -24,8 +24,8 @@
         <OpenApiSource>$(LaunchPadRoot)openapi/src/</OpenApiSource>
         <OpenApiTests>$(LaunchPadRoot)openapi/test/</OpenApiTests>
         <!-- the LaunchPad SDK and its mirrors -->
-        <SdkSource>$(LaunchPadRoot)src/Sdks/</SdkSource>
-        <SdkTests>$(LaunchPadRoot)test/</SdkTests>
+        <SdkSource>$(LaunchPadRoot)sdk/src/</SdkSource>
+        <SdkTests>$(LaunchPadRoot)sdk/test/</SdkTests>
         <SampleSource>$(LaunchPadRoot)sample/</SampleSource>
         <SampleTests>$(LaunchPadRoot)test/</SampleTests>
         <!-- source the test projects of every area link -->
