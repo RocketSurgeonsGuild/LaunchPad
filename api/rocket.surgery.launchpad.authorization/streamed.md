@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Authorization](/LaunchPad/api/rocket.surgery.launchpad.authorization.md)
-- Version: `2.0.1-beta.683`
+- Version: `2.0.1-beta.684`
 - Namespace: `Rocket.Surgery.LaunchPad.Authorization`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.815fef873c4f68899b4205ff00f54c87f070fb68/foundation/src/Authorization/obj/Release/net11.0/Keryx.Analyzers/Keryx.Analyzers.HandlerGenerator/Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes_Streamed.e26c0e57.Keryx.g.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Authorization/obj/Release/net11.0/Keryx.Analyzers/Keryx.Analyzers.HandlerGenerator/Rocket.Surgery.LaunchPad.Authorization.AuthorizationProbes_Streamed.e26c0e57.Keryx.g.cs)
 
 A stream request.
 
