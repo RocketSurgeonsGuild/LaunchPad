@@ -15,7 +15,6 @@ using Rocket.Surgery.LaunchPad.Analyzers.Json;
 using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers.Registry;
-using Rocket.Surgery.LaunchPad.TestSupport;
 
 namespace Generators.Core.Tests;
 
@@ -142,7 +141,7 @@ public class GeneratedFileNameTests
             new(typeof(GrpcServiceGenerator), static (name, _) => $"[Operation<GetModel>] public partial class {name};") { IsTopLevel = true, Suffix = "Service" },
             new(typeof(GrpcProtoServiceGenerator), static (name, _) => $"[Operation<Sample.Contracts.Rockets.GetRocket.Request>] public partial class {name} : Sample.Protos.Rockets.RocketsBase;")
             {
-                IsTopLevel = true, Others = [Contracts.For(Mediator.Keryx), ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings],
+                IsTopLevel = true, Others = [Contracts.Source, ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings],
             },
             new(typeof(GraphQLMutationGenerator), static (name, index) => $"[HotChocolate.Types.ExtendObjectType(\"Mutation\")] [Operation<GetModel>(Verb = \"POST\", Name = \"Get{index}\")] public partial class {name};") { IsTopLevel = true },
             new(typeof(OpenApiDocumentsGenerator), static (name, index) => Host($"static partial class {name}", index)) { IsTopLevel = true, Suffix = "Api", FilesForAll = 1, Shared = static _ => Joints },

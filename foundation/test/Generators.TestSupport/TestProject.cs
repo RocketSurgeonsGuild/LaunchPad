@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Text;
@@ -8,7 +7,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
-using Rocket.Surgery.LaunchPad.TestSupport;
 using Serilog.Core;
 
 namespace Generators.TestSupport;
@@ -20,7 +18,6 @@ namespace Generators.TestSupport;
 /// </summary>
 public sealed record TestProjectBuilder
 {
-    private static readonly ConcurrentDictionary<string, MetadataReference> _shared = new(StringComparer.Ordinal);
 
     private readonly string _name;
     private ImmutableArray<string> _sources = [];
@@ -41,12 +38,6 @@ public sealed record TestProjectBuilder
     /// <summary>A project without any references.</summary>
     public static TestProjectBuilder Create(string name) => new(name);
 
-    /// <summary>
-    ///     The one reference of the test run to a file. Compilations that use the same references share the symbols Roslyn reads from them; a
-    ///     reference of its own to the core library makes a compilation read all of them again.
-    /// </summary>
-    public static MetadataReference Reference(string path) => _shared.GetOrAdd(path, static path => MetadataReference.CreateFromFile(path));
-
     public TestProjectBuilder WithLanguageVersion(LanguageVersion version) => this with { _parseOptions = _parseOptions.WithLanguageVersion(version) };
 
     /// <summary>Compiles the project as an executable, which may have top-level statements.</summary>
@@ -56,7 +47,7 @@ public sealed record TestProjectBuilder
 
     public TestProjectBuilder AddSources(params string[] sources) => this with { _sources = _sources.AddRange(sources) };
 
-    public TestProjectBuilder AddReferences(params Assembly[] assemblies) => AddReferences([.. assemblies.Select(assembly => Reference(assembly.Location))]);
+    public TestProjectBuilder AddReferences(params Assembly[] assemblies) => AddReferences([.. assemblies.Select(assembly => ReferenceAssemblies.Of(assembly.Location))]);
 
     public TestProjectBuilder AddReferences(params MetadataReference[] references) => this with { _references = _references.Union(references) };
 
@@ -208,11 +199,7 @@ public sealed class TestProject(
     public async Task<MetadataReference> EmitAsync(CancellationToken cancellationToken)
     {
         var result = await GenerateAsync(cancellationToken);
-        using var stream = new MemoryStream();
-        var emitted = result.FinalCompilation.Emit(stream, cancellationToken: cancellationToken);
-        return !emitted.Success
-            ? throw new InvalidOperationException("The project was not emitted:\n" + string.Join("\n", emitted.Diagnostics))
-            : (MetadataReference)MetadataReference.CreateFromImage(stream.ToArray());
+        return result.FinalCompilation.ToAssemblyReference(cancellationToken);
     }
 
     private sealed class TestOptionsProvider(ImmutableDictionary<string, string> global, ImmutableDictionary<string, ImmutableDictionary<string, string>> files) : AnalyzerConfigOptionsProvider

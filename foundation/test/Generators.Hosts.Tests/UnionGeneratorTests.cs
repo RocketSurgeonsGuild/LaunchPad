@@ -3,32 +3,29 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Generators.Hosts.Tests;
 
 /// <summary>
-///     Union responses on every transport and with Keryx: the value case answers as a plain response would, each error case
+///     Union responses on every transport: the value case answers as a plain response would, each error case
 ///     in the transport's error shape with the status its name or <c>[ApiError]</c> gives it.
 /// </summary>
 public class UnionGeneratorTests() : GeneratorTest()
 {
-    public static IEnumerable<(HostCase Host, Mediator Mediator)> Cases() =>
-        from host in Enum.GetValues<HostCase>()
-        from mediator in new[] { Mediator.Keryx }
-        select (host, mediator);
+    public static IEnumerable<HostCase> Cases() => Enum.GetValues<HostCase>();
 
     [Test]
     [MethodDataSource(nameof(Cases))]
-    public async Task Should_Answer_Union_Cases(HostCase host, Mediator mediator)
+    public async Task Should_Answer_Union_Cases(HostCase host)
     {
-        var contracts = await CompileContracts(mediator, UnionContracts.For(mediator), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var contracts = await CompileContracts(UnionContracts.For(), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
         var builder = host switch
         {
-            HostCase.MinimalApi => Server(mediator, contracts),
-            HostCase.Controller => Controllers(mediator, contracts),
-            HostCase.GrpcService => GrpcServer(mediator, contracts),
-            HostCase.GraphQLMutation => GraphQLServer(mediator, contracts),
+            HostCase.MinimalApi => Server(contracts),
+            HostCase.Controller => Controllers(contracts),
+            HostCase.GrpcService => GrpcServer(contracts),
+            HostCase.GraphQLMutation => GraphQLServer(contracts),
             _ => throw new ArgumentOutOfRangeException(nameof(host)),
         };
         var result = await builder.AddSources(UnionContracts.Host(host)).Build().GenerateAsync(TestContext.CancellationToken);
 
-        await Verify(result).UseParameters(host, mediator);
+        await Verify(result).UseParameters(host);
     }
 
     // Every name rule and the endings a name may carry: the generated Minimal API endpoint shows the status each case answers.
@@ -36,7 +33,6 @@ public class UnionGeneratorTests() : GeneratorTest()
     public async Task Should_Map_Case_Names()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             $$"""
             #nullable enable
             using Keryx;
@@ -72,7 +68,7 @@ public class UnionGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddSources("using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<GetRocket.Request>]\npublic static partial class RocketsEndpoints;")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -85,8 +81,8 @@ public class UnionGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Answer_A_Native_Union_Declared_In_The_Server()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, "namespace Sample.Contracts { public sealed record Placeholder; }");
-        var result = await Server(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts("namespace Sample.Contracts { public sealed record Placeholder; }");
+        var result = await Server(contracts)
                           .WithLanguageVersion(LanguageVersion.Preview)
                           .AddSources(
                                """
@@ -118,7 +114,6 @@ public class UnionGeneratorTests() : GeneratorTest()
     public async Task Should_Answer_Not_Found_For_A_Null_Value_Case()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             $$"""
             #nullable enable
             using Keryx;
@@ -143,7 +138,7 @@ public class UnionGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddSources("using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<GetRocket.Request>]\n[Operation<FindRocket.Request>(Route = \"find/{id}\")]\npublic static partial class RocketsEndpoints;")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -156,7 +151,6 @@ public class UnionGeneratorTests() : GeneratorTest()
     public async Task Should_Answer_A_Native_Union_From_Another_Assembly()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             $$"""
             #nullable enable
             using Keryx;
@@ -170,7 +164,7 @@ public class UnionGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddSources("using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<GetRocket.Request>]\npublic static partial class RocketsEndpoints;")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -221,7 +215,6 @@ public class UnionGeneratorTests() : GeneratorTest()
     public async Task Should_Answer_Problem_Cases(HostCase host)
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             $$"""
             #nullable enable
             using Keryx;
@@ -255,10 +248,10 @@ public class UnionGeneratorTests() : GeneratorTest()
         );
         var builder = host switch
         {
-            HostCase.MinimalApi => Server(Mediator.Keryx, contracts),
-            HostCase.Controller => Controllers(Mediator.Keryx, contracts),
-            HostCase.GrpcService => GrpcServer(Mediator.Keryx, contracts),
-            HostCase.GraphQLMutation => GraphQLServer(Mediator.Keryx, contracts),
+            HostCase.MinimalApi => Server(contracts),
+            HostCase.Controller => Controllers(contracts),
+            HostCase.GrpcService => GrpcServer(contracts),
+            HostCase.GraphQLMutation => GraphQLServer(contracts),
             _ => throw new ArgumentOutOfRangeException(nameof(host)),
         };
         var declaration = host switch

@@ -47,13 +47,13 @@ public class DeprecationGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.GrpcService)]
     public async Task Should_Deprecate_The_Operation_Of_An_Obsolete_Request(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts, typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var contracts = await CompileContracts(Contracts, typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
         var builder = host switch
         {
-            HostCase.MinimalApi => Server(Mediator.Keryx, contracts),
-            HostCase.Controller => Controllers(Mediator.Keryx, contracts),
-            HostCase.GraphQLMutation => GraphQLServer(Mediator.Keryx, contracts),
-            HostCase.GrpcService => GrpcServer(Mediator.Keryx, contracts),
+            HostCase.MinimalApi => Server(contracts),
+            HostCase.Controller => Controllers(contracts),
+            HostCase.GraphQLMutation => GraphQLServer(contracts),
+            HostCase.GrpcService => GrpcServer(contracts),
             _ => throw new ArgumentOutOfRangeException(nameof(host), host, null),
         };
         var hostName = host switch
@@ -128,10 +128,10 @@ public class DeprecationGeneratorTests() : GeneratorTest()
     public async Task Should_Send_The_Dates_Of_A_Deprecated_Request(HostCase host, bool versionInQueryString)
     {
         var foundation = typeof(Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute).Assembly;
-        var contracts = await CompileContracts(Mediator.Keryx, DatedContracts, foundation);
+        var contracts = await CompileContracts(DatedContracts, foundation);
         var builder = host == HostCase.Controller
-            ? Controllers(Mediator.Keryx, contracts).AddReferences(typeof(Asp.Versioning.ApiVersioningApplicationModelProvider).Assembly)
-            : Server(Mediator.Keryx, contracts);
+            ? Controllers(contracts).AddReferences(typeof(Asp.Versioning.ApiVersioningApplicationModelProvider).Assembly)
+            : Server(contracts);
         var result = await builder.AddReferences(Versioning)
                                   .AddReferences(foundation, typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
@@ -158,8 +158,8 @@ public class DeprecationGeneratorTests() : GeneratorTest()
     public async Task Should_Report_A_Deprecated_Request_That_Is_Not_Obsolete_Or_Has_Bad_Dates()
     {
         var foundation = typeof(Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute).Assembly;
-        var contracts = await CompileContracts(Mediator.Keryx, "namespace Sample.Contracts { public sealed record RocketModel(System.Guid Id); }");
-        var result = await Server(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts("namespace Sample.Contracts { public sealed record RocketModel(System.Guid Id); }");
+        var result = await Server(contracts)
                           .WithAnalyzer<Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer>()
                           .AddReferences(foundation)
                           .AddSources(
@@ -210,8 +210,8 @@ public class DeprecationGeneratorTests() : GeneratorTest()
     public async Task Should_Warn_Of_A_Deprecated_Request_In_A_Host_Without_Asp_Versioning(HostCase host)
     {
         var foundation = typeof(Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute).Assembly;
-        var contracts = await CompileContracts(Mediator.Keryx, DatedContracts, foundation);
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(DatedContracts, foundation);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(foundation)
                                   .AddSources(
                                        $$"""

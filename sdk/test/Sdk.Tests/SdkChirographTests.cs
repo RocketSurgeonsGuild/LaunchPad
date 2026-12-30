@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-using Hosting.Tests.Scaffolding;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 
@@ -89,7 +88,7 @@ public class SdkChirographTests(string targetFramework)
     // a released Chirograph other than the one the repository pins
     private static string OtherChirographVersion => PackedSdk.ChirographVersion == "0.1.1" ? "0.1.0" : "0.1.1";
 
-    private const string ClientType = $"{HostModelShape.RootNamespace}.Clients.RocketsClient";
+    private const string ClientType = $"{HostPrograms.RootNamespace}.Clients.RocketsClient";
 
     // a generic host with a Kiota client of rockets.json, a file in the project
     private ProjectCreator KiotaClientProject() =>
@@ -102,7 +101,7 @@ public class SdkChirographTests(string targetFramework)
                 {
                     ["Generator"] = "Kiota",
                     ["ClientName"] = "RocketsClient",
-                    ["Namespace"] = $"{HostModelShape.RootNamespace}.Clients",
+                    ["Namespace"] = $"{HostPrograms.RootNamespace}.Clients",
                 }
             );
 
@@ -151,7 +150,7 @@ public class SdkChirographTests(string targetFramework)
 
     // nothing registers the client but the joint Chirograph declares and Dovetail writes
     private const string ResolveClient = $$"""
-        using {{HostModelShape.RootNamespace}};
+        using {{HostPrograms.RootNamespace}};
 
         var host = await Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(args).ConfigureDovetail();
         var client = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<{{ClientType}}>(host.Services);

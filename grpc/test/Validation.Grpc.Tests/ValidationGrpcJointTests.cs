@@ -33,7 +33,7 @@ public class ValidationGrpcJointTests
     public async Task Adds_The_Validation_Interceptor_And_The_Notices()
     {
         var services = new ServiceCollection();
-        new ValidationGrpcJoint().Register(await Context(), services);
+        new ValidationGrpcJoint().Register(await JointContext.Create(), services);
         using var provider = services.BuildServiceProvider();
 
         await provider.GetRequiredService<IOptions<GrpcServiceOptions>>().Value.Interceptors.Select(x => x.Type).Should().BeEquivalentTo([typeof(ValidationInterceptor)], CollectionOrdering.Matching);
@@ -115,7 +115,4 @@ public class ValidationGrpcJointTests
     }
 
     private static ValidationFailedException Failure(params ValidationFailure[] failures) => new(new ValidationResult([.. failures,]));
-
-    private static async Task<IDovetailContext> Context() =>
-        await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), []));
 }

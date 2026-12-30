@@ -13,4 +13,7 @@
         <Compile Include="$(SharedTests)ContainerTest.cs" Link="Shared/ContainerTest.cs" />
         <Using Include="Rocket.Surgery.LaunchPad.Testing" />
     </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
+    </ItemGroup>
 </Project>

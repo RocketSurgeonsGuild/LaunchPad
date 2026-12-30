@@ -56,8 +56,8 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Read_The_Idempotency_Key_Header(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts, typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly);
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(Contracts, typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly)
                                   .AddSources(
                                        $$"""
@@ -272,8 +272,8 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
         TestProjectBuilder
            .Create("Contracts")
            .WithGenerator<IdempotentRequestGenerator>()
-           .AddReferences(FrameworkReferences)
-           .AddReferences(MediatorAssemblies(Mediator.Keryx))
+           .AddReferences([.. ReferenceAssemblies.AspNetCore])
+           .AddReferences(MediatorAssemblies)
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Microsoft.Extensions.DependencyInjection.IServiceCollection).Assembly, typeof(Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions).Assembly)
            .AddSources(AttributeSources, Contracts, source)
            .Build();

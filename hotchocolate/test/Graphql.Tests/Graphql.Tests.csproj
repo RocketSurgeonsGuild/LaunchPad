@@ -7,4 +7,8 @@
         <ProjectReference Include="..\..\src\StrawberryShake\Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
         <ProjectReference Include="..\..\src\StrawberryShake.Spatial\Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
 </Project>

@@ -9,4 +9,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\src\NodaTime\Rocket.Surgery.LaunchPad.NodaTime.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)JointContext.cs;$(SharedTests)SerilogRendering.cs;$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
 </Project>

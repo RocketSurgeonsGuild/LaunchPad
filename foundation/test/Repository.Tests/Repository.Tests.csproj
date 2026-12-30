@@ -13,7 +13,7 @@
         <PackageReference Include="YamlDotNet" />
     </ItemGroup>
     <ItemGroup>
-        <!-- running dotnet is what the Hosting tests do as well -->
-        <Compile Include="../Hosting.Tests/Scaffolding/DotnetCli.cs" Link="Scaffolding/DotnetCli.cs" />
+        <!-- running dotnet is what Hosting.Tests and Sdk.Tests do as well -->
+        <ProjectReference Include="../Builds.TestSupport/Builds.TestSupport.csproj" />
     </ItemGroup>
 </Project>

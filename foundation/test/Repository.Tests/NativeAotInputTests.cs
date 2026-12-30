@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Hosting.Tests.Scaffolding;
+using Builds.TestSupport;
 using Repository.Tests.Scaffolding;
 
 namespace Repository.Tests;

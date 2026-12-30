@@ -43,7 +43,7 @@ public class ValidationProblemDetailsJointTests
     {
         var services = new ServiceCollection();
         services.AddExceptionHandler(options => options.StatusCodeSelector = _ => StatusCodes.Status404NotFound);
-        new ValidationProblemDetailsJoint().Register(await Context(), services);
+        new ValidationProblemDetailsJoint().Register(await JointContext.Create(), services);
         using var provider = services.BuildServiceProvider();
 
         var selector = await provider.GetRequiredService<IOptions<ExceptionHandlerOptions>>().Value.StatusCodeSelector.Should().NotBeNull();
@@ -57,8 +57,8 @@ public class ValidationProblemDetailsJointTests
     {
         var services = new ServiceCollection();
         var joint = new ValidationProblemDetailsJoint();
-        joint.Register(await Context(), services);
-        joint.Register(await Context(), services);
+        joint.Register(await JointContext.Create(), services);
+        joint.Register(await JointContext.Create(), services);
 
         await services
              .Count(d => d.ServiceType == typeof(IProblemDetailsWriter) && d.ImplementationType == typeof(ValidationProblemDetailsJoint.ValidationFailedProblemDetailsWriter))
@@ -74,7 +74,7 @@ public class ValidationProblemDetailsJointTests
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
         builder.Services.AddValidationAspNetCoreTestsValidators();
-        var context = await Context();
+        var context = await JointContext.Create();
         new ProblemDetailsJoint().Register(context, builder.Services);
         new SystemTextJsonJoint().Register(context, builder.Services);
         new SystemJsonTextJoint().Register(context, builder.Services);
@@ -144,7 +144,7 @@ public class ValidationProblemDetailsJointTests
     public async Task Writes_The_Failures_Through_The_Json_Contexts()
     {
         var services = new ServiceCollection().AddLogging();
-        var context = await Context();
+        var context = await JointContext.Create();
         new SystemTextJsonJoint().Register(context, services);
         new SystemJsonTextJoint().Register(context, services);
         new ValidationProblemDetailsJoint().Register(context, services);
@@ -187,7 +187,7 @@ public class ValidationProblemDetailsJointTests
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
         builder.Services.AddValidationAspNetCoreTestsValidators();
-        new ValidationProblemDetailsJoint().Register(await Context(), builder.Services);
+        new ValidationProblemDetailsJoint().Register(await JointContext.Create(), builder.Services);
         await using var app = builder.Build();
         app.MapGet(
             "/rockets/{crew:int}",
@@ -211,9 +211,6 @@ public class ValidationProblemDetailsJointTests
         await notices.RootElement[0].GetProperty("severity").GetString().Should().BeEqualTo("Warning");
         await notices.RootElement[0].GetProperty("arguments").GetProperty("Other").GetString().Should().BeEqualTo("7");
     }
-
-    private static async Task<IDovetailContext> Context() =>
-        await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), []));
 }
 
 [Validate]

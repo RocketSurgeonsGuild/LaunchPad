@@ -1,4 +1,3 @@
-using Hosting.Tests.Scaffolding;
 
 using Sdk.Tests.Scaffolding;
 
@@ -28,10 +27,10 @@ public class SdkFileBasedAppTests(string targetFramework)
         await File.WriteAllTextAsync(
             Path.Combine(folder, "app.cs"),
             $$"""
-            #:package {{HostModelShape.HealthChecks}}@{{PinnedVersion(HostModelShape.HealthChecks)}}
+            #:package {{HostPrograms.HealthChecks}}@{{PinnedVersion(HostPrograms.HealthChecks)}}
             #:property TargetFramework={{targetFramework}}
-            #:property RootNamespace={{HostModelShape.RootNamespace}}
-            using {{HostModelShape.RootNamespace}};
+            #:property RootNamespace={{HostPrograms.RootNamespace}}
+            using {{HostPrograms.RootNamespace}};
 
             using var host = await Host.CreateApplicationBuilder(args).ConfigureDovetail();
             System.Console.WriteLine($"HealthChecks:{host.Services.GetService(typeof(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService)) is not null}");

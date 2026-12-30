@@ -519,14 +519,10 @@ public class RulesAnalyzerTests
         var compilation = CSharpCompilation.Create(
             "Rocket.Surgery.LaunchPad.NodaTime",
             [CSharpSyntaxTree.ParseText("namespace Rocket.Surgery.LaunchPad.NodaTime { public static class Marker { } }")],
-            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+            [ReferenceAssemblies.Of(typeof(object).Assembly.Location)],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         );
-        using var image = new MemoryStream();
-        var emitted = compilation.Emit(image);
-        return !emitted.Success
-            ? throw new InvalidOperationException(string.Join("\n", emitted.Diagnostics.Select(d => d.ToString())))
-            : (MetadataReference)MetadataReference.CreateFromImage(image.ToArray());
+        return compilation.ToAssemblyReference();
     }
 
     // The NodaTime members of DatePrimitiveKind, which Primitives' targets turn on when the project references NodaTime.

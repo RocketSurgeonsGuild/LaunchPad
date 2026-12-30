@@ -24,9 +24,10 @@
         <ProjectReference Include="$(EventingTests)AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <!-- running dotnet is what the Hosting tests do as well -->
-        <Compile Include="$(FoundationTests)Hosting.Tests/Scaffolding/DotnetCli.cs" Link="Scaffolding/DotnetCli.cs" />
-        <!-- the pinned package versions and the target frameworks, read as the Hosting tests read them -->
-        <Compile Include="$(FoundationTests)Hosting.Tests/Scaffolding/PinnedPackages.cs" Link="Scaffolding/PinnedPackages.cs" />
+        <ProjectReference Include="$(FoundationTests)Builds.TestSupport/Builds.TestSupport.csproj" />
+        <Using Include="Builds.TestSupport" />
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
     </ItemGroup>
 </Project>

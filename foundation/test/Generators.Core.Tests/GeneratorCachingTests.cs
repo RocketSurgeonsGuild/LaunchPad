@@ -169,7 +169,7 @@ public class GeneratorCachingTests
                 ProtoFirst.Host("[Operation<GetRocket.Request>]"),
                 "[Operation<GetRocket.Request>]",
                 "[Operation<GetRocket.Request>]\n[Operation<ListRockets.Request>]",
-                Contracts.For(Mediator.Keryx),
+                Contracts.Source,
                 ProtoFirst.RocketsProto,
                 ProtoFirst.RocketsMappings
             ) { Shows = "GetRocket" },
@@ -321,9 +321,9 @@ public class GeneratorCachingTests
             new(typeof(GrpcServiceGenerator), "LPAD1014", Wrong("[Operation<GetRocket>] public partial class RocketsService;")),
             new(typeof(GraphQLMutationGenerator), "LPAD1001", Wrong("[Operation<RocketModel>] public partial class RocketMutations;")),
             new(typeof(GraphQLMutationGenerator), "LPAD1019", Wrong("[Operation<GetRocket>] public partial class RocketMutations;")),
-            new(typeof(GrpcProtoServiceGenerator), "LPAD1040", ProtoFirst.Host("[Operation<GetRocket.Request>(Name = \"FindRocket\")]"), Contracts.For(Mediator.Keryx), ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings),
-            new(typeof(GrpcProtoServiceGenerator), "LPAD1041", ProtoFirst.Host("[Operation<GetRocket.Request>]"), Contracts.For(Mediator.Keryx), ProtoFirst.RocketsProto) { Without = "ZeroAlloc.Mapping" },
-            new(typeof(GrpcProtoServiceGenerator), "LPAD1043", ProtoFirst.Host("[Operation<GetRocket.Request>]"), Contracts.For(Mediator.Keryx), ProtoFirst.RocketsProto),
+            new(typeof(GrpcProtoServiceGenerator), "LPAD1040", ProtoFirst.Host("[Operation<GetRocket.Request>(Name = \"FindRocket\")]"), Contracts.Source, ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings),
+            new(typeof(GrpcProtoServiceGenerator), "LPAD1041", ProtoFirst.Host("[Operation<GetRocket.Request>]"), Contracts.Source, ProtoFirst.RocketsProto) { Without = "ZeroAlloc.Mapping" },
+            new(typeof(GrpcProtoServiceGenerator), "LPAD1043", ProtoFirst.Host("[Operation<GetRocket.Request>]"), Contracts.Source, ProtoFirst.RocketsProto),
             new(
                 typeof(PatchHandlerGenerator),
                 "LPAD1025",
@@ -598,7 +598,7 @@ public class GeneratorCachingTests
 
     // Everything the test project itself is compiled against, which is every library a generator looks for.
     internal static readonly MetadataReference[] Libraries =
-        [.. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! ).Split(Path.PathSeparator).Select(TestProjectBuilder.Reference)];
+        [.. ReferenceAssemblies.All];
 
     // Rocket.Surgery.LaunchPad.HotChocolate brings an endpoint extension of the same name as ASP.NET Core's, which the other tests of this
     // project use, so its one interface is declared here, in an assembly of the package's name.

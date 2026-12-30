@@ -268,10 +268,10 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
 
     private static readonly ImmutableArray<MetadataReference> References =
     [
-        .. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
-          .Split(Path.PathSeparator)
+        .. ReferenceAssemblies
+          .Files
           .Where(path => !Path.GetFileName(path).StartsWith("Generators.", StringComparison.Ordinal))
-          .Select(TestProjectBuilder.Reference),
+          .Select(ReferenceAssemblies.Of),
     ];
 
     // The one warning about the application and the fixes for it, in the order they are offered, or null without a warning.
@@ -288,7 +288,7 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
                 references,
                 new(OutputKind.DynamicallyLinkedLibrary)
             );
-            references = references.Add(MetadataReference.CreateFromImage(Emit(contracts)));
+            references = references.Add(contracts.ToAssemblyReference());
         }
 
         var project = workspace.CurrentSolution
@@ -307,7 +307,7 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
         project = files.Aggregate(project, (current, file) => current.AddDocument(file.Name, SourceText.From(file.Text)).Project);
 
         var compilation = ( await project.GetCompilationAsync() )!;
-        _ = Emit(compilation);
+        _ = compilation.ToImage();
         var diagnostics = await compilation.WithAnalyzers([new DesignTimeFactoryAnalyzer()]).GetAllDiagnosticsAsync();
         await diagnostics.Where(d => d.Id == "AD0001").Should().BeEmpty();
         if (diagnostics.SingleOrDefault(d => d.Id == "LPAD5001") is not { } diagnostic) return null;
@@ -319,13 +319,6 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
         }
 
         return new(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture), actions, files.ToDictionary(f => f.Name, f => f.Text));
-    }
-
-    private static byte[] Emit(Compilation compilation)
-    {
-        using var stream = new MemoryStream();
-        var result = compilation.Emit(stream);
-        return result.Success ? stream.ToArray() : throw new InvalidOperationException(string.Join("\n", result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
     }
 
     private sealed record Application
@@ -348,7 +341,7 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
         {
             var operations = await Actions.Single(a => a.Title == title).GetOperationsAsync(CancellationToken.None);
             var project = operations.OfType<ApplyChangesOperation>().Single().ChangedSolution.Projects.Single();
-            _ = Emit(( await project.GetCompilationAsync() )!);
+            _ = ( await project.GetCompilationAsync() )!.ToImage();
             Dictionary<string, string> files = [];
             foreach (var document in project.Documents) files[document.Name] = ( await document.GetTextAsync() ).ToString();
             return files;
