@@ -43,7 +43,7 @@ public class SerilogTemplateTests
         await tree.EmittedTemplates("app").Where(IsSerilogJoint).Should().BeEquivalentTo(CoreJoints, CollectionOrdering.Matching);
         await output.Should().Contain("event: Hello { a: 1, b: [True, null] }");
         // JSON has no largest number and lets a name be empty; Serilog has a largest decimal and wants a name
-        await output.Should().Contain("""event: Odd {"": "nameless", "large": "1e400"}""");
+        await output.Should().Contain("""event: Odd [("": "nameless"), ("large": "1e400")]""");
         await output.Should().Contain("  Pushed = \"from the log context\"");
         await output.Should().Contain("  EnvironmentName = \"Production\"");
         await output.Should().Contain("  ApplicationName = \"app\"");
@@ -140,9 +140,9 @@ public class SerilogTemplateTests
         var withBaggage = await tree.Run("app", "--baggage", Cancellation);
 
         // baggage comes with a request, so it is logged only where the application asks for it; the activity's tags are its own
-        await output.Should().Contain("  rocket");
-        await output.Should().NotContain("  Carried");
-        await withBaggage.Should().Contain("  Carried");
+        await output.Should().Contain("  Attributes = { rocket: \"falcon\" }");
+        await output.Should().NotContain("from the caller");
+        await withBaggage.Should().Contain("from the caller");
         // the sinks write the message with the literal (lj) format, which renders a structure as JSON; the debug sink writes to the trace
         // listeners as well, and the trace listener puts its own prefix in front of the message
         await output.Should().Contain("console: Hello {\"a\": 1, \"b\": [true, null]}");
@@ -363,7 +363,7 @@ public class SerilogTemplateTests
 
         sealed class Capture : ILogEventSink
         {
-            public static readonly HashSet<string> Stable = ["ApplicationName", "AssemblyName", "Data", "EnvironmentName", "Pushed", "SourceContext"];
+            public static readonly HashSet<string> Stable = ["ApplicationName", "AssemblyName", "Attributes", "Baggage", "Data", "EnvironmentName", "Pushed", "SourceContext"];
             public List<LogEvent> Events { get; } = [];
             public void Emit(LogEvent logEvent)
             {
