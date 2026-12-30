@@ -3,7 +3,7 @@
         OpenTelemetry, imported by Rocket.Surgery.LaunchPad.Detection.targets. Unlike the other technologies it follows the host model rather
         than a reference: every application LaunchPad.Hosting is added to (the HostApplication, WebApplication or WebAssembly host model,
         LaunchPadEnableHosting not false) gets its traces, metrics and logs, with the packages that turn on LaunchPad.Hosting's OpenTelemetry
-        joints (src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets):
+        joints (foundation/src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets):
           - every host: Joinery.Dovetail.OpenTelemetry, which turns OpenTelemetry on, and OpenTelemetry.Instrumentation.Http (the HTTP
             client traces and metrics);
           - the generic host and ASP.NET Core: OpenTelemetry.Extensions.Hosting, whose hosted service starts the providers, and the runtime

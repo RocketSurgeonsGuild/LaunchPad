@@ -51,7 +51,7 @@ public sealed record FloorProblem(string Text, bool IsOutOfDate = false);
 /// <summary>
 ///     The floors of <c>build/coverage-floors.json</c> and the coverage they are compared with (<c>CONTRIBUTING.md</c> says how one is changed).
 ///     Both go by the name of the assembly, so a project that moves to another folder keeps its floor. It uses nothing of the pipeline, so
-///     <c>test/Repository.Tests</c> compiles it too.
+///     <c>foundation/test/Repository.Tests</c> compiles it too.
 /// </summary>
 public static partial class CoverageFloors
 {

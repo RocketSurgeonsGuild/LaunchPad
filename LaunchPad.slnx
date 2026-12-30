@@ -87,6 +87,82 @@
     <Project Path="eventing/test/ServerSentEvents.Tests/ServerSentEvents.Tests.csproj" />
     <Project Path="eventing/test/SignalR.Tests/SignalR.Tests.csproj" />
   </Folder>
+  <Folder Name="/foundation/" />
+  <Folder Name="/foundation/src/">
+    <Project Path="foundation/src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" />
+    <Project Path="foundation/src/Foundation.Tasks/Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj" />
+    <Project Path="foundation/src/AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
+    <Project Path="foundation/src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
+    <Project Path="foundation/src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
+    <Project Path="foundation/src/Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
+    <Project Path="foundation/src/EntityFramework/Rocket.Surgery.LaunchPad.EntityFramework.csproj" />
+    <Project Path="foundation/src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
+    <Project Path="foundation/src/Hosting/Rocket.Surgery.LaunchPad.Hosting.csproj" />
+    <Project Path="foundation/src/NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
+    <Project Path="foundation/src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
+    <Project Path="foundation/src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
+    <Project Path="foundation/src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
+    <Project Path="foundation/src/Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
+    <Project Path="foundation/src/Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
+  </Folder>
+  <Folder Name="/foundation/test/">
+    <Project Path="foundation/test/Analyzers.Tests/Analyzers.Tests.csproj" />
+    <Project Path="foundation/test/Api.Functional.Tests/Api.Functional.Tests.csproj" />
+    <Project Path="foundation/test/Api.Generators.Tests/Api.Generators.Tests.csproj" />
+    <Project Path="foundation/test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
+    <Project Path="foundation/test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
+    <Project Path="foundation/test/Extensions.Tests/Extensions.Tests.csproj" />
+    <Project Path="foundation/test/Hosting.Tests/Hosting.Tests.csproj" />
+    <Project Path="foundation/test/Idempotency.AspNetCore.Tests/Idempotency.AspNetCore.Tests.csproj" />
+    <Project Path="foundation/test/Idempotency.Tests/Idempotency.Tests.csproj" />
+    <Project Path="foundation/test/NodaTime.Tests/NodaTime.Tests.csproj" />
+    <Project Path="foundation/test/Primitives.Behavior.Tests/Primitives.Behavior.Tests.csproj" />
+    <Project Path="foundation/test/Primitives.Json.Tests/Primitives.Json.Tests.csproj" />
+    <Project Path="foundation/test/Primitives.Json.Types/Primitives.Json.Types.csproj" />
+    <Project Path="foundation/test/Primitives.Tests/Primitives.Tests.csproj" />
+    <Project Path="foundation/test/Authorization.AspNetCore.Tests/Authorization.AspNetCore.Tests.csproj" />
+    <Project Path="foundation/test/Authorization.Tests.Unchecked/Authorization.Tests.Unchecked.csproj" />
+    <Project Path="foundation/test/Authorization.Tests/Authorization.Tests.csproj" />
+    <Project Path="foundation/test/EntityFramework.Tests/EntityFramework.Tests.csproj" />
+    <Project Path="foundation/test/NodaTime.Serilog.Tests/NodaTime.Serilog.Tests.csproj" />
+    <Project Path="foundation/test/Repository.Tests/Repository.Tests.csproj" />
+    <Project Path="foundation/test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
+    <Project Path="foundation/test/Spatial.Serilog.Tests/Spatial.Serilog.Tests.csproj" />
+    <Project Path="foundation/test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
+    <Project Path="foundation/test/Validation.AspNetCore.Tests/Validation.AspNetCore.Tests.csproj" />
+    <Project Path="foundation/test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
+    <Project Path="foundation/test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
+    <Project Path="foundation/test/Validation.Tests/Validation.Tests.csproj" />
+    <Project Path="foundation/test/Validation.Transports.Tests/Validation.Transports.Tests.csproj" />
+    <Project Path="foundation/test/TestSupport/TestSupport.csproj" />
+  </Folder>
+  <Folder Name="/foundation/test/Api/" />
+  <Folder Name="/foundation/test/Api/Aot/">
+    <File Path="foundation/test/Api/Aot/Directory.Build.props" />
+    <File Path="foundation/test/Api/Aot/verify.sh" />
+    <Project Path="foundation/test/Api/Aot/Api.Aot.Application/Api.Aot.Application.csproj" />
+    <Project Path="foundation/test/Api/Aot/Api.Aot.Contracts/Api.Aot.Contracts.csproj" />
+    <Project Path="foundation/test/Api/Aot/Api.Aot.Server/Api.Aot.Server.csproj" />
+    <Project Path="foundation/test/Api/Aot/Authorization.Aot/Authorization.Aot.csproj" />
+    <Project Path="foundation/test/Api/Aot/Packages.Aot/Packages.Aot.csproj" />
+  </Folder>
+  <Folder Name="/foundation/test/Api/Functional/">
+    <File Path="foundation/test/Api/Functional/Directory.Build.props" />
+    <File Path="foundation/test/Api/Functional/Shared/FixtureOpenApi.cs" />
+    <File Path="foundation/test/Api/Functional/Shared/RocketStore.cs" />
+  </Folder>
+  <Folder Name="/foundation/test/Api/Functional/Clients/">
+    <File Path="foundation/test/Api/Functional/Clients/Directory.Build.props" />
+    <File Path="foundation/test/Api/Functional/Clients/Directory.Build.targets" />
+    <Project Path="foundation/test/Api/Functional/Clients/Api.Functional.GraphQLClient/Api.Functional.GraphQLClient.csproj" />
+    <Project Path="foundation/test/Api/Functional/Clients/Api.Functional.GrpcClient/Api.Functional.GrpcClient.csproj" />
+    <Project Path="foundation/test/Api/Functional/Clients/Api.Functional.HttpClient/Api.Functional.HttpClient.csproj" />
+    <Project Path="foundation/test/Api/Functional/Clients/Api.Functional.SpecExport/Api.Functional.SpecExport.csproj" />
+  </Folder>
+  <Folder Name="/foundation/test/Api/Functional/Keryx/">
+    <Project Path="foundation/test/Api/Functional/Keryx/Api.Functional.Keryx.Contracts/Api.Functional.Keryx.Contracts.csproj" />
+    <Project Path="foundation/test/Api/Functional/Keryx/Api.Functional.Keryx.Server/Api.Functional.Keryx.Server.csproj" />
+  </Folder>
   <Folder Name="/grpc/" />
   <Folder Name="/grpc/src/">
     <Project Path="grpc/src/Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
@@ -155,44 +231,7 @@
   <Folder Name="/sdk/test/">
     <Project Path="sdk/test/Sdk.Tests/Sdk.Tests.csproj" />
   </Folder>
-  <Folder Name="/src/">
-    <Project Path="src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" />
-    <Project Path="src/Foundation.Tasks/Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj" />
-    <Project Path="src/AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
-    <Project Path="src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
-    <Project Path="src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
-    <Project Path="src/Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
-    <Project Path="src/EntityFramework/Rocket.Surgery.LaunchPad.EntityFramework.csproj" />
-    <Project Path="src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
-    <Project Path="src/Hosting/Rocket.Surgery.LaunchPad.Hosting.csproj" />
-    <Project Path="src/NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
-    <Project Path="src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
-    <Project Path="src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
-    <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
-    <Project Path="src/Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
-    <Project Path="src/Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
-  </Folder>
   <Folder Name="/test/">
-    <Project Path="test/Analyzers.Tests/Analyzers.Tests.csproj" />
-    <Project Path="test/Api.Functional.Tests/Api.Functional.Tests.csproj" />
-    <Project Path="test/Api.Generators.Tests/Api.Generators.Tests.csproj" />
-    <Project Path="test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
-    <Project Path="test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
-    <Project Path="test/Extensions.Tests/Extensions.Tests.csproj" />
-    <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />
-    <Project Path="test/Idempotency.AspNetCore.Tests/Idempotency.AspNetCore.Tests.csproj" />
-    <Project Path="test/Idempotency.Tests/Idempotency.Tests.csproj" />
-    <Project Path="test/NodaTime.Tests/NodaTime.Tests.csproj" />
-    <Project Path="test/Primitives.Behavior.Tests/Primitives.Behavior.Tests.csproj" />
-    <Project Path="test/Primitives.Json.Tests/Primitives.Json.Tests.csproj" />
-    <Project Path="test/Primitives.Json.Types/Primitives.Json.Types.csproj" />
-    <Project Path="test/Primitives.Tests/Primitives.Tests.csproj" />
-    <Project Path="test/Authorization.AspNetCore.Tests/Authorization.AspNetCore.Tests.csproj" />
-    <Project Path="test/Authorization.Tests.Unchecked/Authorization.Tests.Unchecked.csproj" />
-    <Project Path="test/Authorization.Tests/Authorization.Tests.csproj" />
-    <Project Path="test/EntityFramework.Tests/EntityFramework.Tests.csproj" />
-    <Project Path="test/NodaTime.Serilog.Tests/NodaTime.Serilog.Tests.csproj" />
-    <Project Path="test/Repository.Tests/Repository.Tests.csproj" />
     <Project Path="test/Sample.AppHost.Tests/Sample.AppHost.Tests.csproj" />
     <Project Path="test/Sample.BlazorServer.Tests/Sample.BlazorServer.Tests.csproj" />
     <Project Path="test/Sample.BlazorWasm.Tests/Sample.BlazorWasm.Tests.csproj" />
@@ -205,41 +244,5 @@
     <Project Path="test/Sample.Pages.Tests/Sample.Pages.Tests.csproj" />
     <Project Path="test/Sample.Restful.Tests/Sample.Restful.Tests.csproj" />
     <Project Path="test/Sample.Worker.Tests/Sample.Worker.Tests.csproj" />
-    <Project Path="test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
-    <Project Path="test/Spatial.Serilog.Tests/Spatial.Serilog.Tests.csproj" />
-    <Project Path="test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
-    <Project Path="test/Validation.AspNetCore.Tests/Validation.AspNetCore.Tests.csproj" />
-    <Project Path="test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
-    <Project Path="test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
-    <Project Path="test/Validation.Tests/Validation.Tests.csproj" />
-    <Project Path="test/Validation.Transports.Tests/Validation.Transports.Tests.csproj" />
-    <Project Path="test/TestSupport/TestSupport.csproj" />
-  </Folder>
-  <Folder Name="/test/Api/" />
-  <Folder Name="/test/Api/Aot/">
-    <File Path="test/Api/Aot/Directory.Build.props" />
-    <File Path="test/Api/Aot/verify.sh" />
-    <Project Path="test/Api/Aot/Api.Aot.Application/Api.Aot.Application.csproj" />
-    <Project Path="test/Api/Aot/Api.Aot.Contracts/Api.Aot.Contracts.csproj" />
-    <Project Path="test/Api/Aot/Api.Aot.Server/Api.Aot.Server.csproj" />
-    <Project Path="test/Api/Aot/Authorization.Aot/Authorization.Aot.csproj" />
-    <Project Path="test/Api/Aot/Packages.Aot/Packages.Aot.csproj" />
-  </Folder>
-  <Folder Name="/test/Api/Functional/">
-    <File Path="test/Api/Functional/Directory.Build.props" />
-    <File Path="test/Api/Functional/Shared/FixtureOpenApi.cs" />
-    <File Path="test/Api/Functional/Shared/RocketStore.cs" />
-  </Folder>
-  <Folder Name="/test/Api/Functional/Clients/">
-    <File Path="test/Api/Functional/Clients/Directory.Build.props" />
-    <File Path="test/Api/Functional/Clients/Directory.Build.targets" />
-    <Project Path="test/Api/Functional/Clients/Api.Functional.GraphQLClient/Api.Functional.GraphQLClient.csproj" />
-    <Project Path="test/Api/Functional/Clients/Api.Functional.GrpcClient/Api.Functional.GrpcClient.csproj" />
-    <Project Path="test/Api/Functional/Clients/Api.Functional.HttpClient/Api.Functional.HttpClient.csproj" />
-    <Project Path="test/Api/Functional/Clients/Api.Functional.SpecExport/Api.Functional.SpecExport.csproj" />
-  </Folder>
-  <Folder Name="/test/Api/Functional/Keryx/">
-    <Project Path="test/Api/Functional/Keryx/Api.Functional.Keryx.Contracts/Api.Functional.Keryx.Contracts.csproj" />
-    <Project Path="test/Api/Functional/Keryx/Api.Functional.Keryx.Server/Api.Functional.Keryx.Server.csproj" />
   </Folder>
 </Solution>

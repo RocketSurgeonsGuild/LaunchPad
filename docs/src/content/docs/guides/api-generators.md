@@ -1281,7 +1281,7 @@ The generators don't write clients. Each server describes itself in a standard f
 
 Write the spec at build or in CI, for example from a small console app or test that starts the server with `TestServer` and saves
 the OpenAPI document of each [audience](#audiences) the client calls (`/openapi/public-v2.json`), `/graphql?sdl` and `GetProto()`, then point the client generator at the files. LaunchPad's own functional tests do that
-(`test/Api/Functional/Clients`): a Kiota client (through [Chirograph][chirograph]), Grpc.Tools and StrawberryShake clients, generated
+(`foundation/test/Api/Functional/Clients`): a Kiota client (through [Chirograph][chirograph]), Grpc.Tools and StrawberryShake clients, generated
 from the specs on every build. The sample tests generate Refitter clients through Chirograph straight from the sample servers' projects.
 
 [chirograph]: https://rocketsurgeonsguild.github.io/Chirograph/
@@ -1517,7 +1517,7 @@ both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code f
 project's own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1030 also
 checks the [Minimal API endpoints you write yourself](../json-and-native-aot/#minimal-api-endpoints-you-write), and LPAD1055 is the same
 check for the actions of [your own controllers](../json-and-native-aot/#controllers). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint
-filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP.
+filters don't apply. `foundation/test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP.
 
 ## Diagnostics
 

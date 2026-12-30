@@ -273,10 +273,10 @@ the AOT compatible one. A package whose dependencies aren't usable under native 
 | `Rocket.Surgery.LaunchPad.HotChocolate`                   | **no**     | Hot Chocolate's server isn't usable under native AOT yet (below).                                                                                                                            |
 | `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`     | **no**     | The caller of access rules in GraphQL fields, for the same reason.                                                                                                                           |
 
-`test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them.
-It fails on any warning except the dependency warnings `test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below.
-`test/Api/Aot/Authorization.Aot` is a console application that checks that access rules hold under native AOT.
-`test/Api/Aot/Api.Aot.Application` is an application wired by its Joints, whose OpenAPI and AsyncAPI documents have to be the same under
+`foundation/test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them.
+It fails on any warning except the dependency warnings `foundation/test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below.
+`foundation/test/Api/Aot/Authorization.Aot` is a console application that checks that access rules hold under native AOT.
+`foundation/test/Api/Aot/Api.Aot.Application` is an application wired by its Joints, whose OpenAPI and AsyncAPI documents have to be the same under
 native AOT as under JIT.
 
 ### What isn't supported under native AOT

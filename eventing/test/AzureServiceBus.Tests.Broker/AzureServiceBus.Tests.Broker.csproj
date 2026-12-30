@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <!-- What the tests send to in place of Azure Service Bus, and a process of its own for the native AOT check (test/Api/Aot/verify.sh). -->
+    <!-- What the tests send to in place of Azure Service Bus, and a process of its own for the native AOT check (foundation/test/Api/Aot/verify.sh). -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <OutputType>Exe</OutputType>

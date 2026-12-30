@@ -27,7 +27,7 @@
           - Sdk/Packages.props is only written when the SDK is packed. It holds the versions of what the SDK adds, which central package
             management gives here (Dovetail's SDK leaves the version off a package Directory.Packages.props pins), and the versions of the
             Dovetail and Chirograph SDKs, which global.json gives.
-          - The SDK adds LaunchPad's packages, and the samples build against the projects in src/: Directory.LaunchPadSdk.targets, between
+          - The SDK adds LaunchPad's packages, and the samples build against the projects of the areas: Directory.LaunchPadSdk.targets, between
             LaunchPad's detection and the file of Dovetail's SDK that turns what both found into PackageReferences, makes each a
             ProjectReference.
 

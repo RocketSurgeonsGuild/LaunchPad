@@ -21,7 +21,7 @@
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     </PropertyGroup>
     <!--
-        The target frameworks of every project in src/, sample/ and test/, oldest first. No project file names a framework itself; each sets
+        The target frameworks of every project of every area, oldest first. No project file names a framework itself; each sets
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks> (the WebAssembly projects the -browser form, the few that build for
         one framework the newest or the oldest). The generators, analyzers, MSBuild task and SDK packages stay on netstandard2.0, which the compiler and
         MSBuild load. Adding a framework starts here: CONTRIBUTING.md ("Adding a target framework") lists everything else that changes.

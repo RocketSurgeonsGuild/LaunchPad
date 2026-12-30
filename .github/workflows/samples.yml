@@ -4,7 +4,7 @@ name: samples
 # build/pack.proj packs the SDK and the packages it adds first. The other samples build and are tested with the solution in build.yml.
 # The worker, the console app (the project SDK syntax) and the file-based app print their health (and the file-based app its NodaTime
 # clock), which this checks; the web app only builds.
-# It also publishes the native AOT check (test/Api/Aot): LaunchPad's native AOT compatible packages (ASP.NET Core, gRPC, server-sent
+# It also publishes the native AOT check (foundation/test/Api/Aot): LaunchPad's native AOT compatible packages (ASP.NET Core, gRPC, server-sent
 # events, Azure Service Bus, StrawberryShake, NodaTime, Spatial), which must publish without a trimming or AOT warning outside
 # Packages.Aot/dependency-warnings.txt, and the API generators' server, which must publish without any and answer a round trip over HTTP
 # and send its events, to a client and to a topic.
@@ -32,10 +32,10 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    # Both jobs build their own projects (sample/Sample.Sdk, test/Api/Aot) from those in src/ and the files at the root they are built with, plus the
+    # Both jobs build their own projects (sample/Sample.Sdk, foundation/test/Api/Aot) from those in the src folders of the areas and the files at the root they are built with, plus the
     # toolchain (.config/mise.toml, global.json, NuGet.config) and this workflow. Anything else skips them; tags always run them. A pattern names a project's own folder and not what is above
     # it (**/src/), so it still matches when the project moves below another top folder. The docs have a src folder too, which is why they are
-    # excluded. test/Repository.Tests fails when a pattern matches no file, or when the api-aot filter misses something verify.sh builds.
+    # excluded. foundation/test/Repository.Tests fails when a pattern matches no file, or when the api-aot filter misses something verify.sh builds.
     changes:
         runs-on: ubuntu-latest
         permissions:

@@ -49,9 +49,9 @@ Contents:
 
 LaunchPad does not write the OpenAPI document. It annotates endpoints, and ASP.NET Core builds the document at run time:
 
-- A generated endpoint carries its document name as its group name ([`MinimalApiGenerator.cs`](../../src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L230), [`ControllerGenerator.cs`](../../src/Analyzers/Api/Controllers/ControllerGenerator.cs#L193)). The name is the audience and, when there is one, the version ([`Models.cs`](../../src/Analyzers/Api/Core/Models.cs#L289-L303)).
-- [`OpenApiDocumentsGenerator`](../../src/Analyzers/Api/OpenApiDocumentsGenerator.cs#L21-L45) writes `AddLaunchPadOpenApiDocuments()`, and a [template in Foundation](../../src/Foundation/build/LaunchPadOpenApiDocumentsJoint.cs.template) supplies the joint that calls it.
-- [`OpenApiJoint`](../../src/AspNetCore/Joints/OpenApiJoint.cs#L23-L46) always calls `AddOpenApi()` and puts LaunchPad's transformers on every document.
+- A generated endpoint carries its document name as its group name ([`MinimalApiGenerator.cs`](../../foundation/src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L230), [`ControllerGenerator.cs`](../../foundation/src/Analyzers/Api/Controllers/ControllerGenerator.cs#L193)). The name is the audience and, when there is one, the version ([`Models.cs`](../../foundation/src/Analyzers/Api/Core/Models.cs#L289-L303)).
+- [`OpenApiDocumentsGenerator`](../../foundation/src/Analyzers/Api/OpenApiDocumentsGenerator.cs#L21-L45) writes `AddLaunchPadOpenApiDocuments()`, and a [template in Foundation](../../foundation/src/Foundation/build/LaunchPadOpenApiDocumentsJoint.cs.template) supplies the joint that calls it.
+- [`OpenApiJoint`](../../foundation/src/AspNetCore/Joints/OpenApiJoint.cs#L23-L46) always calls `AddOpenApi()` and puts LaunchPad's transformers on every document.
 - [`ScalarJoint`](../../openapi/src/Scalar/Joints/ScalarJoint.cs) maps the documents and the viewer. It finds names [only among `OpenApiOptions` registrations](../../openapi/src/Scalar/OpenApi/OpenApiDocumentNames.cs#L20-L35), so it would not see an AsyncAPI document.
 - Files are written at build time by `Microsoft.Extensions.ApiDescription.Server`, which each project opts into ([`Sample.Minimal`](../../sample/Sample.Minimal/Sample.Minimal.csproj)). No LaunchPad package adds it. _(Single source)_
 
@@ -59,7 +59,7 @@ LaunchPad does not write the OpenAPI document. It annotates endpoints, and ASP.N
 
 ### What already crosses the wire
 
-- **Streams.** A Keryx stream request is answered over HTTP as `application/x-ndjson`, one JSON item per line ([generator](../../src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L473-L519)), and over gRPC as server streaming ([`GrpcEmit.cs`](../../src/Analyzers/Api/Core/GrpcEmit.cs#L48)). GraphQL hosts skip it with LPAD1015 ([`GraphQLMutationGenerator.cs`](../../src/Analyzers/Api/GraphQL/GraphQLMutationGenerator.cs#L45-L49)).
+- **Streams.** A Keryx stream request is answered over HTTP as `application/x-ndjson`, one JSON item per line ([generator](../../foundation/src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L473-L519)), and over gRPC as server streaming ([`GrpcEmit.cs`](../../foundation/src/Analyzers/Api/Core/GrpcEmit.cs#L48)). GraphQL hosts skip it with LPAD1015 ([`GraphQLMutationGenerator.cs`](../../foundation/src/Analyzers/Api/GraphQL/GraphQLMutationGenerator.cs#L45-L49)).
 - **These streams are already documented.** The OpenAPI document lists the NDJSON response as an array of its items ([snapshot](../../test/Sample.Minimal.Tests/snapshots/FoundationTests.OpenApiDocument_name=private-v1.DotNet11_0.verified.txt#L1372-L1385)), which [OpenAPI 3.2 defines](https://github.com/OAI/OpenAPI-Specification/blob/3.2.0/versions/3.2.0.md) for sequential media types. One gap: the error line that can end a stream of unions is not in the 200 schema.
 - **GraphQL subscriptions were dropped** in phase 4 of the [API generators plan](api-generators-plan.md). No ADR or design note decides anything about AsyncAPI, events or brokers.
 
@@ -69,17 +69,17 @@ A Keryx notification never leaves the process. [`IPublisher`](https://github.com
 
 Three consequences for an event:
 
-- An operation host cannot list a notification: `[Operation<T>]` knows [three request interfaces](../../src/Shared/MediatorLibraries.cs#L25-L33) and reports anything else.
-- A notification is not in the [JSON context manifest](../../src/Analyzers/Json/JsonContextManifestGenerator.cs#L81-L116) unless it says `[IncludeInJsonContext]` or tracks its properties. An event type would have the same problem, and without JSON metadata it can be neither sent nor described under [ADR-0007](../adr/0007-no-json-reflection.md).
+- An operation host cannot list a notification: `[Operation<T>]` knows [three request interfaces](../../foundation/src/Shared/MediatorLibraries.cs#L25-L33) and reports anything else.
+- A notification is not in the [JSON context manifest](../../foundation/src/Analyzers/Json/JsonContextManifestGenerator.cs#L81-L116) unless it says `[IncludeInJsonContext]` or tracks its properties. An event type would have the same problem, and without JSON metadata it can be neither sent nor described under [ADR-0007](../adr/0007-no-json-reflection.md).
 - Keryx's manifest lists the types a host [handles](https://github.com/RocketSurgeonsGuild/Keryx/blob/88bda754661414620a3a903012551c86ba81bbc2/src/Keryx/Internal/KeryxHandlerAttribute.cs#L11-L80), not those it publishes. What an application sends must be declared. [ADR-0003](../adr/0003-explicit-operation-hosts.md) already rejects scanning for marked requests.
 
 Separately, the draft [Keryx PR #11](https://github.com/RocketSurgeonsGuild/Keryx/pull/11) removes `IStreamRequest<T>`, which LaunchPad matches by name today. Built against it, LaunchPad's validator behavior does not compile, and nothing about dispatching a received event changes _(single source)_.
 
 ### What a new generator can reuse
 
-- **As it is:** finding hosts, names, groups, versions, audiences, summaries, deprecation, union cases and the reader of validation rule attributes ([`HostPipeline.cs`](../../src/Analyzers/Api/Core/HostPipeline.cs), [`Models.cs`](../../src/Analyzers/Api/Core/Models.cs), [`SchemaRules.cs`](../../src/Analyzers/Api/Core/SchemaRules.cs)). This covers requests and streams; the model has no shape for an event.
-- **Not reusable:** verbs, routes, statuses, headers and all of [`OpenApiEmit.cs`](../../src/Analyzers/Api/Core/OpenApiEmit.cs), which is written against Microsoft.OpenApi.
-- **Rules from a `Validate` function** exist only at run time, in [`ValidationManifest`](../../src/Foundation/Validation/ValidationManifest.cs). It is plain data that an AsyncAPI schema step could read. _(Single source)_
+- **As it is:** finding hosts, names, groups, versions, audiences, summaries, deprecation, union cases and the reader of validation rule attributes ([`HostPipeline.cs`](../../foundation/src/Analyzers/Api/Core/HostPipeline.cs), [`Models.cs`](../../foundation/src/Analyzers/Api/Core/Models.cs), [`SchemaRules.cs`](../../foundation/src/Analyzers/Api/Core/SchemaRules.cs)). This covers requests and streams; the model has no shape for an event.
+- **Not reusable:** verbs, routes, statuses, headers and all of [`OpenApiEmit.cs`](../../foundation/src/Analyzers/Api/Core/OpenApiEmit.cs), which is written against Microsoft.OpenApi.
+- **Rules from a `Validate` function** exist only at run time, in [`ValidationManifest`](../../foundation/src/Foundation/Validation/ValidationManifest.cs). It is plain data that an AsyncAPI schema step could read. _(Single source)_
 
 The house rules split the work in two: generator code in the one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)) and run-time code in an integration package ([ADR-0002](../adr/0002-package-per-integration.md)). The Scalar package (commit `b87de63825`, [#3449](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3449)) is the closest example of adding one.
 
@@ -177,7 +177,7 @@ Two additions made every registration order tried work, at build time and under 
 - **A module initializer in the executable** that loads `Bielu.AspNetCore.ApiDescriptions` first while the files are written. The tool [uses the first loaded assembly that has a document provider](https://github.com/dotnet/aspnetcore/blob/v11.0.1/src/Tools/GetDocumentInsider/src/Commands/GetDocumentCommandWorker.cs#L205-L216), so it asks Bielu's, which lists every document without the proxy. In a library the initializer ran too late, so LaunchPad could ship it only as a template written into the application. It rests on the order of `AppDomain.GetAssemblies()`, which was found documented nowhere, and on that path an `--openapi-version` option is [not passed on](https://github.com/dotnet/aspnetcore/blob/v11.0.1/src/Tools/GetDocumentInsider/src/Commands/GetDocumentCommandWorker.cs#L355-L366): the file was OpenAPI 3.2.0 instead of 3.0.4.
 - **Putting back what `AddAsyncApi` removed**, comparing service descriptors by reference and naming no type. At run time this made the order irrelevant, including an `AddOpenApi` the application calls before `ConfigureDovetail()`, which a joint can see through the public keyed `IOpenApiDocumentProvider`. It also fixed the JIT bug above.
 
-**Ordering joints does not replace them.** Dovetail sorts joints [by `Priority`, then visits their `Before` and `After` edges](https://github.com/RocketSurgeonsGuild/Dovetail/blob/v0.9.1/src/Joinery.Dovetail/Infrastructure/DovetailResolver.cs#L25-L109). `[BeforeJoint<OpenApiJoint>]` orders a joint against `OpenApiJoint` only: the joints that register LaunchPad's documents are [internal templates](../../src/Foundation/build/LaunchPadOpenApiDocumentsJoint.cs.template#L21) that cannot be named, and a library's internal joint that called `AddOpenApi` ran before it in a test. `Priority => int.MinValue` ran first, by convention only. No joint runs before what the application registers ahead of `ConfigureDovetail()`.
+**Ordering joints does not replace them.** Dovetail sorts joints [by `Priority`, then visits their `Before` and `After` edges](https://github.com/RocketSurgeonsGuild/Dovetail/blob/v0.9.1/src/Joinery.Dovetail/Infrastructure/DovetailResolver.cs#L25-L109). `[BeforeJoint<OpenApiJoint>]` orders a joint against `OpenApiJoint` only: the joints that register LaunchPad's documents are [internal templates](../../foundation/src/Foundation/build/LaunchPadOpenApiDocumentsJoint.cs.template#L21) that cannot be named, and a library's internal joint that called `AddOpenApi` ran before it in a test. `Priority => int.MinValue` ran first, by convention only. No joint runs before what the application registers ahead of `ConfigureDovetail()`.
 
 Two more findings of these runs:
 
@@ -188,7 +188,7 @@ Two more findings of these runs:
 
 The publish gave 20 trimming and AOT warnings, mostly in ByteBard.AsyncAPI. A similar application without Bielu gave none _(single source)_. Bielu's own remain whichever provider is used, because [`AddAsyncApi` refers to the reflection one](https://github.com/bielu/Bielu.AspNetCore.ApiDescriptions/blob/v3.6.2/src/Bielu.AspNetCore.AsyncApi/Extensions/AsyncApiServiceCollectionExtensions.cs#L117-L132).
 
-LaunchPad's [`verify.sh`](../../test/Api/Aot/verify.sh) fails on this. `Packages.Aot` accepts only origins [listed as known](../../test/Api/Aot/Packages.Aot/dependency-warnings.txt), one today, and `Api.Aot.Server` accepts none.
+LaunchPad's [`verify.sh`](../../foundation/test/Api/Aot/verify.sh) fails on this. `Packages.Aot` accepts only origins [listed as known](../../foundation/test/Api/Aot/Packages.Aot/dependency-warnings.txt), one today, and `Api.Aot.Server` accepts none.
 
 ### Build-time files
 
@@ -287,16 +287,16 @@ It ran in a host and in a referenced library, under JIT and native AOT, with Lau
 - **An application that only sends** gets no Keryx diagnostic, as long as the event is a plain type.
 - **The event's rules can be skipped silently.** They run only if the request says `[Validate]` and its event member `[ValidateNested]`. LPAD3002 warns when `[Validate]` alone is missing; without both, or without `[ValidateNested]`, nothing warns.
 - **`[ValidateNested]` on an event with no rules** builds without a diagnostic and then throws on every send, because no validator is registered for the event. A generator that cannot see types cannot tell whether an event has rules.
-- **A validator of LaunchPad's own** for the request, which validates the event when the event has a validator and passes it otherwise, worked without either attribute and with [`LaunchPadValidatorBehavior`](../../src/Foundation/build/LaunchPadValidatorBehavior.cs.template) unchanged. Its failures name the event's members (`Name`), where the attributes give `Event.Name`. A missing registration would skip validation silently too.
+- **A validator of LaunchPad's own** for the request, which validates the event when the event has a validator and passes it otherwise, worked without either attribute and with [`LaunchPadValidatorBehavior`](../../foundation/src/Foundation/build/LaunchPadValidatorBehavior.cs.template) unchanged. Its failures name the event's members (`Name`), where the attributes give `Event.Name`. A missing registration would skip validation silently too.
 - **One scope per message.** Behaviors and handler run in the scope `ISender` was resolved from, and Keryx [creates none](https://github.com/RocketSurgeonsGuild/Keryx/blob/v0.2.2/Readme.md#L550-L555). A `DbContext` shared by the handler, an inbox and an outbox follows that scope.
 - **A behavior can be limited to received events**, and can read the message ID and delivery count from the request.
-- **A failed validation is an exception.** A request with no response [throws `ValidationFailedException`](../../src/Foundation/build/LaunchPadValidatorBehavior.cs.template#L53-L70). If the receiver lets it escape, Service Bus delivers the same invalid event again until the limit. It can be thrown by the call to `Send` itself, before there is a task to await _(single source)_.
+- **A failed validation is an exception.** A request with no response [throws `ValidationFailedException`](../../foundation/src/Foundation/build/LaunchPadValidatorBehavior.cs.template#L53-L70). If the receiver lets it escape, Service Bus delivers the same invalid event again until the limit. It can be thrown by the call to `Send` itself, before there is a task to await _(single source)_.
 
 **Duplicates.** LaunchPad's [idempotency behavior](../adr/0016-idempotency-is-a-mediator-behavior.md) is not an inbox as it stands:
 
-- It does not run for a request with no response, and [no diagnostic says so](../../src/Analyzers/Idempotency/IdempotentRequestGenerator.cs#L97-L98).
-- With a union response it skips duplicates, but a delivery count in the request changes the [hash it compares](../../src/Foundation/Idempotency/IdempotencyBehavior.cs), so a redelivery is answered as a misused key. A process that dies in a handler leaves the key in use until it expires, 24 hours by default.
-- Its [default store](../../src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs) can lose entries. ADR-0016 expects an application that needs more to replace the store.
+- It does not run for a request with no response, and [no diagnostic says so](../../foundation/src/Analyzers/Idempotency/IdempotentRequestGenerator.cs#L97-L98).
+- With a union response it skips duplicates, but a delivery count in the request changes the [hash it compares](../../foundation/src/Foundation/Idempotency/IdempotencyBehavior.cs), so a redelivery is answered as a misused key. A process that dies in a handler leaves the key in use until it expires, 24 hours by default.
+- Its [default store](../../foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs) can lose entries. ADR-0016 expects an application that needs more to replace the store.
 
 A behavior limited to received events that writes the event's ID in the handler's transaction is [the inbox](#the-inbox).
 
@@ -388,7 +388,7 @@ An outbox library on its own would also fit, with the plain client behind it. [Z
 - Microsoft calls EF Core's native AOT support [highly experimental and not suited for production](https://github.com/dotnet/EntityFramework.Docs/blob/6f80bb51a523b1b48a960f0e5479c61bee5835cb/entity-framework/core/performance/nativeaot-and-precompiled-queries.md). It needs a [compiled model](https://github.com/dotnet/efcore/blob/v11.0.1/src/EFCore/Properties/CoreStrings.resx#L1364-L1369).
 - Every LINQ query must be precompiled, and one that cannot be fails the publish. Setting a constant with `ExecuteUpdateAsync`, as an outbox does to claim a row, [crashes the precompiler](https://github.com/dotnet/efcore/issues/39271). `SaveChanges` and plain SQL need no precompiled query, and an outbox can be written with those alone.
 - On PostgreSQL an entity with a `DateTime` or `DateTimeOffset` column fails with "missing native code". That includes the application's own entities. Mocha's outbox ran after the affected comparers were rooted by hand. The same entity works on SQLite, and SQL Server was not tried.
-- The publish gives hundreds of warnings from EF Core. LaunchPad's [`verify.sh`](../../test/Api/Aot/verify.sh) accepts only origins listed as known.
+- The publish gives hundreds of warnings from EF Core. LaunchPad's [`verify.sh`](../../foundation/test/Api/Aot/verify.sh) accepts only origins listed as known.
 
 **What each outbox did:**
 

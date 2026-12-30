@@ -2,17 +2,17 @@
     <!--
         Where the areas of the repository are. A project file names a file of another area by the property of that area
         ($(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj) and a file of its own area by a relative path, so moving an area
-        takes only its two lines here and its entries in LaunchPad.slnx. RelativePathTests in test/Repository.Tests knows which project belongs to which area, and
-        fails for a path that leaves an area or names it by the property of another one.
+        takes only its two lines here and its entries in LaunchPad.slnx. RelativePathTests in foundation/test/Repository.Tests
+        fails for a path that leaves an area any other way.
 
-        An area that hasn't moved to its own folder is still in src/ and test/. The root Directory.Build.props imports this file, and so do eng/Pack.targets and what uses it.
+        The root Directory.Build.props imports this file, and so do eng/Pack.targets and what uses it.
     -->
     <PropertyGroup>
         <!-- (Not RepositoryRoot, which Rocket.Surgery.AssemblyInfo sets while it builds.) -->
         <LaunchPadRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</LaunchPadRoot>
         <!-- the packages every application can use, and the tests that cover several areas -->
-        <FoundationSource>$(LaunchPadRoot)src/</FoundationSource>
-        <FoundationTests>$(LaunchPadRoot)test/</FoundationTests>
+        <FoundationSource>$(LaunchPadRoot)foundation/src/</FoundationSource>
+        <FoundationTests>$(LaunchPadRoot)foundation/test/</FoundationTests>
         <!-- events: publishing, the outbox and the inbox, the transports and AsyncAPI -->
         <EventingSource>$(LaunchPadRoot)eventing/src/</EventingSource>
         <EventingTests>$(LaunchPadRoot)eventing/test/</EventingTests>
@@ -29,6 +29,6 @@
         <SampleSource>$(LaunchPadRoot)sample/</SampleSource>
         <SampleTests>$(LaunchPadRoot)test/</SampleTests>
         <!-- source the test projects of every area link -->
-        <SharedTests>$(LaunchPadRoot)test/Shared/</SharedTests>
+        <SharedTests>$(LaunchPadRoot)foundation/test/Shared/</SharedTests>
     </PropertyGroup>
 </Project>

@@ -35,7 +35,7 @@ LaunchPad now maintains a validation library: every built-in rule, its message, 
 
 ## Amended
 
-Amended 2026-12-04: validation is folded into Foundation. The runtime types moved from `src/Validation` to `src/Foundation/Validation` (their namespace is unchanged), the generator, analyzers and code fixes moved from `src/Validation.Analyzers` to `src/Analyzers/Validation`, and the `Rocket.Surgery.LaunchPad.Validation` and `Rocket.Surgery.LaunchPad.Validation.Analyzers` packages are gone. The integration packages (`Rocket.Surgery.LaunchPad.Validation.*`) depend on Foundation.
+Amended 2026-12-04: validation is folded into Foundation. The runtime types moved from `src/Validation` to `foundation/src/Foundation/Validation` (their namespace is unchanged), the generator, analyzers and code fixes moved from `src/Validation.Analyzers` to `foundation/src/Analyzers/Validation`, and the `Rocket.Surgery.LaunchPad.Validation` and `Rocket.Surgery.LaunchPad.Validation.Analyzers` packages are gone. The integration packages (`Rocket.Surgery.LaunchPad.Validation.*`) depend on Foundation.
 
 What follows from it:
 

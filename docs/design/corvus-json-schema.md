@@ -140,13 +140,13 @@ If someone wants it, Chirograph would need a third `Generator` value, the tool's
 
 ## JSON written by hand
 
-| Code                                                                          | Why it stays                                                                                                                              |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `ValidationJson`, `LaunchPadHealthCheckResponseWriter`                        | One loop over a `Utf8JsonWriter`. Corvus has a writer of its own of the same name, and health check data needs the JSON options           |
-| `IdempotencyEntry`, `IdempotentResponse`                                      | Written through the application's JSON options. Corvus can write canonical JSON, but one application always writes a request the same way |
-| `JsonText`, `EventDocumentTransformer` (AsyncAPI branch)                      | They fill the object model of the library that writes the document ([ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md))       |
-| `src/AspNetCore/OpenApi`, `ValidationOpenApiSchemaTransformer`, `OpenApiEmit` | They change Microsoft.OpenApi's document inside ASP.NET Core                                                                              |
-| `src/Spatial`, `src/NodaTime`, `hotchocolate/src/StrawberryShake*`            | Converters for types that already exist, NetTopologySuite's and NodaTime's                                                                |
+| Code                                                                                     | Why it stays                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `ValidationJson`, `LaunchPadHealthCheckResponseWriter`                                   | One loop over a `Utf8JsonWriter`. Corvus has a writer of its own of the same name, and health check data needs the JSON options           |
+| `IdempotencyEntry`, `IdempotentResponse`                                                 | Written through the application's JSON options. Corvus can write canonical JSON, but one application always writes a request the same way |
+| `JsonText`, `EventDocumentTransformer` (AsyncAPI branch)                                 | They fill the object model of the library that writes the document ([ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md))       |
+| `foundation/src/AspNetCore/OpenApi`, `ValidationOpenApiSchemaTransformer`, `OpenApiEmit` | They change Microsoft.OpenApi's document inside ASP.NET Core                                                                              |
+| `foundation/src/Spatial`, `foundation/src/NodaTime`, `hotchocolate/src/StrawberryShake*` | Converters for types that already exist, NetTopologySuite's and NodaTime's                                                                |
 
 ## Configuration files
 

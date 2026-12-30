@@ -1,7 +1,7 @@
 solution: LaunchPad.slnx
 # What coverage is measured of. Without this, TestSolution writes ModularPipelines' default runsettings, which covers every assembly the tests
 # load. build/coverage-floors.json has the least coverage of each package (build/Coverage.cs).
-runSettings: test/coverage.runsettings
+runSettings: foundation/test/coverage.runsettings
 packageIconUrl: https://raw.githubusercontent.com/RocketSurgeonsGuild/graphics/master/png/social-square-thrust-rounded.png
 # The longest test suites start first while they have no previous run (a first run, or a pull request before main saved a history):
 # Sdk.Tests and Hosting.Tests pack LaunchPad and build throwaway applications, and Api.Generators.Tests bounds the rest of the test run.

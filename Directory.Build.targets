@@ -36,7 +36,7 @@
         The templates of LaunchPad.Hosting are declared in the targets the package ships, which NuGet imports into a project that references
         the package. A ProjectReference imports no package assets, and the samples and tests reference Hosting that way, so the targets are
         imported into every project here. They write a template into a project that has a direct reference to Hosting and meets the
-        template's other gates, and into no other (src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets).
+        template's other gates, and into no other (foundation/src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets).
     -->
     <Import Project="$(FoundationSource)Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets" />
     <!--
@@ -48,7 +48,7 @@
     <!--
         The targets of LaunchPad.Primitives, for the same reason: the generator settings (CompilerVisibleProperty), the NodaTime members of
         DatePrimitiveKind, and the templates, written into a project with a direct reference to Primitives that meets the template's other gates
-        (src/Primitives/build/Rocket.Surgery.LaunchPad.Primitives.Templates.targets). The settings are read only by the Primitives generator, so
+        (foundation/src/Primitives/build/Rocket.Surgery.LaunchPad.Primitives.Templates.targets). The settings are read only by the Primitives generator, so
         they change nothing in a project that doesn't reference Primitives.
     -->
     <Import
@@ -57,7 +57,7 @@
     />
     <!--
         The templates of LaunchPad.Foundation, for the same reason: written into a project that references Foundation and meets the template's
-        other gates (src/Foundation/build/Rocket.Surgery.LaunchPad.Foundation.Templates.targets).
+        other gates (foundation/src/Foundation/build/Rocket.Surgery.LaunchPad.Foundation.Templates.targets).
     -->
     <Import
         Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Foundation.Templates.targets"
@@ -73,7 +73,7 @@
         <CompilerVisibleProperty Include="LaunchPadEnableValidation" />
     </ItemGroup>
     <!--
-        The same for LaunchPad.Foundation, whose targets write an executable's JSON context with the task of src/Foundation.Tasks. Here the task
+        The same for LaunchPad.Foundation, whose targets write an executable's JSON context with the task of foundation/src/Foundation.Tasks. Here the task
         comes from that project's output instead of the package's tasks folder; every project that writes a context builds it first.
     -->
     <PropertyGroup>
