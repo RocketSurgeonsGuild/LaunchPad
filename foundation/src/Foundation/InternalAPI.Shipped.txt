@@ -27,11 +27,17 @@ Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope.Limits.get -> Rocket.
 Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope.Scope(Rocket.Surgery.LaunchPad.Validation.ValidationLimits! limits) -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope.Spend(System.TimeSpan time) -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationLimitsScope.ValidationLimitsScope(Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope! scope) -> void
+static readonly Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.MaxTime -> System.TimeSpan
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys.Problem(string! key) -> string?
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys.StoreKey(string! operation, string? caller, string! key) -> string!
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.EntryNotTaken(Microsoft.Extensions.Logging.ILogger! logger) -> void
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.InUse(Microsoft.Extensions.Logging.ILogger! logger, string! operation) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.KeyNotChecked(Microsoft.Extensions.Logging.ILogger! logger, System.Exception! exception) -> void
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.KeyNotReleased(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.Exception! exception) -> void
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.KeyTaken(Microsoft.Extensions.Logging.ILogger! logger, string! operation) -> void
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.Replayed(Microsoft.Extensions.Logging.ILogger! logger, string! operation) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.ResponseNotStored(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.Exception! exception) -> void
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.TookTooLong(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.TimeSpan elapsed, System.TimeSpan inUseExpiration) -> void
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Default.get -> Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext!
 static Rocket.Surgery.LaunchPad.Foundation.PageItems.Writable<T>(System.Collections.Generic.IReadOnlyList<T>! items) -> System.Collections.Generic.IReadOnlyList<T>!
 static Rocket.Surgery.LaunchPad.Validation.LimitedText.Json<T>(System.Collections.Generic.IEnumerable<(T Item, bool IsMore)>! items, System.Action<System.Text.Json.Utf8JsonWriter!, T>! write, T more, int maxSize) -> byte[]!

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Rocket.Surgery.LaunchPad.Foundation;
 
@@ -13,6 +14,8 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class IdempotencyBehavior
 {
+    private const int StoreAttempts = 5;
+
     /// <summary>
     ///     Answers a request whose key was seen before with the response stored for it, and runs the handler of any other and stores what it
     ///     answers. A handler that throws or refuses the caller stores nothing and releases the key. A request whose key is empty runs as one without
@@ -24,9 +27,10 @@ public static class IdempotencyBehavior
     /// <param name="idempotent">What reads and writes the request's responses.</param>
     /// <param name="store">Where the entries are.</param>
     /// <param name="json">The application's JSON options.</param>
-    /// <param name="options">How long an entry is kept: the defaults of <see cref="IdempotencyOptions" /> when null.</param>
+    /// <param name="options">How long a key is in use and a response is kept: the defaults of <see cref="IdempotencyOptions" /> when null.</param>
     /// <param name="scope">Names the caller the key belongs to, if anything does.</param>
-    /// <param name="logger">Where to say that a response could not be stored, if anywhere.</param>
+    /// <param name="logger">Where to say what became of a key, if anywhere.</param>
+    /// <param name="time">The clock a handler's time is taken with: the system's when null.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <typeparam name="TRequest">The request.</typeparam>
     /// <typeparam name="TResponse">Its response.</typeparam>
@@ -47,6 +51,7 @@ public static class IdempotencyBehavior
         IdempotencyOptions? options,
         IIdempotencyScope? scope,
         ILogger? logger,
+        TimeProvider? time,
         CancellationToken cancellationToken
     )
     {
@@ -60,23 +65,39 @@ public static class IdempotencyBehavior
         if (key.Length == 0) return await next(cancellationToken).ConfigureAwait(false);
         if (IdempotencyKeys.Problem(key) is { } problem) return idempotent.KeyReused(new(problem));
 
-        var expiration = ( options ?? new() ).Expiration;
+        options ??= new();
+        time ??= TimeProvider.System;
+        logger ??= NullLogger.Instance;
         var hash = idempotent.Hash(request, json);
         var storeKey = IdempotencyKeys.StoreKey(idempotent.Operation, scope?.GetScope(), key);
         var running = IdempotencyEntry.Running(hash);
         var entry = await store.GetAsync(storeKey, cancellationToken).ConfigureAwait(false);
-        if (entry is { } found && Answer(idempotent, json, found, hash, out var answer)) return answer;
+        if (entry is { } found && Answer(idempotent, json, found, hash, logger, out var answer)) return answer;
+
+        // Before the key is in use, so that the time since is never shorter than the time it is.
+        var begin = time.GetTimestamp();
 
         // An entry this behavior can't read (one written before, or of a case the response no longer has) is replaced.
-        var begun = entry is { } unreadable
-            ? await store.TryReplaceAsync(storeKey, unreadable, running, expiration, cancellationToken).ConfigureAwait(false)
-            : await store.TryAddAsync(storeKey, running, expiration, cancellationToken).ConfigureAwait(false);
+        bool begun;
+        try
+        {
+            begun = entry is { } unreadable
+                ? await store.TryReplaceAsync(storeKey, unreadable, running, options.InUseExpiration, cancellationToken).ConfigureAwait(false)
+                : await store.TryAddAsync(storeKey, running, options.InUseExpiration, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // The entry may be there all the same, where a database committed it and its answer got lost, and no handler will run for it.
+            await ReleaseAsync().ConfigureAwait(false);
+            throw;
+        }
+
         if (!begun)
         {
             // Another request with the key began in between: it is still running, or was answered just now.
-            return await store.GetAsync(storeKey, cancellationToken).ConfigureAwait(false) is { } added && Answer(idempotent, json, added, hash, out var other)
-                ? other
-                : idempotent.KeyInUse(KeyInUse());
+            if (await store.GetAsync(storeKey, cancellationToken).ConfigureAwait(false) is { } added && Answer(idempotent, json, added, hash, logger, out var other)) return other;
+            IdempotencyLog.InUse(logger, idempotent.Operation);
+            return idempotent.KeyInUse(KeyInUse());
         }
 
         TResponse response;
@@ -87,29 +108,74 @@ public static class IdempotencyBehavior
         catch
         {
             // A handler that throws stores nothing, and releases the key, so a retry runs.
-            await store.RemoveAsync(storeKey, CancellationToken.None).ConfigureAwait(false);
+            WarnIfItTookTooLong();
+            await ReleaseAsync().ConfigureAwait(false);
             throw;
         }
 
-        // The work is done: the answer is stored, or the key released, even when the caller went away meanwhile (its token cancelled), or the
-        // entry would stay running and every retry with the key would be answered Conflict until it expires.
-        if (idempotent.Write(response, json) is not { } written)
-        {
-            await store.RemoveAsync(storeKey, CancellationToken.None).ConfigureAwait(false);
-            return response;
-        }
+        WarnIfItTookTooLong();
 
+        // The work is done: its caller gets the answer whatever becomes of the key, and the answer is stored, or the key released, even when the
+        // caller went away meanwhile (its token cancelled), or every retry would be answered Conflict for as long as the key is in use.
         try
         {
-            await store.SetAsync(storeKey, IdempotencyEntry.Answered(hash, written), expiration, CancellationToken.None).ConfigureAwait(false);
+            if (idempotent.Write(response, json) is not { } written)
+            {
+                await ReleaseAsync().ConfigureAwait(false);
+                return response;
+            }
+
+            await StoreAsync(IdempotencyEntry.Answered(hash, written)).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
-            // Too large for the store, or the store is gone. The work is done, so its caller gets the answer all the same.
-            if (logger is { }) IdempotencyLog.ResponseNotStored(logger, idempotent.Operation, exception);
+            // Too large for the store, or the store is gone, or the JSON options can't write it.
+            IdempotencyLog.ResponseNotStored(logger, idempotent.Operation, exception);
         }
 
         return response;
+
+        // A handler that took longer may find what the same request, sent again, left. The first answer stays, as somebody may have it already,
+        // and an answer takes the place of a request that is still running, which might fail because of what this one did.
+        // That request can begin or end between two calls of the store, so it is tried a few times.
+        async ValueTask StoreAsync(ReadOnlyMemory<byte> answered)
+        {
+            ReadOnlyMemory<byte>? current = running;
+            for (var attempt = 0; attempt < StoreAttempts; attempt++)
+            {
+                var stored = current is { } replaced
+                    ? await store.TryReplaceAsync(storeKey, replaced, answered, options.Expiration, CancellationToken.None).ConfigureAwait(false)
+                    : await store.TryAddAsync(storeKey, answered, options.Expiration, CancellationToken.None).ConfigureAwait(false);
+                if (stored) return;
+
+                current = await store.GetAsync(storeKey, CancellationToken.None).ConfigureAwait(false);
+                if (current is null) continue;
+                var opened = IdempotencyEntry.Open(current.Value);
+                if (!string.Equals(opened.Hash, hash, StringComparison.Ordinal)) break;
+                if (opened.Response is not null) return;
+            }
+
+            IdempotencyLog.KeyTaken(logger, idempotent.Operation);
+        }
+
+        // Only its own entry: after the time the key was in use, that of the same request sent again may be there, or the answer to it.
+        async ValueTask ReleaseAsync()
+        {
+            try
+            {
+                await store.TryRemoveAsync(storeKey, running, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                IdempotencyLog.KeyNotReleased(logger, idempotent.Operation, exception);
+            }
+        }
+
+        void WarnIfItTookTooLong()
+        {
+            var elapsed = time.GetElapsedTime(begin);
+            if (elapsed >= options.InUseExpiration) IdempotencyLog.TookTooLong(logger, idempotent.Operation, elapsed, options.InUseExpiration);
+        }
     }
 
     // What a key that has an entry is answered with: false when the entry can't be read, and the request runs.
@@ -118,6 +184,7 @@ public static class IdempotencyBehavior
         JsonSerializerOptions json,
         ReadOnlyMemory<byte> entry,
         string hash,
+        ILogger logger,
         [MaybeNullWhen(false)] out TResponse answer
     )
     {
@@ -136,13 +203,16 @@ public static class IdempotencyBehavior
 
         if (opened.Response is not { } response)
         {
+            IdempotencyLog.InUse(logger, idempotent.Operation);
             answer = idempotent.KeyInUse(KeyInUse());
             return true;
         }
 
         try
         {
-            return idempotent.TryRead(response, json, out answer);
+            if (!idempotent.TryRead(response, json, out answer)) return false;
+            IdempotencyLog.Replayed(logger, idempotent.Operation);
+            return true;
         }
         catch (Exception exception) when (exception is not NotSupportedException)
         {

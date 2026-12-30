@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +22,7 @@ public class IdempotencyKeyRuleTests
         static () => "\u007f",
         static () => "launch\u0085",
         static () => "launch\ud83d",
+        static () => "\ud83d\ude80\n",
     ];
 
     [Test]
@@ -36,6 +39,23 @@ public class IdempotencyKeyRuleTests
         await ( problem.Value as UnprocessableEntity )!.Detail.Should().BeEqualTo(( refused.Value as UnprocessableEntity )!.Detail);
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(0);
         await store.Entries.Count.Should().BeEqualTo(0);
+    }
+
+    // A character outside of the basic plane is two in a string, and neither is one by itself.
+    [Test]
+    [Arguments("\ud83d\ude80")]
+    [Arguments("launch \ud83d\ude80\ud83d\ude80 1")]
+    public async Task Should_Take_A_Key_With_Any_Other_Character(string key)
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+
+        var first = await Send(services, new LaunchRocket.Request("Falcon") { Key = key });
+        var second = await Send(services, new LaunchRocket.Request("Falcon") { Key = key });
+
+        await ( second.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await store.Entries.Keys.Single().Should().EndWith($":{key}");
     }
 
     // What a client that knows no key sends: an empty header, or a string of proto3, which has no null.
@@ -82,6 +102,23 @@ public class IdempotencyKeyRuleTests
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(3);
         await store.Entries.Keys.Max(static z => z.Length).Should().BeLessThanOrEqualTo(450);
+    }
+
+    // A store of the application's own finds its entries by these names, so they are as documented.
+    [Test]
+    [Arguments(254, true)]
+    [Arguments(255, false)]
+    public async Task Should_Store_A_Key_As_It_Is_While_It_Fits(int length, bool fits)
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => Lengthen(s, 100, 93).AddSingleton<IIdempotencyStore>(store));
+        var key = new string('k', length);
+
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = key });
+
+        var full = $"{new string('o', 100)}@{new string('c', 93)}a:{key}";
+        await full.Length.Should().BeEqualTo(fits ? 450 : 451);
+        await store.Entries.Keys.Single().Should().BeEqualTo(fits ? full : $"#{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(full)))}");
     }
 
     private static IServiceCollection Lengthen(IServiceCollection services, int operation, int caller)

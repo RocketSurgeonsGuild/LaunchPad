@@ -841,7 +841,10 @@ The first request with a key runs, and what its handler returned is stored, a va
   caller who signs in or is given the right can send the request again with the same key.
 - A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
   callers. See the next section.
-- Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
+- A response is kept 24 hours (`IdempotencyOptions.Expiration`), and a key without one is in use for 5 minutes at most
+  (`IdempotencyOptions.InUseExpiration`). Change either with
+  `services.Configure<IdempotencyOptions>(o => o.InUseExpiration = TimeSpan.FromMinutes(15))`. A time that isn't positive, or is longer than
+  3650 days, stops the application when it starts.
 - The response is stored as JSON through the application's JSON options, with no reflection. Its value case must be in a JSON context,
   as it is for the HTTP servers, and LaunchPad's standard problems are in Foundation's. A problem of a kind LaunchPad doesn't know is not
   stored.
@@ -861,7 +864,11 @@ fails the request:
   retry with the `Conflict` case until the key is no longer in use. A process that starts during such a time takes nothing the cache had
   before, and warns when it runs a request the cache has an entry for.
 - **The response is larger than HybridCache takes** (`HybridCacheOptions.MaximumPayloadBytes`, 1 MB, the key included). The caller gets it, and a warning
-  names the operation. The key stays in use, so a retry is answered with the `Conflict` case and doesn't run the handler again.
+  names the operation. A retry is answered with the `Conflict` case while the key is in use, and runs the handler again after that.
+
+A store that fails when a response is stored or a key is released doesn't change what the caller gets either: the response, or the
+handler's own exception. The log names the operation, and a retry gets the same as for a response that is too large. A store of your own
+that fails when a key is looked up or marked in use does fail the request, before its handler runs.
 
 Two misuses of a key are answered through the response's cases, as the IETF draft for the header says, and the handler does not run:
 
@@ -872,12 +879,26 @@ Two misuses of a key are answered through the response's cases, as the IETF draf
   replays its response.
 
 The response needs both cases, or a `Problem` case, which carries either: a request with an `[IdempotencyKey]` member whose response
-has neither is LPAD1051. A key is marked in use when its first request begins, and the mark is kept as long as a stored response. A
-request whose process stops before it is answered leaves the key in use until then. The default store marks a key in use once in each
-process; a store of an application's own that adds an entry only where there is none (`TryAddAsync`) does it across processes. An entry
+has neither is LPAD1051. A key is marked in use when its first request begins, for `IdempotencyOptions.InUseExpiration`. Where the
+process is killed before the request is answered, a retry gets `Conflict` until that time is over and then runs. The time is not renewed, so
+make it longer than your slowest handler takes: a retry that comes after it runs the handler a second time beside the first. The caller of
+the first still gets its answer, and a warning says how long it took. Each of the two gets the answer of its own run, and later retries get the
+one that was stored first: a run that fails, or is refused, never takes back the answer of the other. A different request that comes with the
+key after that time runs as well, and the key is its own from then on: the response of the first is not stored, which a warning says, and a retry of the
+first is answered with the `UnprocessableEntity` case.
+
+The default store marks a key in use once in each process, and reads the distributed cache before its own memory, so what another process
+stored counts. Only two processes that change a key at the same moment can miss each other. A store of an application's own does it across processes when its methods are
+atomic: `TryAddAsync` adds an entry only where there is none, and `TryReplaceAsync` and `TryRemoveAsync` change one only while it is the one
+they are given, as an update of a row with the old value in its condition does. An entry whose expiration is over must not count for any of
+them, even when its row is still there: check the time in each query, and have `TryAddAsync` take over such a row. Otherwise a key that a killed process
+left in use stays so until something deletes the row. An entry
 that can't be read any more, because an older version of the application wrote it, is replaced by the first request that comes
 (`TryReplaceAsync`), which then runs. The keys a store is given have 450 characters at most, however long the name of the operation or the
 ID of the caller is: a longer one is hashed.
+
+The log says at the level Information when an operation was answered with a stored response, and when it wasn't run because its key is in
+use. Neither these entries nor the warnings name the key or the caller. A warning has the exception of the store with it, whose own text may.
 
 A key that is not a string is LPAD1049.
 
