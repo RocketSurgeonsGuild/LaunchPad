@@ -159,6 +159,10 @@ collect() {
     grep -q 'internal events' "$out/$name-scalar.html" || fail "expected the viewer of the $name application to list the AsyncAPI documents"
     # The parameters take what the document lists for them.
     expect "$(call -H 'others: Round,Square' "$base/patches/Round?backing=Square&stitches=7&rockets=0f8fad5b-d9cb-469f-a165-70867728950e")" 200 'Round Square 7 1 Round+Square Square'
+    # A rejected request has one form, whether its response has a case for the failures or they are thrown.
+    for patch in sew burn; do
+        expect "$(call -X POST "$base/api/patches/$patch" -d '{"name":"x"}')" 422 '"errors":{"Name":[{"code":"MinLength","message":"Name must be at least 3 characters long","arguments":{"Name":"Name","Min":"3"}}]}'
+    done
     if grep -q 'fail:' "$out/server.log"; then fail "the $name application logged failures"; fi
     kill "$server_pid"; wait "$server_pid" 2>/dev/null || true
     server_pid=""

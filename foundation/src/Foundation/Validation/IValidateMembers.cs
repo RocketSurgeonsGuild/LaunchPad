@@ -29,4 +29,12 @@ public interface IValidateMembers<in T>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The failures of the member's rules.</returns>
     ValueTask<ValidationResult> ValidateMemberAsync(T value, string member, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Adds the objects in a value that are validated with it, so that a form can tell which input a failure is about. A validator that
+    ///     validates none adds nothing.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <param name="fields">Where to add them.</param>
+    void FindNested(T value, ValidatedFields fields) { }
 }

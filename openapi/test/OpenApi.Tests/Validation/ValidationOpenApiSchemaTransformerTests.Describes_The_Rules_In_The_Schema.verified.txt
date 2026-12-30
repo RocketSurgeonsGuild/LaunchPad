@@ -12,10 +12,7 @@
       "type": "string"
     },
     "name": {
-      "type": [
-        "null",
-        "string"
-      ]
+      "type": "string"
     },
     "thrust": {
       "exclusiveMinimum": 0,

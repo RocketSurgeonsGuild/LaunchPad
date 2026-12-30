@@ -86,9 +86,11 @@ public sealed class ValidationOpenApiSchemaTransformer(IEnumerable<ValidationMan
         {
             case "NotNull":
                 Require(schema, name);
+                RefuseNull(property);
                 break;
             case "NotEmpty":
                 Require(schema, name);
+                RefuseNull(property);
                 if (isArray) property.MinItems ??= 1;
                 else if (isString) property.MinLength ??= 1;
                 break;
@@ -102,25 +104,25 @@ public sealed class ValidationOpenApiSchemaTransformer(IEnumerable<ValidationMan
                 SetMinimumLength(property, isArray, (int)shortest);
                 SetMaximumLength(property, isArray, (int)longest);
                 break;
-            case "InclusiveBetween" when rule.TryGetNumber(0, out var from) && rule.TryGetNumber(1, out var to):
-                property.Minimum = Number(from);
-                property.Maximum = Number(to);
+            case "InclusiveBetween" when Bound(rule, 0) is { } from && Bound(rule, 1) is { } to:
+                property.Minimum = from;
+                property.Maximum = to;
                 break;
-            case "ExclusiveBetween" when rule.TryGetNumber(0, out var above) && rule.TryGetNumber(1, out var below):
-                property.ExclusiveMinimum = Number(above);
-                property.ExclusiveMaximum = Number(below);
+            case "ExclusiveBetween" when Bound(rule, 0) is { } above && Bound(rule, 1) is { } below:
+                property.ExclusiveMinimum = above;
+                property.ExclusiveMaximum = below;
                 break;
-            case "GreaterThanOrEqualTo" when rule.TryGetNumber(0, out var atLeast):
-                property.Minimum = Number(atLeast);
+            case "GreaterThanOrEqualTo" when Bound(rule, 0) is { } atLeast:
+                property.Minimum = atLeast;
                 break;
-            case "GreaterThan" when rule.TryGetNumber(0, out var moreThan):
-                property.ExclusiveMinimum = Number(moreThan);
+            case "GreaterThan" when Bound(rule, 0) is { } moreThan:
+                property.ExclusiveMinimum = moreThan;
                 break;
-            case "LessThanOrEqualTo" when rule.TryGetNumber(0, out var atMost):
-                property.Maximum = Number(atMost);
+            case "LessThanOrEqualTo" when Bound(rule, 0) is { } atMost:
+                property.Maximum = atMost;
                 break;
-            case "LessThan" when rule.TryGetNumber(0, out var lessThan):
-                property.ExclusiveMaximum = Number(lessThan);
+            case "LessThan" when Bound(rule, 0) is { } lessThan:
+                property.ExclusiveMaximum = lessThan;
                 break;
             case "Matches" when rule.TryGetText(0, out var pattern):
                 property.Pattern = pattern;
@@ -160,6 +162,17 @@ public sealed class ValidationOpenApiSchemaTransformer(IEnumerable<ValidationMan
         schema.Required.Add(name);
     }
 
+    // A member that may be null in C# has a schema that lets it be null, or one with null beside a reference.
+    private static void RefuseNull(OpenApiSchema property)
+    {
+        if (property.Type is { } type && type != JsonSchemaType.Null) property.Type = type & ~JsonSchemaType.Null;
+        if (property.OneOf is not { Count: > 1 } alternatives) return;
+        for (var i = alternatives.Count - 1; i >= 0; i--)
+        {
+            if (alternatives[i].Type is JsonSchemaType.Null) alternatives.RemoveAt(i);
+        }
+    }
+
     private static void SetMinimumLength(OpenApiSchema property, bool isArray, int value)
     {
         if (value <= 0) return;
@@ -169,11 +182,20 @@ public sealed class ValidationOpenApiSchemaTransformer(IEnumerable<ValidationMan
 
     private static void SetMaximumLength(OpenApiSchema property, bool isArray, int value)
     {
-        if (value is <= 0 or int.MaxValue) return;
+        if (value is < 0 or int.MaxValue) return;
         if (isArray) property.MaxItems = value;
         else property.MaxLength = value;
     }
 
-    // OpenAPI 3.1 (JSON Schema): exclusiveMinimum and exclusiveMaximum are numbers, not flags.
-    private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+    // A bound as the document says it, null where it is not a number. OpenAPI 3.1 (JSON Schema): exclusiveMinimum and exclusiveMaximum are
+    // numbers, not flags. A double would round a long or a decimal, so only what is written as one (1E+20) is read as one.
+    private static string? Bound(ValidatedRule rule, int index)
+    {
+        if (!rule.TryGetNumber(index, out var number) || !double.IsFinite(number)) return null;
+        var text = rule.Arguments[index].TrimEnd('m', 'M', 'd', 'D', 'f', 'F', 'l', 'L', 'u', 'U');
+        const NumberStyles written = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+        return decimal.TryParse(text, written, CultureInfo.InvariantCulture, out var exact)
+            ? exact.ToString("0.############################", CultureInfo.InvariantCulture)
+            : number.ToString("R", CultureInfo.InvariantCulture);
+    }
 }

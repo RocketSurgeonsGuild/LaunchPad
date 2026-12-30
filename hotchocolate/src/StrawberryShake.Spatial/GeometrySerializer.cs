@@ -8,6 +8,6 @@ namespace Rocket.Surgery.LaunchPad.StrawberryShake.Spatial;
 /// General purpose Geometry Serializer
 /// </summary>
 /// <param name="options">The JSON options geometries are read and written with.</param>
-public class GeometrySerializer(IOptions<JsonSerializerOptions> options) : JsonElementScalarSerializer<Geometry>("Geometry", options)
+public sealed class GeometrySerializer(IOptions<JsonSerializerOptions> options) : JsonElementScalarSerializer<Geometry>("Geometry", options)
 {
 }

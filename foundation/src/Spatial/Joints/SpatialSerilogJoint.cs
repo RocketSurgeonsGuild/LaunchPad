@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Spatial.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class SpatialSerilogJoint : ISerilogJoint
+public sealed class SpatialSerilogJoint : ISerilogJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services, LoggerConfiguration loggerConfiguration)
