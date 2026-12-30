@@ -14,7 +14,7 @@ The level and the properties LaunchPad gives the request log event that Serilog'
 
 - Name: `DefaultEnrichDiagnosticContext(IDiagnosticContext, HttpContext)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/AspNetCore/LaunchPadRequestLogging.cs#L22-L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/AspNetCore/LaunchPadRequestLogging.cs#L27-L47)
 
 Setup the `IDiagnosticContext` with default values from the request
 
@@ -35,6 +35,10 @@ public static class LaunchPadRequestLogging
 - `diagnosticContext` (`IDiagnosticContext`)
 - `httpContext` (`HttpContext`)
 
+## Remarks
+
+The query string is among them only when [LaunchPadRequestLoggingOptions.IncludeQueryString](/LaunchPad/pr-preview/pr-3696/api/rocket.surgery.launchpad.aspnetcore/launchpadrequestloggingoptions/properties.md#includequerystring) is on.
+
 <a id="defaultgetlevel"></a>
 <a id="defaultgetlevel-httpcontext-double-exception"></a>
 
@@ -43,7 +47,7 @@ public static class LaunchPadRequestLogging
 - Name: `DefaultGetLevel(HttpContext, double, Exception?)`
 - Modifiers: `static`
 - Returns: `LogEventLevel`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/AspNetCore/LaunchPadRequestLogging.cs#L53-L61)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/AspNetCore/LaunchPadRequestLogging.cs#L58-L66)
 
 Gets the default logging level based on the response status code
 

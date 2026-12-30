@@ -14,7 +14,7 @@ What validating a value found: every rule it did not meet. A result with no [Val
 
 - Name: `Equals(ValidationResult)`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/Foundation/Validation/ValidationResult.cs#L67)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/Foundation/Validation/ValidationResult.cs#L67)
 
 Indicates whether the current object is equal to another object of the same type.
 
@@ -45,7 +45,7 @@ public struct ValidationResult
 - Name: `Equals(object)`
 - Modifiers: `override`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/Foundation/Validation/ValidationResult.cs#L67)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/Foundation/Validation/ValidationResult.cs#L67)
 
 Indicates whether this instance and a specified object are equal.
 
@@ -76,7 +76,7 @@ public struct ValidationResult
 - Name: `GetHashCode`
 - Modifiers: `override`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/Foundation/Validation/ValidationResult.cs#L72-L78)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/Foundation/Validation/ValidationResult.cs#L72-L78)
 
 Returns the hash code for this instance.
 
@@ -152,7 +152,7 @@ public struct ValidationResult
 
 - Name: `ThrowIfInvalid`
 - Returns: [ValidationResult](/LaunchPad/pr-preview/pr-3696/api/rocket.surgery.launchpad.foundation/validationresult.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/Foundation/Validation/ValidationResult.cs#L59)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/Foundation/Validation/ValidationResult.cs#L59)
 
 Throws when the value was not valid.
 

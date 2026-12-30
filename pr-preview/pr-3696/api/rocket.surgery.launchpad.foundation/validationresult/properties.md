@@ -14,7 +14,7 @@ What validating a value found: every rule it did not meet. A result with no [Val
 - Name: `Errors`
 - Modifiers: `get`
 - Returns: [IEnumerable<ValidationFailure>](/LaunchPad/pr-preview/pr-3696/api/rocket.surgery.launchpad.foundation/validationfailure.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/Foundation/Validation/ValidationResult.cs#L64)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/Foundation/Validation/ValidationResult.cs#L64)
 
 The failures that are errors.
 
@@ -29,7 +29,7 @@ public IEnumerable<ValidationFailure> Errors { get; }
 - Name: `Failures`
 - Modifiers: `get`
 - Returns: `ImmutableArray<ValidationFailure>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/Foundation/Validation/ValidationResult.cs#L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/Foundation/Validation/ValidationResult.cs#L42)
 
 Every failure, of any severity, in the order the rules ran.
 
@@ -44,7 +44,7 @@ public ImmutableArray<ValidationFailure> Failures { get; }
 - Name: `IsInvalid`
 - Modifiers: `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/Foundation/Validation/ValidationResult.cs#L52)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/Foundation/Validation/ValidationResult.cs#L52)
 
 Whether any failure is an [ValidationSeverity.Error](/LaunchPad/pr-preview/pr-3696/api/rocket.surgery.launchpad.foundation/validationseverity/fields.md).
 
@@ -59,7 +59,7 @@ public bool IsInvalid { get; }
 - Name: `IsValid`
 - Modifiers: `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/Foundation/Validation/ValidationResult.cs#L47)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/Foundation/Validation/ValidationResult.cs#L47)
 
 Whether no failure is an [ValidationSeverity.Error](/LaunchPad/pr-preview/pr-3696/api/rocket.surgery.launchpad.foundation/validationseverity/fields.md).
 
@@ -74,7 +74,7 @@ public bool IsValid { get; }
 - Name: `Valid`
 - Modifiers: `static` `get`
 - Returns: [ValidationResult](/LaunchPad/pr-preview/pr-3696/api/rocket.surgery.launchpad.foundation/validationresult.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.0a772f34bd8d54c365a1df7ca4694fc95e08d56b/src/Foundation/Validation/ValidationResult.cs#L37)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3696-merge.Sha.84b3e87d4a8047ecfd7adc11478cd073fea2dc1e/src/Foundation/Validation/ValidationResult.cs#L37)
 
 A result with no failures.
 
