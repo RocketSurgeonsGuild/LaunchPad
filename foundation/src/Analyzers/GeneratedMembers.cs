@@ -196,7 +196,7 @@ internal static class InheritFromMembers
              && @base.IsRecord == target.IsRecord
              && !compilation.HasImplicitConversion(target, source)
              && compilation.IsSymbolAccessibleWithin(@base, target)
-             && @base.InstanceConstructors.Any(z => NeedsNoArguments(z) && compilation.IsSymbolAccessibleWithin(z, target, @base)))
+             && CanBeMadeWithoutArguments(@base.InstanceConstructors.Where(z => compilation.IsSymbolAccessibleWithin(z, target, @base))))
             {
                 return @base;
             }
@@ -207,8 +207,13 @@ internal static class InheritFromMembers
 
     private static bool HasBase(INamedTypeSymbol type) => type.BaseType is { SpecialType: not ( SpecialType.System_Object or SpecialType.System_ValueType ) };
 
-    /// <summary>Whether the constructor can be called without arguments.</summary>
-    public static bool NeedsNoArguments(IMethodSymbol constructor) => constructor.Parameters.All(static parameter => parameter.IsOptional || parameter.IsParams);
+    /// <summary>Whether one of the constructors can be called without arguments, and the compiler knows which.</summary>
+    public static bool CanBeMadeWithoutArguments(IEnumerable<IMethodSymbol> constructors)
+    {
+        IMethodSymbol[] candidates = [.. constructors.Where(static z => z.Parameters.All(static parameter => parameter.IsOptional || parameter.IsParams))];
+        var ofAnyNumber = candidates.Count(static z => z.Parameters.Any(static parameter => parameter.IsParams));
+        return candidates.Any(static z => z.Parameters.IsEmpty) || candidates.Length - ofAnyNumber == 1 || candidates.Length == 1;
+    }
 
     /// <summary>
     ///     The properties and fields the <c>With</c> of one <c>[InheritFrom]</c> takes from the value it is given, properties first: what the source
@@ -224,19 +229,38 @@ internal static class InheritFromMembers
         [
             .. Visible(compilation, target, source, source, [])
               .Where(z => IsData(z) && !excluded.Contains(z.Name) && CanRead(compilation, target, source, z))
-              .Where(z => settable.TryGetValue(z.Name, out var type) && compilation.HasImplicitConversion(TypeOf(z), type) && !LosesNull(TypeOf(z), type))
+              .Where(z => settable.TryGetValue(z.Name, out var type) && Fits(compilation, z, type))
               .OrderBy(static z => z is IFieldSymbol),
         ];
     }
 
-    // Whether the one says that it, or something in it, can be null where the other says that it can't.
-    private static bool LosesNull(ITypeSymbol from, ITypeSymbol to) =>
-        !from.IsValueType && from.NullableAnnotation == NullableAnnotation.Annotated && to.NullableAnnotation == NullableAnnotation.NotAnnotated
-     || from is IArrayTypeSymbol array && to is IArrayTypeSymbol otherArray && LosesNull(array.ElementType, otherArray.ElementType)
-     || from is INamedTypeSymbol type
-     && to is INamedTypeSymbol other
-     && SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, other.OriginalDefinition)
-     && type.TypeArguments.Zip(other.TypeArguments, LosesNull).Any(static z => z);
+    /// <summary>Whether the value of a property or field can be assigned to the type, without a warning about null either.</summary>
+    public static bool Fits(Compilation compilation, ISymbol member, ITypeSymbol to)
+    {
+        var from = TypeOf(member);
+        // [MaybeNull] string is string? to those who read it.
+        if (from.IsReferenceType && member.GetAttributes().Any(static z => z.AttributeClass is { Name: "MaybeNullAttribute" })) from = from.WithNullableAnnotation(NullableAnnotation.Annotated);
+        return compilation.HasImplicitConversion(from, to) && KeepsNull(from, to);
+    }
+
+    // Whether what is null in the one can be null in the other: neither the value, nor what is in it.
+    private static bool KeepsNull(ITypeSymbol from, ITypeSymbol to)
+    {
+        if (!from.IsValueType && from.NullableAnnotation == NullableAnnotation.Annotated && to.NullableAnnotation == NullableAnnotation.NotAnnotated) return false;
+        if (to is IArrayTypeSymbol toArray) return from is not IArrayTypeSymbol array || KeepsNull(array.ElementType, toArray.ElementType);
+        if (to is not INamedTypeSymbol { IsGenericType: true } toType) return true;
+        var fromType = SelfAndBases(from).Concat(from.AllInterfaces).FirstOrDefault(z => SymbolEqualityComparer.Default.Equals(z.OriginalDefinition, toType.OriginalDefinition));
+        return fromType is null
+            || toType.TypeParameters.Select(
+                          (parameter, i) => (In: parameter.Variance != VarianceKind.Out, Out: parameter.Variance != VarianceKind.In, From: fromType.TypeArguments[i], To: toType.TypeArguments[i])
+                      )
+                     .All(static z => ( !z.Out || KeepsNull(z.From, z.To) ) && ( !z.In || KeepsNull(z.To, z.From) ));
+    }
+
+    private static IEnumerable<INamedTypeSymbol> SelfAndBases(ITypeSymbol type)
+    {
+        for (var current = type as INamedTypeSymbol; current is { }; current = current.BaseType) yield return current;
+    }
 
     /// <summary>
     ///     The properties and fields a class keeps in the <c>With</c> of one <c>[InheritFrom]</c>, which makes a new one: all it can read and set but those
@@ -318,10 +342,9 @@ internal static class InheritFromMembers
         return null;
     }
 
-    // The compiler has an error for whoever uses the member: [Obsolete("...", true)] and [Experimental].
+    // The compiler has an error that can't be turned off for whoever uses the member.
     private static bool IsForNobody(ISymbol member) => member.GetAttributes().Any(
         static attribute => attribute is { AttributeClass: { Name: "ObsoleteAttribute", ContainingNamespace.Name: "System" }, ConstructorArguments: [_, { Value: true }] }
-                         || attribute.AttributeClass is { Name: "ExperimentalAttribute", ContainingNamespace: { Name: "CodeAnalysis", ContainingNamespace.Name: "Diagnostics" } }
     );
 
     // The members of a type and of those it has members from, its own first.
@@ -333,7 +356,8 @@ internal static class InheritFromMembers
         }
 
         if (type.TypeKind != TypeKind.Interface) yield break;
-        foreach (var member in type.AllInterfaces.SelectMany(static z => z.GetMembers())) yield return member;
+        // One that extends another can hide its members.
+        foreach (var member in type.AllInterfaces.OrderByDescending(static z => z.AllInterfaces.Length).SelectMany(static z => z.GetMembers())) yield return member;
     }
 
     // A property or a field that holds something of an instance and has a name to set it by.

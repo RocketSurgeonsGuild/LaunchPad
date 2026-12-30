@@ -98,8 +98,12 @@ public class InheritFromGenerator : IIncrementalGenerator
         var hasAttributes = target.GetAttributes().FirstOrDefault(InheritFromMembers.IsInheritFrom) is { } first && attributes.Any(z => IsSame(z, first));
         var frame = GeneratedFileFrame.Read(target, declaration, hasAttributes, diagnostics, bases);
         var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
-        string[] disabled = Disabled(compilation, target, sources) is { Length: > 0 } warnings ? ["#pragma warning disable " + string.Join(", ", warnings)] : [];
-        writer.OpenFile(frame, [.. disabled, .. sources.SelectMany(z => Imports(compilation, target, z.Attribute, z.Source)).Distinct(StringComparer.Ordinal)]);
+        writer.OpenFile(
+            frame,
+            [.. DirectivesOf(compilation, target, sources), .. Lines(sources.SelectMany(z => Imports(compilation, target, z.Attribute, z.Source)))],
+            // Nearer than what is imported, as they are for the source.
+            [.. Lines(sources.SelectMany(z => ImportsAround(compilation, target, z.Attribute, z.Source)))]
+        );
         var isFirst = true;
         foreach (var (attribute, source) in sources)
         {
@@ -114,6 +118,23 @@ public class InheritFromGenerator : IIncrementalGenerator
         // A declaration can have both attributes, and each has its own file.
         var content = attributes is [{ AttributeClass.IsGenericType: true }, ..] ? "GenericInheritFrom" : "InheritFrom";
         return new(HintNames.Of(target, declaration, content), writer.ToString());
+    }
+
+    // Each line once, and an empty one after them.
+    private static IEnumerable<string> Lines(IEnumerable<string> lines)
+    {
+        string[] distinct = [.. lines.Distinct(StringComparer.Ordinal)];
+        return distinct.Length == 0 ? [] : distinct.Append("");
+    }
+
+    // What the compiler doesn't report for the copied code where it is written.
+    private static IEnumerable<string> DirectivesOf(Compilation compilation, INamedTypeSymbol target, List<(AttributeData Attribute, INamedTypeSymbol Source)> sources)
+    {
+        var isWithoutWarningsOfNull = sources
+                                     .SelectMany(z => CopiedDeclarations(compilation, target, z.Attribute, z.Source))
+                                     .Any(z => CopiedDeclaration.HasCode(z) && !compilation.GetSemanticModel(z.SyntaxTree).GetNullableContext(z.SpanStart).WarningsEnabled());
+        if (isWithoutWarningsOfNull) yield return "#nullable disable warnings";
+        if (Disabled(compilation, target, sources) is { Length: > 0 } disabled) yield return disabled.Contains("") ? "#pragma warning disable" : "#pragma warning disable " + string.Join(", ", disabled);
     }
 
     private static bool IsSame(AttributeData one, AttributeData other) =>
@@ -133,50 +154,100 @@ public class InheritFromGenerator : IIncrementalGenerator
         }
     }
 
-    // Methods and members an interface declares for itself can't be copied from metadata. One the attribute excludes is for the target to write, as the
-    // compiler says.
+    // Whether the target has the members of an interface its source has: methods, and what an interface extends, are not copied from everywhere. One the
+    // attribute excludes is for the target to write, as the compiler says.
     private static bool CanImplement(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source, INamedTypeSymbol type)
     {
-        // An interface has nothing for the members of those it extends.
         if (source.TypeKind != TypeKind.Interface && !InheritFromMembers.IsFromOtherAssembly(target, source)) return true;
         var excluded = InheritFromMembers.Excluded(source, attribute);
-        var copied = InheritFromMembers.Copied(compilation, target, attribute);
         var @base = InheritFromMembers.AddedBase(compilation, target) ?? target.BaseType;
+        ISymbol[] members =
+        [
+            .. target.GetMembers(),
+            .. InheritFromMembers.Attributes(target).SelectMany(z => CopiedMembers(compilation, target, z)),
+            .. SelfAndBases(@base).SelectMany(static z => z.GetMembers()),
+        ];
         return new[] { type }
               .Concat(type.AllInterfaces)
               .SelectMany(static z => z.GetMembers())
               .Where(static z => z.IsAbstract && z is IPropertySymbol or IEventSymbol or IMethodSymbol { AssociatedSymbol: null })
               .All(
                    member => excluded.Contains(member.Name)
-                          || target.FindImplementationForInterfaceMember(member) is { }
-                          || source.TypeKind != TypeKind.Interface && source.FindImplementationForInterfaceMember(member) is not { }
-                          || source.FindImplementationForInterfaceMember(member) is { } implementation && IsThere(implementation)
-                          || target.GetMembers().Any(z => z.Name == member.Name || z.Name.EndsWith("." + member.Name, StringComparison.Ordinal))
+                          || members.Any(z => Implements(compilation, z, member))
+                          || source.FindImplementationForInterfaceMember(member) is { ContainingType.TypeKind: TypeKind.Interface }
                );
 
-        bool IsThere(ISymbol implementation) => copied.Contains(implementation, SymbolEqualityComparer.Default)
-                                             || implementation.ContainingType.TypeKind == TypeKind.Interface
-                                             || @base is { } && compilation.HasImplicitConversion(@base, implementation.ContainingType);
+        static IEnumerable<INamedTypeSymbol> SelfAndBases(INamedTypeSymbol? type)
+        {
+            for (var current = type; current is { }; current = current.BaseType) yield return current;
+        }
     }
 
-    // The warnings the file of the source turns off before or in a member that is copied: they would be back in the generated file.
+    // The members of the source the target gets, methods included.
+    private static IEnumerable<ISymbol> CopiedMembers(Compilation compilation, INamedTypeSymbol target, AttributeData attribute)
+    {
+        if (InheritFromMembers.Source(attribute) is not { } source) return [];
+        if (InheritFromMembers.IsFromOtherAssembly(target, source)) return InheritFromMembers.Copied(compilation, target, attribute);
+        var declarations = CopiedDeclarations(compilation, target, attribute, source).ToImmutableHashSet();
+        return source.GetMembers().Where(z => z.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax().FirstAncestorOrSelf<MemberDeclarationSyntax>() is { } declaration && declarations.Contains(declaration)));
+    }
+
+    private static bool Implements(Compilation compilation, ISymbol member, ISymbol declared)
+    {
+        // What an interface leaves to others is public where it is copied to.
+        var isPublic = member is { DeclaredAccessibility: Accessibility.Public, IsStatic: false } && member.Name == declared.Name;
+        return (member, declared) switch
+        {
+            (IPropertySymbol property, IPropertySymbol other) =>
+                property.ExplicitInterfaceImplementations.Contains(other, SymbolEqualityComparer.Default)
+             || isPublic
+             && AreSame(property.Parameters, other.Parameters)
+             && SymbolEqualityComparer.Default.Equals(property.Type, other.Type)
+             && ( other.GetMethod is null || property.GetMethod is { DeclaredAccessibility: Accessibility.Public } && InheritFromMembers.Fits(compilation, property, other.Type) )
+             && ( other.SetMethod is null || property.SetMethod is { DeclaredAccessibility: Accessibility.Public } setter && setter.IsInitOnly == other.SetMethod.IsInitOnly ),
+            (IEventSymbol @event, IEventSymbol other) =>
+                @event.ExplicitInterfaceImplementations.Contains(other, SymbolEqualityComparer.Default) || isPublic && SymbolEqualityComparer.Default.Equals(@event.Type, other.Type),
+            // The type parameters of two methods are never the same.
+            (IMethodSymbol method, IMethodSymbol other) =>
+                method.ExplicitInterfaceImplementations.Contains(other, SymbolEqualityComparer.Default)
+             || isPublic
+             && method.Arity == other.Arity
+             && method.Parameters.Length == other.Parameters.Length
+             && ( method.Arity > 0 || AreSame(method.Parameters, other.Parameters) && SymbolEqualityComparer.Default.Equals(method.ReturnType, other.ReturnType) ),
+            _ => false,
+        };
+
+        static bool AreSame(ImmutableArray<IParameterSymbol> one, ImmutableArray<IParameterSymbol> other) =>
+            one.Length == other.Length && one.Zip(other, static (a, b) => a.RefKind == b.RefKind && SymbolEqualityComparer.Default.Equals(a.Type, b.Type)).All(static z => z);
+    }
+
+    // The warnings that are off for a member where it is copied from or that its own type doesn't get, and would be back in the generated file: those the
+    // file turns off before or in it, and those of what is experimental.
     private static string[] Disabled(Compilation compilation, INamedTypeSymbol target, List<(AttributeData Attribute, INamedTypeSymbol Source)> sources)
     {
-        return
+        MemberDeclarationSyntax[] declarations = [.. sources.SelectMany(z => CopiedDeclarations(compilation, target, z.Attribute, z.Source))];
+        string[] codes =
         [
-            .. sources
-              .SelectMany(z => CopiedDeclarations(compilation, target, z.Attribute, z.Source))
+            .. declarations
               .Where(static member => member.SyntaxTree.GetRoot().ContainsDirectives)
               .GroupBy(static member => member.SyntaxTree)
-              .SelectMany(static file => Before(file.Key.GetRoot(), file.Max(static member => member.Span.End)))
-              .Distinct(StringComparer.Ordinal),
+              .SelectMany(static file => Before(file.Key.GetRoot(), file.Max(static member => member.Span.End))),
+            .. sources
+              .SelectMany(z => InheritFromMembers.Copied(compilation, target, z.Attribute).Concat(InheritFromMembers.Taken(compilation, target, z.Attribute)).Concat(InheritFromMembers.Kept(compilation, target, z.Attribute)))
+              .SelectMany(static member => member.GetAttributes().Concat(member is IPropertySymbol property ? property.Type.GetAttributes() : member is IFieldSymbol field ? field.Type.GetAttributes() : []))
+              .Where(static attribute => attribute.AttributeClass is { Name: "ExperimentalAttribute", ContainingNamespace: { Name: "CodeAnalysis", ContainingNamespace.Name: "Diagnostics" } })
+              .Select(static attribute => attribute.ConstructorArguments is [{ Value: string id }] ? id : "")
+              .Where(SyntaxFacts.IsValidIdentifier),
         ];
+        return [.. codes.Distinct(StringComparer.Ordinal)];
 
+        // Without a code it is all of them, which nothing says.
         static IEnumerable<string> Before(SyntaxNode root, int position)
         {
             for (var directive = root.GetFirstDirective(); directive is { } && directive.SpanStart < position; directive = directive.GetNextDirective())
             {
                 if (directive is not PragmaWarningDirectiveTriviaSyntax { IsActive: true } pragma || !pragma.DisableOrRestoreKeyword.IsKind(SyntaxKind.DisableKeyword)) continue;
+                if (pragma.ErrorCodes.Count == 0) yield return "";
                 foreach (var code in pragma.ErrorCodes) yield return code is LiteralExpressionSyntax number ? "CS" + number.Token.ValueText.PadLeft(4, '0') : code.ToString();
             }
         }
@@ -186,19 +257,27 @@ public class InheritFromGenerator : IIncrementalGenerator
     private static ImmutableArray<MemberDeclarationSyntax> CopiedDeclarations(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source) =>
         InheritFromMembers.IsFromOtherAssembly(target, source) || compilation.HasImplicitConversion(target, source) ? [] : InheritFromMembers.Declarations(compilation, target, source, attribute);
 
-    // What the copied code finds without naming it, and what can't be named in full yet: the namespaces the file of the source imports, and those the
-    // source is in where they have extension methods. Every type that is found is named in full.
-    private static IEnumerable<string> Imports(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
+    // The declarations that need what is imported where they are.
+    private static MemberDeclarationSyntax[] WithImports(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source) =>
+        [.. CopiedDeclarations(compilation, target, attribute, source).Where(member => CopiedDeclaration.HasCode(member) || CopiedDeclaration.HasUnknownName(member, compilation))];
+
+    // The namespaces the source is in, where they have extension methods or something that can't be named in full yet.
+    private static IEnumerable<string> ImportsAround(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
     {
-        var members = CopiedDeclarations(compilation, target, attribute, source).Where(member => CopiedDeclaration.NeedsImports(member, compilation)).ToArray();
+        var members = WithImports(compilation, target, attribute, source);
         if (members.Length == 0) yield break;
-        var isAllFound = members.All(member => member.DescendantNodes().OfType<SimpleNameSyntax>().All(name => !CopiedDeclaration.IsNotFound(name, compilation.GetSemanticModel(member.SyntaxTree))));
+        var hasUnknownName = members.Any(member => CopiedDeclaration.HasUnknownName(member, compilation));
         for (var space = compilation.GetCompilationNamespace(source.ContainingNamespace); space is { IsGlobalNamespace: false }; space = space.ContainingNamespace)
         {
-            if (!isAllFound || space.GetTypeMembers().Any(static z => z.MightContainExtensionMethods)) yield return "using " + space.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ";";
+            if (hasUnknownName || space.GetTypeMembers().Any(static z => z.MightContainExtensionMethods)) yield return "using " + space.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ";";
         }
+    }
 
-        var directives = members
+    // What the file of the source imports, for the extension methods the copied code calls and for what can't be named in full yet. Every type that is
+    // found is named in full.
+    private static IEnumerable<string> Imports(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
+    {
+        var directives = WithImports(compilation, target, attribute, source)
                         .SelectMany(static member => member.Ancestors())
                         .Distinct()
                         .SelectMany(
@@ -246,34 +325,73 @@ public class InheritFromGenerator : IIncrementalGenerator
     // With takes no less than it can: it is as accessible as the type of its value lets it be.
     private static void WriteWith(SourceWriter writer, Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
     {
-        if (target.IsStatic || !target.IsRecord && ( target.IsAbstract || !target.InstanceConstructors.Any(InheritFromMembers.NeedsNoArguments) )) return;
+        if (target.IsStatic || !target.IsRecord && ( target.IsAbstract || !InheritFromMembers.CanBeMadeWithoutArguments(target.InstanceConstructors) )) return;
         var self = ContainingTypes.SelfReference(target);
         writer.Line(AccessibilityOfWith(target, source) + " " + self + " With(" + source.FullyQualifiedNullable() + " value) => " + ( target.IsRecord ? "this with" : "new " + self ));
         writer.Initializer(
             [
                 .. target.IsRecord ? [] : InheritFromMembers.Kept(compilation, target, attribute).Select(static z => z.Identifier() + " = this." + z.Identifier()),
-                .. InheritFromMembers.Taken(compilation, target, attribute).Select(static z => z.Identifier() + " = value." + z.Identifier()),
+                .. InheritFromMembers.Taken(compilation, target, attribute).Select(z => z.Identifier() + " = " + ValueFor(z) + "." + z.Identifier()),
             ],
             ";"
         );
+
+        // An interface can have a member from two that it extends.
+        string ValueFor(ISymbol member) =>
+            source.TypeKind == TypeKind.Interface
+         && !SymbolEqualityComparer.Default.Equals(member.ContainingType, source)
+         && source.AllInterfaces.Count(z => z.GetMembers(member.Name).Length > 0) > 1
+                ? "( (" + member.ContainingType.FullyQualifiedNullable() + ")value )"
+                : "value";
     }
 
-    // A method can't be seen where the type of its parameter can't: each type that is named has to be as visible as one of those the method is in.
+    // A method can't be seen where the type of its parameter can't.
     private static string AccessibilityOfWith(INamedTypeSymbol target, INamedTypeSymbol source)
     {
-        var places = ContainingTypes.SelfAndAround(target).Select(static z => (z.DeclaredAccessibility, z.ContainingType)).ToArray();
-        var named = Named(source).ToArray();
-        return named.All(type => IsVisible(type, false)) ? "public" : named.All(type => IsVisible(type, true)) ? "internal" : "private";
+        INamedTypeSymbol[] named = [.. Named(source).Where(static z => z.DeclaredAccessibility is not ( Accessibility.Public or Accessibility.NotApplicable ))];
+        return IsEnough(Accessibility.Public) ? "public" : IsEnough(Accessibility.Internal) ? "internal" : "private";
 
-        bool IsVisible(INamedTypeSymbol type, bool isInternal) =>
-            type.DeclaredAccessibility == Accessibility.Public
-         || ( isInternal || places.Any(static z => z.DeclaredAccessibility is Accessibility.Internal or Accessibility.ProtectedAndInternal || z is { DeclaredAccessibility: Accessibility.Private }) )
-         && type.DeclaredAccessibility is Accessibility.Internal or Accessibility.ProtectedOrInternal
-         || places.Any(z => IsSameContainer(z.ContainingType, type.ContainingType) && ( z.DeclaredAccessibility == type.DeclaredAccessibility || z.DeclaredAccessibility == Accessibility.Private || z.DeclaredAccessibility == Accessibility.ProtectedAndInternal && type.DeclaredAccessibility != Accessibility.Private || z.DeclaredAccessibility == Accessibility.Protected && type.DeclaredAccessibility == Accessibility.ProtectedOrInternal ))
-         // The method is in it too.
-         || ContainingTypes.SelfAndAround(target).Any(z => SymbolEqualityComparer.Default.Equals(z, type.OriginalDefinition));
+        // Each type that is named has to be seen by all who see the method: one of what the method and the types around it say has to be enough for that.
+        bool IsEnough(Accessibility accessibility)
+        {
+            (Accessibility Accessibility, INamedTypeSymbol Container)[] places =
+            [
+                ( accessibility, target ),
+                .. ContainingTypes.SelfAndAround(target).Where(static z => z.ContainingType is { }).Select(static z => ( z.DeclaredAccessibility, z.ContainingType )),
+            ];
+            var isInternal = places.Any(static z => z.Accessibility is Accessibility.Private or Accessibility.Internal or Accessibility.ProtectedAndInternal)
+             || ContainingTypes.SelfAndAround(target).Last().DeclaredAccessibility is Accessibility.Internal or Accessibility.NotApplicable;
+            return named.All(
+                type => type.DeclaredAccessibility switch
+                {
+                    Accessibility.Internal => isInternal,
+                    Accessibility.Private => IsWithin(type, false),
+                    Accessibility.Protected => IsWithin(type, true),
+                    Accessibility.ProtectedAndInternal => isInternal && IsWithin(type, true),
+                    Accessibility.ProtectedOrInternal => isInternal || IsWithin(type, true) || places.Any(z => z.Accessibility == Accessibility.ProtectedOrInternal && DerivesFrom(z.Container, type.ContainingType)),
+                    Accessibility.Public or Accessibility.NotApplicable => true,
+                    _ => true,
+                }
+            );
 
-        static bool IsSameContainer(INamedTypeSymbol? one, INamedTypeSymbol? other) => one is { } && SymbolEqualityComparer.Default.Equals(one.OriginalDefinition, other?.OriginalDefinition);
+            // Whether only code in the type's container sees the method, or for a protected type also code in what derives from it.
+            bool IsWithin(INamedTypeSymbol type, bool isProtected) => places.Any(
+                z => z.Accessibility == Accessibility.Private && ContainingTypes.SelfAndAround(z.Container).Any(container => isProtected ? DerivesFrom(container, type.ContainingType) : IsSame(container, type.ContainingType))
+                  || isProtected && z.Accessibility is Accessibility.Protected or Accessibility.ProtectedAndInternal && DerivesFrom(z.Container, type.ContainingType)
+            );
+        }
+
+        static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol? other)
+        {
+            for (var current = type; current is { }; current = current.BaseType)
+            {
+                if (IsSame(current, other)) return true;
+            }
+
+            return false;
+        }
+
+        static bool IsSame(INamedTypeSymbol type, INamedTypeSymbol? other) => SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, other?.OriginalDefinition);
 
         static IEnumerable<INamedTypeSymbol> Named(ITypeSymbol type) => type switch
         {

@@ -63,26 +63,29 @@ internal static class GeneratedFileFrames
     /// </summary>
     /// <param name="writer">The writer.</param>
     /// <param name="frame">What to open.</param>
-    /// <param name="header">Lines before the namespace, for code of the application that is copied into the part: its using directives and disabled warnings.</param>
     /// <param name="attributes">Attributes of the part, beside those of a generated type.</param>
-    public static void OpenFile(this SourceWriter writer, GeneratedFileFrame frame, IReadOnlyCollection<string>? header = null, string? attributes = null)
+    public static void OpenFile(this SourceWriter writer, GeneratedFileFrame frame, string? attributes = null) => writer.OpenFile(frame, [], [], attributes);
+
+    /// <summary>The start of a file, as the other one writes it, whose part has code of the application that is copied into it.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="frame">What to open.</param>
+    /// <param name="header">Lines before the namespace: directives, and what the code imports.</param>
+    /// <param name="imports">Lines in the namespace, before the type: what the code finds before what the header imports.</param>
+    /// <param name="attributes">Attributes of the part, beside those of a generated type.</param>
+    public static void OpenFile(this SourceWriter writer, GeneratedFileFrame frame, IEnumerable<string> header, IEnumerable<string> imports, string? attributes = null)
     {
         writer.Line("#nullable enable");
         writer.Line("#pragma warning disable " + DisabledWarnings);
-        if (header is { Count: > 0 })
-        {
-            foreach (var line in header) writer.Line(line);
-            writer.Line();
-        }
-
+        foreach (var line in header) writer.Line(line);
         if (frame.Namespace is { } @namespace) writer.Open("namespace " + @namespace);
+        foreach (var line in imports) writer.Line(line);
         foreach (var containingType in frame.ContainingTypes) writer.Open(containingType);
         if (frame.HasAttributes) writer.Line(Helpers.CompilerGeneratedText);
         if (attributes is { }) writer.Line(attributes);
         writer.Open(frame.Declaration);
     }
 
-    /// <summary>Closes what <see cref="OpenFile" /> opened and restores the warnings and nullable context.</summary>
+    /// <summary>Closes what <c>OpenFile</c> opened and restores the warnings and nullable context.</summary>
     public static void CloseFile(this SourceWriter writer, GeneratedFileFrame frame)
     {
         var opened = frame.ContainingTypes.Length + ( frame.Namespace is null ? 1 : 2 );
