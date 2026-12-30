@@ -190,7 +190,7 @@ public class InheritFromGenerator : IIncrementalGenerator
                          .SelectMany(z => z.Source.Interfaces.Where(type => CanImplement(compilation, target, z.Attribute, z.Source, type)))
                          .SelectMany(Declared)
                          .Any(declared => members.FirstOrDefault(z => Implements(z, declared)) is { } member && !HasSameNull(member, declared));
-        return isDifferent ? ["CS8766", "CS8767"] : [];
+        return isDifferent ? ["CS8613", "CS8614", "CS8766", "CS8767"] : [];
 
         static bool HasSameNull(ISymbol one, ISymbol other) => (one, other) switch
         {
@@ -349,14 +349,13 @@ public class InheritFromGenerator : IIncrementalGenerator
     // With takes no less than it can: it is as accessible as the type of its value lets it be.
     private static void WriteWith(SourceWriter writer, Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
     {
-        if (target.IsStatic || !target.IsRecord && ( target.IsAbstract || !InheritFromMembers.CanBeMadeWithoutArguments(target.InstanceConstructors) )) return;
+        if (target.IsStatic || !target.IsRecord && ( target.IsAbstract || !InheritFromMembers.CanBeMadeWithoutArguments(compilation, target, target) )) return;
         var self = ContainingTypes.SelfReference(target);
-        var copied = InheritFromMembers.Copied(compilation, target, attribute).ToImmutableHashSet(SymbolEqualityComparer.Default);
         writer.Line(AccessibilityOfWith(target, source) + " " + self + " With(" + source.FullyQualifiedNullable() + " value) => " + ( target.IsRecord ? "this with" : "new " + self ));
         writer.Initializer(
             [
                 .. target.IsRecord ? [] : InheritFromMembers.Kept(compilation, target, attribute).Select(z => z.Identifier() + " = this." + z.Identifier() + ( IsNullForItself(z) ? "!" : "" )),
-                .. InheritFromMembers.Taken(compilation, target, attribute).Select(z => z.Identifier() + " = " + ValueFor(z) + "." + z.Identifier() + ( copied.Contains(z) && IsNullForItself(z) ? "!" : "" )),
+                .. InheritFromMembers.Taken(compilation, target, attribute).Select(z => z.Identifier() + " = " + ValueFor(z) + "." + z.Identifier() + ( IsNullForItself(z) ? "!" : "" )),
             ],
             ";"
         );
