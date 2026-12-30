@@ -15,3 +15,14 @@ test/Validation.Grpc.Tests -> grpc/test/Validation.Grpc.Tests
 src/Scalar -> openapi/src/Scalar
 test/Scalar.Tests -> openapi/test/Scalar.Tests
 test/Scalar.Tests.Contributor -> openapi/test/Scalar.Tests.Contributor
+src/Authorization.HotChocolate -> hotchocolate/src/Authorization.HotChocolate
+src/HotChocolate -> hotchocolate/src/HotChocolate
+src/NodaTime.HotChocolate -> hotchocolate/src/NodaTime.HotChocolate
+src/NodaTime.StrawberryShake -> hotchocolate/src/NodaTime.StrawberryShake
+src/StrawberryShake -> hotchocolate/src/StrawberryShake
+src/StrawberryShake.Spatial -> hotchocolate/src/StrawberryShake.Spatial
+src/Validation.HotChocolate -> hotchocolate/src/Validation.HotChocolate
+test/Authorization.HotChocolate.Tests -> hotchocolate/test/Authorization.HotChocolate.Tests
+test/Graphql.Tests -> hotchocolate/test/Graphql.Tests
+test/NodaTime.Graphql.Tests -> hotchocolate/test/NodaTime.Graphql.Tests
+test/Validation.HotChocolate.Tests -> hotchocolate/test/Validation.HotChocolate.Tests
