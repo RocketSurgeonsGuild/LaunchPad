@@ -40,9 +40,9 @@ In an ASP.NET Core application, an event host over [Azure Service Bus](../../con
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
-The first adds `Rocket.Surgery.LaunchPad.Events.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.Events.EntityFramework`, whose
-outbox keeps the events with the application's own changes, and whose inbox has each received event handled once. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Events.Consumers`, to
-[receive events](../../concepts/events/#receiving-events). `Rocket.Surgery.LaunchPad.Events.AzureFunctions`, which sends that outbox and cleans the inbox
+The first adds `Rocket.Surgery.LaunchPad.Events.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`, whose
+outbox keeps the events with the application's own changes. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Events.Consumers`, to
+[receive events](../../concepts/events/#receiving-events), and beside both `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`, whose inbox has each received event handled once. `Rocket.Surgery.LaunchPad.Events.AzureFunctions`, which sends that outbox and cleans the inbox
 [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions), is never added: reference it yourself. The same goes for `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions`, with which such an
 application [receives events](../../concepts/events/#receiving-in-azure-functions). A worker or a
 library references `Rocket.Surgery.LaunchPad.Events.AzureServiceBus` in place of `Azure.Messaging.ServiceBus`.

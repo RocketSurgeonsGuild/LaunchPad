@@ -9,7 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Design.Internal;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Events.EntityFramework.Tests;
 
@@ -76,6 +78,34 @@ public class OutboxMigrationTests
         await Migration(scope.ServiceProvider.GetRequiredService<ConfiguredContext>()).Should().BeEqualTo(Migration(made));
     }
 
+    // The tables are the same whichever of the packages puts them in the model, or both, or the application itself.
+    [Test]
+    public async Task Should_Be_The_Same_Whichever_Package_Adds_Them()
+    {
+        var sends = await Added(services => services.AddOutboxEvent<BareContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender()));
+        var receives = await Added(services => services.AddInboxEvent<BareContext, Launched>("crew", nameof(Launched)));
+        var both = await Added(
+            services => services.AddOutboxEvent<BareContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender())
+                                .AddInboxEvent<BareContext, Launched>("crew", nameof(Launched))
+        );
+        await using var byHand = new BareContext(new DbContextOptionsBuilder<BareContext>().UseNpgsql("Host=nowhere").Options, model => model.AddLaunchPadEvents());
+
+        await sends.Split("CreateTable(").Length.Should().BeEqualTo(4);
+        await receives.Should().BeEqualTo(sends);
+        await both.Should().BeEqualTo(sends);
+        await Migration(byHand).Should().BeEqualTo(sends);
+
+        static async Task<string> Added(Action<IServiceCollection> add)
+        {
+            var builder = Host.CreateEmptyApplicationBuilder(new());
+            builder.Services.AddDbContext<BareContext>(options => options.UseNpgsql("Host=nowhere"));
+            add(builder.Services);
+            using var host = builder.Build();
+            await using var scope = host.Services.CreateAsyncScope();
+            return Migration(scope.ServiceProvider.GetRequiredService<BareContext>());
+        }
+    }
+
     // Without the application's services, as an IDesignTimeDbContextFactory makes a context.
     [Test]
     public async Task Should_Be_In_The_Model_Without_The_Joint()
@@ -126,6 +156,11 @@ public class OutboxMigrationTests
     private sealed class ConfiguredContextFactory : IDesignTimeDbContextFactory<ConfiguredContext>
     {
         public ConfiguredContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<ConfiguredContext>().UseNpgsql("Host=nowhere").Options);
+    }
+
+    private sealed class BareContext(DbContextOptions<BareContext> options, Action<ModelBuilder>? configure = null) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => configure?.Invoke(modelBuilder);
     }
 
     private sealed class ConfiguredContext(DbContextOptions<ConfiguredContext> options) : DbContext(options)

@@ -206,6 +206,10 @@ public class SdkEventTests(string targetFramework)
             data: {"pad":"39A"}
             """
         );
+        // It only sends, so nothing of what receives is in it, nor the mediator that would handle it.
+        var assemblies = Directory.GetFiles(Path.Combine(tree.Directory, "app", "bin"), "*.dll", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension).ToArray();
+        await assemblies.Should().Contain("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework");
+        await assemblies.Where(z => z!.Contains("Consumers", StringComparison.Ordinal) || z.StartsWith("Keryx", StringComparison.Ordinal)).Should().BeEmpty();
     }
 
     // LPAD5001's fixes, with the tools a developer uses. A design-time factory is without the joints, dotnet format applies them, and the
@@ -221,7 +225,7 @@ public class SdkEventTests(string targetFramework)
         var application = HostModelShape
                          .Project(HostModel.AspNetCore, targetFramework)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureServiceBus", packed.Version)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.EntityFramework", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Primitives", packed.Version)
                          .ItemPackageReference(design, Repository.PackageVersion(design, targetFramework))
                          .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework));

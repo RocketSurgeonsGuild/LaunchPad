@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+
+namespace Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 
 /// <summary>
 ///     The inbox in the table of a DbContext, as the one that cleans it sees it. <see cref="EventInbox{TContext,TRequest}" /> fills it.

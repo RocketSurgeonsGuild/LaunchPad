@@ -1,0 +1,33 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.ToString() -> string!
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.AssemblyInfo
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.EventInbox<TContext, TRequest>
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.EventInbox<TContext, TRequest>.EventInbox(System.IServiceProvider! services, Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxScope<TContext!>! scope, string! subscription, string! eventName, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.InboxOptions!>! options, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.EventInbox<TContext!, TRequest>!>! logger) -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.EventInbox<TContext, TRequest>.HandleAsync(string! eventId, string? source, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>>! handler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.EventInbox<TContext, TRequest>.Subscription.get -> string!
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute!
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.Deconstruct(out System.Type! Request, out string! Subscription) -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.Equals(Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? other) -> bool
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.InboxRoute(System.Type! Request, string! Subscription) -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.Request.get -> System.Type!
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.Request.init -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.Subscription.get -> string!
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.Subscription.init -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxScope<TContext>
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxScope<TContext>.HasFailed.get -> bool
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxScope<TContext>.HasFailed.set -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxScope<TContext>.InboxScope() -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxStore<TContext>
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxStore<TContext>.DeleteAsync(System.TimeSpan retention, int count, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxStore<TContext>.InboxStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsDatabase<TContext!>! database) -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxStore<TContext>.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.Log
+static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.operator !=(Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? left, Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.operator ==(Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? left, Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxScope<TContext>.ThrowIfTransient(TContext! context, System.IServiceProvider! services) -> void
+static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.Log.LogRepeated(this Microsoft.Extensions.Logging.ILogger! logger, string! eventName, string! eventId, string? source, string! subscription) -> void

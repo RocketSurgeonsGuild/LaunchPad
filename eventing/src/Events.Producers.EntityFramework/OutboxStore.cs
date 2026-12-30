@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+
+namespace Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 /// <summary>
 ///     The outbox in the tables of a DbContext. Everything is a query of Entity Framework Core's own, the same on every database, and every time

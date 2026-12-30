@@ -3,7 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Api.Generators.Tests;
 
@@ -134,13 +135,14 @@ public class ReceivedEventTests() : EventHostTest()
     [Arguments("LPAD4040", "None", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched}")]
     [Arguments("LPAD4040", "Several", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context} public class CrewContext : Microsoft.EntityFrameworkCore.DbContext;")]
     [Arguments("LPAD4041", "Receiving", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
+    [Arguments("LPAD4041", "SendingToo", $"{Host} [Sends<CountdownHeld>] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
     public async Task Should_Report(string id, string name, string source)
     {
         Type[]? packages = id switch
         {
             // Received<T> itself is in the package that is missing.
-            "LPAD4002" => [typeof(AzureServiceBusOptions), typeof(OutboxServiceCollectionExtensions)],
-            "LPAD4041" => [typeof(AzureServiceBusOptions), typeof(EventReceiver)],
+            "LPAD4002" => [typeof(AzureServiceBusOptions), typeof(OutboxServiceCollectionExtensions), typeof(InboxServiceCollectionExtensions)],
+            "LPAD4041" => [typeof(AzureServiceBusOptions), typeof(EventReceiver), typeof(OutboxServiceCollectionExtensions)],
             _ => null,
         };
         var result = await ( await ReceivingServer(packages: packages) )
@@ -176,5 +178,5 @@ public class ReceivedEventTests() : EventHostTest()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(EventHostMetadata).Assembly, typeof(IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
-           .AddReferences([.. ( packages ?? [typeof(AzureServiceBusOptions), typeof(OutboxServiceCollectionExtensions), typeof(EventReceiver)] ).Select(type => type.Assembly)]);
+           .AddReferences([.. ( packages ?? [typeof(AzureServiceBusOptions), typeof(OutboxServiceCollectionExtensions), typeof(InboxServiceCollectionExtensions), typeof(EventReceiver)] ).Select(type => type.Assembly)]);
 }

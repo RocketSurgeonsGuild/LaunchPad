@@ -10,6 +10,6 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
-        <ProjectReference Include="..\..\src\Events.EntityFramework\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
+        <ProjectReference Include="..\..\src\Events.Producers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
     </ItemGroup>
 </Project>

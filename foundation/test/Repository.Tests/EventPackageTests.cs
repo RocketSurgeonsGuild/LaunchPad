@@ -31,6 +31,27 @@ public partial class EventPackageTests
     public async Task Should_Bring_The_Publisher_With_What_Sends(string package) =>
         await Reached(package).Should().Contain(Producers).And.NotContain(Consumers);
 
+    // The outbox and the inbox share a transaction and a model, not a direction.
+    [Test]
+    public async Task Should_Not_Bring_The_Outbox_With_The_Inbox()
+    {
+        const string shared = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
+        const string outbox = "Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework";
+        const string inbox = "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework";
+        await Reached(shared).Should().Contain(Events).And.NotContain(outbox).And.NotContain(inbox);
+        await Reached(outbox).Should().Contain(shared).And.Contain(Producers).And.NotContain(inbox);
+        await Reached(inbox).Should().Contain(shared).And.NotContain(outbox);
+    }
+
+    [Test]
+    [Arguments(Events)]
+    [Arguments(Producers)]
+    [Arguments("Rocket.Surgery.LaunchPad.Events.EntityFramework")]
+    [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework")]
+    [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents")]
+    [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.SignalR")]
+    public async Task Should_Not_Bring_The_Mediator_With_What_Sends(string package) => await Reached(package).Should().NotContain("Keryx");
+
     // It describes the events of both directions and carries neither.
     [Test]
     public async Task Should_Describe_Events_Without_Either_Direction() =>

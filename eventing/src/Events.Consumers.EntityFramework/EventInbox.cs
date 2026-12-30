@@ -9,7 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+
+namespace Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 
 /// <summary>
 ///     The inbox of a DbContext, for one event of one subscription: it begins a transaction, writes the event's row and runs the handler, whose

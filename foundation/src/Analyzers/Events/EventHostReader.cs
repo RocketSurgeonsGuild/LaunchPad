@@ -86,10 +86,9 @@ internal static class EventHostReader
 
         var hasOutbox = isBroker && sends;
         var hasInbox = receives && HasInbox(attribute);
-        // For a host that sends it is reported already.
-        if (hasInbox && !sends && compilation.GetTypeByMetadataName(EventNames.InboxExtensions) is null)
+        if (hasInbox && compilation.GetTypeByMetadataName(EventNames.InboxExtensions) is null)
         {
-            Report(EventDiagnostics.InboxPackageNotReferenced, attributeLocation, host.Name, EventNames.OutboxPackage);
+            Report(EventDiagnostics.InboxPackageNotReferenced, attributeLocation, host.Name, EventNames.InboxPackage);
             canEmit = false;
         }
 

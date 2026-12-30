@@ -154,7 +154,7 @@ In an ASP.NET Core application, reference Azure's client library and the provide
 ```
 
 For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.AzureServiceBus` and
-`Rocket.Surgery.LaunchPad.Events.EntityFramework`. A worker, or a library that has the event host, references
+`Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`, which has the outbox. A worker, or a library that has the event host, references
 `Rocket.Surgery.LaunchPad.Events.AzureServiceBus` in place of Azure's library, and the SDK adds the outbox. Without the SDK, reference both packages
 yourself.
 
@@ -263,8 +263,9 @@ its entities, or a Joint of the project that calls `ConfigureDbContext`. It has 
 ### The database
 
 The outbox and the inbox use Entity Framework Core alone, so they need a relational database and no particular one. They are tested on
-**PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the package beside the providers of these three; beside
-another one, reference `Rocket.Surgery.LaunchPad.Events.EntityFramework` yourself.
+**PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the packages beside the providers of these three; beside
+another one, reference `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework` yourself to send, and
+`Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework` to receive.
 
 When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait
 for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this,
