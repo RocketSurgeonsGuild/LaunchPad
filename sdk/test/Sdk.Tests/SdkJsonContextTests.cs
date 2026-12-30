@@ -147,6 +147,9 @@ public class SdkJsonContextTests(string targetFramework)
     {
         var application = ProjectCreator
                          .Templates.SdkCsproj(sdk: "Microsoft.NET.Sdk", targetFramework: targetFramework, outputType: "Exe")
+                         // Dovetail writes its files into the root namespace as it is, so a project whose name is no namespace says where they go.
+                         .Property("DovetailImportNamespace", "Application")
+                         .Property("DovetailExportNamespace", "Application.Exports")
                          .ItemProjectReference("../contracts/contracts.csproj")
                          .ItemPackageReference(Foundation, packed.Version)
                          .ItemPackageReference(DependencyInjection, Repository.PackageVersion(DependencyInjection, targetFramework));
