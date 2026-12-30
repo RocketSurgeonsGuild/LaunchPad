@@ -25,6 +25,9 @@ public abstract class OutboxTest(TestDatabase database)
 
     internal TestLogs Logs { get; } = new();
 
+    /// <summary>The warnings of a database LaunchPad isn't tested on.</summary>
+    protected IEnumerable<string> Untested => Logs.Of(LogLevel.Warning).Where(warning => warning.Contains("LaunchPad isn't tested on", StringComparison.Ordinal));
+
     [Before(Test)]
     public async Task CreateDatabase() => ConnectionString = await database.CreateDatabase(Cancellation);
 

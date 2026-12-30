@@ -32,8 +32,8 @@
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
         <!-- The rule attributes, which the transformers state in the schemas. -->
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
-        <!-- The access rules of a request. -->
-        <ProjectReference Include="..\..\src\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
+        <!-- The access rules of a request, and what puts them on an endpoint. -->
+        <ProjectReference Include="..\..\src\Authorization.AspNetCore\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
         <!-- What the generated event hosts derive from and register. -->
         <ProjectReference Include="..\..\src\ServerSentEvents\Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
         <ProjectReference Include="..\..\src\AzureServiceBus\Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />

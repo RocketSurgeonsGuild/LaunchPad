@@ -47,6 +47,9 @@ Environment.SetEnvironmentVariable("LaunchPadSampleBrowserTargetFramework", $"{S
 var blazorWasm = builder.AddBlazorWasmApp("blazor-wasm", "../Sample.BlazorWasm/Sample.BlazorWasm.csproj").WithReference(minimal);
 builder.AddDotnetProjectBlazorGateway("blazor-wasm-gateway").WithBlazorClientApp(blazorWasm);
 
+// Two services that send each other events, over Service Bus and to a browser. The only samples that need Docker.
+builder.AddEventsSample();
+
 builder.Build().Run();
 
 internal static class SampleResourceExtensions

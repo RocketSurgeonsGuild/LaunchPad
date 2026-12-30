@@ -113,6 +113,7 @@ otherwise take it from the file name.
 - [Choosing integration packages](./choosing-packages/): what the SDK adds for each technology, and how to turn one off.
 - [Writing a Joint](./writing-a-joint/): add wiring of your own.
 - [Health checks](./health-checks/): the health report, liveness and readiness endpoints, and the health port.
+- [Events between two services](./events/): publish an event with the changes it is about, handle it once in another service and push it to a browser.
 - [Console applications](./console-apps/): commands on ConsoleAppFramework with `Rocket.Surgery.LaunchPad.Sdk.Console`.
 - The [samples](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/main/sample/Sample.Sdk) consume LaunchPad only through the
   SDK, the way an application outside the repository does.

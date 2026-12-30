@@ -11,7 +11,8 @@ using Rocket.Surgery.LaunchPad.Authorization.AspNetCore;
 
 namespace Authorization.AspNetCore.Tests;
 
-// What LaunchPad generates: the mediator refuses, and the response's case is answered. An endpoint has to refuse with the same answer.
+// What LaunchPad generates. EndpointRefusalTests takes the rules off these endpoints: the mediator then refuses, and the response's case is
+// answered. An endpoint has to refuse with the same answer.
 [Operation<LaunchRocket.Request>(Route = "launch", Verb = "POST")]
 [Operation<WhoAmI.Request>(Route = "who", Verb = "GET")]
 [Operation<SendsFromItsOwnScope.Request>(Route = "own-scope", Verb = "GET")]

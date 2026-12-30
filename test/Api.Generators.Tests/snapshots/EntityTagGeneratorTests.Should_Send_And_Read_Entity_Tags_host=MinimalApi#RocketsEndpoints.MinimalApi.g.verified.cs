@@ -66,6 +66,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("GetRocket");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__GetRocketOpenApi);
             ConfigureGetRocket(endpoint);
@@ -84,6 +85,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("CreateRocket");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__CreateRocketOpenApi);
             ConfigureCreateRocket(endpoint);
@@ -106,6 +108,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(412, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditRocket");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditRocketOpenApi);
             ConfigureEditRocket(endpoint);
@@ -125,6 +128,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(428, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("DeleteRocket");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__DeleteRocketOpenApi);
             ConfigureDeleteRocket(endpoint);

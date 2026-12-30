@@ -25,10 +25,11 @@ public partial class EndpointRefusalTests
         Application.Start(
             app =>
             {
-                app.MapCasesEndpoints();
-                app.MapControllers();
+                // Theirs is the answer of the mediator, so nothing may ask the rules in front of it.
+                WithoutRules(app.MapCasesEndpoints());
+                WithoutRules(app.MapControllers());
                 app.MapGrpcService<GuardedService>();
-                app.MapCasesService();
+                WithoutRules(app.MapCasesService());
                 app.MapPost("guarded/launch", () => "launched").RequireAccessOf<LaunchRocket.Request>();
                 app.MapPost("guarded/abort", () => "aborted").RequireAccessOf<AbortLaunch.Request>();
                 app.MapPost("guarded/log", () => "read").RequireAccessOf<ReadLog.Request>();
@@ -44,6 +45,15 @@ public partial class EndpointRefusalTests
                 builder.Services.AddCodeFirstGrpc();
                 services?.Invoke(builder.Services);
                 if (scheme is { }) builder.Services.Configure(Application.Scheme, scheme);
+            }
+        );
+
+    private static void WithoutRules(IEndpointConventionBuilder endpoints) =>
+        endpoints.Add(
+            endpoint =>
+            {
+                if (endpoint.DisplayName?.Contains("Guarded", StringComparison.Ordinal) is true) return;
+                foreach (var rules in endpoint.Metadata.OfType<RequireAccessOfAttribute<LaunchRocket.Request>>().ToList()) endpoint.Metadata.Remove(rules);
             }
         );
 

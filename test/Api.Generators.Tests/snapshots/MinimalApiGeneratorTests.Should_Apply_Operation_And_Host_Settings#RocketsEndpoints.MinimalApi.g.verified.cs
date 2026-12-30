@@ -68,6 +68,7 @@ public static partial class RocketsEndpoints
             endpoint.WithDescription("Find rockets");
             endpoint.WithTags("search");
             endpoint.RequireAuthorization("rockets.read");
+            endpoint.DisableCookieRedirect();
             ConfigureSearchRockets(endpoint);
         }
 
@@ -88,6 +89,7 @@ public static partial class RocketsEndpoints
             endpoint.WithName("LaunchRocket");
             endpoint.WithGroupName("internal");
             endpoint.RequireAuthorization(new AuthorizeAttribute() { Roles = "pilot", AuthenticationSchemes = "Bearer" });
+            endpoint.DisableCookieRedirect();
             ConfigureLaunchRocket(endpoint);
         }
 

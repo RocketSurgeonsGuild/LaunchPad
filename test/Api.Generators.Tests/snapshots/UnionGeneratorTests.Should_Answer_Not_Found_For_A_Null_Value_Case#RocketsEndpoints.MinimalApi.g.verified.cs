@@ -58,6 +58,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("GetRocket");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             ConfigureGetRocket(endpoint);
         }
 
@@ -74,6 +75,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("FindRocket");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             ConfigureFindRocket(endpoint);
         }
 

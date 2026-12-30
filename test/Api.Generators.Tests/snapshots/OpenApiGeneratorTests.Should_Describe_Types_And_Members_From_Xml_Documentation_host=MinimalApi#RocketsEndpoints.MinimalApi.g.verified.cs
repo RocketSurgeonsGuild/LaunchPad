@@ -66,6 +66,7 @@ public static partial class RocketsEndpoints
             endpoint.WithName("EditRocket");
             endpoint.WithGroupName("internal");
             endpoint.WithSummary("Renames a rocket.");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__EditRocketOpenApi);
             ConfigureEditRocket(endpoint);
