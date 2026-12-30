@@ -11,6 +11,8 @@
         <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <!-- the OpenAPI documents, which leave out the endpoints of an event host -->
+        <ProjectReference Include="$(OpenApiSource)OpenApi/Rocket.Surgery.LaunchPad.OpenApi.csproj" IncludeAssets="all" />
         <ProjectReference Include="..\..\src\SignalR\Rocket.Surgery.LaunchPad.SignalR.csproj" IncludeAssets="all" />
         <!-- One publish goes to the hosts of both transports. -->
         <ProjectReference Include="..\..\src\ServerSentEvents\Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" IncludeAssets="all" />
