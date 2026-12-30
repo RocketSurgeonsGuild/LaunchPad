@@ -492,7 +492,9 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
                 "private static Status Handler() => new(\"ok\"); private record Hidden(string State);"
             )
         );
-        var result = await project.Build().GenerateAsync(TestContext.CancellationToken); await VerifyDiagnostics(result);
+        var result = await project.Build().GenerateAsync(TestContext.CancellationToken);
+
+        await VerifyDiagnostics(result);
     }
 
     [Test]

@@ -13,7 +13,7 @@ internal static class GeneratorTestCompilation
     public static async Task<GeneratorTestResults> CompileAsync(this GeneratorTestContextBuilder builder, CancellationToken cancellationToken, params string[] expected)
     {
         var result = await builder.Build().GenerateAsync(cancellationToken);
-        CompilerDiagnostics.AssertCompiles(result.FinalCompilation, expected, cancellationToken);
+        CompilerDiagnostics.AssertCompiles(result.InputCompilation, result.FinalCompilation, expected, cancellationToken);
         return result;
     }
 }

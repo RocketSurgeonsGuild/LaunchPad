@@ -709,7 +709,7 @@ public sealed class AddressesGenerator : IIncrementalGenerator
 {
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context) =>
-        context.RegisterSourceOutput(context.CompilationProvider, static (output, _) => output.AddSource("Addresses.g.cs", "namespace Sample.Server { public static class Addresses { public const string Group = \"secret\"; } }"));
+        context.RegisterSourceOutput(context.CompilationProvider, static (output, _) => output.AddSource("Addresses.g.cs", "#pragma warning disable CS1591\nnamespace Sample.Server { public static class Addresses { public const string Group = \"secret\"; } }"));
 }
 
 /// <summary>Writes an attribute class, and one on a host, that no other generator can see.</summary>
@@ -722,6 +722,7 @@ public sealed class CrewAttributesGenerator : IIncrementalGenerator
             static (output, _) => output.AddSource(
                 "Attributes.g.cs",
                 """
+                #pragma warning disable CS1591
                 namespace Sample.Server
                 {
                     public class CrewAttribute : Microsoft.AspNetCore.Authorization.AuthorizeAttribute;

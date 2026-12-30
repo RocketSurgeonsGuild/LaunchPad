@@ -603,7 +603,7 @@ public class GeneratorCachingTests
 
     // Rocket.Surgery.LaunchPad.HotChocolate brings an endpoint extension of the same name as ASP.NET Core's, which the other tests of this
     // project use, so its one interface is declared here, in an assembly of the package's name.
-    private static readonly MetadataReference[] References =
+    internal static readonly MetadataReference[] References =
         [
             .. Libraries,
             CSharpCompilation.Create(

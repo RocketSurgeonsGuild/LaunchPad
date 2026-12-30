@@ -50,7 +50,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
 
     // The harness's default references, which a contracts project compiles against with the mediator.
     private static readonly MetadataReference[] ContractsReferences =
-        [.. new[] { "mscorlib.dll", "netstandard.dll", "System.dll", "System.Core.dll", "System.Private.CoreLib.dll", "System.Runtime.dll" }.Select(name => TestProjectBuilder.Reference(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, name)))];
+        [.. new[] { "mscorlib.dll", "netstandard.dll", "System.dll", "System.Core.dll", "System.Private.CoreLib.dll", "System.Private.Uri.dll", "System.Runtime.dll" }.Select(name => TestProjectBuilder.Reference(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, name)))];
 
     // The harness runs every generator in its own driver, but in a real build the transport generators see the base package's post-init
     // output (the attributes). Emit that output once and hand it to server and client compilations as one ordinary source: the harness
