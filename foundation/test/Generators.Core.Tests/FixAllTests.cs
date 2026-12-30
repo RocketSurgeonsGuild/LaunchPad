@@ -197,6 +197,7 @@ public class FixAllTests
                 {
                     public sealed record Message(Second.Held Event) : Received<Second.Held>(Event);
                 }
+
                 """
             ) { Other = Requests },
             new(
