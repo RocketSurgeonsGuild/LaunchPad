@@ -63,12 +63,12 @@ public class GeneratorBenchmarkTests() : GeneratorTest()
             ],
             FrameworkReferences.Concat(
                 [
-                    .. MediatorAssemblies(Mediator.Keryx).Select(a => MetadataReference.CreateFromFile(a.Location)),
-                    MetadataReference.CreateFromFile(typeof(ProtoBuf.Grpc.Configuration.ServiceAttribute).Assembly.Location),
-                    MetadataReference.CreateFromFile(typeof(ProtoBuf.Grpc.Server.ServicesExtensions).Assembly.Location),
-                    MetadataReference.CreateFromFile(typeof(ProtoBuf.ProtoContractAttribute).Assembly.Location),
-                    MetadataReference.CreateFromFile(typeof(HotChocolate.Types.ObjectTypeAttribute).Assembly.Location),
-                    MetadataReference.CreateFromFile(typeof(HotChocolate.Execution.Configuration.IRequestExecutorBuilder).Assembly.Location),
+                    .. MediatorAssemblies(Mediator.Keryx).Select(a => TestProjectBuilder.Reference(a.Location)),
+                    TestProjectBuilder.Reference(typeof(ProtoBuf.Grpc.Configuration.ServiceAttribute).Assembly.Location),
+                    TestProjectBuilder.Reference(typeof(ProtoBuf.Grpc.Server.ServicesExtensions).Assembly.Location),
+                    TestProjectBuilder.Reference(typeof(ProtoBuf.ProtoContractAttribute).Assembly.Location),
+                    TestProjectBuilder.Reference(typeof(HotChocolate.Types.ObjectTypeAttribute).Assembly.Location),
+                    TestProjectBuilder.Reference(typeof(HotChocolate.Execution.Configuration.IRequestExecutorBuilder).Assembly.Location),
                 ]
             ),
             new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)

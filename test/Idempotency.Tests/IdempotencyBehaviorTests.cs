@@ -27,6 +27,7 @@ public class IdempotencyBehaviorTests
         await services.ApplyService(context);
         services.AddSingleton<Handled>();
         services.AddSingleton<Gate>();
+        services.AddSingleton<Rights>();
         services.AddSingleton<Caller>();
         services.AddJsonTypeInfoResolver(IdempotencyJsonContext.Default);
         configure?.Invoke(services);
@@ -114,6 +115,62 @@ public class IdempotencyBehaviorTests
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
         await store.Entries.Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
+    [Arguments(nameof(Unauthorized))]
+    [Arguments(nameof(Forbidden))]
+    [Arguments(nameof(NotYourRocket))]
+    public async Task Should_Not_Store_A_Refusal_Of_The_Handler(string refusal)
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+        var request = new BoardRocket.Request(refusal) { Key = "board-1" };
+
+        await ( await Send(services, request) ).Value!.GetType().Name.Should().BeEqualTo(refusal);
+        await store.Entries.Count.Should().BeEqualTo(0);
+
+        // Given the right, the same caller sends the same request with the same key, whose answer is stored then.
+        services.GetRequiredService<Rights>().Given = true;
+        var launched = await Send(services, request);
+        await ( launched.Value as Launch ).Should().NotBeNull();
+        services.GetRequiredService<Rights>().Given = false;
+        await ( ( await Send(services, request) ).Value as Launch ).Should().BeEqualTo(launched.Value as Launch);
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
+    }
+
+    [Test]
+    [Arguments(nameof(Unauthorized))]
+    [Arguments(nameof(Forbidden))]
+    public async Task Should_Not_Store_A_Refusal_In_A_Problem_Case(string refusal)
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+
+        await ( await Send(services, new ScrubRocket.Request(refusal) { Key = "scrub-3" }) ).Value!.GetType().Name.Should().BeEqualTo(refusal);
+        await store.Entries.Count.Should().BeEqualTo(0);
+        services.GetRequiredService<Rights>().Given = true;
+        await ( ( await Send(services, new ScrubRocket.Request(refusal) { Key = "scrub-3" }) ).Value as Launch ).Should().NotBeNull();
+    }
+
+    // What an earlier version of LaunchPad stored is still in the application's store for a day.
+    [Test]
+    public async Task Should_Run_A_Request_Whose_Refusal_Was_Stored_Before()
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+        var json = services.GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
+        var idempotent = services.GetRequiredService<IIdempotentRequest<BoardRocket.Request, BoardRocket.Result>>();
+        var request = new BoardRocket.Request(nameof(Forbidden)) { Key = "board-2" };
+        await store.SetAsync(
+            $"{idempotent.Operation}:board-2",
+            IdempotencyEntry.Answered(idempotent.Hash(request, json), IdempotentResponse.Write(typeof(Forbidden).FullName!, new Forbidden("Not you."), json)),
+            TimeSpan.FromHours(24)
+        );
+
+        services.GetRequiredService<Rights>().Given = true;
+        await ( ( await Send(services, request) ).Value as Launch ).Should().NotBeNull();
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
     }
 
     [Test]

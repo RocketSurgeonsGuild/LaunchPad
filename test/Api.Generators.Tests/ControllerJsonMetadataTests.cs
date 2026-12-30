@@ -84,7 +84,7 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
         }
         """;
 
-    private async Task<GeneratorTestContextBuilder> Application(params string[] sources) =>
+    private async Task<TestProjectBuilder> Application(params string[] sources) =>
         Controllers(Mediator.Keryx, await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx)))
            .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
            .WithAnalyzer<ControllerJsonMetadataAnalyzer>()
@@ -92,7 +92,7 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
            .AddSources([Types, .. sources]);
 
     // The types reported, without their namespaces, in order. The sources have to compile, or an analyzer reads something else than it says.
-    private async Task<string> Reported(GeneratorTestContextBuilder application)
+    private async Task<string> Reported(TestProjectBuilder application)
     {
         var result = await application.Build().GenerateAsync(TestContext.CancellationToken);
         AssertCompiles(result);

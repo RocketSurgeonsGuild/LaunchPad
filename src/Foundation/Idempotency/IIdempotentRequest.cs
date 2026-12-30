@@ -41,10 +41,13 @@ public interface IIdempotentRequest<in TRequest, TResponse>
     /// <summary>Writes the response as JSON, with the metadata of <paramref name="options" />.</summary>
     /// <param name="response">The response.</param>
     /// <param name="options">The application's JSON options.</param>
-    /// <returns>The entry to store, or null when the response is of a case that can't be stored (a problem of a kind LaunchPad doesn't know).</returns>
+    /// <returns>
+    ///     The entry to store, or null when the response isn't stored: a refusal, a case that answers 401 or 403, which may turn out otherwise
+    ///     for the same caller later, or a problem of a kind LaunchPad doesn't know.
+    /// </returns>
     byte[]? Write(TResponse response, JsonSerializerOptions options);
 
-    /// <summary>Reads a stored response back; false when the entry is of a case the response no longer has.</summary>
+    /// <summary>Reads a stored response back; false when the entry is of a case the response no longer has, or one that isn't stored.</summary>
     /// <param name="entry">The stored entry.</param>
     /// <param name="options">The application's JSON options.</param>
     /// <param name="response">The response.</param>

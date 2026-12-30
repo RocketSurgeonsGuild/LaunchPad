@@ -9,6 +9,7 @@
     </PropertyGroup>
     <ItemGroup>
         <Compile Include="..\Idempotency.Tests\Types.cs" Link="Types.cs" />
+        <Compile Include="..\Idempotency.Tests\RecordingStore.cs" Link="RecordingStore.cs" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" IncludeAssets="all" />

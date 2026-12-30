@@ -64,7 +64,7 @@ public class IncrementalityTests() : GeneratorTest()
         var compilation = CSharpCompilation.Create(
             "Server",
             [Parse(Contracts), Parse(Host)],
-            FrameworkReferences.Concat(MediatorAssemblies(Mediator.Keryx).Select(a => MetadataReference.CreateFromFile(a.Location))),
+            FrameworkReferences.Concat(MediatorAssemblies(Mediator.Keryx).Select(a => TestProjectBuilder.Reference(a.Location))),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         );
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
