@@ -35,7 +35,7 @@ internal static class LaunchPadValidatorBehavior
         // The validator of a request none of whose rules waits has answered already.
         if (!validation.IsCompletedSuccessfully) return Awaited(validation, next, result, cancellationToken);
         var answer = validation.Result;
-        return answer.IsValid ? next.InvokeAsync(cancellationToken) : new global::System.Threading.Tasks.ValueTask<TResponse>(result.Create(Problem(answer)));
+        return answer.IsValid ? next.InvokeAsync(cancellationToken) : new global::System.Threading.Tasks.ValueTask<TResponse>(result.Create(answer.ToUnprocessableEntity()));
     }
 
     private static async global::System.Threading.Tasks.ValueTask<TResponse> Awaited<TResponse, TNext>(
@@ -47,7 +47,7 @@ internal static class LaunchPadValidatorBehavior
         where TNext : struct, global::Keryx.INext<TResponse>
     {
         var answer = await validation.ConfigureAwait(false);
-        return answer.IsValid ? await next.InvokeAsync(cancellationToken).ConfigureAwait(false) : result.Create(Problem(answer));
+        return answer.IsValid ? await next.InvokeAsync(cancellationToken).ConfigureAwait(false) : result.Create(answer.ToUnprocessableEntity());
     }
 
     // A request with no response: Keryx runs this method for an IRequest, which has no response to carry the failures.
@@ -108,20 +108,5 @@ internal static class LaunchPadValidatorBehavior
         {
             yield return item;
         }
-    }
-
-    private static global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity Problem(global::Rocket.Surgery.LaunchPad.Validation.ValidationResult validation)
-    {
-        var errors = new global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.List<string>>(global::System.StringComparer.Ordinal);
-        foreach (var failure in validation.Failures)
-        {
-            if (failure.Severity != global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error) continue;
-            if (!errors.TryGetValue(failure.Path, out var messages)) errors[failure.Path] = messages = new global::System.Collections.Generic.List<string>();
-            messages.Add(failure.Message);
-        }
-
-        var byPath = new global::System.Collections.Generic.Dictionary<string, string[]>(errors.Count, global::System.StringComparer.Ordinal);
-        foreach (var error in errors) byPath[error.Key] = error.Value.ToArray();
-        return new global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity("One or more validation errors occurred.") { Errors = byPath };
     }
 }

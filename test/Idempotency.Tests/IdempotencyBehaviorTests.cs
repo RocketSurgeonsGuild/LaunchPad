@@ -10,7 +10,7 @@ using Rocket.Surgery.LaunchPad.Foundation;
 namespace Idempotency.Tests;
 
 /// <summary>
-///     Idempotency keys in the mediator: Foundation's <c>LaunchPadIdempotencyBehavior</c> template answers a request whose key it has seen
+///     Idempotency keys in the mediator: Foundation's <c>IdempotencyBehavior</c>, which a template calls, answers a request whose key it has seen
 ///     with the stored response, and the handler does not run again. The host is wired by its joints, as an application's is.
 /// </summary>
 public class IdempotencyBehaviorTests
@@ -269,6 +269,58 @@ public class IdempotencyBehaviorTests
     }
 
     [Test]
+    public async Task Should_Run_The_Handler_Once_For_Many_Requests_That_Begin_At_Once()
+    {
+        await using var services = await Services();
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 50).Select(_ => Task.Run(() => Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-10" }))));
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await answers.All(answer => answer.Value is Launch or Conflict).Should().BeTrue();
+    }
+
+    // Another request with the key began after this one had looked for an entry.
+    [Test]
+    [Arguments("answered", nameof(Launch))]
+    [Arguments("running", nameof(Conflict))]
+    [Arguments("released", nameof(Conflict))]
+    public async Task Should_Not_Run_A_Request_When_Another_With_The_Key_Began_In_Between(string other, string answer)
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(new Overtaken(store)));
+        var json = services.GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
+        var idempotent = services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>();
+        var request = new LaunchRocket.Request("Falcon") { Key = "launch-11" };
+        var hash = idempotent.Hash(request, json);
+        var entry = other switch
+        {
+            "answered" => IdempotencyEntry.Answered(hash, idempotent.Write(new Launch(Guid.NewGuid(), "Falcon"), json)!),
+            "running" => IdempotencyEntry.Running(hash),
+            _ => null,
+        };
+        if (entry is { }) await store.SetAsync($"{idempotent.Operation}:launch-11", entry, TimeSpan.FromHours(24));
+
+        await ( await Send(services, request) ).Value!.GetType().Name.Should().BeEqualTo(answer);
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
+    [Arguments("not json")]
+    [Arguments("{}")]
+    public async Task Should_Run_A_Request_Whose_Entry_It_Cannot_Read(string entry)
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+        var operation = services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>().Operation;
+        await store.SetAsync($"{operation}:launch-12", System.Text.Encoding.UTF8.GetBytes(entry), TimeSpan.FromHours(24));
+
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-12" });
+        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-12" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
     public async Task Should_Release_The_Key_Of_A_Request_That_Throws()
     {
         await using var services = await Services();
@@ -330,5 +382,25 @@ public class IdempotencyBehaviorTests
     {
         public string? Caller { get; set; }
         public string? GetScope() => Caller;
+    }
+
+    // Has no entry for the first who asks, and doesn't let it add one.
+    private sealed class Overtaken(RecordingStore store) : IIdempotencyStore
+    {
+        private bool _asked;
+
+        public ValueTask<ReadOnlyMemory<byte>?> GetAsync(string key, CancellationToken cancellationToken = default)
+        {
+            if (_asked) return store.GetAsync(key, cancellationToken);
+            _asked = true;
+            return ValueTask.FromResult<ReadOnlyMemory<byte>?>(null);
+        }
+
+        public ValueTask<bool> TryAddAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
+
+        public ValueTask SetAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) =>
+            store.SetAsync(key, entry, expiration, cancellationToken);
+
+        public ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default) => store.RemoveAsync(key, cancellationToken);
     }
 }
