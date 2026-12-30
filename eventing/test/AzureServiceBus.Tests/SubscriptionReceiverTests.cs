@@ -107,7 +107,7 @@ public partial class SubscriptionReceiverTests
         await ( outcome.Value is Reject { Reason: RejectReasons.Unreadable } ).Should().BeTrue();
     }
 
-    // What an event host that only receives registers. The application's joints add the publisher, and an application without them can do without.
+    // All that receiving needs. The code of an event host adds the publisher too, and so does EventsJoint, but nothing here asks for it.
     [Test]
     public async Task Should_Be_Registered_Without_The_Publisher()
     {

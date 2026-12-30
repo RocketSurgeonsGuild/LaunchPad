@@ -5,8 +5,8 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
 ///     The traces of events. Publishing one is a span of the trace it is published in, such as an HTTP request's, each event host that
-///     sends it adds a span below that (<see cref="SendingInstrumentation" />), and so does each delivery to an application that handles it
-///     (<see cref="ReceivingInstrumentation" />). Nothing is recorded until a listener subscribes to <see cref="Name" />, which
+///     sends it adds a span below that (<c>SendingInstrumentation</c>), and so does each delivery to an application that handles it
+///     (<c>ReceivingInstrumentation</c>). Nothing is recorded until a listener subscribes to <see cref="Name" />, which
 ///     <c>LaunchPadEventsInstrumentationJoint</c> does in an application with OpenTelemetry.
 /// </summary>
 [PublicAPI]

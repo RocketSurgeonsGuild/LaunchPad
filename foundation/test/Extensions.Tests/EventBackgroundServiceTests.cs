@@ -11,6 +11,9 @@ namespace Extensions.Tests;
 /// </summary>
 public class EventBackgroundServiceTests
 {
+    // So that a service that does nothing fails its test and doesn't hold it up.
+    private static readonly TimeSpan _limit = TimeSpan.FromSeconds(30);
+
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
     [Test]
@@ -22,7 +25,7 @@ public class EventBackgroundServiceTests
         await host.Services.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(OutboxBackgroundService)]);
         await host.Services.GetServices<IInboxCleaner>().Should().BeEmpty();
         await host.StartAsync(Cancellation);
-        await outbox.Read.Task.WaitAsync(Cancellation);
+        await outbox.Read.Task.WaitAsync(_limit, Cancellation);
         await host.StopAsync(Cancellation);
 
         await outbox.Verified.Should().BeEqualTo(1);
@@ -39,7 +42,7 @@ public class EventBackgroundServiceTests
         await host.Services.GetServices<IOutboxSender>().Should().BeEmpty();
         await host.Services.GetService<IEventPublisher>().Should().BeNull();
         await host.StartAsync(Cancellation);
-        await inbox.Cleaned.Task.WaitAsync(Cancellation);
+        await inbox.Cleaned.Task.WaitAsync(_limit, Cancellation);
         await host.StopAsync(Cancellation);
 
         await inbox.Verified.Should().BeEqualTo(1);
@@ -64,8 +67,8 @@ public class EventBackgroundServiceTests
         );
 
         await host.StartAsync(Cancellation);
-        if (sends) await outbox.Read.Task.WaitAsync(Cancellation);
-        if (cleans) await inbox.Cleaned.Task.WaitAsync(Cancellation);
+        if (sends) await outbox.Read.Task.WaitAsync(_limit, Cancellation);
+        if (cleans) await inbox.Cleaned.Task.WaitAsync(_limit, Cancellation);
 
         // A service that runs has a task from the moment it is started.
         await host.Services.GetServices<IHostedService>()
