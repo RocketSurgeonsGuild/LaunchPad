@@ -151,9 +151,10 @@ internal sealed class Connection(WebSocket socket) : IAsyncDisposable
         if (user is { }) client.ConfigureRequest = request => request.Headers["X-User"] = user;
         var connection = new Connection(await client.ConnectAsync(new UriBuilder(server.BaseAddress) { Scheme = "ws", Path = path }.Uri, Application.Cancellation));
         await connection.Send(new() { ["type"] = "connection_init", ["payload"] = payload ?? [] });
-        return  ( await connection.Receive() )["type"]?.ToString() != "connection_ack" 
-            ? throw new InvalidOperationException("The server didn't accept the connection.")
-            : connection;
+        var answer = await connection.Receive();
+        return answer["type"]?.ToString() == "connection_ack"
+            ? connection
+            : throw new InvalidOperationException("The server didn't accept the connection.");
     }
 
     /// <summary>Starts an operation without waiting for an answer.</summary>
