@@ -1,3 +1,6 @@
+using Rocket.Surgery.Extensions.Testing.SourceGenerators;
+using Rocket.Surgery.LaunchPad.Analyzers.Api;
+
 namespace Generators.Hosts.Tests;
 
 /// <summary>
@@ -21,6 +24,7 @@ public class PagingGeneratorTests() : GeneratorTest()
             public interface IOffsetPageRequest { int? Page { get; } int? PageSize { get; } }
             [DataContract] public sealed record CursorPage<T>([property: DataMember(Order = 1)] IReadOnlyList<T> Items, [property: DataMember(Order = 2)] string? Next);
             [DataContract] public sealed record OffsetPage<T>([property: DataMember(Order = 1)] IReadOnlyList<T> Items, [property: DataMember(Order = 2)] int Page, [property: DataMember(Order = 3)] int PageSize, [property: DataMember(Order = 4)] long TotalCount);
+            public static class OffsetPages { public static int Count(long totalCount, int pageSize) => 1; }
         }
 
         namespace Sample.Contracts
@@ -67,7 +71,26 @@ public class PagingGeneratorTests() : GeneratorTest()
                                   .GenerateAsync(TestContext.CancellationToken);
 
         AssertCompiles(result);
+        AssertHasHelpers(result);
         await Verify(result).UseParameters(host);
+    }
+
+    // Generators.Helpers.Tests compiles the files below Api/Sources: what a server gets has to be the same text, whichever transport it has.
+    private static void AssertHasHelpers(GeneratorTestResults result)
+    {
+        const string prefix = "Api.Sources.";
+        const string start = "    internal static partial class ApiFormat\n    {\n";
+        var generated = string.Join('\n', result.FinalCompilation.SyntaxTrees.Select(tree => tree.ToString())).ReplaceLineEndings("\n");
+        var assembly = typeof(AttributesGenerator).Assembly;
+        var names = assembly.GetManifestResourceNames().Where(name => name.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        if (names.Length == 0) throw new InvalidOperationException("The generators have no helper sources.");
+        foreach (var name in names)
+        {
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+            var source = reader.ReadToEnd().ReplaceLineEndings("\n");
+            var members = source[( source.IndexOf(start, StringComparison.Ordinal) + start.Length )..source.LastIndexOf("\n    }\n}", StringComparison.Ordinal)];
+            if (!generated.Contains(members, StringComparison.Ordinal)) throw new InvalidOperationException($"The server doesn't have the helpers of {name}.");
+        }
     }
 
     // gRPC and GraphQL carry the page as it is.

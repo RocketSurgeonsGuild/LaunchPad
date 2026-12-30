@@ -175,7 +175,7 @@ public static partial class RocketsEndpoints
         var __result = await __ListNumberedRockets(@page, @pageSize, __sender, __cancellationToken).ConfigureAwait(false);
         if (ApiBinding.TryGetValue<global::Rocket.Surgery.LaunchPad.Foundation.OffsetPage<global::Sample.Contracts.RocketModel>>(__result, out var __value))
         {
-            ApiFormat.SetOffsetPageLinks(httpContext, "p", __value.Page, __value.PageSize, __value.TotalCount);
+            ApiFormat.SetOffsetPageLinks(httpContext, "p", __value.Page, global::Rocket.Surgery.LaunchPad.Foundation.OffsetPages.Count(__value.TotalCount, __value.PageSize));
         }
 
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
