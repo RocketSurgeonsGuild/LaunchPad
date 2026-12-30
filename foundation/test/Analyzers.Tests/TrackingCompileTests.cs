@@ -20,6 +20,7 @@ public class TrackingCompileTests() : GeneratorTest()
         public override string ToString() => Name;
     }
 
+    private const string RecordStruct = "a record struct";
     private const string Both = "public partial record Patch : IPropertyTracking<Model>; public partial record Input : IOptionalTracking<Patch>;";
     private const string BothClasses = "public partial class Patch : IPropertyTracking<Model>; public partial class Input : IOptionalTracking<Patch>;";
 
@@ -89,7 +90,7 @@ public class TrackingCompileTests() : GeneratorTest()
         new("a generic type without constraints", "public record Model<T> { public T? Item { get; init; } }", "public partial record Patch<T> : IPropertyTracking<Model<T>>; public partial record Input<T> : IOptionalTracking<Patch<T>>;", "T? Item"),
         new("the type arguments of a generic request", "public record Model<T> { public T? Item { get; init; } }", "public partial record Patch : IPropertyTracking<Model<Sample.Parts.Part>>; public partial record Input : IOptionalTracking<Patch>;", "global::Sample.Parts.Part? Item"),
         new("type arguments of a request that can be null", "public record Model<T> { public T Item { get; init; } = default!; }", "public partial record Patch : IPropertyTracking<Model<string?>>; public partial record Input : IOptionalTracking<Patch>;", "string? Item"),
-        new("a record struct", "public record struct Model { public int Count { get; set; } }", "public partial record struct Patch : IPropertyTracking<Model>; public partial record struct Input : IOptionalTracking<Patch>;", "int Count"),
+        new(RecordStruct, "public record struct Model { public int Count { get; set; } }", "public partial record struct Patch : IPropertyTracking<Model>; public partial record struct Input : IOptionalTracking<Patch>;", "int Count"),
         new("a readonly record struct", "public record Unused;", "public record struct Model { public int Count { get; set; } } public readonly partial record struct Patch : IPropertyTracking<Model>; public readonly partial record struct Input : IOptionalTracking<Patch>;", "int Count"),
         new("a member an interface declares", "public interface IHaveCode { string Code { get; set; } } public record Model : IHaveCode { string IHaveCode.Code { get; set; } = \"\"; public int Count { get; init; } }", Both, "int Count"),
         new("a member of its own that has the name of a variable", "public record Model { public int Count { get; init; } }", "public partial record Patch : IPropertyTracking<Model> { public int value { get; init; } } public partial record Input : IOptionalTracking<Patch>;", "int Count"),
@@ -99,6 +100,9 @@ public class TrackingCompileTests() : GeneratorTest()
     ];
 
     public static IEnumerable<Func<Case>> Cases() => _cases.Select(static @case => (Func<Case>)( () => @case ));
+
+    // A record struct of another assembly doesn't say that it is one, and is reported.
+    public static IEnumerable<Func<Case>> CasesOfAnotherAssembly() => _cases.Where(static @case => @case.Name != RecordStruct).Select(static @case => (Func<Case>)( () => @case ));
 
     [Test]
     [MethodDataSource(nameof(Cases))]
@@ -110,15 +114,23 @@ public class TrackingCompileTests() : GeneratorTest()
     }
 
     [Test]
-    [MethodDataSource(nameof(Cases))]
+    [MethodDataSource(nameof(CasesOfAnotherAssembly))]
     public async Task Should_Compile_For_A_Type_Of_A_Referenced_Assembly(Case @case)
     {
-        // A record struct of another assembly doesn't say that it is one.
-        Skip.When(@case.Name == "a record struct", "LPAD0005 says that it has to be a class.");
         var contracts = await CompileReferencedAssembly("Sample.Contracts", [], Types + "\n" + Contracts(@case.Model), TestContext.CancellationToken);
         var result = await Builder.AddCompilationReferences(contracts).AddSources(Requests(@case.Requests)).CompileAsync(TestContext.CancellationToken);
 
         await AssertTracked(result, @case);
+    }
+
+    [Test]
+    public async Task Should_Report_A_Record_Struct_Of_A_Referenced_Assembly()
+    {
+        var @case = _cases.Single(static z => z.Name == RecordStruct);
+        var contracts = await CompileReferencedAssembly("Sample.Contracts", [], Types + "\n" + Contracts(@case.Model), TestContext.CancellationToken);
+        var result = await Builder.AddCompilationReferences(contracts).AddSources(Requests(@case.Requests)).Build().GenerateAsync(TestContext.CancellationToken);
+
+        await result.Results.Values.SelectMany(static z => z.Diagnostics).Select(static z => z.Id).Should().Contain("LPAD0005");
     }
 
     // Inside Sample.Requests each of these names is the class there, unless the generated code starts at the global namespace.
