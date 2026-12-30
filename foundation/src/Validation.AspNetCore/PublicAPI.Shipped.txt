@@ -2,15 +2,9 @@
 override Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail.ToString() -> string!
-Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationOpenApiJoint
-Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationOpenApiJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
-Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationOpenApiJoint.ValidationOpenApiJoint() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationProblemDetailsJoint() -> void
-Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ValidationOpenApiSchemaTransformer
-Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ValidationOpenApiSchemaTransformer.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.ValidationOpenApiSchemaTransformer.ValidationOpenApiSchemaTransformer(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Validation.ValidationManifest!>! manifests) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Rivets.ValidationExports
 Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails
 Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailedProblemDetails.Errors.get -> System.Collections.Generic.IDictionary<string!, Rocket.Surgery.LaunchPad.AspNetCore.Validation.ValidationFailureDetail![]!>!

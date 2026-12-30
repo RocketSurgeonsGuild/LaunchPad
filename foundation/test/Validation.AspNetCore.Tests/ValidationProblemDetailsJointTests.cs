@@ -66,6 +66,16 @@ public class ValidationProblemDetailsJointTests
              .BeEqualTo(1);
     }
 
+    // The answers below are those of an application that left OpenAPI out.
+    [Test]
+    public async Task Is_Tested_Without_OpenApi()
+    {
+        var dependencies = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Validation.AspNetCore.Tests.deps.json"));
+
+        await dependencies.Should().Contain("Rocket.Surgery.LaunchPad.Validation.AspNetCore/");
+        await dependencies.Should().NotContain("OpenApi");
+    }
+
     // A stream has no response to answer with: its request's failures are thrown when the first item is asked for, while the result is
     // written, where no filter reaches. The exception handler answers them, with this joint's writer ahead of ASP.NET Core's own.
     [Test]

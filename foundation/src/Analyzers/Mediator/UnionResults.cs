@@ -109,8 +109,11 @@ internal static class UnionResults
     /// <summary>Endings ignored when a case name is matched: <c>RocketNotFoundError</c> is a not-found case.</summary>
     private static readonly string[] Endings = ["Error", "Exception", "Problem", "Failure", "Result"];
 
-    /// <summary>A value case that means "no value": Foundation's <c>NoContent</c>.</summary>
+    /// <summary>A response or a case that means "no value": Foundation's <c>NoContent</c>. One that may be null (<c>NoContent?</c>) is a value.</summary>
     public static bool IsUnit(ITypeSymbol type) => type.Is(KeryxMediator.UnitType);
+
+    /// <summary>Whether a response, or the value case of a union, answers with nothing. An item of a stream is always written, whatever it is.</summary>
+    public static bool AnswersNothing(MediatorRequestShape kind, ITypeSymbol value) => kind is not MediatorRequestShape.Stream && IsUnit(value);
 
     /// <summary>The words a case name can match, for the diagnostic.</summary>
     public static string Words => "NotFound, Invalid, Validation, UnprocessableEntity, Unauthorized, Forbidden, Conflict or PreconditionFailed";
@@ -207,7 +210,10 @@ internal static class UnionResults
     /// <summary>Whether an error case carries problem data: it implements <c>Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData</c>.</summary>
     public static bool IsProblemData(ITypeSymbol errorCase) => errorCase.AllInterfaces.Any(i => i.Is(ProblemDetailsData));
 
-    /// <summary>Whether a case is written as problem details and nothing else, by every transport: LaunchPad's standard problems.</summary>
+    /// <summary>
+    ///     Whether an error case is written as problem details and nothing else, by every transport: LaunchPad's standard problems. The value case
+    ///     of a union is written as it is, whatever it implements.
+    /// </summary>
     public static bool IsProblem(ITypeSymbol errorCase) => errorCase.Is(Problem) || IsProblemData(errorCase);
 
     /// <summary>

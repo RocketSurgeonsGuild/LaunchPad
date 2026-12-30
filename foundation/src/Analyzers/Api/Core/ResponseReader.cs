@@ -92,7 +92,7 @@ internal static class ResponseReader
         }
 
         // A response, or a union's value case, is void when it's NoContent.
-        if (value is { } && kind != MediatorRequestShape.Stream && value.Is(KeryxMediator.UnitType)) kind = MediatorRequestShape.Void;
+        if (value is { } && UnionResults.AnswersNothing(kind, value)) kind = MediatorRequestShape.Void;
         return new(kind, response, value, union, errorCases);
     }
 

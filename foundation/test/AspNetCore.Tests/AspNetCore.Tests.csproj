@@ -2,7 +2,6 @@
   <PropertyGroup>
     <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
     <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
-    <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
@@ -12,19 +11,8 @@
     <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj"
       IncludeAssets="all" />
     <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
-    <!-- a domain primitive as a parameter: its joint describes it after LaunchPad's own transformers -->
-    <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />
-    <ProjectReference
-      Include="..\..\src\Primitives.Analyzers\Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"
-      ReferenceOutputAssembly="false"
-      OutputItemType="Analyzer"
-    />
-  </ItemGroup>
-  <!-- the official schemas its OpenAPI documents are checked against -->
-  <Import Project="$(SharedTests)OpenApi/OpenApiSchema.props" />
-  <ItemGroup>
-    <!-- Its OpenApiSchema would hide the one of Microsoft.OpenApi in what LaunchPad.Primitives writes into the project. -->
-    <Using Remove="Rocket.Surgery.LaunchPad.Tests" />
+    <!-- a library with a controller, which references Rocket.Surgery.LaunchPad.AspNetCore and not OpenAPI -->
+    <ProjectReference Include="..\AspNetCore.Tests.Library\AspNetCore.Tests.Library.csproj" />
   </ItemGroup>
     <ItemGroup>
         <Compile Include="$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />

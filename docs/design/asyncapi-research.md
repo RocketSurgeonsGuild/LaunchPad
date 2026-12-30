@@ -51,7 +51,7 @@ LaunchPad does not write the OpenAPI document. It annotates endpoints, and ASP.N
 
 - A generated endpoint carries its document name as its group name ([`MinimalApiGenerator.cs`](../../foundation/src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L230), [`ControllerGenerator.cs`](../../foundation/src/Analyzers/Api/Controllers/ControllerGenerator.cs#L193)). The name is the audience and, when there is one, the version ([`Models.cs`](../../foundation/src/Analyzers/Api/Core/Models.cs#L289-L303)).
 - [`OpenApiDocumentsGenerator`](../../foundation/src/Analyzers/Api/OpenApiDocumentsGenerator.cs#L21-L45) writes `AddLaunchPadOpenApiDocuments()`, and a [template in Foundation](../../foundation/src/Foundation/build/LaunchPadOpenApiDocumentsJoint.cs.template) supplies the joint that calls it.
-- [`OpenApiJoint`](../../foundation/src/AspNetCore/Joints/OpenApiJoint.cs#L23-L46) always calls `AddOpenApi()` and puts LaunchPad's transformers on every document.
+- [`OpenApiJoint`](../../openapi/src/OpenApi/Joints/OpenApiJoint.cs) always calls `AddOpenApi()` and puts LaunchPad's transformers on every document.
 - [`ScalarJoint`](../../openapi/src/Scalar/Joints/ScalarJoint.cs) maps the documents and the viewer. It finds names [only among `OpenApiOptions` registrations](../../openapi/src/Scalar/OpenApi/OpenApiDocumentNames.cs#L20-L35), so it would not see an AsyncAPI document.
 - Files are written at build time by `Microsoft.Extensions.ApiDescription.Server`, which each project opts into ([`Sample.Minimal`](../../sample/Sample.Minimal/Sample.Minimal.csproj)). No LaunchPad package adds it. _(Single source)_
 

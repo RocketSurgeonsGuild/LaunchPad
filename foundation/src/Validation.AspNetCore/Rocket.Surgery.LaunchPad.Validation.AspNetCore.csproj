@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <PackageDescription>LaunchPad's validation for ASP.NET Core applications: a rejected request answers 422 with problem details that list the failures by path, with their codes and placeholder values; warnings travel on successful responses; and the rules show in the OpenAPI schemas.</PackageDescription>
-        <PackageTags>$(PackageTags);dovetail;validation;aspnetcore;problem-details;openapi</PackageTags>
+        <PackageDescription>LaunchPad's validation for ASP.NET Core applications: a rejected request answers 422 with problem details that list the failures by path, with their codes and placeholder values, and warnings travel on successful responses.</PackageDescription>
+        <PackageTags>$(PackageTags);dovetail;validation;aspnetcore;problem-details</PackageTags>
         <!--
             The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, beside what they extend. The export class is named for the
             package so it does not collide with the host package's.
@@ -16,7 +16,6 @@
     <ItemGroup>
         <ProjectReference Include="..\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
         <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <InternalsVisibleTo Include="Validation.AspNetCore.Tests" />
     </ItemGroup>
 </Project>

@@ -16,27 +16,27 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 
 ## The packages the SDK chooses
 
-| The project references          | The SDK adds                                                                                                     |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| a [host model](../host-models/) | `Rocket.Surgery.LaunchPad.Hosting`                                                                               |
-| the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
-| `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                     |
-| `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                                  |
-| LaunchPad's validation (always) | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                   |
-| `HotChocolate`                  | `.HotChocolate`                                                                                                  |
-| `StrawberryShake`               | `.StrawberryShake`                                                                                               |
-| `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
-| `Azure.Messaging.ServiceBus`    | `.AzureServiceBus`, its outbox, inbox and what receives, in an ASP.NET Core application (see [Events](#events))  |
-| an event transport of LaunchPad | `.AsyncApi` (see [Events](#events))                                                                              |
-| `.Authorization` of LaunchPad   | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))      |
+| The project references                                     | The SDK adds                                                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| a [host model](../host-models/)                            | `Rocket.Surgery.LaunchPad.Hosting`                                                                                             |
+| the `WebApplication` host model                            | `Rocket.Surgery.LaunchPad.AspNetCore`, `.OpenApi`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible`   |
+| `.AspNetCore` or `.AspNetCore.Mvc` of LaunchPad, elsewhere | `.OpenApi`, so that the operations of its hosts are in the [OpenAPI documents](../../guides/api-generators/#openapi-documents) |
+| `NodaTime`                                                 | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                                   |
+| `NetTopologySuite`                                         | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                                                |
+| LaunchPad's validation (always)                            | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                                 |
+| `HotChocolate`                                             | `.HotChocolate`                                                                                                                |
+| `StrawberryShake`                                          | `.StrawberryShake`                                                                                                             |
+| `Grpc.AspNetCore`                                          | `.Grpc`                                                                                                                        |
+| `Azure.Messaging.ServiceBus`                               | `.AzureServiceBus`, its outbox, inbox and what receives, in an ASP.NET Core application (see [Events](#events))                |
+| an event transport of LaunchPad                            | `.AsyncApi` (see [Events](#events))                                                                                            |
+| `.Authorization` of LaunchPad                              | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))                    |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
 case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The
 behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of
 its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it
 does any error case, so no transport needs a package to report those failures. The Validation packages do the rest:
-`Rocket.Surgery.LaunchPad.Validation.AspNetCore` writes the rules into the OpenAPI schemas, `Rocket.Surgery.LaunchPad.Validation.Blazor`
-validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its
+`Rocket.Surgery.LaunchPad.Validation.Blazor` validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its
 transport's error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references
 `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework,
 which is no package reference for the SDK to detect.
@@ -148,7 +148,7 @@ integration package it is part of:
 ```
 
 The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to
-`false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableScalar` (the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`,
+`false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableOpenApi` (OpenAPI, and Scalar with it), `LaunchPadEnableScalar` (serving the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`,
 `LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableAuthorization` (the package for ASP.NET Core only), `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
 `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 

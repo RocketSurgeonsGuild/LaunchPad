@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
 using Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
+using Rocket.Surgery.LaunchPad.OpenApi.Joints;
 
 using Scalar.AspNetCore;
 
