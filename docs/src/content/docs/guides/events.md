@@ -190,12 +190,10 @@ internal sealed partial class LaunchControlJsonContext : JsonSerializerContext;
 
 ```csharp title="Program.cs"
 using Microsoft.EntityFrameworkCore;
-
 using Rocket.Surgery.LaunchPad.AspNetCore;
-using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.LaunchControl;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -409,12 +407,10 @@ internal sealed partial class TrackingJsonContext : JsonSerializerContext;
 
 ```csharp title="Program.cs"
 using Microsoft.EntityFrameworkCore;
-
 using Rocket.Surgery.LaunchPad.AspNetCore;
-using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.Tracking;
 
 var builder = WebApplication.CreateBuilder(args);
