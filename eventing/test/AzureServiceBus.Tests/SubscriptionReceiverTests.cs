@@ -3,20 +3,21 @@ using System.Text.Json.Serialization;
 
 using Azure.Messaging.ServiceBus;
 
-using Keryx;
-
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 using Rocket.Surgery.LaunchPad.Events;
 
 using ServerSentEvents.Tests.Contracts;
 
 namespace AzureServiceBus.Tests;
 
-/// <summary>What the receiver does with one delivery when the client says something a broker can't be made to cause, and what it can't start with.</summary>
+/// <summary>What the receiver does with one delivery when the client says something a broker can't be made to cause.</summary>
 public partial class SubscriptionReceiverTests
 {
     [Test]
@@ -65,51 +66,27 @@ public partial class SubscriptionReceiverTests
         await delivery.Settled.Should().BeEqualTo("abandoned");
     }
 
+    // All that receiving needs. The code of an event host adds the publisher too, and so does EventsJoint, but nothing here asks for it.
     [Test]
-    public async Task Should_Not_Start_With_An_Event_No_Message_Can_Be_Read_As()
+    public async Task Should_Be_Registered_Without_The_Publisher()
     {
-        await Create<IAnything>("System.NotSupportedException: The application receives AzureServiceBus.Tests.SubscriptionReceiverTests+IAnything, but no JSON can be read as one: it is an interface or abstract");
-        await Create<Ambiguous>("System.NotSupportedException: The application receives AzureServiceBus.Tests.SubscriptionReceiverTests+Ambiguous, but no JSON can be read as one: several cases of the union are JSON objects");
-        await Create<Classified>(null);
-        await Create<Shape>(null);
+        var services = new ServiceCollection();
+        services.AddKeryx();
+        services.AddDbContext<LaunchContext>(options => options.UseSqlite("Data Source=:memory:"));
+        services.Configure<AzureServiceBusOptions>(options => options.ConnectionString = "Endpoint=sb://localhost;SharedAccessKeyName=none;SharedAccessKey=none");
+        services.Configure<JsonSerializerOptions>(options => options.TypeInfoResolverChain.Add(EventsContext.Default));
 
-        static async Task Create<TEvent>(string? expected)
-            where TEvent : notnull
-        {
-            string? thrown = null;
-            try
-            {
-                EventReceiver.Create<TEvent, Received<TEvent>>(Services(), "any", static (_, _) => throw new InvalidOperationException());
-            }
-            catch (Exception e)
-            {
-                thrown = $"{e.GetType()}: {e.Message}";
-            }
+        services.AddEventHost(new("LaunchReceipts", [new() { EventType = typeof(RocketLaunched), Name = "RocketLaunched", DocumentName = "internal", Direction = EventDirection.Receive }]));
+        services.AddReceivedEvent<RocketLaunched, OnRocketLaunched.Message>();
+        services.AddInboxEvent<LaunchContext, OnRocketLaunched.Message>("launch-control", "RocketLaunched");
+        services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", static _ => new Handler());
 
-            if (expected is null) await thrown.Should().BeNull();
-            else await thrown!.Should().StartWith(expected);
-        }
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        await provider.GetServices<IHostedService>().Select(service => service.GetType().Name).Should().BeEquivalentTo(["InboxBackgroundService", "SubscriptionReceiver", "TopicCreator"]);
+        await using var scope = provider.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IEventInbox<OnRocketLaunched.Message, Outcome>>().Subscription.Should().BeEqualTo("launch-control");
+        await scope.ServiceProvider.GetService<IEventPublisher>().Should().BeNull();
     }
-
-    // System.Text.Json calls the first not supported, and the second not valid.
-    [Test]
-    [Arguments("""{"sides":3}""")]
-    [Arguments("""{"$type":"circle","sides":3}""")]
-    public async Task Should_Reject_An_Event_That_Does_Not_Say_Which_Type_It_Is(string body)
-    {
-        var receiver = EventReceiver.Create<Shape, Received<Shape>>(Services(), "shape", static (_, _) => throw new InvalidOperationException());
-
-        var outcome = await receiver.ReceiveAsync(new() { Id = "1", Name = "shape", Content = BinaryData.FromString(body).ToMemory() }, CancellationToken.None);
-
-        await ( outcome.Value is Reject { Reason: RejectReasons.Unreadable } ).Should().BeTrue();
-    }
-
-    private static ServiceProvider Services() =>
-        new ServiceCollection()
-           .AddOptions()
-           .Configure<JsonSerializerOptions>(options => options.TypeInfoResolverChain.Add(EventsContext.Default))
-           .AddSingleton<ISender>(_ => throw new InvalidOperationException())
-           .BuildServiceProvider();
 
     private static SubscriptionReceiver Receiver() =>
         new(
@@ -159,25 +136,6 @@ public partial class SubscriptionReceiverTests
         }
     }
 
-    public interface IAnything;
-
-    // What the compiler warns about is what the test is for.
-#pragma warning disable SYSLIB1227
-    public readonly union Ambiguous(RocketLaunched, CountdownHeld);
-#pragma warning restore SYSLIB1227
-
-    [JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
-    public readonly union Classified(RocketLaunched, CountdownHeld);
-
-    [JsonPolymorphic]
-    [JsonDerivedType(typeof(Polygon), "polygon")]
-    public abstract record Shape;
-
-    public sealed record Polygon(int Sides) : Shape;
-
-    [JsonSerializable(typeof(IAnything))]
-    [JsonSerializable(typeof(Ambiguous))]
-    [JsonSerializable(typeof(Classified))]
-    [JsonSerializable(typeof(Shape))]
+    [JsonSerializable(typeof(RocketLaunched))]
     private sealed partial class EventsContext : JsonSerializerContext;
 }

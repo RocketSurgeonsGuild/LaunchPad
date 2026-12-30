@@ -9,7 +9,7 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\Foundation.Events\Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
+        <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="EntityFramework.Events.Tests" />

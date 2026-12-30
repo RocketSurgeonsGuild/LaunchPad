@@ -37,9 +37,11 @@ Rocket.Surgery.LaunchPad.AzureServiceBus.TopicCreator
 Rocket.Surgery.LaunchPad.AzureServiceBus.TopicCreator.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.AzureServiceBus.TopicCreator.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.AzureServiceBus.TopicCreator.TopicCreator(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusOptions!>! options, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.AzureServiceBus.Topic!>! topics, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.AzureServiceBus.EventSubscription!>! subscriptions, System.IServiceProvider! services) -> void
+Rocket.Surgery.LaunchPad.Durations.DurationRange
 static Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusConnection.CreateClient(Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusOptions! options, Azure.Messaging.ServiceBus.ServiceBusClientOptions! client) -> Azure.Messaging.ServiceBus.ServiceBusClient!
 static Rocket.Surgery.LaunchPad.AzureServiceBus.EventMessage.Create(Rocket.Surgery.LaunchPad.Events.OutgoingEvent! outgoing, string! source) -> Azure.Messaging.ServiceBus.ServiceBusMessage!
 static Rocket.Surgery.LaunchPad.AzureServiceBus.EventMessage.Id(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> string!
 static Rocket.Surgery.LaunchPad.AzureServiceBus.EventMessage.Read(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> Rocket.Surgery.LaunchPad.Events.IncomingEvent!
 static Rocket.Surgery.LaunchPad.AzureServiceBus.Topic.operator !=(Rocket.Surgery.LaunchPad.AzureServiceBus.Topic? left, Rocket.Surgery.LaunchPad.AzureServiceBus.Topic? right) -> bool
 static Rocket.Surgery.LaunchPad.AzureServiceBus.Topic.operator ==(Rocket.Surgery.LaunchPad.AzureServiceBus.Topic? left, Rocket.Surgery.LaunchPad.AzureServiceBus.Topic? right) -> bool
+static Rocket.Surgery.LaunchPad.Durations.DurationRange.Check(System.TimeSpan value, System.TimeSpan minimum, System.TimeSpan maximum, string! name) -> System.TimeSpan

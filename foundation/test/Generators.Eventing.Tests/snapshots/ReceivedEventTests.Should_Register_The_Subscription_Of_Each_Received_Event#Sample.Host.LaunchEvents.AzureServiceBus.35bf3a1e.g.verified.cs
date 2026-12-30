@@ -22,8 +22,8 @@ namespace Sample.Host
         public static IServiceCollection AddLaunchEvents(this IServiceCollection services)
         {
             ArgumentNullException.ThrowIfNull(services);
-            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
-            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
+            global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
+            global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
             global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(services, "RocketLaunched");
             global::Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.RocketLaunched>(services, "Sample.Host.LaunchEvents", "RocketLaunched", static provider => global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "RocketLaunched"));
             global::Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions.AddReceivedEvent<global::Sample.Contracts.RocketLaunched, global::Sample.Host.Launched>(services);

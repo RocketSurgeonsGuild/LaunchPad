@@ -65,7 +65,7 @@ An application may declare as many event hosts as it has groups of clients.
 ## Publishing
 
 Inject `IEventPublisher`, which the package of any transport brings. A library that publishes and has no event host references
-`Rocket.Surgery.LaunchPad.Foundation.Events` itself:
+`Rocket.Surgery.LaunchPad.Events` itself:
 
 ```csharp
 public static partial class LaunchRocket
@@ -380,7 +380,7 @@ killed, another one takes over once the lease has ended.
 
 ### Sending from Azure Functions
 
-An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background service of another application, or in its place where no
+An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background services of another application, or in their place where no
 application is always running. Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` in it, along with the packages and the event hosts
 of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application
 setting `LaunchPadOutboxSchedule`:
@@ -398,7 +398,7 @@ setting `LaunchPadOutboxSchedule`:
 - **A run sends everything that waits**, then gives the lease up. While another application holds the lease the run does nothing, so an
   application whose background service sends all the time leaves the function nothing to do. To leave sending to the function alone, set
   `SendInBackground` to `false` in the other applications.
-- **The background service is off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
+- **The background services are off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
   `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to `true` to have both, on a plan that is always on.
 - **An event waits for the next run** when it can't be sent. A run fails only when the database can't be reached or used.
 - **A run that Azure Functions ends**, because it takes longer than the application's `functionTimeout`, loses no event. The lease ends by itself,
@@ -409,7 +409,7 @@ Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `S
 
 ### An outbox of your own
 
-The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Foundation.Events` describes. Another database
+The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Events` describes. Another database
 can have one, such as a document database whose documents hold their own events:
 
 - an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it
@@ -463,7 +463,7 @@ public static partial class PaymentEvents;
 ```
 
 Reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [the package that sends](#azure-service-bus), and the
-[LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`. Without the SDK, reference both packages of
+[LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Consumers`. Without the SDK, reference both packages of
 LaunchPad and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once.
 It can be left out when the application has only one. The identity needs the role **Azure Service Bus Data Receiver**.
 

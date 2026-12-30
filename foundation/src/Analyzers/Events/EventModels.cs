@@ -91,7 +91,7 @@ internal static class EventNames
     public const string ReceivesAttribute = Namespace + ".ReceivesAttribute`1";
 
     /// <summary>The package an event host that receives events needs, and the request an application derives from for each.</summary>
-    public const string ReceivingPackage = "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving";
+    public const string ConsumersPackage = "Rocket.Surgery.LaunchPad.Events.Consumers";
 
     public const string Received = Namespace + ".Received`1";
     public const string ReceivedEvent = Namespace + ".IReceivedEvent";
@@ -113,13 +113,21 @@ internal static class EventNames
     public const string SignalRNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.SignalR";
     public const string SignalREventHost = SignalRNamespace + ".SignalREventHost";
 
-    /// <summary>The packages an event host over Azure Service Bus needs, the second to send events, and the types that say they are referenced.</summary>
+    /// <summary>The package an event host over Azure Service Bus needs, and the type that says it is referenced.</summary>
     public const string AzureServiceBusPackage = "Rocket.Surgery.LaunchPad.AzureServiceBus";
 
-    public const string AzureServiceBusOptions = AzureServiceBusPackage + ".AzureServiceBusOptions";
+    public const string AzureServiceBusNamespace = "Rocket.Surgery.LaunchPad.AzureServiceBus";
+    public const string AzureServiceBusOptions = AzureServiceBusNamespace + ".AzureServiceBusOptions";
+
+    /// <summary>The package with the outbox a host over a broker needs to send events, and with the inbox of one that receives them.</summary>
     public const string OutboxPackage = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
-    public const string OutboxExtensions = OutboxPackage + ".OutboxServiceCollectionExtensions";
-    public const string InboxExtensions = OutboxPackage + ".InboxServiceCollectionExtensions";
+
+    /// <summary>The name of that package's assembly, which an assembly that uses it references.</summary>
+    public const string OutboxAssembly = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+
+    public const string OutboxNamespace = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    public const string OutboxExtensions = OutboxNamespace + ".OutboxServiceCollectionExtensions";
+    public const string InboxExtensions = OutboxNamespace + ".InboxServiceCollectionExtensions";
 
     /// <summary>The packages a host needs: the transport as a sentence names it, the package, and a type the package has.</summary>
     /// <param name="transport">The host's transport.</param>
@@ -134,7 +142,7 @@ internal static class EventNames
             [
                 ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions),
                 .. sends ? new[] { ("Azure Service Bus", OutboxPackage, OutboxExtensions) } : [],
-                .. receives ? new[] { ("Azure Service Bus", ReceivingPackage, Received) } : [],
+                .. receives ? new[] { ("Azure Service Bus", ConsumersPackage, Received) } : [],
             ],
             EventTransportKind.Unknown => [],
             _ => [],

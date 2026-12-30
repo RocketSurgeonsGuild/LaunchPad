@@ -9,7 +9,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///     older than <see cref="InboxOptions.Retention" />.
 /// </summary>
 /// <remarks>
-///     It says nothing about where it is saved, as an <see cref="OutboxMessage" /> doesn't.
+///     It says nothing about where it is saved, as an <c>OutboxMessage</c> doesn't.
 /// </remarks>
 [PublicAPI]
 public sealed class InboxMessage

@@ -14,7 +14,7 @@
         <!-- The access rules of a request, and what puts them on an endpoint. -->
         <ProjectReference Include="$(FoundationSource)Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
         <ProjectReference Include="$(EventingSource)AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
-        <ProjectReference Include="$(EventingSource)Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
         <ProjectReference Include="$(EventingSource)EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
         <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
         <ProjectReference Include="$(FoundationSource)Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />

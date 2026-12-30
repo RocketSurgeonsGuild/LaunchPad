@@ -11,6 +11,11 @@
         <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <!-- The range of a duration in the options, which every package of the events that has such an option compiles. -->
+        <Compile Include="$(FoundationSource)Shared/DurationRange.cs" Link="Shared/DurationRange.cs" />
+    </ItemGroup>
+    <ItemGroup>
         <InternalsVisibleTo Include="EntityFramework.Events.Tests" />
+        <InternalsVisibleTo Include="Events.Tests" />
     </ItemGroup>
 </Project>

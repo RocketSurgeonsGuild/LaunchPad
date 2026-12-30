@@ -26,8 +26,8 @@ namespace Sample.Host
         public static IServiceCollection AddCrewUpdates(this IServiceCollection services)
         {
             ArgumentNullException.ThrowIfNull(services);
-            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
-            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
+            global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
+            global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
             global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.AddHub<__Hub>(services);
             services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.RocketLaunched>(provider, "RocketLaunched")));
             return services;

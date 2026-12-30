@@ -26,8 +26,8 @@ public static partial class LaunchEvents
     public static IServiceCollection AddLaunchEvents(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
-        global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
+        global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
+        global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
         services.TryAddSingleton<__Clients>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Documented>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Documented>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Documented>(provider.GetRequiredService<__Clients>(), "Documented")));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Dated>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Dated>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Dated>(provider.GetRequiredService<__Clients>(), "Dated")));

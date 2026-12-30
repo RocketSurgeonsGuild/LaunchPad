@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Extensions.Tests;
+namespace Events.Tests;
 
 /// <summary>
 ///     An event carries the trace it was published in, and what sends it is part of that trace, whenever it does. TUnit listens to every
@@ -49,7 +49,7 @@ public class EventsInstrumentationTests
         }
 
         using var background = new Activity("background").Start();
-        using var send = EventsInstrumentation.StartSend("test", "somewhere", "launched", pusher.Pushed!);
+        using var send = SendingInstrumentation.StartSend("test", "somewhere", "launched", pusher.Pushed!);
 
         await send!.TraceId.Should().BeEqualTo(trace);
         await send.ParentId.Should().BeEqualTo(pusher.Pushed!.TraceParent);

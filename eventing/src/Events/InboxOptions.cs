@@ -1,5 +1,7 @@
 using System.Data;
 
+using Rocket.Surgery.LaunchPad.Durations;
+
 namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
@@ -12,7 +14,7 @@ public sealed class InboxOptions
     ///     How long an event is remembered, 7 days by default. One that is delivered again later than that is handled again, so it has to be
     ///     longer than an event can stay with the broker after it was handled.
     /// </summary>
-    public TimeSpan Retention { get; set => field = OutboxOptions.Between(value, TimeSpan.FromMinutes(1), TimeSpan.FromDays(3650), nameof(Retention)); } = TimeSpan.FromDays(7);
+    public TimeSpan Retention { get; set => field = DurationRange.Check(value, TimeSpan.FromMinutes(1), TimeSpan.FromDays(3650), nameof(Retention)); } = TimeSpan.FromDays(7);
 
     /// <summary>
     ///     How isolated the transaction is that every handler of a received event runs in, as it can't begin one of its own. The default is
@@ -32,5 +34,5 @@ public sealed class InboxOptions
     ///     How often the background service does that, an hour by default. Every instance does it, which costs the database next to nothing
     ///     when another has just done it.
     /// </summary>
-    public TimeSpan CleaningInterval { get; set => field = OutboxOptions.Between(value, TimeSpan.FromMilliseconds(1), TimeSpan.FromDays(1), nameof(CleaningInterval)); } = TimeSpan.FromHours(1);
+    public TimeSpan CleaningInterval { get; set => field = DurationRange.Check(value, TimeSpan.FromMilliseconds(1), TimeSpan.FromDays(1), nameof(CleaningInterval)); } = TimeSpan.FromHours(1);
 }

@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.AzureFunctions.Joints;
 
 /// <summary>
 ///     Leaves sending the outbox and cleaning the inbox to the <see cref="OutboxTimer" />: Azure Functions may stop an application while no function runs, so its
-///     background service can't be relied on.
+///     background services can't be relied on.
 ///     Implements the <see cref="IServiceJoint" />
 /// </summary>
 /// <remarks>An application that is always on can set <see cref="OutboxOptions.SendInBackground" /> and <see cref="InboxOptions.CleanInBackground" /> to have both.</remarks>

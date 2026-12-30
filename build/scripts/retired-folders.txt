@@ -31,8 +31,8 @@ src/AzureFunctions.Events -> eventing/src/AzureFunctions.Events
 src/AzureServiceBus -> eventing/src/AzureServiceBus
 src/AzureServiceBus.AzureFunctions -> eventing/src/AzureServiceBus.AzureFunctions
 src/EntityFramework.Events -> eventing/src/EntityFramework.Events
-src/Foundation.Events -> eventing/src/Foundation.Events
-src/Foundation.Events.Receiving -> eventing/src/Foundation.Events.Receiving
+src/Foundation.Events -> eventing/src/Events
+src/Foundation.Events.Receiving -> eventing/src/Events.Consumers
 src/ServerSentEvents -> eventing/src/ServerSentEvents
 src/SignalR -> eventing/src/SignalR
 test/AsyncApi.Tests -> eventing/test/AsyncApi.Tests
@@ -66,3 +66,5 @@ test/Sample.Minimal.Tests -> sample/test/Sample.Minimal.Tests
 test/Sample.Pages.Tests -> sample/test/Sample.Pages.Tests
 test/Sample.Restful.Tests -> sample/test/Sample.Restful.Tests
 test/Sample.Worker.Tests -> sample/test/Sample.Worker.Tests
+eventing/src/Foundation.Events.Receiving -> eventing/src/Events.Consumers
+eventing/src/Foundation.Events -> eventing/src/Events

@@ -30,7 +30,7 @@ public class PackedPackageTests
     [Test]
     [Arguments("Rocket.Surgery.LaunchPad.AsyncApi", "Rocket.Surgery.LaunchPad.AsyncApi isn't packed: Rocket.Surgery.LaunchPad.Detection.Events.targets adds it")]
     [Arguments("Rocket.Surgery.LaunchPad.Validation.Blazor", "Rocket.Surgery.LaunchPad.Validation.Blazor isn't packed: Rocket.Surgery.LaunchPad.Detection.Validation.targets adds it")]
-    [Arguments("Rocket.Surgery.LaunchPad.Foundation.Events", "Rocket.Surgery.LaunchPad.Foundation.Events isn't packed: Rocket.Surgery.LaunchPad.AsyncApi depends on it")]
+    [Arguments("Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.Events isn't packed: Rocket.Surgery.LaunchPad.AsyncApi depends on it")]
     [Arguments("Rocket.Surgery.LaunchPad.Primitives.Analyzers", "Rocket.Surgery.LaunchPad.Primitives.Analyzers isn't packed: Rocket.Surgery.LaunchPad.Primitives depends on it")]
     public async Task Should_Name_A_Package_That_Is_Not_Packed(string package, string message)
     {

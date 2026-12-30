@@ -18,7 +18,7 @@ public sealed class ScopeCaller : ICallerProvider
     }
 }
 
-/// <summary>What the receiving package will keep for each delivery.</summary>
+/// <summary>What Events.Consumers will keep for each delivery.</summary>
 public sealed class Deliveries : IDeliveries
 {
     public IDeliveredRequest? Delivered { get; set; }

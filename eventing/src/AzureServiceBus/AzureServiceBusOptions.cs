@@ -1,6 +1,8 @@
 using Azure.Core;
 using Azure.Messaging.ServiceBus;
 
+using Rocket.Surgery.LaunchPad.Durations;
+
 namespace Rocket.Surgery.LaunchPad.AzureServiceBus;
 
 /// <summary>
@@ -85,7 +87,7 @@ public sealed class AzureServiceBusOptions
     ///     How long a handler may take, five minutes by default. The event stays locked to this instance for as long. After that the handler's
     ///     cancellation token is cancelled, and the event is delivered again.
     /// </summary>
-    public TimeSpan MaxHandlingTime { get; set => field = Between(value, TimeSpan.FromMilliseconds(1), TimeSpan.FromDays(1), nameof(MaxHandlingTime)); } = TimeSpan.FromMinutes(5);
+    public TimeSpan MaxHandlingTime { get; set => field = DurationRange.Check(value, TimeSpan.FromMilliseconds(1), TimeSpan.FromDays(1), nameof(MaxHandlingTime)); } = TimeSpan.FromMinutes(5);
 
     /// <summary>
     ///     How long an event that could not be handled waits before it is delivered the second time, two seconds by default. The wait doubles
@@ -95,13 +97,13 @@ public sealed class AzureServiceBusOptions
     ///     With the defaults, the ten deliveries a subscription allows by default take more than thirteen minutes, so an outage that is
     ///     shorter costs no event.
     /// </remarks>
-    public TimeSpan RetryDelay { get; set => field = Between(value, TimeSpan.Zero, TimeSpan.FromDays(1), nameof(RetryDelay)); } = TimeSpan.FromSeconds(2);
+    public TimeSpan RetryDelay { get; set => field = DurationRange.Check(value, TimeSpan.Zero, TimeSpan.FromDays(1), nameof(RetryDelay)); } = TimeSpan.FromSeconds(2);
 
     /// <summary>
     ///     The longest an event waits before it is delivered again, five minutes by default, whoever decides the delay. The event stays locked
     ///     to this instance until then, as Azure Service Bus itself has no delay between deliveries.
     /// </summary>
-    public TimeSpan MaxRetryDelay { get; set => field = Between(value, TimeSpan.Zero, TimeSpan.FromDays(1), nameof(MaxRetryDelay)); } = TimeSpan.FromMinutes(5);
+    public TimeSpan MaxRetryDelay { get; set => field = DurationRange.Check(value, TimeSpan.Zero, TimeSpan.FromDays(1), nameof(MaxRetryDelay)); } = TimeSpan.FromMinutes(5);
 
     /// <summary>
     ///     Changes the client's other options, such as <see cref="ServiceBusClientOptions.TransportType" /> or a proxy. An application that
@@ -117,7 +119,4 @@ public sealed class AzureServiceBusOptions
         var delay = requested ?? RetryDelay * Math.Pow(2, Math.Clamp(deliveryCount - 1, 0, 30));
         return delay < TimeSpan.Zero ? TimeSpan.Zero : delay < MaxRetryDelay ? delay : MaxRetryDelay;
     }
-
-    private static TimeSpan Between(TimeSpan value, TimeSpan minimum, TimeSpan maximum, string name) =>
-        value >= minimum && value <= maximum ? value : throw new ArgumentOutOfRangeException(name, value, $"It has to be between {minimum} and {maximum}.");
 }

@@ -14,6 +14,6 @@
     <ItemGroup>
         <!-- The HTTP JSON options the events are written with are the ones its joints configure. -->
         <ProjectReference Include="$(FoundationSource)AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
-        <ProjectReference Include="..\Foundation.Events\Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
+        <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
     </ItemGroup>
 </Project>
