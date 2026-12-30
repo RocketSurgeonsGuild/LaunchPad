@@ -43,9 +43,8 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     ///     Creates an empty Assigned that provides a default value.
     /// </summary>
     /// <param name="defaultValue">The default value.</param>
-#pragma warning disable CA1000
+    [SuppressMessage("Design", "CA1000:Do not declare static members on generic types", Justification = "Assigned<T>.Empty() reads as what it is")]
     public static Assigned<T> Empty(T? defaultValue = default) => new(defaultValue, false);
-#pragma warning restore CA1000
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="Assigned{T}" /> struct.
@@ -109,10 +108,7 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     /// <returns>
     ///     <c>true</c> if both <see cref="Assigned{T}" /> values are equal.
     /// </returns>
-    public bool Equals(Assigned<T>? other)
-    {
-        if (other is null) return !HasValue;
-
-        return  !HasValue && !other.HasValue  ?  true  :  HasValue == other.HasValue && Equals(Value, other.Value);
-    }
+    public bool Equals(Assigned<T>? other) =>
+        // nothing assigned is equal to null, and to another that has nothing assigned, whatever its default is
+        other is null ? !HasValue : HasValue == other.HasValue && ( !HasValue || Equals(Value, other.Value) );
 }
