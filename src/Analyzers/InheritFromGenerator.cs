@@ -37,7 +37,7 @@ public class InheritFromGenerator : IIncrementalGenerator
               .ToImmutable();
     }
 
-    // Which members are copied is decided in src/Shared/GeneratedMembers.cs, which the validation generator reads too.
+    // Which members are copied is decided in GeneratedMembers.cs, which the validation generator reads too.
     private static bool IsFromOtherAssembly(INamedTypeSymbol targetSymbol, INamedTypeSymbol inheritFromSymbol) =>
         InheritFromMembers.IsFromOtherAssembly(targetSymbol, inheritFromSymbol);
 

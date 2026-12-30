@@ -19,7 +19,6 @@
     "ms-dotnettools.csharp",
     "editorconfig.editorconfig",
     "codezombiech.gitignore",
-    "nuke.support",
     "christian-kohler.path-intellisense",
     "biomejs.biome",
     "hbenl.vscode-test-explorer",
@@ -28,7 +27,7 @@
     "ibm.output-colorizer"
   ],
 
-  "postCreateCommand": "dotnet tool restore && dotnet nuke restore && npm install"
+  "postCreateCommand": "npm install"
   // Set *default* container specific settings.json values on container create.
   // "settings": {},
 

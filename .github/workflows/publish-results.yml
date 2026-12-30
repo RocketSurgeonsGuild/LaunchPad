@@ -36,7 +36,23 @@ jobs:
                   path: artifacts/
                   run-id: ${{ github.event.workflow_run.id }}
                   github-token: ${{ secrets.GITHUB_TOKEN }}
+            # Build also runs for a pull request stacked on another one. Its results stay in the run: only pull requests into main or next get
+            # comments and checks from here, and only theirs go to Codecov with its token. The event says what the base is for a fork too, where
+            # github.event.workflow_run.pull_requests is empty.
+            - name: 🔎 Check the base
+              id: base
+              run: |
+                  publish=true
+                  if [ "$EVENT" = pull_request ]; then
+                      base="$(jq -r '.pull_request.base.ref // empty' artifacts/event.json || true)"
+                      [ "$base" = main ] || [ "$base" = next ] || publish=false
+                      echo "publish: $publish"
+                  fi
+                  echo "publish=$publish" >> "$GITHUB_OUTPUT"
+              env:
+                  EVENT: ${{ github.event.workflow_run.event }}
             - name: 📥 Download test data
+              if: steps.base.outputs.publish == 'true'
               continue-on-error: true
               uses: actions/download-artifact@v8
               with:
@@ -46,6 +62,7 @@ jobs:
                   run-id: ${{ github.event.workflow_run.id }}
                   github-token: ${{ secrets.GITHUB_TOKEN }}
             - name: 📥 Download coverage data
+              if: steps.base.outputs.publish == 'true'
               continue-on-error: true
               uses: actions/download-artifact@v8
               with:
@@ -54,7 +71,7 @@ jobs:
                   run-id: ${{ github.event.workflow_run.id }}
                   github-token: ${{ secrets.GITHUB_TOKEN }}
             - name: 🚀 Publish Test Results
-              if: always()
+              if: always() && steps.base.outputs.publish == 'true'
               uses: EnricoMi/publish-unit-test-result-action@v2
               with:
                   commit: ${{ github.event.workflow_run.head_sha }}
@@ -62,7 +79,7 @@ jobs:
                   event_name: ${{ github.event.workflow_run.event }}
                   files: artifacts/tests/**/*.trx
             - name: 🚀 Publish Coverage Comment
-              if: always() && github.event.workflow_run.event == 'pull_request'
+              if: always() && steps.base.outputs.publish == 'true' && github.event.workflow_run.event == 'pull_request'
               continue-on-error: true
               uses: marocchino/sticky-pull-request-comment@v4.0.2
               with:
@@ -72,7 +89,7 @@ jobs:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
             - name: 🚀 Publish Codecov Coverage
               if: >
-                  always() && (
+                  always() && steps.base.outputs.publish == 'true' && (
                     github.event.workflow_run.event != 'pull_request' ||
                     (github.event.workflow_run.actor.login != 'renovate[bot]' &&
                      github.event.workflow_run.actor.login != 'dependabot[bot]')
