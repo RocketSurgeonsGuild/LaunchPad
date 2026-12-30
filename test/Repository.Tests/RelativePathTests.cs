@@ -146,8 +146,7 @@ public partial class RelativePathTests
             ["sample", "test", ..] => "sample/test",
             ["src" or "test", var folder, ..] => Areas.FirstOrDefault(z => z.Value.Contains(TestSuffix().Replace(folder, ""))).Key ?? "foundation",
             [var top, ..] => top,
-            [] => null,
-            _ => throw new NotImplementedException(),
+            _ => null,
         };
 
     [GeneratedRegex(@"\.(csproj|props|targets)$")]
