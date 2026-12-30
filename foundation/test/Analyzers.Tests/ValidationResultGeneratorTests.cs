@@ -79,6 +79,32 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
         await Verify(result);
     }
 
+    // The generated servers send such a request for the first of its responses, so that is the one that has to carry the failures.
+    [Test]
+    public async Task Should_Take_The_First_Response_Of_A_Request_With_Two()
+    {
+        var result = await Validation
+                          .AddSources(
+                               Joint,
+                               """
+                               using Keryx;
+                               using Rocket.Surgery.LaunchPad.Foundation;
+                               using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+                               namespace Sample;
+
+                               public union First(string, UnprocessableEntity);
+                               public union Second(int, UnprocessableEntity);
+                               [Validate] public sealed record Twice([property: NotEmpty] string Name) : IRequest<First>, IRequest<Second>;
+                               """
+                           )
+                          .CompileAsync(TestContext.CancellationToken);
+        var written = result.Results[typeof(ValidationResultGenerator)].SyntaxTrees.Single().ToString();
+
+        await written.Should().Contain("IUnprocessableEntityResult<global::Sample.First>");
+        await written.Should().NotContain("global::Sample.Second");
+    }
+
     [Test]
     public async Task Should_Write_No_Registrations_Without_The_Joint()
     {

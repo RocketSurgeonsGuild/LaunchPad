@@ -1,4 +1,6 @@
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
@@ -16,12 +18,11 @@ internal static class ServerEmit
         _ => throw new ArgumentOutOfRangeException(nameof(verb)),
     };
 
-    public static string KindName(RequestKind kind) => kind switch
+    public static string KindName(MediatorRequestShape kind) => kind switch
     {
-        RequestKind.Unary => "unary",
-        RequestKind.Void => "void",
-        RequestKind.Stream => "stream",
-        RequestKind.Infer => "unknown",
+        MediatorRequestShape.Unary => "unary",
+        MediatorRequestShape.Void => "void",
+        MediatorRequestShape.Stream => "stream",
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
@@ -270,7 +271,7 @@ namespace /*Namespace*/
         yield return Var("__case", value);
         yield return If(
             IsType(Id("__case"), Type(operation.ResponseTypeNotNull!), "__value"),
-            Block(onValue(operation.Kind == RequestKind.Void ? null : Id("__value")))
+            Block(onValue(operation.Kind == MediatorRequestShape.Void ? null : Id("__value")))
         );
         // Pattern variables of an if's condition live in the enclosing block, so each case gets its own.
         for (var index = 0; index < union.Errors.Length; index++)

@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
+using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
@@ -71,7 +72,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
             for (var o = 0; o < host.Operations.Length; o++)
             {
                 var operation = host.Operations[o];
-                if (operation.Kind == RequestKind.Stream)
+                if (operation.Kind == MediatorRequestShape.Stream)
                 {
                     result.Add((i, o, ApiDiagnostics.StreamOnGraphQL, [operation.Name, host.Name]));
                 }
@@ -178,11 +179,11 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
                     operation.ResponseNullable ? () => [Return(Null)] : null
                 )
             );
-            returnType = operation.Kind == RequestKind.Void
+            returnType = operation.Kind == MediatorRequestShape.Void
                 ? Type("bool")
                 : Type(operation.Union.Nullable && !operation.ResponseType!.EndsWith("?", StringComparison.Ordinal) ? operation.ResponseType + "?" : operation.ResponseType!);
         }
-        else if (operation.Kind == RequestKind.Void)
+        else if (operation.Kind == MediatorRequestShape.Void)
         {
             // GraphQL has no void: a void mutation answers true.
             body.Add(Statement(Await(send)));

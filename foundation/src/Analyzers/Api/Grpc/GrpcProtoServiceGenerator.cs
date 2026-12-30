@@ -2,6 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
@@ -153,7 +155,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
     {
         var rpc = operation.Rpc!;
         var needed = new List<(string Source, string Destination)> { (rpc.RequestMessage, operation.WireType) };
-        if (operation.Kind != RequestKind.Void) needed.Add((operation.ResponseTypeNotNull!, rpc.ResponseMessage));
+        if (operation.Kind != MediatorRequestShape.Void) needed.Add((operation.ResponseTypeNotNull!, rpc.ResponseMessage));
         foreach (var (source, destination) in needed)
         {
             if (!mappers.TryGetValue((source, destination), out var mapping))
@@ -263,7 +265,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
             body.Add(Var("__response", Await(send)));
             body.AddRange(ServerEmit.UnionResult(operation, value => [Return(Response(value))], Error, operation.ResponseNullable ? () => [notFound] : null));
         }
-        else if (operation.Kind == RequestKind.Void)
+        else if (operation.Kind == MediatorRequestShape.Void)
         {
             body.Add(Statement(Await(send)));
             body.Add(Return(Response(null)));

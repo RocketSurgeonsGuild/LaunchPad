@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
-using Rocket.Surgery.LaunchPad.Mediators;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
@@ -81,20 +81,7 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
         var declaration = (TypeDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol request) return null;
         if (request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration) return null;
-        ITypeSymbol? response = null;
-        foreach (var implemented in request.AllInterfaces)
-        {
-            foreach (var kind in KeryxMediator.Requests)
-            {
-                if (kind.Shape != MediatorRequestShape.Unary) continue;
-                if (implemented.Is(kind.MetadataName) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
-                {
-                    response = implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
-                }
-            }
-        }
-
-        if (response is null) return null;
+        if (Requests.AnsweredOnce(request) is not { } response) return null;
         var model = Read(request, response);
 
         // A response that can't carry the failures is only a mistake where the request's members carry rules.

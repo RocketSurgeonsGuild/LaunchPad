@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 
@@ -46,7 +47,7 @@ public sealed class AuthorizationRefusalGenerator : IIncrementalGenerator
     private static Refusal? Read(GeneratorSyntaxContext context, CancellationToken cancellationToken)
     {
         if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol { IsAbstract: false } request) return null;
-        if (RefusalCases.ResponseOf(request) is not { } response || RefusalCases.Read(response) is not { Unauthorized: { } unauthorized, Forbidden: { } forbidden } cases) return null;
+        if (Requests.AnsweredOnce(request) is not { } response || RefusalCases.Read(response) is not { Unauthorized: { } unauthorized, Forbidden: { } forbidden } cases) return null;
 
         // A response the registrations can't name can't be one of a request the mediator sends, which names it as well.
         return context.SemanticModel.Compilation.IsSymbolAccessibleWithin(cases.Union, request.ContainingAssembly)

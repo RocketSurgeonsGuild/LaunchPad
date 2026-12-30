@@ -2,6 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
@@ -99,8 +101,8 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
     {
         var send = ServerDispatch.Send(operation, Ct);
         // A stream is relayed item by item when its items have to be wrapped.
-        var relay = operation.Kind == RequestKind.Stream && !operation.ResponseIsMessage;
-        var isAsync = operation.Kind != RequestKind.Stream || relay;
+        var relay = operation.Kind == MediatorRequestShape.Stream && !operation.ResponseIsMessage;
+        var isAsync = operation.Kind != MediatorRequestShape.Stream || relay;
         var (returnType, parameters) = GrpcEmit.Signature(host, operation, withDefault: false);
         var wire = operation.RequestIsMessage ? Id("request") : Member(Id("request"), "Value");
         var body = new List<CodeStatement>
@@ -140,7 +142,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
                 ),
             ];
             CodeExpression Wire(CodeExpression value) => operation.ResponseIsMessage ? value : New(GrpcEmit.WireResponse(host, operation), value);
-            if (operation.Kind == RequestKind.Stream)
+            if (operation.Kind == MediatorRequestShape.Stream)
             {
                 body.Add(
                     AwaitForEach(
@@ -170,18 +172,17 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
 
         switch (operation.Kind)
         {
-            case RequestKind.Stream:
+            case MediatorRequestShape.Stream:
                 body.Add(
                     relay
                         ? AwaitForEach("__item", send, Id(Ct), YieldReturn(New(GrpcEmit.WireResponse(host, operation), Id("__item"))))
                         : Return(send)
                 );
                 break;
-            case RequestKind.Void:
+            case MediatorRequestShape.Void:
                 body.Add(Statement(Await(send)));
                 break;
-            case RequestKind.Unary:
-            case RequestKind.Infer:
+            case MediatorRequestShape.Unary:
             default:
                 body.Add(Var("__response", Await(send)));
                 if (operation.ResponseNullable) body.Add(If(IsNull(Id("__response")), notFound));
