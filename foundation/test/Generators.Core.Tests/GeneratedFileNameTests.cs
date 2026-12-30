@@ -296,11 +296,14 @@ public class GeneratedFileNameTests
     public async Task Should_Name_The_File_Of_A_Function_By_What_It_Validates(CancellationToken cancellationToken)
     {
         const string types = "namespace Sample.One { public record Rocket(string Name); } namespace Sample.Two { public record Rocket(string Name); }";
-        string[] functions = [.. sourceArray.Select(z => $"namespace Sample {{ public static partial class Rules {{ private static void Validate(IValidationBuilder<{z}.Rocket> v) => v.Ensure(x => x.Name).NotEmpty(); }} }}")];
+        string[] functions = [Function("One"), Function("Two")];
 
         var both = Files(functions);
         await Files([functions[1], functions[0]]).Should().BeEquivalentTo(both);
         await Files([functions[1]]).Except(both).Should().BeEmpty();
+
+        static string Function(string target) =>
+            $"namespace Sample {{ public static partial class Rules {{ private static void Validate(IValidationBuilder<{target}.Rocket> v) => v.Ensure(x => x.Name).NotEmpty(); }} }}";
 
         string[] Files(string[] declarations) =>
             [
@@ -401,7 +404,6 @@ public class GeneratedFileNameTests
 
     // Roslyn's own, which AddEmbeddedAttributeDefinition writes.
     private const string RoslynAttribute = "Microsoft.CodeAnalysis.EmbeddedAttribute.cs";
-    private static readonly string[] sourceArray = new[] { "One", "Two" };
 
     private static GeneratorRunResult Result(GeneratorDriver driver, Case test) => driver.GetRunResult().Results.Single(z => z.Generator.GetGeneratorType() == test.Generator);
 
