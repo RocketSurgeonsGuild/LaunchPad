@@ -1,7 +1,7 @@
 # Rocket.Surgery.LaunchPad.Sdk sample
 
 Consumes LaunchPad purely as an MSBuild SDK from packed NuGet packages, the way an application outside this repository does. No project
-here references LaunchPad or Dovetail itself, and nothing is imported from `src/`. The only wiring is each project's SDK, a LaunchPad SDK
+here references LaunchPad or Dovetail itself, and nothing is imported from the projects in the repository. The only wiring is each project's SDK, a LaunchPad SDK
 in place of the Microsoft SDK it would otherwise name:
 
 ```xml
@@ -39,7 +39,7 @@ dotnet run Sample.Sdk.FileApp/app.cs
 ```
 
 `build/pack.proj` packs the four SDKs the sample uses and the packages they add into `artifacts/nuget-sample` at `0.0.0-sample`, the version the projects name.
-Run it again after changing anything under `src/` that those packages are packed from, and after changing the SDK itself also run
+Run it again after changing anything in the repository that those packages are packed from, and after changing the SDK itself also run
 `dotnet build-server shutdown`: MSBuild nodes that are still running keep the SDK files they read before. The worker and the console app (its root command) print `Health: Healthy`; the web
 application serves the same at `/health`; the file-based app prints `Health: Healthy` and `Clock: SystemClock`, the NodaTime clock
 LaunchPad.NodaTime registered without the app referencing it or NodaTime.

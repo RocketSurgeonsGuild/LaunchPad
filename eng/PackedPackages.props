@@ -2,7 +2,7 @@
     <!--
         The packages packed for the applications that use LaunchPad as published packages: sample/Sample.Sdk (build/pack.proj) and the throwaway
         applications of sdk/test/Sdk.Tests (PackedSdk). They are the SDKs, every package an SDK can add to an application, and the LaunchPad packages
-        those depend on. PackedPackageTests in test/Repository.Tests fails when one is missing.
+        those depend on. PackedPackageTests in foundation/test/Repository.Tests fails when one is missing.
 
         Only="Tests" is for a package Sample.Sdk has no use for, so that it isn't packed there.
     -->

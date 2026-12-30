@@ -5,7 +5,7 @@
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <!--
             Rocket.Surgery.Sdk injects this analyzer package at its own version (5.6.0 today) unless this property says otherwise. The Hosting
-            tests write the same version into the throwaway projects they build, and read it from here: test/Hosting.Tests/Scaffolding/PinnedPackages.cs.
+            tests write the same version into the throwaway projects they build, and read it from here: foundation/test/Hosting.Tests/Scaffolding/PinnedPackages.cs.
         -->
         <RsgSdk_MicrosoftCodeAnalysisBannedApiAnalyzers_Version>5.6.0</RsgSdk_MicrosoftCodeAnalysisBannedApiAnalyzers_Version>
         <!-- The SDK defaults this to 5.9.0; LaunchPad's generators build against Roslyn 5.12, the .NET 11 SDK's compiler. -->
@@ -14,7 +14,7 @@
     <!--
         Dovetail.Packages.props holds the versions of the packages the Dovetail SDKs add (Microsoft.Extensions.Hosting, ConsoleAppFramework,
         OpenTelemetry.Extensions.Hosting). The SDK imports it into the projects that apply it (the samples) and sets this property; every
-        other project that references one of those packages (test/Hosting.Tests) gets the same versions from here.
+        other project that references one of those packages (foundation/test/Hosting.Tests) gets the same versions from here.
     -->
     <Import Project="$(MSBuildThisFileDirectory)Dovetail.Packages.props" Condition="'$(_DovetailPackagesPropsPath)' == '' and Exists('$(MSBuildThisFileDirectory)Dovetail.Packages.props')" />
     <ItemGroup>
@@ -95,7 +95,7 @@
 
 
 
-        <!-- Compiled against only: the JSON context task (src/Foundation.Tasks) runs inside MSBuild, which brings both. -->
+        <!-- Compiled against only: the JSON context task (foundation/src/Foundation.Tasks) runs inside MSBuild, which brings both. -->
         <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
         <PackageVersion Include="System.Reflection.Metadata" Version="11.0.1" />
         <!-- build/evaluation/evaluate-projects.cs: compiled against the first two, and run with those of the SDK, which the locator finds. -->
@@ -166,7 +166,7 @@
         <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
         <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
         <!--
-            The runtimes of the clients Chirograph generates in the tests (test/Api/Functional/Clients/Api.Functional.HttpClient, the sample
+            The runtimes of the clients Chirograph generates in the tests (foundation/test/Api/Functional/Clients/Api.Functional.HttpClient, the sample
             tests), at the versions Chirograph 0.1.0 was packed with. The projects reference them themselves: Chirograph's implicit
             references carry a version, which central package management rejects for a package that also has a PackageVersion (NU1009).
         -->

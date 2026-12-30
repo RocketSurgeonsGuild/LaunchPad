@@ -5,7 +5,7 @@
         for the area (which can't be build/, artifacts/ or docs/). So an area needs no Directory.Build files of its own.
 
         A project that is built from its tests but is none itself, such as an application they run, says so in a Directory.Build.props of its own
-        before it imports the root's: <LaunchPadProjectKind>Fixture</LaunchPadProjectKind> (test/Api/Aot, test/Api/Functional).
+        before it imports the root's: <LaunchPadProjectKind>Fixture</LaunchPadProjectKind> (foundation/test/Api/Aot, foundation/test/Api/Functional).
 
         Other is what isn't built with the solution: the scripts in build/ and the projects a test writes into artifacts/. It gets no more than the
         settings of the root.

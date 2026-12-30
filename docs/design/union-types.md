@@ -50,12 +50,12 @@ _This section records the state before unions; the exceptions it lists were remo
 
 There was no union, result or OneOf-style type in `src/`. Error outcomes were **exceptions** that each transport caught:
 
-| Type                                 | Package    | HTTP (`src/AspNetCore/Filters`) | gRPC (`grpc/src/Grpc`) | GraphQL (`GraphqlErrorFilter`) |
-| ------------------------------------ | ---------- | ------------------------------- | ---------------------- | ------------------------------ |
-| `ProblemDetailsException` (abstract) | Foundation | ProblemDetails                  | ProblemDetails         | error with extensions          |
-| `NotFoundException`                  | Foundation | 404                             | `NotFound`             | `NOTFOUND`                     |
-| `NotAuthorizedException`             | Foundation | 403                             | `PermissionDenied`     | `NOTAUTHORIZED`                |
-| `RequestFailedException`             | Foundation | 400                             | `FailedPrecondition`   | `FAILED`                       |
+| Type                                 | Package    | HTTP (`foundation/src/AspNetCore/Filters`) | gRPC (`grpc/src/Grpc`) | GraphQL (`GraphqlErrorFilter`) |
+| ------------------------------------ | ---------- | ------------------------------------------ | ---------------------- | ------------------------------ |
+| `ProblemDetailsException` (abstract) | Foundation | ProblemDetails                             | ProblemDetails         | error with extensions          |
+| `NotFoundException`                  | Foundation | 404                                        | `NotFound`             | `NOTFOUND`                     |
+| `NotAuthorizedException`             | Foundation | 403                                        | `PermissionDenied`     | `NOTAUTHORIZED`                |
+| `RequestFailedException`             | Foundation | 400                                        | `FailedPrecondition`   | `FAILED`                       |
 
 The Sample.Core handlers threw `NotFoundException` for missing entities and `RequestFailedException` for conflicts. The API generators add null → 404 for nullable responses (api-generators-plan, decision 6).
 
@@ -123,7 +123,7 @@ This is what the API generators (#3148) and any other LaunchPad generator rely o
 4. **A case's meaning comes from its type**: an error case by the naming convention or `[ApiError]` of api-generators-plan phase 4, which the standard cases of section 3.5 match by name. The value case is the first case that is not an error case, and a union response has exactly one; another case that is neither is LPAD1028. A `Problem` case stands for each standard case, tested by runtime type, then any other problem (500). A case implementing `IProblemDetailsData` fills the error shape's detail, title, type, instance and extensions from it.
 5. **Unwrapping**: a handler response of `Task<TUnion>`, `ValueTask<TUnion>` or `TUnion` is a union response. A union is never nested in another union's case for this purpose.
 
-`src/Analyzers/Api/Core/UnionResults.cs` (`UnionResults.TryRead`) is the one place in the API generators that knows rules 1 and 2; `HostReader` applies rules 4 and 5 through it. The JSON context manifest generator (`src/Analyzers/Json`) has its own copy of rules 1 and 2.
+`foundation/src/Analyzers/Api/Core/UnionResults.cs` (`UnionResults.TryRead`) is the one place in the API generators that knows rules 1 and 2; `HostReader` applies rules 4 and 5 through it. The JSON context manifest generator (`foundation/src/Analyzers/Json`) has its own copy of rules 1 and 2.
 
 ## 5. Migration
 
@@ -152,7 +152,7 @@ Decided 2026-11-09 with the user (AskUserQuestion, then a grilling session); the
 1. _(Superseded by ADR-0010, #3239.)_ **Declaration on .NET 10**: the portable form, `[Union] partial struct` with `partial` case constructors, implemented by a generator. Native `union` is accepted wherever C# 15 is.
 2. **Storage**: one `object?` field, as in a native union.
 3. _(Superseded by ADR-0010, #3239.)_ **Polyfill**: from the Polyfill package with `PolyUseEmbeddedAttribute`, added by the LaunchPad SDK to .NET 10 projects that get Foundation (opt out with `LaunchPadEnablePolyfill=false`). Replaced the generator's own embedded copy, which was built first.
-4. _(Superseded by ADR-0010, #3239: the generator is gone.)_ **Packaging**: the union generator and analyzers are in LaunchPad's one analyzer assembly (`src/Analyzers`), carried by Foundation. (First their own assembly packed in Primitives; moved when Primitives became the optional strong types package, #3166.)
+4. _(Superseded by ADR-0010, #3239: the generator is gone.)_ **Packaging**: the union generator and analyzers are in LaunchPad's one analyzer assembly (`foundation/src/Analyzers`), carried by Foundation. (First their own assembly packed in Primitives; moved when Primitives became the optional strong types package, #3166.)
 5. **Standard cases**: `Problem` plus `NotFound`, `Invalid`, `UnprocessableEntity`, `Unauthorized`, `Forbidden`, `Conflict`, `PreconditionFailed`, short names kept despite the `HttpResults` clash. `Invalid.Errors` is a `string[]` dictionary. No generic `Result<T>`.
 6. **Value cases**: a union response has exactly one value case; any other non-error case is LPAD1028. (First decided as "several", revised once #3148 showed each transport has one response type: gRPC would need a generated `oneof` message and GraphQL a union output type.)
 7. **GraphQL codes**: the common convention (`NOT_FOUND`, `BAD_USER_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`, `CONFLICT`).

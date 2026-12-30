@@ -13,14 +13,14 @@ hk check --from-ref origin/main
 ```
 
 For a pull request stacked on another one, compare with the branch it is based on (`--from-ref origin/<base>`). `hk fix` takes the same option and
-applies the fixes, and `hk check --all` checks every file. The C# formatter only loads analyzers that are built, so build `src/Analyzers` and
-`src/Primitives.Analyzers` in Debug first.
+applies the fixes, and `hk check --all` checks every file. The C# formatter only loads analyzers that are built, so build `foundation/src/Analyzers` and
+`foundation/src/Primitives.Analyzers` in Debug first.
 
-`test/Repository.Tests` checks the settings that name files: the path filters of CI, the projects of the solution and the exclusions of the
+`foundation/test/Repository.Tests` checks the settings that name files: the path filters of CI, the projects of the solution and the exclusions of the
 linters. It needs no build of LaunchPad and takes seconds:
 
 ```bash
-dotnet run --project test/Repository.Tests
+dotnet run --project foundation/test/Repository.Tests
 ```
 
 It also fails when a generator, a template or the SDK looks up a package, an assembly or a type by a name no project has, which is what
@@ -30,7 +30,7 @@ is left to correct after a rename.
 
 A branch from before a folder moved can still have files at the old path once `main` is merged into it: Git moves the files both sides know,
 but not always a new one, and a new project keeps its old path in the solution. Those files belong to no project, or are built with the wrong
-settings. `test/Repository.Tests` fails for them. Run this after merging `main`, once the merge has no conflicts left and before you build:
+settings. `foundation/test/Repository.Tests` fails for them. Run this after merging `main`, once the merge has no conflicts left and before you build:
 
 ```bash
 build/scripts/move-retired-files.sh
@@ -81,21 +81,21 @@ build/evaluation/list-packages.sh /tmp/packages-before /tmp/listed-before
 
 LaunchPad targets .NET 11 and later. The frameworks are declared once, in [`Directory.Build.props`](Directory.Build.props):
 
-| Property                           | Value                                        | Used by                                                                                                                |
-| ---------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `LaunchPadTargetFrameworks`        | `net11.0`, oldest first                      | every project in `src/`, `sample/` and `test/`, as `<TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>` |
-| `LaunchPadBrowserTargetFrameworks` | the same with `-browser` (`net11.0-browser`) | the WebAssembly projects (`sample/Sample.BlazorWasm`, `test/Sample.BlazorWasm.Tests`)                                  |
-| `LaunchPadLatestTargetFramework`   | the newest of them                           | the projects that build for one framework: `sdk/test/Sdk.Tests` (its host) and `test/Api/Aot`                          |
+| Property                           | Value                                        | Used by                                                                                                  |
+| ---------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `LaunchPadTargetFrameworks`        | `net11.0`, oldest first                      | every project of every area, as `<TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>`      |
+| `LaunchPadBrowserTargetFrameworks` | the same with `-browser` (`net11.0-browser`) | the WebAssembly projects (`sample/Sample.BlazorWasm`, `test/Sample.BlazorWasm.Tests`)                    |
+| `LaunchPadLatestTargetFramework`   | the newest of them                           | the projects that build for one framework: `sdk/test/Sdk.Tests` (its host) and `foundation/test/Api/Aot` |
 
 No project file names a framework itself, except the generators, analyzers, MSBuild task and SDK packages
-(`src/Analyzers`, `src/Primitives.Analyzers`, `src/Foundation.Tasks`, the SDKs under `sdk/src`), which stay on `netstandard2.0`
+(`foundation/src/Analyzers`, `foundation/src/Primitives.Analyzers`, `foundation/src/Foundation.Tasks`, the SDKs under `sdk/src`), which stay on `netstandard2.0`
 because the compiler and MSBuild load them, and `sample/Sample.Sdk`, which stands for an application outside the repository.
 
 Code never assumes exactly one framework:
 
 - in C#, `#if NET12_0_OR_GREATER` and the like, never `#if NET11_0`;
 - in MSBuild, `$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net12.0'))`, never `'$(TargetFramework)' == 'net11.0'`;
-- in tests, read the frameworks from `Directory.Build.props` (`PinnedPackages.TargetFrameworks` in `test/Hosting.Tests/Scaffolding`)
+- in tests, read the frameworks from `Directory.Build.props` (`PinnedPackages.TargetFrameworks` in `foundation/test/Hosting.Tests/Scaffolding`)
   rather than listing them.
 
 ### Adding a target framework
@@ -119,7 +119,7 @@ Adding `net12.0` next to `net11.0` touches these places, in this order:
    (`build.yml`) and in the package test jobs.
 5. **Snapshots**: the tests that keep one snapshot per framework (`UniqueForTargetFrameworkAndVersion`, the samples' OpenAPI
    documents in `test/Sample.Minimal.Tests` and `test/Sample.Restful.Tests`) need a `.DotNet12_0` snapshot. `sdk/test/Sdk.Tests` and
-   `test/Hosting.Tests` share one snapshot across frameworks, except where the framework is in the result
+   `foundation/test/Hosting.Tests` share one snapshot across frameworks, except where the framework is in the result
    (`HostingPackageTests.Should_Depend_On_Dovetail_Only`). Accept with `dotnet verify accept` after reviewing the diff.
 6. **Code**: whatever the new framework adds or obsoletes, behind `NET12_0_OR_GREATER`.
 7. **Docs**: [`Readme.md`](Readme.md), the guides under `docs/src/content/docs/` and `AGENTS.md` state the minimum; they change only

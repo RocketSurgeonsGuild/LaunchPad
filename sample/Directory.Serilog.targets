@@ -4,7 +4,7 @@
         the host detection of Dovetail's SDK. (Directory.Build.targets is imported after both: a package it adds is one the SDK never saw.)
 
         The server applications log through Serilog: Joinery.Dovetail.Serilog creates the logger, and the packages of the enrichers and sinks
-        turn on the Serilog joints LaunchPad.Hosting writes into an application (src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets).
+        turn on the Serilog joints LaunchPad.Hosting writes into an application (foundation/src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets).
         An application chooses its enrichers and sinks by referencing them, so the LaunchPad SDK adds none of these. It adds Serilog's
         OpenTelemetry sink to an application that references Joinery.Dovetail.Serilog, with the rest of OpenTelemetry
         (sdk/src/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets). Nothing is exported unless

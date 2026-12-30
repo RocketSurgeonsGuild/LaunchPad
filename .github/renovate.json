@@ -37,7 +37,7 @@
       "labels": [":truck: private-dependencies"]
     },
     {
-      "description": "Shipped: the sdk/src LaunchPad SDKs chain Joinery.Dovetail.Sdk and pin it into their Packages.props; src/AspNetCore, Foundation and AspNetCore.Mvc use Specular. The org preset marks them private; this repository ships them",
+      "description": "Shipped: the sdk/src LaunchPad SDKs chain Joinery.Dovetail.Sdk and pin it into their Packages.props; foundation/src/AspNetCore, Foundation and AspNetCore.Mvc use Specular. The org preset marks them private; this repository ships them",
       "matchDepNames": ["Joinery.Dovetail.Sdk", "Joinery.Dovetail.Sdk.*", "Specular"],
       "labels": [":package: dependencies"]
     },

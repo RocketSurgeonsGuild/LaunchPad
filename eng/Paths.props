@@ -2,10 +2,10 @@
     <!--
         Where the areas of the repository are. A project file names a file of another area by the property of that area
         ($(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj) and a file of its own area by a relative path, so moving an area
-        takes only its two lines here and its entries in LaunchPad.slnx. RelativePathTests in test/Repository.Tests knows which project belongs to which area, and
-        fails for a path that leaves an area or names it by the property of another one.
+        takes only its two lines here and its entries in LaunchPad.slnx. RelativePathTests in foundation/test/Repository.Tests
+        fails for a path that leaves an area any other way.
 
-        An area that hasn't moved to its own folder is still in src/ and test/. The root Directory.Build.props imports this file, and so do eng/Pack.targets and what uses it.
+        The root Directory.Build.props imports this file, and so do eng/Pack.targets and what uses it.
     -->
     <PropertyGroup>
         <!-- (Not RepositoryRoot, which Rocket.Surgery.AssemblyInfo sets while it builds.) -->
