@@ -85,10 +85,10 @@ LaunchPad targets .NET 11 and later. The frameworks are declared once, in [`Dire
 | ---------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `LaunchPadTargetFrameworks`        | `net11.0`, oldest first                      | every project in `src/`, `sample/` and `test/`, as `<TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>` |
 | `LaunchPadBrowserTargetFrameworks` | the same with `-browser` (`net11.0-browser`) | the WebAssembly projects (`sample/Sample.BlazorWasm`, `test/Sample.BlazorWasm.Tests`)                                  |
-| `LaunchPadLatestTargetFramework`   | the newest of them                           | the projects that build for one framework: `test/Sdk.Tests` (its host) and `test/Api/Aot`                              |
+| `LaunchPadLatestTargetFramework`   | the newest of them                           | the projects that build for one framework: `sdk/test/Sdk.Tests` (its host) and `test/Api/Aot`                          |
 
 No project file names a framework itself, except the generators, analyzers, MSBuild task and SDK packages
-(`src/Analyzers`, `src/Primitives.Analyzers`, `src/Foundation.Tasks`, the SDKs under `src/Sdks`), which stay on `netstandard2.0`
+(`src/Analyzers`, `src/Primitives.Analyzers`, `src/Foundation.Tasks`, the SDKs under `sdk/src`), which stay on `netstandard2.0`
 because the compiler and MSBuild load them, and `sample/Sample.Sdk`, which stands for an application outside the repository.
 
 Code never assumes exactly one framework:
@@ -118,7 +118,7 @@ Adding `net12.0` next to `net11.0` touches these places, in this order:
 4. **CI**: nothing per framework. Each test project runs once per framework of its `TargetFrameworks`, in the pipeline
    (`build.yml`) and in the package test jobs.
 5. **Snapshots**: the tests that keep one snapshot per framework (`UniqueForTargetFrameworkAndVersion`, the samples' OpenAPI
-   documents in `test/Sample.Minimal.Tests` and `test/Sample.Restful.Tests`) need a `.DotNet12_0` snapshot. `test/Sdk.Tests` and
+   documents in `test/Sample.Minimal.Tests` and `test/Sample.Restful.Tests`) need a `.DotNet12_0` snapshot. `sdk/test/Sdk.Tests` and
    `test/Hosting.Tests` share one snapshot across frameworks, except where the framework is in the result
    (`HostingPackageTests.Should_Depend_On_Dovetail_Only`). Accept with `dotnet verify accept` after reviewing the diff.
 6. **Code**: whatever the new framework adds or obsoletes, behind `NET12_0_OR_GREATER`.
@@ -126,8 +126,8 @@ Adding `net12.0` next to `net11.0` touches these places, in this order:
    when the oldest framework does.
 
 Dropping the oldest framework is the same list in reverse, plus the LaunchPad SDK's minimum
-(`LaunchPadMinimumTargetFramework` in `src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.TargetFramework.targets`, tested by
-`test/Sdk.Tests/SdkTargetFrameworkTests.cs`), and it is a breaking change for a major release.
+(`LaunchPadMinimumTargetFramework` in `sdk/src/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.TargetFramework.targets`, tested by
+`sdk/test/Sdk.Tests/SdkTargetFrameworkTests.cs`), and it is a breaking change for a major release.
 
 ## Running the samples together
 

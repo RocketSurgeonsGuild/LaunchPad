@@ -7,7 +7,7 @@
         turn on the Serilog joints LaunchPad.Hosting writes into an application (src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets).
         An application chooses its enrichers and sinks by referencing them, so the LaunchPad SDK adds none of these. It adds Serilog's
         OpenTelemetry sink to an application that references Joinery.Dovetail.Serilog, with the rest of OpenTelemetry
-        (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets). Nothing is exported unless
+        (sdk/src/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets). Nothing is exported unless
         OTEL_EXPORTER_OTLP_ENDPOINT is set, as Sample.AppHost sets it.
 
         Sample.BlazorWasm names its own browser logging packages.

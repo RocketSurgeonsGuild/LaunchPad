@@ -26,7 +26,7 @@ public partial class RelativePathTests
             "Foundation.Events", "Foundation.Events.Receiving", "EntityFramework.Events", "AsyncApi", "SignalR", "ServerSentEvents", "AzureServiceBus",
             "AzureServiceBus.AzureFunctions", "AzureFunctions.Events",
         ],
-        ["sdk"] = ["Sdks", "Sdk"],
+        ["sdk"] = ["Sdk"],
     };
 
     // The area each property names, and the folder it is now.
