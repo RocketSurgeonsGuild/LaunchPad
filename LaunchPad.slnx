@@ -70,6 +70,22 @@
     <Project Path="grpc/test/Grpc.Tests/Grpc.Tests.csproj" />
     <Project Path="grpc/test/Validation.Grpc.Tests/Validation.Grpc.Tests.csproj" />
   </Folder>
+  <Folder Name="/hotchocolate/" />
+  <Folder Name="/hotchocolate/src/">
+    <Project Path="hotchocolate/src/Authorization.HotChocolate/Rocket.Surgery.LaunchPad.Authorization.HotChocolate.csproj" />
+    <Project Path="hotchocolate/src/HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
+    <Project Path="hotchocolate/src/NodaTime.HotChocolate/Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj" />
+    <Project Path="hotchocolate/src/NodaTime.StrawberryShake/Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj" />
+    <Project Path="hotchocolate/src/Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
+    <Project Path="hotchocolate/src/StrawberryShake.Spatial/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
+    <Project Path="hotchocolate/src/StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
+  </Folder>
+  <Folder Name="/hotchocolate/test/">
+    <Project Path="hotchocolate/test/Graphql.Tests/Graphql.Tests.csproj" />
+    <Project Path="hotchocolate/test/NodaTime.Graphql.Tests/NodaTime.Graphql.Tests.csproj" />
+    <Project Path="hotchocolate/test/Authorization.HotChocolate.Tests/Authorization.HotChocolate.Tests.csproj" />
+    <Project Path="hotchocolate/test/Validation.HotChocolate.Tests/Validation.HotChocolate.Tests.csproj" />
+  </Folder>
   <Folder Name="/openapi/" />
   <Folder Name="/openapi/src/">
     <Project Path="openapi/src/Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
@@ -104,7 +120,6 @@
     <Project Path="src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
     <Project Path="src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
     <Project Path="src/Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
-    <Project Path="src/Authorization.HotChocolate/Rocket.Surgery.LaunchPad.Authorization.HotChocolate.csproj" />
     <Project Path="src/AzureFunctions.Events/Rocket.Surgery.LaunchPad.AzureFunctions.Events.csproj" />
     <Project Path="src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
     <Project Path="src/AzureServiceBus.AzureFunctions/Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj" />
@@ -114,9 +129,6 @@
     <Project Path="src/Foundation.Events/Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
     <Project Path="src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     <Project Path="src/Hosting/Rocket.Surgery.LaunchPad.Hosting.csproj" />
-    <Project Path="src/HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
-    <Project Path="src/NodaTime.HotChocolate/Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj" />
-    <Project Path="src/NodaTime.StrawberryShake/Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj" />
     <Project Path="src/NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
     <Project Path="src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
     <Project Path="src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
@@ -125,9 +137,6 @@
     <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
     <Project Path="src/Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
     <Project Path="src/Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
-    <Project Path="src/Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
-    <Project Path="src/StrawberryShake.Spatial/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
-    <Project Path="src/StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
   </Folder>
   <Folder Name="/src/Sdks/">
     <File Path="src/Sdks/Directory.Build.props" />
@@ -151,11 +160,9 @@
     <Project Path="test/AsyncApi.Tests.Contracts/AsyncApi.Tests.Contracts.csproj" />
     <Project Path="test/AsyncApi.Tests/AsyncApi.Tests.csproj" />
     <Project Path="test/Extensions.Tests/Extensions.Tests.csproj" />
-    <Project Path="test/Graphql.Tests/Graphql.Tests.csproj" />
     <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />
     <Project Path="test/Idempotency.AspNetCore.Tests/Idempotency.AspNetCore.Tests.csproj" />
     <Project Path="test/Idempotency.Tests/Idempotency.Tests.csproj" />
-    <Project Path="test/NodaTime.Graphql.Tests/NodaTime.Graphql.Tests.csproj" />
     <Project Path="test/NodaTime.Tests/NodaTime.Tests.csproj" />
     <Project Path="test/Primitives.Behavior.Tests/Primitives.Behavior.Tests.csproj" />
     <Project Path="test/Primitives.Json.Tests/Primitives.Json.Tests.csproj" />
@@ -164,7 +171,6 @@
     <Project Path="test/AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
     <Project Path="test/AzureServiceBus.Tests.Handlers/AzureServiceBus.Tests.Handlers.csproj" />
     <Project Path="test/Authorization.AspNetCore.Tests/Authorization.AspNetCore.Tests.csproj" />
-    <Project Path="test/Authorization.HotChocolate.Tests/Authorization.HotChocolate.Tests.csproj" />
     <Project Path="test/Authorization.Tests.Unchecked/Authorization.Tests.Unchecked.csproj" />
     <Project Path="test/Authorization.Tests/Authorization.Tests.csproj" />
     <Project Path="test/AzureFunctions.Events.Tests/AzureFunctions.Events.Tests.csproj" />
@@ -196,7 +202,6 @@
     <Project Path="test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
     <Project Path="test/Validation.AspNetCore.Tests/Validation.AspNetCore.Tests.csproj" />
     <Project Path="test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
-    <Project Path="test/Validation.HotChocolate.Tests/Validation.HotChocolate.Tests.csproj" />
     <Project Path="test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
     <Project Path="test/Validation.Tests/Validation.Tests.csproj" />
     <Project Path="test/Validation.Transports.Tests/Validation.Transports.Tests.csproj" />
