@@ -115,6 +115,7 @@
     <Project Path="foundation/test/Analyzers.Tests/Analyzers.Tests.csproj" />
     <Project Path="foundation/test/Api.Functional.Tests/Api.Functional.Tests.csproj" />
     <Project Path="foundation/test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
+    <Project Path="foundation/test/AspNetCore.Tests.Library/AspNetCore.Tests.Library.csproj" />
     <Project Path="foundation/test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Extensions.Tests/Extensions.Tests.csproj" />
     <Project Path="foundation/test/Generators.Authorization.Tests/Generators.Authorization.Tests.csproj" />
@@ -203,9 +204,11 @@
   </Folder>
   <Folder Name="/openapi/" />
   <Folder Name="/openapi/src/">
+    <Project Path="openapi/src/OpenApi/Rocket.Surgery.LaunchPad.OpenApi.csproj" />
     <Project Path="openapi/src/Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
   </Folder>
   <Folder Name="/openapi/test/">
+    <Project Path="openapi/test/OpenApi.Tests/OpenApi.Tests.csproj" />
     <Project Path="openapi/test/Scalar.Tests.Contributor/Scalar.Tests.Contributor.csproj" />
     <Project Path="openapi/test/Scalar.Tests/Scalar.Tests.csproj" />
   </Folder>
