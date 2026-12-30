@@ -1,6 +1,6 @@
 ---
 title: Operations
-description: What LPAD1001 to LPAD1060 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
+description: What LPAD1001 to LPAD1061 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
 ---
 
 The [API generators](../../guides/api-generators/) and their analyzers report these about operation hosts, the requests they list and what those answer. Turning an
@@ -187,7 +187,7 @@ other mediators. Their IDs aren't used again.
 
 ## LPAD1045
 
-**Error.** The members of a request carry validation rules, and its response has no case to answer the failures with. Rules in attributes count where the request says `[Validate]`.
+**Error.** A request has validation rules, and its response has no case to answer the failures with. It doesn't matter where the rules are declared: in attributes (where the request says `[Validate]`), in a `Validate` function or validator class, or for a type the request derives from. For a request of another project it is reported at the function that adds the rules.
 
 **To fix it:** make the response a union with an `UnprocessableEntity` or `Problem` case, or remove the rules. See [validation](../../guides/api-generators/#validation).
 
@@ -280,3 +280,9 @@ other mediators. Their IDs aren't used again.
 **Error.** An operation or its host lets anyone call, and the request has an access rule that would refuse them.
 
 **To fix it:** remove `AllowAnonymous`, or replace the rules of the request with `[AllowAnonymousRequest]`. See [authorization](../../concepts/authorization/).
+
+## LPAD1061
+
+**Warning.** A library has a Minimal API or controller host and doesn't reference OpenAPI, so no document describes the operations of that host. LaunchPad writes the descriptions into the project of the host.
+
+**To fix it:** reference `Rocket.Surgery.LaunchPad.OpenApi` in the library. If no document should have them, set `LaunchPadEnableOpenApi` to `false` there. See [OpenAPI documents](../../guides/api-generators/#openapi-documents).

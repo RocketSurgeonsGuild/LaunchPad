@@ -407,7 +407,7 @@ public class Model
     public Guid Id { get; init; }
     public string SerialNumber { get; set; } = null!;
     public int Type { get; set; }
-    [GenerationIgnore]
+    [ExcludeFromGeneration]
     public string Other1 { get; set; } = null!;
     [ExcludeFromGeneration]
     public int Other2 { get; set; }
@@ -444,7 +444,7 @@ public partial class Request : IRequest<RocketModel>
     public string SerialNumber { get; set; } = null!;
     public int Type { get; set; }
     public Instant PlannedDate { get; set; }
-    [GenerationIgnore]
+    [ExcludeFromGeneration]
     public string Other1 { get; set; } = null!;
     [ExcludeFromGeneration]
     public int Other2 { get; set; }

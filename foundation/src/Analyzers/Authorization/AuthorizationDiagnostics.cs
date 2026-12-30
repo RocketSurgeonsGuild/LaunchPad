@@ -152,6 +152,17 @@ internal static class AuthorizationDiagnostics
         helpLinkUri: HelpLinks.Of("LPAD6009")
     );
 
+    public static readonly DiagnosticDescriptor TooManyAlternatives = new(
+        "LPAD6013",
+        "Access rules make too many sets of scopes",
+        "The access rules of {0} make more than {1} sets of scopes of which a caller needs one; a document that describes it has the first {1}, so join its [RequireAnyScope] rules or use fewer scopes",
+        Category,
+        DiagnosticSeverity.Warning,
+        true,
+        "Each [RequireAnyScope] multiplies the sets the OpenAPI document and the GraphQL schema list. Each set they have is enough, but a client that has only one they leave out doesn't learn that it may call. The mediator checks all of the rules.",
+        helpLinkUri: HelpLinks.Of("LPAD6013")
+    );
+
     public static readonly DiagnosticDescriptor ForeignAttribute = new(
         "LPAD6014",
         "Authorization attribute that no access rule of LaunchPad reads",

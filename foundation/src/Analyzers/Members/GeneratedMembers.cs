@@ -62,7 +62,7 @@ internal static class InheritFromMembers
     {
         foreach (var attribute in member.GetAttributes())
         {
-            if (attribute.AttributeClass?.Name is "ExcludeFromGenerationAttribute" or "GenerationIgnoreAttribute") return true;
+            if (attribute.AttributeClass?.Name is "ExcludeFromGenerationAttribute") return true;
         }
 
         return false;

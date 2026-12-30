@@ -497,4 +497,14 @@ internal static class ApiDiagnostics
         true,
         helpLinkUri: HelpLinks.Of("LPAD1060")
     );
+
+    public static readonly DiagnosticDescriptor LibraryWithoutOpenApi = new(
+        "LPAD1061",
+        "Operations of a library are in no OpenAPI document",
+        "No OpenAPI document will describe the operations of {0}, as {1} doesn't reference OpenAPI; add a PackageReference to Rocket.Surgery.LaunchPad.OpenApi, or set LaunchPadEnableOpenApi to false in {1} if that is intended",
+        Category,
+        DiagnosticSeverity.Warning,
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD1061")
+    );
 }

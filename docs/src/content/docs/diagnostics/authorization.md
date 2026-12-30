@@ -64,6 +64,12 @@ have (LPAD6008), a behavior that answers before the check (LPAD6007), and a rule
 
 **To fix it:** keep the one that is meant.
 
+## LPAD6013
+
+**Warning.** The rules of a request make more than 16 sets of scopes, each of which is enough to send it. Each `[RequireAnyScope]` multiplies them. The OpenAPI document and the GraphQL schema list the first 16, so a client that has only another set doesn't learn that it may call. The mediator checks all of the rules.
+
+**To fix it:** join the `[RequireAnyScope]` rules, or use fewer scopes. See [what the OpenAPI documents say](../../concepts/authorization/#what-the-openapi-documents-say).
+
 ## LPAD6014
 
 **Error.** An authorization attribute that isn't LaunchPad's, such as `[Authorize]`, is on a request, a class it derives from, the class around it, a notification or a handler, where nothing checks it.

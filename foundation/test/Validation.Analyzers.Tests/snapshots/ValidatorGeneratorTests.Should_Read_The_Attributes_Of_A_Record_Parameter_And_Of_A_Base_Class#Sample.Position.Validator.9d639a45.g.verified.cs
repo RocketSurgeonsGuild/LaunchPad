@@ -103,6 +103,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureLatitude(double value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.InclusiveBetween(value, (double)(-90), (double)(90)))
             {
                 sink.Add("Latitude", "InclusiveBetween", "{Name} must be between {Min} and {Max}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Latitude"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Min", (double)(-90)), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Max", (double)(90)));
@@ -116,6 +118,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureLongitude(double value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.InclusiveBetween(value, (double)(-180), (double)(180)))
             {
                 sink.Add("Longitude", "InclusiveBetween", "{Name} must be between {Min} and {Max}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Longitude"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Min", (double)(-180)), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Max", (double)(180)));

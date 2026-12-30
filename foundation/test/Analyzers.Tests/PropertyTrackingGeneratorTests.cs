@@ -545,7 +545,7 @@ public partial class PatchRequest : IPropertyTracking<Request>, IRequest<RocketM
 using Rocket.Surgery.LaunchPad.Foundation;
 public partial class Request : IRequest<RocketModel>
 {
-    [GenerationIgnore]
+    [ExcludeFromGeneration]
     public int Type { get; set; }
     public string Name { get; set; }
     [ExcludeFromGeneration]

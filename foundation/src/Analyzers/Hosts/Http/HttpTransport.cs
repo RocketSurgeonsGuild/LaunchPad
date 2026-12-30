@@ -119,6 +119,7 @@ internal sealed class HttpTransport(params HostKind[] kinds) : Transport<HttpHos
             HasOpenApi = compilation.GetTypeByMetadataName(OpenApiEmit.TransformerContext) is { },
             // The version headers are written with Asp.Versioning.Http's policy managers and reporter, on either HTTP transport.
             WritesVersionHeaders = compilation.GetTypeByMetadataName("Asp.Versioning.IReportApiVersions") is { },
+            AnswersThrownFailures = compilation.GetTypeByMetadataName(OpenApiEmit.ThrownFailures) is { },
         };
     }
 

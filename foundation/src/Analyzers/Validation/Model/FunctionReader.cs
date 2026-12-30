@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -81,6 +82,11 @@ internal sealed class FunctionReader
     {
         if (_members.Count == 0 && _includes.Count == 0) return null;
 
+        // A request of this compilation is looked at where it is declared, with every rule it has: one that derives from the abstract
+        // request or the interface this function is for as well.
+        if (_target is { IsForeign: true, Type.IsAbstract: false } && ValidatedResponses.Unanswered(_target.Type, syntax.Identifier.GetLocation()) is { } unanswered)
+            _context.Diagnostics.Add(unanswered);
+
         var container = method.ContainingType;
         var compilation = _context.Model.Compilation;
         return new(
@@ -96,7 +102,7 @@ internal sealed class FunctionReader
             method.Parameters.Skip(1).Select(Dependency).ToEquatableArray(),
             _members
                .Select(
-                    static z => new ContributedMemberModel(z.Member, z.Type, z.Method, z.IsAsync, z.ReadsValue, z.Body.ToString(), z.Manifest.ToEquatableArray(), z.Nested)
+                    static z => new ContributedMemberModel(z.Member, z.Type, z.Method, z.IsAsync, z.ReadsValue, z.Body.ToString(), z.Manifest.ToEquatableArray(), z.Nested, z.Finds.ToString())
                 )
                .ToEquatableArray(),
             _context.Fields.ToEquatableArray(),
@@ -214,6 +220,7 @@ internal sealed class FunctionReader
         var value = scope.ValueOf(member);
         var chain = each ? new RuleChain(member, value, number, "__item" + number) : new(member, null, "", value);
         new ChainReader(_context, scope, into, type, chain).Read(calls);
+        if (each) scope.FindItems(member, "");
         var writer = new ChainWriter(_context, scope, into, chain);
         writer.WriteManifest();
         writer.WriteChecks();
@@ -267,9 +274,20 @@ internal sealed class FunctionReader
         into.StartLoop(scope.Indent, scope.ValueOf(member), member, number);
         into.Line(scope.Indent + "        if (__item" + number + " is { } " + present + ")");
         into.Line(scope.Indent + "        {");
-        ReadBody(lambda, new(builder, present, scope.Conditions, into, scope.Indent + "            "));
+        var finds = new StringBuilder();
+        ReadBody(lambda, new(builder, present, scope.Conditions, into, scope.Indent + "            ", finds));
         into.Line(scope.Indent + "        }");
         into.EndLoop(scope.Indent, number);
+
+        var inItem = finds.Length == 0 ? "" : "if (__item is { } " + present + ") { " + finds + "} ";
+        if (scope.Into is null)
+        {
+            into.Finds.Append(inItem);
+        }
+        else
+        {
+            scope.FindItems(member, inItem);
+        }
     }
 
     private void ReadBody(LambdaExpressionSyntax lambda, RuleScope scope)

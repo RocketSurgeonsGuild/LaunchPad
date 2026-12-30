@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 
+using Rocket.Surgery.LaunchPad.Foundation;
+
 namespace Rocket.Surgery.LaunchPad.Validation;
 
 /// <summary>
@@ -62,6 +64,18 @@ public readonly record struct ValidationResult
     ///     The failures that are errors.
     /// </summary>
     public IEnumerable<ValidationFailure> Errors => Failures.Where(static z => z.Severity == ValidationSeverity.Error);
+
+    /// <summary>
+    ///     The error case a request that was not valid is answered with: the errors, by the path of their member and in the order the rules ran.
+    ///     Warnings and information are not in it.
+    /// </summary>
+    /// <returns>The error case.</returns>
+    public UnprocessableEntity ToUnprocessableEntity() =>
+        new("One or more validation errors occurred.")
+        {
+            Errors = Errors.GroupBy(static failure => failure.Path, StringComparer.Ordinal)
+                           .ToDictionary(static errors => errors.Key, static errors => errors.Select(static failure => failure.ToValidationError()).ToArray(), StringComparer.Ordinal),
+        };
 
     /// <inheritdoc />
     public bool Equals(ValidationResult other) => Failures.SequenceEqual(other.Failures);

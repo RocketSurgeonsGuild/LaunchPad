@@ -15,7 +15,7 @@
     <PackageReference Include="Keryx" />
     <!--
       The create operations take an idempotency key: every host that serves them gets the default idempotency store, which keeps the
-      answers in HybridCache (LaunchPadHybridCacheIdempotencyStore, a template of LaunchPad.Foundation written into each Keryx host).
+      answers in HybridCache (HybridCacheIdempotencyStore, which a template of LaunchPad.Foundation registers in each Keryx host).
     -->
     <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
   </ItemGroup>
@@ -27,8 +27,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference
-      Include="$(FoundationSource)EntityFramework/Rocket.Surgery.LaunchPad.EntityFramework.csproj" />
     <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     <ProjectReference Include="$(FoundationSource)NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
     <!-- the strong IDs of the models (RocketId, LaunchRecordId) are domain primitives -->
