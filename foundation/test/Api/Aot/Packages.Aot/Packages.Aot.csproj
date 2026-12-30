@@ -16,14 +16,16 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../../../../src/AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
-        <ProjectReference Include="$(EventingSource)AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.AsyncApi/Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj" />
         <ProjectReference Include="../../../../src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
         <ProjectReference Include="../../../../src/Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
-        <ProjectReference Include="$(EventingSource)AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Consumers.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.csproj" />
         <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
         <ProjectReference Include="$(GrpcSource)Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
-        <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
-        <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
         <ProjectReference Include="$(OpenApiSource)OpenApi/Rocket.Surgery.LaunchPad.OpenApi.csproj" />
         <ProjectReference Include="$(HotChocolateSource)StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
         <ProjectReference Include="../../../../src/NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
@@ -31,17 +33,20 @@
     </ItemGroup>
     <ItemGroup>
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.AspNetCore" />
-        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.AsyncApi" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.AsyncApi" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Authorization" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
-        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.AzureServiceBus" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.AzureServiceBus" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Grpc" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.OpenApi" />
-        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.ServerSentEvents" />
-        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.SignalR" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.Producers.SignalR" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.StrawberryShake" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Foundation" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.Producers" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.Consumers" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.NodaTime" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Spatial" />

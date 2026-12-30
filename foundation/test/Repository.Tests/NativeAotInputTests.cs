@@ -52,7 +52,7 @@ public partial class NativeAotInputTests
         await BuiltByScript(RepositoryFiles.Read(Script))
              .Select(z => Path.GetFileNameWithoutExtension(z))
              .Should()
-             .BeEquivalentTo(["Packages.Aot", "Authorization.Aot", "Api.Aot.Server", "AzureServiceBus.Tests.Broker", "Api.Aot.Application"]);
+             .BeEquivalentTo(["Packages.Aot", "Authorization.Aot", "Api.Aot.Server", "Events.AzureServiceBus.Tests.Broker", "Api.Aot.Application"]);
     }
 
     private static IEnumerable<string> Missed(IReadOnlyCollection<PathPattern> filter, IReadOnlyDictionary<string, string> inputs) =>
@@ -129,7 +129,7 @@ public partial class NativeAotInputTests
     private static string? Relative(string path) =>
         Path.GetRelativePath(RepositoryFiles.Root, path).Replace('\\', '/') is var relative && !relative.StartsWith("..", StringComparison.Ordinal) ? relative : null;
 
-    // dotnet publish Packages.Aot, and git ls-files ':(glob)**/AzureServiceBus.Tests.Broker.csproj' of one it builds from a variable
+    // dotnet publish Packages.Aot, and git ls-files ':(glob)**/Events.AzureServiceBus.Tests.Broker.csproj' of one it builds from a variable
     [GeneratedRegex(@"^\s*dotnet (?:build|publish) (?<name>[\w.]+)|\*\*/(?<name>[\w.]+)\.csproj", RegexOptions.Multiline)]
     private static partial Regex DotnetBuild();
 }

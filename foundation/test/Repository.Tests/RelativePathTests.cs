@@ -54,7 +54,7 @@ public partial class RelativePathTests
     [Arguments("grpc/src/Grpc/Grpc.csproj", "../../../foundation/src/Foundation/Foundation.csproj", true)]
     [Arguments("grpc/src/Grpc/Grpc.csproj", "$(MSBuildThisFileDirectory)../../../Directory.Build.props", true)]
     [Arguments("grpc/test/Grpc.Tests/Grpc.Tests.csproj", @"..\..\src\Grpc\Grpc.csproj", false)]
-    [Arguments("eventing/src/SignalR/SignalR.csproj", @"..\Events\Events.csproj", false)]
+    [Arguments("eventing/src/Events.Producers.SignalR/SignalR.csproj", @"..\Events\Events.csproj", false)]
     [Arguments("foundation/test/Api/Aot/Server/Server.csproj", "../../../../../grpc/src/Grpc/Grpc.csproj", true)]
     [Arguments("foundation/test/Api/Aot/Server/Server.csproj", "../../../../src/Foundation/Foundation.csproj", false)]
     [Arguments("sample/Sample.Grpc/Sample.Grpc.csproj", "../../foundation/src/Primitives/Primitives.csproj", true)]
@@ -73,8 +73,8 @@ public partial class RelativePathTests
     [Arguments("$(LaunchPadRoot)grpc/src/Grpc/Grpc.csproj", "names the folder of an area, which has a property in eng/Paths.props")]
     public async Task Should_Report_A_Property_That_Is_Not_Of_The_Area(string path, string? message)
     {
-        string[] expected = message is null ? [] : [$"eventing/src/SignalR/SignalR.csproj: {path} {message}"];
-        await Problems("eventing/src/SignalR/SignalR.csproj", Including(path)).Should().BeEquivalentTo(expected);
+        string[] expected = message is null ? [] : [$"eventing/src/Events.Producers.SignalR/SignalR.csproj: {path} {message}"];
+        await Problems("eventing/src/Events.Producers.SignalR/SignalR.csproj", Including(path)).Should().BeEquivalentTo(expected);
     }
 
     private static string Including(string path) => $"""<Project><ItemGroup><Compile Include="A.cs;{path}" /></ItemGroup></Project>""";

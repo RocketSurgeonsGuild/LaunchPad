@@ -3,8 +3,8 @@ using System.Collections.Concurrent;
 using Azure.Messaging.ServiceBus;
 using Azure.Messaging.ServiceBus.Administration;
 
-using AzureServiceBus.Tests;
-using AzureServiceBus.Tests.Broker;
+using Events.AzureServiceBus.Tests;
+using Events.AzureServiceBus.Tests.Broker;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 
@@ -23,7 +23,7 @@ namespace Sdk.Tests;
 public class SdkFunctionsTests(string targetFramework)
 {
     private const string Worker = "Microsoft.Azure.Functions.Worker";
-    private const string Triggers = "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions";
+    private const string Triggers = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions";
     private const string Trace = "0af7651916cd43dd8448eb211c80319c";
     private const string Parent = "b7ad6b7169203331";
 
@@ -204,7 +204,7 @@ public class SdkFunctionsTests(string targetFramework)
                      .Project(HostModel.None, targetFramework)
                      .Property("RootNamespace", "Throwaway.Ledger")
                      .ItemPackageReference("Keryx", Repository.PackageVersion("Keryx", targetFramework))
-                     .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version);
+                     .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", packed.Version);
         tree.AddProject("ledger", HostModel.None, library);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "ledger", "Program.cs"), Ledger, Cancellation);
 
@@ -235,7 +235,7 @@ public class SdkFunctionsTests(string targetFramework)
         using Microsoft.Azure.Functions.Worker.Invocation;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
-        using Rocket.Surgery.LaunchPad.AzureServiceBus;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
         using Rocket.Surgery.LaunchPad.Foundation;
         using Rocket.Surgery.LaunchPad.Events;
         using Throwaway;

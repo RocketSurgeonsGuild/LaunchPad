@@ -90,9 +90,7 @@ internal static class EventNames
     public const string SendsAttribute = Namespace + ".SendsAttribute`1";
     public const string ReceivesAttribute = Namespace + ".ReceivesAttribute`1";
 
-    /// <summary>The package an event host that receives events needs, and the request an application derives from for each.</summary>
-    public const string ConsumersPackage = "Rocket.Surgery.LaunchPad.Events.Consumers";
-
+    /// <summary>The request an application derives from for each event it receives. It is in a package every transport that receives brings.</summary>
     public const string Received = Namespace + ".Received`1";
     public const string ReceivedEvent = Namespace + ".IReceivedEvent";
 
@@ -102,47 +100,62 @@ internal static class EventNames
     public const string ReceivedEventRejection = Namespace + ".ReceivedEventRejection";
 
     /// <summary>The package an event host over server-sent events needs, and the type that says it is referenced.</summary>
-    public const string ServerSentEventsPackage = "Rocket.Surgery.LaunchPad.ServerSentEvents";
+    public const string ServerSentEventsPackage = "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents";
 
-    public const string ServerSentEventsNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents";
+    public const string ServerSentEventsNamespace = "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents";
     public const string ServerSentEventsClients = ServerSentEventsNamespace + ".ServerSentEventsClients";
 
     /// <summary>The package an event host over SignalR needs, and the type that says it is referenced.</summary>
-    public const string SignalRPackage = "Rocket.Surgery.LaunchPad.SignalR";
+    public const string SignalRPackage = "Rocket.Surgery.LaunchPad.Events.Producers.SignalR";
 
-    public const string SignalRNamespace = "Rocket.Surgery.LaunchPad.AspNetCore.SignalR";
+    public const string SignalRNamespace = "Rocket.Surgery.LaunchPad.Events.Producers.SignalR";
     public const string SignalREventHost = SignalRNamespace + ".SignalREventHost";
 
-    /// <summary>The package an event host over Azure Service Bus needs, and the type that says it is referenced.</summary>
-    public const string AzureServiceBusPackage = "Rocket.Surgery.LaunchPad.AzureServiceBus";
+    /// <summary>The package an event host over Azure Service Bus needs to send events, and what its generated code calls.</summary>
+    public const string TopicPackage = "Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus";
 
-    public const string AzureServiceBusNamespace = "Rocket.Surgery.LaunchPad.AzureServiceBus";
-    public const string AzureServiceBusOptions = AzureServiceBusNamespace + ".AzureServiceBusOptions";
+    public const string TopicNamespace = "Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus";
+    public const string TopicExtensions = TopicNamespace + ".TopicServiceCollectionExtensions";
 
-    /// <summary>The package with the outbox a host over a broker needs to send events, and with the inbox of one that receives them.</summary>
-    public const string OutboxPackage = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    /// <summary>The package an event host over Azure Service Bus needs to receive events, and what its generated code calls.</summary>
+    public const string SubscriptionPackage = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus";
 
-    /// <summary>The name of that package's assembly, which an assembly that uses it references.</summary>
-    public const string OutboxAssembly = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    public const string SubscriptionNamespace = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus";
+    public const string SubscriptionExtensions = SubscriptionNamespace + ".SubscriptionServiceCollectionExtensions";
 
-    public const string OutboxNamespace = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    /// <summary>The package with the outbox a host over a broker needs to send events, and what its generated code calls.</summary>
+    public const string OutboxPackage = "Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework";
+
+    public const string OutboxNamespace = "Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework";
     public const string OutboxExtensions = OutboxNamespace + ".OutboxServiceCollectionExtensions";
-    public const string InboxExtensions = OutboxNamespace + ".InboxServiceCollectionExtensions";
 
-    /// <summary>The packages a host needs: the transport as a sentence names it, the package, and a type the package has.</summary>
+    /// <summary>The package with the inbox a host over a broker needs to handle each event it receives once, and what its generated code calls.</summary>
+    public const string InboxPackage = "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework";
+
+    public const string InboxNamespace = "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework";
+    public const string InboxExtensions = InboxNamespace + ".InboxServiceCollectionExtensions";
+
+    /// <summary>The namespace and the assembly of what both share: the tables in the model of a DbContext.</summary>
+    public const string TablesNamespace = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
+
+    public const string TablesAssembly = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
+
+    /// <summary>The names of the assemblies of which one that has an event host over a broker references at least one.</summary>
+    public static readonly string[] StoreAssemblies = [OutboxPackage, InboxPackage, TablesAssembly];
+
+    /// <summary>The packages a host needs: what it does with its events, the transport as a sentence names it, the package, and a type the package has.</summary>
     /// <param name="transport">The host's transport.</param>
     /// <param name="sends">Whether it sends events.</param>
     /// <param name="receives">Whether it receives events.</param>
-    public static (string Transport, string Package, string Type)[] Packages(EventTransportKind transport, bool sends, bool receives) =>
+    public static (string Does, string Transport, string Package, string Type)[] Packages(EventTransportKind transport, bool sends, bool receives) =>
         transport switch
         {
-            EventTransportKind.ServerSentEvents => [("server-sent events", ServerSentEventsPackage, ServerSentEventsClients)],
-            EventTransportKind.SignalR => [("SignalR", SignalRPackage, SignalREventHost)],
+            EventTransportKind.ServerSentEvents => [("sends", "server-sent events", ServerSentEventsPackage, ServerSentEventsClients)],
+            EventTransportKind.SignalR => [("sends", "SignalR", SignalRPackage, SignalREventHost)],
             EventTransportKind.AzureServiceBus =>
             [
-                ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions),
-                .. sends ? new[] { ("Azure Service Bus", OutboxPackage, OutboxExtensions) } : [],
-                .. receives ? new[] { ("Azure Service Bus", ConsumersPackage, Received) } : [],
+                .. sends ? new[] { ("sends", "Azure Service Bus", TopicPackage, TopicExtensions), ("sends", "Azure Service Bus", OutboxPackage, OutboxExtensions) } : [],
+                .. receives ? new[] { ("receives", "Azure Service Bus", SubscriptionPackage, SubscriptionExtensions) } : [],
             ],
             EventTransportKind.Unknown => [],
             _ => [],

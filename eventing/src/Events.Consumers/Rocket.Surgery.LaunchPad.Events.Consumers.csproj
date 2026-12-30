@@ -2,13 +2,16 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <IsAotCompatible>true</IsAotCompatible>
-        <PackageDescription>Received&lt;TEvent&gt;, the Keryx request an application derives one type from for each event it receives, and what sends it to its handler. The only events package that depends on Keryx.</PackageDescription>
-        <PackageTags>$(PackageTags);keryx;events</PackageTags>
+        <PackageDescription>Receives events: Received&lt;TEvent&gt;, the Keryx request an application derives one type from for each event, the outcome its handler answers, and what a transport and an inbox implement. The packages that send don't bring it, and so no mediator.</PackageDescription>
+        <PackageTags>$(PackageTags);keryx;events;inbox</PackageTags>
         <!-- One namespace for the events of every package, as the attributes LaunchPad's analyzer writes are in it too. -->
         <RootNamespace>Rocket.Surgery.LaunchPad.Events</RootNamespace>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Keryx" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Events.Consumers.Tests" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />

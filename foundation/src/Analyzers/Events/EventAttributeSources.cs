@@ -18,21 +18,22 @@ namespace Rocket.Surgery.LaunchPad.Events
     internal enum EventTransport
     {
         /// <summary>
-        ///     Server-sent events, with Rocket.Surgery.LaunchPad.ServerSentEvents: an endpoint that sends each event to every client that is
+        ///     Server-sent events, with Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents: an endpoint that sends each event to every client that is
         ///     connected to it when the event is published.
         /// </summary>
         ServerSentEvents = 0,
         /// <summary>
-        ///     SignalR, with Rocket.Surgery.LaunchPad.SignalR: a hub that calls the method named after each event on every client that is
+        ///     SignalR, with Rocket.Surgery.LaunchPad.Events.Producers.SignalR: a hub that calls the method named after each event on every client that is
         ///     connected to it when the event is published. A client can't call the server.
         /// </summary>
         SignalR = 1,
 
         /// <summary>
-        ///     Azure Service Bus, with Rocket.Surgery.LaunchPad.AzureServiceBus: a topic for each event, named after it. Publishing an event saves
-        ///     it with the changes of a DbContext, and it is sent once they are committed, which needs
-        ///     Rocket.Surgery.LaunchPad.EntityFramework.Events. Receiving one needs Rocket.Surgery.LaunchPad.Events.Consumers, and that
-        ///     package too unless the host's <c>Inbox</c> is off.
+        ///     Azure Service Bus: a topic for each event, named after it. Publishing an event saves it with the changes of a DbContext, and it is
+        ///     sent once they are committed, which needs Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus and
+        ///     Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework. Receiving one needs
+        ///     Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus, and Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework
+        ///     unless the host's <c>Inbox</c> is off.
         /// </summary>
         AzureServiceBus = 2,
     }

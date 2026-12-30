@@ -19,9 +19,9 @@ namespace Sdk.Tests;
 public class SdkEventTests(string targetFramework)
 {
     private const string Foundation = "Rocket.Surgery.LaunchPad.Foundation";
-    private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.ServerSentEvents";
+    private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents";
     private const string DocumentsAtBuild = "Microsoft.Extensions.ApiDescription.Server";
-    private const string SignalR = "Rocket.Surgery.LaunchPad.SignalR";
+    private const string SignalR = "Rocket.Surgery.LaunchPad.Events.Producers.SignalR";
     private const string SignalRClient = "Microsoft.AspNetCore.SignalR.Client";
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
@@ -171,6 +171,48 @@ public class SdkEventTests(string targetFramework)
         );
     }
 
+    // The library knows the publisher and nothing of a transport. The application has an event host over one that pushes and one over Azure
+    // Service Bus, and nothing of either knows the other.
+    [Test]
+    public async Task Should_Publish_From_A_Library_That_References_Only_The_Producers()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        const string serviceBus = "Azure.Messaging.ServiceBus";
+        const string sqlite = "Microsoft.EntityFrameworkCore.Sqlite";
+        tree.AddProject(
+            "cleaning",
+            HostModel.None,
+            HostModelShape.Project(HostModel.None, targetFramework).ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers", packed.Version)
+        );
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "cleaning", "Program.cs"), Cleaning, Cancellation);
+
+        var application = HostModelShape
+                         .Project(HostModel.AspNetCore, targetFramework)
+                         .ItemProjectReference("../cleaning/cleaning.csproj")
+                         .ItemPackageReference(ServerSentEvents, packed.Version)
+                         .ItemPackageReference(serviceBus, Repository.PackageVersion(serviceBus, targetFramework))
+                         .ItemPackageReference(sqlite, Repository.PackageVersion(sqlite, targetFramework));
+        tree.AddProject("app", HostModel.AspNetCore, application);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), CleaningApp, Cancellation);
+
+        await tree.Build("app", Cancellation);
+        var output = await tree.Run("app", Cancellation);
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            waits: PadQueue PadCleaned {"pad":"39A"}
+            event: PadCleaned
+            data: {"pad":"39A"}
+            """
+        );
+        // It only sends, so nothing of what receives is in it, nor the mediator that would handle it.
+        var assemblies = Directory.GetFiles(Path.Combine(tree.Directory, "app", "bin"), "*.dll", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension).ToArray();
+        await assemblies.Should().Contain("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework").And.Contain("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus");
+        await assemblies.Where(z => z!.Contains("Consumers", StringComparison.Ordinal) || z.StartsWith("Keryx", StringComparison.Ordinal)).Should().BeEmpty();
+        await ( await tree.Property("app", "KeryxHost", Cancellation) ).Should().BeEmpty();
+    }
+
     // LPAD5001's fixes, with the tools a developer uses. A design-time factory is without the joints, dotnet format applies them, and the
     // migration is then the one dotnet ef makes of the application itself once the factory is removed: with the outbox and the columns of a
     // domain primitive. While there is a factory, the database is the factory's, not the one a joint registered.
@@ -183,8 +225,8 @@ public class SdkEventTests(string targetFramework)
         const string design = "Microsoft.EntityFrameworkCore.Design";
         var application = HostModelShape
                          .Project(HostModel.AspNetCore, targetFramework)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.EntityFramework.Events", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Primitives", packed.Version)
                          .ItemPackageReference(design, Repository.PackageVersion(design, targetFramework))
                          .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework));
@@ -228,7 +270,7 @@ public class SdkEventTests(string targetFramework)
     }
 
     // The functions Azure Functions would run are those the worker's own generator finds, here in a package. The host itself (`func`) isn't
-    // run: it needs a storage account. The application references the transport as well, as one does whose event hosts are those of another,
+    // run: it needs a storage account. The application has no mediator, as cleaning an inbox needs none. The application references the transport as well, as one does whose event hosts are those of another,
     // and so gets the AsyncAPI package.
     [Test]
     public async Task Should_Send_The_Outbox_From_An_Azure_Functions_Timer()
@@ -240,8 +282,8 @@ public class SdkEventTests(string targetFramework)
                          .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
                          .Property("RootNamespace", HostModelShape.RootNamespace)
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureFunctions.Events", packed.Version);
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureFunctions", packed.Version);
         tree.AddProject("app", HostModel.None, application);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), FunctionsApp, Cancellation);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "host.json"), """{ "version": "2.0" }""", Cancellation);
@@ -254,8 +296,14 @@ public class SdkEventTests(string targetFramework)
             LaunchPadOutbox timerTrigger %LaunchPadOutboxSchedule%
             in the background: False
             sent
+            cleaned
             """
         );
+        await Directory.GetFiles(Path.Combine(tree.Directory, "app", "bin"), "*.dll", SearchOption.AllDirectories)
+                       .Select(Path.GetFileName)
+                       .Where(z => z!.Contains("Consumers", StringComparison.Ordinal) || z.StartsWith("Keryx", StringComparison.Ordinal))
+                       .Should()
+                       .BeEmpty();
     }
 
     // The library brings the event host, and the SDK the package that describes it; the application says nothing of either but the mapping. The build
@@ -302,6 +350,83 @@ public class SdkEventTests(string targetFramework)
             """
         );
     }
+
+    private const string Cleaning = """
+        using System.Threading.Tasks;
+        using Rocket.Surgery.LaunchPad.Events;
+
+        namespace Throwaway.Cleaning;
+
+        // Has it in the JSON context the application gets.
+        [Event]
+        public record PadCleaned(string Pad);
+
+        public sealed class Cleaner(IEventPublisher events)
+        {
+            public ValueTask Clean(string pad) => events.PublishAsync(new PadCleaned(pad));
+        }
+        """;
+
+    // The outbox is not sent, so that the event is still in it. The client gets it once the application has saved.
+    private const string CleaningApp = """
+        #nullable enable
+        using System;
+        using System.IO;
+        using System.Linq;
+        using System.Net.Http;
+        using System.Text;
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+        using Throwaway;
+        using Throwaway.Cleaning;
+
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.AddScoped<Cleaner>();
+        builder.Services.AddDbContext<PadContext>(options => options.UseSqlite("Data Source=pads.db"));
+        builder.Services.Configure<OutboxOptions>(options => options.SendInBackground = false);
+        builder.Services.Configure<AzureServiceBusOptions>(options => options.ConnectionString = "Endpoint=sb://nowhere.invalid;SharedAccessKeyName=none;SharedAccessKey=none");
+        await using var app = await builder.ConfigureDovetail();
+        await using (var scope = app.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<PadContext>().Database.EnsureCreatedAsync();
+        app.Urls.Add("http://127.0.0.1:0");
+        app.MapPadScreen();
+        await app.StartAsync();
+
+        using (var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()), Timeout = TimeSpan.FromSeconds(30) })
+        using (var reader = new StreamReader(await client.GetStreamAsync("/events/pad-screen")))
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<Cleaner>().Clean("39A");
+            var context = scope.ServiceProvider.GetRequiredService<PadContext>();
+            await context.SaveChangesAsync();
+            foreach (var row in await context.Set<OutboxMessage>().AsNoTracking().ToListAsync())
+            {
+                Console.WriteLine($"waits: {row.EventHost} {row.EventName} {Encoding.UTF8.GetString(row.Content)}");
+            }
+
+            while (await reader.ReadLineAsync() is { } line)
+            {
+                if (line.StartsWith("event: ") || line.StartsWith("data: ")) Console.WriteLine(line);
+                if (line.StartsWith("data: ")) break;
+            }
+        }
+
+        await app.StopAsync();
+
+        public sealed class PadContext(DbContextOptions<PadContext> options) : DbContext(options);
+
+        [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+        [Sends<PadCleaned>]
+        public static partial class PadScreen;
+
+        [EventHost(EventTransport.AzureServiceBus)]
+        [Sends<PadCleaned>]
+        public static partial class PadQueue;
+        """;
 
     private const string OutboxApp = """
         #nullable enable
@@ -427,13 +552,14 @@ public class SdkEventTests(string targetFramework)
         using Microsoft.Extensions.Hosting;
         using Microsoft.Extensions.Logging;
         using Microsoft.Extensions.Options;
-        using Rocket.Surgery.LaunchPad.AzureFunctions.Events;
+        using Rocket.Surgery.LaunchPad.Events.AzureFunctions;
         using Rocket.Surgery.LaunchPad.Events;
         using Throwaway;
 
         var builder = FunctionsApplication.CreateBuilder(args);
         builder.Logging.ClearProviders();
         builder.Services.AddSingleton<IOutboxSender, Outbox>();
+        builder.Services.AddSingleton<IInboxCleaner, Inbox>();
         using var host = await builder.ConfigureDovetail();
         foreach (var function in await host.Services.GetRequiredService<IFunctionMetadataProvider>().GetFunctionMetadataAsync(AppContext.BaseDirectory))
         {
@@ -459,6 +585,19 @@ public class SdkEventTests(string targetFramework)
             }
 
             public Task ReleaseAsync() => Task.CompletedTask;
+        }
+
+        internal sealed class Inbox : IInboxCleaner
+        {
+            string IInboxCleaner.Inbox => "test";
+
+            public Task VerifyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+            public Task CleanAsync(CancellationToken cancellationToken)
+            {
+                Console.WriteLine("cleaned");
+                return Task.CompletedTask;
+            }
         }
         """;
 

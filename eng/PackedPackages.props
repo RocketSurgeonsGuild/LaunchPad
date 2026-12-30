@@ -20,14 +20,19 @@
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Analyzers" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AspNetCore" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AspNetCore.Mvc" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AsyncApi" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.AsyncApi" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureServiceBus" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.EntityFramework.Events" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.AzureServiceBus" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.EntityFramework" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Foundation" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Consumers" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Grpc" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Hosting" />
@@ -47,11 +52,11 @@
     </ItemGroup>
     <!-- Not ones an SDK adds: the applications of the tests reference them themselves, as an application does. -->
     <ItemGroup>
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureFunctions.Events" Only="Tests" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.AzureFunctions" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives.Analyzers" Only="Tests" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Only="Tests" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.SignalR" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers.SignalR" Only="Tests" />
     </ItemGroup>
 </Project>

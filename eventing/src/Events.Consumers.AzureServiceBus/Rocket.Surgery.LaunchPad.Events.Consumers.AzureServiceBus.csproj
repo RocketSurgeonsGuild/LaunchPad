@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsAotCompatible>true</IsAotCompatible>
+        <PackageDescription>Receives the events of LaunchPad's event hosts from subscriptions of Azure Service Bus topics, and settles each message by what its handler answers.</PackageDescription>
+        <PackageTags>$(PackageTags);azure;servicebus;events;cloudevents</PackageTags>
+        <LaunchPadJointUsings>false</LaunchPadJointUsings>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- It uses that package's internals. -->
+        <ProjectReference Include="..\Events.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" ExactVersion="true" />
+        <ProjectReference Include="..\Events.Consumers\Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Events.AzureServiceBus.Tests" />
+    </ItemGroup>
+</Project>
