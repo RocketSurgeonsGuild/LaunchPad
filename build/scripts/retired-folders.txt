@@ -12,3 +12,6 @@ src/Grpc -> grpc/src/Grpc
 src/Validation.Grpc -> grpc/src/Validation.Grpc
 test/Grpc.Tests -> grpc/test/Grpc.Tests
 test/Validation.Grpc.Tests -> grpc/test/Validation.Grpc.Tests
+src/Scalar -> openapi/src/Scalar
+test/Scalar.Tests -> openapi/test/Scalar.Tests
+test/Scalar.Tests.Contributor -> openapi/test/Scalar.Tests.Contributor

@@ -70,6 +70,14 @@
     <Project Path="grpc/test/Grpc.Tests/Grpc.Tests.csproj" />
     <Project Path="grpc/test/Validation.Grpc.Tests/Validation.Grpc.Tests.csproj" />
   </Folder>
+  <Folder Name="/openapi/" />
+  <Folder Name="/openapi/src/">
+    <Project Path="openapi/src/Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
+  </Folder>
+  <Folder Name="/openapi/test/">
+    <Project Path="openapi/test/Scalar.Tests.Contributor/Scalar.Tests.Contributor.csproj" />
+    <Project Path="openapi/test/Scalar.Tests/Scalar.Tests.csproj" />
+  </Folder>
   <Folder Name="/sample/">
     <File Path="sample/Directory.Packages.props" />
     <Project Path="sample/Sample.AppHost/Sample.AppHost.csproj" />
@@ -112,7 +120,6 @@
     <Project Path="src/NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
     <Project Path="src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
     <Project Path="src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
-    <Project Path="src/Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
     <Project Path="src/ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
     <Project Path="src/SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
     <Project Path="src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
@@ -180,8 +187,6 @@
     <Project Path="test/Sample.Pages.Tests/Sample.Pages.Tests.csproj" />
     <Project Path="test/Sample.Restful.Tests/Sample.Restful.Tests.csproj" />
     <Project Path="test/Sample.Worker.Tests/Sample.Worker.Tests.csproj" />
-    <Project Path="test/Scalar.Tests.Contributor/Scalar.Tests.Contributor.csproj" />
-    <Project Path="test/Scalar.Tests/Scalar.Tests.csproj" />
     <Project Path="test/Sdk.Tests/Sdk.Tests.csproj" />
     <Project Path="test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
     <Project Path="test/ServerSentEvents.Tests.Contracts/ServerSentEvents.Tests.Contracts.csproj" />

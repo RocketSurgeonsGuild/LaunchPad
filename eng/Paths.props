@@ -21,8 +21,8 @@
         <!-- GraphQL: the HotChocolate server and the StrawberryShake client -->
         <HotChocolateSource>$(LaunchPadRoot)src/</HotChocolateSource>
         <HotChocolateTests>$(LaunchPadRoot)test/</HotChocolateTests>
-        <OpenApiSource>$(LaunchPadRoot)src/</OpenApiSource>
-        <OpenApiTests>$(LaunchPadRoot)test/</OpenApiTests>
+        <OpenApiSource>$(LaunchPadRoot)openapi/src/</OpenApiSource>
+        <OpenApiTests>$(LaunchPadRoot)openapi/test/</OpenApiTests>
         <!-- the LaunchPad SDK and its mirrors -->
         <SdkSource>$(LaunchPadRoot)src/Sdks/</SdkSource>
         <SdkTests>$(LaunchPadRoot)test/</SdkTests>
