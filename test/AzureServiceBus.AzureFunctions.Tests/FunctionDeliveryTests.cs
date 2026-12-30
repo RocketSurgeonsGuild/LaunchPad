@@ -1,10 +1,14 @@
 using Azure.Messaging.ServiceBus;
 
 using Microsoft.Azure.Functions.Worker;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
+using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions;
+using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace AzureServiceBus.AzureFunctions.Tests;
 
@@ -15,6 +19,7 @@ public class FunctionDeliveryTests
 {
     private readonly FakeTimeProvider _time = new(new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero));
     private readonly Actions _actions = new();
+    private readonly TestLogs _logs = new();
 
     [Test]
     public async Task Should_Renew_The_Lock_Halfway()
@@ -75,6 +80,7 @@ public class FunctionDeliveryTests
         for (var second = 0; second < 11; second++) await Pass(TimeSpan.FromSeconds(1));
 
         await delivery.Lost.IsCancellationRequested.Should().BeTrue();
+        await _logs.Of(LogLevel.Warning).Single().Should().StartWith("The lock of the event one could not be renewed");
     }
 
     [Test]
@@ -101,6 +107,7 @@ public class FunctionDeliveryTests
 
         await delivery.Lost.IsCancellationRequested.Should().BeTrue();
         await _actions.Renewed.Should().BeEqualTo(renewed);
+        await _logs.Of(LogLevel.Warning).Single().Should().StartWith("The handler of the event one goes on");
     }
 
     [Test]
@@ -150,14 +157,50 @@ public class FunctionDeliveryTests
         await ( error!.InnerException is TimeoutException ).Should().BeTrue();
     }
 
+    // Whoever looks for the event in the logs of the application that sent it needs its ID, and not the one of the log entry.
+    [Test]
+    [Arguments("retry", LogLevel.Warning, "The handler of payment.settled (one) asked for another delivery")]
+    [Arguments("reject", LogLevel.Error, "payment.settled (one) is rejected")]
+    [Arguments("fail", LogLevel.Error, "payment.settled (one) could not be handled")]
+    [Arguments("stop", LogLevel.Warning, "The handler of payment.settled (one) was cancelled")]
+    [Arguments("unsettled", LogLevel.Warning, "payment.settled (one) is handled, but the broker could not be told")]
+    public async Task Should_Log_The_Id_Of_The_Event(string how, LogLevel level, string expected)
+    {
+        using var stopping = new CancellationTokenSource();
+        await using var delivery = Delivery(TimeSpan.FromMinutes(5), stopping: stopping.Token);
+        if (how == "unsettled") _actions.Error = new TimeoutException("The host is away.");
+        var handler = new EventDeliveryHandler(Options.Create(new AzureServiceBusOptions()), _time, new LoggerFactory([_logs]).CreateLogger<EventDeliveryHandler>());
+        var receiver = new Receiver(
+            () =>
+            {
+                // What is to be delivered again waits no longer than the application runs.
+                if (how is "retry" or "fail") stopping.CancelAfter(TimeSpan.FromMilliseconds(100));
+                if (how == "stop") stopping.Cancel();
+                stopping.Token.ThrowIfCancellationRequested();
+                return how switch
+                {
+                    "retry" => new Retry { Reason = "later" },
+                    "reject" => new Reject("no"),
+                    "fail" => throw new InvalidOperationException("It doesn't work."),
+                    _ => new Done(),
+                };
+            }
+        );
+
+        await handler.HandleAsync(new("payment.settled", "billing", _ => receiver), receiver, delivery);
+
+        await _logs.Of(level).Single().Should().StartWith(expected);
+    }
+
     private FunctionDelivery Delivery(TimeSpan duration, TimeSpan? maxDuration = null, TimeSpan? maxRenewal = null, CancellationToken stopping = default) =>
         new(
-            ServiceBusModelFactory.ServiceBusReceivedMessage(new("{}"), messageId: "one", lockedUntil: _time.GetUtcNow() + duration),
+            // The ID of an event is the one CloudEvents gives it, whatever the message has.
+            ServiceBusModelFactory.ServiceBusReceivedMessage(new("{}"), messageId: "message", properties: new Dictionary<string, object> { ["cloudEvents_id"] = "one" }, lockedUntil: _time.GetUtcNow() + duration),
             _actions,
             maxDuration,
             maxRenewal ?? TimeSpan.FromHours(1),
             _time,
-            NullLogger<FunctionDelivery>.Instance,
+            new LoggerFactory([_logs]).CreateLogger<FunctionDelivery>(),
             stopping
         );
 
@@ -166,6 +209,11 @@ public class FunctionDeliveryTests
     {
         _time.Advance(time);
         await Task.Delay(50);
+    }
+
+    private sealed class Receiver(Func<Outcome> handle) : IEventReceiver
+    {
+        public ValueTask<Outcome> ReceiveAsync(IncomingEvent incoming, CancellationToken cancellationToken) => ValueTask.FromResult(handle());
     }
 
     private sealed class Actions : ServiceBusMessageActions
@@ -187,6 +235,14 @@ public class FunctionDeliveryTests
         public override Task CompleteMessageAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken = default) => Settle("completed");
 
         public override Task AbandonMessageAsync(ServiceBusReceivedMessage message, IDictionary<string, object>? propertiesToModify = null, CancellationToken cancellationToken = default) => Settle("abandoned");
+
+        public override Task DeadLetterMessageAsync(
+            ServiceBusReceivedMessage message,
+            Dictionary<string, object>? propertiesToModify = null,
+            string? deadLetterReason = null,
+            string? deadLetterErrorDescription = null,
+            CancellationToken cancellationToken = default
+        ) => Settle("rejected");
 
         private Task Settle(string how)
         {
