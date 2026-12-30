@@ -312,11 +312,11 @@ public sealed class AddJsonSerializableCodeFix : CodeFixProvider
     {
         public static AllTypesFixer Instance { get; } = new();
 
-        public override IEnumerable<FixAllScope> GetSupportedFixAllScopes() => [FixAllScope.Document, FixAllScope.Project, FixAllScope.Solution];
+        public override IEnumerable<FixAllScope> GetSupportedFixAllScopes() => FixAllDiagnostics.Scopes;
 
         public override async Task<CodeAction?> GetFixAsync(FixAllContext fixAllContext)
         {
-            var diagnostics = await Diagnostics(fixAllContext).ConfigureAwait(false);
+            var diagnostics = await FixAllDiagnostics.OfAsync(fixAllContext).ConfigureAwait(false);
             var solution = fixAllContext.Solution;
             // Per project: the document of its first diagnostic (where a new context goes) and every missing type.
             var projects = new Dictionary<ProjectId, (DocumentId Document, TextSpan Span, List<string> Types)>();
@@ -352,20 +352,6 @@ public sealed class AddJsonSerializableCodeFix : CodeFixProvider
 
                 return current;
             }
-        }
-
-        // Only the scopes GetSupportedFixAllScopes offers; an if chain, not a switch, so no analyzer asks for the other scopes as cases.
-        private static async Task<IEnumerable<Diagnostic>> Diagnostics(FixAllContext fixAllContext)
-        {
-            if (fixAllContext.Scope == FixAllScope.Document)
-            {
-                return fixAllContext.Document is { } document ? await fixAllContext.GetDocumentDiagnosticsAsync(document).ConfigureAwait(false) : [];
-            }
-
-            if (fixAllContext.Scope == FixAllScope.Project) return await fixAllContext.GetAllDiagnosticsAsync(fixAllContext.Project).ConfigureAwait(false);
-            if (fixAllContext.Scope != FixAllScope.Solution) return [];
-            var perProject = await Task.WhenAll(fixAllContext.Solution.Projects.Select(fixAllContext.GetAllDiagnosticsAsync)).ConfigureAwait(false);
-            return perProject.SelectMany(d => d);
         }
 
         // The generator reports by file path, so the location usually has no syntax tree.

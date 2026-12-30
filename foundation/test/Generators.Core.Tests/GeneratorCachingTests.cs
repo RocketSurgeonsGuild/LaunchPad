@@ -598,7 +598,7 @@ public class GeneratorCachingTests
     private static SyntaxTree Parse(string file, string source) => CSharpSyntaxTree.ParseText(source, ParseOptions, file);
 
     // Everything the test project itself is compiled against, which is every library a generator looks for.
-    private static readonly MetadataReference[] Libraries =
+    internal static readonly MetadataReference[] Libraries =
         [.. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! ).Split(Path.PathSeparator).Select(TestProjectBuilder.Reference)];
 
     // Rocket.Surgery.LaunchPad.HotChocolate brings an endpoint extension of the same name as ASP.NET Core's, which the other tests of this
