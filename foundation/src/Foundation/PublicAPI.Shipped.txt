@@ -38,6 +38,9 @@ override Rocket.Surgery.LaunchPad.Foundation.NotFound.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed!
 override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.GetHashCode() -> int
@@ -254,6 +257,13 @@ Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.TotalCount.init -> void
 Rocket.Surgery.LaunchPad.Foundation.OffsetPages
 Rocket.Surgery.LaunchPad.Foundation.OffsetPages.extension<T>(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>!)
 Rocket.Surgery.LaunchPad.Foundation.OffsetPages.extension<T>(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>!).PageCount.get -> int
+Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow
+Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow!
+Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.Equals(Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow? other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.Page.get -> int
+Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.PageSize.get -> int
+Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.Skip.get -> int
+Rocket.Surgery.LaunchPad.Foundation.PageRequests
 Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed
 Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Equals(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? other) -> bool
@@ -568,6 +578,10 @@ static Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.operator !=(Rocket.Surg
 static Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>.operator ==(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.OffsetPages.Count(long totalCount, int pageSize) -> int
 static Rocket.Surgery.LaunchPad.Foundation.OffsetPages.get_PageCount<T>(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<T>! page) -> int
+static Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.operator !=(Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow? left, Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.operator ==(Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow? left, Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.PageRequests.LimitWithin(this Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest! request, int defaultLimit, int maxLimit) -> int
+static Rocket.Surgery.LaunchPad.Foundation.PageRequests.Within(this Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest! request, int defaultPageSize, int maxPageSize) -> Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow!
 static Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.operator !=(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? left, Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.operator ==(Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? left, Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Problem.operator !=(Rocket.Surgery.LaunchPad.Foundation.Problem? left, Rocket.Surgery.LaunchPad.Foundation.Problem? right) -> bool
