@@ -18,16 +18,24 @@ public class GrpcModelConcurrencyTests
     // The model is configured once per process, so each iteration loads the server and protobuf-net into a fresh load context: a fresh
     // RuntimeTypeModel.Default, configured from scratch by every host at once.
     [Test]
-    public async Task Should_Configure_The_Model_From_Many_Hosts_At_Once()
+    public async Task Should_Configure_The_Model_From_Many_Hosts_At_Once() => await ( await Race(Iterations) ).Should().BeEmpty();
+
+    // protobuf-net gives up on a model that another thread is busy with, and the service is then mapped without some of its operations. A
+    // millisecond stands for the 5 seconds a busy server can take.
+    [Test]
+    public async Task Should_Keep_Every_Operation_When_The_Model_Is_Busy() => await ( await Race(5, patience: 1) ).Should().BeEmpty();
+
+    private static async Task<List<string>> Race(int iterations, int? patience = null)
     {
         var expected = Sequentially();
         var failures = new List<string>();
 
-        for (var iteration = 0; iteration < Iterations; iteration++)
+        for (var iteration = 0; iteration < iterations; iteration++)
         {
             var context = new IsolatedServerContext();
             try
             {
+                if (patience is { } milliseconds) context.SetPatience(milliseconds);
                 var calls = new List<(string Host, MethodInfo GetProto)>();
                 foreach (var host in Hosts)
                 {
@@ -58,7 +66,7 @@ public class GrpcModelConcurrencyTests
                     {
                         var proto = await tasks[i];
                         if (!string.Equals(proto, expected[calls[i].Host], StringComparison.Ordinal))
-                            failures.Add($"iteration {iteration}: {calls[i].Host}.GetProto() described the model before it was configured");
+                            failures.Add($"iteration {iteration}: {calls[i].Host}.GetProto() described another model: {Difference(expected[calls[i].Host], proto)}");
                     }
                     catch (TargetInvocationException exception) when (exception.InnerException is { } inner)
                     {
@@ -72,7 +80,15 @@ public class GrpcModelConcurrencyTests
             }
         }
 
-        await failures.Should().BeEmpty();
+        return failures;
+    }
+
+    // The first line that is not the same, without which a failure on a build server says nothing about its cause.
+    private static string Difference(string expected, string actual)
+    {
+        var (expectedLines, actualLines) = (expected.Split('\n'), actual.Split('\n'));
+        var line = expectedLines.Zip(actualLines).TakeWhile(pair => string.Equals(pair.First, pair.Second, StringComparison.Ordinal)).Count();
+        return $"line {line + 1} is '{actualLines.ElementAtOrDefault(line)}' and not '{expectedLines.ElementAtOrDefault(line)}'";
     }
 
     // What each host describes when nothing races it: in a fresh load context too, so both sides see the same model.
@@ -97,6 +113,13 @@ public class GrpcModelConcurrencyTests
     private sealed class IsolatedServerContext() : AssemblyLoadContext(nameof(IsolatedServerContext), isCollectible: true)
     {
         public Assembly LoadServer() => LoadFromAssemblyName(new("Api.Functional.Keryx.Server"));
+
+        public void SetPatience(int milliseconds)
+        {
+            var type = LoadFromAssemblyName(new("protobuf-net")).GetType("ProtoBuf.Meta.RuntimeTypeModel", throwOnError: true)!;
+            var model = type.GetProperty("Default", BindingFlags.Public | BindingFlags.Static)!.GetValue(null);
+            type.GetProperty("MetadataTimeoutMilliseconds")!.SetValue(model, milliseconds);
+        }
 
         protected override Assembly? Load(AssemblyName assemblyName) =>
             assemblyName.Name is { } name && ( name.StartsWith("protobuf-net", StringComparison.Ordinal) || name.StartsWith("Api.Functional.Keryx.", StringComparison.Ordinal) )

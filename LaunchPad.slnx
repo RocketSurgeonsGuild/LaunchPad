@@ -109,6 +109,7 @@
     <Project Path="foundation/test/Analyzers.Tests/Analyzers.Tests.csproj" />
     <Project Path="foundation/test/Api.Functional.Tests/Api.Functional.Tests.csproj" />
     <Project Path="foundation/test/Api.Generators.Tests/Api.Generators.Tests.csproj" />
+    <Project Path="foundation/test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
     <Project Path="foundation/test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Extensions.Tests/Extensions.Tests.csproj" />
     <Project Path="foundation/test/Hosting.Tests/Hosting.Tests.csproj" />
@@ -132,6 +133,7 @@
     <Project Path="foundation/test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
     <Project Path="foundation/test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
     <Project Path="foundation/test/Validation.Tests/Validation.Tests.csproj" />
+    <Project Path="foundation/test/Validation.Transports.Tests/Validation.Transports.Tests.csproj" />
     <Project Path="foundation/test/TestSupport/TestSupport.csproj" />
   </Folder>
   <Folder Name="/foundation/test/Api/" />

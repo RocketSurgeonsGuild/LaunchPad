@@ -15,7 +15,6 @@ using ApiOpenApi = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiOpenApi
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
-using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using Guid = global::System.Guid;
@@ -25,6 +24,7 @@ using IApiOpenApiTransformer = global::Rocket.Surgery.LaunchPad.Api.Generated.Mv
 using NotFoundResult = global::Microsoft.AspNetCore.Mvc.NotFoundResult;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
+using RequestBodyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.RequestBodyAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
 using Task = global::System.Threading.Tasks.Task;
@@ -47,6 +47,11 @@ public partial class LaunchesController : ControllerBase
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     public async Task<ActionResult<global::Sample.Contracts.LaunchStatus>> GetLaunchStatus([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = new global::Sample.Contracts.GetLaunchStatus.Request(@id);
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -62,8 +67,13 @@ public partial class LaunchesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     [ApiOpenApi<__StartLaunchOpenApi>]
-    public async Task<ActionResult<global::Sample.Contracts.StartLaunch.Response>> StartLaunch([FromBody] global::Sample.Contracts.StartLaunch.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.StartLaunch.Response>> StartLaunch([RequestBody] global::Sample.Contracts.StartLaunch.Request __body, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -91,8 +101,13 @@ public partial class LaunchesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     [ApiOpenApi<__StartCountdownOpenApi>]
-    public async Task<ActionResult<global::Sample.Contracts.StartCountdown.Response>> StartCountdown([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.StartCountdown.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.StartCountdown.Response>> StartCountdown([FromRoute(Name = "id")] Guid @id, [RequestBody] global::Sample.Contracts.StartCountdown.Request __body, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         __wire = __wire with
         {
