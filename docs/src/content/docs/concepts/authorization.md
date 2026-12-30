@@ -262,8 +262,9 @@ the operation to all of them. Reference it in the application, beside the packag
 - **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it.
 - **A data loader with a service scope of its own has no caller**, and HotChocolate's `[DataLoader]` methods have one unless they say
   `ServiceScope = DataLoaderServiceScope.OriginalScope`. Set that on one that sends guarded requests.
-- **For a schema with a name**, call `AddGraphQLServer("name").UseOperationCaller()`. It is in the namespace `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`. The Joint does it for the application's default schema. Without it, operations
-  over a WebSocket and events have no caller there.
+- **For a schema with a name**, call `AddGraphQLServer("name").UseOperationCaller()`, from the namespace
+  `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`. The Joint does it for the application's default schema. Without it, operations over a
+  WebSocket and events have no caller there.
 - **A field that reads the database itself sends no request**, so no rule is asked. That is how most queries are written: guard those with
   HotChocolate's `[Authorize]`.
 
