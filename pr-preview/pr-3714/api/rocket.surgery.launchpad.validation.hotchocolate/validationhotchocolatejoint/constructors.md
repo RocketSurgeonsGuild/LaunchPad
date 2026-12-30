@@ -5,7 +5,7 @@
 - Kind: `Constructors`
 - Members: `1`
 
-Reports each failure of a request LaunchPad's validators rejected as a GraphQL `VALIDATION` error, and sends the warnings of a request that was accepted ( `Validation.ValidationNotices`) as an extension of its result. Implements the `Joints.IServiceJoint`
+Reports a request LaunchPad's validators rejected as one GraphQL error with all of its failures, and sends the warnings of a request, accepted or not ( `Validation.ValidationNotices`), as an extension of its result. Implements the `Joints.IServiceJoint`
 
 <a id="constructor"></a>
 
@@ -14,7 +14,7 @@ Reports each failure of a request LaunchPad's validators rejected as a GraphQL `
 - Name: `Constructor`
 
 ```csharp
-public class ValidationHotChocolateJoint
+public sealed class ValidationHotChocolateJoint
 {
     public ValidationHotChocolateJoint()
     {

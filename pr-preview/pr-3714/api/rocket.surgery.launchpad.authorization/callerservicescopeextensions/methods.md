@@ -15,7 +15,7 @@ Opens a service scope with the caller of another one.
 - Name: `CreateAsyncScopeWithCallerOf(IServiceScopeFactory, IServiceProvider)`
 - Modifiers: `extension`
 - Returns: `AsyncServiceScope`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Authorization/CallerServiceScopeExtensions.cs#L32-L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Authorization/CallerServiceScopeExtensions.cs#L32-L36)
 
 Opens a service scope whose requests are sent by the caller of another scope. A scope that is opened without saying whose it is has no caller, so each request sent in it that not everyone may send is refused.
 

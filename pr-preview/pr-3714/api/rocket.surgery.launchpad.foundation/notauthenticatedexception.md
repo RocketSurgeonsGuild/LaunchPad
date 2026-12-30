@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1655`
+- Version: `2.0.1-pr.1669`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/NotAuthenticatedException.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/NotAuthenticatedException.cs)
 - Inherits: [ProblemDetailsException](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/problemdetailsexception.md)
 
 The caller isn't signed in: what a stream or a request with no response throws where an operation that answers once returns its [Unauthorized](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/unauthorized.md) case. HTTP 401, gRPC `Unauthenticated`, GraphQL `UNAUTHENTICATED`.
@@ -15,7 +15,7 @@ The caller isn't signed in: what a stream or a request with no response throws w
 ```csharp
 namespace Rocket.Surgery.LaunchPad.Foundation;
 
-public class NotAuthenticatedException
+public sealed class NotAuthenticatedException
     : Rocket.Surgery.LaunchPad.Foundation.ProblemDetailsException
 {
     // ...

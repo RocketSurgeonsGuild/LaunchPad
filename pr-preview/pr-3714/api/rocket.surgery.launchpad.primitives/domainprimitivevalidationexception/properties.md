@@ -14,7 +14,7 @@ Thrown when a domain primitive is created from a value its rules reject, unless 
 - Name: `Error`
 - Modifiers: `get`
 - Returns: [PrimitiveError](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.primitives/primitiveerror.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Primitives/DomainPrimitiveValidationException.cs#L43)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Primitives/DomainPrimitiveValidationException.cs#L43)
 
 Why the value was rejected.
 

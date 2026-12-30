@@ -13,12 +13,12 @@ A joint that registers the [IEventPublisher](/LaunchPad/pr-preview/pr-3714/api/r
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/eventing/src/Foundation.Events/Joints/EventsJoint.cs#L19-L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/eventing/src/Foundation.Events/Joints/EventsJoint.cs#L19-L22)
 
 Register the Service part.
 
 ```csharp
-public class EventsJoint
+public sealed class EventsJoint
 {
     public void Register(
         IDovetailContext context,

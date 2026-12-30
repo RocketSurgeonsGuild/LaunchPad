@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AsyncApi](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.asyncapi.md)
-- Version: `2.0.1-pr.1655`
+- Version: `2.0.1-pr.1669`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/eventing/src/AsyncApi/Joints/DocumentBuildJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/eventing/src/AsyncApi/Joints/DocumentBuildJoint.cs)
 - Implements: `IDovetailJoint`, `IHostCreatedJoint<IHost>`
 
 Ends a worker service at the moment its host is built while the build writes its documents ( `Events.DocumentBuild`), so nothing of it runs then: none of its hosted services, whoever they are of, and nothing its program does after `ConfigureDovetail()`. Its documents need the services of the host only. Implements the `Joints.IHostCreatedJoint`1`
@@ -15,7 +15,7 @@ Ends a worker service at the moment its host is built while the build writes its
 ```csharp
 namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 
-public class DocumentBuildJoint
+public sealed class DocumentBuildJoint
     : Joinery.Dovetail.Infrastructure.IDovetailJoint,
       Joinery.Dovetail.Joints.IHostCreatedJoint<Microsoft.Extensions.Hosting.IHost>
 {

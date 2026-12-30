@@ -13,12 +13,12 @@ Serves an AsyncAPI document for each audience and version of the events the appl
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/eventing/src/AsyncApi/Joints/AsyncApiJoint.cs#L43-L46)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/eventing/src/AsyncApi/Joints/AsyncApiJoint.cs#L43-L46)
 
 Register the Service part.
 
 ```csharp
-public class AsyncApiJoint
+public sealed class AsyncApiJoint
 {
     public void Register(
         IDovetailContext context,
@@ -39,12 +39,12 @@ public class AsyncApiJoint
 ## Register(IDovetailContext, WebApplication)
 
 - Name: `Register(IDovetailContext, WebApplication)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/eventing/src/AsyncApi/Joints/AsyncApiJoint.cs#L51-L54)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/eventing/src/AsyncApi/Joints/AsyncApiJoint.cs#L51-L54)
 
 Register the HostCreated part.
 
 ```csharp
-public class AsyncApiJoint
+public sealed class AsyncApiJoint
 {
     public void Register(
         IDovetailContext context,

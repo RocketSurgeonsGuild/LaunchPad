@@ -14,7 +14,7 @@ Fills in the title and type of problem details from the client error mapping of 
 - Name: `Constructor`
 
 ```csharp
-public class MvcProblemDetailsJoint
+public sealed class MvcProblemDetailsJoint
 {
     public MvcProblemDetailsJoint()
     {

@@ -12,12 +12,12 @@ An exception for failed requests, with overloads to take additional details
 ## RequestFailedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/RequestFailedException.cs#L17)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/RequestFailedException.cs#L17)
 
 Initializes a new instance of the [RequestFailedException](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) class.
 
 ```csharp
-public class RequestFailedException
+public sealed class RequestFailedException
 {
     public RequestFailedException(
         string message)
@@ -37,12 +37,12 @@ public class RequestFailedException
 ## RequestFailedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/RequestFailedException.cs#L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/RequestFailedException.cs#L27)
 
 Initializes a new instance of the [RequestFailedException](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) class.
 
 ```csharp
-public class RequestFailedException
+public sealed class RequestFailedException
 {
     public RequestFailedException(
         string message,
@@ -65,12 +65,12 @@ public class RequestFailedException
 ## RequestFailedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/RequestFailedException.cs#L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/RequestFailedException.cs#L32)
 
 Initializes a new instance of the [RequestFailedException](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) class.
 
 ```csharp
-public class RequestFailedException
+public sealed class RequestFailedException
 {
     public RequestFailedException()
     {

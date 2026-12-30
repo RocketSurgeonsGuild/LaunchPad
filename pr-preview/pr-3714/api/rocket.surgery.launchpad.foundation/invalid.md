@@ -2,10 +2,10 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1655`
+- Version: `2.0.1-pr.1669`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Problems.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Problems.cs)
 - Inherits: [Problem](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/problem.md)
 - Implements: `IEquatable<Invalid>`
 
@@ -30,7 +30,7 @@ public sealed record Invalid
 
 ## Properties
 
-- [Errors](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/invalid/properties.md#errors) : `IReadOnlyDictionary<string, string[]>` `get; init` -- The errors, by property name.
+- [Errors](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/invalid/properties.md#errors) : `IReadOnlyDictionary<string, ValidationError[]>` `get; init` -- The errors, by the path of the member each is about: `Stages[2].Thrust`, or empty for the request as a whole.
 
 ## Methods
 

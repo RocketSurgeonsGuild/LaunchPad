@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1655`
+- Version: `2.0.1-pr.1669`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Validation/IValidateMembers.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Validation/IValidateMembers.cs)
 
 Validates one member of a `T` at a time: what a form does when a field changes. Every generated validator is one.
 
@@ -30,5 +30,6 @@ The rules checked are those declared for the member, with the member's current v
 
 ## Methods
 
+- [FindNested(T, ValidatedFields)](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/ivalidatemembers-1/methods.md#findnested-t-validatedfields) `virtual` -- Adds the objects in a value that are validated with it, so that a form can tell which input a failure is about. A validator that validates none adds nothing.
 - [TryValidateMember(T, string, ValidationResult)](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/ivalidatemembers-1/methods.md#tryvalidatemember-t-string-validationresult) : `bool` `abstract` -- Validates one member, if none of its rules waits.
 - [ValidateMemberAsync(T, string, CancellationToken)](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/ivalidatemembers-1/methods.md#validatememberasync-t-string-cancellationtoken) : `ValueTask<ValidationResult>` `abstract` -- Validates one member.

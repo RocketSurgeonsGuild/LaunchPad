@@ -14,7 +14,7 @@ Registers OpenAPI document generation, with the LaunchPad schema and operation t
 - Name: `Constructor`
 
 ```csharp
-public class OpenApiJoint
+public sealed class OpenApiJoint
 {
     public OpenApiJoint()
     {

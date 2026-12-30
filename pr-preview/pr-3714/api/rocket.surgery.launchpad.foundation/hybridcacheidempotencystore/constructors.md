@@ -5,23 +5,26 @@
 - Kind: `Constructors`
 - Members: `1`
 
-The default [IIdempotencyStore](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/iidempotencystore.md): keeps the responses the idempotency behavior stores in HybridCache, for [IdempotencyOptions.Expiration](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration). An entry can be evicted, or lost when the process restarts, and a retry after that runs the handler again: the store narrows the window for a double run and does not close it. An application that needs it closed registers its own store, which replaces this one.
+The default [IIdempotencyStore](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/iidempotencystore.md): keeps the entries of the idempotency behavior in HybridCache, a response for [IdempotencyOptions.Expiration](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration) and a key in use for [IdempotencyOptions.InUseExpiration](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#inuseexpiration). An entry can be evicted, or lost when the process restarts, and a retry after that runs the handler again: the store narrows the window for a double run and does not close it. An application that needs it closed registers its own store, which replaces this one.
 
 <a id="constructor"></a>
-<a id="constructor-hybridcache"></a>
+<a id="constructor-hybridcache-idistributedcache-ilogger-hybridcacheidempotencystore-long"></a>
 
-## HybridCacheIdempotencyStore(HybridCache)
+## HybridCacheIdempotencyStore(HybridCache, IDistributedCache?, ILogger<HybridCacheIdempotencyStore>, long?)
 
-- Name: `Constructor(HybridCache)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L14)
+- Name: `Constructor(HybridCache, IDistributedCache?, ILogger<HybridCacheIdempotencyStore>, long?)`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L30-L52)
 
-The default [IIdempotencyStore](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/iidempotencystore.md): keeps the responses the idempotency behavior stores in HybridCache, for [IdempotencyOptions.Expiration](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration). An entry can be evicted, or lost when the process restarts, and a retry after that runs the handler again: the store narrows the window for a double run and does not close it. An application that needs it closed registers its own store, which replaces this one.
+The default [IIdempotencyStore](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/iidempotencystore.md): keeps the entries of the idempotency behavior in HybridCache, a response for [IdempotencyOptions.Expiration](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration) and a key in use for [IdempotencyOptions.InUseExpiration](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#inuseexpiration). An entry can be evicted, or lost when the process restarts, and a retry after that runs the handler again: the store narrows the window for a double run and does not close it. An application that needs it closed registers its own store, which replaces this one.
 
 ```csharp
 public sealed class HybridCacheIdempotencyStore
 {
     public HybridCacheIdempotencyStore(
-        HybridCache cache)
+        HybridCache cache,
+        IDistributedCache? distributed = null,
+        ILogger<HybridCacheIdempotencyStore>? logger = null,
+        long? maximumPayloadBytes = null)
     {
         // ...
     }
@@ -32,7 +35,13 @@ public sealed class HybridCacheIdempotencyStore
 
 - `cache` (`HybridCache`)
   The cache.
+- `distributed` (`IDistributedCache?`) `optional`
+  The distributed cache behind it, if there is one, whose entries count before those in memory. HybridCache doesn't say that it could not read it, so the store asks it too when a key is new.
+- `logger` (`ILogger<HybridCacheIdempotencyStore>`) `optional`
+  Where to say so.
+- `maximumPayloadBytes` (`long?`) `optional`
+  How large an entry the cache takes, `HybridCacheOptions.MaximumPayloadBytes`: HybridCache doesn't say either that it left out one that is larger.
 
 ## Remarks
 
-A Keryx host that references Microsoft.Extensions.Caching.Hybrid registers it.
+A Keryx host that references Microsoft.Extensions.Caching.Hybrid registers it, as a singleton: of two requests with one key, an instance of it lets one begin.

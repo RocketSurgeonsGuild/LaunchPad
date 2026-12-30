@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Authorization
 
 - Package: `Rocket.Surgery.LaunchPad.Authorization`
-- Version: `2.0.1-pr.1655`
+- Version: `2.0.1-pr.1669`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Authorization)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Authorization)
 - NuGet: [Rocket.Surgery.LaunchPad.Authorization](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Authorization)
 
 ## Namespaces
@@ -36,4 +36,4 @@
 
 ### Rocket.Surgery.LaunchPad.Authorization.Joints
 
-- [AuthorizationJoint](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.authorization/authorizationjoint.md) -- `class` -- Registers what [AuthorizationCheck](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.authorization/authorizationcheck.md) needs, ASP.NET Core's authorization services, the `Foundation.IIdempotencyScope` that keeps the stored answers of callers apart, and the self test that runs when the host starts. Without it every request fails. Implements the `Joints.IServiceJoint`
+- [AuthorizationJoint](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.authorization/authorizationjoint.md) -- `class` `sealed` -- Registers what [AuthorizationCheck](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.authorization/authorizationcheck.md) needs, ASP.NET Core's authorization services, the `Foundation.IIdempotencyScope` that keeps the stored answers of callers apart, and the self test that runs when the host starts. Without it every request fails. Implements the `Joints.IServiceJoint`

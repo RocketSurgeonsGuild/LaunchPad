@@ -14,7 +14,7 @@ Registers the health check services and the options of LaunchPad's health check 
 - Name: `Constructor`
 
 ```csharp
-public class HealthChecksJoint
+public sealed class HealthChecksJoint
 {
     public HealthChecksJoint()
     {

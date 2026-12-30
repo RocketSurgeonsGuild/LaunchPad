@@ -14,7 +14,7 @@ A joint that destructures the NetTopologySuite types in the logger Dovetail crea
 - Name: `Constructor`
 
 ```csharp
-public class SpatialSerilogJoint
+public sealed class SpatialSerilogJoint
 {
     public SpatialSerilogJoint()
     {

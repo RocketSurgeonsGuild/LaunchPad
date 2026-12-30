@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.AsyncApi
 
 - Package: `Rocket.Surgery.LaunchPad.AsyncApi`
-- Version: `2.0.1-pr.1655`
+- Version: `2.0.1-pr.1669`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/eventing/src/AsyncApi)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/eventing/src/AsyncApi)
 - NuGet: [Rocket.Surgery.LaunchPad.AsyncApi](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AsyncApi)
 
 ## Namespaces
@@ -15,5 +15,5 @@
 
 ### Rocket.Surgery.LaunchPad.AspNetCore.Joints
 
-- [AsyncApiJoint](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.asyncapi/asyncapijoint.md) -- `class` -- Serves an AsyncAPI document for each audience and version of the events the application's event hosts list, at `/asyncapi/{documentName}.json`, and lists them in the viewer of `Rocket.Surgery.LaunchPad.Scalar` as `{documentName} events`. Implements the `Joints.IServiceJoint` and the `Joints.IHostCreatedJoint`1`
-- [DocumentBuildJoint](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.asyncapi/documentbuildjoint.md) -- `class` -- Ends a worker service at the moment its host is built while the build writes its documents ( `Events.DocumentBuild`), so nothing of it runs then: none of its hosted services, whoever they are of, and nothing its program does after `ConfigureDovetail()`. Its documents need the services of the host only. Implements the `Joints.IHostCreatedJoint`1`
+- [AsyncApiJoint](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.asyncapi/asyncapijoint.md) -- `class` `sealed` -- Serves an AsyncAPI document for each audience and version of the events the application's event hosts list, at `/asyncapi/{documentName}.json`, and lists them in the viewer of `Rocket.Surgery.LaunchPad.Scalar` as `{documentName} events`. Implements the `Joints.IServiceJoint` and the `Joints.IHostCreatedJoint`1`
+- [DocumentBuildJoint](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.asyncapi/documentbuildjoint.md) -- `class` `sealed` -- Ends a worker service at the moment its host is built while the build writes its documents ( `Events.DocumentBuild`), so nothing of it runs then: none of its hosted services, whoever they are of, and nothing its program does after `ConfigureDovetail()`. Its documents need the services of the host only. Implements the `Joints.IHostCreatedJoint`1`

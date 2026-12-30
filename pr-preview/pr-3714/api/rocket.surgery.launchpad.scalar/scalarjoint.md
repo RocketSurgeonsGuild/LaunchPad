@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Scalar](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.scalar.md)
-- Version: `2.0.1-pr.1655`
-- Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Joints`
+- Version: `2.0.1-pr.1669`
+- Namespace: `Rocket.Surgery.LaunchPad.Scalar.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/openapi/src/Scalar/Joints/ScalarJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/openapi/src/Scalar/Joints/ScalarJoint.cs)
 - Implements: `IDovetailJoint`, `IHostCreatedJoint<WebApplication>`, `IServiceJoint`
 
 Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and the Scalar viewer at `/scalar`, in every environment, with every document in the viewer: the `v1` document and one for each audience and version of the operations ( `LaunchPadOpenApiDocumentsJoint`), then each `AspNetCore.ApiDocument` another package or the application registered. Implements the `Joints.IServiceJoint` and the `Joints.IHostCreatedJoint`1`
@@ -13,9 +13,9 @@ Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and
 ## Definition
 
 ```csharp
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
+namespace Rocket.Surgery.LaunchPad.Scalar.Joints;
 
-public class ScalarJoint
+public sealed class ScalarJoint
     : Joinery.Dovetail.Infrastructure.IDovetailJoint,
       Joinery.Dovetail.Joints.IHostCreatedJoint<Microsoft.AspNetCore.Builder.WebApplication>,
       Joinery.Dovetail.Joints.IServiceJoint
@@ -30,7 +30,7 @@ Runs after the `Joints.OpenApiJoint`, which registers the OpenAPI document gener
 
 An application that maps the documents itself ( `app.MapOpenApi()`) keeps its own mapping: the joint maps them after the application's endpoints, so they don't conflict. An application that doesn't want its documents published leaves this package out ( `LaunchPadEnableScalar=false`) and maps the documents it chooses.
 
-The viewer opens the first document it lists, so the OpenAPI documents come first whatever order the joints ran in.
+The viewer opens the first document it lists, so the OpenAPI documents come first whatever order the joints ran in, and of those the ones that have an endpoint.
 
 ## Constructors
 

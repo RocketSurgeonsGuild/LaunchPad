@@ -3,7 +3,7 @@
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation.md)
 - Type: [ValidationFailure](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/validationfailure.md)
 - Kind: `Methods`
-- Members: `8`
+- Members: `9`
 
 One rule a value did not meet.
 
@@ -55,42 +55,13 @@ public record ValidationFailure
 - `Arguments` (`ImmutableArray<KeyValuePair<string, object?>>`)
 
 <a id="equals"></a>
-<a id="equals-object"></a>
-
-## Equals(object?)
-
-- Name: `Equals(object?)`
-- Modifiers: `override`
-- Returns: `bool`
-
-Determines whether the specified object is equal to the current object.
-
-```csharp
-public record ValidationFailure
-{
-    public override bool Equals(
-        object? obj)
-    {
-        // ...
-    }
-}
-```
-
-## Parameters
-
-- `obj` (`object?`)
-  The object to compare with the current object.
-
-## Returns
-
-`bool` -- `true` if the specified object is equal to the current object; otherwise, `false`.
-
 <a id="equals-validationfailure"></a>
 
 ## Equals(ValidationFailure?)
 
 - Name: `Equals(ValidationFailure?)`
 - Returns: `bool`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Validation/ValidationFailure.cs#L36-L42)
 
 Indicates whether the current object is equal to another object of the same type.
 
@@ -114,6 +85,37 @@ public record ValidationFailure
 
 `bool` -- `true` if the current object is equal to the `other` parameter; otherwise, `false`.
 
+<a id="equals-object"></a>
+
+## Equals(object?)
+
+- Name: `Equals(object?)`
+- Modifiers: `override`
+- Returns: `bool`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Validation/ValidationFailure.cs#L36-L42)
+
+Determines whether the specified object is equal to the current object.
+
+```csharp
+public record ValidationFailure
+{
+    public override bool Equals(
+        object? obj)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `obj` (`object?`)
+  The object to compare with the current object.
+
+## Returns
+
+`bool` -- `true` if the specified object is equal to the current object; otherwise, `false`.
+
 <a id="gethashcode"></a>
 
 ## GetHashCode
@@ -121,6 +123,7 @@ public record ValidationFailure
 - Name: `GetHashCode`
 - Modifiers: `override`
 - Returns: `int`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Validation/ValidationFailure.cs#L47-L57)
 
 Serves as the default hash function.
 
@@ -213,3 +216,27 @@ public record ValidationFailure
 ## Returns
 
 `string` -- A string that represents the current object.
+
+<a id="tovalidationerror"></a>
+
+## ToValidationError
+
+- Name: `ToValidationError`
+- Returns: [ValidationError](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/validationerror.md)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Validation/ValidationFailure.cs#L69-L75)
+
+The failure as every transport tells its client: without the value, which the client sent, may be a password, and for a rule about the whole request is everything in it.
+
+```csharp
+public record ValidationFailure
+{
+    public ValidationError ToValidationError()
+    {
+        // ...
+    }
+}
+```
+
+## Returns
+
+[ValidationError](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/validationerror.md) -- The code, the message and the values of the message's other placeholders as text.

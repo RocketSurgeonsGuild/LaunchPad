@@ -3,9 +3,9 @@
 - Package: [Rocket.Surgery.LaunchPad.Validation.AspNetCore](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.validation.aspnetcore.md)
 - Type: [ValidationFailedProblemDetails](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.validation.aspnetcore/validationfailedproblemdetails.md)
 - Kind: `Properties`
-- Members: `2`
+- Members: `1`
 
-The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about, and the warnings and information that came with them.
+The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about. The warnings and information that came with them are `Validation.ValidationNotices`, which travel in a header of the response.
 
 <a id="errors"></a>
 
@@ -13,26 +13,11 @@ The problem details for a request LaunchPad's validators rejected: the errors gr
 
 - Name: `Errors`
 - Modifiers: `get; init`
-- Returns: `IDictionary<string, ValidationFailureDetail[]>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Returns: `IReadOnlyDictionary<string, ValidationError[]>`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Validation.AspNetCore/ValidationFailedProblemDetails.cs)
 
-The errors, by the path of the member each is about (empty for the request as a whole).
-
-```csharp
-public IDictionary<string, ValidationFailureDetail[]> Errors { get; init; }
-```
-
-<a id="notices"></a>
-
-## Notices
-
-- Name: `Notices`
-- Modifiers: `get; init`
-- Returns: `ValidationFailureDetail[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
-
-The warnings and the information: what the validators had to say that did not reject the request.
+The errors, by the path of the member each is about (empty for the request as a whole): the same as in the `Foundation.UnprocessableEntity` case of a response.
 
 ```csharp
-public ValidationFailureDetail[] Notices { get; init; }
+public IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; }
 ```

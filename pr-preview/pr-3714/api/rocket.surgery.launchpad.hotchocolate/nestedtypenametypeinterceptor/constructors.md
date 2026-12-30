@@ -14,7 +14,7 @@ Adds a type interceptor to be aware of nested types and ensure that they get nam
 - Name: `Constructor`
 
 ```csharp
-public class NestedTypeNameTypeInterceptor
+public sealed class NestedTypeNameTypeInterceptor
 {
     public NestedTypeNameTypeInterceptor()
     {

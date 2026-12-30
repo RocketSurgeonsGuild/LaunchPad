@@ -2,20 +2,20 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Validation.AspNetCore](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.validation.aspnetcore.md)
-- Version: `2.0.1-pr.1655`
-- Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Validation`
+- Version: `2.0.1-pr.1669`
+- Namespace: `Rocket.Surgery.LaunchPad.Validation.AspNetCore`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Validation.AspNetCore/ValidationFailedProblemDetails.cs)
 - Inherits: `ProblemDetails`
 
-The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about, and the warnings and information that came with them.
+The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about. The warnings and information that came with them are `Validation.ValidationNotices`, which travel in a header of the response.
 
 ## Definition
 
 ```csharp
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Validation;
+namespace Rocket.Surgery.LaunchPad.Validation.AspNetCore;
 
-public class ValidationFailedProblemDetails
+public sealed class ValidationFailedProblemDetails
     : Microsoft.AspNetCore.Mvc.ProblemDetails
 {
     // ...
@@ -28,8 +28,7 @@ public class ValidationFailedProblemDetails
 
 ## Properties
 
-- [Errors](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.validation.aspnetcore/validationfailedproblemdetails/properties.md#errors) : `IDictionary<string, ValidationFailureDetail[]>` `get; init` -- The errors, by the path of the member each is about (empty for the request as a whole).
-- [Notices](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.validation.aspnetcore/validationfailedproblemdetails/properties.md#notices) : `ValidationFailureDetail[]` `get; init` -- The warnings and the information: what the validators had to say that did not reject the request.
+- [Errors](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.validation.aspnetcore/validationfailedproblemdetails/properties.md#errors) : `IReadOnlyDictionary<string, ValidationError[]>` `get; init` -- The errors, by the path of the member each is about (empty for the request as a whole): the same as in the `Foundation.UnprocessableEntity` case of a response.
 
 ## Methods
 

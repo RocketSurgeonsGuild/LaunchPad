@@ -322,6 +322,50 @@ policy beside a scope isn't shown, so a caller with the scopes can still be refu
 would refuse a caller who has only the role. On a field you write yourself, add `[RequiresScopes("a")]` or
 `[Authenticated]` from `HotChocolate.Types.Composite`.
 
+## What the OpenAPI documents say
+
+Each [generated HTTP operation](../../guides/api-generators/) lists the scopes of its request as security requirements:
+
+```json
+"/api/v1/rockets/{id}": {
+    "put": {
+        "security": [{ "Bearer": ["rockets:write"] }]
+    }
+}
+```
+
+A caller needs every scope of one requirement. The sets are those of [the GraphQL schema](#what-the-schema-says). `[RequireSignedIn]` and `[RequirePolicy]`
+give a requirement without a scope, and an `[AllowAnonymousRequest]` none. If your document asks for a sign-in as a whole (`document.Security`), an operation
+with `AllowAnonymous = true` says that anyone may call it. `[AllowAnonymousRequest]` alone doesn't, as your application may still ask for a sign-in at the
+endpoint, with a fallback policy for example.
+
+The requirements use the security scheme your application declares, as it does without LaunchPad:
+
+```csharp
+services.AddOpenApi("internal", options => options.AddDocumentTransformer((document, context, cancellationToken) =>
+{
+    document.AddComponent<IOpenApiSecurityScheme>("login", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.OpenIdConnect,
+        OpenIdConnectUrl = new Uri("https://login.example.com/.well-known/openid-configuration"),
+    });
+    return Task.CompletedTask;
+}));
+```
+
+- **Without a scheme** the document gets a bearer token named `Bearer`.
+- **With several**, those of OAuth 2.0 and OpenID Connect are used, as the scopes are theirs. If there is none of these, each scheme gets the
+  requirements, and a caller may use any of them.
+- **An operation with `AuthenticationSchemes`** gets the declared schemes of the same names, so give both the same name.
+- **A requirement you write yourself** on an operation stays, and LaunchPad adds none to it. So only declare your scheme, as above: a transformer that
+  also adds it to every operation leaves no room for the scopes.
+- **An OpenAPI 3.0 document** lists scopes for OAuth 2.0 and OpenID Connect only. For another scheme it says that the caller must be signed in. Set the
+  version in `OpenApiOptions.OpenApiVersion`: LaunchPad doesn't see one that only the build's `--openapi-version` names.
+- **An endpoint you write yourself** has no requirement, also with `RequireAccessOf`. Add it in an operation transformer.
+- The `Policy` and `Roles` of `[Operation<T>]` aren't listed. They add the 401 and the 403, as before.
+
+As in the GraphQL schema, a policy beside a scope and a role that [stands for scopes](#scopes-and-roles) aren't shown.
+
 ## What a refused caller gets
 
 | The request     | Not signed in                                    | Not allowed                     |
@@ -395,6 +439,7 @@ errors, apart from the warning LPAD6007:
 | LPAD6007 | Warning: a behavior runs before the check, so it sees requests that will be refused and could answer them                                                   |                                                  |
 | LPAD6008 | An application doesn't have the package, and a library it references has requests with access rules                                                         |                                                  |
 | LPAD6009 | `[AllowAnonymousRequest]` beside a rule                                                                                                                     |                                                  |
+| LPAD6013 | Warning: the rules make more than 16 sets of scopes, and the documents list the first 16                                                                    |                                                  |
 | LPAD6014 | An authorization attribute that isn't LaunchPad's on a request, a base class of it, the class around it or its handler, or on a notification or its handler |                                                  |
 
 - **No code fix decides who may send a request.** The one for a missing rule leaves an error behind until you name the scope. None can be applied

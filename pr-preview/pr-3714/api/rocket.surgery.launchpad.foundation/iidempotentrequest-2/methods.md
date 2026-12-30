@@ -108,7 +108,7 @@ public interface IIdempotentRequest<TRequest, TResponse>
 - Modifiers: `abstract`
 - Returns: `TResponse`
 
-The response to a key sent again with a different request: the response's `UnprocessableEntity` case, or its `Problem` case.
+The response to a key sent again with a different request, or to one that is not taken: the response's `UnprocessableEntity` case, or its `Problem` case.
 
 ```csharp
 public interface IIdempotentRequest<TRequest, TResponse>

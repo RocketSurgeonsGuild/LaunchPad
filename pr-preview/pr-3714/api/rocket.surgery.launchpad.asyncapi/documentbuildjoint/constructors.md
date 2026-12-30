@@ -14,7 +14,7 @@ Ends a worker service at the moment its host is built while the build writes its
 - Name: `Constructor`
 
 ```csharp
-public class DocumentBuildJoint
+public sealed class DocumentBuildJoint
 {
     public DocumentBuildJoint()
     {

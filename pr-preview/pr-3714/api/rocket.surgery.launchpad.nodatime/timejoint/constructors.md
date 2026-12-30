@@ -14,7 +14,7 @@ A joint that registers the clock, time provider and time zone provider. Implemen
 - Name: `Constructor`
 
 ```csharp
-public class TimeJoint
+public sealed class TimeJoint
 {
     public TimeJoint()
     {

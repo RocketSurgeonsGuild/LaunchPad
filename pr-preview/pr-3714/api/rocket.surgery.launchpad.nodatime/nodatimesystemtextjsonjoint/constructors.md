@@ -14,7 +14,7 @@ A joint that configures `Json.JsonSerializerOptions` with the NodaTime converter
 - Name: `Constructor`
 
 ```csharp
-public class NodaTimeSystemTextJsonJoint
+public sealed class NodaTimeSystemTextJsonJoint
 {
     public NodaTimeSystemTextJsonJoint()
     {

@@ -14,7 +14,7 @@ Adds the NodaTime serializers to StrawberryShake
 - Name: `Constructor`
 
 ```csharp
-public class NodaTimeStrawberryShakeJoint
+public sealed class NodaTimeStrawberryShakeJoint
 {
     public NodaTimeStrawberryShakeJoint()
     {

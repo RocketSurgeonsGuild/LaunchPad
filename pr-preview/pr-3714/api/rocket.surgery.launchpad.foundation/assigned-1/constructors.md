@@ -13,12 +13,12 @@ The Assigned type is used to differentiate between not set and set input values.
 ## Assigned(T?)
 
 - Name: `Constructor(T?)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Assigned.cs#L53-L57)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Assigned.cs#L53-L57)
 
 Initializes a new instance of the `Foundation.Assigned`1` struct.
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public Assigned(
         T? value)

@@ -14,7 +14,7 @@ A joint that registers the [IEventPublisher](/LaunchPad/pr-preview/pr-3714/api/r
 - Name: `Constructor`
 
 ```csharp
-public class EventsJoint
+public sealed class EventsJoint
 {
     public EventsJoint()
     {

@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Authorization.AspNetCore
 
 - Package: `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`
-- Version: `2.0.1-pr.1655`
+- Version: `2.0.1-pr.1669`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Authorization.AspNetCore)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Authorization.AspNetCore)
 - NuGet: [Rocket.Surgery.LaunchPad.Authorization.AspNetCore](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Authorization.AspNetCore)
 
 ## Namespaces
@@ -15,4 +15,4 @@
 
 ### Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Joints
 
-- [AuthorizationAspNetCoreJoint](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.authorization.aspnetcore/authorizationaspnetcorejoint.md) -- `class` -- Registers who the caller is in an HTTP request, a Blazor Server session and a call to a SignalR hub, and what refuses a call at an endpoint with `AspNetCore.RequireAccessOfAttribute`1`. Implements the `Joints.IServiceJoint`
+- [AuthorizationAspNetCoreJoint](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.authorization.aspnetcore/authorizationaspnetcorejoint.md) -- `class` `sealed` -- Registers who the caller is in an HTTP request, a Blazor Server session and a call to a SignalR hub, and what refuses a call at an endpoint with `AspNetCore.RequireAccessOfAttribute`1`. Implements the `Joints.IServiceJoint`

@@ -14,7 +14,7 @@ Adds support for spatial types into System.Text.Json
 - Name: `Constructor`
 
 ```csharp
-public class SpatialJoint
+public sealed class SpatialJoint
 {
     public SpatialJoint()
     {

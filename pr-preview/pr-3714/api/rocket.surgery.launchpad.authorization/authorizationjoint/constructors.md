@@ -14,7 +14,7 @@ Registers what [AuthorizationCheck](/LaunchPad/pr-preview/pr-3714/api/rocket.sur
 - Name: `Constructor`
 
 ```csharp
-public class AuthorizationJoint
+public sealed class AuthorizationJoint
 {
     public AuthorizationJoint()
     {

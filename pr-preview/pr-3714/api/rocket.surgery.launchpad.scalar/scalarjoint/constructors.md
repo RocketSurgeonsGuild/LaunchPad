@@ -14,7 +14,7 @@ Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and
 - Name: `Constructor`
 
 ```csharp
-public class ScalarJoint
+public sealed class ScalarJoint
 {
     public ScalarJoint()
     {

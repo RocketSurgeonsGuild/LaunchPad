@@ -14,7 +14,7 @@ Applies the existing System.Text.Json options to MVC's JSON options, as `Joints.
 - Name: `Constructor`
 
 ```csharp
-public class MvcSystemJsonTextJoint
+public sealed class MvcSystemJsonTextJoint
 {
     public MvcSystemJsonTextJoint()
     {

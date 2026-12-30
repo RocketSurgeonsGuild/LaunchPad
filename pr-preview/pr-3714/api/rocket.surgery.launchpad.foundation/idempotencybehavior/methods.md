@@ -8,16 +8,16 @@
 What LaunchPad's idempotency behavior does with a request that has a key (docs/adr/0016-idempotency-is-a-mediator-behavior.md). The behavior itself is written into each Keryx host, as this package doesn't depend on Keryx, and only calls this.
 
 <a id="handleasync"></a>
-<a id="handleasync-trequest-string-func-cancellationtoken-valuetask-tresponse-iidempotentrequest-trequest-tresponse-iidempotencystore-jsonserializeroptions-idempotencyoptions-iidempotencyscope-cancellationtoken"></a>
+<a id="handleasync-trequest-string-func-cancellationtoken-valuetask-tresponse-iidempotentrequest-trequest-tresponse-iidempotencystore-jsonserializeroptions-idempotencyoptions-iidempotencyscope-ilogger-timeprovider-cancellationtoken"></a>
 
-## HandleAsync(TRequest, string, Func<CancellationToken, ValueTask<TResponse>>, IIdempotentRequest<TRequest, TResponse>, IIdempotencyStore, JsonSerializerOptions, IdempotencyOptions?, IIdempotencyScope?, CancellationToken)
+## HandleAsync(TRequest, string, Func<CancellationToken, ValueTask<TResponse>>, IIdempotentRequest<TRequest, TResponse>, IIdempotencyStore, JsonSerializerOptions, IdempotencyOptions?, IIdempotencyScope?, ILogger?, TimeProvider?, CancellationToken)
 
-- Name: `HandleAsync(TRequest, string, Func<CancellationToken, ValueTask<TResponse>>, IIdempotentRequest<TRequest, TResponse>, IIdempotencyStore, JsonSerializerOptions, IdempotencyOptions?, IIdempotencyScope?, CancellationToken)`
+- Name: `HandleAsync(TRequest, string, Func<CancellationToken, ValueTask<TResponse>>, IIdempotentRequest<TRequest, TResponse>, IIdempotencyStore, JsonSerializerOptions, IdempotencyOptions?, IIdempotencyScope?, ILogger?, TimeProvider?, CancellationToken)`
 - Modifiers: `static`
 - Returns: `ValueTask<TResponse>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Idempotency/IdempotencyBehavior.cs#L47-L92)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Idempotency/IdempotencyBehavior.cs#L58-L179)
 
-Answers a request whose key was seen before with the response stored for it, and runs the handler of any other and stores what it answers. A handler that throws or refuses the caller stores nothing and releases the key.
+Answers a request whose key was seen before with the response stored for it, and runs the handler of any other and stores what it answers. A handler that throws or refuses the caller stores nothing and releases the key. A request whose key is empty runs as one without a key.
 
 ```csharp
 public static class IdempotencyBehavior
@@ -31,6 +31,8 @@ public static class IdempotencyBehavior
         JsonSerializerOptions json,
         IdempotencyOptions? options,
         IIdempotencyScope? scope,
+        ILogger? logger,
+        TimeProvider? time,
         CancellationToken cancellationToken)
     {
         // ...
@@ -53,9 +55,13 @@ public static class IdempotencyBehavior
 - `json` (`JsonSerializerOptions`)
   The application's JSON options.
 - `options` ([IdempotencyOptions?](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/idempotencyoptions.md))
-  How long an entry is kept: the defaults of [IdempotencyOptions](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/idempotencyoptions.md) when null.
+  How long a key is in use and a response is kept: the defaults of [IdempotencyOptions](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/idempotencyoptions.md) when null.
 - `scope` ([IIdempotencyScope?](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/iidempotencyscope.md))
   Names the caller the key belongs to, if anything does.
+- `logger` (`ILogger?`)
+  Where to say what became of a key, if anywhere.
+- `time` (`TimeProvider?`)
+  The clock a handler's time is taken with: the system's when null.
 - `cancellationToken` (`CancellationToken`)
   The cancellation token.
 
@@ -65,4 +71,4 @@ public static class IdempotencyBehavior
 
 ## Remarks
 
-Two misuses of a key are answered through the response's cases, as the IETF draft for the `Idempotency-Key` header says, and the handler does not run: a key sent again with a request whose JSON, without the key, differs from the first is answered with [UnprocessableEntity](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/unprocessableentity.md) (422), and a key whose first request is still running with [Conflict](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/conflict.md) (409).
+Two misuses of a key are answered through the response's cases, as the IETF draft for the `Idempotency-Key` header says, and the handler does not run: a key sent again with a request whose JSON, without the key, differs from the first is answered with [UnprocessableEntity](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/unprocessableentity.md) (422), and a key whose first request is still running with [Conflict](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/conflict.md) (409). A key of more than 255 characters, with a control character in it, or that isn't valid Unicode is answered with [UnprocessableEntity](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation/unprocessableentity.md) too.

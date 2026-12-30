@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1655`
+- Version: `2.0.1-pr.1669`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Assigned.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Assigned.cs)
 - Implements: `IEquatable<Assigned<T>>`
 
 The Assigned type is used to differentiate between not set and set input values.
@@ -15,7 +15,7 @@ The Assigned type is used to differentiate between not set and set input values.
 ```csharp
 namespace Rocket.Surgery.LaunchPad.Foundation;
 
-public class Assigned<T>
+public sealed class Assigned<T>
     : System.IEquatable<Rocket.Surgery.LaunchPad.Foundation.Assigned<T>>
 {
     // ...

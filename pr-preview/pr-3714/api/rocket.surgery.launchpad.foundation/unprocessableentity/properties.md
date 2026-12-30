@@ -13,11 +13,11 @@ The request is well formed but fails validation: what a validator reports. HTTP 
 
 - Name: `Errors`
 - Modifiers: `get; init`
-- Returns: `IReadOnlyDictionary<string, string[]>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Problems.cs)
+- Returns: `IReadOnlyDictionary<string, ValidationError[]>`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2fa5677dda01dfffa3f19989d8a4e3751a6ecfdb/foundation/src/Foundation/Problems.cs)
 
-The errors, by property name.
+The errors, by the path of the member each is about: `Stages[2].Thrust`, or empty for the request as a whole.
 
 ```csharp
-public IReadOnlyDictionary<string, string[]> Errors { get; init; }
+public IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; }
 ```

@@ -14,7 +14,7 @@ Adds the MVC and Razor Pages filters that add the action and the page handler to
 - Name: `Constructor`
 
 ```csharp
-public class MvcSerilogRequestLoggingJoint
+public sealed class MvcSerilogRequestLoggingJoint
 {
     public MvcSerilogRequestLoggingJoint()
     {

@@ -14,7 +14,7 @@ Adds the [ValidationOpenApiSchemaTransformer](/LaunchPad/pr-preview/pr-3714/api/
 - Name: `Constructor`
 
 ```csharp
-public class ValidationOpenApiJoint
+public sealed class ValidationOpenApiJoint
 {
     public ValidationOpenApiJoint()
     {

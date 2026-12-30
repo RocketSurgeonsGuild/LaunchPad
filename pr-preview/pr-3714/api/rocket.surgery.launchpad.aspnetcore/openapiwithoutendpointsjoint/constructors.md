@@ -14,7 +14,7 @@ Takes OpenAPI out of an application without routing, such as a worker service th
 - Name: `Constructor`
 
 ```csharp
-public class OpenApiWithoutEndpointsJoint
+public sealed class OpenApiWithoutEndpointsJoint
 {
     public OpenApiWithoutEndpointsJoint()
     {
