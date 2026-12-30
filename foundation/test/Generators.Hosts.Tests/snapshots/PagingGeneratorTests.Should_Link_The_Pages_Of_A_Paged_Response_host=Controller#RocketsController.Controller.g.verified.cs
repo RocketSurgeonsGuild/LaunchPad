@@ -80,7 +80,7 @@ public partial class RocketsController : ControllerBase
             return new NotFoundResult();
         }
 
-        ApiFormat.SetOffsetPageLinks(HttpContext, "p", __response.Page, __response.PageSize, __response.TotalCount);
+        ApiFormat.SetOffsetPageLinks(HttpContext, "p", __response.Page, global::Rocket.Surgery.LaunchPad.Foundation.OffsetPages.Count(__response.TotalCount, __response.PageSize));
         return new OkObjectResult(__response);
     }
 

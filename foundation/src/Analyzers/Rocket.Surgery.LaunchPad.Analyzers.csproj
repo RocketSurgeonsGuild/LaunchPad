@@ -34,6 +34,11 @@
         <!-- The TypeInfoPropertyName the LPAD1030 code fix writes, shared with the JSON context Rocket.Surgery.LaunchPad.Foundation.Tasks writes. -->
         <Compile Include="../Shared/JsonTypeInfoPropertyName.cs" Link="Api/CodeFixes/JsonTypeInfoPropertyName.cs" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- Helpers the generators write into a server (Api/Core/HelperSources.cs): embedded, not compiled here. Generators.Helpers.Tests compiles them. -->
+        <Compile Remove="Api/Sources/**/*.cs" />
+        <EmbeddedResource Include="Api/Sources/**/*.cs" LogicalName="Rocket.Surgery.LaunchPad.Api.Sources.%(Filename)%(Extension)" />
+    </ItemGroup>
     <!-- The generator is packed from wherever the build wrote it: an artifacts path (pack's artifacts-path option) moves it out of bin. -->
     <Target Name="_LaunchPadPackAnalyzer" BeforeTargets="_GetPackageFiles">
         <ItemGroup>
