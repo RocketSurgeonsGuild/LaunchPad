@@ -154,12 +154,17 @@ public sealed class SignalRGenerator : IIncrementalGenerator
                 Id("endpoints"),
                 Literal(host.Route),
                 Id(EventHostDescriptionEmit.Field),
-                // Not a method group: a partial method nobody implements has none.
-                StaticLambda("options", Invoke(Id("ConfigureConnections"), Id("options")))
+                // Not a method group: a partial method nobody implements has none. A host for everyone lets a client in again without a sign-in, so
+                // it doesn't matter there whether it has expired.
+                host.AllowAnonymous
+                    ? StaticLambda("options", Block(Statement(Assign(Member(Id("options"), "CloseOnAuthenticationExpiration"), False)), Statement(ConfigureConnections())))
+                    : StaticLambda("options", ConfigureConnections())
             )
         );
         foreach (var statement in EventHostEndpoint.Authorize(host)) yield return statement;
         yield return Statement(Invoke(Id("ConfigureEndpoint"), Id("endpoint")));
         yield return Return(Id("endpoint"));
+
+        static CodeExpression ConfigureConnections() => Invoke(Id("ConfigureConnections"), Id("options"));
     }
 }

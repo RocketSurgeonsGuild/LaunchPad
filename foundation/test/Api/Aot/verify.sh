@@ -13,7 +13,7 @@ rid="${RID:-$(dotnet --info | awk '/ RID:/ {print $2; exit}')}"
 out="$(mktemp -d)"
 base=http://127.0.0.1:5098
 # (Not kill 0, the whole process group, when the server never started.)
-trap '[[ -n "${hub_pid:-}" ]] && kill "$hub_pid" 2>/dev/null; [[ -n "${broker_pid:-}" ]] && kill "$broker_pid" 2>/dev/null; [[ -n "${events_pid:-}" ]] && kill "$events_pid" 2>/dev/null; [[ -n "${server_pid:-}" ]] && kill "$server_pid" 2>/dev/null; rm -rf "$out"' EXIT
+trap '[[ -n "${limited_pid:-}" ]] && kill "$limited_pid" 2>/dev/null; [[ -n "${limited_hub_pid:-}" ]] && kill "$limited_hub_pid" 2>/dev/null; [[ -n "${hub_pid:-}" ]] && kill "$hub_pid" 2>/dev/null; [[ -n "${broker_pid:-}" ]] && kill "$broker_pid" 2>/dev/null; [[ -n "${events_pid:-}" ]] && kill "$events_pid" 2>/dev/null; [[ -n "${server_pid:-}" ]] && kill "$server_pid" 2>/dev/null; rm -rf "$out"' EXIT
 
 known="$(grep -vE '^\s*(#|$)' Packages.Aot/dependency-warnings.txt)"
 # IL2104/IL3053 name the assembly; every other warning starts with the type or member it is in (or the assembly, for IL2101).
@@ -96,6 +96,26 @@ called '^data: \{\}'
 # There is nothing to call on the server.
 tell '{"type":1,"invocationId":"1","target":"OnConnectedAsync","arguments":[]}'
 called '"type":3,"invocationId":"1","error":'
+
+# A stream ends when the sign-in of its client does, which curl sees as the end of the answer.
+ends() { curl -sN --max-time 20 -H 'X-Role: crew' -H 'X-Expires-In: 2' "$@" || fail "expected the stream to end with the sign-in of its client: $*"; }
+ends "$base/events/rocket" > "$out/expired.log"
+grep -qxF ': connected' "$out/expired.log" || fail "expected a stream until the sign-in expired"
+expect "$(call -H 'X-Role: crew' -H 'X-Expires-In: -1' "$base/events/rocket")" 401
+negotiate() { call -X POST -H 'X-Role: crew' "$@" "$base/events/rocket-updates/negotiate?negotiateVersion=1"; }
+token() { sed -n 's/.*"connectionToken":"\([^"]*\)".*/\1/p' <<< "$1"; }
+ends -H 'Accept: text/event-stream' "$base/events/rocket-updates?id=$(token "$(negotiate -H 'X-Expires-In: 2')")" > "$out/expired-hub.log"
+expect "$(negotiate -H 'X-Expires-In: -1')" 401
+# One stream for each user is what this server allows.
+curl -sN -H 'X-Role: crew' -H 'X-User: ada' "$base/events/rocket" > "$out/limited.log" &
+limited_pid=$!
+curl -sN -H 'X-Role: crew' -H 'X-User: ada' -H 'Accept: text/event-stream' "$base/events/rocket-updates?id=$(token "$(negotiate -H 'X-User: ada')")" > "$out/limited-hub.log" &
+limited_hub_pid=$!
+for _ in $(seq 1 40); do [[ -s "$out/limited.log" && -s "$out/limited-hub.log" ]] && break; sleep 0.25; done
+expect "$(call -H 'X-Role: crew' -H 'X-User: ada' "$base/events/rocket")" 429 '"status":429'
+expect "$(negotiate -H 'X-User: ada')" 429 '"status":429'
+kill "$limited_pid" "$limited_hub_pid"; wait "$limited_pid" "$limited_hub_pid" 2>/dev/null || true
+limited_pid=""; limited_hub_pid=""
 
 trace=0af7651916cd43dd8448eb211c80319c
 created="$(call -X POST -H "traceparent: 00-$trace-b7ad6b7169203331-01" "$base/api/rockets" -d '{"name":"Falcon"}')"

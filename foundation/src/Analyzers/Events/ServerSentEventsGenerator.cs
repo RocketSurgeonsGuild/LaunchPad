@@ -119,7 +119,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
         yield return ThrowIfNull("services");
         yield return Statement(Invoke(Member($"{Events}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
         yield return EventHostDescriptionEmit.Register(services);
-        yield return Statement(Invoke(GenericMember(Name(ServiceCollectionDescriptors), "TryAddSingleton", Type(Clients)), services));
+        yield return Statement(Invoke(GenericMember(Name($"global::{EventNames.ServerSentEventsNamespace}.ServerSentEventsEventHost"), "AddClients", Type(Clients)), services));
         foreach (var listing in host.Events)
         {
             var service = Generic($"{Events}.IEventPusher", Type(listing.Type));

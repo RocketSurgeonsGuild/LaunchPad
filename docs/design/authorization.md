@@ -227,7 +227,7 @@ An event host is an endpoint, and takes the same attributes as a request, checke
 - **A host with a rule needs the ASP.NET Core package in its own project**, also in a library. Without it the endpoint can't ask the rule. That is an error (LPAD6010), and the host gets no `Map{Host}()`, so turning the error off opens nothing.
 - A rule together with `AllowAnonymous = true` is an error (LPAD4010, which today knows only the settings of `[EventHost]`). `[AllowAnonymousRequest]` on a host is one as well, as `AllowAnonymous` already says it.
 - An `AllowAnonymous()` around the host stops the application at startup, as for an operation.
-- The rules decide who may connect, not which events a client gets. A connection isn't checked again while it lasts.
+- The rules decide who may connect, not which events a client gets. A connection isn't checked again while it lasts, but it ends when the caller's token or sign-in expires, unless the application turns that off.
 - The scopes are published in the AsyncAPI document. A Service Bus host takes no rules.
 
 ## How a request is refused
@@ -371,7 +371,7 @@ The four in bold are the ones only the build can see. Turning those diagnostics 
 - **Endpoints without a request**, such as health checks, static files and hand-written ones. The guide recommends ASP.NET Core's fallback policy for them.
 - **A replayed idempotent answer**, which skips the handler's own rules for as long as the entry lives, 24 hours by default.
 - **A behavior it orders before the check** on purpose.
-- **Long connections.** A stream, a server-sent event stream, a SignalR connection, and GraphQL over a WebSocket keep the user they began with.
+- **Long connections.** A stream, a connection to one of the application's own hubs, and GraphQL over a WebSocket keep the user they began with. Those of an event host end when the token or sign-in expires, and a role or scope taken away before that counts until then.
 - **A policy provider of its own** that answers any name, which turns a misspelled policy into whatever it returns.
 - **Which claims a sign-in cookie holds.** A page that signs in with OpenID Connect has no `scope` claim unless the application adds one, or lets its roles stand for scopes.
 - **What it caches itself**, in output caching or `HybridCache`, for one caller and then gives another.

@@ -840,8 +840,18 @@ What you set for one event has to be readable too: the `Name` of its `[Event]`, 
 isn't is LPAD4012, over every transport, and only that event is left out. It would otherwise be sent under its type's name, or be described in
 another document. The `Subscription` of a host over Azure Service Bus is LPAD4012 as well, and leaves out the host.
 
-Authorization is checked when a client connects. A client whose token expires, or who loses a role, keeps the stream it has until it
-disconnects.
+Authorization is checked when a client connects. The stream ends when the client's token or sign-in expires, and the client can connect again
+with a new one. A client that signs out, or loses a role or a scope or whose token is revoked before that, keeps the stream it has until then,
+or until it disconnects.
+
+- The time is the one authentication gives: the expiry of a bearer token, or that of a sign-in cookie. A cookie that is renewed while the user
+  works doesn't extend a stream that is open, so the stream ends when the cookie it began with would have, and the next one has the new cookie.
+  Of several sign-ins, the one that expires first counts.
+- A client whose token has expired by the time it connects is answered with 401, also in the minutes for which bearer authentication
+  still accepts it (its clock skew).
+- A client whose authentication names no expiry stays connected, and so does every client of a host with `AllowAnonymous`. Handlers for API
+  keys and for token introspection often name none, although the token has one: set `ExpiresUtc` in the `AuthenticationProperties` of the ticket.
+- `ServerSentEventsOptions.CloseOnAuthenticationExpiration = false` keeps every stream until its client leaves.
 
 ### What a client can rely on
 
@@ -849,6 +859,8 @@ disconnects.
   is ignored, and what was published while a client was away is lost to it. A client that needs the current state reads it after connecting.
 - **Only the publishing instance's clients get an event.** With several instances of an application, the clients of the others don't.
 - **A slow client is disconnected**, not left to miss an event it can't know about. The connection is cut, so an `EventSource` connects again.
+- **A client has to be able to start again.** An `EventSource` connects again by itself when a stream ends, but gives up when it is refused
+  (401, 429 or 503). Listen to its `error` event, and make a new one when its `readyState` is `EventSource.CLOSED`.
 - **A stream carries one host's events**, so a browser needs a connection for each host it listens to. Over HTTP/1.1 a browser allows about
   six for each origin, in all its tabs together. Serve event streams over HTTP/2 or later.
 
@@ -872,10 +884,20 @@ services.Configure<ServerSentEventsOptions>(options =>
 });
 ```
 
-| Option                 | Default    | Meaning                                                                                                |
-| ---------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| `ClientBufferCapacity` | 256        | How many events can wait for one client. A client that falls further behind is disconnected.           |
-| `KeepAliveInterval`    | 15 seconds | How often a comment is sent, so no proxy closes a quiet connection. `Timeout.InfiniteTimeSpan`: never. |
+| Option                            | Default    | Meaning                                                                                                |
+| --------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| `ClientBufferCapacity`            | 256        | How many events can wait for one client. A client that falls further behind is disconnected.           |
+| `KeepAliveInterval`               | 15 seconds | How often a comment is sent, so no proxy closes a quiet connection. `Timeout.InfiniteTimeSpan`: never. |
+| `CloseOnAuthenticationExpiration` | `true`     | Whether a stream ends when its client's token or sign-in expires.                                      |
+| `MaxConnectionsPerUser`           | 100        | How many streams one user can have. One more is answered with 429. `null`: any number.                 |
+| `MaxConnections`                  | 10,000     | How many streams all clients can have together. One more is answered with 503. `null`: any number.     |
+
+The two limits protect the memory of an instance from a client that opens streams without end:
+
+- They count for one instance of the application, over all its hosts for server-sent events. Two instances take twice as many.
+- A user is known by the ID in the sign-in, the `NameIdentifier` or `sub` claim, and by who issued it. A client without one, such as an
+  anonymous one, counts for `MaxConnections` only. To limit those by their address, put ASP.NET Core's rate limiting on the endpoint.
+- A client is refused before its stream begins, and one that leaves makes room at once.
 
 `Map{Host}()` returns the endpoint's convention builder, for anything else. A host can also configure its endpoint itself, wherever it is
 mapped:
@@ -960,11 +982,32 @@ public static partial class LaunchUpdates
 {
     static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint) => endpoint.RequireCors("dashboards");
 
-    static partial void ConfigureConnections(HttpConnectionDispatcherOptions options) => options.CloseOnAuthenticationExpiration = true;
+    static partial void ConfigureConnections(HttpConnectionDispatcherOptions options) => options.TransportMaxBufferSize = 128 * 1024;
 }
 ```
 
-`CloseOnAuthenticationExpiration` disconnects a client when its token expires. Without it, a client keeps the connection it has.
+A client is disconnected when its token or sign-in expires, as over server-sent events. SignalR looks about once in a second. It knows only the
+`AllowAnonymous` of the event host: where the application calls `AllowAnonymous()` on the endpoint or its group, turn
+`CloseOnAuthenticationExpiration` off in `ConfigureConnections`. `SignalREventsOptions` has the settings of every host over SignalR:
+
+```csharp
+services.Configure<SignalREventsOptions>(options => options.MaxConnectionsPerUser = 20);
+```
+
+| Option                            | Default | Meaning                                                                                                |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `CloseOnAuthenticationExpiration` | `true`  | Whether a client is disconnected when its token or sign-in expires.                                    |
+| `MaxConnectionsPerUser`           | 100     | How many connections one user can have. One more is answered with 429. `null`: any number.             |
+| `MaxConnections`                  | 10,000  | How many connections all clients can have together. One more is answered with 503. `null`: any number. |
+
+- What a host sets in its `ConfigureConnections` comes last, so `options.CloseOnAuthenticationExpiration = false` there is for that host alone.
+- SignalR's own `EnableAuthenticationRefresh`, which can be set there too, lets a client bring a new token to the connection it has.
+- The limits count as they do for [server-sent events](#settings), and apart from those. An application's own hubs aren't counted.
+- A client with `withAutomaticReconnect()` tries again when it was disconnected, and gives up after some tries. Connect it again in `onclose`.
+- A client that polls and goes away without a word counts until SignalR gives it up, after 15 seconds
+  (`ConnectionOptions.DisconnectTimeout`). One that has only negotiated doesn't count yet; SignalR forgets it after the same time.
+- With SignalR's stateful reconnect (`AllowStatefulReconnects`) a client whose WebSocket was lost needs a place again when it comes back, and is
+  refused if there is none.
 
 ### Several instances
 

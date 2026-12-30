@@ -42,7 +42,7 @@ public partial class RelativePathTests
     [Test]
     [Arguments("$(SharedTests)OpenApi/*.props", null)]
     [Arguments("$(FoundationSource)Foundation.Tasks/bin/$(Configuration)/A.dll", null)]
-    [Arguments("$(EventingSource)Shared/*.cs", "eventing/src/Shared/*.cs")]
+    [Arguments("$(EventingSource)Shared/Patterns/*.cs", "eventing/src/Shared/Patterns/*.cs")]
     [Arguments("$(GrpcSource)Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets", "grpc/src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets")]
     public async Task Should_Report_A_Path_Without_A_File(string path, string? missing)
     {
