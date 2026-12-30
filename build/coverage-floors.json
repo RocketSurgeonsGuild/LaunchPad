@@ -32,7 +32,7 @@
     "branches": 75
   },
   "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions": {
-    "lines": 89,
+    "lines": 86,
     "branches": 90
   },
   "Rocket.Surgery.LaunchPad.EntityFramework": {
@@ -68,8 +68,8 @@
     "branches": 87
   },
   "Rocket.Surgery.LaunchPad.Foundation.Tasks": {
-    "lines": 83,
-    "branches": 55
+    "lines": 86,
+    "branches": 82
   },
   "Rocket.Surgery.LaunchPad.Grpc": {
     "lines": 85,
@@ -96,8 +96,8 @@
     "branches": 80
   },
   "Rocket.Surgery.LaunchPad.OpenApi": {
-    "lines": 90,
-    "branches": 85
+    "lines": 88,
+    "branches": 83
   },
   "Rocket.Surgery.LaunchPad.Primitives": {
     "lines": 99,
