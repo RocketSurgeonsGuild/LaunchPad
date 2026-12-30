@@ -26,7 +26,9 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated
             // Several If-None-Match headers are one list, joined with commas.
             var header = request.Headers.IfNoneMatch.ToString();
             if (header.Length == 0) return false;
-            var current = EntityTag(response.Headers.ETag.ToString());
+            // A text with a quote inside is no entity tag: cut short at the quote, it would match another version.
+            var etag = response.Headers.ETag.ToString();
+            var current = etag.Split('"').Length > 3 ? null : EntityTag(etag);
             var position = 0;
             while (position < header.Length)
             {

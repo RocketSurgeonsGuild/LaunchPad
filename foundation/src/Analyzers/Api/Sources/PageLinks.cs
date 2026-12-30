@@ -23,7 +23,7 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated
         {
             var links = new global::System.Collections.Generic.List<string> { PageLink(context.Request, parameter, "1", "first") };
             if (page > 1) links.Add(PageLink(context.Request, parameter, global::System.Math.Min(page - 1, last).ToString(global::System.Globalization.CultureInfo.InvariantCulture), "prev"));
-            if (page < last) links.Add(PageLink(context.Request, parameter, (page + 1).ToString(global::System.Globalization.CultureInfo.InvariantCulture), "next"));
+            if (page < last) links.Add(PageLink(context.Request, parameter, (global::System.Math.Max(page, 0) + 1).ToString(global::System.Globalization.CultureInfo.InvariantCulture), "next"));
             links.Add(PageLink(context.Request, parameter, last.ToString(global::System.Globalization.CultureInfo.InvariantCulture), "last"));
             global::Microsoft.AspNetCore.Http.HeaderDictionaryExtensions.Append(context.Response.Headers, "Link", string.Join(", ", links));
         }

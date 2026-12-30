@@ -17,6 +17,10 @@ public class PageLinkTests
     [Arguments(5, 10, 0L, "first=1 prev=1 last=1")]
     [Arguments(1, 0, 30L, "first=1 last=1")]
     [Arguments(2, 0, 30L, "first=1 prev=1 last=1")]
+    // before the first page: the page after it is the first one
+    [Arguments(0, 10, 30L, "first=1 next=1 last=3")]
+    [Arguments(-5, 10, 30L, "first=1 next=1 last=3")]
+    [Arguments(int.MinValue, 10, 0L, "first=1 next=1 last=1")]
     // more items than the numbers of the pages reach
     [Arguments(1, 1, long.MaxValue, "first=1 next=2 last=2147483647")]
     [Arguments(1, 1000, long.MaxValue, "first=1 next=2 last=2147483647")]

@@ -35,6 +35,10 @@ public class ConditionalGetTests
     [Arguments("\"7\"", null, false)]
     // values are compared by case
     [Arguments("\"a\"", "\"A\"", false)]
+    // a text with a quote inside is no entity tag: cut short at the quote it would match another version
+    [Arguments("\"a\"b\"", "\"a\"c\"", false)]
+    [Arguments("\"a\"b\"", "\"a\"", false)]
+    [Arguments("\"a\"b\"", "*", true)]
     // without an entity tag of its own the response matches * only
     [Arguments(null, "\"7\"", false)]
     [Arguments(null, "\"\"", false)]
