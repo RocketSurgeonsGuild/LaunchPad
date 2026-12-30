@@ -71,8 +71,6 @@ jobs:
                           - '.github/workflows/samples.yml'
                       api-aot:
                           - '!docs/**'
-                          - '**/src/Directory.Build.*'
-                          - '**/src/.editorconfig'
                           - '**/src/Shared/**'
                           - '**/src/Analyzers/**'
                           - '**/src/Primitives/build/**'
@@ -95,8 +93,6 @@ jobs:
                           - '**/src/Spatial/**'
                           - '**/test/Api/Aot/**'
                           - '**/AzureServiceBus.Tests.Broker/**'
-                          - '**/test/Directory.Build.*'
-                          - '**/test/.editorconfig'
                           - 'Directory.*.props'
                           - 'Directory.*.targets'
                           - 'Dovetail.Packages.props'

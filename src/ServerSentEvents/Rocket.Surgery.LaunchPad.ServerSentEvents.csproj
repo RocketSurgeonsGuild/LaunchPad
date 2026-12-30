@@ -6,7 +6,6 @@
         <PackageTags>$(PackageTags);aspnetcore;events;sse;server-sent-events</PackageTags>
         <!-- The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, as Scalar's do. -->
         <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore</RootNamespace>
-        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />

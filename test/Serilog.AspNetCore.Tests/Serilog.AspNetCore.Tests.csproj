@@ -2,6 +2,8 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <UseDovetail>true</UseDovetail>
+        <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Joinery.Dovetail.Hosting" />
@@ -9,20 +11,4 @@
         <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" IncludeAssets="all" />
         <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
     </ItemGroup>
-    <ItemGroup>
-        <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
-        <DovetailHost
-            Include="WebApplication"
-            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
-            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-        />
-    </ItemGroup>
-    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
-    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
-        <ItemGroup>
-            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
-        </ItemGroup>
-    </Target>
 </Project>

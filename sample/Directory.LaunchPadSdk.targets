@@ -1,6 +1,6 @@
 <Project InitialTargets="_CheckSampleLaunchPadProjects">
     <!--
-        Registered by Directory.Build.props after LaunchPad's detection (Rocket.Surgery.LaunchPad.Detection.targets in the SDK's Sdk folder) and
+        Registered by eng/Sample.props after LaunchPad's detection (Rocket.Surgery.LaunchPad.Detection.targets in the SDK's Sdk folder) and
         before ImplicitPackageReferences.targets of Dovetail's SDK. The LaunchPad packages the detection adds to a sample become references to
         their projects, which eng/SourceProjects.props finds by the ID of the package. A project the sample references itself is left alone.
     -->

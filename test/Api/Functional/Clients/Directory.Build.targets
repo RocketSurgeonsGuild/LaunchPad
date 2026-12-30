@@ -1,5 +1,5 @@
 <Project>
-    <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.targets" />
+    <Import Project="$(LaunchPadRoot)Directory.Build.targets" />
     <!--
         Writes the specs before the client's code generator reads them (the exporter only rewrites a file that changed). It builds the project
         references first: StrawberryShake generates before BeforeBuild, ahead of the references, so the exporter might not be built yet.

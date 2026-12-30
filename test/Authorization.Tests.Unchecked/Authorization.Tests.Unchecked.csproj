@@ -2,8 +2,6 @@
     <!-- An application's mediator without the authorization check: it has the package and takes the check out. The self test has to notice. -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <IsPackable>false</IsPackable>
-        <IsTestSupportProject>true</IsTestSupportProject>
         <IsTestProject>false</IsTestProject>
         <KeryxHost>true</KeryxHost>
         <!-- That it takes the check out is what it is for. -->

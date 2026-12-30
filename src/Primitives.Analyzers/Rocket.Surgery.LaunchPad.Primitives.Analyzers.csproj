@@ -22,6 +22,8 @@
              their attributes in metadata and never creates a code fix, so the assembly loads without Workspaces; only the IDE, which has it, uses
              the fixes (the same as src/Analyzers). -->
         <NoWarn>$(NoWarn);RS1038</NoWarn>
+        <LaunchPadJointUsings>false</LaunchPadJointUsings>
+        <LaunchPadNotNullUsing>false</LaunchPadNotNullUsing>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Polyfill" PrivateAssets="All" />
@@ -40,12 +42,6 @@
         <EmbeddedResource Include="Sources/**/*.cs" LogicalName="Rocket.Surgery.LaunchPad.Primitives.Sources.%(Filename)%(Extension)" />
         <AdditionalFiles Include="AnalyzerReleases.Shipped.md" Condition="Exists('AnalyzerReleases.Shipped.md')" />
         <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" Condition="Exists('AnalyzerReleases.Unshipped.md')" />
-    </ItemGroup>
-    <ItemGroup>
-        <Using Remove="System.Diagnostics.CodeAnalysis.NotNullAttribute" />
-        <Using Remove="Joinery.Dovetail" />
-        <Using Remove="Joinery.Dovetail.Attributes" />
-        <Using Remove="Joinery.Dovetail.Joints" />
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="Primitives.Tests" />

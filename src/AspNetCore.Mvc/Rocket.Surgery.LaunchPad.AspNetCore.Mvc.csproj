@@ -7,7 +7,6 @@
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <PackageDescription>Dovetail joints for ASP.NET Core MVC: MVC Core with application parts found by Specular, the MVC API explorer, MVC's JSON options and problem details client error mapping, and Serilog request logging for controller actions and Razor Pages. Not native AOT compatible; Rocket.Surgery.LaunchPad.AspNetCore is.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;aspnetcore;mvc;controllers;razor-pages;problem-details;serilog;request-logging</PackageTags>
-        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />

@@ -1,16 +1,16 @@
 <Project>
-    <!-- Before the parent import: the SDK it applies only wires up test extensions when IsTestProject is already true. -->
+    <!--
+        The tests: every project below the test folder of an area. eng/ProjectKind.props has set IsTestProject. A library for tests sets it
+        to false again in its project file (Test.targets).
+    -->
     <PropertyGroup>
-        <IsTestProject>true</IsTestProject>
         <!-- The build pipeline passes its own coverage settings; the option takes one value. -->
         <RsgSdk_Testing_CoverageSettings>false</RsgSdk_Testing_CoverageSettings>
-    </PropertyGroup>
-    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
-    <PropertyGroup>
         <NoWarn>$(NoWarn);CA1812</NoWarn>
+        <IsPackable>false</IsPackable>
         <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
         <IsTrimmable>false</IsTrimmable>
-        <!-- Nothing under test/ is a published API: no PublicAPI/InternalAPI files for the fixture and support libraries either. -->
+        <!-- No test is a published API: no PublicAPI/InternalAPI files for the fixture and support libraries either. -->
         <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
     </PropertyGroup>
     <!-- Verify 33 and later (Verify.TUnit) fails the build without a sponsorship exemption; this is an open source project. -->

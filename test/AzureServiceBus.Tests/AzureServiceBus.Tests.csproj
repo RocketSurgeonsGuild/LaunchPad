@@ -8,6 +8,7 @@
         <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
         <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
         <NoWarn>$(NoWarn);CTJ001</NoWarn>
+        <LaunchPadDovetailHosts>GenericHost;WebApplication</LaunchPadDovetailHosts>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Corvus.Text.Json.Validator" />
@@ -36,22 +37,5 @@
         <Compile Include="$(SharedTests)SqlServerContainer.cs" Link="Shared\SqlServerContainer.cs" />
         <Compile Include="$(SharedTests)JsonSchemaExtensions.cs" Link="Shared\JsonSchemaExtensions.cs" />
         <EmbeddedResource Include="..\AsyncApi.Tests\Schema\asyncapi-3.1.0.json" LogicalName="asyncapi-3.1.0.json" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- ConfigureDovetail on the HostApplicationBuilder and the WebApplicationBuilder, as a worker and a web application get it -->
-        <DovetailHost
-            Include="GenericHost"
-            HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.Extensions.Hosting.IHost"
-            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-        />
-        <DovetailHost
-            Include="WebApplication"
-            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
-            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-        />
     </ItemGroup>
 </Project>

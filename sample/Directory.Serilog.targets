@@ -1,6 +1,6 @@
 <Project>
     <!--
-        Registered by Directory.Build.props before LaunchPad's detection, which reads the packages an application references itself, and after
+        Registered by eng/Sample.props before LaunchPad's detection, which reads the packages an application references itself, and after
         the host detection of Dovetail's SDK. (Directory.Build.targets is imported after both: a package it adds is one the SDK never saw.)
 
         The server applications log through Serilog: Joinery.Dovetail.Serilog creates the logger, and the packages of the enrichers and sinks

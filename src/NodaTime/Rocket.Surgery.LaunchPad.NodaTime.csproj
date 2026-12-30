@@ -7,11 +7,6 @@
         <DovetailExportClassName>NodaTimeExports</DovetailExportClassName>
     </PropertyGroup>
     <ItemGroup>
-        <None Include="build/*.*" Pack="true" PackagePath="build" />
-        <None Include="buildMultiTargeting/*.*" Pack="true" PackagePath="buildMultiTargeting" />
-        <None Include="buildTransitive/*.*" Pack="true" PackagePath="buildTransitive" />
-    </ItemGroup>
-    <ItemGroup>
         <PackageReference Include="Joinery.Dovetail" />
         <PackageReference Include="NodaTime" />
       <PackageReference Include="Joinery.Dovetail.Serilog" />

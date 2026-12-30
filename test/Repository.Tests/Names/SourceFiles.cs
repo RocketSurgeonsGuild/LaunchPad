@@ -66,6 +66,6 @@ internal sealed class SourceFiles
     public SourceProject? ProjectOf(string path) =>
         Projects.Where(z => path.StartsWith(z.Folder, StringComparison.Ordinal)).MaxBy(z => z.Folder.Length);
 
-    // src/Directory.Build.props makes every project one
+    // eng/Source.props makes every project one
     private static bool IsPackage(XDocument project) => !project.Descendants("IsPackable").Any(z => z.Value == "false");
 }

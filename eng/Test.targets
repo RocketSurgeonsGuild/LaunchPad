@@ -1,6 +1,9 @@
 <Project>
-    <!-- The test support project is a plain library: it is not a test project, so it skips the test framework packages. -->
-    <ItemGroup Condition="'$(IsTestSupportProject)' != 'true'">
+    <!--
+        A library for tests sets IsTestProject to false, and nothing else: it goes without the test framework, and Dovetail exports its joints, where a
+        test project only imports those of others.
+    -->
+    <ItemGroup Condition="'$(IsTestProject)' == 'true'">
         <!--
             Every test project runs on TUnit with the Microsoft.Testing.Platform runner. TUnit brings its own coverage and TRX extensions, so
             a test project needs neither Microsoft.NET.Test.Sdk nor Microsoft.CodeCoverage.
@@ -17,7 +20,7 @@
         <PackageReference Include="Verify.NewtonsoftJson" />
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     </ItemGroup>
-    <ItemGroup Condition="'$(IsTestSupportProject)' != 'true'">
+    <ItemGroup Condition="'$(IsTestProject)' == 'true'">
         <Using Include="Rocket.Surgery.Extensions.Testing" />
         <Using Include="Bogus" />
         <Using Include="TUnit.Assertions.Should" />
@@ -29,7 +32,7 @@
         and the Specular scan results for them, which are produced by the analyzers of Joinery.Dovetail and Specular and so do not flow
         through a project reference.
     -->
-    <ItemGroup Condition="'$(IsTestSupportProject)' != 'true'">
+    <ItemGroup Condition="'$(IsTestProject)' == 'true'">
         <PackageReference Include="Joinery.Dovetail" />
         <PackageReference Include="Specular" />
         <!-- The camel case enum converters of a test's JSON contexts, which Rocket.Surgery.LaunchPad.Foundation brings through NuGet. -->
@@ -41,5 +44,4 @@
             ReferenceOutputAssembly="false"
         />
     </ItemGroup>
-    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
 </Project>

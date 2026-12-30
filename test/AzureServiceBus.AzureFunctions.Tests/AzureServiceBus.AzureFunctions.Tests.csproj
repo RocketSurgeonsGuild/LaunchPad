@@ -2,6 +2,7 @@
     <!-- What the real Functions host does with the functions is proven by test/Sdk.Tests (SdkFunctionsTests). -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <LaunchPadDovetailHosts>GenericHost</LaunchPadDovetailHosts>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Joinery.Dovetail.Hosting" />
@@ -11,15 +12,5 @@
         <ProjectReference Include="..\..\src\AsyncApi\Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
         <ProjectReference Include="..\..\src\Foundation.Events.Receiving\Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
         <ProjectReference Include="..\..\src\AzureServiceBus.AzureFunctions\Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- ConfigureDovetail on the HostApplicationBuilder, as a Functions application gets it on its own builder -->
-        <DovetailHost
-            Include="GenericHost"
-            HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.Extensions.Hosting.IHost"
-            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-        />
     </ItemGroup>
 </Project>

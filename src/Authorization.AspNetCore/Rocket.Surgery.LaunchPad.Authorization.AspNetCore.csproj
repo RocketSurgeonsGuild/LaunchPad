@@ -4,7 +4,6 @@
         <IsAotCompatible>true</IsAotCompatible>
         <PackageDescription>LaunchPad's access rules in ASP.NET Core: the user of an HTTP request, a Blazor Server session or a SignalR hub call is the caller of the requests sent in it, and [RequireAccessOf] refuses a call at the endpoint, before the request is read.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;aspnetcore;authorization;scopes;policies;security;blazor;signalr;grpc</PackageTags>
-        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <!-- Blazor Server and SignalR's server are part of it, so the package brings neither. -->

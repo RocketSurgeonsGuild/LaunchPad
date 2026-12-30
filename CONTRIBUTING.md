@@ -45,8 +45,14 @@ A pull request that moves a folder adds a line for it to [`build/scripts/retired
 ## Moving a project or changing the shared build files
 
 A project belongs to an area, and [`eng/Paths.props`](eng/Paths.props) says where the areas are. Moving an area takes its two properties there,
-the project's entries in `LaunchPad.slnx` and a line in `build/scripts/retired-folders.txt`; nothing else names its folder. A folder outside `src`
-and `test` also needs the settings of those two, which are in their `Directory.Build` and `.editorconfig` files.
+the project's entries in `LaunchPad.slnx` and a line in `build/scripts/retired-folders.txt`; nothing else names its folder.
+
+The settings of a project come from its kind, which its folder says ([`eng/ProjectKind.props`](eng/ProjectKind.props)): what is below the `src`
+folder of an area is a package (`eng/Source.props`), below its `test` folder a test (`eng/Test.props`), and below `sample` a sample
+(`eng/Sample.props`), except for `sample/test`. An application or library that tests run and that isn't one itself says so in a
+`Directory.Build.props` of its own (`<LaunchPadProjectKind>Fixture</LaunchPadProjectKind>`, `eng/Fixture.props`). An area needs no
+`Directory.Build` file. A project in any other folder stops the build with `LPADREPO0001`, except in `build/` and `artifacts/`, which get no more
+than the settings of the root. `.editorconfig` has a section for each of the same folders.
 
 A move, or a change to a `Directory.Build` file, should leave what is built and packed alone. Compare both before and after. Each command writes
 one text file for each project or package into a new folder, and `diff` shows what changed.
@@ -176,5 +182,5 @@ dotnet ef migrations add NAME --framework net11.0
 ```
 
 The dashboard shows the samples' logs, traces and metrics because Aspire sets `OTEL_EXPORTER_OTLP_ENDPOINT` for them: the samples
-apply the LaunchPad SDK (`sample/Directory.Build.props`), which adds OpenTelemetry and Serilog's OpenTelemetry sink, and export only when
+apply the LaunchPad SDK (`eng/Sample.props`), which adds OpenTelemetry and Serilog's OpenTelemetry sink, and export only when
 that variable is set.

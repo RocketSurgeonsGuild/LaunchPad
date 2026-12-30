@@ -2,8 +2,7 @@
     <!--
         Where the areas of the repository are. A project file names a file of another area by the property of that area
         ($(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj) and a file of its own area by a relative path, so moving an area
-        takes only its two lines here and its entries in LaunchPad.slnx, and the settings of src/ and test/ (their Directory.Build and .editorconfig
-        files), which a folder outside of them doesn't get. RelativePathTests in test/Repository.Tests knows which project belongs to which area, and
+        takes only its two lines here and its entries in LaunchPad.slnx. RelativePathTests in test/Repository.Tests knows which project belongs to which area, and
         fails for a path that leaves an area or names it by the property of another one.
 
         Every area is still in src/ and test/. The root Directory.Build.props imports this file, and so do eng/Pack.targets and what uses it.

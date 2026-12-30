@@ -14,6 +14,8 @@
         <TargetFramework>netstandard2.0</TargetFramework>
         <NoWarn>$(NoWarn);NU5128</NoWarn>
         <PackageType>MSBuildSdk</PackageType>
+        <!-- there is no API: the assembly isn't packed -->
+        <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
         <NoBuildOutput>true</NoBuildOutput>
         <IncludeBuildOutput>false</IncludeBuildOutput>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>

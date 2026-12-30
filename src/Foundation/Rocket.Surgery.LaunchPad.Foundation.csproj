@@ -8,11 +8,6 @@
         <NoWarn>$(NoWarn);NU5100</NoWarn>
     </PropertyGroup>
     <ItemGroup>
-        <None Include="build/*.*" Pack="true" PackagePath="build" />
-        <None Include="buildMultiTargeting/*.*" Pack="true" PackagePath="buildMultiTargeting" />
-        <None Include="buildTransitive/*.*" Pack="true" PackagePath="buildTransitive" />
-    </ItemGroup>
-    <ItemGroup>
         <PackageReference Include="Joinery.Dovetail" />
         <PackageReference Include="Microsoft.Extensions.Configuration" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />

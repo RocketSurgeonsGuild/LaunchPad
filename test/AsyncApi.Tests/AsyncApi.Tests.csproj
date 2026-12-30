@@ -7,6 +7,8 @@
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
         <NoWarn>$(NoWarn);CS1591;CTJ001</NoWarn>
+        <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" />
@@ -22,22 +24,6 @@
         <!-- The official schema of an AsyncAPI 3.1 document (AsyncApiSchema.cs says where it is from). -->
         <EmbeddedResource Include="Schema\asyncapi-3.1.0.json" LogicalName="asyncapi-3.1.0.json" />
     </ItemGroup>
-    <ItemGroup>
-        <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
-        <DovetailHost
-            Include="WebApplication"
-            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
-            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-        />
-    </ItemGroup>
     <!-- Hands the documentation of the referenced projects to the generators, as Foundation's package does. -->
     <Import Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets" />
-    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
-    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
-        <ItemGroup>
-            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
-        </ItemGroup>
-    </Target>
 </Project>

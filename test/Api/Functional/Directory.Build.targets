@@ -1,5 +1,0 @@
-<Project>
-    <Import Project="$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)', 'LaunchPad.slnx'))/Directory.Build.targets" />
-    <!-- What Foundation's package adds through NuGet for the operation host generators; a project reference doesn't import it. -->
-    <Import Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets" />
-</Project>

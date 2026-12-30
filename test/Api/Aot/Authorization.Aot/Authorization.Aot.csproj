@@ -10,6 +10,7 @@
         <NoWarn>$(NoWarn);KRX021</NoWarn>
         <!-- The mistakes the check has to catch at run time too. -->
         <NoWarn>$(NoWarn);LPAD6001;LPAD6002;LPAD6004;LPAD6014</NoWarn>
+        <LaunchPadDovetailHosts>HostApplication</LaunchPadDovetailHosts>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../../../../src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
@@ -18,15 +19,5 @@
         <PackageReference Include="Specular" />
         <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- ConfigureDovetail on the HostApplicationBuilder, as Dovetail's SDK gives it to an application on the generic host -->
-        <DovetailHost
-            Include="HostApplication"
-            HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.Extensions.Hosting.IHost"
-            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-        />
     </ItemGroup>
 </Project>

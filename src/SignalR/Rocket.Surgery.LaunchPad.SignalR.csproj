@@ -6,7 +6,6 @@
         <PackageTags>$(PackageTags);aspnetcore;events;signalr;websockets</PackageTags>
         <!-- The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, as those of the server-sent events package do. -->
         <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore</RootNamespace>
-        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <!-- SignalR's server is part of it, so the package brings no other dependency. -->

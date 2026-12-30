@@ -14,6 +14,7 @@
         <NoWarn>$(NoWarn);RS0030</NoWarn>
         <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
         <OpenApiDocumentsDirectory Condition="'$(OpenApiDocumentsDirectory)' == ''">$(MSBuildProjectDirectory)/obj/documents</OpenApiDocumentsDirectory>
+        <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../Api.Aot.Contracts/Api.Aot.Contracts.csproj" />
@@ -26,15 +27,5 @@
         <PackageReference Include="Specular" />
         <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- ConfigureDovetail on the WebApplicationBuilder, as Dovetail's SDK gives it to an ASP.NET Core application -->
-        <DovetailHost
-            Include="WebApplication"
-            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
-            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-        />
     </ItemGroup>
 </Project>

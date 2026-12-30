@@ -7,8 +7,12 @@
     <PropertyGroup>
         <TargetFramework>netstandard2.0</TargetFramework>
         <IsPackable>false</IsPackable>
+        <!-- nobody calls it: MSBuild runs its task -->
+        <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
         <RootNamespace>Rocket.Surgery.LaunchPad.Foundation.Tasks</RootNamespace>
+        <LaunchPadJointUsings>false</LaunchPadJointUsings>
+        <LaunchPadNotNullUsing>false</LaunchPadNotNullUsing>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Polyfill" PrivateAssets="All" />
@@ -18,11 +22,5 @@
     <ItemGroup>
         <!-- The TypeInfoPropertyName of each entry, shared with the LPAD1030 code fix in Rocket.Surgery.LaunchPad.Analyzers. -->
         <Compile Include="../Shared/JsonTypeInfoPropertyName.cs" Link="JsonTypeInfoPropertyName.cs" />
-    </ItemGroup>
-    <ItemGroup>
-        <Using Remove="System.Diagnostics.CodeAnalysis.NotNullAttribute" />
-        <Using Remove="Joinery.Dovetail" />
-        <Using Remove="Joinery.Dovetail.Attributes" />
-        <Using Remove="Joinery.Dovetail.Joints" />
     </ItemGroup>
 </Project>

@@ -6,7 +6,6 @@
         <PackageTags>$(PackageTags);dovetail;events;outbox</PackageTags>
         <!-- One namespace for the events of every package, as the attributes LaunchPad's analyzer writes are in it too. -->
         <RootNamespace>Rocket.Surgery.LaunchPad.Events</RootNamespace>
-        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
