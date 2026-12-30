@@ -98,6 +98,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureMilliseconds(int value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.GreaterThan(value, (int)(0)))
             {
                 sink.Add("Milliseconds", "GreaterThan", "{Name} must be greater than {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Milliseconds"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", (int)(0)));

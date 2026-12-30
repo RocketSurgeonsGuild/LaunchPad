@@ -19,6 +19,23 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
 /// </remarks>
 internal static class GrpcEmit
 {
+    // In milliseconds. After a minute it is no longer a busy server but a deadlock.
+    private const int ModelTimeout = 60_000;
+
+    private const string Failures = "global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors";
+
+    /// <summary>
+    ///     What the generated helpers take of an error case after its status, name and message: its detail and, for a case with the failures of a
+    ///     request, those: in the detail for a person, and as the JSON of the trailer <c>Validation.Grpc</c> answers a thrown failure with.
+    /// </summary>
+    public static IEnumerable<CodeExpression> Details(UnionCaseModel error, CodeExpression value)
+    {
+        var detail = error.DetailMember is { } name ? Member(value, name) : null;
+        return error.FailuresMember is not { } failures
+            ? detail is { } ? [detail] : []
+            : [Invoke(Member(Failures, "Describe"), detail ?? Null, Member(value, failures)), Invoke(Member(Failures, "ToUtf8Json"), Member(value, failures))];
+    }
+
     public static string ContractName(GrpcServiceHost host) => $"I{host.Name}Contract";
 
     /// <summary>
@@ -115,6 +132,11 @@ internal static class GrpcEmit
     ///         instance: protobuf-net locks only on objects of its own, never on the model, so no generated host can deadlock against it. The host
     ///         is marked configured once its types are in, so a second caller waits rather than building serializers from a half-configured model.
     ///     </para>
+    ///     <para>
+    ///         protobuf-net waits 5 seconds for the model while another thread builds a serializer. After that protobuf-net.Grpc takes the type for one
+    ///         that can't be sent, for good, and the service is mapped without the operations that carry it. So a server that is busy when it starts
+    ///         gets more time, unless the application has given it more already.
+    ///     </para>
     /// </summary>
     public static IEnumerable<CodeMember> ModelConfiguration(GrpcServiceHost host, IReadOnlyList<GrpcServiceOperation> operations)
     {
@@ -146,7 +168,11 @@ internal static class GrpcEmit
                     Lock(
                         model,
                         Block(
-                            new[] { If(Id("__grpcModelConfigured"), Return()) }
+                            new[]
+                                {
+                                    If(Id("__grpcModelConfigured"), Return()),
+                                    Statement(Assign(Member(model, "MetadataTimeoutMilliseconds"), Invoke(Member("global::System.Math", "Max"), Member(model, "MetadataTimeoutMilliseconds"), Literal(ModelTimeout)))),
+                                }
                                .Concat(types.Select(t => Statement(Invoke(Id("__ConfigureGrpcType"), TypeOf(Type(t.Type)), t.Name is { } name ? Literal(name) : Null))))
                                .Concat(structs.Select(t => Statement(Invoke(Id("__ConfigureGrpcSurrogate"), TypeOf(Message(host, t)), TypeOf(Type(t))))))
                                .Append(Statement(Assign(Id("__grpcModelConfigured"), True)))

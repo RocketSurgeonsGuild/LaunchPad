@@ -18,7 +18,6 @@ using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using CreatedResult = global::Microsoft.AspNetCore.Mvc.CreatedResult;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
 using EndpointSummaryAttribute = global::Microsoft.AspNetCore.Http.EndpointSummaryAttribute;
-using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using Guid = global::System.Guid;
@@ -27,6 +26,7 @@ using HttpPostAttribute = global::Microsoft.AspNetCore.Mvc.HttpPostAttribute;
 using NotFoundResult = global::Microsoft.AspNetCore.Mvc.NotFoundResult;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
+using RequestBodyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.RequestBodyAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
 using Uri = global::System.Uri;
@@ -55,6 +55,11 @@ public partial class RocketsController : ControllerBase
     public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> GetRocket([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
     {
         ApiVersionHeaders.Report(HttpContext, "rockets", __apiVersions[0], __apiVersions);
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = new global::Sample.Contracts.Rockets.GetRocket.Request(@id);
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -68,9 +73,14 @@ public partial class RocketsController : ControllerBase
     [ApiExplorerSettings(GroupName = "internal-v1")]
     [ProducesResponseType(typeof(global::Sample.Contracts.Rockets.CreateRocket.Response), 201, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
-    public async Task<ActionResult<global::Sample.Contracts.Rockets.CreateRocket.Response>> CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.Rockets.CreateRocket.Response>> CreateRocket([RequestBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)
     {
         ApiVersionHeaders.Report(HttpContext, "rockets", __apiVersions[1], __apiVersions);
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();

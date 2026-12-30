@@ -2,8 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
-
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 /// <summary>
@@ -13,7 +11,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers;
 ///     is validated by the validator LaunchPad's validation writes for it, with <c>T</c>'s rules.
 /// </summary>
 [Generator]
-public class MutableGenerator : IIncrementalGenerator
+public sealed class MutableGenerator : IIncrementalGenerator
 {
     private const string MutableAttribute = "Rocket.Surgery.LaunchPad.Foundation.MutableAttribute";
     private const string GenericMutableAttribute = "Rocket.Surgery.LaunchPad.Foundation.MutableAttribute`1";

@@ -20,15 +20,15 @@ Windows itself has to allow them too, for the build: set `LongPathsEnabled` to 1
 `LaunchPad.slnx` has every project. To work on one area, open its solution filter in your editor, or build it (`dotnet build grpc.slnf`): it has the
 packages and tests of the area and every project they build on, and no other.
 
-| Filter              | For work on                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `foundation.slnf`   | Foundation, Hosting, ASP.NET Core, Authorization, Entity Framework, Primitives, Validation, the generators and analyzers |
-| `eventing.slnf`     | events: publishing, the outbox and inbox, the transports, AsyncAPI                                                       |
-| `grpc.slnf`         | the gRPC packages                                                                                                        |
-| `hotchocolate.slnf` | GraphQL, the server and the client packages                                                                              |
-| `openapi.slnf`      | the OpenAPI documents and their Scalar viewer                                                                            |
-| `sdk.slnf`          | the LaunchPad SDK and its mirrors                                                                                        |
-| `samples.slnf`      | the samples and their tests, with every package they use                                                                 |
+| Filter              | For work on                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `foundation.slnf`   | Foundation, Hosting, ASP.NET Core, Authorization, Primitives, Validation, the generators and analyzers |
+| `eventing.slnf`     | events: publishing, the outbox and inbox, the transports, AsyncAPI                                     |
+| `grpc.slnf`         | the gRPC packages                                                                                      |
+| `hotchocolate.slnf` | GraphQL, the server and the client packages                                                            |
+| `openapi.slnf`      | the OpenAPI documents and their Scalar viewer                                                          |
+| `sdk.slnf`          | the LaunchPad SDK and its mirrors                                                                      |
+| `samples.slnf`      | the samples and their tests, with every package they use                                               |
 
 `foundation.slnf` leaves out the tests in `foundation/test` that reference another area, and the applications and libraries only they use, as they
 bring in most of the solution. Among them are `Analyzers.Tests`, most of the `Generators.*.Tests`, `Api.Functional.Tests`, `Extensions.Tests` and
@@ -121,6 +121,33 @@ What the packages hold, their files, dependencies and the text of what isn't com
 dotnet pack LaunchPad.slnx --configuration Release --output /tmp/packages-before -p:PackageIcon= -p:GenerateSBOM=false
 build/evaluation/list-packages.sh /tmp/packages-before /tmp/listed-before
 ```
+
+## Coverage
+
+CI measures what the tests of the `pipeline` job cover of each package and compares it with that package's floor in
+[`build/coverage-floors.json`](build/coverage-floors.json): the least percentage of its lines and of its branches. The job fails and names the package
+when
+
+- it covers less than its floor. Add a test for what is no longer covered.
+- it has no floor, as a new package doesn't.
+- its floor is out of date, as more is covered now. Only a pull request fails for this: two that each cover a little more can bring it about together,
+  and then `main` only warns and the next pull request raises the floor.
+- a floor belongs to no package, as after a rename. Rename the floor with the package. `foundation/test/Repository.Tests` finds this one as well.
+- it isn't in the report at all, as no test project references it.
+
+Where a floor is missing or out of date the error ends with what the file has to say, and the `coverage` artifact of the run has it as
+`coverage-floors.json`. It never lowers a floor. Lowering one, or removing that of a package that is gone, is an edit of the file by hand, which a
+reviewer sees; say in the pull request why. Take the numbers from CI: a run on a dev machine may leave out the tests that need Docker, so
+`mise run build` only warns there.
+
+A floor leaves room for half a percent, and for at least two lines or branches, as what depends on timing differs a little between runs. It is out of
+date when it is 2 percent below one with twice that room. So up to about 4 percent can be lost unnoticed, and more in a package of less than 400
+lines.
+
+[`foundation/test/coverage.runsettings`](foundation/test/coverage.runsettings) says what is measured: every assembly named `Rocket.Surgery.LaunchPad.*`, async methods,
+iterators, local functions and lambdas included, and nothing a generator writes. The suites that build applications of their own (`Sdk.Tests`,
+`Hosting.Tests` and `Sample.AppHost.Tests`) add nothing to it, and neither do the native AOT tests. What LaunchPad writes into a project from a
+template isn't measured either, as an application's own report leaves it out: keep logic in a package's compiled code and have the template call it.
 
 ## Target frameworks
 

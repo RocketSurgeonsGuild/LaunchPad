@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class ServiceDiscoveryCoreJoint : IServiceJoint
+public sealed class ServiceDiscoveryCoreJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

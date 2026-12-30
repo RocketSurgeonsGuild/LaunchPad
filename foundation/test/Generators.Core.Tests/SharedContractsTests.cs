@@ -64,4 +64,14 @@ public class SharedContractsTests() : GeneratorTest()
         await result.Assembly.Should().BeNull();
         await result.MetadataReference.Should().BeNull();
     }
+
+    // They would have to be compiler options as well, and a test that turns an error off would pass without having done so.
+    [Test]
+    [Arguments("dotnet_diagnostic.LPAD1056.severity")]
+    [Arguments("generated_code")]
+    public async Task Takes_No_Option_That_Nothing_Would_Read(string key)
+    {
+        await Assert.That(() => TestProjectBuilder.Create("Server").AddGlobalOption(key, "none")).Throws<NotSupportedException>();
+        await Assert.That(() => TestProjectBuilder.Create("Server").AddOption("Input0.cs", key, "none")).Throws<NotSupportedException>();
+    }
 }

@@ -56,22 +56,22 @@ internal static partial class Log
 {
     [LoggerMessage(
         LogLevel.Warning,
-        "{EventType} ({EventId}) was published in a transaction that was not begun by a DbContext with an outbox, and nothing reported that it was committed, so it was not pushed to clients; commit it with the DbContext's Database.CommitTransactionAsync"
+        "{EventType} ({CloudEventId}) was published in a transaction that was not begun by a DbContext with an outbox, and nothing reported that it was committed, so it was not pushed to clients; commit it with the DbContext's Database.CommitTransactionAsync"
     )]
-    public static partial void LogCommitNotSeen(this ILogger logger, Type eventType, string eventId);
+    public static partial void LogCommitNotSeen(this ILogger logger, Type eventType, string cloudEventId);
 
     [LoggerMessage(
         LogLevel.Warning,
-        "{EventType} ({EventId}) was not pushed to clients: its transaction was committed, but a rollback to a savepoint may have undone it, or it was published before another DbContext joined the transaction, and it has no row in an outbox that says it is still there"
+        "{EventType} ({CloudEventId}) was not pushed to clients: its transaction was committed, but a rollback to a savepoint may have undone it, or it was published before another DbContext joined the transaction, and it has no row in an outbox that says it is still there"
     )]
-    public static partial void LogInDoubt(this ILogger logger, Type eventType, string eventId);
+    public static partial void LogInDoubt(this ILogger logger, Type eventType, string cloudEventId);
 
     [LoggerMessage(
         LogLevel.Warning,
-        "{EventType} ({EventId}) was not pushed to clients: a statement in its transaction failed, or left a transaction of its own open inside it, so the database committed nothing, though the commit reported no error"
+        "{EventType} ({CloudEventId}) was not pushed to clients: a statement in its transaction failed, or left a transaction of its own open inside it, so the database committed nothing, though the commit reported no error"
     )]
-    public static partial void LogNothingCommitted(this ILogger logger, Exception? exception, Type eventType, string eventId);
+    public static partial void LogNothingCommitted(this ILogger logger, Exception? exception, Type eventType, string cloudEventId);
 
-    [LoggerMessage(LogLevel.Warning, "{EventType} ({EventId}) was not pushed to clients: nothing says whether its transaction was committed, as the commit failed or the connection was lost")]
-    public static partial void LogCommitUnknown(this ILogger logger, Exception? exception, Type eventType, string eventId);
+    [LoggerMessage(LogLevel.Warning, "{EventType} ({CloudEventId}) was not pushed to clients: nothing says whether its transaction was committed, as the commit failed or the connection was lost")]
+    public static partial void LogCommitUnknown(this ILogger logger, Exception? exception, Type eventType, string cloudEventId);
 }

@@ -12,7 +12,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers;
 /// </summary>
 /// <remarks>Which members are copied, and which of them <c>With</c> sets, is decided in GeneratedMembers.cs.</remarks>
 [Generator]
-public class InheritFromGenerator : IIncrementalGenerator
+public sealed class InheritFromGenerator : IIncrementalGenerator
 {
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -485,7 +485,7 @@ public class InheritFromGenerator : IIncrementalGenerator
         attribute.AttributeClass is { TypeKind: not TypeKind.Error } type
      // The compiler writes its own (nullable, required member, ...) again from the declaration.
      && type.ContainingNamespace.ToDisplayString() != "System.Runtime.CompilerServices"
-     && type.Name is not ( "ExcludeFromGenerationAttribute" or "GenerationIgnoreAttribute" )
+     && type.Name != "ExcludeFromGenerationAttribute"
      && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly)
      && attribute.ConstructorArguments.Concat(attribute.NamedArguments.Select(static z => z.Value)).All(z => CanWrite(compilation, z));
 

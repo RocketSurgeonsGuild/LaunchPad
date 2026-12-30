@@ -144,6 +144,12 @@ internal sealed record HttpHost : HostModel<HttpOperation>
     public required bool WritesVersionHeaders { get; init; }
 
     /// <summary>
+    ///     The project references Rocket.Surgery.LaunchPad.Validation.AspNetCore: a request whose response has no case for the failures of its rules
+    ///     is answered with that package's problem details.
+    /// </summary>
+    public required bool AnswersThrownFailures { get; init; }
+
+    /// <summary>
     ///     The route the host's operations live under, e.g. api/rockets. A controller's own <c>[Route]</c> replaces prefix and group; its
     ///     <c>[controller]</c> token is the host's noun, as MVC fills it in.
     /// </summary>

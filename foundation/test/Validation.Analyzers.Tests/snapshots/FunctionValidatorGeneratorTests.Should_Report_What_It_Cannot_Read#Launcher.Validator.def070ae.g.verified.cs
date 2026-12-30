@@ -83,6 +83,12 @@ public sealed class LauncherGeneratedValidator
         return sink.ToResult();
     }
 
+    /// <inheritdoc />
+    void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Launcher>.FindNested(global::Launcher value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+    {
+        fields.Add<global::Engine>("Engine", value.Engine, _engineValidator);
+    }
+
     /// <summary>
     ///     The rules of each member, as data.
     /// </summary>
@@ -118,6 +124,8 @@ public sealed class LauncherGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public void EnsureName(string value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         global::Bodies.ValidateLauncher_Name(value, _prefix, ref sink);
     }
 
@@ -128,6 +136,8 @@ public sealed class LauncherGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureEngine(global::Launcher instance, global::Engine value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
     {
+        if (sink.IsDone) return sink;
+
 
         if (value is { } present)
         {
@@ -145,6 +155,8 @@ public sealed class LauncherGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public void EnsureCount(int value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         global::Bodies.ValidateLauncher_Count(value, _prefix, ref sink);
     }
 }

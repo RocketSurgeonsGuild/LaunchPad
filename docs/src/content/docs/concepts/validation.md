@@ -120,15 +120,53 @@ warning (`Severity = ValidationSeverity.Warning`) is reported and does not rejec
 ## Transports
 
 Each transport has an integration package, which the [LaunchPad SDK](../launchpad-sdk/) adds to a project that has that transport,
-unless `LaunchPadEnableValidation` is `false`. Each turns a `ValidationFailedException` into the transport's error shape, and sends the warnings of a request
-that was accepted with its response.
+unless `LaunchPadEnableValidation` is `false`. Each turns a `ValidationFailedException` into the answer an `UnprocessableEntity` case gets
+(over HTTP without the `case`), so a client reads one form of failure, and sends the warnings of a request with its answer, whether the request was accepted or rejected.
 
-| Package                                            | A rejected request                                        | Warnings of an accepted request   |
-| -------------------------------------------------- | --------------------------------------------------------- | --------------------------------- |
-| `Rocket.Surgery.LaunchPad.Validation.AspNetCore`   | 422 problem details, with the errors by path              | the `Validation-Notices` header   |
-| `Rocket.Surgery.LaunchPad.Validation.Grpc`         | `InvalidArgument`, with the failures in a trailer         | a trailer                         |
-| `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `VALIDATION` error for each failure                   | the `validationNotices` extension |
-| `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form | shown as messages                 |
+| Package                                            | A rejected request                                                   | Warnings                                           |
+| -------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- |
+| `Rocket.Surgery.LaunchPad.Validation.AspNetCore`   | 422 problem details, with the failures of each path in `errors`      | the `Validation-Notices` header                    |
+| `Rocket.Surgery.LaunchPad.Validation.Grpc`         | `InvalidArgument`, with the failures in `validation-failures-bin`    | the `validation-notices-bin` trailer               |
+| `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `BAD_USER_INPUT` error, with the failures in `extensions.errors` | the `validationNotices` extension                  |
+| `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form            | the form's notices, which `ValidationNotice` shows |
+
+### Limits
+
+`ValidationLimits` bounds what validating a request costs and how much an answer says of what is wrong with it. The defaults suit most
+applications; change them with `services.Configure<ValidationLimits>(limits => limits.MaxFailures = 20)`.
+
+| Limit             | Default    | What it limits                                                                            |
+| ----------------- | ---------- | ----------------------------------------------------------------------------------------- |
+| `MaxFailures`     | 100        | the failures of a result, warnings and information included, and the notices of an answer |
+| `MaxPatternTime`  | 2 seconds  | the time of all the patterns of one request together                                      |
+| `MaxNoticesSize`  | 1024 bytes | the `Validation-Notices` header, and the `validation-notices-bin` trailer                 |
+| `MaxFailuresSize` | 4096 bytes | gRPC's `validation-failures-bin` trailer                                                  |
+| `MaxDetailSize`   | 1024 bytes | the detail of gRPC's status                                                               |
+
+The application doesn't start with a value that makes no sense: a limit of zero or less, or a size that is not between 256 bytes and 64 KiB.
+The sizes are of what is sent, so after base 64 or percent-encoding. With the defaults the three of gRPC stay together below the 8 KB many clients
+and proxies take.
+
+- **A list that is cut says so.** Its last entry has the code `MoreFailures`, no path, and the message "There are more failures than are
+  listed here". It is there over HTTP (in `errors`, under the empty path), gRPC and GraphQL, among the notices, and in the summary of a Blazor
+  form. An `IValidationMessageProvider` can replace the message where a result was cut for the number of its failures. A header or trailer that is
+  cut for its size has it in English, so a client goes by the code.
+- **An entry is never cut in half.** One that doesn't fit is left out, and those after it that do fit are there. Only the text of gRPC's detail is
+  shortened, and ends with `...` then.
+- **No limit lets an invalid request through.** Validation stops at the first failure that doesn't fit, but only once there is an error. With
+  warnings alone it goes on to the last rule, and an error it finds then takes the place of a warning.
+- **A pattern that takes too long has failed**: the value gets the failure of its rule, and so does each pattern that comes after it in the
+  request. The time is looked at before each pattern, so the last one can take as long again. A pattern written as text (`[Matches("...")]`,
+  `Matches("...")`) never has more than 2 seconds for itself, also where `MaxPatternTime` is longer.
+- **A `Regex` you pass to `Matches`** with no time limit, or a longer one, runs as a copy with this limit, which a `[GeneratedRegex]` pays for with
+  its generated code. One that ignores case and is not `CultureInvariant` then runs itself too, as only it knows the letters of its culture. Give it
+  a `matchTimeoutMilliseconds` of its own, or `RegexOptions.NonBacktracking`, and it runs as it is.
+- **A pattern your own code runs**, as in a `Must`, has only the limit you give it. `Rule.Matches` has these limits, and throws a
+  `RegexMatchTimeoutException` where the time is up: an answer of `false` would let a value through that must not match.
+
+The mediator, the transports and the form apply the limits. Code that calls an `IValidator<T>` itself uses
+`limits.ValidateAsync(validator, value)` with the `IOptions<ValidationLimits>` of the application. Without it each pattern has a time limit but all
+of them together have none, and outside a request a result has the default number of failures.
 
 `Rocket.Surgery.LaunchPad.OpenApi` states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail
 addresses and URLs.
@@ -145,8 +183,38 @@ it and left out of the document, and LPAD3113 warns about it. A rule a document 
 reported. The generator reports LPAD3113, so `#pragma warning disable` doesn't reach it. To keep such a pattern, pass a
 `[GeneratedRegex]` member to `Matches` in a `Validate` function: no document states a `Regex` you pass, and it is used as it is.
 
-In a Blazor form, put `<LaunchPadValidator />` inside the `EditForm`. A field is validated when it changes, and
-`EditContext.IsValidationPending` is `true` for it while a rule that waits is running.
+### Blazor forms
+
+Put `<LaunchPadValidator />` inside the `EditForm`. The whole model is validated on submit, and a field when it changes, with
+`EditContext.IsValidationPending` `true` for it while a rule that waits is running.
+
+```razor
+<EditForm Model="Model" OnValidSubmit="Save">
+    <LaunchPadValidator />
+    <ValidationSummary />
+    <ValidationNoticeSummary />
+
+    <InputNumber @bind-Value="Model.Crew" />
+    <ValidationMessage For="() => Model.Crew" />
+    <ValidationNotice For="() => Model.Crew" />
+
+    @foreach (var stage in Model.Stages)
+    {
+        <InputNumber @bind-Value="stage.Thrust" />
+        <ValidationMessage For="() => stage.Thrust" />
+    }
+</EditForm>
+```
+
+- **Only an error keeps the form from being submitted.** Warnings and information are not messages of the form but its notices.
+  `ValidationNotice` shows those of one field, `ValidationNoticeSummary` those of the whole form, with the CSS classes `validation-warning` and
+  `validation-info`. A component of your own reads them with `editContext.GetValidationNotices()` when `OnValidationStateChanged` is raised.
+- **A failure is shown at its own input**, also in a nested object (`Pilot.Name`) and in an item of a list (`Stages[1].Thrust`, `Tags[0]`), and
+  goes away when that input is put right. This works for the members the model's rules validate with `[ValidateNested]`, `[ValidateWith<T>]` or
+  `EnsureEach`, and for a view model in a `[Mutable<T>]` view model. The failure is in the summary only where Blazor can't tell the inputs apart
+  (a nested struct, an item of an `ImmutableArray`), and for a collection inside an item whose `EnsureEach` rules are those of a base class.
+- **What is submitted is what was validated.** Where something changes while the rules of a submit run, they run again, and where the validator
+  goes away meanwhile the form isn't submitted.
 
 The design and the decisions behind it are in
 [`docs/design/validation.md`](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/validation.md) and
