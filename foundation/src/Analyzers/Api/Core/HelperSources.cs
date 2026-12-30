@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// </summary>
 internal static class HelperSources
 {
-    private const string Prefix = "Rocket.Surgery.LaunchPad.Api.Sources.";
+    private const string Prefix = "Api.Sources.";
     private const string ClassStart = "    internal static partial class ApiFormat\n    {\n";
     private const string ClassEnd = "\n    }\n}";
 

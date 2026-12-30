@@ -78,7 +78,7 @@ public class PagingGeneratorTests() : GeneratorTest()
     // Generators.Helpers.Tests compiles the files below Api/Sources: what a server gets has to be the same text, whichever transport it has.
     private static void AssertHasHelpers(GeneratorTestResults result)
     {
-        const string prefix = "Rocket.Surgery.LaunchPad.Api.Sources.";
+        const string prefix = "Api.Sources.";
         const string start = "    internal static partial class ApiFormat\n    {\n";
         var generated = string.Join('\n', result.FinalCompilation.SyntaxTrees.Select(tree => tree.ToString())).ReplaceLineEndings("\n");
         var assembly = typeof(AttributesGenerator).Assembly;
