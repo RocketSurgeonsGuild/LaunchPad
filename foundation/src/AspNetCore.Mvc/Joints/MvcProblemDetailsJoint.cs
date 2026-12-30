@@ -8,8 +8,7 @@ using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 namespace Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 
 /// <summary>
-///     Fills in the title and type of problem details from the client error mapping of MVC's <see cref="ApiBehaviorOptions" />, and turns off
-///     MVC's automatic 400 for an invalid model state (LaunchPad validates requests itself).
+///     Fills in the title and type of problem details from the client error mapping of MVC's <see cref="ApiBehaviorOptions" />.
 ///     Implements the <see cref="IServiceJoint" />
 /// </summary>
 /// <seealso cref="IServiceJoint" />
@@ -35,10 +34,6 @@ public class MvcProblemDetailsJoint : IServiceJoint
                                                       };
                 }
             );
-
-        services
-           .AddOptions<ApiBehaviorOptions>()
-           .Configure(static options => options.SuppressModelStateInvalidFilter = true);
     }
 
     /// <summary>

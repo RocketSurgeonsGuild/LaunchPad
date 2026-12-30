@@ -17,6 +17,7 @@ using DynamicallyAccessedMembersAttribute = global::System.Diagnostics.CodeAnaly
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using GrpcServiceEndpointConventionBuilder = global::Microsoft.AspNetCore.Builder.GrpcServiceEndpointConventionBuilder;
 using IEndpointRouteBuilder = global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder;
+using Math = global::System.Math;
 using MetaType = global::ProtoBuf.Meta.MetaType;
 using OperationAttribute = global::ProtoBuf.Grpc.Configuration.OperationAttribute;
 using RuntimeTypeModel = global::ProtoBuf.Meta.RuntimeTypeModel;
@@ -78,6 +79,7 @@ namespace Sample.Server
             {
                 if (__grpcModelConfigured)
                     return;
+                RuntimeTypeModel.Default.MetadataTimeoutMilliseconds = Math.Max(RuntimeTypeModel.Default.MetadataTimeoutMilliseconds, 60000);
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.GetRocket.Request), "GetRocketRequest");
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.RocketModel), null);
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.Rockets.ListRockets.Request), "ListRocketsRequest");
