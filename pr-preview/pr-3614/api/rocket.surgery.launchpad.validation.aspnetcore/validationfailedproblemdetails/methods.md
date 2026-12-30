@@ -15,7 +15,7 @@ The problem details for a request LaunchPad's validators rejected: the errors gr
 - Name: `From(ValidationFailedException)`
 - Modifiers: `static`
 - Returns: [ValidationFailedProblemDetails](/LaunchPad/pr-preview/pr-3614/api/rocket.surgery.launchpad.validation.aspnetcore/validationfailedproblemdetails.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3614-merge.Sha.d3d9e08306d447be42ce5970c1c5e85a3e0c6bf4/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs#L22-L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3614-merge.Sha.58b11c50a567c5a42e1880e6cfebb10177dc8f58/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs#L22-L23)
 
 Creates the problem details for the result of a `Validation.ValidationFailedException`.
 
@@ -46,7 +46,7 @@ public class ValidationFailedProblemDetails
 - Name: `From(ValidationResult)`
 - Modifiers: `static`
 - Returns: [ValidationFailedProblemDetails](/LaunchPad/pr-preview/pr-3614/api/rocket.surgery.launchpad.validation.aspnetcore/validationfailedproblemdetails.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3614-merge.Sha.d3d9e08306d447be42ce5970c1c5e85a3e0c6bf4/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs#L31-L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3614-merge.Sha.58b11c50a567c5a42e1880e6cfebb10177dc8f58/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs#L31-L39)
 
 Creates the problem details for a result.
 

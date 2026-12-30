@@ -13,7 +13,7 @@ The event could not be handled now, and is delivered again later. The broker cou
 ## Retry(TimeSpan?)
 
 - Name: `Constructor(TimeSpan?)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3614-merge.Sha.d3d9e08306d447be42ce5970c1c5e85a3e0c6bf4/src/Foundation.Events/Outcome.cs#L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3614-merge.Sha.58b11c50a567c5a42e1880e6cfebb10177dc8f58/src/Foundation.Events/Outcome.cs#L22)
 
 The event could not be handled now, and is delivered again later. The broker counts the deliveries, and moves the message to its dead-letter queue after the last one it allows.
 

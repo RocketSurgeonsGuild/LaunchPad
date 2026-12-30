@@ -16,7 +16,7 @@ LaunchPad assembles two libraries into ready-to-use wiring for .NET applications
 
 > A request states who may send it, and LaunchPad checks that in the mediator, before validation and before a stored answer is replayed, however the request arrives.
 
-With `Rocket.Surgery.LaunchPad.Authorization` a [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) request carries its own **access rules**. LaunchPad checks them in the mediator, so they hold however the request arrives: over HTTP, gRPC or GraphQL, from a worker, or from another handler. A request that states nothing is a build error, and is refused if it is sent anyway. In progress The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324)). This page describes what works: the rules, the check in the mediator, and [ASP.NET Core](#aspnet-core). These parts are not there yet: * rules at the endpoints that LaunchPad generates, where the mediator alone refuses for now; * the caller of a GraphQL field; * received events, which an application with this package **refuses** for now. The [settings of an operation](../../guides/api-generators/#authorization) work without this package. The package is opt-in. Reference it in the projects that declare requests, and in the application: 
+With `Rocket.Surgery.LaunchPad.Authorization` a [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) request carries its own **access rules**. LaunchPad checks them in the mediator, so they hold however the request arrives: over HTTP, gRPC or GraphQL, from a worker, or from another handler. A request that states nothing is a build error, and is refused if it is sent anyway. In progress The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324)). This page describes what works: the rules, the check in the mediator, [ASP.NET Core](#aspnet-core) and [GraphQL](#graphql). These parts are not there yet: * received events, which an application with this package **refuses** for now. The [settings of an operation](../../guides/api-generators/#authorization) work without this package. The package is opt-in. Reference it in the projects that declare requests, and in the application: 
 ```xml
 <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" Version="1.0.0" />
 ```
@@ -92,7 +92,7 @@ public sealed class LaunchWatcher(IServiceScopeFactory scopes) : BackgroundServi
     }
 }
 ```
- * **It has the scopes you name** and nothing else. A policy sees them as a `scope` claim, and sees the `Claims` you add to the identity. A role among those stands for no scope. * **LaunchPad never uses one by itself.** A request that lost its user is refused and doesn’t turn into the service’s. * **It belongs to the scope that was opened with it.** A scope that exists can’t be given one, a scope opened within this one has none, and once the scope is disposed a mediator that somebody kept is nobody’s. * **It comes before every `ICallerProvider`**, so within an HTTP request the scope is the service’s and not the user’s. That is how a handler does more than its user may. * **The log shows it** as `service:launch-watcher`. Nothing verifies the name: it is your own code speaking for itself. Not for a call that comes from outside A service identity gives whoever sets off the work the rights of the service. In a function that a user calls over HTTP, that is every caller, anonymous ones too. Read the user there with an `ICallerProvider`, and name a service only for timers, queues and work of your own. ## ASP.NET Core [Section titled “ASP.NET Core”](#aspnet-core) `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` registers an `ICallerProvider` for everything a web application does. Its Joint does all of it, and the application calls `AddAuthentication()` as ever. A provider the application registers itself is kept. | The request is sent | The caller | | --------------------------------------------------------- | --------------------------------------------------------------------- | | while an HTTP request is handled, gRPC and pages included | the user of the request | | in an interactive Blazor Server session | the user its `AuthenticationStateProvider` names, asked each time | | in a method of your own SignalR hub | the user who opened the connection | | in a service scope your code opened | nobody, unless it was [opened with one](#a-service-scope-of-your-own) | | by a background service | nobody, unless its scope [names a service](#background-work) | | by a singleton | nobody | * **The `HttpContext` counts only in the scope of its own request.** One that is merely around can be somebody else’s: when Alice’s click makes Bob’s page send a request, that page still sends it as Bob. * **A component derived from `OwningComponentBase` has no caller.** Blazor opens a scope for it. Send its requests with the session’s `ISender`, which `[Inject]` gives it, and not with one from `ScopedServices`. * **A Blazor session is as current as its provider.** ASP.NET Core’s own keeps the user of the connection that opened the session, or of the last one that reconnected to it. Register a `RevalidatingServerAuthenticationStateProvider` to sign out a user who lost their account or a role. When the browser reconnects, the user of its cookie counts again, so end the cookie as well. * **The constructor of a hub has no caller**, and neither has its `OnAuthenticationRefreshedAsync`, for which SignalR runs no filter. * **The caller ends with the scope**: with the answer to an HTTP request, the end of a session or the end of a call to a hub. ### Rules at an endpoint [Section titled “Rules at an endpoint”](#rules-at-an-endpoint) The mediator refuses when the request is sent, which is after the body was read and whatever else the endpoint does first. An endpoint can ask the same rules before that: 
+ * **It has the scopes you name** and nothing else. A policy sees them as a `scope` claim, and sees the `Claims` you add to the identity. A role among those stands for no scope. * **LaunchPad never uses one by itself.** A request that lost its user is refused and doesn’t turn into the service’s. * **It belongs to the scope that was opened with it.** A scope that exists can’t be given one, a scope opened within this one has none, and once the scope is disposed a mediator that somebody kept is nobody’s. * **It comes before every `ICallerProvider`**, so within an HTTP request the scope is the service’s and not the user’s. That is how a handler does more than its user may. * **The log shows it** as `service:launch-watcher`. Nothing verifies the name: it is your own code speaking for itself. Not for a call that comes from outside A service identity gives whoever sets off the work the rights of the service. In a function that a user calls over HTTP, that is every caller, anonymous ones too. Read the user there with an `ICallerProvider`, and name a service only for timers, queues and work of your own. ## ASP.NET Core [Section titled “ASP.NET Core”](#aspnet-core) `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` registers an `ICallerProvider` for everything a web application does. Its Joint does all of it, and the application calls `AddAuthentication()` as ever. A provider the application registers itself is kept. | The request is sent | The caller | | --------------------------------------------------------- | --------------------------------------------------------------------- | | while an HTTP request is handled, gRPC and pages included | the user of the request | | in an interactive Blazor Server session | the user its `AuthenticationStateProvider` names, asked each time | | in a method of your own SignalR hub | the user who opened the connection | | in a service scope your code opened | nobody, unless it was [opened with one](#a-service-scope-of-your-own) | | by a background service | nobody, unless its scope [names a service](#background-work) | | by a singleton | nobody | * **The `HttpContext` counts only in the scope of its own request.** One that is merely around can be somebody else’s: when Alice’s click makes Bob’s page send a request, that page still sends it as Bob. * **A component derived from `OwningComponentBase` has no caller.** Blazor opens a scope for it. Send its requests with the session’s `ISender`, which `[Inject]` gives it, and not with one from `ScopedServices`. * **A Blazor session is as current as its provider.** ASP.NET Core’s own keeps the user of the connection that opened the session, or of the last one that reconnected to it. Register a `RevalidatingServerAuthenticationStateProvider` to sign out a user who lost their account or a role. When the browser reconnects, the user of its cookie counts again, so end the cookie as well. * **The constructor of a hub has no caller**, and neither has its `OnAuthenticationRefreshedAsync`, for which SignalR runs no filter. * **The caller ends with the scope**: with the answer to an HTTP request, the end of a session or the end of a call to a hub. ### Rules at an endpoint [Section titled “Rules at an endpoint”](#rules-at-an-endpoint) The mediator refuses when the request is sent, which is after the body was read and whatever else the endpoint does first. An endpoint can ask the same rules before that. The Minimal API endpoints, controller actions and gRPC methods that [LaunchPad generates](../../guides/api-generators/#authorization) do so by themselves. On an endpoint you write, call `RequireAccessOf`: 
 ```csharp
 app.MapPost("/launches/{id}", (Guid id, ISender sender) => sender.Send(new LaunchRocket.Request(id))).RequireAccessOf<LaunchRocket.Request>();
 ```
@@ -102,7 +102,18 @@ app.MapPost("/launches/{id}", (Guid id, ISender sender) => sender.Send(new Launc
 [RequireAccessOf<LaunchRocket.Request>]
 public async Task<IActionResult> Launch(Guid id) => ...
 ```
- * **Each one guards what it is on** and leaves the action or the method beside it alone. The extension also takes a group, a gRPC service or a hub, and guards all of it. * **It is added to what else guards the endpoint**, `RequireAuthorization()` and the fallback policy included. A request that says `[AllowAnonymousRequest]` doesn’t open an endpoint. * **It doesn’t ask ASP.NET Core’s default policy.** If yours wants more than a sign-in, call `RequireAuthorization()` too. * **A policy of the rule gets the endpoint’s user and no resource**, as in the mediator. * **A refusal in a hub method** reaches the client as SignalR’s `HubException`. * **On the handler method of a Razor Page the attribute does nothing**, as ASP.NET Core reads none there. Use the extension on `MapRazorPages()`, or leave it to the mediator. **An application doesn’t start** where ASP.NET Core would leave the rules of an endpoint out without a word. The error names the endpoints: * one that allows anonymous callers as well, with `AllowAnonymous()` or `[AllowAnonymous]` on the endpoint, its method, its controller or a group around it; * `MapFallbackToPage()` and `MapFallbackToController()`, which routing replaces with the page or the action. Put the rules on that one; * an action in an application that uses `UseMvc()` without endpoint routing. A call to such an endpoint fails if it was added after the start. **A page that is shown by running the request again isn’t guarded.** `UseExceptionHandler("/path")` and `UseStatusCodePagesWithReExecute("/path")` run the endpoint at that path without asking its authorization, `RequireAuthorization()` included. The mediator still asks for each request it sends. A caller who is refused at an endpoint gets the same answer as one the mediator refuses: | Transport | Not signed in | Not allowed | | --------- | ---------------------------------------------- | ----------------------------------------------- | | HTTP | 401, problem details with `case: Unauthorized` | 403, problem details with `case: Forbidden` | | gRPC | `Unauthenticated`, with `case` in the trailers | `PermissionDenied`, with `case` in the trailers | `WWW-Authenticate` names the scopes to ask for, as [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750#section-3) says: `Bearer scope="rockets:write"`, and `Bearer error="insufficient_scope", scope="rockets:write"` for a signed-in caller without them. Of a `[RequireAnyScope]` it names the first. A caller who fails a policy gets no such header, since another scope wouldn’t help. The authentication scheme answers first. If it redirects to a sign-in page or writes a page of its own, that is the answer over HTTP, and its own challenge stays. A gRPC client always gets the status. An application that registers its own `IAuthorizationMiddlewareResultHandler` keeps it, and answers refusals itself. ## What a refused caller gets [Section titled “What a refused caller gets”](#what-a-refused-caller-gets) | The request | Not signed in | Not allowed | | --------------- | ------------------------------------------------ | ------------------------------- | | has a response | the `Unauthorized` case | the `Forbidden` case | | has no response | throws `NotAuthenticatedException` | throws `NotAuthorizedException` | | is a stream | throws the same when its first item is asked for | throws the same | The cases are those of the response, so a request with a rule answers with a union that has both `Unauthorized` and `Forbidden`, or with one that has [`Problem`](../../guides/api-generators/), which then holds the one or the other. LaunchPad writes the `IAuthorizationRefusal<TResponse>` that makes the case where the request is declared, and registers it. One you register yourself for a response replaces it. A response that can carry neither is a build error (LPAD6002), and if it is built anyway, the refusal is thrown. The check runs before every other behavior. A refused caller sees no validation error, and no answer that was stored for an [idempotency key](../../guides/api-generators/#idempotency). Your own behaviors don’t see a refused request either. The answer doesn’t say which rule failed. The log does, with the request, the rule and the caller’s ID. It is written at information level, or at error level where the application made a mistake: a request without a rule, a policy that doesn’t exist, or an attribute nobody checks. The counter `launchpad.authorization.refusals` has the request, the rule and the reason, and never the caller. Add the meter to OpenTelemetry: 
+ * **Each one guards what it is on** and leaves the action or the method beside it alone. The extension also takes a group, a gRPC service or a hub, and guards all of it. * **It is added to what else guards the endpoint**, `RequireAuthorization()` and the fallback policy included. A request that says `[AllowAnonymousRequest]` doesn’t open an endpoint. * **It doesn’t ask ASP.NET Core’s default policy.** If yours wants more than a sign-in, call `RequireAuthorization()` too. * **A policy of the rule gets the endpoint’s user and no resource**, as in the mediator. * **A refusal in a hub method** reaches the client as SignalR’s `HubException`. * **On the handler method of a Razor Page the attribute does nothing**, as ASP.NET Core reads none there. Use the extension on `MapRazorPages()`, or leave it to the mediator. **An application doesn’t start** where ASP.NET Core would leave the rules of an endpoint out without a word. The error names the endpoints: * one that allows anonymous callers as well, with `AllowAnonymous()` or `[AllowAnonymous]` on the endpoint, its method, its controller or a group around it; * `MapFallbackToPage()` and `MapFallbackToController()`, which routing replaces with the page or the action. Put the rules on that one; * an action in an application that uses `UseMvc()` without endpoint routing. A call to such an endpoint fails if it was added after the start. **A page that is shown by running the request again isn’t guarded.** `UseExceptionHandler("/path")` and `UseStatusCodePagesWithReExecute("/path")` run the endpoint at that path without asking its authorization, `RequireAuthorization()` included. The mediator still asks for each request it sends. A caller who is refused at an endpoint gets the same answer as one the mediator refuses: | Transport | Not signed in | Not allowed | | --------- | ---------------------------------------------- | ----------------------------------------------- | | HTTP | 401, problem details with `case: Unauthorized` | 403, problem details with `case: Forbidden` | | gRPC | `Unauthenticated`, with `case` in the trailers | `PermissionDenied`, with `case` in the trailers | `WWW-Authenticate` names the scopes to ask for, as [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750#section-3) says: `Bearer scope="rockets:write"`, and `Bearer error="insufficient_scope", scope="rockets:write"` for a signed-in caller without them. Of a `[RequireAnyScope]` it names the first. A caller who fails a policy gets no such header, since another scope wouldn’t help. The authentication scheme answers first. If it redirects to a sign-in page or writes a page of its own, that is the answer over HTTP, and its own challenge stays. A gRPC client always gets the status. An application that registers its own `IAuthorizationMiddlewareResultHandler` keeps it, and answers refusals itself. ## GraphQL [Section titled “GraphQL”](#graphql) HotChocolate opens service scopes of its own: one for each query field, for each operation over a WebSocket and for each event of a subscription. A caller belongs to one scope, so without help nobody is the caller there. `Rocket.Surgery.LaunchPad.Authorization.HotChocolate` hands the caller of the operation to all of them. Reference it in the application, beside the package for ASP.NET Core: 
+```xml
+<PackageReference Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" Version="1.0.0" />
+```
+ | The request is sent | The caller | | ----------------------------------------------------- | ------------------------------------------------------------------------------- | | in a query or mutation over HTTP | the user of the HTTP request | | in an operation over a WebSocket | the user who opened the connection | | when a subscription begins, and in each of its events | the user who began it, whoever caused the event | | in an operation your code executes | the caller of the service scope it was given with `SetServices(...)`, or nobody | * **The mediator checks each field that sends a request.** A refusal is an error on that field with the code `UNAUTHENTICATED` or `FORBIDDEN`, whether it was a case of the response or an exception. As with any GraphQL error, a field that can’t be null takes the whole result with it. * **The user of a WebSocket is the `HttpContext.User` of its connection.** HotChocolate’s `DefaultSocketSessionInterceptor` reads it for each operation. Derive yours from it, and set that user in `OnConnectAsync` if your clients send their token in the first message. One that overrides `OnRequestAsync` and doesn’t call its base has no caller, and guarded requests are refused. * **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it. * **A data loader with a service scope of its own has no caller**, and HotChocolate’s `[DataLoader]` methods have one unless they say `ServiceScope = DataLoaderServiceScope.OriginalScope`. Set that on one that sends guarded requests. * **Take `ISender` as a parameter of the field’s method, not in the constructor of its class.** HotChocolate makes a resolver class once, with the services of the operation that needs it first, and keeps it for everyone. The caller answers only while their own operation runs, so such a class is refused for everyone else. Register the class as a scoped service if it needs the constructor. * **For a schema with a name**, call `AddGraphQLServer("name").UseOperationCaller()`, from the namespace `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`. The Joint does it for the application’s default schema. Without it, operations over a WebSocket and events have no caller there. * **A field that reads the database itself sends no request**, so no rule is asked. That is how most queries are written: guard those with HotChocolate’s `[Authorize]`. ### What the schema says [Section titled “What the schema says”](#what-the-schema-says) A [generated mutation](../../guides/api-generators/#graphql-mutations) shows the rules of its request in HotChocolate’s own directives: 
+```graphql
+type Mutation {
+    launchRocket(request: LaunchRocketRequest!): RocketModel! @requiresScopes(scopes: [["rockets:write"]])
+    abortLaunch(request: AbortLaunchRequest!): RocketModel! @authenticated
+}
+```
+ `@requiresScopes` lists sets of scopes, and a caller needs every scope of one set. `[RequireScope("a")]` beside `[RequireAnyScope("b", "c")]` is `[["a", "b"], ["a", "c"]]`. Rules that make more than 16 sets show the first 16. `[RequireSignedIn]` and `[RequirePolicy]` name no scopes and show `@authenticated`, and an `[AllowAnonymousRequest]` shows nothing. The directives describe the rules, for clients and for a gateway in front of the server. HotChocolate’s server doesn’t enforce them, the mediator does. A policy beside a scope isn’t shown, so a caller with the scopes can still be refused. A role that [stands for scopes](#scopes-and-roles) isn’t shown either, so a gateway would refuse a caller who has only the role. On a field you write yourself, add `[RequiresScopes("a")]` or `[Authenticated]` from `HotChocolate.Types.Composite`. ## What a refused caller gets [Section titled “What a refused caller gets”](#what-a-refused-caller-gets) | The request | Not signed in | Not allowed | | --------------- | ------------------------------------------------ | ------------------------------- | | has a response | the `Unauthorized` case | the `Forbidden` case | | has no response | throws `NotAuthenticatedException` | throws `NotAuthorizedException` | | is a stream | throws the same when its first item is asked for | throws the same | The cases are those of the response, so a request with a rule answers with a union that has both `Unauthorized` and `Forbidden`, or with one that has [`Problem`](../../guides/api-generators/), which then holds the one or the other. LaunchPad writes the `IAuthorizationRefusal<TResponse>` that makes the case where the request is declared, and registers it. One you register yourself for a response replaces it. A response that can carry neither is a build error (LPAD6002), and if it is built anyway, the refusal is thrown. The check runs before every other behavior. A refused caller sees no validation error, and no answer that was stored for an [idempotency key](../../guides/api-generators/#idempotency). Your own behaviors don’t see a refused request either. The answer doesn’t say which rule failed. The log does, with the request, the rule and the caller’s ID. It is written at information level, or at error level where the application made a mistake: a request without a rule, a policy that doesn’t exist, or an attribute nobody checks. The counter `launchpad.authorization.refusals` has the request, the rule and the reason, and never the caller. Add the meter to OpenTelemetry: 
 ```csharp
 services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(AuthorizationInstrumentation.Name));
 ```
@@ -295,7 +306,7 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configura
 
 > An event says something happened. An application lists the events it sends and receives on event hosts. Publishing one sends it as JSON to other services over Azure Service Bus, or to connected clients over server-sent events.
 
-An **event** is a message that says something happened, sent to other processes without any of them asking for it. An application lists the events it sends, and those it [receives](#receiving-events), on an **event host**, a class for one transport, the way an [operation host](../operations/) lists operations. LaunchPad writes the code that carries them. One publish sends the event over every event host that lists it. | Transport | For | An event is sent | | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ | | [Azure Service Bus](#azure-service-bus) | other services | once the application’s changes are committed, and again until the namespace takes it | | [Server-sent events](#server-sent-events) | the browsers and other clients connected | once the application’s changes are committed, to whoever is connected then | | [SignalR](#signalr) | the browsers and other clients connected | once the application’s changes are committed, to whoever is connected then | The reasons behind the design are in [ADR 0019](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0019-events-are-declared-on-event-hosts.md) and [ADR 0020](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0020-launchpad-carries-events-itself.md). ## Declaring an event [Section titled “Declaring an event”](#declaring-an-event) An event is a plain type of its own: a class, record, struct, union or interface, with no reference to Keryx. Put it in a contracts or core project and mark it `[Event]`: 
+An **event** is a message that says something happened, sent to other processes without any of them asking for it. An application lists the events it sends, and those it [receives](#receiving-events), on an **event host**, a class for one transport, the way an [operation host](../operations/) lists operations. LaunchPad writes the code that carries them. One publish sends the event over every event host that lists it. | Transport | For | An event is sent | | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ | | [Azure Service Bus](#azure-service-bus) | other services | once the application’s changes are committed, and again until the namespace takes it | | [Server-sent events](#server-sent-events) | the browsers and other clients connected | once the application’s changes are committed, to whoever is connected then | | [SignalR](#signalr) | the browsers and other clients connected | once the application’s changes are committed, to whoever is connected then | [Events between two services](../../guides/events/) builds a service that publishes and one that receives, step by step. The reasons behind the design are in [ADR 0019](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0019-events-are-declared-on-event-hosts.md) and [ADR 0020](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0020-launchpad-carries-events-itself.md). ## Declaring an event [Section titled “Declaring an event”](#declaring-an-event) An event is a plain type of its own: a class, record, struct, union or interface, with no reference to Keryx. Put it in a contracts or core project and mark it `[Event]`: 
 ```csharp
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -384,7 +395,17 @@ public sealed class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchCon
         new(new JointDbContextOptionsBuilder<LaunchContext>(args).UseNpgsql("Host=localhost;Database=launches").Options);
 }
 ```
- * **What the factory configures wins.** The Joints are applied when the builder is made, so the database is the factory’s, even when a Joint registers the `DbContext` with another connection or another provider. * **Nothing starts.** The Joints that configure services run, with the application’s configuration and `args` as its command line. What `Program.cs` registers itself isn’t there. * **Only an application has it.** It is a [template](../templates/#the-foundation-templates) written into a project on the generic host or ASP.NET Core that references Entity Framework Core. A class library can’t know the Joints of the applications that use it. A factory there needs `modelBuilder.AddLaunchPadEvents()` in the context’s `OnModelCreating`; with the event host’s registration as well, the tables are still added once. If you have a loop there that changes how every `DateTime` is stored, make the call after it, or the migrations have other columns than the application expects. **LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox and the inbox of an event host, the domain primitives of its entities, or a Joint of the project that calls `ConfigureDbContext`. It has two fixes: * **Remove the factory.** Offered only when the application registers the `DbContext` in `Program.cs` or in a Joint of the same project, the factory sets nothing the registration doesn’t, and nothing else uses it. When the factory names another database, the fix says so: `dotnet ef database update` then changes the application’s. `dotnet format` never removes a factory. * **Apply the Joints**, as above. ### The database [Section titled “The database”](#the-database) The outbox and the inbox use Entity Framework Core alone, so they need a relational database and no particular one. They are tested on **PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the package beside the providers of these three; beside another one, reference `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself. When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this, the application stops with a message that says what is wrong. When the database can’t be reached at that moment, the application starts, and nothing is sent or received until the check has passed. That check is all LaunchPad knows of a database it isn’t tested on. Try out there what your application counts on, above all that two copies of an event that arrive at once are handled once. `EventsDatabaseOptions.CheckIsolation = false` turns the check off, for a database that is known to pass and can’t be checked this way, for example because the application may have only one connection. It can’t tell what a database does when a statement fails. Some end the transaction and tell nobody, as MySQL does for a deadlock. The inbox notices, and the event is delivered again. In a transaction of your own, let the exception through: if you go on and commit, clients can get an event that was rolled back. A few more rules hold on every database: * **Each `DbContext` with an outbox needs tables of its own.** Two of them in the same tables would share one lease, and only one of them would be sent, so the application doesn’t start. Give one of them another schema or other table names in its `OnModelCreating`. Where the connection string decides about the schema, as PostgreSQL’s `Search Path` does, the tables have one name and are different ones: set `EventsDatabaseOptions.CheckTables` to `false`. * **Times are stored as UTC**, in columns that your own conventions for `DateTime` don’t change: no converter, column type or precision. ### SQL Server [Section titled “SQL Server”](#sql-server) The outbox and the inbox work on SQL Server and Azure SQL Database, with tables of the same names. The database needs one setting, **read committed snapshot isolation**. Without it queries wait for every open transaction that wrote to what they read, so the sender would wait for the application and the application for the sender, and the check above stops the application. Azure SQL Database has it on. On SQL Server a database that Entity Framework Core creates has it too, and one that was made in another way does not. Turn it on once: 
+ * **What the factory configures wins.** The Joints are applied when the builder is made, so the database is the factory’s, even when a Joint registers the `DbContext` with another connection or another provider. * **Nothing starts.** The Joints that configure services run, with the application’s configuration and `args` as its command line. What `Program.cs` registers itself isn’t there. * **Only an application has it.** It is a [template](../templates/#the-foundation-templates) written into a project on the generic host or ASP.NET Core that references Entity Framework Core. A class library can’t know the Joints of the applications that use it. A factory there needs `modelBuilder.AddLaunchPadEvents()` in the context’s `OnModelCreating`; with the event host’s registration as well, the tables are still added once. If you have a loop there that changes how every `DateTime` is stored, make the call after it, or the migrations have other columns than the application expects. **LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox and the inbox of an event host, the domain primitives of its entities, or a Joint of the project that calls `ConfigureDbContext`. It has two fixes: * **Remove the factory.** Offered only when the application registers the `DbContext` in `Program.cs` or in a Joint of the same project, the factory sets nothing the registration doesn’t, and nothing else uses it. When the factory names another database, the fix says so: `dotnet ef database update` then changes the application’s. `dotnet format` never removes a factory. * **Apply the Joints**, as above. ### The database [Section titled “The database”](#the-database) The outbox and the inbox use Entity Framework Core alone, so they need a relational database and no particular one. They are tested on **PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the package beside the providers of these three; beside another one, reference `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself. When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this, the application stops with a message that says what is wrong. When the database can’t be reached at that moment, the application starts, and nothing is sent or received until the check has passed. That check is all LaunchPad knows of a database it isn’t tested on. When it passes with the provider of another database than these three, the application starts and logs one warning for each `DbContext`, with the provider’s name. Try out there what your application counts on, above all that two copies of an event that arrive at once are handled once. `EventsDatabaseOptions.CheckIsolation = false` turns the check off, for a database that is known to pass and can’t be checked this way, for example because the application may have only one connection. Once you have tried it out, turn the warning off by its log category, which has nothing else in it: appsettings.json 
+```json
+{
+    "Logging": {
+        "LogLevel": {
+            "Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsDatabase": "None"
+        }
+    }
+}
+```
+ It can’t tell what a database does when a statement fails. Some end the transaction and tell nobody, as MySQL does for a deadlock. The inbox notices, and the event is delivered again. In a transaction of your own, let the exception through: if you go on and commit, clients can get an event that was rolled back. A few more rules hold on every database: * **Each `DbContext` with an outbox needs tables of its own.** Two of them in the same tables would share one lease, and only one of them would be sent, so the application doesn’t start. Give one of them another schema or other table names in its `OnModelCreating`. Where the connection string decides about the schema, as PostgreSQL’s `Search Path` does, the tables have one name and are different ones: set `EventsDatabaseOptions.CheckTables` to `false`. * **Times are stored as UTC**, in columns that your own conventions for `DateTime` don’t change: no converter, column type or precision. ### SQL Server [Section titled “SQL Server”](#sql-server) The outbox and the inbox work on SQL Server and Azure SQL Database, with tables of the same names. The database needs one setting, **read committed snapshot isolation**. Without it queries wait for every open transaction that wrote to what they read, so the sender would wait for the application and the application for the sender, and the check above stops the application. Azure SQL Database has it on. On SQL Server a database that Entity Framework Core creates has it too, and one that was made in another way does not. Turn it on once: 
 ```sql
 ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON;
 ```
@@ -856,7 +877,7 @@ using MyApp;
 using var host = await Host.CreateApplicationBuilder(args).ConfigureDovetail();
 await host.RunAsync();
 ```
- It gets the generic host, `Rocket.Surgery.LaunchPad.Foundation`, `Hosting` and `NodaTime`, and Dovetail’s Serilog and OpenTelemetry packages. `RootNamespace` names the namespace `ConfigureDovetail()` is generated in; a file-based app would otherwise take it from the file name. ## Next [Section titled “Next”](#next) * [Choosing integration packages](./choosing-packages/): what the SDK adds for each technology, and how to turn one off. * [Writing a Joint](./writing-a-joint/): add wiring of your own. * [Health checks](./health-checks/): the health report, liveness and readiness endpoints, and the health port. * [Console applications](./console-apps/): commands on ConsoleAppFramework with `Rocket.Surgery.LaunchPad.Sdk.Console`. * The [samples](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/main/sample/Sample.Sdk) consume LaunchPad only through the SDK, the way an application outside the repository does.
+ It gets the generic host, `Rocket.Surgery.LaunchPad.Foundation`, `Hosting` and `NodaTime`, and Dovetail’s Serilog and OpenTelemetry packages. `RootNamespace` names the namespace `ConfigureDovetail()` is generated in; a file-based app would otherwise take it from the file name. ## Next [Section titled “Next”](#next) * [Choosing integration packages](./choosing-packages/): what the SDK adds for each technology, and how to turn one off. * [Writing a Joint](./writing-a-joint/): add wiring of your own. * [Health checks](./health-checks/): the health report, liveness and readiness endpoints, and the health port. * [Events between two services](./events/): publish an event with the changes it is about, handle it once in another service and push it to a browser. * [Console applications](./console-apps/): commands on ConsoleAppFramework with `Rocket.Surgery.LaunchPad.Sdk.Console`. * The [samples](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/main/sample/Sample.Sdk) consume LaunchPad only through the SDK, the way an application outside the repository does.
 
 # API Generators
 
@@ -939,7 +960,7 @@ public static partial class FleetEndpoints
 [Operation<ScrubLaunch.Request>(Policy = ["crew"], AuthenticationSchemes = ["Badge"])]       // the policy, for a caller the scheme knows
 public partial class RocketsService;
 ```
- An operation that sets none of them is open, unless the application says otherwise with a fallback policy or on what `Map{Host}()` returns. A caller that is turned away never reaches the handler: | Setting | Minimal API, controllers | gRPC (code-first and proto-first) | GraphQL | | ----------------------- | ------------------------ | --------------------------------- | ------------------------ | | `Policy` | Enforced | Enforced | Enforced | | `Roles` | Enforced | Enforced | Enforced | | `AuthenticationSchemes` | Enforced | Enforced | LPAD1056 | | `AllowAnonymous` | Enforced | Enforced | Enforced, for the field | | No caller | 401 | `Unauthenticated` | `AUTH_NOT_AUTHENTICATED` | | A caller it doesn’t let | 403 | `PermissionDenied` | `AUTH_NOT_AUTHORIZED` | * The application registers the schemes and policies (`AddAuthentication()`, `AddAuthorization()`), and for GraphQL also calls `AddAuthorization()` on the GraphQL server builder, from `HotChocolate.AspNetCore.Authorization`. Without it the schema can’t be built. * On gRPC the settings are `[Authorize]` and `[AllowAnonymous]` on the generated methods, unary and streaming, which ASP.NET Core’s authorization middleware reads before the call starts. It answers with the HTTP status 401 or 403, and a gRPC client reports those as `Unauthenticated` and `PermissionDenied`. * A GraphQL request is authenticated once, before any of its fields, so a field can’t ask for a scheme: `AuthenticationSchemes` on a GraphQL host is LPAD1056. Put the schemes on the endpoint instead (`MapGraphQL().RequireAuthorization(...)`). The same goes for a policy that names schemes of its own (`AddAuthenticationSchemes`): HotChocolate checks its requirements against the user the endpoint authenticated and ignores its schemes, which no build can see. * `AllowAnonymous` together with any of the other settings is LPAD1057, as it would turn them off. So is `[AllowAnonymous]` on the class of a controller or gRPC service, or one it derives from, for each operation that has such a setting. * An operation that sets only `AuthenticationSchemes` is for the callers the application’s default policy accepts, which is every caller who is signed in unless you changed it. That stays so beside a policy of your own on the endpoint or its group (`RequireAuthorization(policy => ...)`), where ASP.NET Core leaves the default policy out: both then have to pass. There the default policy is asked about the caller the operation’s schemes know, so schemes it names itself aren’t tried. * The settings are read while the server is generated, so a name has to be a literal or a constant that no other source generator writes. One that can’t be read is LPAD1059, and so is an empty list, a blank name (ASP.NET Core would take it for its default policy or scheme) and a role or scheme with a comma in it (ASP.NET Core would split it). * The same goes for the settings that decide where an operation is served: `Group`, `RoutePrefix`, `Version` and `VersionInQueryString` of `[OperationHost]`, the template of a controller’s `[Route]`, and `Route`, `Verb` and `Version` of an operation (or `Path` and `Verb` of `[ApiOperation]` on its request). One that can’t be read is LPAD1059 instead of another address than the one you wrote. On gRPC it is the `Group` of a code-first service and the `Name` of a proto-first operation, and on GraphQL the `Name` of the field. * Over HTTP it also goes for the `Audience` of an operation, which would otherwise be described in the `internal` document, and for the `Name` of `[ApiHeader]` or `[ApiQuery]` (or ASP.NET Core’s `[FromHeader]` and `[FromQuery]`) on a member. Bound by the member’s own name instead, a header that only your gateway sets could be sent by any caller. Attributes you write on a host’s class apply to all of its operations, if its transport reads them. One that says who may call, from where or how often and that the transport never reads is LPAD1058: | On the class of the host | Controller | gRPC (code-first and proto-first) | Minimal API, GraphQL | | ------------------------------------------------------------------------------------------------------ | ---------- | --------------------------------- | --------------------- | | `[Authorize]`, or your own attribute with `IAuthorizeData` or `IAuthorizationRequirementData` | Enforced | Enforced | LPAD1058 | | `[Host]` | Enforced | Enforced | LPAD1058 | | `[RequiredScope]` and `[RequiredScopeOrAppPermission]` of Microsoft.Identity.Web | Enforced | Enforced | LPAD1058 | | An MVC filter: `[TypeFilter]`, `[ServiceFilter]`, or your own authorization, action or resource filter | Enforced | LPAD1058 | LPAD1058 | | `[AllowAnonymous]` | Applies | Applies | LPAD1058 | | `[EnableCors]`, `[DisableCors]` | Applies | Applies | LPAD1058 | | `[EnableRateLimiting]`, `[DisableRateLimiting]` | Applies | Applies | LPAD1058 | | `[RequireAntiforgeryToken]` | Enforced | LPAD1058 | LPAD1058 | | HotChocolate’s `[Authorize]` | LPAD1058 | LPAD1058 | GraphQL only | | HotChocolate’s `[Authenticated]`, `[Policy]` and `[RequiresScopes]` for composite schemas | LPAD1058 | LPAD1058 | In the GraphQL schema | * A controller and a gRPC service have the attributes of the class they derive from, except one that isn’t inherited, such as `[Host]` or `[DisableCors]`. That is LPAD1058 on the base class; put it on the host itself. * An `[Authorize]` without a policy or roles asks for the default policy, which ASP.NET Core leaves out where the endpoint or its group has a policy of your own (`RequireAuthorization(policy => ...)`). Name a policy or a role on the class, or require the user in that policy too. * HotChocolate’s attributes for composite schemas only put a directive in the GraphQL schema, which a gateway enforces and the server itself doesn’t. * A Minimal API host is a static class that ASP.NET Core never sees, and HotChocolate reads only its own attributes. HotChocolate’s `[Authorize]` on one mutation host applies to the whole `Mutation` type, the fields of other hosts included. * For a Minimal API, call `RequireAuthorization(...)` or `RequireHost(...)` on the group `Map{Host}()` returns. An attribute on a `Configure{Operation}` hook is LPAD1058 too, as only the generated code calls the hook. * CORS and rate limiting go on the same group, or on what `MapGraphQL()` returns: `RequireCors(...)`, `RequireRateLimiting(...)`, `DisableRateLimiting()`, and `WithMetadata(new DisableCorsAttribute())` to turn CORS off. * Only MVC turns a request with a wrong antiforgery token away, and a controller needs `AddControllersWithViews()` for it. Everywhere else ASP.NET Core’s middleware checks the token and leaves the rest to the endpoint, so `[RequireAntiforgeryToken]` does nothing, not even as metadata of the group. Call `IAntiforgery.IsRequestValidAsync(...)` yourself: for a Minimal API in an endpoint filter on the group, for GraphQL in a middleware that runs before `MapGraphQL()`. A gRPC service needs no token, as another site can only make a browser call it where CORS allows that. `[RequireAntiforgeryToken(false)]` asks for nothing and is not reported. * `[RequiredScope]` is checked by the default policy, once `AddRequiredScopeAuthorization()` has added it there. Without `[Authorize]` beside it on the class nothing checks the scope, and no build can tell. * MVC’s filters that are about the request or the response and not the caller, such as `[RequestSizeLimit]`, `[ResponseCache]` and `[Consumes]`, are not reported. * An attribute class that another source generator writes, or an attribute it puts on a host’s class, is one LaunchPad’s generators never see. An analyzer reports LPAD1058 for it, but the host is still generated, so don’t turn that error off. LPAD1057 doesn’t cover it: write `[AllowAnonymous]` on a host yourself. LPAD1056 to LPAD1059 are errors, and what they are about is also left out of the generated server, so turning one of them off never opens an operation or moves it: the operation is not served, or none of the host’s where it is the host’s own attribute or setting. 
+ An operation that sets none of them is open, unless the application says otherwise with a fallback policy or on what `Map{Host}()` returns. A caller that is turned away never reaches the handler: | Setting | Minimal API, controllers | gRPC (code-first and proto-first) | GraphQL | | ----------------------- | ------------------------ | --------------------------------- | ------------------------ | | `Policy` | Enforced | Enforced | Enforced | | `Roles` | Enforced | Enforced | Enforced | | `AuthenticationSchemes` | Enforced | Enforced | LPAD1056 | | `AllowAnonymous` | Enforced | Enforced | Enforced, for the field | | No caller | 401 | `Unauthenticated` | `AUTH_NOT_AUTHENTICATED` | | A caller it doesn’t let | 403 | `PermissionDenied` | `AUTH_NOT_AUTHORIZED` | * The application registers the schemes and policies (`AddAuthentication()`, `AddAuthorization()`), and for GraphQL also calls `AddAuthorization()` on the GraphQL server builder, from `HotChocolate.AspNetCore.Authorization`. Without it the schema can’t be built. * On gRPC the settings are `[Authorize]` and `[AllowAnonymous]` on the generated methods, unary and streaming, which ASP.NET Core’s authorization middleware reads before the call starts. It answers with the HTTP status 401 or 403, and a gRPC client reports those as `Unauthenticated` and `PermissionDenied`. * A GraphQL request is authenticated once, before any of its fields, so a field can’t ask for a scheme: `AuthenticationSchemes` on a GraphQL host is LPAD1056. Put the schemes on the endpoint instead (`MapGraphQL().RequireAuthorization(...)`). The same goes for a policy that names schemes of its own (`AddAuthenticationSchemes`): HotChocolate checks its requirements against the user the endpoint authenticated and ignores its schemes, which no build can see. * `AllowAnonymous` together with any of the other settings is LPAD1057, as it would turn them off. So is `[AllowAnonymous]` on the class of a controller or gRPC service, or one it derives from, for each operation that has such a setting. * An operation that sets only `AuthenticationSchemes` is for the callers the application’s default policy accepts, which is every caller who is signed in unless you changed it. That stays so beside a policy of your own on the endpoint or its group (`RequireAuthorization(policy => ...)`), where ASP.NET Core leaves the default policy out: both then have to pass. There the default policy is asked about the caller the operation’s schemes know, so schemes it names itself aren’t tried. * The settings are read while the server is generated, so a name has to be a literal or a constant that no other source generator writes. One that can’t be read is LPAD1059, and so is an empty list, a blank name (ASP.NET Core would take it for its default policy or scheme) and a role or scheme with a comma in it (ASP.NET Core would split it). * The same goes for the settings that decide where an operation is served: `Group`, `RoutePrefix`, `Version` and `VersionInQueryString` of `[OperationHost]`, the template of a controller’s `[Route]`, and `Route`, `Verb` and `Version` of an operation (or `Path` and `Verb` of `[ApiOperation]` on its request). One that can’t be read is LPAD1059 instead of another address than the one you wrote. On gRPC it is the `Group` of a code-first service and the `Name` of a proto-first operation, and on GraphQL the `Name` of the field. * Over HTTP it also goes for the `Audience` of an operation, which would otherwise be described in the `internal` document, and for the `Name` of `[ApiHeader]` or `[ApiQuery]` (or ASP.NET Core’s `[FromHeader]` and `[FromQuery]`) on a member. Bound by the member’s own name instead, a header that only your gateway sets could be sent by any caller. A request can also state its own [access rules](../../concepts/authorization/), such as `[RequireScope("rockets:write")]`. In a server that references `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, a Minimal API endpoint, a controller action and a gRPC method ask the rules of their request before they read it: * A caller who is refused gets 401 or 403, or `Unauthenticated` or `PermissionDenied`, and never a 400, 422 or 428. Only the operations whose request has a rule are guarded, so one without a rule stays as open as it is beside them. * The rules are added to the settings above, to a fallback policy and to `RequireAuthorization()` on the group. `[AllowAnonymousRequest]` puts nothing on the endpoint, so it opens none. * `AllowAnonymous` on an operation whose request has a rule is LPAD1060, and so is `[AllowAnonymous]` on the class of its controller or gRPC service, or on one it derives from. The operation is left out of the server. * A GET whose request has a rule sends `Cache-Control: private`, whatever it answers, unless the application or the handler set the header. * Without the package the endpoint asks nothing, and the mediator refuses when the request is sent. On GraphQL it always does for now. A generated Minimal API endpoint, with a rule or without, calls ASP.NET Core’s `DisableCookieRedirect()`: with cookie sign-in it answers 401 or 403 instead of redirecting to a sign-in page, as a controller does. Attributes you write on a host’s class apply to all of its operations, if its transport reads them. One that says who may call, from where or how often and that the transport never reads is LPAD1058: | On the class of the host | Controller | gRPC (code-first and proto-first) | Minimal API, GraphQL | | ------------------------------------------------------------------------------------------------------ | ---------- | --------------------------------- | --------------------- | | `[Authorize]`, or your own attribute with `IAuthorizeData` or `IAuthorizationRequirementData` | Enforced | Enforced | LPAD1058 | | `[Host]` | Enforced | Enforced | LPAD1058 | | `[RequiredScope]` and `[RequiredScopeOrAppPermission]` of Microsoft.Identity.Web | Enforced | Enforced | LPAD1058 | | An MVC filter: `[TypeFilter]`, `[ServiceFilter]`, or your own authorization, action or resource filter | Enforced | LPAD1058 | LPAD1058 | | `[AllowAnonymous]` | Applies | Applies | LPAD1058 | | `[EnableCors]`, `[DisableCors]` | Applies | Applies | LPAD1058 | | `[EnableRateLimiting]`, `[DisableRateLimiting]` | Applies | Applies | LPAD1058 | | `[RequireAntiforgeryToken]` | Enforced | LPAD1058 | LPAD1058 | | HotChocolate’s `[Authorize]` | LPAD1058 | LPAD1058 | GraphQL only | | HotChocolate’s `[Authenticated]`, `[Policy]` and `[RequiresScopes]` for composite schemas | LPAD1058 | LPAD1058 | In the GraphQL schema | * A controller and a gRPC service have the attributes of the class they derive from, except one that isn’t inherited, such as `[Host]` or `[DisableCors]`. That is LPAD1058 on the base class; put it on the host itself. * An `[Authorize]` without a policy or roles asks for the default policy, which ASP.NET Core leaves out where the endpoint or its group has a policy of your own (`RequireAuthorization(policy => ...)`). Name a policy or a role on the class, or require the user in that policy too. * HotChocolate’s attributes for composite schemas only put a directive in the GraphQL schema, which a gateway enforces and the server itself doesn’t. * A Minimal API host is a static class that ASP.NET Core never sees, and HotChocolate reads only its own attributes. HotChocolate’s `[Authorize]` on one mutation host applies to the whole `Mutation` type, the fields of other hosts included. * For a Minimal API, call `RequireAuthorization(...)` or `RequireHost(...)` on the group `Map{Host}()` returns. An attribute on a `Configure{Operation}` hook is LPAD1058 too, as only the generated code calls the hook. * CORS and rate limiting go on the same group, or on what `MapGraphQL()` returns: `RequireCors(...)`, `RequireRateLimiting(...)`, `DisableRateLimiting()`, and `WithMetadata(new DisableCorsAttribute())` to turn CORS off. * Only MVC turns a request with a wrong antiforgery token away, and a controller needs `AddControllersWithViews()` for it. Everywhere else ASP.NET Core’s middleware checks the token and leaves the rest to the endpoint, so `[RequireAntiforgeryToken]` does nothing, not even as metadata of the group. Call `IAntiforgery.IsRequestValidAsync(...)` yourself: for a Minimal API in an endpoint filter on the group, for GraphQL in a middleware that runs before `MapGraphQL()`. A gRPC service needs no token, as another site can only make a browser call it where CORS allows that. `[RequireAntiforgeryToken(false)]` asks for nothing and is not reported. * `[RequiredScope]` is checked by the default policy, once `AddRequiredScopeAuthorization()` has added it there. Without `[Authorize]` beside it on the class nothing checks the scope, and no build can tell. * MVC’s filters that are about the request or the response and not the caller, such as `[RequestSizeLimit]`, `[ResponseCache]` and `[Consumes]`, are not reported. * An attribute class that another source generator writes, or an attribute it puts on a host’s class, is one LaunchPad’s generators never see. An analyzer reports LPAD1058 for it, but the host is still generated, so don’t turn that error off. LPAD1057 doesn’t cover it: write `[AllowAnonymous]` on a host yourself. LPAD1056 to LPAD1060 are errors, and what they are about is also left out of the generated server, so turning one of them off never opens an operation or moves it: the operation is not served, or none of the host’s where it is the host’s own attribute or setting. 
 ```csharp
 app.MapRocketsEndpoints()
    .RequireCors("front-end")
@@ -1065,7 +1086,7 @@ public partial class RocketMutation;
 builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMutation();
 // mutation { createRocket(request: { name: "Falcon" }) { id } }
 ```
- * Field names are the operation names in camelCase, or `[ApiOperation(GraphQLName)]`. A field declared on two mutation hosts is LPAD1009. * `Add{Host}()` names nested inputs and responses after their container (`CreateRocketRequest`, `CreateRocketResponse`), so the many nested `Request` types don’t collide; other inputs keep HotChocolate’s `…Input` names. LaunchPad.HotChocolate’s `NestedTypeNameTypeInterceptor` leaves those names as they are. * A void operation answers `Boolean!` (`true`). A stream isn’t a mutation (LPAD1015, skipped). * An operation is a mutation unless its verb is GET; one inferred as a query on a mutation host is LPAD1019. Set `[ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]` to keep it. * `Input` types work as on HTTP. An input implementing LaunchPad’s `IOptionalTracking<TRequest>` gets its `Create()` from another generator, which counts. * The summary (or XML documentation) is the field’s description; `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization, and `AuthenticationSchemes` is LPAD1056 (see [authorization](#authorization)). **Queries aren’t generated.** They usually return `IQueryable` with paging, filtering and projections, which a mediator response can’t; a `*Queries` host is LPAD1017. Write queries by hand. ## Binding and responses [Section titled “Binding and responses”](#binding-and-responses) * Route tokens bind to the request member of the same name; a token without a member is LPAD1003, an `[ApiRoute]` member missing from the route is LPAD1004. * GET and DELETE take the other members from the query string; complex members there are LPAD1005. POST, PUT and PATCH take the whole request as the JSON body, and route values are applied on top (`request with { Id = id }` for records). * Route, query and header values must be parsable: primitives, enums, `Guid`, date and time types, or anything with `IParsable<T>` or a static `TryParse` (LPAD1007). [Domain primitives](../../concepts/domain-primitives/) of one value, strong IDs among them, and smart enums implement `IParsable<T>`, so they bind. A type may implement the interface explicitly, as `bool` and `char` do. * `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core’s `[FromRoute]` and friends are honoured too. The `Name` of the attribute that binds a member is its name on the wire, whatever name another attribute, such as `[Display]`, gives it. | Response | Server answers | | --------------------- | ------------------------------------------------------------------------------------ | | `T` | 200 (201 for creates, 202 for `[Starts<T>]`) with JSON | | `T?` | the value, or 404 for `null` | | none / `NoContent` | 204 | | `IAsyncEnumerable<T>` | newline-delimited JSON (`application/x-ndjson`), one item per line, flushed per item | | a union | its value case as above, each error case as a problem (see below) | A binding failure answers 400, with a ProblemDetails body when the application calls `AddProblemDetails()`. Generated endpoints describe their parameters, bodies and responses to ApiExplorer, so OpenAPI documents them like hand-written ones. ### Union responses [Section titled “Union responses”](#union-responses) A handler can return a union response, its value case and its error cases, instead of throwing (ADR-0006). A union is a C# 15 union: a `union` declaration, or the same shape written by hand (see the [union types design](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/union-types.md)). The generators know it by `System.Runtime.CompilerServices.UnionAttribute` or `IUnion`. Its case types are the parameter types of its public one-parameter constructors. An error case is known by its name or by `[ApiError]`; the value case is the first case that is neither, and a union has exactly one. LaunchPad’s standard problem cases in `Rocket.Surgery.LaunchPad.Foundation` (`NotFound`, `Invalid`, `UnprocessableEntity`, `Unauthorized`, `Forbidden`, `Conflict`, `PreconditionFailed`) match the name rules below. A union may list `Problem` itself as a case: it answers each standard case by its runtime type, and any other problem as 500. A problem’s detail, title, link, instance and properties fill the transport’s error shape (below). 
+ * Field names are the operation names in camelCase, or `[ApiOperation(GraphQLName)]`. A field declared on two mutation hosts is LPAD1009. * `Add{Host}()` names nested inputs and responses after their container (`CreateRocketRequest`, `CreateRocketResponse`), so the many nested `Request` types don’t collide; other inputs keep HotChocolate’s `…Input` names. LaunchPad.HotChocolate’s `NestedTypeNameTypeInterceptor` leaves those names as they are. * A void operation answers `Boolean!` (`true`). A stream isn’t a mutation (LPAD1015, skipped). * An operation is a mutation unless its verb is GET; one inferred as a query on a mutation host is LPAD1019. Set `[ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]` to keep it. * `Input` types work as on HTTP. An input implementing LaunchPad’s `IOptionalTracking<TRequest>` gets its `Create()` from another generator, which counts. * The summary (or XML documentation) is the field’s description; `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization, and `AuthenticationSchemes` is LPAD1056 (see [authorization](#authorization)). * A request with [access rules](../../concepts/authorization/#graphql) puts HotChocolate’s `@requiresScopes` or `@authenticated` on its field. **Queries aren’t generated.** They usually return `IQueryable` with paging, filtering and projections, which a mediator response can’t; a `*Queries` host is LPAD1017. Write queries by hand. ## Binding and responses [Section titled “Binding and responses”](#binding-and-responses) * Route tokens bind to the request member of the same name; a token without a member is LPAD1003, an `[ApiRoute]` member missing from the route is LPAD1004. * GET and DELETE take the other members from the query string; complex members there are LPAD1005. POST, PUT and PATCH take the whole request as the JSON body, and route values are applied on top (`request with { Id = id }` for records). * Route, query and header values must be parsable: primitives, enums, `Guid`, date and time types, or anything with `IParsable<T>` or a static `TryParse` (LPAD1007). [Domain primitives](../../concepts/domain-primitives/) of one value, strong IDs among them, and smart enums implement `IParsable<T>`, so they bind. A type may implement the interface explicitly, as `bool` and `char` do. * `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core’s `[FromRoute]` and friends are honoured too. The `Name` of the attribute that binds a member is its name on the wire, whatever name another attribute, such as `[Display]`, gives it. | Response | Server answers | | --------------------- | ------------------------------------------------------------------------------------ | | `T` | 200 (201 for creates, 202 for `[Starts<T>]`) with JSON | | `T?` | the value, or 404 for `null` | | none / `NoContent` | 204 | | `IAsyncEnumerable<T>` | newline-delimited JSON (`application/x-ndjson`), one item per line, flushed per item | | a union | its value case as above, each error case as a problem (see below) | A binding failure answers 400, with a ProblemDetails body when the application calls `AddProblemDetails()`. Generated endpoints describe their parameters, bodies and responses to ApiExplorer, so OpenAPI documents them like hand-written ones. ### Union responses [Section titled “Union responses”](#union-responses) A handler can return a union response, its value case and its error cases, instead of throwing (ADR-0006). A union is a C# 15 union: a `union` declaration, or the same shape written by hand (see the [union types design](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/union-types.md)). The generators know it by `System.Runtime.CompilerServices.UnionAttribute` or `IUnion`. Its case types are the parameter types of its public one-parameter constructors. An error case is known by its name or by `[ApiError]`; the value case is the first case that is neither, and a union has exactly one. LaunchPad’s standard problem cases in `Rocket.Surgery.LaunchPad.Foundation` (`NotFound`, `Invalid`, `UnprocessableEntity`, `Unauthorized`, `Forbidden`, `Conflict`, `PreconditionFailed`) match the name rules below. A union may list `Problem` itself as a case: it answers each standard case by its runtime type, and any other problem as 500. A problem’s detail, title, link, instance and properties fill the transport’s error shape (below). 
 ```csharp
 public sealed record RocketNotFound(Guid Id);
 [ApiError(422, GrpcStatus = 9, GraphQLCode = "UNPROCESSABLE")] public sealed record NotReady(string Reason);
@@ -1104,7 +1125,7 @@ public static partial class EditRocket
     }
 }
 ```
- An entity tag member is a `string`, a `byte[]` or any type that implements both `ISpanParsable<T>` and `ISpanFormattable`: an `int` or `long` counter, a `Guid`, a `DateTimeOffset`, or a domain primitive such as a strong ID of a referenced library. Any other type is LPAD1046. The handler decides what the entity tag is made from (a counter, a row version, a timestamp); the caller treats it as opaque whatever its type. * **`[ETag]`** on a response member: the Minimal API and controller servers send it as the `ETag` header of a successful answer, in quotes. A string is sent as it is (a value that already is an entity tag, `"abc"` or `W/"abc"`, keeps its quotes), a `byte[]` in base 64, and any other type formatted with the invariant culture (a date or time in its round-trip format, `O`, which has no spaces). A null or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too. * **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix, and parse it as the member’s type with the invariant culture (a `byte[]` from base 64). A header that lists several entity tags gives the first. `*` matches any current value, so it reads as no entity tag, and so does an empty header. An entity tag that doesn’t parse answers 400 as problem details, and the handler doesn’t run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its check. A member that isn’t nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn’t run. That holds for a request with a body too: a generated controller keeps the member out of MVC’s validation of the body, which would otherwise answer 400 for a required string missing from it. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its header is optional. gRPC and GraphQL carry the member as an ordinary member of its type. * **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL `PRECONDITION_FAILED`. It is for a stale entity tag; `Conflict` (409) is for a request that clashes with data the caller couldn’t have known about, such as a name that is already taken. The servers compare nothing on a write: only the handler holds the current entity tag in the same transaction as the change. The OpenAPI document lists the `If-Match` header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the members’ type. For a member that isn’t nullable it marks `If-Match` required and lists the 428. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)). #### Conditional GET [Section titled “Conditional GET”](#conditional-get) A client that already holds a response can ask for it again cheaply. A GET whose response has an `[ETag]` member sends `Cache-Control: private, no-cache` with its answer, so the client keeps the response and asks again with `If-None-Match` before it uses it. When the request’s `If-None-Match` matches the entity tag of the answer, the Minimal API and controller servers answer 304 Not Modified with the `ETag` and `Cache-Control` headers and no body. The handler still runs. The server compares after it, with the entity tag of the response it returned, and drops the body: a conditional GET saves the transfer, and costs the server as much as any other GET. There is no `[IfNoneMatch]` member and no `NotModified` case ([ADR-0015](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0015-entity-tags-are-explicit-members.md)), so a handler can’t skip its work for a current entity tag, and gRPC and GraphQL, which have no 304, are unchanged. * The comparison is weak: a `W/` prefix on either side is ignored. `If-None-Match` may list several entity tags, and matches when any of them does; `*` matches any response. * Only the value case of the response answers 304. An error case, or a null response that answers 404, answers as it always does, without `Cache-Control`. * A `Cache-Control` the application sets before the endpoint answers (a middleware, `[ResponseCache]` on a controller, or a handler through `IHttpContextAccessor`) is kept, on the 200 and on the 304. * Other verbs, and responses without an `[ETag]` member, are unchanged. The OpenAPI document lists the `If-None-Match` header and the 304 of such a GET, and the `Cache-Control` header of both answers. ### Long-running work [Section titled “Long-running work”](#long-running-work) An operation that starts work it doesn’t finish before it answers responds 202 Accepted, and tells the caller where to follow the work. Mark its response `[Starts<TRequest>]` (or `[Starts(typeof(TRequest))]` where generic attributes aren’t available), where `TRequest` is the request of the operation that reports the work’s progress, and give it a `[RetryAfter]` member for how long the caller waits before it asks: 
+ An entity tag member is a `string`, a `byte[]` or any type that implements both `ISpanParsable<T>` and `ISpanFormattable`: an `int` or `long` counter, a `Guid`, a `DateTimeOffset`, or a domain primitive such as a strong ID of a referenced library. Any other type is LPAD1046. The handler decides what the entity tag is made from (a counter, a row version, a timestamp); the caller treats it as opaque whatever its type. * **`[ETag]`** on a response member: the Minimal API and controller servers send it as the `ETag` header of a successful answer, in quotes. A string is sent as it is (a value that already is an entity tag, `"abc"` or `W/"abc"`, keeps its quotes), a `byte[]` in base 64, and any other type formatted with the invariant culture (a date or time in its round-trip format, `O`, which has no spaces). A null or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too. * **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix, and parse it as the member’s type with the invariant culture (a `byte[]` from base 64). A header that lists several entity tags gives the first. `*` matches any current value, so it reads as no entity tag, and so does an empty header. An entity tag that doesn’t parse answers 400 as problem details, and the handler doesn’t run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its check. A member that isn’t nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn’t run. That holds for a request with a body too: a generated controller keeps the member out of MVC’s validation of the body, which would otherwise answer 400 for a required string missing from it. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its header is optional. gRPC and GraphQL carry the member as an ordinary member of its type. * **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL `PRECONDITION_FAILED`. It is for a stale entity tag; `Conflict` (409) is for a request that clashes with data the caller couldn’t have known about, such as a name that is already taken. The servers compare nothing on a write: only the handler holds the current entity tag in the same transaction as the change. The OpenAPI document lists the `If-Match` header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the members’ type. For a member that isn’t nullable it marks `If-Match` required and lists the 428. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)). #### Conditional GET [Section titled “Conditional GET”](#conditional-get) A client that already holds a response can ask for it again cheaply. A GET whose response has an `[ETag]` member sends `Cache-Control: private, no-cache` with its answer, so the client keeps the response and asks again with `If-None-Match` before it uses it. When the request’s `If-None-Match` matches the entity tag of the answer, the Minimal API and controller servers answer 304 Not Modified with the `ETag` and `Cache-Control` headers and no body. The handler still runs. The server compares after it, with the entity tag of the response it returned, and drops the body: a conditional GET saves the transfer, and costs the server as much as any other GET. There is no `[IfNoneMatch]` member and no `NotModified` case ([ADR-0015](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0015-entity-tags-are-explicit-members.md)), so a handler can’t skip its work for a current entity tag, and gRPC and GraphQL, which have no 304, are unchanged. * The comparison is weak: a `W/` prefix on either side is ignored. `If-None-Match` may list several entity tags, and matches when any of them does; `*` matches any response. * Only the value case of the response answers 304. An error case, or a null response that answers 404, answers as it always does, without `Cache-Control` (or with `private`, where the request has an [access rule](#authorization)). * A `Cache-Control` the application sets before the endpoint answers (a middleware, `[ResponseCache]` on a controller, or a handler through `IHttpContextAccessor`) is kept, on the 200 and on the 304. * Other verbs, and responses without an `[ETag]` member, are unchanged. The OpenAPI document lists the `If-None-Match` header and the 304 of such a GET, and the `Cache-Control` header of both answers. ### Long-running work [Section titled “Long-running work”](#long-running-work) An operation that starts work it doesn’t finish before it answers responds 202 Accepted, and tells the caller where to follow the work. Mark its response `[Starts<TRequest>]` (or `[Starts(typeof(TRequest))]` where generic attributes aren’t available), where `TRequest` is the request of the operation that reports the work’s progress, and give it a `[RetryAfter]` member for how long the caller waits before it asks: 
 ```csharp
 public sealed record LaunchStatus(Guid Id, LaunchState State);
 
@@ -1412,7 +1433,7 @@ builder.Services.AddJsonTypeInfoResolver(RocketsJsonContext.Default);
 // or, without LaunchPad's SystemTextJsonJoint:
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, RocketsJsonContext.Default));
 ```
- LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerializable]` entry needs its own `TypeInfoPropertyName`; without it, SYSLIB1031 silently skips the type. LPAD1030 names each body and response type (and each form an endpoint maps to an object) no context in the project or its references declares, or reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code fix writes the missing entries, each with a `TypeInfoPropertyName`, onto the project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1030 also checks the [Minimal API endpoints you write yourself](../json-and-native-aot/#minimal-api-endpoints-you-write), and LPAD1055 is the same check for the actions of [your own controllers](../json-and-native-aot/#controllers). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint filters don’t apply. `test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP. ## Diagnostics [Section titled “Diagnostics”](#diagnostics) | ID | Severity | Meaning | | -------- | -------- | ---------------------------------------------------------------------------------------------------------- | | LPAD1001 | Error | The type isn’t a Keryx request: it implements none of `IRequest<T>`, `IRequest`, `IStreamRequest<T>`. | | LPAD1002 | Error | The host’s project doesn’t reference Keryx. | | LPAD1003 | Error | A route token has no matching member. | | LPAD1004 | Error | An `[ApiRoute]` member isn’t in the route. | | LPAD1005 | Error | A complex member is bound from the route or query string. | | LPAD1006 | Error | The request can’t be built from the bound values. | | LPAD1007 | Error | A route, query or header member isn’t parsable. | | LPAD1008 | Error | Two operations share a verb and route. | | LPAD1009 | Error | A GraphQL field is declared on two mutation hosts. | | LPAD1010 | Error | The host isn’t `partial` (Minimal API: `static partial`). Has a code fix. | | LPAD1014 | Warning | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`. | | LPAD1015 | Warning | A stream operation on a GraphQL host is skipped. | | LPAD1016 | Info | An operation is skipped because Keryx can’t dispatch it on that host. | | LPAD1017 | Error | The host’s transport can’t be inferred, or its library isn’t referenced. | | LPAD1019 | Error | A query operation is listed on a mutation host. | | LPAD1020 | Error | An `Input` type has no parameterless `Create()` returning the request. | | LPAD1021 | Warning | An `[OperationHost]` setting doesn’t apply to the host’s transport. | | LPAD1023 | Warning | A `[Creates]` or `[Starts<T>]` response has no reachable location target; it answers without a `Location`. | | LPAD1024 | Warning | A host with `VersionInQueryString` lacks the Asp.Versioning package for its transport. | | LPAD1025 | Error | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`. | | LPAD1026 | Error | A patch handler is nested in a type that isn’t `partial`. | | LPAD1027 | Error | A patch handler’s `GetRequest` doesn’t return `Task<TRequest>` or `ValueTask<TRequest>`. | | LPAD1028 | Error | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`. | | LPAD1029 | Error | A patch handler patches a type that isn’t a Keryx request with a response. | | LPAD1030 | Warning | A Minimal API body or response type, or a form mapped to an object, no `JsonSerializerContext` declares. | | LPAD1040 | Error | A proto-first host lists an operation its service base has no rpc for. | | LPAD1041 | Error | A proto-first host is in a project that doesn’t reference ZeroAlloc.Mapping. | | LPAD1042 | Error | An operation doesn’t fit its rpc: unary to unary, stream to server streaming. | | LPAD1043 | Error | A mapping a proto-first operation needs isn’t declared; the message names the `[Map]` to add. | | LPAD1044 | Error | A mapping to a proto message has no update-in-place form, so the message would stay empty. | | LPAD1045 | Error | A `[Validate]` request’s response isn’t a union with an `UnprocessableEntity` (or `Problem`) case. | | LPAD1046 | Error | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type. | | LPAD1047 | Error | A response is marked both `[Starts<T>]` and `[Creates]`. | | LPAD1048 | Error | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`. | | LPAD1049 | Error | An `[IdempotencyKey]` member isn’t a string. | | LPAD1050 | Error | A patch request’s `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches. | | LPAD1051 | Error | An `[IdempotencyKey]` request’s response can’t carry `UnprocessableEntity` and `Conflict`. | | LPAD1052 | Error | A request with `[Deprecated]` isn’t `[Obsolete]`. | | LPAD1053 | Error | A `[Deprecated]` date isn’t a day (`yyyy-MM-dd`), or its sunset comes before its deprecation. | | LPAD1054 | Warning | A `[Deprecated]` request is on an HTTP host whose server doesn’t reference `Asp.Versioning.Http`. | | LPAD1055 | Warning | No JSON context declares a body or response type of a hand-written controller’s action. | | LPAD1056 | Error | An operation sets `AuthenticationSchemes` on a GraphQL host, which can’t enforce it. | | LPAD1057 | Error | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone. | | LPAD1058 | Error | An attribute on a host’s class limits who may call it, but its transport never reads it. | | LPAD1059 | Error | An authorization setting is blank, or it, a route, an audience or a header’s name can’t be read. | LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren’t reused. ## Limitations [Section titled “Limitations”](#limitations) * The generators don’t configure Asp.Versioning’s reader: a host with `VersionInQueryString` is read from the `api-version` query string unless you configure it. * Keryx is the only mediator. An application on another mediator library moves its requests and handlers to Keryx to use the generators.
+ LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerializable]` entry needs its own `TypeInfoPropertyName`; without it, SYSLIB1031 silently skips the type. LPAD1030 names each body and response type (and each form an endpoint maps to an object) no context in the project or its references declares, or reaches through its properties and collections, in every project, JIT or native AOT: LaunchPad serializes only through JSON contexts in both. Set `LaunchPadApiRequireJsonContext` to `false` to turn it off. Its code fix writes the missing entries, each with a `TypeInfoPropertyName`, onto the project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1030 also checks the [Minimal API endpoints you write yourself](../json-and-native-aot/#minimal-api-endpoints-you-write), and LPAD1055 is the same check for the actions of [your own controllers](../json-and-native-aot/#controllers). See [JSON and native AOT](../json-and-native-aot/). In an AOT application, `Configure{Operation}` receives an `IEndpointConventionBuilder`, and endpoint filters don’t apply. `test/Api/Aot` publishes such a server with `PublishAot` and checks it with a round trip over HTTP. ## Diagnostics [Section titled “Diagnostics”](#diagnostics) | ID | Severity | Meaning | | -------- | -------- | ---------------------------------------------------------------------------------------------------------- | | LPAD1001 | Error | The type isn’t a Keryx request: it implements none of `IRequest<T>`, `IRequest`, `IStreamRequest<T>`. | | LPAD1002 | Error | The host’s project doesn’t reference Keryx. | | LPAD1003 | Error | A route token has no matching member. | | LPAD1004 | Error | An `[ApiRoute]` member isn’t in the route. | | LPAD1005 | Error | A complex member is bound from the route or query string. | | LPAD1006 | Error | The request can’t be built from the bound values. | | LPAD1007 | Error | A route, query or header member isn’t parsable. | | LPAD1008 | Error | Two operations share a verb and route. | | LPAD1009 | Error | A GraphQL field is declared on two mutation hosts. | | LPAD1010 | Error | The host isn’t `partial` (Minimal API: `static partial`). Has a code fix. | | LPAD1014 | Warning | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`. | | LPAD1015 | Warning | A stream operation on a GraphQL host is skipped. | | LPAD1016 | Info | An operation is skipped because Keryx can’t dispatch it on that host. | | LPAD1017 | Error | The host’s transport can’t be inferred, or its library isn’t referenced. | | LPAD1019 | Error | A query operation is listed on a mutation host. | | LPAD1020 | Error | An `Input` type has no parameterless `Create()` returning the request. | | LPAD1021 | Warning | An `[OperationHost]` setting doesn’t apply to the host’s transport. | | LPAD1023 | Warning | A `[Creates]` or `[Starts<T>]` response has no reachable location target; it answers without a `Location`. | | LPAD1024 | Warning | A host with `VersionInQueryString` lacks the Asp.Versioning package for its transport. | | LPAD1025 | Error | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`. | | LPAD1026 | Error | A patch handler is nested in a type that isn’t `partial`. | | LPAD1027 | Error | A patch handler’s `GetRequest` doesn’t return `Task<TRequest>` or `ValueTask<TRequest>`. | | LPAD1028 | Error | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`. | | LPAD1029 | Error | A patch handler patches a type that isn’t a Keryx request with a response. | | LPAD1030 | Warning | A Minimal API body or response type, or a form mapped to an object, no `JsonSerializerContext` declares. | | LPAD1040 | Error | A proto-first host lists an operation its service base has no rpc for. | | LPAD1041 | Error | A proto-first host is in a project that doesn’t reference ZeroAlloc.Mapping. | | LPAD1042 | Error | An operation doesn’t fit its rpc: unary to unary, stream to server streaming. | | LPAD1043 | Error | A mapping a proto-first operation needs isn’t declared; the message names the `[Map]` to add. | | LPAD1044 | Error | A mapping to a proto message has no update-in-place form, so the message would stay empty. | | LPAD1045 | Error | A `[Validate]` request’s response isn’t a union with an `UnprocessableEntity` (or `Problem`) case. | | LPAD1046 | Error | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type. | | LPAD1047 | Error | A response is marked both `[Starts<T>]` and `[Creates]`. | | LPAD1048 | Error | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`. | | LPAD1049 | Error | An `[IdempotencyKey]` member isn’t a string. | | LPAD1050 | Error | A patch request’s `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches. | | LPAD1051 | Error | An `[IdempotencyKey]` request’s response can’t carry `UnprocessableEntity` and `Conflict`. | | LPAD1052 | Error | A request with `[Deprecated]` isn’t `[Obsolete]`. | | LPAD1053 | Error | A `[Deprecated]` date isn’t a day (`yyyy-MM-dd`), or its sunset comes before its deprecation. | | LPAD1054 | Warning | A `[Deprecated]` request is on an HTTP host whose server doesn’t reference `Asp.Versioning.Http`. | | LPAD1055 | Warning | No JSON context declares a body or response type of a hand-written controller’s action. | | LPAD1056 | Error | An operation sets `AuthenticationSchemes` on a GraphQL host, which can’t enforce it. | | LPAD1057 | Error | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone. | | LPAD1058 | Error | An attribute on a host’s class limits who may call it, but its transport never reads it. | | LPAD1059 | Error | An authorization setting is blank, or it, a route, an audience or a header’s name can’t be read. | | LPAD1060 | Error | An operation or its host allows anyone, but its request has an access rule. | LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren’t reused. ## Limitations [Section titled “Limitations”](#limitations) * The generators don’t configure Asp.Versioning’s reader: a host with `VersionInQueryString` is read from the `api-version` query string unless you configure it. * Keryx is the only mediator. An application on another mediator library moves its requests and handlers to Keryx to use the generators.
 
 # Choosing integration packages
 
@@ -1439,7 +1460,7 @@ With the [LaunchPad SDK](../../concepts/launchpad-sdk/) a project turns on Launc
 ```xml
 <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" Version="1.0.0" />
 ```
- An ASP.NET Core application that references it also gets `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, without which it has no caller. `LaunchPadEnableAuthorization` turns that off. ## Seeing what was added [Section titled “Seeing what was added”](#seeing-what-was-added) The packages the SDK adds are ordinary `PackageReference` items marked `IsImplicitlyDefined`, so they show up in `dotnet list package` and in the IDE’s dependencies like any other. A package the project references itself is left as the project wrote it, which is also how to pin one to another version. ## Turning a technology off [Section titled “Turning a technology off”](#turning-a-technology-off) Set the technology’s `LaunchPadEnable<Technology>` property to `false`. That removes its own package and every integration package it is part of: 
+ An ASP.NET Core application that references it also gets `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, without which it has no caller. `LaunchPadEnableAuthorization` turns that off. A HotChocolate server also needs `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`, which it references itself for now. ## Seeing what was added [Section titled “Seeing what was added”](#seeing-what-was-added) The packages the SDK adds are ordinary `PackageReference` items marked `IsImplicitlyDefined`, so they show up in `dotnet list package` and in the IDE’s dependencies like any other. A package the project references itself is left as the project wrote it, which is also how to pin one to another version. ## Turning a technology off [Section titled “Turning a technology off”](#turning-a-technology-off) Set the technology’s `LaunchPadEnable<Technology>` property to `false`. That removes its own package and every integration package it is part of: 
 ```xml
 <PropertyGroup>
   <!-- keeps NodaTime, drops Rocket.Surgery.LaunchPad.NodaTime and Rocket.Surgery.LaunchPad.NodaTime.HotChocolate -->
@@ -1535,6 +1556,577 @@ finally
 return Environment.ExitCode;
 ```
  ConsoleAppFramework keeps the service provider and the exit code in statics (`ConsoleApp.ServiceProvider`, `Environment.ExitCode`), so tests that run the application in-process must not run in parallel. The [`Sample.Command`](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/main/sample/Sample.Command) sample does this, and also configures its DryIoc container from an `IDryIocJoint`. ## Properties [Section titled “Properties”](#properties) | Property | Default | Effect | | ------------------------------------ | --------------------------- | ------------------------------------------------------------------------ | | `DovetailConsoleApp` | `true` with the console SDK | Declares the `ConsoleApp` Joint and writes `Program.cs`. | | `DovetailUseDefaultProgram` | `true` | `false` keeps the generated `Program.cs` out. | | `DovetailConsoleAppFrameworkVersion` | the version Dovetail pins | The ConsoleAppFramework version the SDK adds. | | `LaunchPadDovetailSdkVersion` | the version the SDK pins | The version of `Joinery.Dovetail.Sdk.Console` the SDK chains. | | `LaunchPadEnable<Tech>` | `true` | `false` opts the project out of a technology, as with the LaunchPad SDK. |
+
+# Events between two services
+
+> Declare an event, publish it with the changes it is about, handle it once in another service and push it to a browser, with migrations, retries and one trace.
+
+This guide builds two services. **Launch control** launches a rocket and publishes an [event](../../concepts/events/). **Tracking** handles the event once, saves what it found and pushes it to every browser that is connected. 
+```text
+POST /api/launches ─ launch control ─ outbox ─ Azure Service Bus ─ inbox ─ tracking ─ server-sent events ─ browser
+```
+ The code is that of the samples [`Sample.Events`](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/main/sample/Sample.Events), [`Sample.LaunchControl`](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/main/sample/Sample.LaunchControl) and [`Sample.Tracking`](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/main/sample/Sample.Tracking). [Events](../../concepts/events/) describes every setting and case; this page is the way through. You need the .NET 11 SDK, Docker, which runs PostgreSQL and an emulator of Service Bus here, and the [Aspire CLI](https://aspire.dev) to run both services together. In the snippets, replace the `1.0.0` of the SDKs and packages named `Rocket.Surgery.LaunchPad` with the version you use. The projects are folders side by side: 
+```text
+Sample.Events/          the events
+Sample.LaunchControl/   publishes
+Sample.Tracking/        receives, and pushes to browsers
+AppHost/                runs both
+```
+ ## Declare the event [Section titled “Declare the event”](#declare-the-event) An event is a plain type in a library both services reference. It references no transport, database or mediator: Sample.Events.csproj 
+```xml
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk/1.0.0">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Rocket.Surgery.LaunchPad.Foundation" Version="1.0.0" />
+  </ItemGroup>
+</Project>
+```
+ RocketLaunched.cs 
+```csharp
+using Rocket.Surgery.LaunchPad.Events;
+
+
+namespace Sample.Events;
+
+
+/// <summary>A rocket has left its pad.</summary>
+[Event(Name = "rocket.launched")]
+public record RocketLaunched(Guid LaunchId, string Rocket, string Pad, DateTimeOffset LaunchedAt);
+
+
+/// <summary>A ground station has the signal of a rocket.</summary>
+[Event(Name = "rocket.tracked")]
+public record RocketTracked(Guid LaunchId, string Rocket, string Station, DateTimeOffset TrackedAt);
+```
+ `Name` is what other services know the event by, so renaming the type later breaks nobody. `[Event]` also has each service’s build write the [JSON metadata](../json-and-native-aot/#the-generated-json-context) of the type. It sends nothing. ## Publish it [Section titled “Publish it”](#publish-it) Launch control is an ASP.NET Core application. For these references the [LaunchPad SDK](../../concepts/integration-packages/#events) adds LaunchPad’s packages for Service Bus, the outbox and the [AsyncAPI documents](#see-what-is-sent): Sample.LaunchControl.csproj 
+```xml
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk.Web/1.0.0">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc> <!-- no controllers or Razor Pages -->
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
+    <PackageReference Include="Keryx" Version="0.2.2" />
+    <ProjectReference Include="..\Sample.Events\Sample.Events.csproj" />
+  </ItemGroup>
+</Project>
+```
+ An **event host** lists what the service sends, and over which transport. Nothing else is ever sent: LaunchEvents.cs 
+```csharp
+using Rocket.Surgery.LaunchPad.Events;
+
+
+using Sample.Events;
+
+
+namespace Sample.LaunchControl;
+
+
+/// <summary>What launch control tells the other services.</summary>
+[EventHost(EventTransport.AzureServiceBus)]
+[Sends<RocketLaunched>]
+public static partial class LaunchEvents;
+```
+ The `DbContext` is an ordinary one. The registration of the event host adds the outbox to its model: LaunchContext.cs 
+```csharp
+using Microsoft.EntityFrameworkCore;
+
+
+namespace Sample.LaunchControl;
+
+
+public class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(options)
+{
+    public DbSet<Launch> Launches => Set<Launch>();
+}
+
+
+public class Launch
+{
+    public Guid Id { get; init; }
+
+
+    public required string Rocket { get; init; }
+
+
+    public required string Pad { get; init; }
+
+
+    public required DateTimeOffset LaunchedAt { get; init; }
+}
+```
+ The handler publishes the event, **then** saves: CreateLaunch.cs 
+```csharp
+using Keryx;
+
+
+using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+
+using Sample.Events;
+
+
+namespace Sample.LaunchControl;
+
+
+public static partial class CreateLaunch
+{
+    /// <summary>Launch a rocket</summary>
+    [Validate]
+    public sealed record Request([property: NotEmpty] string Rocket, [property: NotEmpty] string Pad) : IRequest<Result>;
+
+
+    public sealed record Response(Guid Id);
+
+
+    public readonly union Result(Response, UnprocessableEntity);
+
+
+    private static async ValueTask<Result> Handle(
+        Request request,
+        LaunchContext context,
+        IEventPublisher events,
+        TimeProvider time,
+        CancellationToken cancellationToken
+    )
+    {
+        var launch = new Launch { Id = Guid.CreateVersion7(), Rocket = request.Rocket, Pad = request.Pad, LaunchedAt = time.GetUtcNow() };
+        context.Launches.Add(launch);
+        // Published before the save: the event is a row of the outbox, and is committed with the launch or not at all.
+        await events.PublishAsync(new RocketLaunched(launch.Id, launch.Rocket, launch.Pad, launch.LaunchedAt), cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        return new Response(launch.Id);
+    }
+}
+
+
+[Operation<CreateLaunch.Request>]
+internal static partial class LaunchesEndpoints;
+```
+ `PublishAsync` only adds a row to the `DbContext`. If you save first and forget to save again, the event is lost with the scope, and a warning in the log says so. The request and response are declared in the application itself, so they need a [JSON context of its own](../json-and-native-aot/#chaining-a-context-of-your-own). LPAD1030 names a type the context leaves out. It can’t see whether `Program.cs` registers the context, as it does [below](#start-launch-control): LaunchControlJsonContext.cs 
+```csharp
+using System.Text.Json.Serialization;
+
+
+namespace Sample.LaunchControl;
+
+
+[JsonSerializable(typeof(CreateLaunch.Request), TypeInfoPropertyName = "CreateLaunchRequest")]
+[JsonSerializable(typeof(CreateLaunch.Response), TypeInfoPropertyName = "CreateLaunchResponse")]
+internal sealed partial class LaunchControlJsonContext : JsonSerializerContext;
+```
+ ### Start launch control [Section titled “Start launch control”](#start-launch-control) `Program.cs` registers the database, says where Service Bus is, and maps the operation. A [Joint](../../concepts/joints/) registers the event host: Program.cs 
+```csharp
+using Microsoft.EntityFrameworkCore;
+
+
+using Rocket.Surgery.LaunchPad.AspNetCore;
+using Rocket.Surgery.LaunchPad.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Foundation;
+
+
+using Sample.LaunchControl;
+
+
+var builder = WebApplication.CreateBuilder(args);
+
+
+builder.Services.AddDbContext<LaunchContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("launches")));
+builder.Services.Configure<AzureServiceBusOptions>(builder.Configuration.GetSection("AzureServiceBus"));
+builder.Services.AddJsonTypeInfoResolver(LaunchControlJsonContext.Default);
+
+
+var app = await builder.ConfigureDovetail();
+app.UseExceptionHandler();
+
+
+app.MapLaunchesEndpoints();
+app.MapLaunchPadHealthChecks();
+
+
+// The migrations go here: see below.
+
+
+await app.RunAsync();
+```
+ The settings come from the configuration, so a deployment names its namespace and the AppHost [below](#run-both) the emulator. In Azure, set `FullyQualifiedNamespace` there and a `Credential` in code, and leave [`CreateTopics`](../../concepts/events/#topics) off: what deploys the namespace creates the topic `rocket.launched` and the subscription `tracking`. ## Handle it once [Section titled “Handle it once”](#handle-it-once) Tracking is an ASP.NET Core application too. The SDK can’t tell that an application pushes to browsers, so the project names that package itself: Sample.Tracking.csproj 
+```xml
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk.Web/1.0.0">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
+    <PackageReference Include="Keryx" Version="0.2.2" />
+    <PackageReference Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Version="1.0.0" />
+    <ProjectReference Include="..\Sample.Events\Sample.Events.csproj" />
+  </ItemGroup>
+</Project>
+```
+ Its event host names the event and the **subscription** it is read from: LaunchReceipts.cs 
+```csharp
+using Rocket.Surgery.LaunchPad.Events;
+
+
+using Sample.Events;
+
+
+namespace Sample.Tracking;
+
+
+/// <summary>What the ground stations hear from the other services.</summary>
+[EventHost(EventTransport.AzureServiceBus, Subscription = "tracking")]
+[Receives<RocketLaunched>]
+public static partial class LaunchReceipts;
+```
+ It saves what it tracks in a database of its own, and knows two ground stations: TrackingContext.cs 
+```csharp
+using Microsoft.EntityFrameworkCore;
+
+
+namespace Sample.Tracking;
+
+
+public class TrackingContext(DbContextOptions<TrackingContext> options) : DbContext(options)
+{
+    public DbSet<Track> Tracks => Set<Track>();
+}
+
+
+public class Track
+{
+    public Guid Id { get; init; }
+
+
+    public required Guid LaunchId { get; init; }
+
+
+    public required string Rocket { get; init; }
+
+
+    public required string Station { get; init; }
+
+
+    public required DateTimeOffset TrackedAt { get; init; }
+}
+
+
+/// <param name="Name">The name of the station.</param>
+/// <param name="Horizon">How long a rocket flies before the station can see it.</param>
+internal sealed record GroundStation(string Name, TimeSpan Horizon)
+{
+    private static readonly Dictionary<string, GroundStation> _byPad = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["39A"] = new("Merritt Island", TimeSpan.Zero),
+        ["4E"] = new("Dongara", TimeSpan.FromSeconds(5)),
+    };
+
+
+    public static GroundStation? ForPad(string pad) => _byPad.GetValueOrDefault(pad);
+}
+```
+ The handler is that of a request derived from `Received<TEvent>`. It answers what becomes of the event: OnRocketLaunched.cs 
+```csharp
+using Keryx;
+
+
+using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.Validation.Rules;
+
+
+using Sample.Events;
+
+
+namespace Sample.Tracking;
+
+
+public static partial class OnRocketLaunched
+{
+    public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event);
+
+
+    // An event that breaks a rule goes to the dead-letter queue, and the handler never sees it.
+    private static void Validate(IValidationBuilder<RocketLaunched> v) => v.Ensure(x => x.Rocket).NotEmpty();
+
+
+    // The inbox has begun a transaction when this runs, and commits it when the answer is Done.
+    private static async ValueTask<Outcome> Handle(
+        Message message,
+        TrackingContext context,
+        IEventPublisher events,
+        TimeProvider time,
+        CancellationToken cancellationToken
+    )
+    {
+        var launch = message.Event;
+        // No later delivery would change this, so the event goes to the dead-letter queue at once.
+        if (GroundStation.ForPad(launch.Pad) is not { } station) return new Reject("UnknownPad") { Description = $"No ground station tracks pad {launch.Pad}." };
+
+
+        var now = time.GetUtcNow();
+        var wait = launch.LaunchedAt + station.Horizon - now;
+        if (wait > TimeSpan.Zero) return new Retry(wait) { Reason = $"{launch.Rocket} is still below the horizon of {station.Name}." };
+
+
+        context.Tracks.Add(new() { Id = Guid.CreateVersion7(), LaunchId = launch.LaunchId, Rocket = launch.Rocket, Station = station.Name, TrackedAt = now });
+        // Browsers get it once the inbox has committed.
+        await events.PublishAsync(new RocketTracked(launch.LaunchId, launch.Rocket, station.Name, now), cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        return new Done();
+    }
+}
+```
+ | The handler answers | What becomes of the event | | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- | | `Done` | The inbox records it with the handler’s changes, and it leaves the subscription. | | `Retry` | Everything the handler saved is rolled back, and it is delivered again after the delay, or after a growing one if you name none. | | `Reject` | Everything is rolled back, and it goes to the subscription’s dead-letter queue with the reason. | | nothing, as it throws | The same as `Retry`, and the exception is logged. | A subscription allows ten deliveries by default. After the last one Service Bus moves the event to the dead-letter queue itself, so an event is never dropped without a trace. [Retries](../../concepts/events/#retries) has the delays and what waiting costs. ## Push it to a browser [Section titled “Push it to a browser”](#push-it-to-a-browser) A second event host lists what browsers get. A host over server-sent events asks for an authenticated user, unless it says otherwise: TrackingEvents.cs 
+```csharp
+using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Events;
+
+
+using Sample.Events;
+
+
+namespace Sample.Tracking;
+
+
+/// <summary>What the ground stations tell whoever has the tracking page open.</summary>
+[EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+[Sends<RocketTracked>(Audience = ApiAudience.Public, Version = "1.0")]
+public static partial class TrackingEvents;
+```
+ A browser gets only the events published while it is connected, so the page needs an operation that says what there is already: ListTracks.cs 
+```csharp
+using System.Text.Json.Serialization;
+
+
+using Keryx;
+
+
+using Microsoft.EntityFrameworkCore;
+
+
+using Rocket.Surgery.LaunchPad.Api;
+
+
+using Sample.Events;
+
+
+namespace Sample.Tracking;
+
+
+public static partial class ListTracks
+{
+    /// <summary>The rockets the ground stations follow, the last twenty</summary>
+    public sealed record Request : IRequest<IReadOnlyList<RocketTracked>>;
+
+
+    private static async ValueTask<IReadOnlyList<RocketTracked>> Handle(Request request, TrackingContext context, CancellationToken cancellationToken) =>
+        await context.Tracks
+                     .OrderByDescending(track => track.TrackedAt)
+                     .Take(20)
+                     .Select(track => new RocketTracked(track.LaunchId, track.Rocket, track.Station, track.TrackedAt))
+                     .ToListAsync(cancellationToken);
+}
+
+
+[Operation<ListTracks.Request>]
+internal static partial class TracksEndpoints;
+
+
+[JsonSerializable(typeof(IReadOnlyList<RocketTracked>))]
+internal sealed partial class TrackingJsonContext : JsonSerializerContext;
+```
+ `Program.cs` serves the page and maps both the operation and the event host: Program.cs 
+```csharp
+using Microsoft.EntityFrameworkCore;
+
+
+using Rocket.Surgery.LaunchPad.AspNetCore;
+using Rocket.Surgery.LaunchPad.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Foundation;
+
+
+using Sample.Tracking;
+
+
+var builder = WebApplication.CreateBuilder(args);
+
+
+builder.Services.AddDbContext<TrackingContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("tracking")));
+builder.Services.Configure<AzureServiceBusOptions>(builder.Configuration.GetSection("AzureServiceBus"));
+builder.Services.AddJsonTypeInfoResolver(TrackingJsonContext.Default);
+
+
+var app = await builder.ConfigureDovetail();
+app.UseExceptionHandler();
+
+
+app.UseFileServer(); // wwwroot/index.html
+app.MapTracksEndpoints();
+app.MapTrackingEvents(); // GET /events/tracking
+app.MapLaunchPadHealthChecks();
+
+
+// The migrations go here: see below.
+
+
+await app.RunAsync();
+```
+ The page connects first, and reads the list each time it has connected. In that order nothing falls between the two: wwwroot/index.html 
+```html
+<!doctype html>
+<title>Rockets in sight</title>
+<ul id="tracks"></ul>
+<script type="module">
+    const shown = new Set();
+
+
+    function show(track) {
+        // The list and a push can both have a launch.
+        if (shown.has(track.launchId)) return;
+        shown.add(track.launchId);
+        const item = document.createElement('li');
+        item.textContent = `${track.rocket}: ${track.station}`;
+        document.getElementById('tracks').prepend(item);
+    }
+
+
+    const events = new EventSource('/events/tracking');
+    events.addEventListener('rocket.tracked', (message) => show(JSON.parse(message.data)));
+    events.addEventListener('open', async () => {
+        const response = await fetch('/api/tracks');
+        for (const track of (await response.json()).reverse()) show(track);
+    });
+</script>
+```
+ [SignalR](../../concepts/events/#signalr) instead takes another package, `EventTransport.SignalR` on the host and SignalR’s client in the page. The handler stays as it is. ## Migrations [Section titled “Migrations”](#migrations) The outbox and the inbox are three tables in the application’s own `DbContext`, so they are in its migrations. `dotnet ef` needs no `IDesignTimeDbContextFactory`: it takes the `DbContext` from the application, with the tables. Run this in the folder of each service: 
+```bash
+dotnet tool install --global dotnet-ef
+```
+ 
+```bash
+dotnet ef migrations add Initial
+```
+ The migration creates `LaunchPadOutbox`, `LaunchPadOutboxLease` and `LaunchPadInbox` beside your own table. Add one again after an update of LaunchPad that changes them; `dotnet ef migrations has-pending-model-changes` tells. In production, apply migrations when you deploy, before the new version starts, and not from each instance. For development, do it in each service’s `Program.cs`, before `RunAsync()`: Program.cs 
+```csharp
+if (app.Environment.IsDevelopment() && !DocumentBuild.IsRunning)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var database = scope.ServiceProvider.GetRequiredService<LaunchContext>().Database; // TrackingContext in tracking
+    await database.MigrateAsync();
+}
+```
+ `DocumentBuild.IsRunning` is true while a build runs the application only to [write its documents](../../concepts/events/#files-written-by-the-build), where there is no database. ## Run both [Section titled “Run both”](#run-both) An [Aspire](https://aspire.dev) AppHost starts the containers and both services. [Floci](https://floci.io/floci-az/) is the emulator of Service Bus. It gets the Docker socket because it starts the broker in a container of its own: AppHost.csproj 
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Floci" Version="17.0.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" /> <!-- Aspire's own version has a known vulnerability -->
+  </ItemGroup>
+</Project>
+```
+ AppHost.cs 
+```csharp
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
+
+
+var builder = DistributedApplication.CreateBuilder(args);
+
+
+var postgres = builder.AddPostgres("postgres");
+var azure = builder.AddFlociAzure("azure").WithImageTag("0.20.0").WithDockerSocket();
+var serviceBus = azure.WithServiceBus("service-bus");
+
+
+var tracking = AddService("tracking", "../Sample.Tracking/Sample.Tracking.csproj", "tracking");
+// Tracking creates its subscription when it starts, and a topic drops what it gets before that.
+AddService("launch-control", "../Sample.LaunchControl/Sample.LaunchControl.csproj", "launches").WaitFor(tracking);
+
+
+builder.Build().Run();
+
+
+IResourceBuilder<DotnetProjectResource> AddService(string name, string project, string database)
+{
+    var data = postgres.AddDatabase($"{database}-db", database);
+    var administration = azure.Resource.PrimaryEndpoint.Property(EndpointProperty.HostAndPort);
+    return builder.AddDotnetProject(name, project, options => options.ExcludeLaunchProfile = true)
+                  .WithHttpEndpoint()
+                  .WithHttpHealthCheck("/health")
+                  .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
+                  .WithReference(data, database) // ConnectionStrings__launches, ConnectionStrings__tracking
+                  .WithEnvironment("AzureServiceBus__ConnectionString", serviceBus)
+                  // The emulator manages its topics on another port than its broker.
+                  .WithEnvironment(
+                       "AzureServiceBus__AdministrationConnectionString",
+                       $"Endpoint=sb://{administration};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=devkey;UseDevelopmentEmulator=true;"
+                   )
+                  .WithEnvironment("AzureServiceBus__CreateTopics", "true") // for development only
+                  .WaitFor(data)
+                  .WaitFor(serviceBus);
+}
+```
+ The AppHost needs a launch profile that says this is development. Without one it runs as production, the services with it, and neither [applies its migrations](#migrations): they start, and every request fails as there are no tables. Properties/launchSettings.json 
+```json
+{
+    "profiles": {
+        "AppHost": {
+            "commandName": "Project",
+            "environmentVariables": {
+                "DOTNET_ENVIRONMENT": "Development"
+            }
+        }
+    }
+}
+```
+ Start it in the folder of the AppHost: 
+```bash
+aspire run
+```
+ Open the address of `tracking` from the dashboard, then launch a rocket at the address of `launch-control`: 
+```bash
+curl -X POST http://localhost:PORT/api/launches -H 'Content-Type: application/json' -d '{"rocket":"Saturn V","pad":"39A"}'
+```
+ The rocket appears on the page. One from pad `4E` takes five seconds, and one from any other pad never appears: `tracking` logs that it was rejected. In the LaunchPad repository, `aspire run` starts the same with the other samples. There `launch-control` has commands in the dashboard that launch rockets, and one that sends the same event twice. ### See what is sent [Section titled “See what is sent”](#see-what-is-sent) `/scalar` on each service shows its documents. It opens on `v1`, which is empty here, as it lists only endpoints written by hand. Choose another at the top left: * `internal` has the operations of the service. * `internal events` has the topic, and on `tracking` the subscription. It is an [AsyncAPI document](../../concepts/events/#asyncapi-documents). * `public-v1 events`, on `tracking` only, has what a browser gets. The descriptions come from the XML documentation of the events and event hosts, in projects that set `GenerateDocumentationFile`. ### Follow one launch [Section titled “Follow one launch”](#follow-one-launch) In the dashboard, open **Traces** and choose a `POST /api/launches`. It is one trace, through both services and the broker: 
+```text
+POST /api/launches              launch-control
+  publish RocketLaunched        launch-control
+    send rocket.launched        launch-control, from the outbox
+    process rocket.launched     tracking, one for each delivery
+      publish RocketTracked     tracking
+        send rocket.tracked     tracking, to the browsers
+```
+ The dashboard shows the spans that send and process under names of its own: `MSG servicebus rocket.launched` for both of Service Bus, one in each service, and `MSG server_sent_events TrackingEvents` for the push. A `process` span has the outcome in `launchpad.event.outcome`, and `launchpad.event.repeated` where the inbox skipped a repeat. The browser’s end isn’t in the trace, as server-sent events have no place for it; the `id` of an event there is `messaging.message.id` on the spans. An application without Joints [adds the activity source itself](../../concepts/events/#tracing). ## What is promised, and what isn’t [Section titled “What is promised, and what isn’t”](#what-is-promised-and-what-isnt) **The outbox** promises that an event is sent if its changes are committed, and never if they aren’t. * It is sent **at least once**. A process that dies between sending an event and deleting its row leaves it to be sent again, with the same ID. * **The order isn’t promised**, not even for the events of one topic. * An event Service Bus **refuses**, such as one too large for its topic, stays in the table with the reason, and the others go on. Look for `RefusedAt`. * It ends at Service Bus. A topic without a subscription drops what it gets. **The inbox** promises that the changes a handler saves in its `DbContext` are committed once for each event, however often and however many at a time it is delivered. * **Only that `DbContext`.** An e-mail or a request to another service happens again when the handler runs again. Publish an event from the handler and do it there, or pass the event’s `Id` along as an [idempotency key](../api-generators/#idempotency). * **The transaction is the inbox’s.** The handler saves before it answers `Done`, and doesn’t commit or roll back itself. Changes it leaves unsaved fail the delivery. * **For seven days**, or as long as `InboxOptions.Retention` says. * **Events are told apart by their `Source` and `Id`.** A sender without LaunchPad has to give a repeat the same ones. **A push to clients** promises less, on purpose: it happens after the commit, once, and to who is connected. * A process that dies right after the commit pushes nothing, and nothing is replayed. That is why the page reads the list. * Only clients connected to the **instance** that published get the event. Between several, SignalR can use a [backplane](../../concepts/events/#several-instances); server-sent events have none. * An event that only push hosts list, published **outside** a transaction, goes out at once. Publish it after the save there. In a handler of a received event the inbox’s transaction is open, so it waits for the commit. ## Changing an event [Section titled “Changing an event”](#changing-an-event) The services are deployed one at a time, and events wait in outboxes, subscriptions and dead-letter queues, so both sides meet old and new events for a while. * **Add members, and make them optional** for those who read them. Don’t rename or remove one that is read somewhere. * **For a change that breaks readers, declare a second event** with a name of its own, such as `rocket.launched.v2`, and publish both until nobody receives the first. Mark the first `[Obsolete]`, and its document says so. * **`Version` on `[Sends<T>]` names the AsyncAPI document**, and changes neither the topic nor the address. It tells readers which contract they look at. * **Renaming an event or an event host’s class leaves unsent rows behind** in the outbox. Let it empty first. ## Where it runs [Section titled “Where it runs”](#where-it-runs) * **Databases.** The outbox and the inbox work on any relational database of Entity Framework Core, and are tested on PostgreSQL, SQL Server and SQLite. For one of these, change the provider’s package and `UseNpgsql`, and make the migrations with it. [SQL Server](../../concepts/events/#sql-server) needs read committed snapshot isolation, and [SQLite](../../concepts/events/#sqlite) has one writer at a time, so every other write waits while a handler runs. For another database, also reference `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself, and try it out first: the [check at startup](../../concepts/events/#the-database) finds only part of what can go wrong. * **Azure Functions.** An application there receives through Service Bus triggers with `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`, and the event hosts and handlers stay as they are here. `Rocket.Surgery.LaunchPad.AzureFunctions.Events` sends an outbox on a timer. Read [Receiving in Azure Functions](../../concepts/events/#receiving-in-azure-functions) first: one setting there keeps events out of the dead-letter queue. * **Native AOT.** Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work. The outbox and the inbox don’t, as Entity Framework Core doesn’t, so neither do the two services of this guide. A service that only receives does with `Inbox = false` on its event host; its handlers then have to be safe to run twice. * **Authorization.** Who may connect to an event host is said with its own [settings](../../concepts/events/#who-receives-an-event). The package [`Rocket.Surgery.LaunchPad.Authorization`](../../concepts/authorization/) doesn’t cover received events yet: an application that references it refuses all of them ([#3583](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3583)).
 
 # Health checks
 
@@ -1660,7 +2252,7 @@ app.MapGet("/rockets", ([FromQuery] RocketState? state, [FromQuery] Guid[] ids) 
 [ProducesResponseType<FileResult>(200, "image/png")]
 public IActionResult GetPatch(Guid id) => File(patches.Open(id), "image/png");
 ```
- LPAD1055 reports any other stream, result or collection of uploads: name one of the types above instead, such as `Stream` for a stream of your own. A class or a collection a Minimal API endpoint binds a form to (`[FromForm] Upload upload`) is your own type, which only a JSON context can say the members of, with or without a file in it. The endpoint works without one, but the document that describes it answers 500, and **LPAD1030** names the type where the project serves one. No document lists an endpoint mapped with `Map` or `MapFallback`. MVC lists the members of such a class itself, so a controller needs no context. The metadata is for the documents only. ASP.NET Core writes what a Minimal API handler returns as JSON, so a handler that returns a `Stream` answers 500; return `TypedResults.Stream` or `TypedResults.File`. ## Package compatibility [Section titled “Package compatibility”](#package-compatibility) What works under native AOT lives in its own packages. A package that sets `IsAotCompatible` has no trimming or native AOT warning in its own code; where a dependency can’t be AOT compatible, the part that needs it is in a separate package named for what it is, which references the AOT compatible one. A package whose dependencies aren’t usable under native AOT doesn’t claim it. | Package | Native AOT | Notes | | --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | | `Rocket.Surgery.LaunchPad.Foundation` | yes | | | `Rocket.Surgery.LaunchPad.Primitives` | yes | | | `Rocket.Surgery.LaunchPad.AspNetCore` | yes | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging. | | `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` | **no** | MVC Core with application parts, the MVC API explorer, MVC’s JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn’t support MVC with native AOT. | | `Rocket.Surgery.LaunchPad.Grpc` | yes | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t. | | `Rocket.Surgery.LaunchPad.Authorization` | yes | Access rules of requests. | | `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` | yes | Their caller in ASP.NET Core, and the refusal at an endpoint. | | `Rocket.Surgery.LaunchPad.AsyncApi` | yes | The library that writes the documents warns (below). | | `Rocket.Surgery.LaunchPad.Foundation.Events` | yes | | | `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` | yes | The request of a received event. | | `Rocket.Surgery.LaunchPad.ServerSentEvents` | yes | The event hosts’ endpoints. | | `Rocket.Surgery.LaunchPad.SignalR` | yes | The event hosts’ hubs over JSON. ASP.NET Core’s MessagePack protocol for SignalR doesn’t support native AOT. | | `Rocket.Surgery.LaunchPad.AzureServiceBus` | yes | Sending needs the outbox too, which isn’t supported (below). An event host that only receives works with `Inbox = false`. | | `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions` | **no** | The Service Bus triggers: the Azure Functions worker doesn’t support native AOT. | | `Rocket.Surgery.LaunchPad.EntityFramework.Events` | **no** | The outbox and the inbox: Entity Framework Core doesn’t support native AOT yet (below). | | `Rocket.Surgery.LaunchPad.AzureFunctions.Events` | **no** | The timer that sends the outbox, which isn’t supported (below). | | `Rocket.Surgery.LaunchPad.StrawberryShake` | yes | | | `Rocket.Surgery.LaunchPad.NodaTime` | yes | LaunchPad’s own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn’t AOT compatible yet. | | `Rocket.Surgery.LaunchPad.Spatial` | yes | Geometries only: GeoJSON features aren’t supported under native AOT (below). | | `Rocket.Surgery.LaunchPad.HotChocolate` | **no** | Hot Chocolate’s server isn’t usable under native AOT yet (below). | `test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them. It fails on any warning except the dependency warnings `test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below. `test/Api/Aot/Authorization.Aot` is a console application that checks that access rules hold under native AOT. `test/Api/Aot/Api.Aot.Application` is an application wired by its Joints, whose OpenAPI and AsyncAPI documents have to be the same under native AOT as under JIT. ### What isn’t supported under native AOT [Section titled “What isn’t supported under native AOT”](#what-isnt-supported-under-native-aot) **MVC.** ASP.NET Core doesn’t support controllers, Razor Pages or views with native AOT. Reference `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` only in an application that uses them; `Rocket.Surgery.LaunchPad.AspNetCore` alone gives Minimal APIs, problem details and OpenAPI. **Entity Framework Core.** Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from the application’s types at run time. `Rocket.Surgery.LaunchPad.EntityFramework.Events` is built on it, so an application with an event host over Azure Service Bus can’t be published with `PublishAot`, unless the host only receives and turns its [inbox](../../concepts/events/#handled-once) off. **Hot Chocolate.** Most Hot Chocolate packages declare `IsAotCompatible`, but `HotChocolate.Types` still produces trimming and AOT warnings, `HotChocolate.Data` (filtering, sorting, projections) and `GreenDonut` declare nothing, and a native AOT server fails at startup unless `HotChocolate.Types` is kept from trimming ([ChilliCream/graphql-platform#10566](https://github.com/ChilliCream/graphql-platform/issues/10566)). `Rocket.Surgery.LaunchPad.HotChocolate` uses `HotChocolate.Data` to name nested filter and sort types, so it doesn’t claim `IsAotCompatible`. Strong IDs need nothing from it: the [Primitives HotChocolate Joint](../../concepts/domain-primitives/#in-openapi-graphql-ef-core-and-dapper) makes each one an `ID` scalar (by default) from a registry written at build time. **GeoJSON features.** `Rocket.Surgery.LaunchPad.Spatial` adds NetTopologySuite.IO.GeoJSON4STJ’s converters. Its geometry converters are AOT safe; its converters for `IFeature`, `FeatureCollection` and `IAttributesTable` serialize the id, the attributes and the geometry with `JsonSerializer` by their runtime type, so a native AOT publish warns (IL2104, IL3053 for `NetTopologySuite.IO.GeoJSON4STJ`). Under native AOT they only work for values a JSON context in the options knows, and anything else throws `NotSupportedException`. Serialize geometries, or a type of your own that holds one, rather than features. No System.Text.Json GeoJSON library is AOT compatible today. **AsyncAPI documents** work, but publishing an application with `Rocket.Surgery.LaunchPad.AsyncApi`, which the LaunchPad SDK adds for the package of an [event transport](../../concepts/integration-packages/#events), prints warnings (IL2104, IL3053) for `Bielu.AspNetCore.AsyncApi`, `ByteBard.AsyncAPI` and `System.Reflection.DispatchProxy`. They are about attributes, comments and settings those libraries read through reflection, which LaunchPad doesn’t use. An application that turns warnings into errors has to leave these two out (`WarningsNotAsErrors`), or the package (`LaunchPadEnableAsyncApi=false`). **Code first gRPC services.** The gRPC services LaunchPad generates from operation hosts serialize with protobuf-net’s runtime model, which reflects over contracts and emits IL, so they don’t work under native AOT. `Rocket.Surgery.LaunchPad.Grpc` itself is AOT compatible. The NodaTime converters are LaunchPad’s own until NodaTime.Serialization.SystemTextJson supports native AOT ([nodatime/nodatime.serialization#121](https://github.com/nodatime/nodatime.serialization/issues/121)): its `Interval` and `DateInterval` converters look up the `Instant` and `LocalDate` converters with `JsonSerializerOptions.GetConverter(Type)`, which requires unreferenced and dynamic code. LaunchPad’s write the same JSON.
+ LPAD1055 reports any other stream, result or collection of uploads: name one of the types above instead, such as `Stream` for a stream of your own. A class or a collection a Minimal API endpoint binds a form to (`[FromForm] Upload upload`) is your own type, which only a JSON context can say the members of, with or without a file in it. The endpoint works without one, but the document that describes it answers 500, and **LPAD1030** names the type where the project serves one. No document lists an endpoint mapped with `Map` or `MapFallback`. MVC lists the members of such a class itself, so a controller needs no context. The metadata is for the documents only. ASP.NET Core writes what a Minimal API handler returns as JSON, so a handler that returns a `Stream` answers 500; return `TypedResults.Stream` or `TypedResults.File`. ## Package compatibility [Section titled “Package compatibility”](#package-compatibility) What works under native AOT lives in its own packages. A package that sets `IsAotCompatible` has no trimming or native AOT warning in its own code; where a dependency can’t be AOT compatible, the part that needs it is in a separate package named for what it is, which references the AOT compatible one. A package whose dependencies aren’t usable under native AOT doesn’t claim it. | Package | Native AOT | Notes | | --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | | `Rocket.Surgery.LaunchPad.Foundation` | yes | | | `Rocket.Surgery.LaunchPad.Primitives` | yes | | | `Rocket.Surgery.LaunchPad.AspNetCore` | yes | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging. | | `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` | **no** | MVC Core with application parts, the MVC API explorer, MVC’s JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn’t support MVC with native AOT. | | `Rocket.Surgery.LaunchPad.Grpc` | yes | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t. | | `Rocket.Surgery.LaunchPad.Authorization` | yes | Access rules of requests. | | `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` | yes | Their caller in ASP.NET Core, and the refusal at an endpoint. | | `Rocket.Surgery.LaunchPad.AsyncApi` | yes | The library that writes the documents warns (below). | | `Rocket.Surgery.LaunchPad.Foundation.Events` | yes | | | `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` | yes | The request of a received event. | | `Rocket.Surgery.LaunchPad.ServerSentEvents` | yes | The event hosts’ endpoints. | | `Rocket.Surgery.LaunchPad.SignalR` | yes | The event hosts’ hubs over JSON. ASP.NET Core’s MessagePack protocol for SignalR doesn’t support native AOT. | | `Rocket.Surgery.LaunchPad.AzureServiceBus` | yes | Sending needs the outbox too, which isn’t supported (below). An event host that only receives works with `Inbox = false`. | | `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions` | **no** | The Service Bus triggers: the Azure Functions worker doesn’t support native AOT. | | `Rocket.Surgery.LaunchPad.EntityFramework.Events` | **no** | The outbox and the inbox: Entity Framework Core doesn’t support native AOT yet (below). | | `Rocket.Surgery.LaunchPad.AzureFunctions.Events` | **no** | The timer that sends the outbox, which isn’t supported (below). | | `Rocket.Surgery.LaunchPad.StrawberryShake` | yes | | | `Rocket.Surgery.LaunchPad.NodaTime` | yes | LaunchPad’s own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn’t AOT compatible yet. | | `Rocket.Surgery.LaunchPad.Spatial` | yes | Geometries only: GeoJSON features aren’t supported under native AOT (below). | | `Rocket.Surgery.LaunchPad.HotChocolate` | **no** | Hot Chocolate’s server isn’t usable under native AOT yet (below). | | `Rocket.Surgery.LaunchPad.Authorization.HotChocolate` | **no** | The caller of access rules in GraphQL fields, for the same reason. | `test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them. It fails on any warning except the dependency warnings `test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below. `test/Api/Aot/Authorization.Aot` is a console application that checks that access rules hold under native AOT. `test/Api/Aot/Api.Aot.Application` is an application wired by its Joints, whose OpenAPI and AsyncAPI documents have to be the same under native AOT as under JIT. ### What isn’t supported under native AOT [Section titled “What isn’t supported under native AOT”](#what-isnt-supported-under-native-aot) **MVC.** ASP.NET Core doesn’t support controllers, Razor Pages or views with native AOT. Reference `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` only in an application that uses them; `Rocket.Surgery.LaunchPad.AspNetCore` alone gives Minimal APIs, problem details and OpenAPI. **Entity Framework Core.** Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from the application’s types at run time. `Rocket.Surgery.LaunchPad.EntityFramework.Events` is built on it, so an application with an event host over Azure Service Bus can’t be published with `PublishAot`, unless the host only receives and turns its [inbox](../../concepts/events/#handled-once) off. **Hot Chocolate.** Most Hot Chocolate packages declare `IsAotCompatible`, but `HotChocolate.Types` still produces trimming and AOT warnings, `HotChocolate.Data` (filtering, sorting, projections) and `GreenDonut` declare nothing, and a native AOT server fails at startup unless `HotChocolate.Types` is kept from trimming ([ChilliCream/graphql-platform#10566](https://github.com/ChilliCream/graphql-platform/issues/10566)). `Rocket.Surgery.LaunchPad.HotChocolate` uses `HotChocolate.Data` to name nested filter and sort types, so it doesn’t claim `IsAotCompatible`. Strong IDs need nothing from it: the [Primitives HotChocolate Joint](../../concepts/domain-primitives/#in-openapi-graphql-ef-core-and-dapper) makes each one an `ID` scalar (by default) from a registry written at build time. **GeoJSON features.** `Rocket.Surgery.LaunchPad.Spatial` adds NetTopologySuite.IO.GeoJSON4STJ’s converters. Its geometry converters are AOT safe; its converters for `IFeature`, `FeatureCollection` and `IAttributesTable` serialize the id, the attributes and the geometry with `JsonSerializer` by their runtime type, so a native AOT publish warns (IL2104, IL3053 for `NetTopologySuite.IO.GeoJSON4STJ`). Under native AOT they only work for values a JSON context in the options knows, and anything else throws `NotSupportedException`. Serialize geometries, or a type of your own that holds one, rather than features. No System.Text.Json GeoJSON library is AOT compatible today. **AsyncAPI documents** work, but publishing an application with `Rocket.Surgery.LaunchPad.AsyncApi`, which the LaunchPad SDK adds for the package of an [event transport](../../concepts/integration-packages/#events), prints warnings (IL2104, IL3053) for `Bielu.AspNetCore.AsyncApi`, `ByteBard.AsyncAPI` and `System.Reflection.DispatchProxy`. They are about attributes, comments and settings those libraries read through reflection, which LaunchPad doesn’t use. An application that turns warnings into errors has to leave these two out (`WarningsNotAsErrors`), or the package (`LaunchPadEnableAsyncApi=false`). **Code first gRPC services.** The gRPC services LaunchPad generates from operation hosts serialize with protobuf-net’s runtime model, which reflects over contracts and emits IL, so they don’t work under native AOT. `Rocket.Surgery.LaunchPad.Grpc` itself is AOT compatible. The NodaTime converters are LaunchPad’s own until NodaTime.Serialization.SystemTextJson supports native AOT ([nodatime/nodatime.serialization#121](https://github.com/nodatime/nodatime.serialization/issues/121)): its `Interval` and `DateInterval` converters look up the `Instant` and `LocalDate` converters with `JsonSerializerOptions.GetConverter(Type)`, which requires unreferenced and dynamic code. LaunchPad’s write the same JSON.
 
 # Migrating to 2.0
 
