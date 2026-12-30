@@ -124,10 +124,22 @@ public class InheritFromCompileTests() : GeneratorTest()
         },
     ];
 
+    // With is no more accessible than the type it takes, which another assembly doesn't show at all.
+    private static readonly Case[] _lessAccessible =
+    [
+        new("an internal type for a public one", "internal class Model { public string First { get; set; } = \"\"; }", "[InheritFrom(typeof(Model))] public partial class Request;", "First"),
+        new("a private type beside it", "public class Unused;", "public static partial class Edit { private class Model { public string First { get; set; } = \"\"; } [InheritFrom(typeof(Model))] public partial class Request; }", "First"),
+        new("a protected type around it", "public class Unused;", "public partial class Edit { protected class Model { public string First { get; set; } = \"\"; } protected internal class Other { public string Second { get; set; } = \"\"; } private protected class Third { public string Last { get; set; } = \"\"; } [InheritFrom(typeof(Model)), InheritFrom(typeof(Other)), InheritFrom(typeof(Third))] public partial record Request; }", "First", "Second", "Last"),
+        new("a generic type of an internal one", "internal class Item; public class Page<T> { public int Count { get; set; } }", "[InheritFrom(typeof(Page<Item>))] public partial record Request;", "Count"),
+    ];
+
+    public static IEnumerable<Func<Case>> LessAccessible() => _lessAccessible.Select(static @case => (Func<Case>)( () => @case ));
+
     public static IEnumerable<Func<Case>> Cases() => _cases.Select(static @case => (Func<Case>)( () => @case ));
 
     [Test]
     [MethodDataSource(nameof(Cases))]
+    [MethodDataSource(nameof(LessAccessible))]
     public async Task Should_Compile_For_A_Type_Of_The_Project(Case @case)
     {
         var result = await Builder.AddSources(Contracts(@case.Source), Requests(@case.Target)).CompileAsync(TestContext.CancellationToken);

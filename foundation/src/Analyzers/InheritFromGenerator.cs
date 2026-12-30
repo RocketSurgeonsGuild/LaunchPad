@@ -247,10 +247,7 @@ public class InheritFromGenerator : IIncrementalGenerator
                                 {
                                     Accessibility.Public => Accessibility.Public,
                                     Accessibility.Internal or Accessibility.ProtectedOrInternal => Accessibility.Internal,
-                                    Accessibility.NotApplicable => throw new NotImplementedException(),
-                                    Accessibility.Private => throw new NotImplementedException(),
-                                    Accessibility.ProtectedAndInternal => throw new NotImplementedException(),
-                                    Accessibility.Protected => throw new NotImplementedException(),
+                                    Accessibility.NotApplicable or Accessibility.Private or Accessibility.ProtectedAndInternal or Accessibility.Protected => Accessibility.Private,
                                     _ => Accessibility.Private,
                                 }
                             )
