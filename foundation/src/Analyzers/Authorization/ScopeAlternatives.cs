@@ -24,10 +24,13 @@ internal sealed record ScopeAlternatives(ImmutableArray<ImmutableArray<string>> 
     public static ScopeAlternatives Of(IEnumerable<AccessRuleModel> rules)
     {
         var all = rules.ToImmutableArray();
-        var needed = all.Where(rule => rule.Kind == AccessRuleKind.AllScopes).SelectMany(rule => rule.Names).Distinct(StringComparer.Ordinal).ToImmutableArray();
+        var some = all.Where(rule => rule is { Kind: AccessRuleKind.AnyScope, IsReadable: true, Names.IsEmpty: false }).ToImmutableArray();
+        // Any one of a single scope is that scope.
+        var needed = all.Where(rule => rule.Kind == AccessRuleKind.AllScopes).Concat(some.Where(rule => rule.Names.Length == 1)).SelectMany(rule => rule.Names).Distinct(StringComparer.Ordinal).ToImmutableArray();
         ImmutableArray<ImmutableArray<string>> alternatives = [needed];
         var isCut = false;
-        foreach (var rule in all.Where(rule => rule is { Kind: AccessRuleKind.AnyScope, IsReadable: true, Names.IsEmpty: false }))
+        // A rule with few scopes often meets one that has these and more, so it goes first and the number stays small.
+        foreach (var rule in some.OrderBy(rule => rule.Names.Length))
         {
             // An alternative that has one of the scopes already meets the rule as it is.
             var multiplied = alternatives.SelectMany(scopes => scopes.Any(rule.Names.Contains) ? [scopes] : rule.Names.Select(scope => scopes.Add(scope))).ToImmutableArray();

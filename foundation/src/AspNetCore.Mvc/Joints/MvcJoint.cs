@@ -28,7 +28,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class MvcJoint(AspNetCoreMvcOptions? options = null) : IServiceJoint
+public sealed class MvcJoint(AspNetCoreMvcOptions? options = null) : IServiceJoint
 {
     /// <summary>
     ///     Registers the MVC services, and adds the application parts found through the Specular provider in the context.

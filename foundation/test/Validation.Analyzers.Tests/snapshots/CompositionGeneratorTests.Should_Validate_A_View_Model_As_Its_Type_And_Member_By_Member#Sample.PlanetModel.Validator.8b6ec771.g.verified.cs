@@ -117,6 +117,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureComment(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MaxLength(value, 20))
             {
                 sink.Add("Comment", "MaxLength", "{Name} must be at most {Max} characters long", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Comment"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Max", 20));

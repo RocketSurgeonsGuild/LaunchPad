@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Events.AzureFunctions.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class OutboxTimerJoint : IServiceJoint
+public sealed class OutboxTimerJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

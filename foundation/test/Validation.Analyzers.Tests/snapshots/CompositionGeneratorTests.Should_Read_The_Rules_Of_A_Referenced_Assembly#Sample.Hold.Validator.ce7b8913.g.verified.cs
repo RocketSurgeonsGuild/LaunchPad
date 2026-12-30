@@ -92,6 +92,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureCode(string? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
+            if (sink.IsDone) return sink;
+
             sink = await global::Contracts.ReservationGeneratedValidator.EnsureCode(value, sink, cancellationToken).ConfigureAwait(false);
             return sink;
         }

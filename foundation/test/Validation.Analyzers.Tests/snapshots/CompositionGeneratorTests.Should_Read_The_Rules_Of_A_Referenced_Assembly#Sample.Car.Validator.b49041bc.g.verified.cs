@@ -125,6 +125,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureDoors(int value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.InclusiveBetween(value, (int)(2), (int)(5)))
             {
                 sink.Add("Doors", "InclusiveBetween", "{Name} must be between {Min} and {Max}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Doors"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Min", (int)(2)), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Max", (int)(5)));

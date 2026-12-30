@@ -10,6 +10,11 @@
         -->
         <CompilerVisibleProperty Include="LaunchPadApiRequireJsonContext" />
         <CompilerVisibleProperty Include="LaunchPadAspNetCoreJsonReflection" />
+        <!--
+            A library whose HTTP hosts no OpenAPI document describes, as it doesn't reference OpenAPI, gets LPAD1061 on each of them. The switch with
+            which the LaunchPad SDK leaves OpenAPI out turns it off, in a project without the SDK too.
+        -->
+        <CompilerVisibleProperty Include="LaunchPadEnableOpenApi" />
     </ItemGroup>
     <!--
         Operation summaries and descriptions, and the descriptions of the schemas in the OpenAPI document, come from XML documentation, and
