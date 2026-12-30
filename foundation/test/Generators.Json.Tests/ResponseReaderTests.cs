@@ -39,6 +39,16 @@ public partial class ResponseReaderTests() : GeneratorTest()
         yield return () => new("a stream of unions", "IStreamRequest<Result>", "public union Result(RocketModel, NameConflict);", "RocketModel", ["RocketModel", "NameConflict"], "NameConflict");
         yield return () => new("a union with no content", "IRequest<Result>", "public union Result(NoContent, NotFound);", null, [], "NotFound");
         yield return () => new("a union of error cases only", "IRequest<Result>", "public union Result(NameConflict, NotFound);", "NameConflict", ["NameConflict"], "NotFound");
+        // Only NoContent itself is no answer: one that may be null is a value, and so is each item of a stream.
+        yield return () => new("a union with no content or null", "IRequest<Result>", "public union Result(NoContent?, NotFound);", "NoContent", ["NoContent"], "NotFound");
+        yield return () => new("a stream of no content", "IStreamRequest<NoContent>", "", "NoContent", ["NoContent", "global::System.Collections.Generic.IAsyncEnumerable<NoContent>"]);
+        yield return () => new("a stream of unions with no content", "IStreamRequest<Result>", "public union Result(NoContent, NotFound);", "NoContent", ["NoContent"], "NotFound");
+        // The value of the union, though it has what a problem has: no name or attribute says that it is an error.
+        yield return () => new(
+            "a union whose value has problem data", "IRequest<Result>",
+            "public sealed record OutOfFuel(string? Title, string? Link, string? Instance) : IProblemDetailsData { public System.Collections.Generic.IDictionary<string, object?> Properties { get; } = new System.Collections.Generic.Dictionary<string, object?>(); } public union Result(OutOfFuel, NotFound);",
+            "OutOfFuel", ["OutOfFuel"], "NotFound"
+        );
         // One case is no choice: every reader takes the type as a plain response, which is written as it is.
         yield return () => new("a union of one case", "IRequest<Result>", "public union Result(RocketModel);", "Result", ["Result"]);
         yield return () => new("a union of one error case", "IRequest<Result>", "public union Result(NameConflict);", "Result", ["Result"]);
@@ -182,8 +192,8 @@ public partial class ResponseReaderTests() : GeneratorTest()
 
     // A type of the library by its short name, as the generators write it.
     private static string Named(string type) =>
-        type.StartsWith("global::", StringComparison.Ordinal) ? type.Replace("<RocketModel>", "<global::Sample.RocketModel>", StringComparison.Ordinal)
-        : type is "NotFound" ? "global::Rocket.Surgery.LaunchPad.Foundation.NotFound"
+        type.StartsWith("global::", StringComparison.Ordinal) ? type.Replace("<RocketModel>", "<global::Sample.RocketModel>", StringComparison.Ordinal).Replace("<NoContent>", "<global::Rocket.Surgery.LaunchPad.Foundation.NoContent>", StringComparison.Ordinal)
+        : type is "NotFound" or "NoContent" ? "global::Rocket.Surgery.LaunchPad.Foundation." + type
         : "global::Sample." + type;
 
     [GeneratedRegex(@"typeof\((.+)\)\)\]")]

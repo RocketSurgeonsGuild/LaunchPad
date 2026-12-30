@@ -184,7 +184,7 @@ internal static class HostReader
         }
 
         // A response, or a union's value case, is void when it's NoContent.
-        var isUnit = response is { } && requestKind != MediatorRequestShape.Stream && response.Is(KeryxMediator.UnitType);
+        var isUnit = response is { } && UnionResults.AnswersNothing(requestKind, response);
         if (isUnit) requestKind = MediatorRequestShape.Void;
 
         // An input type that the transport carries instead of the request, converted with Create().

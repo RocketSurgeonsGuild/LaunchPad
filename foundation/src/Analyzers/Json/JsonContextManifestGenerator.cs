@@ -96,16 +96,18 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
             Add(type);
             if (answer is not { } response) continue;
             // A union response travels as its cases, never as the union: the transports write the value case, and an error case as its
-            // transport's error shape. LaunchPad's standard problems need no listing, as every transport writes them as problem details; a
-            // custom error case's members do.
+            // transport's error shape. An error case that is one of LaunchPad's standard problems needs no listing, as every transport writes
+            // it as problem details; a custom one's members do.
             if (UnionResults.TryRead(response, out _, out var cases, out _))
             {
-                foreach (var unionCase in cases.Select(Unwrap))
+                var value = UnionResults.ValueCase(cases);
+                if (!UnionResults.AnswersNothing(shape, value)) Add(Unwrap(value));
+                foreach (var error in cases.Where(unionCase => !SymbolEqualityComparer.IncludeNullability.Equals(unionCase, value)).Select(Unwrap))
                 {
-                    if (!UnionResults.IsUnit(unionCase) && !UnionResults.IsProblem(unionCase)) Add(unionCase);
+                    if (!UnionResults.IsUnit(error) && !UnionResults.IsProblem(error)) Add(error);
                 }
             }
-            else if (!UnionResults.IsUnit(response))
+            else if (!UnionResults.AnswersNothing(shape, response))
             {
                 Add(response);
                 // A stream is described as IAsyncEnumerable<T> (the OpenAPI document reads its metadata), and written item by item.

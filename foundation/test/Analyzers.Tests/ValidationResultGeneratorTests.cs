@@ -83,6 +83,7 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Take_The_First_Response_Of_A_Request_With_Two()
     {
+        // An error of Keryx's own (KRX011), which an application can turn off: the servers take the first too.
         var result = await Validation
                           .AddSources(
                                Joint,

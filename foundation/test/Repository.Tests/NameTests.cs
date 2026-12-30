@@ -87,7 +87,7 @@ public class NameTests
     // the name of a type alone, and one without how many type parameters the type has
     [Arguments("HostReader.cs", "Name: \"IOptionalTracking\"", "Name: \"IOptionalTracked\"", "looks up the short name IOptionalTracked: no project of the solution has a type with that name")]
     [Arguments(
-        "JsonContextManifestGenerator.cs",
+        "Mediator/Pages.cs",
         "\"Rocket.Surgery.LaunchPad.Foundation.CursorPage`1\"",
         "\"Rocket.Surgery.LaunchPad.Foundation.CursorPage\"",
         "looks up Rocket.Surgery.LaunchPad.Foundation.CursorPage: no project of the solution has"
@@ -101,7 +101,7 @@ public class NameTests
     )]
     public async Task Should_Say_Where_A_Wrong_Name_Is_Used(string file, string right, string wrong, string message)
     {
-        var path = Files.Value.All.Keys.Single(z => Path.GetFileName(z) == file);
+        var path = Files.Value.All.Keys.Single(z => z.EndsWith($"/{file}", StringComparison.Ordinal));
         await Files.Value.All[path].Should().Contain(right);
 
         var found = Wrong(Collect(Files.Value.With(path, text => text.Replace(right, wrong, StringComparison.Ordinal)), path));

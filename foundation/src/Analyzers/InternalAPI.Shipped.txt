@@ -2491,6 +2491,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionMemberModel.operator !=(
 static Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionMemberModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionMemberModel? left, Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionMemberModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionModel? left, Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionModel? left, Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionModel? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionResults.AnswersNothing(Rocket.Surgery.LaunchPad.Mediators.MediatorRequestShape kind, Microsoft.CodeAnalysis.ITypeSymbol! value) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionResults.Cases(Microsoft.CodeAnalysis.ITypeSymbol? type) -> System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.ITypeSymbol!>?
 static Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionResults.Expand(Microsoft.CodeAnalysis.ITypeSymbol! errorCase) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.ITypeSymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionResults.FromName(string! name) -> (int Status, string! Grpc, string! GraphQL)?
