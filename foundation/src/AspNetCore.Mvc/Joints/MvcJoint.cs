@@ -47,7 +47,7 @@ public class MvcJoint(AspNetCoreMvcOptions? options = null) : IServiceJoint
             GetServiceFromCollection<ApplicationPartManager>(services)!,
             context
                .Require<ISpecularProvider>()
-               .GetAssemblies(s => s.DependenciesFromAssemblyOf<OpenApiJoint>())
+               .GetAssemblies(s => s.DependenciesFromAssemblyOf<SystemJsonTextJoint>())
                .Where(_options.AssemblyPartFilter)
                .SelectMany(GetApplicationPartAssemblies)
         );

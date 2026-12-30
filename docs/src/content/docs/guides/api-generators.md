@@ -646,6 +646,15 @@ answered as the `Unauthorized` and `Forbidden` cases of a union response, so a c
 Over HTTP the exception handler answers an exception as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
 LaunchPad's interceptors answer it.
 
+A GraphQL error has the message of one of these exceptions, and of an exception of your own that implements `IProblemDetailsData`, whose code
+is `UNKNOWN`. For any other exception a field throws it says what HotChocolate says, `Unexpected Execution Error`, without a code. The
+exception's message and stack trace are in its extensions only where HotChocolate's `IncludeExceptionDetails` is on. By default that is while
+a debugger is attached; to have it in development:
+
+```csharp
+builder.Services.AddGraphQLServer().ModifyRequestOptions(options => options.IncludeExceptionDetails = builder.Environment.IsDevelopment());
+```
+
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
 by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP). The one
 exception is a request that breaks its rules and whose response has no case for that, which [validation](#validation) reports when you build.
@@ -1155,6 +1164,12 @@ Generated endpoints describe themselves to ApiExplorer, so `AddOpenApi()` docume
 operation id, the XML summary and remarks (or `Summary` and `Description`) the summary and description, and every status the endpoint
 answers is a response. An operation with `Policy`, `Roles` or `AuthenticationSchemes` (and without `AllowAnonymous`) also lists 401 and 403.
 
+`Rocket.Surgery.LaunchPad.OpenApi` is what brings OpenAPI into an application. The LaunchPad SDK adds it to every ASP.NET Core application,
+and to another project, such as a library, that references `Rocket.Surgery.LaunchPad.AspNetCore` or `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` itself, as an operation
+is described only where the project that declares its host references OpenAPI. A library that gets those packages through another one, or that
+doesn't use the SDK, references `Rocket.Surgery.LaunchPad.OpenApi` itself: without it, its operations work and are in no document. Set
+`LaunchPadEnableOpenApi` to `false` to have no OpenAPI, in the application and in each library with hosts. That leaves the viewer out too.
+
 When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets a generated operation transformer for what metadata can't
 say. It is registered on the endpoint itself: `Map{Host}()` calls `AddOpenApiOperationTransformer`, and a controller action carries a
 convention attribute that adds the same metadata to the action. The application registers nothing, and nothing is read by reflection when the
@@ -1206,11 +1221,11 @@ document is built.
     bound that is not a number, and rules a schema can't state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`,
     `[NotEqual]`, `[Null]`, `[Empty]`). A pattern is written as ECMA-262 says it, and left out where it can't
     ([patterns](../../concepts/validation/#patterns)). The rules a `Validate` function declares reach the document through
-    `Rocket.Surgery.LaunchPad.Validation.AspNetCore`. The rules constrain the request type's schema in the
+    `Rocket.Surgery.LaunchPad.OpenApi`. The rules constrain the request type's schema in the
     components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 
 Domain primitives are described by the Primitives package's own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad's
-OpenAPI filters for hand-written endpoints (`OpenApiJoint`: operation ids, parameter names, the 201 header, the 401/403 header, media types)
+OpenAPI filters for hand-written endpoints (`OpenApiJoint` in `Rocket.Surgery.LaunchPad.OpenApi`: operation ids, parameter names, the 201 header, the 401/403 header, media types)
 skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
 
 ### Viewing the documents
@@ -1224,7 +1239,7 @@ Both are served in every environment (ADR-0018): an API's description is no secr
 team needs the private document of the deployed application. An application that calls `app.MapOpenApi()` itself keeps its own mapping,
 since the joint maps its endpoints after the application's.
 
-The LaunchPad SDK adds the package to every ASP.NET Core application, as `Rocket.Surgery.LaunchPad.AspNetCore` gives each one OpenAPI. An
+The LaunchPad SDK adds the package to every ASP.NET Core application that hasn't turned OpenAPI off. An
 application that doesn't want its documents published sets `LaunchPadEnableScalar` to `false` in its project and maps the documents it
 chooses. Without the SDK, reference the package. It is native AOT compatible: it builds with `IsAotCompatible`, as Scalar.AspNetCore does,
 so the trim and AOT analyzers check it, and `Sample.Minimal` references it.
@@ -1300,7 +1315,7 @@ A project without a LaunchPad SDK applies Chirograph itself, with `<Sdk Name="Ch
 Things to know:
 
 - **Nested request types.** Microsoft.AspNetCore.OpenApi names a schema after the type's simple name, so `GetRocket.Request` and
-  `CreateRocket.Request` would both be `Request`. LaunchPad's OpenAPI joint (Rocket.Surgery.LaunchPad.AspNetCore) names them with their
+  `CreateRocket.Request` would both be `Request`. LaunchPad's OpenAPI joint (Rocket.Surgery.LaunchPad.OpenApi) names them with their
   container (`CreateRocketRequest`); an application that calls `AddOpenApi()` itself does the same:
 
     ```csharp
