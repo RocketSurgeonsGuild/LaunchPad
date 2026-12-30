@@ -15,7 +15,7 @@ Refuses a request whose access rules its caller doesn't meet, in every pipeline 
 - Name: `Handle(TRequest, TNext, AccessGuard, CancellationToken, IAuthorizationRefusal<TResponse>)`
 - Modifiers: `static`
 - Returns: `ValueTask<TResponse>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Authorization/AuthorizationCheck.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Authorization/AuthorizationCheck.cs)
 
 Checks a request with a response.
 
@@ -58,7 +58,7 @@ public static class AuthorizationCheck
 - Name: `Handle(TRequest, TNext, AccessGuard, CancellationToken)`
 - Modifiers: `static`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Authorization/AuthorizationCheck.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Authorization/AuthorizationCheck.cs)
 
 Checks a request with no response.
 
@@ -99,7 +99,7 @@ public static class AuthorizationCheck
 - Name: `HandleAsync(TRequest, TNext, AccessGuard, CancellationToken)`
 - Modifiers: `static`
 - Returns: `IAsyncEnumerable<TItem>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Authorization/AuthorizationCheck.cs#L112-L120)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Authorization/AuthorizationCheck.cs#L112-L120)
 
 Checks a stream request when its first item is asked for.
 

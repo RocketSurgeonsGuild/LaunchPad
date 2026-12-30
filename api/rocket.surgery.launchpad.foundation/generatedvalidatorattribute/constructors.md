@@ -13,7 +13,7 @@ On a validator the generator wrote: the type it validates. With the [GeneratedRu
 ## GeneratedValidatorAttribute(Type)
 
 - Name: `Constructor(Type)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L13-L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L13-L18)
 
 On a validator the generator wrote: the type it validates. With the [GeneratedRuleAttribute](/LaunchPad/api/rocket.surgery.launchpad.foundation/generatedruleattribute.md) of its rule methods it is the rule manifest, which the generator reads from referenced assemblies in place of their source.
 

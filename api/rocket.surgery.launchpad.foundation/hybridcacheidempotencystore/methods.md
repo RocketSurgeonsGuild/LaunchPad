@@ -14,7 +14,7 @@ The default [IIdempotencyStore](/LaunchPad/api/rocket.surgery.launchpad.foundati
 
 - Name: `GetAsync(string, CancellationToken)`
 - Returns: `ValueTask<ReadOnlyMemory<byte>>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L25-L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L25-L30)
 
 The entry stored for a key, or null when there is none.
 
@@ -48,7 +48,7 @@ public sealed class HybridCacheIdempotencyStore
 
 - Name: `RemoveAsync(string, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L67)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L67)
 
 Removes the entry of a key, if it has one.
 
@@ -82,7 +82,7 @@ public sealed class HybridCacheIdempotencyStore
 
 - Name: `SetAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L34)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L34)
 
 Stores the entry of a key, for as long as `expiration` says.
 
@@ -122,7 +122,7 @@ public sealed class HybridCacheIdempotencyStore
 
 - Name: `TryAddAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)`
 - Returns: `ValueTask<bool>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L43-L64)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L43-L64)
 
 Stores the entry of a key only when the key has none, so of two requests that begin at once with a key, one runs.
 

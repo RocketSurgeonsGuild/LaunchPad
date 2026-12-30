@@ -643,6 +643,15 @@ answered as the `Unauthorized` and `Forbidden` cases of a union response, so a c
 Over HTTP the exception handler answers an exception as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
 LaunchPad's interceptors answer it.
 
+A GraphQL error has the message of one of these exceptions, and of an exception of your own that implements `IProblemDetailsData`, whose code
+is `UNKNOWN`. For any other exception a field throws it says what HotChocolate says, `Unexpected Execution Error`, without a code. The
+exception's message and stack trace are in its extensions only where HotChocolate's `IncludeExceptionDetails` is on. By default that is while
+a debugger is attached; to have it in development:
+
+```csharp
+builder.Services.AddGraphQLServer().ModifyRequestOptions(options => options.IncludeExceptionDetails = builder.Environment.IsDevelopment());
+```
+
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
 by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP). The one
 exception is a request that breaks its rules and whose response has no case for that, which [validation](#validation) reports when you build.
