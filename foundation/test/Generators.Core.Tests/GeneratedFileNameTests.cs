@@ -303,7 +303,21 @@ public class GeneratedFileNameTests
         var result = Driver([typeof(ValidatorGenerator)]).RunGeneratorsAndUpdateCompilation(compilation, out var output, out _, cancellationToken).GetRunResult();
 
         await result.GeneratedTrees.Select(z => Path.GetFileName(z.FilePath)).Where(z => z.StartsWith("Sample.", StringComparison.Ordinal)).Should().BeEquivalentTo(["Sample.Rocket.Validator.8cda7e30.g.cs", "Sample.A_B.Validator.19e8ede0.g.cs", "Sample.A.B.Validator.50081701.g.cs"]);
-        await sourceArray.Where(z => output.GetTypeByMetadataName(z) is null).Should().BeEmpty();
+        await output.GetTypeByMetadataName("Sample.RocketGeneratedValidator").Should().NotBeNull();
+        await output.GetTypeByMetadataName("Sample.A_0BGeneratedValidator").Should().NotBeNull();
+        await output.GetTypeByMetadataName("Sample.A_BGeneratedValidator").Should().NotBeNull();
+    }
+
+    // A file's name has 255 characters at most, and an application can have the generated files written to disk.
+    [Test]
+    public async Task Should_Keep_The_End_Of_A_Long_Name(CancellationToken cancellationToken)
+    {
+        var name = string.Join(".", Enumerable.Repeat("Exploration", 30));
+        var compilation = Compile([Parse("Contracts.cs", Declarations), Parse("Declaration.cs", $"namespace {name} {{ [Validate] public record Rocket([property: NotEmpty] string Name); }}")]);
+        var result = Driver([typeof(ValidatorGenerator)]).RunGenerators(compilation, cancellationToken).GetRunResult();
+
+        var file = Path.GetFileName(result.GeneratedTrees.Single(z => z.FilePath.Contains("Rocket.Validator.", StringComparison.Ordinal)).FilePath);
+        await file.Length.Should().BeLessThan(120);
     }
 
     private static readonly Type[] Generators =
@@ -322,7 +336,6 @@ public class GeneratedFileNameTests
 
     // Roslyn's own, which AddEmbeddedAttributeDefinition writes.
     private const string RoslynAttribute = "Microsoft.CodeAnalysis.EmbeddedAttribute.cs";
-    private static readonly string[] sourceArray = new[] { "Sample.RocketGeneratedValidator", "Sample.A_0BGeneratedValidator", "Sample.A_BGeneratedValidator" };
 
     private static GeneratorRunResult Result(GeneratorDriver driver, Case test) => driver.GetRunResult().Results.Single(z => z.Generator.GetGeneratorType() == test.Generator);
 
