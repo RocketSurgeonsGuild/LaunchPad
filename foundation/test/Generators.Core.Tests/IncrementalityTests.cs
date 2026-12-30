@@ -61,7 +61,7 @@ public class IncrementalityTests() : GeneratorTest()
             driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true)
         );
         driver = driver.RunGenerators(compilation, TestContext.CancellationToken);
-        await driver.GetRunResult().GeneratedTrees.Any(t => t.FilePath.EndsWith("RocketsEndpoints.MinimalApi.g.cs", StringComparison.Ordinal)).Should().BeTrue();
+        await driver.GetRunResult().GeneratedTrees.Any(t => t.FilePath.Contains("RocketsEndpoints.MinimalApi.", StringComparison.Ordinal)).Should().BeTrue();
         return (driver, compilation);
     }
 

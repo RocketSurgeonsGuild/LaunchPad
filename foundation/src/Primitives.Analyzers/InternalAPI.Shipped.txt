@@ -71,6 +71,7 @@ override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.StringRules.ToStrin
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo.ToString() -> string!
+Rocket.Surgery.LaunchPad.Analyzers.HintNames
 Rocket.Surgery.LaunchPad.Patterns.AlternationNode
 Rocket.Surgery.LaunchPad.Patterns.AlternationNode.AlternationNode(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Patterns.PatternNode!>! branches) -> void
 Rocket.Surgery.LaunchPad.Patterns.CharacterItem
@@ -256,6 +257,7 @@ Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo.<Clone>$() -> Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo!
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo.Deconstruct(out string! Name, out string! Type, out Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo? Value, out Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo? PrimitiveValue, out bool IsNullable, out string! TypeOf, out string! Underlying, out bool IsNullableValueType, out bool IsValueType, out bool IsSmartEnum) -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo.Equals(Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo? other) -> bool
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo.Identifier.get -> string!
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo.IsNullable.get -> bool
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo.IsNullable.init -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.MemberInfo.IsNullableValueType.get -> bool
@@ -310,6 +312,7 @@ Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.GuidVersion.g
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.GuidVersion.init -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.HintName.get -> string!
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.HintName.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Identifier.get -> string!
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.IsStruct.get -> bool
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.IsStruct.init -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Kind.get -> string!
@@ -333,7 +336,6 @@ Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.RejectEmpty.g
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.RejectEmpty.init -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Scale.get -> int?
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Scale.init -> void
-Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Self.get -> string!
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Shape.get -> Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveShape
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Shape.init -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Strings.get -> Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.StringRules?
@@ -524,6 +526,8 @@ static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnosti
 static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnostics.SmartEnumMemberClass -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnostics.SmartEnumSharedValue -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnostics.UnsupportedValueType -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static Rocket.Surgery.LaunchPad.Analyzers.HintNames.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.SyntaxNode? declaration, string! content) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.HintNames.Of(string! fullyQualifiedName, string! content, int part = 1, string! about = "") -> string!
 static Rocket.Surgery.LaunchPad.Patterns.CharacterItem.OfCategory(string! name, bool isNegated) -> Rocket.Surgery.LaunchPad.Patterns.CharacterItem!
 static Rocket.Surgery.LaunchPad.Patterns.CharacterItem.OfShorthand(char letter) -> Rocket.Surgery.LaunchPad.Patterns.CharacterItem!
 static Rocket.Surgery.LaunchPad.Patterns.CharacterItem.Range(int low, int high, string! published, string! checked, bool isHyphen = false) -> Rocket.Surgery.LaunchPad.Patterns.CharacterItem!
@@ -571,6 +575,7 @@ static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Emit.Names.NewError(Rocket.
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Emit.Names.NewError(string! code, string! message) -> string!
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Emit.Names.Parameters(Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.EquatableArray<Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.SmartEnumData!> data) -> string![]!
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Emit.Names.SmartEnumMember(string! smartEnum, string! member) -> string!
+static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Emit.Names.TypeIdentifier(string! name) -> string!
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Emit.PrimitiveEmitter.Declaration(Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel! model) -> string!
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Emit.PrimitiveEmitter.Emit(Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel! model) -> string!
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Emit.PrimitiveEmitter.Fail(Rocket.Surgery.LaunchPad.Primitives.Analyzers.Emit.SourceWriter! writer, Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel! model) -> void

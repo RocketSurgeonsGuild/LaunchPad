@@ -103,7 +103,7 @@ public class ValueObjectGeneratorTests
                            )
                           .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        var account = result.FinalCompilation.SyntaxTrees.Single(static z => Path.GetFileName(z.FilePath) == "Sample.Account.g.cs").ToString();
+        var account = result.FinalCompilation.SyntaxTrees.Single(static z => Path.GetFileName(z.FilePath).StartsWith("Sample.Account.Primitive.", StringComparison.Ordinal)).ToString();
         await account.Should().Contain("global::Sample.Core.Status.TryFromName(reader.GetString(), true, out var StatusNamed)");
         await account.Should().Contain("global::Sample.Core.Tier.TryFromName(reader.GetString(), true, out var TierNamed)");
         await account.Should().Contain("writer.WriteStringValue(global::System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(value.Status.Name));");

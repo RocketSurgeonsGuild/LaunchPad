@@ -75,7 +75,7 @@ public class GraphQLDirectiveTests() : GeneratorTest()
                            )
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
-        var host = result.FinalCompilation.SyntaxTrees.Single(tree => tree.FilePath.EndsWith("RocketsMutations.GraphQL.g.cs", StringComparison.Ordinal)).ToString();
+        var host = result.FinalCompilation.SyntaxTrees.Single(tree => tree.FilePath.Contains("RocketsMutations.GraphQL.", StringComparison.Ordinal)).ToString();
         return
         [
             .. Regex.Matches(host, @"\[(?:(Authenticated)|RequiresScopes\((.*?)\))\]")

@@ -21,7 +21,7 @@ internal static class ApiSyntax
 
     public static CodeName Name(string name) => TypeNameReader.Name(name);
 
-    public static CodeIdentifier Id(string name) => new(name);
+    public static CodeIdentifier Id(string name) => new(Identifiers.Escape(name));
 
     public static CodeType Generic(string name, params CodeType[] arguments) => Generic(name, (IEnumerable<CodeType>)arguments);
 
@@ -300,7 +300,7 @@ internal static class ApiSyntax
         new([], Modifiers(SyntaxKind.PublicKeyword), null, type, parameters, Block(), [.. baseArguments.Select(Argument)]);
 
     public static CodeTypeDeclaration Class(string name, CodeModifiers modifiers, IEnumerable<CodeMember> members, params CodeType[] bases) =>
-        new([], modifiers, null, "class", name, [], bases, [.. members]);
+        new([], modifiers, null, "class", Identifiers.EscapeType(name), [], bases, [.. members]);
 
     /// <summary>A <c>&lt;summary&gt;</c> for a declaration; the text is XML, so it may hold <c>&lt;see&gt;</c> and <c>&lt;c&gt;</c>.</summary>
     public static T Summary<T>(this T node, string text)

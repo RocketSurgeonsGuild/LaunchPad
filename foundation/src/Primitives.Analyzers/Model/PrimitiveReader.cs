@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
 using System.Globalization;
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Rocket.Surgery.LaunchPad.Analyzers;
 using Rocket.Surgery.LaunchPad.Patterns;
 
 namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model;
@@ -272,7 +272,7 @@ internal static class PrimitiveReader
             type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
             ContainingTypes(type),
             type.Name,
-            HintName(type),
+            HintNames.Of(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), "Primitive"),
             isStruct,
             shape.Value,
             kind,
@@ -1225,21 +1225,10 @@ internal static class PrimitiveReader
             };
             var parameters = current.TypeParameters.Length == 0 ? "" : "<" + string.Join(", ", current.TypeParameters.Select(z => z.Name)) + ">";
             var modifiers = current.IsStatic ? "static partial" : "partial";
-            list.Insert(0, $"{modifiers} {keyword} {current.Name}{parameters}");
+            list.Insert(0, $"{modifiers} {keyword} {Emit.Names.TypeIdentifier(current.Name)}{parameters}");
         }
 
         return list.ToEquatableArray();
-    }
-
-    private static string HintName(INamedTypeSymbol type)
-    {
-        var builder = new StringBuilder(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).Replace("global::", ""));
-        foreach (var invalid in new[] { '<', '>', ',', ' ' })
-        {
-            builder.Replace(invalid, '_');
-        }
-
-        return builder.Append(".g.cs").ToString();
     }
 
     /// <summary>

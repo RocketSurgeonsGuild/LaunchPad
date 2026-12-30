@@ -39,8 +39,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
 
     private static void Emit(SourceProductionContext output, EquatableArray<EventHostModel> hosts)
     {
-        var hintNames = new HintNames();
-        foreach (var host in hosts) output.AddSource(hintNames.Add(host.FullyQualifiedName, ".ServerSentEvents.g.cs"), Write(host));
+        foreach (var host in hosts) output.AddSource(HintNames.Of(host.FullyQualifiedName, "ServerSentEvents"), Write(host));
     }
 
     private static void ReportDuplicateRoutes(SourceProductionContext output, EquatableArray<EventHostReading> hosts)

@@ -170,8 +170,7 @@ internal sealed class ReferencedValidators
     {
         if (_validating.Contains(type.ContainingAssembly) && !TargetReader.IsGeneric(type))
         {
-            var @namespace = TargetReader.NamespaceOf(type);
-            var name = ( @namespace.Length == 0 ? "" : @namespace + "." ) + TargetReader.ValidatorName(type);
+            var name = ( type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.MetadataName() + "." : "" ) + TargetReader.ValidatorName(type);
             if (type.ContainingAssembly.GetTypeByMetadataName(name) is { } own) yield return own;
         }
 

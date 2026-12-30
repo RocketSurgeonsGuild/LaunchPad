@@ -38,14 +38,13 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GraphQLHelpers.g.cs", GraphQLHelpers);
-        var hintNames = new HintNames();
         var fields = Fields(hosts);
         for (var i = 0; i < hosts.Length; i++)
         {
             var host = hosts[i];
             if (!host.HasMediator) continue;
             var operations = fields.Where(field => field.Host == i && field.Problem is null).Select(field => host.Operations[field.Operation]).ToList();
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GraphQL.g.cs"), Write(host, operations, hasDirectives));
+            output.AddSource(HintNames.Of(host.FullyQualifiedName, "GraphQL"), Write(host, operations, hasDirectives));
         }
     }
 
@@ -133,7 +132,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
                                Parameters(This(builder, "builder")),
                                registrations
                            )
-                          .Summary($"Adds the mutations of <see cref=\"{host.Name}\" /> and names their input and response types.");
+                          .Summary($"Adds the mutations of <see cref=\"{Identifiers.Escape(host.Name)}\" /> and names their input and response types.");
         var extensions = Class($"{host.Name}RequestExecutorBuilderExtensions", Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword), [add])
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.GraphQL", version));
         return Render(host.Namespace, [mutations, extensions]).AllowObsolete(host);

@@ -134,14 +134,14 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         var diagnostics = new List<DiagnosticInfo>();
         var frame = GeneratedFileFrame.Read(declaration, symbol.ContainingNamespace, namespaces, diagnostics);
         var model = new TrackingModel(
-            GeneratedFile.HintNameRelativeTo(declaration, "PropertyTracking"),
+            HintNames.Of(symbol, declaration, "PropertyTracking"),
             frame,
             SourceWriter.Modifiers(declaration.Modifiers) + ( isStruct ? "record struct " : isRecord ? "record " : "class " ) + declaration.Identifier.Text,
             isStruct,
             isReadOnly,
             isRecord,
             target,
-            symbol.Name,
+            symbol.Identifier(),
             symbol.ToDisplayString(NullableFlowState.NotNull, SymbolDisplayFormat.FullyQualifiedFormat),
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             createParameters.ToEquatableArray(),

@@ -459,16 +459,15 @@ public class GeneratorCachingTests
         driver = driver.RunGenerators(Edit(compilation, "Declaration.cs", source.Replace("BeforeEdit", "AfterEdit", StringComparison.Ordinal)), TestContext.Current!.Execution.CancellationToken);
 
         await Text(driver, test).Should().Contain("AfterEdit");
-        var files = Written(driver, test).Select(z => (Name: HintName(z.Value), z.Reason)).ToDictionary(z => z.Name, z => z.Reason);
-        const string rocket = "Sample.RocketGeneratedValidator.g.cs";
-        await files.Where(z => z.Value != IncrementalStepRunReason.Cached).Select(z => z.Key).Should().BeEquivalentTo([rocket]);
-        await files.Keys.Should().Contain(rocket.Replace("Rocket", "Pad", StringComparison.Ordinal));
-        await files.Keys.Should().Contain(rocket.Replace("Rocket", "Tower", StringComparison.Ordinal));
+        var files = Written(driver, test).Select(z => (Name: TypeOf(z.Value), z.Reason)).ToDictionary(z => z.Name, z => z.Reason);
+        await files.Keys.Where(z => z.StartsWith("Sample.", StringComparison.Ordinal)).Should().BeEquivalentTo(["Sample.Pad", "Sample.Rocket", "Sample.Tower"]);
+        await files.Where(z => z.Value != IncrementalStepRunReason.Cached).Select(z => z.Key).Should().BeEquivalentTo(["Sample.Rocket"]);
 
-        static string HintName(object output)
+        static string TypeOf(object output)
         {
             var file = ( (IEnumerable)( (System.Runtime.CompilerServices.ITuple)output )[0]! ).Cast<object>().Single();
-            return (string)file.GetType().GetProperty("HintName", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(file)!;
+            var name = (string)file.GetType().GetProperty("HintName", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(file)!;
+            return name.Split(".Validator.")[0];
         }
     }
 

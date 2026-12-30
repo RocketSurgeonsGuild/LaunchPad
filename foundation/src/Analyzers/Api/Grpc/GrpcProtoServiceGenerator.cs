@@ -104,10 +104,9 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
         if (mappingReferenced) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcProtoHelpers.g.cs", GrpcProtoHelpers);
         if (hosts.Any(h => h.Operations.Any(ServerEmit.NeedsDefaultPolicy))) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcProtoDefaultPolicy.g.cs", ServerEmit.DefaultPolicyHelper(GeneratedDefaultPolicy));
         var mappers = ByTypes(mappings);
-        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
-            if (host.HasMediator && mappingReferenced) output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GrpcProto.g.cs"), Write(host, mappers));
+            if (host.HasMediator && mappingReferenced) output.AddSource(HintNames.Of(host.FullyQualifiedName, "GrpcProto"), Write(host, mappers));
         }
     }
 
@@ -200,7 +199,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
                 Parameters(This(Type("global::Microsoft.AspNetCore.Routing.IEndpointRouteBuilder"), "endpoints")),
                 [Return(Invoke(GenericMember(Name("global::Microsoft.AspNetCore.Builder.GrpcEndpointRouteBuilderExtensions"), "MapGrpcService", Id(host.Name)), Id("endpoints")))]
             )
-           .Summary($"Maps <see cref=\"{host.Name}\" />. Register gRPC with <c>services.AddGrpc()</c>.");
+           .Summary($"Maps <see cref=\"{Identifiers.Escape(host.Name)}\" />. Register gRPC with <c>services.AddGrpc()</c>.");
         var extensions = Class($"{host.Name}EndpointRouteBuilderExtensions", Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword), [map])
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Grpc", version));
         return Render(host.Namespace, [implementation, extensions]).AllowObsolete(host);

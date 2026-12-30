@@ -438,7 +438,7 @@ public class SmartEnumGeneratorTests
             expected: ["CS1503"]
         );
 
-        await Assert.That(result.FinalCompilation.SyntaxTrees.Select(static z => Path.GetFileName(z.FilePath)).ToArray()).DoesNotContain("Sample.Status.g.cs");
+        await GeneratedFilesOf(result).Should().NotContain("Sample.Status");
         await Verify(result);
     }
 
@@ -677,7 +677,7 @@ public class SmartEnumGeneratorTests
         await GeneratorDiagnosticsOf(result)
            .Should()
            .BeEquivalentTo(["LPAD2103 Status: the data of a smart enum must be of a type at least internal, as every member's class takes it (Color is Sample.Status.Shade)"]);
-        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Level.g.cs"]);
+        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Level"]);
         var problems = result.FinalCompilation.GetDiagnostics().Where(static z => z.Severity == DiagnosticSeverity.Error && z.Location.SourceTree?.FilePath.EndsWith(".g.cs", StringComparison.Ordinal) == true).ToArray();
         await problems.Should().BeEmpty();
     }
@@ -974,7 +974,7 @@ public class SmartEnumGeneratorTests
                 "LPAD2103 Size: Default isn't made with new(value, ...), as a member is: an alias of another member must be a computed property (Default => Small)",
                 "LPAD2103 Size: Alias isn't made with new(value, ...), as a member is: an alias of another member must be a computed property (Alias => Small)",
             ]);
-        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Weight.g.cs"]);
+        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Weight"]);
         var problems = result.FinalCompilation.GetDiagnostics().Where(static z => z.Severity == DiagnosticSeverity.Error && z.Location.SourceTree?.FilePath.EndsWith(".g.cs", StringComparison.Ordinal) == true).ToArray();
         await problems.Should().BeEmpty();
     }
@@ -1062,7 +1062,7 @@ public class SmartEnumGeneratorTests
                 "LPAD2103 Exposed: the data of a smart enum must be of a type at least internal, as every member's class takes it (_hidden is Sample.Outer.Hidden?)",
                 "LPAD2103 Shared: the data of a smart enum must be of a type at least internal, as every member's class takes it (_hidden is Sample.Outer.Hidden?)",
             ]);
-        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Outer.Inside.g.cs"]);
+        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Outer.Inside"]);
         var problems = result.FinalCompilation.GetDiagnostics().Where(static z => z.Severity == DiagnosticSeverity.Error && z.Location.SourceTree?.FilePath.EndsWith(".g.cs", StringComparison.Ordinal) == true).ToArray();
         await problems.Should().BeEmpty();
     }
@@ -1098,11 +1098,13 @@ public class SmartEnumGeneratorTests
         .. result.Results.Values.SelectMany(static z => z.Diagnostics).Select(static z => $"{z.Id} {z.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}"),
     ];
 
+    // The domain primitives that have a file, as the start of its name says.
     private static string[] GeneratedFilesOf(GeneratorTestResults result) =>
     [
         .. result.Results.Values.SelectMany(static z => z.SyntaxTrees)
                  .Select(static z => Path.GetFileName(z.FilePath))
-                 .Where(static z => z is not ( GeneratorTestBuilder.AttributesFile or GeneratorTestBuilder.EmbeddedAttributeFile )),
+                 .Where(static z => z is not ( GeneratorTestBuilder.AttributesFile or GeneratorTestBuilder.EmbeddedAttributeFile ))
+                 .Select(static z => z[..z.IndexOf(".Primitive.", StringComparison.Ordinal)]),
     ];
 
     // CS0282 (no defined order between the fields of the two parts of a struct with data) is reported on whichever part comes first, and
@@ -1150,7 +1152,7 @@ public class SmartEnumGeneratorTests
         );
 
         await GeneratorDiagnosticsOf(result).Should().BeEmpty();
-        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Outer.Level.g.cs"]);
+        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Outer.Level"]);
     }
 
     [Test]
@@ -1180,7 +1182,7 @@ public class SmartEnumGeneratorTests
         );
 
         await GeneratorDiagnosticsOf(result).Should().BeEmpty();
-        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Huge.g.cs", "Sample.Small.g.cs"]);
+        await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Huge", "Sample.Small"]);
     }
 
     [Test]

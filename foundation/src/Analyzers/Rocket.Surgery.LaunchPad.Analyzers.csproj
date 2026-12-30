@@ -28,6 +28,7 @@
     </ItemGroup>
     <ItemGroup>
         <!-- Keryx by name: the one description of its requests and sender. -->
+        <Compile Include="../Shared/HintNames.cs" Link="HintNames.cs" />
         <Compile Include="../Shared/KeryxMediator.cs" Link="Api/Core/KeryxMediator.cs" />
         <!-- What a regular expression says in a schema, shared with Rocket.Surgery.LaunchPad.Primitives.Analyzers. -->
         <Compile Include="../Shared/Patterns/*.cs" LinkBase="Patterns" />

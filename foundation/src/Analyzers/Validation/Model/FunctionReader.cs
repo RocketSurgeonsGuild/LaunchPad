@@ -63,6 +63,7 @@ internal sealed class FunctionReader
     private readonly List<LocationModel> _includeLocations = [];
     private INamedTypeSymbol? _target;
     private string _prefix = "";
+    private string _file = "";
     private int _locals;
 
     private FunctionReader(MethodDeclarationSyntax syntax, SemanticModel model, IMethodSymbol method)
@@ -175,15 +176,24 @@ internal sealed class FunctionReader
             return null;
         }
 
-        // Two Validate functions of one container for the same type: the second one's methods are numbered.
+        // Two Validate functions of one container for the same type, or for types of the same name in two namespaces: the methods of the second one
+        // are numbered. The file is named after the type, which another function for a type of the same name doesn't change.
+        var targetIdentifier = TargetReader.Identifier(target);
         var siblings = container
                       .GetMembers("Validate")
                       .OfType<IMethodSymbol>()
-                      .Where(z => z.Parameters.Length > 0 && SymbolEqualityComparer.Default.Equals(z.Parameters[0].Type, _method.Parameters[0].Type))
+                      .Where(z => z.Parameters is [{ Type: INamedTypeSymbol { TypeArguments: [INamedTypeSymbol validated] } builder }, ..]
+                               && SymbolEqualityComparer.Default.Equals(builder.OriginalDefinition, _method.Parameters[0].Type.OriginalDefinition)
+                               && TargetReader.Identifier(validated) == targetIdentifier)
                       .ToList();
         var ordinal = siblings.FindIndex(z => SymbolEqualityComparer.Default.Equals(z, _method));
-        var targetIdentifier = string.Join("_", TargetReader.Containers(target).Select(static z => z.Name));
-        _prefix = "Validate" + targetIdentifier + ( ordinal > 0 ? ordinal.ToString(CultureInfo.InvariantCulture) : "" );
+        _file = HintNames.Of(
+            container.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            "Validate" + targetIdentifier,
+            siblings.Where(z => SymbolEqualityComparer.Default.Equals(Validated(z), target)).TakeWhile(z => !SymbolEqualityComparer.Default.Equals(z, _method)).Count() + 1,
+            target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+        );
+        _prefix = "Validate" + targetIdentifier + ( ordinal > 0 ? "_" + ( ordinal + 1 ).ToString(CultureInfo.InvariantCulture) : "" );
 
         var scope = new Scope(_method.Parameters[0].Name, "__instance", target, [], null, "");
         if (_syntax.ExpressionBody is { } expressionBody)
@@ -199,14 +209,13 @@ internal sealed class FunctionReader
 
         var tree = _syntax.SyntaxTree;
         var namespaces = _syntax.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().ToList();
-        var containerName = string.Join(".", containers.Select(static z => z.Name));
         var @namespace = TargetReader.NamespaceOf(container);
         return new(
             TargetReader.Read(target, _model.Compilation.Assembly),
             container.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             isClass,
             containers.All(static z => z.DeclaredAccessibility == Accessibility.Public),
-            ( @namespace.Length == 0 ? "" : @namespace + "." ) + containerName + "." + _prefix + ".g.cs",
+            _file,
             ( (CompilationUnitSyntax)tree.GetRoot() ).Usings.Where(static z => z.GlobalKeyword.IsKind(SyntaxKind.None)).Select(static z => z.ToString()).ToEquatableArray(),
             @namespace,
             namespaces.SelectMany(static z => z.Usings).Select(static z => z.ToString()).ToEquatableArray(),
@@ -216,7 +225,7 @@ internal sealed class FunctionReader
                .Select(
                     static z => new DependencyModel(
                         z.Type.ToDisplayString(ValidationSymbols.Annotated),
-                        z.Name,
+                        Identifiers.Escape(z.Name),
                         z.Type is { Name: "CancellationToken", ContainingNamespace: { Name: "Threading", ContainingNamespace.Name: "System" } },
                         TargetReader.IsPublic(z.Type)
                     )
@@ -243,7 +252,7 @@ internal sealed class FunctionReader
             { TypeKind: TypeKind.Interface } => "interface",
             _ => "class",
         };
-        return "partial " + keyword + " " + type.Name;
+        return "partial " + keyword + " " + type.Identifier();
     }
 
     private void ReadStatements(IEnumerable<StatementSyntax> statements, Scope scope)
@@ -375,10 +384,13 @@ internal sealed class FunctionReader
         return null;
     }
 
+    // The type a Validate function declares rules for: the T of its IValidationBuilder<T>.
+    private static ITypeSymbol Validated(IMethodSymbol function) => ( (INamedTypeSymbol)function.Parameters[0].Type ).TypeArguments[0];
+
     private MemberBuilder MemberFor(string member, ITypeSymbol type)
     {
         if (_members.FirstOrDefault(z => z.Member == member) is { } existing) return existing;
-        var builder = new MemberBuilder(member, type.ToDisplayString(ValidationSymbols.Annotated), member.Length == 0 ? _prefix : _prefix + "_" + member);
+        var builder = new MemberBuilder(member, type.ToDisplayString(ValidationSymbols.Annotated), member.Length == 0 ? _prefix : _prefix + "_" + TargetReader.Part(member));
         if (member.Length == 0) builder.ReadsValue = true;
         _members.Add(builder);
         return builder;
@@ -401,7 +413,7 @@ internal sealed class FunctionReader
         var parameters = new List<string>();
         for (var i = 0; i < symbol.Parameters.Length; i++)
         {
-            var parameter = i < names.Count && names[i] != "_" ? names[i] : "__discard" + i.ToString(CultureInfo.InvariantCulture);
+            var parameter = i < names.Count && names[i] != "_" ? Identifiers.Escape(names[i]) : "__discard" + i.ToString(CultureInfo.InvariantCulture);
             parameters.Add(symbol.Parameters[i].Type.ToDisplayString(ValidationSymbols.Annotated) + " " + parameter);
         }
 
@@ -448,7 +460,7 @@ internal sealed class FunctionReader
     }
 
     private static string ValueOf(string member, Scope scope) =>
-        scope.Into is null ? member.Length == 0 ? "__instance" : "__value" : member.Length == 0 ? scope.Instance : scope.Instance + "." + member;
+        scope.Into is null ? member.Length == 0 ? "__instance" : "__value" : member.Length == 0 ? scope.Instance : scope.Instance + "." + Identifiers.Escape(member);
 
     private static void Line(MemberBuilder into, string text) => into.Body.Append(text).Append('\n');
 

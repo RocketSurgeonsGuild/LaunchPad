@@ -70,7 +70,7 @@ internal static class GrpcEmit
                                 .Append(MessageClass());
         return Interface(ContractName(host), Modifiers(Accessibility(host.Accessibility)), members)
               .AddAttributeLists(Attribute("global::ProtoBuf.Grpc.Configuration.Service", Arg(Literal(PackageName(host) + "." + ServiceName(host)))), GeneratedCode("Rocket.Surgery.LaunchPad.Api", version))
-              .Summary($"The gRPC contract of <see cref=\"{host.Name}\" />: service <c>{PackageName(host)}.{ServiceName(host)}</c>, one operation per listed request.");
+              .Summary($"The gRPC contract of <see cref=\"{Identifiers.Escape(host.Name)}\" />: service <c>{PackageName(host)}.{ServiceName(host)}</c>, one operation per listed request.");
     }
 
     private static CodeTypeDeclaration MessageClass() =>

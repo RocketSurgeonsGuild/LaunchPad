@@ -70,7 +70,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
         context.RegisterOutputs(
             handlers.SelectMany(static (readings, _) => readings.AsImmutableArray()).Select(static (reading, _) => (Reading<PatchHandlerModel>?)reading),
             "PatchHandlerModels",
-            static (output, handler) => output.AddSource(handler.MetadataName.Replace('+', '.').Replace('`', '_') + "." + Hint(handler.Patch) + ".Patch.g.cs", Write(handler))
+            static (output, handler) => output.AddSource(HintNames.Of(handler.MetadataName, "Patch." + handler.Patch), Write(handler))
         );
     }
 
@@ -131,7 +131,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
             }
 
             var parameters = getRequest.Parameters
-                                       .Select(p => new PatchParameter(p.Type.FullyQualifiedNullable(), p.Name, p.Type.Is("System.Threading.CancellationToken")))
+                                       .Select(p => new PatchParameter(p.Type.FullyQualifiedNullable(), p.Identifier(), p.Type.Is("System.Threading.CancellationToken")))
                                        .ToEquatableArray();
 
             var model = new PatchHandlerModel(
@@ -327,12 +327,9 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
             { TypeKind: TypeKind.Interface } => "interface",
             _ => "class",
         };
-        var typeParameters = type.TypeParameters.Length > 0 ? "<" + string.Join(", ", type.TypeParameters.Select(t => t.Name)) + ">" : "";
-        return ( type.IsStatic ? "static " : "" ) + "partial " + keyword + " " + type.Name + typeParameters;
+        var typeParameters = type.TypeParameters.Length > 0 ? "<" + string.Join(", ", type.TypeParameters.Select(t => t.Identifier())) + ">" : "";
+        return ( type.IsStatic ? "static " : "" ) + "partial " + keyword + " " + type.Identifier() + typeParameters;
     }
-
-    private static string Hint(string fullyQualified) =>
-        new([.. fullyQualified.Replace("global::", "").Select(c => char.IsLetterOrDigit(c) || c == '.' ? c : '_')]);
 
     private static string Write(PatchHandlerModel handler)
     {
