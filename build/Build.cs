@@ -5,6 +5,8 @@
 #:package Rocket.Surgery.ModularPipelines.Extensions
 #:package YamlDotNet
 #:include ./Samples.cs
+#:include ./Coverage.cs
+#:include ./CoverageFloors.cs
 #:property JsonSerializerIsReflectionEnabledByDefault=true
 #:property ExperimentalFileBasedProgramEnableTransitiveDirectives=true
 
