@@ -13,7 +13,7 @@ An exception filter that catches the given problem details exception and uses th
 ## OnException(ExceptionContext)
 
 - Name: `OnException(ExceptionContext)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.cb203f5db44bc3257f79b3fb9e50bed301b565fa/src/AspNetCore.Mvc/Filters/ProblemDetailsExceptionFilter.cs#L32-L52)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.61d5df5869f71971f4407e0d05d8230319467d73/src/AspNetCore.Mvc/Filters/ProblemDetailsExceptionFilter.cs#L32-L52)
 
 Called after an action has thrown an `Exception`.
 
@@ -40,7 +40,7 @@ public abstract class ProblemDetailsExceptionFilter<T>
 
 - Name: `OnExceptionAsync(ExceptionContext)`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.cb203f5db44bc3257f79b3fb9e50bed301b565fa/src/AspNetCore.Mvc/Filters/ProblemDetailsExceptionFilter.cs#L25-L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.61d5df5869f71971f4407e0d05d8230319467d73/src/AspNetCore.Mvc/Filters/ProblemDetailsExceptionFilter.cs#L25-L26)
 
 Called after an action has thrown an `Exception`.
 

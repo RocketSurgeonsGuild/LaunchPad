@@ -15,7 +15,7 @@ An event in an outbox: it is saved with the application's changes, and deleted o
 - Name: `Create(PublishedEvent<TEvent>, string, string, JsonSerializerOptions)`
 - Modifiers: `static`
 - Returns: [OutboxMessage](/LaunchPad/pr-preview/pr-3617/api/rocket.surgery.launchpad.foundation.events/outboxmessage.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.cb203f5db44bc3257f79b3fb9e50bed301b565fa/src/Foundation.Events/OutboxMessage.cs#L83-L102)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.61d5df5869f71971f4407e0d05d8230319467d73/src/Foundation.Events/OutboxMessage.cs#L83-L102)
 
 Makes the message of a published event, with the event written as JSON. An `Events.IEventOutbox`1` calls it.
 

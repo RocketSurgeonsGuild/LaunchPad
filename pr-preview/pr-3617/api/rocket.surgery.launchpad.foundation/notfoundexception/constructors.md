@@ -12,7 +12,7 @@ NotFoundException.
 ## NotFoundException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.cb203f5db44bc3257f79b3fb9e50bed301b565fa/src/Foundation/NotFoundException.cs#L14)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.61d5df5869f71971f4407e0d05d8230319467d73/src/Foundation/NotFoundException.cs#L14)
 
 Initializes a new instance of the [NotFoundException](/LaunchPad/pr-preview/pr-3617/api/rocket.surgery.launchpad.foundation/notfoundexception.md) class.
 
@@ -37,7 +37,7 @@ public class NotFoundException
 ## NotFoundException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.cb203f5db44bc3257f79b3fb9e50bed301b565fa/src/Foundation/NotFoundException.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.61d5df5869f71971f4407e0d05d8230319467d73/src/Foundation/NotFoundException.cs#L24)
 
 Initializes a new instance of the [NotFoundException](/LaunchPad/pr-preview/pr-3617/api/rocket.surgery.launchpad.foundation/notfoundexception.md) class.
 
@@ -65,7 +65,7 @@ public class NotFoundException
 ## NotFoundException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.cb203f5db44bc3257f79b3fb9e50bed301b565fa/src/Foundation/NotFoundException.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3617-merge.Sha.61d5df5869f71971f4407e0d05d8230319467d73/src/Foundation/NotFoundException.cs#L29)
 
 Initializes a new instance of the [NotFoundException](/LaunchPad/pr-preview/pr-3617/api/rocket.surgery.launchpad.foundation/notfoundexception.md) class.
 

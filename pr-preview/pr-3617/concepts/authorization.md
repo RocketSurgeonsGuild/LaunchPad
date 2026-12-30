@@ -8,7 +8,6 @@ from another handler. A request that states nothing is a build error, and is ref
 The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324)). This page describes what works: the rules,
 the check in the mediator, [ASP.NET Core](#aspnet-core) and [GraphQL](#graphql). These parts are not there yet:
 
-- rules at the endpoints that LaunchPad generates, where the mediator alone refuses for now;
 - service identities for background work;
 - a caller's own stored answers: until then [idempotency keys](../../guides/api-generators/) belong to an operation and not to a caller, unless
   the application registers an `IIdempotencyScope`, so a caller who may send a request can get the answer another one got for the same key;
@@ -183,7 +182,8 @@ it, and the application calls `AddAuthentication()` as ever. A provider the appl
 ### Rules at an endpoint
 
 The mediator refuses when the request is sent, which is after the body was read and whatever else the endpoint does first. An endpoint can ask
-the same rules before that:
+the same rules before that. The Minimal API endpoints, controller actions and gRPC methods that
+[LaunchPad generates](../../guides/api-generators/#authorization) do so by themselves. On an endpoint you write, call `RequireAccessOf`:
 
 ```csharp
 app.MapPost("/launches/{id}", (Guid id, ISender sender) => sender.Send(new LaunchRocket.Request(id))).RequireAccessOf<LaunchRocket.Request>();
