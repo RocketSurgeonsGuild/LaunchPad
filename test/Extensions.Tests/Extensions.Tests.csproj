@@ -22,6 +22,7 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Include="../Shared/ContainerTest.cs" Link="Shared/ContainerTest.cs" />
+        <Compile Include="../Shared/TestLogs.cs" Link="Shared/TestLogs.cs" />
         <Using Include="Rocket.Surgery.LaunchPad.Testing" />
     </ItemGroup>
 </Project>
