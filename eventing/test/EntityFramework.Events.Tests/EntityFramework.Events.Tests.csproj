@@ -9,6 +9,7 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
         <PackageReference Include="Testcontainers.PostgreSql" />
         <Compile Include="$(SharedTests)SqlServerContainer.cs" Link="SqlServerContainer.cs" />
+        <Compile Include="$(SharedTests)TestLogs.cs" Link="Shared\TestLogs.cs" />
         <ProjectReference Include="..\EntityFramework.Events.Tests.Sender\EntityFramework.Events.Tests.Sender.csproj" />
         <ProjectReference Include="..\..\src\EntityFramework.Events\Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
     </ItemGroup>

@@ -176,6 +176,7 @@
     <Project Path="test/Analyzers.Tests/Analyzers.Tests.csproj" />
     <Project Path="test/Api.Functional.Tests/Api.Functional.Tests.csproj" />
     <Project Path="test/Api.Generators.Tests/Api.Generators.Tests.csproj" />
+    <Project Path="test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
     <Project Path="test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
     <Project Path="test/Extensions.Tests/Extensions.Tests.csproj" />
     <Project Path="test/Hosting.Tests/Hosting.Tests.csproj" />
@@ -211,6 +212,7 @@
     <Project Path="test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
     <Project Path="test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
     <Project Path="test/Validation.Tests/Validation.Tests.csproj" />
+    <Project Path="test/Validation.Transports.Tests/Validation.Transports.Tests.csproj" />
     <Project Path="test/TestSupport/TestSupport.csproj" />
   </Folder>
   <Folder Name="/test/Api/" />

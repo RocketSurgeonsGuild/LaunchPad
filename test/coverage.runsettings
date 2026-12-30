@@ -7,7 +7,8 @@
           <Format>Cobertura</Format>
           <CodeCoverage>
             <EnableStaticManagedInstrumentation>True</EnableStaticManagedInstrumentation>
-            <EnableDynamicManagedInstrumentation>True</EnableDynamicManagedInstrumentation>
+            <!-- Static instrumentation covers all of it. The dynamic one is a profiler that slows down every test process. Linux and macOS have it on x64 only. -->
+            <EnableDynamicManagedInstrumentation>False</EnableDynamicManagedInstrumentation>
             <Attributes>
               <Exclude>
                 <Attribute>^System\.CodeDom\.Compiler\.GeneratedCodeAttribute$</Attribute>

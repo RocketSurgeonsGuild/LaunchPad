@@ -42,6 +42,11 @@ public partial class RocketsController : ControllerBase
     [ApiOpenApi<__ListRocketPageOpenApi>]
     public async Task<ActionResult<global::Rocket.Surgery.LaunchPad.Foundation.CursorPage<global::Sample.Contracts.RocketModel>>> ListRocketPage([FromQuery(Name = "name")] string? @name, [FromQuery(Name = "after")] string? @after, [FromQuery(Name = "limit")] int? @limit, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = new global::Sample.Contracts.ListRocketPage.Request(@name, @after, @limit);
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -71,6 +76,11 @@ public partial class RocketsController : ControllerBase
     [ApiOpenApi<__ListNumberedRocketsOpenApi>]
     public async Task<ActionResult<global::Rocket.Surgery.LaunchPad.Foundation.OffsetPage<global::Sample.Contracts.RocketModel>>> ListNumberedRockets([FromQuery(Name = "p")] int? @page, [FromQuery(Name = "pageSize")] int? @pageSize, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = new global::Sample.Contracts.ListNumberedRockets.Request(@page, @pageSize);
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
