@@ -2,20 +2,11 @@
     <!-- That Azure Functions finds the function in the package is proven by test/Sdk.Tests (SdkEventTests), in an application of its own. -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <LaunchPadDovetailHosts>GenericHost</LaunchPadDovetailHosts>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <ProjectReference Include="..\..\src\AzureFunctions.Events\Rocket.Surgery.LaunchPad.AzureFunctions.Events.csproj" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- ConfigureDovetail on the HostApplicationBuilder, as a Functions application gets it on its own builder -->
-        <DovetailHost
-            Include="GenericHost"
-            HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.Extensions.Hosting.IHost"
-            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-        />
     </ItemGroup>
 </Project>

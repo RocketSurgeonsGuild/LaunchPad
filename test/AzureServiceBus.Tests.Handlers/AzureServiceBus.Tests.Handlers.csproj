@@ -5,8 +5,6 @@
     -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <IsPackable>false</IsPackable>
-        <IsTestSupportProject>true</IsTestSupportProject>
         <IsTestProject>false</IsTestProject>
     </PropertyGroup>
     <ItemGroup>

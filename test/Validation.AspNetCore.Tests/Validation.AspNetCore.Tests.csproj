@@ -5,6 +5,7 @@
         <NoWarn>$(NoWarn);CTJ001</NoWarn>
         <!-- On purpose, to prove that a document leaves out a pattern it can't state. The generator reports it, so a #pragma doesn't turn it off. -->
         <NoWarn>$(NoWarn);LPAD3113</NoWarn>
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
         <!-- Reads a published pattern as any JSON Schema validator does. -->
@@ -12,10 +13,4 @@
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
     </ItemGroup>
-    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
-    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
-        <ItemGroup>
-            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
-        </ItemGroup>
-    </Target>
 </Project>

@@ -5,16 +5,11 @@
         <PackageTags>$(PackageTags);validation;blazor;forms;editform</PackageTags>
         <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore.Blazor</RootNamespace>
         <IsAotCompatible>true</IsAotCompatible>
+        <LaunchPadJointUsings>false</LaunchPadJointUsings>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
         <InternalsVisibleTo Include="Validation.Blazor.Tests" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- A component library: no joints, so none of Dovetail's namespaces. -->
-        <Using Remove="Joinery.Dovetail" />
-        <Using Remove="Joinery.Dovetail.Attributes" />
-        <Using Remove="Joinery.Dovetail.Joints" />
     </ItemGroup>
 </Project>

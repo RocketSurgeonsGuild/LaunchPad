@@ -1,0 +1,14 @@
+<Project>
+    <!-- What tests run that is no test itself: applications and libraries without the test framework. ProjectKind.props says which projects these are. -->
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <!-- Sample code: the analyzers that matter here are those a test asks for. -->
+        <AnalysisMode>Default</AnalysisMode>
+        <!-- Not a published API: no PublicAPI/InternalAPI files and no public API analyzer. -->
+        <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    </ItemGroup>
+</Project>

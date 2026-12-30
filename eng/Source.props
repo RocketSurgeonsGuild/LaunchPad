@@ -1,0 +1,40 @@
+<Project>
+    <!-- The packages: every project below the src folder of an area. -->
+    <PropertyGroup>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <IsPackable>true</IsPackable>
+        <!-- Packed packages ask for the first release of each dependency's major version (11.0.1 becomes 11.0.0), not the patch this repository builds against: Rocket.Surgery.Sdk rewrites the nuspec after Pack (common/DependencyFloor.targets). -->
+        <RocketSurgeryDependencyFloor>true</RocketSurgeryDependencyFloor>
+        <!--
+            Rocket.Surgery.Sdk's OpenAPI build support takes a package that references Microsoft.AspNetCore.OpenApi, or a package that does, for an
+            application whose documents the build writes.
+        -->
+        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
+        <!--
+            Microsoft.AspNetCore.OpenApi's XML comment generator intercepts every AddOpenApi call in the assembly it compiles and bakes in a
+            transformer over the XML documentation of all that assembly's references. In a LaunchPad package (OpenApiJoint calls AddOpenApi) that
+            documents LaunchPad's dependencies in every application's OpenAPI document, and it throws: the packages each compile
+            JetBrains.Annotations.Sources, so the same T:JetBrains.Annotations.* entries arrive from several assemblies and /openapi/v1.json fails
+            with "An item with the same key has already been added". The application's own generator documents the application.
+        -->
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
+    </PropertyGroup>
+    <!-- A project that isn't about joints sets LaunchPadJointUsings to false. -->
+    <ItemGroup Condition="'$(LaunchPadJointUsings)' != 'false'">
+        <Using Include="Joinery.Dovetail" />
+        <Using Include="Joinery.Dovetail.Attributes" />
+        <Using Include="Joinery.Dovetail.Joints" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.AspNetCore" />
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.AspNetCore.Mvc" />
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Extensions" />
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Commands" />
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Restful" />
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Pages" />
+        <InternalsVisibleTo Include="AspNetCore.Tests" />
+        <InternalsVisibleTo Include="Serilog.AspNetCore.Tests" />
+        <InternalsVisibleTo Include="Extensions.Tests" />
+        <InternalsVisibleTo Include="Sample.Pages.Tests" />
+    </ItemGroup>
+</Project>

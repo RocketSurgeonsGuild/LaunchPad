@@ -10,6 +10,7 @@
         <NoWarn>$(NoWarn);LPAD2007;LPAD2009</NoWarn>
         <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
         <NoWarn>$(NoWarn);CTJ001</NoWarn>
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
         <!-- The OpenAPI document the schemas are read from, and the validator that reads them as any other does. -->
@@ -46,10 +47,4 @@
         />
         <Compile Include="..\..\src\Primitives\build\LaunchPadPrimitivesOpenApiJoint.cs.template" Link="Templates\LaunchPadPrimitivesOpenApiJoint.cs" />
     </ItemGroup>
-    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
-    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
-        <ItemGroup>
-            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
-        </ItemGroup>
-    </Target>
 </Project>

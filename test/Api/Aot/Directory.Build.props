@@ -2,20 +2,13 @@
     <!--
         The native AOT check (verify.sh): Packages.Aot, which roots LaunchPad's packages and must publish with PublishAot without a trimming or
         AOT warning of LaunchPad's own, and the API generators' server, which must publish without any and answer a round trip over HTTP.
-        They're applications, not test projects, so they import the repository's props directly instead of test/Directory.Build.props, which
-        would add the test framework.
+        They're applications, not test projects: fixtures (eng/Fixture.props).
     -->
+    <PropertyGroup>
+        <LaunchPadProjectKind>Fixture</LaunchPadProjectKind>
+    </PropertyGroup>
     <Import Project="$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)', 'LaunchPad.slnx'))/Directory.Build.props" />
     <PropertyGroup>
         <TargetFramework>$(LaunchPadLatestTargetFramework)</TargetFramework>
-        <IsPackable>false</IsPackable>
-        <GenerateDocumentationFile>false</GenerateDocumentationFile>
-        <!-- Sample code: the analyzers that matter here are the trimming and AOT ones. -->
-        <AnalysisMode>Default</AnalysisMode>
-        <!-- Not a published API: no PublicAPI/InternalAPI files and no public API analyzer (test/Directory.Build.props isn't imported here). -->
-        <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
     </PropertyGroup>
-    <ItemGroup>
-        <ProjectReference Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    </ItemGroup>
 </Project>

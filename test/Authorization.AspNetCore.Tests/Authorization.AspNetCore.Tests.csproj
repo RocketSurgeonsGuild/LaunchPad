@@ -10,6 +10,8 @@
         <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
         <!-- One request states no rule on purpose, to see that the endpoint and the check refuse it. -->
         <NoWarn>$(NoWarn);LPAD6001</NoWarn>
+        <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
         <!-- Shows the keys that answers are stored under. -->
@@ -28,20 +30,4 @@
         <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
         <PackageReference Include="protobuf-net.Grpc.Reflection" />
     </ItemGroup>
-    <ItemGroup>
-        <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
-        <DovetailHost
-            Include="WebApplication"
-            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
-            HostBuilderName="builder"
-            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
-            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
-        />
-    </ItemGroup>
-    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
-    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
-        <ItemGroup>
-            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
-        </ItemGroup>
-    </Target>
 </Project>

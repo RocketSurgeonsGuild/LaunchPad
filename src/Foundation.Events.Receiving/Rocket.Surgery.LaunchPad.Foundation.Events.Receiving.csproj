@@ -6,7 +6,6 @@
         <PackageTags>$(PackageTags);keryx;events</PackageTags>
         <!-- One namespace for the events of every package, as the attributes LaunchPad's analyzer writes are in it too. -->
         <RootNamespace>Rocket.Surgery.LaunchPad.Events</RootNamespace>
-        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Keryx" />

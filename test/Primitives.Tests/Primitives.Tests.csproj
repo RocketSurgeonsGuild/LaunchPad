@@ -3,6 +3,7 @@
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
         <NoWarn>$(NoWarn);CTJ001</NoWarn>
+        <LaunchPadNotNullUsing>false</LaunchPadNotNullUsing>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />
@@ -24,13 +25,5 @@
         <PackageReference Include="Dapper" />
         <PackageReference Include="OpenTelemetry" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- The analyzer assembly carries Polyfill's internal copy of the attribute, which it shows to this project (InternalsVisibleTo). -->
-        <Using Remove="System.Diagnostics.CodeAnalysis.NotNullAttribute" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- The analyzer assembly's internals (InternalsVisibleTo) include Polyfill's NotNullAttribute, which the global alias would make ambiguous. -->
-        <Using Remove="System.Diagnostics.CodeAnalysis.NotNullAttribute" />
     </ItemGroup>
 </Project>

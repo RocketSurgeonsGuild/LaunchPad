@@ -1,0 +1,38 @@
+<Project InitialTargets="_LaunchPadCheckProjectKind">
+    <!--
+        What a project is, which decides the settings it gets (eng/Source.props, Test.props, Fixture.props, Sample.props and the .targets beside
+        them). It comes from the folder: an area has its packages in src/ and their tests in test/, at the root of the repository or below a folder
+        for the area (which can't be build/, artifacts/ or docs/). So an area needs no Directory.Build files of its own.
+
+        A project that is built from its tests but is none itself, such as an application they run, says so in a Directory.Build.props of its own
+        before it imports the root's: <LaunchPadProjectKind>Fixture</LaunchPadProjectKind> (test/Api/Aot, test/Api/Functional).
+
+        Other is what isn't built with the solution: the scripts in build/ and the projects a test writes into artifacts/. It gets no more than the
+        settings of the root.
+
+        Imported before Rocket.Surgery.Sdk, which wires up the test extensions only where IsTestProject is true already.
+    -->
+    <PropertyGroup>
+        <_LaunchPadProjectFolder>$([MSBuild]::MakeRelative('$(LaunchPadRoot)', '$(MSBuildProjectDirectory)').Replace('\', '/'))/</_LaunchPadProjectFolder>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(LaunchPadProjectKind)' == ''">
+        <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^(build|artifacts)/'))">Other</LaunchPadProjectKind>
+        <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^sample/'))">Sample</LaunchPadProjectKind>
+        <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^((?!(build|artifacts|docs|sample)/)[^/]+/)?src/'))">Source</LaunchPadProjectKind>
+        <!-- last, as the tests of the samples can be below sample/ -->
+        <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^((?!(build|artifacts|docs|src)/)[^/]+/)?test/'))">Test</LaunchPadProjectKind>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(LaunchPadProjectKind)' == 'Test'">
+        <IsTestProject>true</IsTestProject>
+    </PropertyGroup>
+    <PropertyGroup>
+        <_LaunchPadHasProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(LaunchPadProjectKind)', '^(Source|Test|Fixture|Sample|Other)$'))">true</_LaunchPadHasProjectKind>
+    </PropertyGroup>
+    <Target Name="_LaunchPadCheckProjectKind">
+        <Error
+            Condition="'$(_LaunchPadHasProjectKind)' != 'true'"
+            Code="LPADREPO0001"
+            Text="$(MSBuildProjectName) is in $(_LaunchPadProjectFolder), which doesn't say what kind of project it is ('$(LaunchPadProjectKind)'), so it would get no settings. Put it below src/ or test/ of an area, or set LaunchPadProjectKind (eng/ProjectKind.props)."
+        />
+    </Target>
+</Project>

@@ -1,5 +1,5 @@
 <Project>
-    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+    <!-- The samples: every project below sample/, but for their tests. sample/Sample.Sdk stands outside, with Directory.Build files of its own. -->
     <PropertyGroup>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <IsPackable>false</IsPackable>
@@ -11,7 +11,7 @@
         <NoWarn>$(NoWarn);1591</NoWarn>
         <IsTrimmable>false</IsTrimmable>
     </PropertyGroup>
-    <ItemGroup>        
+    <ItemGroup>
         <InternalsVisibleTo Include="Sample.Graphql.Tests" />
         <InternalsVisibleTo Include="Sample.Pages.Tests" />
         <InternalsVisibleTo Include="Sample.Restful.Tests" />
@@ -32,20 +32,20 @@
             ProjectReference.
 
         A file-based program under sample/ isn't a sample: the Blazor gateway Aspire.Hosting.Blazor writes into Sample.AppHost's output
-        (bin/.../Scripts/Gateway.cs) and builds with its own package versions. A sample is a project in a folder of this one. Sample.AppHost
+        (bin/.../Scripts/Gateway.cs) and builds with its own package versions. A sample is a project in a folder of sample/. Sample.AppHost
         is one, but no LaunchPad application: it starts the others, and stays the plain Aspire AppHost it is.
     -->
     <PropertyGroup>
-        <_SampleProject Condition="'$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetDirectoryName($(MSBuildProjectDirectory)))))' == '$(MSBuildThisFileDirectory)'">true</_SampleProject>
+        <_SampleProject Condition="'$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetDirectoryName($(MSBuildProjectDirectory)))))' == '$([MSBuild]::NormalizeDirectory($(SampleSource)))'">true</_SampleProject>
         <_SampleLaunchPadSdk Condition="'$(_SampleProject)' == 'true' and '$(MSBuildProjectName)' != 'Sample.AppHost'">true</_SampleLaunchPadSdk>
     </PropertyGroup>
     <!-- what the server samples reference themselves (Serilog), where LaunchPad's detection, registered next, reads it -->
     <PropertyGroup Condition="'$(_SampleLaunchPadSdk)' == 'true'">
-        <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(MSBuildThisFileDirectory)Directory.Serilog.targets</CustomAfterMicrosoftCommonTargets>
+        <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(SampleSource)Directory.Serilog.targets</CustomAfterMicrosoftCommonTargets>
     </PropertyGroup>
     <Import Project="$(SdkSource)LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Sdk.props" Condition="'$(_SampleLaunchPadSdk)' == 'true'" />
     <PropertyGroup Condition="'$(_SampleLaunchPadSdk)' == 'true'">
-        <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(MSBuildThisFileDirectory)Directory.LaunchPadSdk.targets</CustomAfterMicrosoftCommonTargets>
+        <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(SampleSource)Directory.LaunchPadSdk.targets</CustomAfterMicrosoftCommonTargets>
     </PropertyGroup>
     <!--
         Sample.Command is a console application, so it chains Joinery.Dovetail.Sdk.Console, as Rocket.Surgery.LaunchPad.Sdk.Console does

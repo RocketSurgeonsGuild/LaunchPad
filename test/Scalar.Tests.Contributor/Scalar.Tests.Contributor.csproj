@@ -6,9 +6,6 @@
     -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <IsPackable>false</IsPackable>
-        <IsTestSupportProject>true</IsTestSupportProject>
-        <!-- A library: Dovetail exports its joint, where a test project only imports the joints of others. -->
         <IsTestProject>false</IsTestProject>
     </PropertyGroup>
     <ItemGroup>

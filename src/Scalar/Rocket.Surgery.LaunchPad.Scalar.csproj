@@ -7,7 +7,6 @@
         <!-- The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, beside the OpenAPI joint they follow. -->
         <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore</RootNamespace>
         <DovetailExportClassName>ScalarExports</DovetailExportClassName>
-        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -19,10 +18,4 @@
         <!-- the joint maps the viewer once the WebApplication is built (IHostCreatedJoint) -->
         <PackageReference Include="Joinery.Dovetail.Hosting" />
     </ItemGroup>
-    <!-- This package has no API of its own to describe, and the XML comment generator fails on duplicate keys. -->
-    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
-        <ItemGroup>
-            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
-        </ItemGroup>
-    </Target>
 </Project>

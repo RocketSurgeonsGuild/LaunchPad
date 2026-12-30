@@ -9,11 +9,9 @@
         <PackageDescription>Domain primitives: strongly typed, validated values (strings, numbers, dates, strong IDs, smart enums and value objects) completed by a source generator, with ready-made kinds such as email addresses, currency codes and money.</PackageDescription>
         <PackageTags>$(PackageTags);domain-primitives;strong-types;value-objects;strongly-typed-id;smart-enum;primitive-obsession;iban;currency;money</PackageTags>
         <IsAotCompatible>true</IsAotCompatible>
+        <LaunchPadJointUsings>false</LaunchPadJointUsings>
     </PropertyGroup>
     <ItemGroup>
-        <None Include="build/*.*" Pack="true" PackagePath="build" />
-        <None Include="buildMultiTargeting/*.*" Pack="true" PackagePath="buildMultiTargeting" />
-        <None Include="buildTransitive/*.*" Pack="true" PackagePath="buildTransitive" />
         <None Include="$(LaunchPadRoot)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" Visible="false" />
     </ItemGroup>
     <ItemGroup>
@@ -25,11 +23,5 @@
             PrivateAssets="contentfiles;build;buildMultitargeting;buildTransitive"
             OutputItemType="Analyzer"
         />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- Primitives uses nothing of Dovetail; the joints it ships are templates compiled in the application. -->
-        <Using Remove="Joinery.Dovetail" />
-        <Using Remove="Joinery.Dovetail.Attributes" />
-        <Using Remove="Joinery.Dovetail.Joints" />
     </ItemGroup>
 </Project>

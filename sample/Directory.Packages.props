@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Project>
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Packages.props', '$(MSBuildThisFileDirectory)../'))" />
-  <PropertyGroup>
+  <!-- not for a test below this folder, whose settings are those of a test -->
+  <PropertyGroup Condition="'$(LaunchPadProjectKind)' != 'Test'">
     <AddSyntheticProjectReferencesForSolutionDependencies>false</AddSyntheticProjectReferencesForSolutionDependencies>
   </PropertyGroup>
   <ItemGroup>

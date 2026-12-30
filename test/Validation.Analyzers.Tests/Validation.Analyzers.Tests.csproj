@@ -3,6 +3,7 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <IsPackable>false</IsPackable>
+        <LaunchPadNotNullUsing>false</LaunchPadNotNullUsing>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
@@ -19,6 +20,5 @@
     </ItemGroup>
     <ItemGroup>
         <!-- The analyzer assembly's internals (InternalsVisibleTo) include Polyfill's NotNullAttribute, which the global alias would make ambiguous. -->
-        <Using Remove="System.Diagnostics.CodeAnalysis.NotNullAttribute" />
     </ItemGroup>
 </Project>

@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Project>
+    <!-- the settings of this kind of project (eng/ProjectKind.props) -->
+    <Import Project="$(MSBuildThisFileDirectory)eng/$(LaunchPadProjectKind).targets" Condition="Exists('$(MSBuildThisFileDirectory)eng/$(LaunchPadProjectKind).targets')" />
+    <Import Project="$(MSBuildThisFileDirectory)eng/DovetailHosts.targets" Condition="'$(LaunchPadDovetailHosts)' != ''" />
+    <!--
+        Microsoft.AspNetCore.OpenApi's XML comment generator, where LaunchPadOpenApiXmlComments is false: every package (eng/Source.props says why)
+        and the tests that call AddOpenApi, for the same reason.
+    -->
+    <Target Name="_LaunchPadRemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers" Condition="'$(LaunchPadOpenApiXmlComments)' == 'false'">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+        </ItemGroup>
+    </Target>
     <!--
         Each project's generated AssemblyInfo class lives in a namespace named after its assembly, the one name no two projects share (two can
         share a RootNamespace: Rocket.Surgery.LaunchPad.AspNetCore and Rocket.Surgery.LaunchPad.Validation.AspNetCore do). In a shared
@@ -10,7 +22,7 @@
         <AssemblyInfoNamespace Condition="'$(AssemblyInfoNamespace)' == ''">$(AssemblyName)</AssemblyInfoNamespace>
     </PropertyGroup>
     <!--
-        On CI, skip Verify's sponsor check, whose result the OpenSource exemption in test/Directory.Build.props already settles. Before
+        On CI, skip Verify's sponsor check, whose result the OpenSource exemption in eng/Test.props already settles. Before
         BeforeBuild of every test project's inner build it calls MSBuild on each project reference (and their references) without removing
         TargetFramework, and those calls queue behind nodes busy compiling (12,226 s of waiting in the solution build of run 43488163702).
         ContinuousIntegrationBuild comes from Rocket.Surgery.MSBuild.CI's props, which NuGet imports after Directory.Build.props, so the
@@ -76,4 +88,9 @@
             ReferenceOutputAssembly="false"
         />
     </ItemGroup>
+    <!-- What Foundation's package adds through NuGet for the operation host generators (referenced XML documentation); project references don't import it. -->
+    <Import
+        Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets"
+        Condition="'$(LaunchPadProjectKind)' == 'Fixture' or '$(_SampleProject)' == 'true'"
+    />
 </Project>

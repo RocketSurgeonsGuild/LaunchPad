@@ -1,25 +1,20 @@
 <Project>
     <!--
         Fixtures for test/Api.Functional.Tests: a contracts project (the requests and their Keryx handlers) and a server built by the generators, and in
-        Clients/ the HTTP, gRPC and GraphQL clients generated from the servers' OpenAPI document, .proto and GraphQL schema. They are libraries, not test projects, so they import the repository's props directly instead of
-        test/Directory.Build.props, which would add the test framework.
+        Clients/ the HTTP, gRPC and GraphQL clients generated from the servers' OpenAPI document, .proto and GraphQL schema. They are libraries, not test projects: fixtures
+        (eng/Fixture.props).
     -->
+    <PropertyGroup>
+        <LaunchPadProjectKind>Fixture</LaunchPadProjectKind>
+    </PropertyGroup>
     <Import Project="$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)', 'LaunchPad.slnx'))/Directory.Build.props" />
     <PropertyGroup>
         <!--
             One framework, the oldest, which every framework of test/Api.Functional.Tests can reference.
         -->
         <TargetFramework>$(LaunchPadOldestTargetFramework)</TargetFramework>
-        <IsPackable>false</IsPackable>
-        <GenerateDocumentationFile>false</GenerateDocumentationFile>
-        <AnalysisMode>Default</AnalysisMode>
-        <!-- Not a published API: no PublicAPI/InternalAPI files and no public API analyzer (test/Directory.Build.props isn't imported here). -->
-        <RocketSurgeryPublicApiAnalyzers>false</RocketSurgeryPublicApiAnalyzers>
         <NoWarn>$(NoWarn);CA1812;CA1822;CA2007;CA1062;CA1034;CA1724</NoWarn>
     </PropertyGroup>
-    <ItemGroup>
-        <ProjectReference Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    </ItemGroup>
     <ItemGroup Condition="'$(ApiFunctionalRole)' == 'Server'">
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />

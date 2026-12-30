@@ -1,0 +1,33 @@
+<Project>
+    <!--
+        The hosts a test or a fixture wires with ConfigureDovetail(), as Dovetail's SDK declares them for an application: LaunchPadDovetailHosts,
+        separated by semicolons. WebApplication is an ASP.NET Core application, HostApplication a generic host, and GenericHost the same host in
+        a test project, which can have both.
+    -->
+    <ItemGroup>
+        <DovetailHost
+            Condition="$([System.String]::Copy(';$(LaunchPadDovetailHosts);').Contains(';WebApplication;'))"
+            Include="WebApplication"
+            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+        <DovetailHost
+            Condition="$([System.String]::Copy(';$(LaunchPadDovetailHosts);').Contains(';HostApplication;'))"
+            Include="HostApplication"
+            HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.Extensions.Hosting.IHost"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+        <DovetailHost
+            Condition="$([System.String]::Copy(';$(LaunchPadDovetailHosts);').Contains(';GenericHost;'))"
+            Include="GenericHost"
+            HostBuilderType="global::Microsoft.Extensions.Hosting.HostApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.Extensions.Hosting.IHost"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+    </ItemGroup>
+</Project>

@@ -1,7 +1,10 @@
 <Project>
-    <Sdk Name="Rocket.Surgery.Sdk" />
     <!-- where the areas of the repository are: $(FoundationSource), $(EventingTests), ... -->
     <Import Project="$(MSBuildThisFileDirectory)eng/Paths.props" />
+    <!-- what this project is: $(LaunchPadProjectKind) -->
+    <Import Project="$(MSBuildThisFileDirectory)eng/ProjectKind.props" />
+    <!-- Not an <Sdk> element, which would be imported before the kind is known. -->
+    <Import Project="Sdk.props" Sdk="Rocket.Surgery.Sdk" />
     <PropertyGroup>
         <Company>Rocket Surgeons Guild</Company>
         <!-- The year of the first publication, as in LICENSE: not the current one, so that a commit builds the same packages in every year. -->
@@ -49,6 +52,10 @@
     </ItemGroup>
     <ItemGroup>
         <Using Include="System.Diagnostics.CodeAnalysis" />
-        <Using Include="System.Diagnostics.CodeAnalysis.NotNullAttribute" Alias="NotNullAttribute" />
+        <!-- not where another NotNullAttribute is meant, or the framework has none -->
+        <Using Include="System.Diagnostics.CodeAnalysis.NotNullAttribute" Alias="NotNullAttribute" Condition="'$(LaunchPadNotNullUsing)' != 'false'" />
     </ItemGroup>
+    <Import Project="Sdk.targets" Sdk="Rocket.Surgery.Sdk" />
+    <!-- the settings of this kind of project -->
+    <Import Project="$(MSBuildThisFileDirectory)eng/$(LaunchPadProjectKind).props" Condition="'$(_LaunchPadHasProjectKind)' == 'true' and '$(LaunchPadProjectKind)' != 'Other'" />
 </Project>
