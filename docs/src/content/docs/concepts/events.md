@@ -78,7 +78,7 @@ public static partial class LaunchRocket
         Request request, LaunchContext context, IEventPublisher events, TimeProvider time, CancellationToken cancellationToken)
     {
         context.Launches.Add(new() { RocketId = request.Id });
-        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken);
+        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         return new(time.GetUtcNow());
     }
@@ -89,12 +89,16 @@ public static partial class LaunchRocket
   [saved with the application's changes](#publishing-with-the-applications-changes), and once they are committed it goes to Service Bus and
   to every host over server-sent events and SignalR that lists it too. When they are rolled back, or never saved, nobody gets it.
 - **An event only hosts over server-sent events and SignalR list** [is pushed at once](#when-clients-get-an-event), unless a transaction is
-  open. Without one, publish it _after_ the save, and pass `CancellationToken.None`: `PublishAsync` stops when its token is cancelled, so a
+  open. Without one, publish it _after_ the save, and pass no cancellation token: `PublishAsync` stops when the one it has is cancelled, so a
   caller that disconnects between the save and the publish would lose the event for everyone.
 - **The type argument decides which hosts get the event**, not the type of the value. A union is listed and published as the union, and
   written as its case: `PublishAsync<MissionOutcome>(new Landed("LZ-1"))`.
 - **Publishing doesn't wait for clients or for a broker.** The task completes when every host has queued the event, given it to SignalR's
   [backplane](#several-instances) or added it to its outbox.
+- **`PublishAsync` takes `EventPublishOptions`**, which have no settings yet: they are where a later version puts what is said about one event,
+  such as a delay, without a change to the interface your code calls and mocks. Leave them out, and name the token:
+  `PublishAsync(launched, cancellationToken: cancellationToken)`. Every outbox, and every transport that pushes to clients, gets the object you pass, as
+  `PublishedEvent<TEvent>.Options`. What sends an outbox to a broker gets what the outbox kept.
 - **The publisher is a scoped service.** A singleton, such as a background service, creates a scope to publish.
 - **When a host fails**, for example because no JSON context declares the event, `PublishAsync` throws the failure. The other hosts still get
   the event, except that clients don't get one the outbox could not take. A push that fails after the commit can't be thrown any more, so it
@@ -199,7 +203,7 @@ Publishing adds the event to the **outbox**, a table of the host's `DbContext`, 
 private static async ValueTask<Response> Handle(Request request, LaunchContext context, IEventPublisher events, CancellationToken cancellationToken)
 {
     context.Launches.Add(new() { RocketId = request.Id });
-    await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken);
+    await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken: cancellationToken);
     await context.SaveChangesAsync(cancellationToken);
     return new();
 }

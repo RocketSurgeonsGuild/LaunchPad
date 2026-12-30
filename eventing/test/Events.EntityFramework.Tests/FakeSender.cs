@@ -41,7 +41,7 @@ internal static class HostExtensions
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
         context.Launches.Add(new() { Pad = pad });
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(pad), cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(pad), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
     }
 

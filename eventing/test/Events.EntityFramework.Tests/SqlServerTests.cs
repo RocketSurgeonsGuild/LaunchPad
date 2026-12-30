@@ -164,7 +164,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
         await context.SaveChangesAsync(Cancellation);
         await Try(() => context.Database.ExecuteSqlRawAsync(sql, Cancellation));
 
@@ -220,7 +220,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
             // Without this it is closed when the scope ends, and nothing can be asked on it any more.
             if (ambient is { }) await context.Database.OpenConnectionAsync(Cancellation);
             await using var transaction = ambient is null ? await context.Database.BeginTransactionAsync(Cancellation) : null;
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(nested ? "lost" : "39A"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(nested ? "lost" : "39A"), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
             // The driver refuses a batch that ends with another count than it began with, but the transaction is open.
             if (nested) await Try(() => context.Database.ExecuteSqlRawAsync("BEGIN TRANSACTION", Cancellation));

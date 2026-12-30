@@ -42,7 +42,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
         await context.SaveChangesAsync(Cancellation);
         await host.Launch("40", Cancellation);
         await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
@@ -65,7 +65,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         for (var i = 0; i < 10; i++) await host.Launch($"{i}", Cancellation);
         await using (var scope = host.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Held("weather"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Held("weather"), cancellationToken: Cancellation);
             await scope.ServiceProvider.GetRequiredService<LaunchContext>().SaveChangesAsync(Cancellation);
         }
 
@@ -138,7 +138,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         {
             // Among the others, on the same pages.
             await host.Launch($"{i}", Cancellation);
-            await open.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("open"), Cancellation);
+            await open.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("open"), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
         }
 
@@ -272,8 +272,8 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
             request.TraceStateString = $"a={new string('x', 150)},b={new string('y', 150)}";
             request.Start();
             var events = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
-            await events.PublishAsync(new Launched("39A"), Cancellation);
-            await events.PublishAsync(new Held("weather"), Cancellation);
+            await events.PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
+            await events.PublishAsync(new Held("weather"), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
         }
 
@@ -303,7 +303,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
             await using var scope = publisher.Services.CreateAsyncScope();
             var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
             await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched($"{i}"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched($"{i}"), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
             var id = context.ChangeTracker.Entries<OutboxMessage>().Single().Entity.EventId;
             if (i % 5 == 4)

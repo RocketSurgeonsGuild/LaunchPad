@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 internal sealed partial class EventPublisher(IServiceProvider services, EventPushQueue queue, TimeProvider timeProvider, ILogger<EventPublisher> logger) : IEventPublisher
 {
-    public async ValueTask PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken)
+    public async ValueTask PublishAsync<TEvent>(TEvent @event, EventPublishOptions? options, CancellationToken cancellationToken)
         where TEvent : notnull
     {
         ArgumentNullException.ThrowIfNull(@event);
@@ -19,7 +19,7 @@ internal sealed partial class EventPublisher(IServiceProvider services, EventPus
         using var activity = SendingInstrumentation.StartPublish(typeof(TEvent), id);
         // The caller's trace when nothing listens to events, so the event still carries one.
         var trace = ( activity ?? Activity.Current ) is { IdFormat: ActivityIdFormat.W3C } current ? current : null;
-        var published = new PublishedEvent<TEvent> { Id = id, Time = now, TraceParent = trace?.Id, TraceState = trace?.TraceStateString, Event = @event };
+        var published = new PublishedEvent<TEvent> { Id = id, Time = now, TraceParent = trace?.Id, TraceState = trace?.TraceStateString, Options = options, Event = @event };
         try
         {
             await SendAsync(published, cancellationToken).ConfigureAwait(false);

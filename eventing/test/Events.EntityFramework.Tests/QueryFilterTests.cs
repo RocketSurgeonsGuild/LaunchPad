@@ -38,7 +38,7 @@ public class QueryFilterTests(TestDatabase database) : OutboxTest(database)
             await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
             await transaction.CreateSavepointAsync("pad", Cancellation);
             context.Launches.Add(new() { Pad = "39A" });
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
             await transaction.CreateSavepointAsync("next", Cancellation);
             await transaction.RollbackToSavepointAsync("next", Cancellation);

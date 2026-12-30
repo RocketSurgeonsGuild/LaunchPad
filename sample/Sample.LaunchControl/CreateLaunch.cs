@@ -34,7 +34,7 @@ public static partial class CreateLaunch
         var launch = new Launch { Id = Guid.CreateVersion7(), Rocket = request.Rocket, Pad = request.Pad, LaunchedAt = time.GetUtcNow() };
         context.Launches.Add(launch);
         // Published before the save: the event is a row of the outbox, and is committed with the launch or not at all.
-        await events.PublishAsync(new RocketLaunched(launch.Id, launch.Rocket, launch.Pad, launch.LaunchedAt), cancellationToken);
+        await events.PublishAsync(new RocketLaunched(launch.Id, launch.Rocket, launch.Pad, launch.LaunchedAt), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         return new Response(launch.Id);
     }

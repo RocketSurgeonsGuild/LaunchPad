@@ -214,8 +214,8 @@ internal static class Application
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         context.Launches.Add(new() { Id = launched.RocketId, Pad = launched.Pad });
-        await events.PublishAsync(launched, cancellationToken);
-        await events.PublishAsync<MissionOutcome>(new Landed(launched.Pad), cancellationToken);
+        await events.PublishAsync(launched, cancellationToken: cancellationToken);
+        await events.PublishAsync<MissionOutcome>(new Landed(launched.Pad), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         if (rollBack)
         {

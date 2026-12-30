@@ -11,6 +11,8 @@ Rocket.Surgery.LaunchPad.Events.EventCommit.Committed() -> void
 Rocket.Surgery.LaunchPad.Events.EventCommit.EventId.get -> string!
 Rocket.Surgery.LaunchPad.Events.EventCommit.EventType.get -> System.Type!
 Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions
+Rocket.Surgery.LaunchPad.Events.EventPublishOptions
+Rocket.Surgery.LaunchPad.Events.EventPublishOptions.EventPublishOptions() -> void
 Rocket.Surgery.LaunchPad.Events.EventPushOptions
 Rocket.Surgery.LaunchPad.Events.EventPushOptions.EventPushOptions() -> void
 Rocket.Surgery.LaunchPad.Events.EventPushOptions.QueueSize.get -> int
@@ -22,7 +24,7 @@ Rocket.Surgery.LaunchPad.Events.EventRefusedException.EventRefusedException(stri
 Rocket.Surgery.LaunchPad.Events.IEventOutbox<TEvent>
 Rocket.Surgery.LaunchPad.Events.IEventOutbox<TEvent>.AddAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, Rocket.Surgery.LaunchPad.Events.EventCommit? commit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.IEventPublisher
-Rocket.Surgery.LaunchPad.Events.IEventPublisher.PublishAsync<TEvent>(TEvent event, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.IEventPublisher.PublishAsync<TEvent>(TEvent event, Rocket.Surgery.LaunchPad.Events.EventPublishOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.IEventPusher<TEvent>
 Rocket.Surgery.LaunchPad.Events.IEventPusher<TEvent>.EventHost.get -> object!
 Rocket.Surgery.LaunchPad.Events.IEventPusher<TEvent>.PushAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
@@ -133,6 +135,8 @@ Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Event.get -> TEvent
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Event.init -> void
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Id.get -> string!
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Id.init -> void
+Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Options.get -> Rocket.Surgery.LaunchPad.Events.EventPublishOptions?
+Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Options.init -> void
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.PublishedEvent() -> void
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Time.get -> System.DateTimeOffset
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Time.init -> void

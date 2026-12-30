@@ -34,7 +34,7 @@ public class FirstMigrationTests(TestDatabase database) : OutboxTest(database)
         await context.Database.MigrateAsync(Cancellation);
 
         await ( await context.Database.GetAppliedMigrationsAsync(Cancellation) ).Should().BeEquivalentTo([First.Id]);
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
         await context.SaveChangesAsync(Cancellation);
         await ( await context.Set<OutboxMessage>().CountAsync(Cancellation) ).Should().BeEqualTo(1);
         await ( await context.Set<OutboxLease>().CountAsync(Cancellation) ).Should().BeEqualTo(0);

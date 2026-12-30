@@ -76,8 +76,8 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var events = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
-            await events.PublishAsync(new Launched("39A"), Cancellation);
-            await events.PublishAsync(new Held("weather"), Cancellation);
+            await events.PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
+            await events.PublishAsync(new Held("weather"), cancellationToken: Cancellation);
             await scope.ServiceProvider.GetRequiredService<TimedContext<TRule>>().SaveChangesAsync(Cancellation);
         }
 

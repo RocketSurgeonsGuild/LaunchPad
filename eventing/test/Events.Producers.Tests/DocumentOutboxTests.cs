@@ -215,7 +215,7 @@ public partial class DocumentOutboxTests
         await using var scope = services.CreateAsyncScope();
         var session = scope.ServiceProvider.GetRequiredService<Session>();
         session.Document = new(pad);
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(pad), Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(pad), cancellationToken: Cancellation);
         if (save) await session.Save();
     }
 

@@ -38,7 +38,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
 
         async Task Publish(string pad)
         {
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(pad), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(pad), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
         }
     }

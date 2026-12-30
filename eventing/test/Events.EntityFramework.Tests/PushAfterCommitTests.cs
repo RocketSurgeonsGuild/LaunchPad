@@ -222,7 +222,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await app.Save();
         await transaction.RollbackToSavepointAsync("pad", Cancellation);
         app.Forget();
-        await app.Publisher.PublishAsync(new Held("weather"), Cancellation);
+        await app.Publisher.PublishAsync(new Held("weather"), cancellationToken: Cancellation);
         await app.Save();
         await transaction.CommitAsync(Cancellation);
 
@@ -1036,7 +1036,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await using var app = new Scope(host);
         await using var transaction = await app.Context.Database.BeginTransactionAsync(request.Token);
 
-        await app.Publisher.PublishAsync(new Launched("39A"), request.Token);
+        await app.Publisher.PublishAsync(new Launched("39A"), cancellationToken: request.Token);
         await app.Context.SaveChangesAsync(request.Token);
         await transaction.CommitAsync(request.Token);
 
@@ -1156,9 +1156,9 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
 
         public IEventPublisher Publisher => _scope.ServiceProvider.GetRequiredService<IEventPublisher>();
 
-        public ValueTask Publish(string pad) => Publisher.PublishAsync(new Launched(pad), Cancellation);
+        public ValueTask Publish(string pad) => Publisher.PublishAsync(new Launched(pad), cancellationToken: Cancellation);
 
-        public ValueTask PublishOnlyToClients(string pad) => Publisher.PublishAsync(new Counted(pad), Cancellation);
+        public ValueTask PublishOnlyToClients(string pad) => Publisher.PublishAsync(new Counted(pad), cancellationToken: Cancellation);
 
         /// <summary>
         ///     Lets go of what was rolled back. On SQLite a new row gets the key of one that was, and Entity Framework Core refuses two entities

@@ -602,7 +602,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
                     () => Launch("40")(context, token),
                     () => context.Launches.Where(launch => launch.Pad == "39A").ExecuteUpdateAsync(set => set.SetProperty(launch => launch.Pad, "updated"), token),
                     () => context.Database.BeginTransactionAsync(token),
-                    () => publisher.PublishAsync(new Counted(), token).AsTask(),
+                    () => publisher.PublishAsync(new Counted(), cancellationToken: token).AsTask(),
                     () => Launch("41")(context, token),
                 ];
                 foreach (var step in steps)
@@ -695,7 +695,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
             "1",
             async (context, token, publisher) =>
             {
-                if (what == "event") await publisher.PublishAsync(new Launched("39A"), token);
+                if (what == "event") await publisher.PublishAsync(new Launched("39A"), cancellationToken: token);
                 else context.Launches.Add(new() { Pad = "39A" });
                 if (what == "cleared") context.ChangeTracker.Clear();
                 return new Done();
@@ -903,8 +903,8 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
             async (context, token, publisher) =>
             {
                 clients.State = async () => $"{await Handled(application)} handled";
-                await publisher.PublishAsync(new Launched("39A"), token);
-                await publisher.PublishAsync(new Counted(), token);
+                await publisher.PublishAsync(new Launched("39A"), cancellationToken: token);
+                await publisher.PublishAsync(new Counted(), cancellationToken: token);
                 await context.SaveChangesAsync(token);
                 await Pushes(host);
                 await clients.Pushed.Should().BeEmpty();
@@ -931,7 +931,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
             "1",
             async (_, token, publisher) =>
             {
-                await publisher.PublishAsync(new Counted(), token);
+                await publisher.PublishAsync(new Counted(), cancellationToken: token);
                 await Pushes(host);
                 await clients.Pushed.Should().BeEmpty();
                 return new Done();
