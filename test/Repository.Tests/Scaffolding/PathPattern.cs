@@ -23,7 +23,7 @@ internal enum PatternUse
 /// </summary>
 internal enum PatternSyntax
 {
-    /// <summary><c>**/</c> is any number of folders, none included (picomatch, Microsoft.Extensions.FileSystemGlobbing, hk).</summary>
+    /// <summary><c>**/</c> is any number of folders, none included (picomatch, Microsoft.Extensions.FileSystemGlobbing). hk reads one alike, but lets * cross a slash.</summary>
     Glob,
 
     /// <summary>As <see cref="Glob" />, and a pattern that names a folder is about all that is in it (Biome).</summary>

@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Validation;
-using Sample.BlazorWasm.Client;
 using Sample.BlazorWasm.Forms;
 
 // as in Sdk.Tests: the public test classes expose nothing for other languages to consume. Qualified, because Codacy compiles the file on

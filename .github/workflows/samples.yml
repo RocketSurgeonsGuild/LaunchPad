@@ -26,14 +26,14 @@ on:
 permissions:
     contents: read
 
-# A newer run for the same branch (or pull request head) cancels this one; tags and merge-queue refs are unique.
+# A newer run for the same branch or pull request cancels this one; tags and merge-queue refs are unique.
 concurrency:
-    group: samples-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+    group: samples-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: true
 
 jobs:
-    # Both jobs build from the projects in src/ and the files at the root those are built with, plus the toolchain (.config/mise.toml, global.json,
-    # NuGet.config) and this workflow. Anything else skips them; tags always run them. A pattern names a project's own folder and not what is above
+    # Both jobs build their own projects (sample/Sample.Sdk, test/Api/Aot) from those in src/ and the files at the root they are built with, plus the
+    # toolchain (.config/mise.toml, global.json, NuGet.config) and this workflow. Anything else skips them; tags always run them. A pattern names a project's own folder and not what is above
     # it (**/src/), so it still matches when the project moves below another top folder. The docs have a src folder too, which is why they are
     # excluded. test/Repository.Tests fails when a pattern matches no file, or when the api-aot filter misses something verify.sh builds.
     changes:

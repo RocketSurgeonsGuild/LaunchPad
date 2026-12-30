@@ -18,9 +18,9 @@ internal class NetTopologySuiteDestructuringPolicy(string? idPropertyName) : IDe
             return null;
 
         // Don't clutter export with bounding box if geometry is a point!
-        return  geometry is Point 
-            ?   null  
-            :   new(
+        return geometry is Point
+            ? null
+            : new(
             "bbox",
             value.IsNull
                 ? new ScalarValue(null)
