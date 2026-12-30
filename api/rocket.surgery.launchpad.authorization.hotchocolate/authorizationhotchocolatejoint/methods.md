@@ -13,7 +13,7 @@ Gives the service scopes Hot Chocolate opens the caller of their GraphQL operati
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/Authorization.HotChocolate/Joints/AuthorizationHotChocolateJoint.cs#L32-L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/Authorization.HotChocolate/Joints/AuthorizationHotChocolateJoint.cs#L32-L39)
 
 Register the Service part.
 

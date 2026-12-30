@@ -896,11 +896,13 @@ sends a key it chose with each try, and the request marks the string member that
 GraphQL carry the member as any other.</p>
 <p>The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host. It
 looks the key up in the <code dir="auto">IIdempotencyStore</code>: a key it has seen is answered with the response stored for it, and the handler does not run.
-The first request with a key runs, and what its handler returned is stored, a value case or an error case alike.</p>
+The first request with a key runs, and what its handler returned is stored, a value case or an error case alike, unless it refuses the caller.</p>
 <ul>
 <li>A request without a key (a null member) runs as usual and stores nothing.</li>
 <li>Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
 throws stores nothing either, and releases the key, so a retry runs.</li>
+<li>An <code dir="auto">Unauthorized</code> or <code dir="auto">Forbidden</code> case, any other case that answers 401 or 403, and a <code dir="auto">Problem</code> that is one of them are not stored. A
+caller who signs in or is given the right can send the request again with the same key.</li>
 <li>A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
 callers. See the next section.</li>
 <li>Entries are kept 24 hours. Change that with <code dir="auto">services.Configure&#x3C;IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))</code>.</li>
@@ -936,6 +938,8 @@ a key twice gets the stored response.</li>
 <li>An anonymous request, a user with neither claim, and a host without the ASP.NET Core package have no caller: the key belongs to the
 operation alone, and every caller without one shares it.</li>
 </ul>
+<p>With <code dir="auto">Rocket.Surgery.LaunchPad.Authorization</code> a key belongs to the caller that package checked: the token’s issuer, the user’s ID and the
+client, or a service identity. A signed-in caller without an ID is an error there (<a href="../../concepts/authorization/#stored-answers">Authorization</a>).</p>
 <p>To scope keys otherwise, by tenant or by API client, register your own <code dir="auto">IIdempotencyScope</code>. It replaces the default whether it is
 registered before or after LaunchPad’s joints:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">sealed</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">class</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#FFCB8B;--1:#3B61B0">TenantIdempotencyScope</span><span style="--0:#D6DEEB;--1:#403F53">(IHttpContextAccessor accessor) : IIdempotencyScope</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">public</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">string</span><span style="--0:#D6DEEB;--1:#403F53">? </span><span style="--0:#82AAFF;--1:#3B61B0">GetScope</span><span style="--0:#D6DEEB;--1:#403F53">() </span><span style="--0:#7FDBCA;--1:#096E72">=></span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">accessor</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">HttpContext</span><span style="--0:#7FDBCA;--1:#096E72">?</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">User</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">FindFirst</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">tenant</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span><span style="--0:#7FDBCA;--1:#096E72">?</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Value</span><span style="--0:#D6DEEB;--1:#403F53">;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code">

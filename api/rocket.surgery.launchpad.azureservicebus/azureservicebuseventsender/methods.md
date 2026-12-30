@@ -15,7 +15,7 @@ Sends one event of an event host to its topic. The code LaunchPad's analyzer wri
 - Name: `Create(IServiceProvider, string)`
 - Modifiers: `static`
 - Returns: [AzureServiceBusEventSender](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus/azureservicebuseventsender.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/AzureServiceBus/AzureServiceBusEventSender.cs#L35)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/AzureServiceBus/AzureServiceBusEventSender.cs#L35)
 
 Makes the sender of a topic, which [AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(IServiceCollection, string)](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus/azureservicebusservicecollectionextensions/methods.md#addazureservicebustopic-iservicecollection-string) registered.
 
@@ -49,7 +49,7 @@ public sealed class AzureServiceBusEventSender
 
 - Name: `SendAsync(IReadOnlyList<OutgoingEvent>, CancellationToken)`
 - Returns: `ValueTask<int>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/AzureServiceBus/AzureServiceBusEventSender.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/AzureServiceBus/AzureServiceBusEventSender.cs)
 
 Sends as many of the events as one request to the broker can hold, from the first one on.
 

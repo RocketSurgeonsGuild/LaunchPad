@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Authorization
 
 - Package: `Rocket.Surgery.LaunchPad.Authorization`
-- Version: `2.0.1-beta.659`
+- Version: `2.0.1-beta.663`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/Authorization)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/Authorization)
 - NuGet: [Rocket.Surgery.LaunchPad.Authorization](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Authorization)
 
 ## Namespaces
@@ -28,10 +28,12 @@
 - [RequireScopeAttribute](/LaunchPad/api/rocket.surgery.launchpad.authorization/requirescopeattribute.md) -- `class` `sealed` -- Only a caller with every scope it names may send the request.
 - [RequireSignedInAttribute](/LaunchPad/api/rocket.surgery.launchpad.authorization/requiresignedinattribute.md) -- `class` `sealed` -- Any caller who is signed in may send the request, a service identity too.
 - [RoleScopes](/LaunchPad/api/rocket.surgery.launchpad.authorization/rolescopes.md) -- `class` `sealed` -- The scopes that roles stand for ( [AccessRuleOptions.RoleScopes](/LaunchPad/api/rocket.surgery.launchpad.authorization/accessruleoptions/properties.md#rolescopes)).
+- [ServiceIdentity](/LaunchPad/api/rocket.surgery.launchpad.authorization/serviceidentity.md) -- `class` `sealed` -- Who background work is: a name and the scopes it has. Open a service scope with one, and the requests sent in that scope are the service's.
+- [ServiceIdentityServiceScopeExtensions](/LaunchPad/api/rocket.surgery.launchpad.authorization/serviceidentityservicescopeextensions.md) -- `class` `static` -- Opens a service scope for work that has no user, and says who does it.
 - [Streamed](/LaunchPad/api/rocket.surgery.launchpad.authorization/streamed.md) -- `class` `static` -- A stream request.
 - [WithoutResponse](/LaunchPad/api/rocket.surgery.launchpad.authorization/withoutresponse.md) -- `class` `static` -- A request with no response.
 - [WithResponse](/LaunchPad/api/rocket.surgery.launchpad.authorization/withresponse.md) -- `class` `static` -- A request with a response.
 
 ### Rocket.Surgery.LaunchPad.Authorization.Joints
 
-- [AuthorizationJoint](/LaunchPad/api/rocket.surgery.launchpad.authorization/authorizationjoint.md) -- `class` -- Registers what [AuthorizationCheck](/LaunchPad/api/rocket.surgery.launchpad.authorization/authorizationcheck.md) needs, ASP.NET Core's authorization services, and the self test that runs when the host starts. Without it every request fails. Implements the `Joints.IServiceJoint`
+- [AuthorizationJoint](/LaunchPad/api/rocket.surgery.launchpad.authorization/authorizationjoint.md) -- `class` -- Registers what [AuthorizationCheck](/LaunchPad/api/rocket.surgery.launchpad.authorization/authorizationcheck.md) needs, ASP.NET Core's authorization services, the `Foundation.IIdempotencyScope` that keeps the stored answers of callers apart, and the self test that runs when the host starts. Without it every request fails. Implements the `Joints.IServiceJoint`

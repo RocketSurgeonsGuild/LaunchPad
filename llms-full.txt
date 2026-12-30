@@ -54,8 +54,6 @@ In progress
 
 The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324)). This page describes what works: the rules, the check in the mediator, [ASP.NET Core](#aspnet-core) and [GraphQL](#graphql). These parts are not there yet:
 
-* service identities for background work;
-* a caller’s own stored answers: until then [idempotency keys](../../guides/api-generators/) belong to an operation and not to a caller, unless the application registers an `IIdempotencyScope`, so a caller who may send a request can get the answer another one got for the same key;
 * received events, which an application with this package **refuses** for now.
 
 The [settings of an operation](../../guides/api-generators/#authorization) work without this package.
@@ -194,6 +192,40 @@ private static async ValueTask<Result> Handle(Request request, IServiceProvider 
 
 The new scope asks the other one each time who the caller is. **It has no caller any more once either of them is disposed**, so work that goes on after an HTTP request was answered doesn’t run as the request’s user.
 
+### Background work
+
+[Section titled “Background work”](#background-work)
+
+Code without a user, such as a hosted service or a timer, is nobody, and its guarded requests are refused. It says which service it is when it opens the service scope:
+
+```csharp
+public sealed class LaunchWatcher(IServiceScopeFactory scopes) : BackgroundService
+{
+    private static readonly ServiceIdentity Identity = new("launch-watcher", "rockets:read");
+
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            await using var scope = scopes.CreateAsyncScope(Identity);
+            await scope.ServiceProvider.GetRequiredService<ISender>().Send(new ListRockets.Request(), stoppingToken);
+        }
+    }
+}
+```
+
+* **It has the scopes you name** and nothing else. A policy sees them as a `scope` claim, and sees the `Claims` you add to the identity. A role among those stands for no scope.
+* **LaunchPad never uses one by itself.** A request that lost its user is refused and doesn’t turn into the service’s.
+* **It belongs to the scope that was opened with it.** A scope that exists can’t be given one, a scope opened within this one has none, and once the scope is disposed a mediator that somebody kept is nobody’s.
+* **It comes before every `ICallerProvider`**, so within an HTTP request the scope is the service’s and not the user’s. That is how a handler does more than its user may.
+* **The log shows it** as `service:launch-watcher`. Nothing verifies the name: it is your own code speaking for itself.
+
+Not for a call that comes from outside
+
+A service identity gives whoever sets off the work the rights of the service. In a function that a user calls over HTTP, that is every caller, anonymous ones too. Read the user there with an `ICallerProvider`, and name a service only for timers, queues and work of your own.
+
 ## ASP.NET Core
 
 [Section titled “ASP.NET Core”](#aspnet-core)
@@ -206,7 +238,8 @@ The new scope asks the other one each time who the caller is. **It has no caller
 | in an interactive Blazor Server session                   | the user its `AuthenticationStateProvider` names, asked each time     |
 | in a method of your own SignalR hub                       | the user who opened the connection                                    |
 | in a service scope your code opened                       | nobody, unless it was [opened with one](#a-service-scope-of-your-own) |
-| by a background service or a singleton                    | nobody                                                                |
+| by a background service                                   | nobody, unless its scope [names a service](#background-work)          |
+| by a singleton                                            | nobody                                                                |
 
 * **The `HttpContext` counts only in the scope of its own request.** One that is merely around can be somebody else’s: when Alice’s click makes Bob’s page send a request, that page still sends it as Bob.
 * **A component derived from `OwningComponentBase` has no caller.** Blazor opens a scope for it. Send its requests with the session’s `ISender`, which `[Inject]` gives it, and not with one from `ScopedServices`.
@@ -314,7 +347,7 @@ The directives describe the rules, for clients and for a gateway in front of the
 
 The cases are those of the response, so a request with a rule answers with a union that has both `Unauthorized` and `Forbidden`, or with one that has [`Problem`](../../guides/api-generators/), which then holds the one or the other. LaunchPad writes the `IAuthorizationRefusal<TResponse>` that makes the case where the request is declared, and registers it. One you register yourself for a response replaces it. A response that can carry neither is a build error (LPAD6002), and if it is built anyway, the refusal is thrown.
 
-The check runs before every other behavior. A refused caller sees no validation error, and no answer that was stored for an [idempotency key](../../guides/api-generators/). Your own behaviors don’t see a refused request either.
+The check runs before every other behavior. A refused caller sees no validation error, and no answer that was stored for an [idempotency key](../../guides/api-generators/#idempotency). Your own behaviors don’t see a refused request either.
 
 The answer doesn’t say which rule failed. The log does, with the request, the rule and the caller’s ID. It is written at information level, or at error level where the application made a mistake: a request without a rule, a policy that doesn’t exist, or an attribute nobody checks.
 
@@ -335,6 +368,23 @@ services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(Authorizatio
 | `policy_with_schemes` | the policy names authentication schemes                                              |
 | `no_requirement`      | the policy asks for nothing                                                          |
 | `not_delivered`       | the request is one that only LaunchPad delivers (`IDeliveredRequest`), and it didn’t |
+
+## Stored answers
+
+[Section titled “Stored answers”](#stored-answers)
+
+An answer that is stored for an [idempotency key](../../guides/api-generators/#idempotency) belongs to the caller the check used, for open requests too. The package registers an `IIdempotencyScope` for that, in place of LaunchPad’s own for ASP.NET Core.
+
+| The caller         | Whose key it is                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| a signed-in user   | the issuer of the ID, the ID (the `NameIdentifier` claim, or else `sub`) and the client (`client_id`, `azp` or `appid`, if any) |
+| a service identity | its name                                                                                                                        |
+| nobody             | the operation’s alone, so everyone who isn’t signed in shares it                                                                |
+
+* **A signed-in caller without an ID can’t use a key.** The request fails, since two such callers would get each other’s answers. A client ID alone isn’t enough, and a caller with several authenticated identities needs an ID in each. Some issuers leave `sub` out of the token a client gets for itself. Add the claim to that identity in an `IClaimsTransformation`, with the issuer of the token, or clients of two issuers would share their answers: `identity.AddClaim(new Claim("sub", client.Value, ClaimValueTypes.String, client.Issuer))`, where `client` is the `client_id` claim.
+* **A request that a handler sends in another service scope** is stored for the caller of that scope.
+* **Tenants** that your issuer doesn’t tell apart need an `IIdempotencyScope` of yours that names the tenant and the user. Register it with `AddSingleton`, and it replaces the package’s.
+* **A stored answer skips the handler**, and with it the rules in the handler. An `Unauthorized` or `Forbidden` that the handler answers itself isn’t stored.
 
 ## What the build reports
 
@@ -1775,7 +1825,7 @@ await connection.StartAsync();
 * **SignalR’s clients ignore case in method names**, so two events of a host can’t have names that differ only in case (LPAD4020).
 * **A slow client is disconnected** when a message to it takes longer than the connection’s `TransportSendTimeout`, 10 seconds by default.
 * **A WebSocket can come from a page of another site.** CORS doesn’t cover WebSockets, so where users sign in with a cookie that browsers send across sites, list the origins you expect in `WebSocketOptions.AllowedOrigins`.
-* **A browser can’t send an `Authorization` header with a WebSocket.** SignalR’s client sends its access token as `access_token` in the query string instead, which the application’s bearer authentication has to [read from there](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication).
+* **A browser can’t send an `Authorization` header with a WebSocket.** SignalR’s client sends its access token as `access_token` in the query string instead, which the application’s bearer authentication has to [read from there](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication). LaunchPad’s [request logging](../../guides/#request-logging) leaves the query string out unless the application asks for it.
 
 ### Configuring the hub
 
@@ -2737,6 +2787,40 @@ await app.RunAsync();
 
 ASP.NET Core has the health checks in its shared framework, so they need no other reference. `MapLaunchPadHealthChecks()` maps `/health`, `/health/live` and `/health/ready`, which can move to a port of their own: [Health checks](./health-checks/).
 
+### Request logging
+
+[Section titled “Request logging”](#request-logging)
+
+`app.UseLaunchPadRequestLogging()` writes one Serilog event for each request, with its method, path, status and duration, the host, protocol and scheme, the content type of the response and the endpoint that answered. It needs a Serilog logger: reference Serilog and [a sink](./choosing-packages/#logging-and-telemetry-sinks).
+
+It leaves out the query string, which can hold a secret: SignalR’s clients, for one, send their [access token](../concepts/events/#signalr) in it. Where no client sends such a value, set `IncludeQueryString` and the event gets the whole query string as its `QueryString` property:
+
+```json
+{
+    "LaunchPad": {
+        "RequestLogging": {
+            "IncludeQueryString": true
+        }
+    }
+}
+```
+
+or `services.Configure<LaunchPadRequestLoggingOptions>(options => options.IncludeQueryString = true)` in code.
+
+ASP.NET Core has a log of its own that names the query string of each request, at the level `Information` of the category `Microsoft.AspNetCore.Hosting.Diagnostics`. To leave it out there too, set the category to `Warning` where the application’s levels are read from. With Serilog that is its own section, and `Logging:LogLevel` has no effect:
+
+```json
+{
+    "Serilog": {
+        "MinimumLevel": {
+            "Override": {
+                "Microsoft.AspNetCore.Hosting.Diagnostics": "Warning"
+            }
+        }
+    }
+}
+```
+
 ## Every project in a repository
 
 [Section titled “Every project in a repository”](#every-project-in-a-repository)
@@ -3463,10 +3547,11 @@ public static partial class LaunchRocket
 
 The Minimal API and controller servers read the member from the `Idempotency-Key` header, and the OpenAPI document lists it. gRPC and GraphQL carry the member as any other.
 
-The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host. It looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run. The first request with a key runs, and what its handler returned is stored, a value case or an error case alike.
+The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host. It looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run. The first request with a key runs, and what its handler returned is stored, a value case or an error case alike, unless it refuses the caller.
 
 * A request without a key (a null member) runs as usual and stores nothing.
 * Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that throws stores nothing either, and releases the key, so a retry runs.
+* An `Unauthorized` or `Forbidden` case, any other case that answers 401 or 403, and a `Problem` that is one of them are not stored. A caller who signs in or is given the right can send the request again with the same key.
 * A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two callers. See the next section.
 * Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
 * The response is stored as JSON through the application’s JSON options, with no reflection. Its value case must be in a JSON context, as it is for the HTTP servers, and LaunchPad’s standard problems are in Foundation’s. A problem of a kind LaunchPad doesn’t know is not stored.
@@ -3490,6 +3575,8 @@ A key is scoped to the caller that sent it, so two callers who happen to choose 
 
 * In an ASP.NET Core application, `Rocket.Surgery.LaunchPad.AspNetCore` registers `UserIdempotencyScope`, which names the authenticated user by the `NameIdentifier` claim, or else the `sub` claim. Two users who send the same key each run the handler, and a user who sends a key twice gets the stored response.
 * An anonymous request, a user with neither claim, and a host without the ASP.NET Core package have no caller: the key belongs to the operation alone, and every caller without one shares it.
+
+With `Rocket.Surgery.LaunchPad.Authorization` a key belongs to the caller that package checked: the token’s issuer, the user’s ID and the client, or a service identity. A signed-in caller without an ID is an error there ([Authorization](../../concepts/authorization/#stored-answers)).
 
 To scope keys otherwise, by tenant or by API client, register your own `IIdempotencyScope`. It replaces the default whether it is registered before or after LaunchPad’s joints:
 
@@ -5807,7 +5894,7 @@ The `Serilog` and `Telemetry` packages are gone. `Rocket.Surgery.LaunchPad.Hosti
 
 * Remove the `Serilog` and `Telemetry` package references and reference the sinks, enrichers and instrumentations you use directly. See [Logging and telemetry sinks](../choosing-packages/#logging-and-telemetry-sinks).
 * An `ISerilogConvention` becomes an `ISerilogJoint` (`Joinery.Dovetail.Serilog`).
-* Request logging is `app.UseLaunchPadRequestLogging()`.
+* Request logging is `app.UseLaunchPadRequestLogging()`. Its events have no `QueryString` property unless `LaunchPad:RequestLogging:IncludeQueryString` is `true`: see [Request logging](../#request-logging).
 
 ## Console applications use the console SDK
 

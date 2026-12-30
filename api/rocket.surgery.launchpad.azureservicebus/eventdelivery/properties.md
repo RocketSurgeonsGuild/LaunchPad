@@ -42,7 +42,7 @@ public abstract CancellationToken Lost { get; }
 - Name: `MaxDuration`
 - Modifiers: `virtual` `nullable` `get`
 - Returns: `TimeSpan?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/AzureServiceBus/EventDelivery.cs#L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/AzureServiceBus/EventDelivery.cs#L23)
 
 How long the delivery may take in all, the wait before the next one included, or `null` for no limit but the options'.
 
@@ -57,7 +57,7 @@ public virtual TimeSpan? MaxDuration { get; }
 - Name: `Message`
 - Modifiers: `get`
 - Returns: `ServiceBusReceivedMessage`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/AzureServiceBus/EventDelivery.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/AzureServiceBus/EventDelivery.cs#L18)
 
 The message.
 

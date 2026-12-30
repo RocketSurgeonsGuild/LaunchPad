@@ -942,7 +942,8 @@ again.</li>
 send across sites, list the origins you expect in <code dir="auto">WebSocketOptions.AllowedOrigins</code>.</li>
 <li><strong>A browser can’t send an <code dir="auto">Authorization</code> header with a WebSocket.</strong> SignalR’s client sends its access token as <code dir="auto">access_token</code> in the query
 string instead, which the application’s bearer authentication has to
-<a href="https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication">read from there</a>.</li>
+<a href="https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication">read from there</a>. LaunchPad’s
+<a href="../../guides/#request-logging">request logging</a> leaves the query string out unless the application asks for it.</li>
 </ul>
 <div class="sl-heading-wrapper level-h3"><h3 id="configuring-the-hub">Configuring the hub</h3><a class="sl-anchor-link" href="#configuring-the-hub"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Configuring the hub”</span></a></div>
 <p>A host configures the hub’s endpoints as over server-sent events, and its connections too:</p>

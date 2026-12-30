@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.659`
+- Version: `2.0.1-beta.663`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/Foundation/IIdempotentRequest.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/Foundation/IIdempotentRequest.cs)
 
 What the idempotency behavior needs to know of a request with an `[IdempotencyKey]` member: its key, and how to store and read back its response. LaunchPad's analyzer writes and registers one for every such request, where the request is declared.
 
@@ -35,5 +35,5 @@ public interface IIdempotentRequest<TRequest, TResponse>
 - [Hash(TRequest, JsonSerializerOptions)](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotentrequest-2/methods.md#hash-trequest-jsonserializeroptions) : `string` `abstract` -- A hash of the request's JSON, written through the application's JSON options without the key member: a key sent again with a request whose hash differs was reused for a different request.
 - [KeyInUse(Conflict)](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotentrequest-2/methods.md#keyinuse-conflict) : `TResponse` `abstract` -- The response to a key whose first request is still running: the response's `Conflict` case, or its `Problem` case.
 - [KeyReused(UnprocessableEntity)](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotentrequest-2/methods.md#keyreused-unprocessableentity) : `TResponse` `abstract` -- The response to a key sent again with a different request: the response's `UnprocessableEntity` case, or its `Problem` case.
-- [TryRead(ReadOnlyMemory<byte>, JsonSerializerOptions, TResponse)](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotentrequest-2/methods.md#tryread-readonlymemory-byte-jsonserializeroptions-tresponse) : `bool` `abstract` -- Reads a stored response back; false when the entry is of a case the response no longer has.
+- [TryRead(ReadOnlyMemory<byte>, JsonSerializerOptions, TResponse)](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotentrequest-2/methods.md#tryread-readonlymemory-byte-jsonserializeroptions-tresponse) : `bool` `abstract` -- Reads a stored response back; false when the entry is of a case the response no longer has, or one that isn't stored.
 - [Write(TResponse, JsonSerializerOptions)](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotentrequest-2/methods.md#write-tresponse-jsonserializeroptions) : `byte[]?` `abstract` -- Writes the response as JSON, with the metadata of `options`.

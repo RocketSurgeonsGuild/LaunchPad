@@ -12,7 +12,7 @@ A value did not meet its rules. It carries the result, which each transport answ
 ## ValidationFailedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/Foundation/Validation/ValidationFailedException.cs#L13)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/Foundation/Validation/ValidationFailedException.cs#L13)
 
 Creates the exception with no result.
 
@@ -31,7 +31,7 @@ public sealed class ValidationFailedException
 ## ValidationFailedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/Foundation/Validation/ValidationFailedException.cs#L19)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/Foundation/Validation/ValidationFailedException.cs#L19)
 
 Creates the exception with a message and no result.
 
@@ -56,7 +56,7 @@ public sealed class ValidationFailedException
 ## ValidationFailedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/Foundation/Validation/ValidationFailedException.cs#L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/Foundation/Validation/ValidationFailedException.cs#L26)
 
 Creates the exception with a message and no result.
 
@@ -84,7 +84,7 @@ public sealed class ValidationFailedException
 ## ValidationFailedException(ValidationResult)
 
 - Name: `Constructor(ValidationResult)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/Foundation/Validation/ValidationFailedException.cs#L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.07caf6102a444e5474c089854ee3e780a5e47b7b/src/Foundation/Validation/ValidationFailedException.cs#L32)
 
 Creates the exception for a result that has errors.
 
