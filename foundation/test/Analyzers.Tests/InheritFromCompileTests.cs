@@ -193,7 +193,7 @@ public class InheritFromCompileTests() : GeneratorTest()
         new("a generic type of a value that can be null", "namespace Sample.Contracts { public class Page<T> { public T? Item { get; set; } public bool Is(object value) => value is T; } }", "[InheritFrom(typeof(Page<int?>))] public partial class Request;", "Item"),
         new("a generic type of a reference that can be null", "namespace Sample.Contracts { public class Page<T> where T : class? { public T? Item { get; set; }\n/// <summary>Whether it is a <typeparamref name=\"T\" />.</summary>\npublic bool Is(object value) => value is T && value is T item && value as T == item; public string Name => nameof(T) + typeof(T).Name; } }", "[InheritFrom(typeof(Page<System.Collections.Generic.List<string?>?>))] public partial class Request;", "Item"),
     ];
-    private static readonly string[] expected = new[] { "Last" };
+    private static readonly string[] expected = ["Last"];
 
     public static IEnumerable<Func<Case>> Files() => _files.Select(static @case => (Func<Case>)( () => @case ));
 
@@ -226,7 +226,6 @@ public class InheritFromCompileTests() : GeneratorTest()
     }
 
     /// <summary>Another generator, whose types the ones of LaunchPad can't see.</summary>
-    [Microsoft.CodeAnalysis.Generator]
     public sealed class LateGenerator : Microsoft.CodeAnalysis.IIncrementalGenerator
     {
         /// <inheritdoc />
