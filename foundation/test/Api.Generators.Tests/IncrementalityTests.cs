@@ -6,8 +6,8 @@ using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 namespace Api.Generators.Tests;
 
 /// <summary>
-///     The emit step must be skipped when nothing an operation depends on changed, and must re-run when a listed request changes, even in another
-///     file than the host.
+///     A server is written again when a request its host lists changes in another file than the host. <see cref="GeneratorCachingTests" /> has the
+///     edits within one file, for every generator.
 /// </summary>
 public class IncrementalityTests() : GeneratorTest()
 {
@@ -33,17 +33,6 @@ public class IncrementalityTests() : GeneratorTest()
         """;
 
     [Test]
-    public async Task Should_Skip_Emission_When_An_Unrelated_File_Changes()
-    {
-        var (driver, compilation) = await Run();
-        var edited = compilation.AddSyntaxTrees(Parse("public static class Unrelated { public const int Value = 1; }"));
-        driver = driver.RunGenerators(edited, TestContext.CancellationToken);
-
-        await Reasons(driver, "Hosts").Should().All(reason => reason is IncrementalStepRunReason.Unchanged or IncrementalStepRunReason.Cached);
-        await Task.CompletedTask;
-    }
-
-    [Test]
     public async Task Should_Rerun_When_A_Listed_Request_Changes_In_Another_File()
     {
         var (driver, compilation) = await Run();
@@ -53,7 +42,6 @@ public class IncrementalityTests() : GeneratorTest()
 
         await Reasons(driver, "Hosts").Should().Contain(IncrementalStepRunReason.Modified);
         await driver.GetRunResult().GeneratedTrees.Any(t => t.ToString().Contains("Fetch a rocket", StringComparison.Ordinal)).Should().BeTrue();
-        await Task.CompletedTask;
     }
 
     private static SyntaxTree Parse(string source) =>

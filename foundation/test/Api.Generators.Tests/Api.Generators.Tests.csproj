@@ -41,5 +41,7 @@
         <ProjectReference Include="$(EventingSource)EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
         <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
         <ProjectReference Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />
+        <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />
+        <ProjectReference Include="..\..\src\Primitives.Analyzers\Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
     </ItemGroup>
 </Project>

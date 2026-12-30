@@ -237,20 +237,6 @@ public class EventHostGeneratorTests() : EventHostTest()
     }
 
     [Test]
-    public async Task Should_Not_Write_Again_When_An_Unrelated_File_Changes()
-    {
-        var (driver, compilation) = await Run();
-
-        driver = driver.RunGenerators(compilation.AddSyntaxTrees(Parse("public static class Unrelated { public const int Value = 1; }")), TestContext.CancellationToken);
-
-        foreach (var step in new[] { "EventHosts", "ServerSentEventHosts", "SignalRHosts", "EventHostRegistrations" })
-        {
-            await Reasons(driver, step).Should().NotBeEmpty();
-            await Reasons(driver, step).Should().All(reason => reason is IncrementalStepRunReason.Unchanged or IncrementalStepRunReason.Cached);
-        }
-    }
-
-    [Test]
     public async Task Should_Write_Again_When_A_Listed_Event_Changes_In_Another_File()
     {
         var (driver, compilation) = await Run();

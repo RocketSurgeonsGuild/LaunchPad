@@ -38,7 +38,12 @@ internal sealed class FunctionReader
 
         var reader = new FunctionReader(syntax, completed, method);
         var result = reader.Read(targetType);
-        return new(result, reader._diagnostics.ToEquatableArray());
+        return new(
+            result,
+            reader._diagnostics.ToEquatableArray(),
+            syntax.SyntaxTree.FilePath + ":" + syntax.SpanStart.ToString("D10", CultureInfo.InvariantCulture),
+            reader._includeLocations.ToEquatableArray()
+        );
     }
 
     // The type a method declares rules for, or null when it isn't a function validator.
@@ -55,6 +60,7 @@ internal sealed class FunctionReader
     private readonly List<MemberBuilder> _members = [];
     private readonly List<string> _fields = [];
     private readonly List<InheritLinkModel> _includes = [];
+    private readonly List<LocationModel> _includeLocations = [];
     private INamedTypeSymbol? _target;
     private string _prefix = "";
     private int _locals;
@@ -201,7 +207,6 @@ internal sealed class FunctionReader
             isClass,
             containers.All(static z => z.DeclaredAccessibility == Accessibility.Public),
             ( @namespace.Length == 0 ? "" : @namespace + "." ) + containerName + "." + _prefix + ".g.cs",
-            tree.FilePath + ":" + _syntax.SpanStart.ToString("D10", CultureInfo.InvariantCulture),
             ( (CompilationUnitSyntax)tree.GetRoot() ).Usings.Where(static z => z.GlobalKeyword.IsKind(SyntaxKind.None)).Select(static z => z.ToString()).ToEquatableArray(),
             @namespace,
             namespaces.SelectMany(static z => z.Usings).Select(static z => z.ToString()).ToEquatableArray(),
@@ -223,9 +228,8 @@ internal sealed class FunctionReader
                 )
                .ToEquatableArray(),
             _fields.ToEquatableArray(),
-            foreign ? LinkReader.ReadForeign(target, _model.Compilation, location.GetLocation()) : null,
-            _includes.ToEquatableArray(),
-            LocationModel.Create(location.GetLocation())
+            foreign ? LinkReader.ReadForeign(target, _model.Compilation) : null,
+            _includes.ToEquatableArray()
         );
     }
 
@@ -322,7 +326,8 @@ internal sealed class FunctionReader
             return;
         }
 
-        _includes.Add(LinkReader.ReadInclude(_target, other, _model.Compilation, call.GetLocation()));
+        _includes.Add(LinkReader.ReadInclude(_target, other, _model.Compilation));
+        _includeLocations.Add(LocationModel.Create(call.GetLocation()));
     }
 
     private void ReadBody(LambdaExpressionSyntax lambda, Scope scope)

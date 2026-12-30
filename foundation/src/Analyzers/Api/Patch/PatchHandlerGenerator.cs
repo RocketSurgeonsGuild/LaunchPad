@@ -58,19 +58,23 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                                 || !ServerDispatch.HasMediator(compilation)
                                 || compilation.GetTypeByMetadataName(PropertyTracking) is not { } propertyTracking)
                                {
-                                   return PatchHandlers.Empty;
+                                   return EquatableArray<Reading<PatchHandlerModel>>.Empty;
                                }
 
                                var types = names.Select(name => compilation.GetTypeByMetadataName(name)).OfType<INamedTypeSymbol>().ToArray();
-                               return new(types.SelectMany(type => Read(type, propertyTracking, cancellationToken)).ToEquatableArray());
+                               return types.SelectMany(type => Read(type, propertyTracking, cancellationToken)).ToEquatableArray();
                            }
                        )
                       .WithTrackingName("PatchHandlers");
 
-        context.RegisterSourceOutput(handlers, static (output, models) => Emit(output, models));
+        context.RegisterOutputs(
+            handlers.SelectMany(static (readings, _) => readings.AsImmutableArray()).Select(static (reading, _) => (Reading<PatchHandlerModel>?)reading),
+            "PatchHandlerModels",
+            static (output, handler) => output.AddSource(handler.MetadataName.Replace('+', '.').Replace('`', '_') + "." + Hint(handler.Patch) + ".Patch.g.cs", Write(handler))
+        );
     }
 
-    private static IEnumerable<PatchHandlerModel> Read(
+    private static IEnumerable<Reading<PatchHandlerModel>> Read(
         INamedTypeSymbol type,
         INamedTypeSymbol propertyTracking,
         CancellationToken cancellationToken
@@ -120,25 +124,31 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                 );
             }
 
+            if (response is null || sender is null || asyncShape is null || diagnostics.Count > 0)
+            {
+                yield return new(null, diagnostics.ToEquatableArray());
+                continue;
+            }
+
             var parameters = getRequest.Parameters
                                        .Select(p => new PatchParameter(p.Type.FullyQualifiedNullable(), p.Name, p.Type.Is("System.Threading.CancellationToken")))
                                        .ToEquatableArray();
 
-            yield return new(
+            var model = new PatchHandlerModel(
                 type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
                 Declarations(type),
                 type.MetadataName(),
                 Accessibility(getRequest.DeclaredAccessibility),
                 getRequest.ReturnType.FullyQualifiedNullable(),
-                asyncShape ?? "",
+                asyncShape,
                 patch.FullyQualified(),
                 request.FullyQualified(),
-                response?.FullyQualifiedNullable() ?? "",
+                response.FullyQualifiedNullable(),
                 parameters,
-                sender ?? "",
-                entityTag,
-                diagnostics.ToEquatableArray()
+                sender,
+                entityTag
             );
+            yield return new(model, EquatableArray<DiagnosticInfo>.Empty);
         }
     }
 
@@ -321,16 +331,6 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
         return ( type.IsStatic ? "static " : "" ) + "partial " + keyword + " " + type.Name + typeParameters;
     }
 
-    private static void Emit(SourceProductionContext output, PatchHandlers handlers)
-    {
-        foreach (var handler in handlers.Handlers)
-        {
-            foreach (var diagnostic in handler.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            if (!handler.Diagnostics.IsEmpty) continue;
-            output.AddSource(handler.MetadataName.Replace('+', '.').Replace('`', '_') + "." + Hint(handler.Patch) + ".Patch.g.cs", Write(handler));
-        }
-    }
-
     private static string Hint(string fullyQualified) =>
         new([.. fullyQualified.Replace("global::", "").Select(c => char.IsLetterOrDigit(c) || c == '.' ? c : '_')]);
 
@@ -433,12 +433,7 @@ internal sealed record PatchParameter(string Type, string Name, bool IsCancellat
 /// <summary>The <c>[IfMatch]</c> member of a patch request, and the member of the full request <c>HandlePatch</c> copies it to.</summary>
 internal sealed record PatchEntityTag(string PatchMember, string RequestMember, bool With);
 
-/// <summary>The patch helpers to write.</summary>
-internal sealed record PatchHandlers(EquatableArray<PatchHandlerModel> Handlers)
-{
-    public static PatchHandlers Empty { get; } = new(EquatableArray<PatchHandlerModel>.Empty);
-}
-
+/// <summary>The <c>HandlePatch</c> to write for one handler.</summary>
 internal sealed record PatchHandlerModel(
     string? Namespace,
     EquatableArray<string> Containers,
@@ -451,6 +446,5 @@ internal sealed record PatchHandlerModel(
     string Response,
     EquatableArray<PatchParameter> Parameters,
     string Sender,
-    PatchEntityTag? EntityTag,
-    EquatableArray<DiagnosticInfo> Diagnostics
+    PatchEntityTag? EntityTag
 );
