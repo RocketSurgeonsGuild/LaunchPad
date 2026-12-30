@@ -121,9 +121,9 @@ internal sealed class SqlServerContainer : IAsyncInitializer, IAsyncDisposable
         var reason = await Create(azure, user, password);
         following.CancelAfter(reason is null ? TimeSpan.Zero : TimeSpan.FromSeconds(5));
         await log;
-        return  reason is null 
-            ?   null  
-            :  $"{reason}{Environment.NewLine}The server wrote:{Environment.NewLine}{Encoding.UTF8.GetString(written.ToArray())}{Environment.NewLine}The emulator wrote:{Environment.NewLine}{await EmulatorLog()}";
+        return reason is null
+            ? null
+            : $"{reason}{Environment.NewLine}The server wrote:{Environment.NewLine}{Encoding.UTF8.GetString(written.ToArray())}{Environment.NewLine}The emulator wrote:{Environment.NewLine}{await EmulatorLog()}";
     }
 
     /// <summary>What the emulator wrote. It is for a message only, so it never fails.</summary>
