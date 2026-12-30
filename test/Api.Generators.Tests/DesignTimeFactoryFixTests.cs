@@ -349,7 +349,7 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
     {
         public IEnumerable<string> Titles => Actions.Select(a => a.Title);
 
-        // The files after a fix, which has to leave an application that compiles.
+        // The files after a fix, which has to leave an application the compiler reports no error for. Nothing is emitted.
         public async Task<Dictionary<string, string>> Apply(string title)
         {
             var operations = await Actions.Single(a => a.Title == title).GetOperationsAsync(CancellationToken.None);

@@ -38,7 +38,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     /// </summary>
     protected bool AttributesInHostSource { get; set; }
 
-    // A real project compiles against the whole shared framework; so a server does too.
+    // A server compiles against the shared framework, as a real project does: every assembly of it that a server could use.
     protected static readonly MetadataReference[] FrameworkReferences =
         [.. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
        .Split(Path.PathSeparator)

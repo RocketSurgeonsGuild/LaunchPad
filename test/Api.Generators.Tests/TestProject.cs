@@ -63,10 +63,11 @@ public sealed record TestProjectBuilder
     public TestProjectBuilder AddAdditionalText(string path, string text) => this with { _additionalTexts = _additionalTexts.Add(new TestAdditionalText(path, text)) };
 
     /// <summary>Sets an option of the whole project, such as an MSBuild property the compiler sees.</summary>
-    /// <exception cref="NotSupportedException">The option sets the severity of a diagnostic, which nothing here would read.</exception>
+    /// <exception cref="NotSupportedException">The key is a <c>dotnet_diagnostic.*</c> or <c>generated_code</c>, which nothing here would read.</exception>
     public TestProjectBuilder AddGlobalOption(string key, string value) => this with { _globalOptions = _globalOptions.SetItem(Supported(key), value) };
 
     /// <summary>Sets an option of one file, such as the metadata of an additional file.</summary>
+    /// <exception cref="NotSupportedException">The key is a <c>dotnet_diagnostic.*</c> or <c>generated_code</c>, which nothing here would read.</exception>
     public TestProjectBuilder AddOption(string path, string key, string value) =>
         this with { _fileOptions = _fileOptions.SetItem(path, _fileOptions.GetValueOrDefault(path, []).SetItem(Supported(key), value)) };
 

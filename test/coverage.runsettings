@@ -7,7 +7,7 @@
           <Format>Cobertura</Format>
           <CodeCoverage>
             <EnableStaticManagedInstrumentation>True</EnableStaticManagedInstrumentation>
-            <!-- Static instrumentation covers all of it. The dynamic one, which only Intel machines have, is a profiler that slows down every test process. -->
+            <!-- Static instrumentation covers all of it. The dynamic one is a profiler that slows down every test process. Linux and macOS have it on x64 only. -->
             <EnableDynamicManagedInstrumentation>False</EnableDynamicManagedInstrumentation>
             <Attributes>
               <Exclude>
