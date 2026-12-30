@@ -18,9 +18,10 @@ public class AzureServiceBusConnectionTests
     {
         var options = new AzureServiceBusOptions { FullyQualifiedNamespace = Namespace, Credential = new AskedCredential() };
 
-        await using var client = AzureServiceBusConnection.CreateClient(options, new());
+        await using var client = AzureServiceBusConnection.CreateClient(options, new() { TransportType = ServiceBusTransportType.AmqpWebSockets });
 
         await client.FullyQualifiedNamespace.Should().BeEqualTo(Namespace);
+        await client.TransportType.Should().BeEqualTo(ServiceBusTransportType.AmqpWebSockets);
         // Before a request is sent the credential is asked, which this one answers with an exception.
         await using var sender = client.CreateSender("launches");
         await Assert.ThrowsAsync<NotSupportedException>(() => sender.SendMessageAsync(new ServiceBusMessage(), Cancellation));

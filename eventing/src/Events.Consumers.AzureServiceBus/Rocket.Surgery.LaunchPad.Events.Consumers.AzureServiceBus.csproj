@@ -12,6 +12,7 @@
         <ProjectReference Include="..\Events.Consumers\Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" />
         <InternalsVisibleTo Include="Events.AzureServiceBus.Tests" />
     </ItemGroup>
 </Project>

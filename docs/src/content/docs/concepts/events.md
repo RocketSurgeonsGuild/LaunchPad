@@ -567,7 +567,7 @@ public static partial class OnPaymentSettled
 | `new Done()`               | It is handled, and leaves the subscription.                                                             |
 | `new Retry()`              | It is delivered again later. `new Retry(TimeSpan.FromMinutes(1))` says when; `Reason` says why.         |
 | `new Reject("The reason")` | It goes to the subscription's dead-letter queue at once, with the reason and an optional `Description`. |
-| an exception               | The same as `Retry()`, with the exception logged and kept as the reason.                                |
+| an exception               | The same as `Retry()`, with the exception logged and the name of its type kept as the reason.           |
 
 ### Handled once
 
@@ -602,8 +602,8 @@ both are committed or neither is.
 - **Repeats after seven days**, or whatever `Retention` says. Make it longer than an event can wait in the subscription or its dead-letter queue and still be sent again.
 
 **A handler that catches a failed SQL statement** on PostgreSQL can't go on as if nothing happened ([SQL Server](#sql-server) and [SQLite](#sqlite) differ). PostgreSQL gives up the whole transaction with the first
-statement that fails, and commits nothing of it. The inbox notices: the event isn't recorded, and the delivery fails with a message that says
-so, in the log and in the dead-letter queue. A `DbUpdateException` from `SaveChangesAsync` is the exception, as Entity Framework Core goes back to
+statement that fails, and commits nothing of it. The inbox notices: the event isn't recorded, and the delivery fails with an exception that says
+so in the log. A `DbUpdateException` from `SaveChangesAsync` is the exception, as Entity Framework Core goes back to
 a savepoint of its own. Around raw SQL, or a query, make one:
 
 ```csharp
@@ -645,16 +645,25 @@ An event host without an inbox adds no tables. If no other host of the applicati
 
 The wait before the next delivery is two seconds, then four, and doubles up to five minutes. A subscription allows ten deliveries unless it
 says otherwise, which with these defaults take over thirteen minutes, so a shorter outage costs no event. After the last one Azure Service
-Bus moves the event to the dead-letter queue itself. Why the last delivery failed is in the message's `launchpad_retryReason` property.
+Bus moves the event to the dead-letter queue itself. Why the last delivery failed is in the message's `launchpad_retryReason` property:
+the reason the handler gave, or the name of the exception's type. The exception's text is only in the log, as it can hold what not everybody who
+reads the queue may see.
 
-- **An event that waits stays locked to the instance**, because Azure Service Bus has no delay of its own, and counts towards
-  `MaxConcurrentEvents`. An instance whose handlers all fail therefore stops taking events, rather than failing all of them.
+- **An event that waits stays locked to the instance**, because Azure Service Bus has no delay of its own, and the instance renews the lock
+  until the wait is over.
+- **The instance goes on with other events** while up to `MaxWaitingEvents` wait, 100 for each subscription by default. When that many wait, one
+  more counts towards `MaxConcurrentEvents` until its delay is over. An instance whose handlers all fail therefore stops taking events once
+  `MaxWaitingEvents` and `MaxConcurrentEvents` of them wait, rather than failing all of them. Set `MaxWaitingEvents` lower to stop sooner in an
+  outage, or higher when a few events of many fail for long. Every event that waits is in the instance's memory.
+- **`CountWaitingEvents` stops sooner still**: every event that waits then counts towards `MaxConcurrentEvents`.
 - **`MaxRetryDelay` is the longest delay**, also for one the handler asks for. For a longer wait, save the work and answer `Done`.
 - **The last delivery waits too**, before Azure Service Bus gets it back and moves it to the dead-letter queue.
 - **When the application stops**, it takes no new events, gives back those that wait at once, and waits for the handlers that run, for as
   long as the host's `ShutdownTimeout` (30 seconds by default). After that their cancellation token is cancelled, and their events are
   delivered to another instance. A handler that needs a hosted service of the application works until that service stops: one registered
   after the event host stops first.
+- **A handler has to stop when its cancellation token is cancelled.** One that goes on after `MaxHandlingTime` takes the place of another event, and
+  its own event may be delivered again beside it. The log then has an error with the event's name and ID.
 
 ### What no handler sees
 
@@ -662,9 +671,12 @@ These go to the dead-letter queue at once, since no later delivery would change 
 
 | Dead-letter reason | When                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `Unreadable`       | The body isn't JSON the event can be read from, or doesn't say which derived type it is.                      |
+| `Unreadable`       | The body isn't JSON the event can be read from, or doesn't say which derived type it is. The log says why.    |
 | `UnknownEvent`     | The message's `cloudEvents_type` isn't the name of the event the host receives from the topic, or is missing. |
 | `Invalid`          | The event breaks its [validation](../validation/) rules. The description says which.                          |
+
+Only a body that is wrong is `Unreadable`. When reading it fails for another reason, such as an exception from a JSON converter of the application,
+the event is delivered again like after any other exception, and the log has an error.
 
 The rules are the event's own: attributes on a type marked `[Validate]`, or a `Validate` function, which can be in the application that
 receives it. An event without rules is always valid. Rules for the `Received<TEvent>` request are not used, and LPAD3110 reports a
@@ -687,7 +699,9 @@ These are on `AzureServiceBusOptions`, beside those for [the namespace](#who-sen
 | Setting               | Default   | Meaning                                                                                                  |
 | --------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
 | `Receive`             | on        | Off, this instance leaves the events to the others.                                                      |
-| `MaxConcurrentEvents` | 10        | How many events of one subscription an instance handles at a time, those that wait for a retry included  |
+| `MaxConcurrentEvents` | 10        | How many events of one subscription an instance handles at a time                                        |
+| `MaxWaitingEvents`    | 100       | How many more events of one subscription can [wait for a retry](#retries) on an instance                 |
+| `CountWaitingEvents`  | off       | On, every event that waits counts towards `MaxConcurrentEvents`, and `MaxWaitingEvents` has no effect.   |
 | `MaxHandlingTime`     | 5 minutes | How long a handler may take. Then its cancellation token is cancelled, and the event is delivered again. |
 | `RetryDelay`          | 2 seconds | The wait before the second delivery. It doubles with each one after that.                                |
 | `MaxRetryDelay`       | 5 minutes | The longest wait                                                                                         |
@@ -746,7 +760,7 @@ starts says that the setting is missing. On Kubernetes it isn't needed.
   time the application starts, and every hour while it runs.
 - **What a handler publishes is saved with its changes**, but Azure may stop the application before the event is sent, which then waits until the
   application runs again. An application that also sends should [send on a timer](#sending-from-azure-functions). That timer then cleans the inbox too.
-- **An event that waits for a retry keeps its function running**, and you pay for that time. Lower `MaxRetryDelay` to pay less: the ten deliveries are
+- **An event that waits for a retry keeps its function running**, and you pay for that time. It also takes one of the `maxConcurrentCalls` in `host.json`. Lower `MaxRetryDelay` to pay less: the ten deliveries are
   then used up sooner.
 - **A run counts as a success whatever the handler answered**, since the function did its work. It fails only when the event could not be settled. Look at the logs, the `process` spans or the
   dead-letter queue for what failed, and not at the function's failures.
@@ -755,13 +769,13 @@ starts says that the setting is missing. On Kubernetes it isn't needed.
 
 What differs in the settings:
 
-| Setting                         | In Azure Functions                                                                                                                                                                                                 |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Receive`                       | Off, there are no functions.                                                                                                                                                                                       |
-| `MaxHandlingTime`               | A handler and the wait after it together also end 30 seconds before `functionTimeout` in `host.json` (5 minutes on the Consumption plan and 30 on the others, if it isn't set). A warning says so if you set more. |
-| `RetryDelay`, `MaxRetryDelay`   | The same, within that time                                                                                                                                                                                         |
-| `MaxConcurrentEvents`           | No effect, and a warning if you set it. Set `extensions.serviceBus.maxConcurrentCalls` in `host.json`.                                                                                                             |
-| `ConfigureClient`, `Credential` | Only for sending                                                                                                                                                                                                   |
+| Setting                                                         | In Azure Functions                                                                                                                                                                                                 |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Receive`                                                       | Off, there are no functions.                                                                                                                                                                                       |
+| `MaxHandlingTime`                                               | A handler and the wait after it together also end 30 seconds before `functionTimeout` in `host.json` (5 minutes on the Consumption plan and 30 on the others, if it isn't set). A warning says so if you set more. |
+| `RetryDelay`, `MaxRetryDelay`                                   | The same, within that time                                                                                                                                                                                         |
+| `MaxConcurrentEvents`, `MaxWaitingEvents`, `CountWaitingEvents` | No effect, and a warning if you set one. Set `extensions.serviceBus.maxConcurrentCalls` in `host.json`.                                                                                                            |
+| `ConfigureClient`, `Credential`                                 | Only for sending                                                                                                                                                                                                   |
 
 :::caution
 A handler that goes on after its cancellation token is canceled can reach `functionTimeout`. Azure Functions then ends the whole application, with

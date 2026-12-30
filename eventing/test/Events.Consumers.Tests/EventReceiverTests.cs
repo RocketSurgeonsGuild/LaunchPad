@@ -1,8 +1,10 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -147,10 +149,12 @@ public class EventReceiverTests
         }
     }
 
-    // System.Text.Json calls the first not supported, and the second not valid.
+    // System.Text.Json calls some of them not supported, and the others not valid.
     [Test]
     [Arguments("""{"sides":3}""")]
     [Arguments("""{"$type":"circle","sides":3}""")]
+    [Arguments("""{"sides":3,"$type":"polygon"}""")]
+    [Arguments("""{"sides":3,""")]
     public async Task Should_Reject_An_Event_That_Does_Not_Say_Which_Type_It_Is(string body)
     {
         await using var services = Services();
@@ -159,6 +163,102 @@ public class EventReceiverTests
         var outcome = await receiver.ReceiveAsync(Incoming(body) with { Name = "shape" }, Cancellation);
 
         await ( outcome.Value is Reject { Reason: RejectReasons.Unreadable } ).Should().BeTrue();
+    }
+
+    [Test]
+    [Arguments("""{"title":"pad","main":{"sides":3},"others":[]}""")]
+    [Arguments("""{"title":"pad","main":{"sides":3,"$type":"polygon"},"others":[]}""")]
+    [Arguments("""{"title":"pad","main":{"$type":"polygon","sides":3},"others":[{"sides":3}]}""")]
+    public async Task Should_Reject_An_Event_With_A_Part_That_Does_Not_Say_Which_Type_It_Is(string body)
+    {
+        await using var services = Services();
+        var receiver = EventReceiver.Create<Drawing, Received<Drawing>>(services, "drawing", static (_, _) => throw new InvalidOperationException());
+
+        var outcome = await receiver.ReceiveAsync(Incoming(body) with { Name = "drawing" }, Cancellation);
+
+        await ( outcome.Value is Reject { Reason: RejectReasons.Unreadable } ).Should().BeTrue();
+    }
+
+    // The part is in one of the event's own derived types, or in a case of the union the event is.
+    [Test]
+    public async Task Should_Reject_An_Event_Whose_Derived_Type_Or_Case_Has_Such_A_Part()
+    {
+        await Rejects<Picture>("""{"$type":"framed","title":"pad","frame":{"sides":3}}""");
+        await Rejects<Sketch>("""{"title":"pad","main":{"sides":3},"others":[]}""");
+
+        static async Task Rejects<TEvent>(string body)
+            where TEvent : notnull
+        {
+            await using var services = Services();
+            var receiver = EventReceiver.Create<TEvent, Received<TEvent>>(services, "any", static (_, _) => throw new InvalidOperationException());
+
+            var outcome = await receiver.ReceiveAsync(Incoming(body) with { Name = "any" }, Cancellation);
+
+            await ( outcome.Value as Reject )!.Reason.Should().BeEqualTo(RejectReasons.Unreadable);
+        }
+    }
+
+    // The same exception, and an event that could have been the reason. It is the application's converter all the same.
+    [Test]
+    public async Task Should_Not_Reject_An_Event_With_Derived_Types_The_Application_Fails_To_Read()
+    {
+        await using var services = Services(
+            collection => collection.Configure<JsonSerializerOptions>(options => options.Converters.Add(new FailingConverter(() => new NotSupportedException("the list of pads is away"))))
+        );
+        var receiver = EventReceiver.Create<Drawing, Received<Drawing>>(services, "drawing", static (_, _) => throw new InvalidOperationException());
+
+        await Assert.That(async () => await receiver.ReceiveAsync(Incoming("""{"title":"pad","main":{"$type":"polygon","sides":3},"others":[]}""") with { Name = "drawing" }, Cancellation)).Throws<NotSupportedException>();
+    }
+
+    // The message is fine, so a later delivery to a corrected application can work.
+    [Test]
+    [Arguments(typeof(InvalidOperationException))]
+    [Arguments(typeof(NotSupportedException))]
+    [Arguments(typeof(TimeoutException))]
+    public async Task Should_Not_Reject_An_Event_The_Application_Fails_To_Read(Type exception)
+    {
+        await using var services = Services(
+            collection => collection.Configure<JsonSerializerOptions>(options => options.Converters.Add(new FailingConverter(() => (Exception)Activator.CreateInstance(exception, "the list of pads is away")!)))
+        );
+
+        var thrown = await Assert.That(async () => await Receiver(services).ReceiveAsync(Incoming("""{"pad":"39A"}"""), Cancellation)).Throws<Exception>();
+
+        await thrown!.GetType().Should().BeEqualTo(exception);
+        await services.GetRequiredService<Deliveries>().Handled.Should().BeEmpty();
+    }
+
+    // What is wrong with the body can be in the message of the exception, which is for the log only.
+    [Test]
+    public async Task Should_Log_Why_An_Event_Can_Not_Be_Read()
+    {
+        var log = new LogOf<IEventReceiver>();
+        await using var services = Services(collection => collection.AddSingleton<ILogger<IEventReceiver>>(log));
+
+        var outcome = await Receiver(services).ReceiveAsync(Incoming("""{"pad":39}"""), Cancellation);
+
+        await ( outcome.Value as Reject )!.Description.Should().BeEqualTo("System.Text.Json.JsonException");
+        await log.Entries.Single().Level.Should().BeEqualTo(LogLevel.Error);
+        await log.Entries.Single().Message.Should().BeEqualTo("The body of Launched (1) can't be read as the event");
+        await log.Entries.Single().Exception!.Message.Should().Contain("$.pad");
+    }
+
+    private sealed class LogOf<T> : ILogger<T>
+    {
+        public ConcurrentQueue<(LogLevel Level, string Message, Exception? Exception)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Entries.Enqueue((logLevel, formatter(state, exception), exception));
+    }
+
+    private sealed class FailingConverter(Func<Exception> exception) : JsonConverter<string>
+    {
+        public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw exception();
+
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
     }
 
     private static ServiceProvider Services(Action<IServiceCollection>? configure = null)
@@ -204,4 +304,14 @@ public class EventReceiverTests
     public abstract record Shape;
 
     public sealed record Polygon(int Sides) : Shape;
+
+    public sealed record Drawing(string Title, Shape Main, IReadOnlyList<Shape> Others);
+
+    [JsonPolymorphic]
+    [JsonDerivedType(typeof(Framed), "framed")]
+    public record Picture(string Title);
+
+    public sealed record Framed(string Title, Shape Frame) : Picture(Title);
+
+    public readonly union Sketch(string, Drawing);
 }
