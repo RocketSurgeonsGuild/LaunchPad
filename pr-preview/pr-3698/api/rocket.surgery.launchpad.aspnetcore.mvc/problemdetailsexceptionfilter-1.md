@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore.Mvc](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.aspnetcore.mvc.md)
-- Version: `2.0.1-pr.1503`
+- Version: `2.0.1-pr.1505`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.62ce80e0294db41df7af6f01cea0eec4db82898a/src/AspNetCore.Mvc/Filters/ProblemDetailsExceptionFilter.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.6913ef11879b20e5be0e4b2e21931f1c1d6c20f3/src/AspNetCore.Mvc/Filters/ProblemDetailsExceptionFilter.cs)
 - Implements: `IAsyncExceptionFilter`, `IExceptionFilter`, `IFilterMetadata`
 
 An exception filter that catches the given problem details exception and uses the given status code to return the result

@@ -14,7 +14,7 @@ What the validations of one request had to say that did not reject it: the warni
 - Name: `Current`
 - Modifiers: `static` `nullable` `get`
 - Returns: [ValidationNotices?](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation/validationnotices.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.62ce80e0294db41df7af6f01cea0eec4db82898a/src/Foundation/Validation/ValidationNotices.cs#L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.6913ef11879b20e5be0e4b2e21931f1c1d6c20f3/src/Foundation/Validation/ValidationNotices.cs#L22)
 
 The notices of the request being handled, if a transport began them.
 
@@ -29,7 +29,7 @@ public static ValidationNotices? Current { get; }
 - Name: `IsEmpty`
 - Modifiers: `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.62ce80e0294db41df7af6f01cea0eec4db82898a/src/Foundation/Validation/ValidationNotices.cs#L42-L46)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.6913ef11879b20e5be0e4b2e21931f1c1d6c20f3/src/Foundation/Validation/ValidationNotices.cs#L42-L46)
 
 Whether there is nothing to send.
 

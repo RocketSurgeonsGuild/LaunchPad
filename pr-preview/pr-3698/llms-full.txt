@@ -1825,7 +1825,7 @@ await connection.StartAsync();
 * **SignalR’s clients ignore case in method names**, so two events of a host can’t have names that differ only in case (LPAD4020).
 * **A slow client is disconnected** when a message to it takes longer than the connection’s `TransportSendTimeout`, 10 seconds by default.
 * **A WebSocket can come from a page of another site.** CORS doesn’t cover WebSockets, so where users sign in with a cookie that browsers send across sites, list the origins you expect in `WebSocketOptions.AllowedOrigins`.
-* **A browser can’t send an `Authorization` header with a WebSocket.** SignalR’s client sends its access token as `access_token` in the query string instead, which the application’s bearer authentication has to [read from there](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication).
+* **A browser can’t send an `Authorization` header with a WebSocket.** SignalR’s client sends its access token as `access_token` in the query string instead, which the application’s bearer authentication has to [read from there](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication). LaunchPad’s [request logging](../../guides/#request-logging) leaves the query string out unless the application asks for it.
 
 ### Configuring the hub
 
@@ -2786,6 +2786,40 @@ await app.RunAsync();
 ```
 
 ASP.NET Core has the health checks in its shared framework, so they need no other reference. `MapLaunchPadHealthChecks()` maps `/health`, `/health/live` and `/health/ready`, which can move to a port of their own: [Health checks](./health-checks/).
+
+### Request logging
+
+[Section titled “Request logging”](#request-logging)
+
+`app.UseLaunchPadRequestLogging()` writes one Serilog event for each request, with its method, path, status and duration, the host, protocol and scheme, the content type of the response and the endpoint that answered. It needs a Serilog logger: reference Serilog and [a sink](./choosing-packages/#logging-and-telemetry-sinks).
+
+It leaves out the query string, which can hold a secret: SignalR’s clients, for one, send their [access token](../concepts/events/#signalr) in it. Where no client sends such a value, set `IncludeQueryString` and the event gets the whole query string as its `QueryString` property:
+
+```json
+{
+    "LaunchPad": {
+        "RequestLogging": {
+            "IncludeQueryString": true
+        }
+    }
+}
+```
+
+or `services.Configure<LaunchPadRequestLoggingOptions>(options => options.IncludeQueryString = true)` in code.
+
+ASP.NET Core has a log of its own that names the query string of each request, at the level `Information` of the category `Microsoft.AspNetCore.Hosting.Diagnostics`. To leave it out there too, set the category to `Warning` where the application’s levels are read from. With Serilog that is its own section, and `Logging:LogLevel` has no effect:
+
+```json
+{
+    "Serilog": {
+        "MinimumLevel": {
+            "Override": {
+                "Microsoft.AspNetCore.Hosting.Diagnostics": "Warning"
+            }
+        }
+    }
+}
+```
 
 ## Every project in a repository
 
@@ -5860,7 +5894,7 @@ The `Serilog` and `Telemetry` packages are gone. `Rocket.Surgery.LaunchPad.Hosti
 
 * Remove the `Serilog` and `Telemetry` package references and reference the sinks, enrichers and instrumentations you use directly. See [Logging and telemetry sinks](../choosing-packages/#logging-and-telemetry-sinks).
 * An `ISerilogConvention` becomes an `ISerilogJoint` (`Joinery.Dovetail.Serilog`).
-* Request logging is `app.UseLaunchPadRequestLogging()`.
+* Request logging is `app.UseLaunchPadRequestLogging()`. Its events have no `QueryString` property unless `LaunchPad:RequestLogging:IncludeQueryString` is `true`: see [Request logging](../#request-logging).
 
 ## Console applications use the console SDK
 
