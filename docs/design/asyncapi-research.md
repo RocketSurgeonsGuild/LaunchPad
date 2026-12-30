@@ -295,8 +295,8 @@ It ran in a host and in a referenced library, under JIT and native AOT, with Lau
 **Duplicates.** LaunchPad's [idempotency behavior](../adr/0016-idempotency-is-a-mediator-behavior.md) is not an inbox as it stands:
 
 - It does not run for a request with no response, and [no diagnostic says so](../../foundation/src/Analyzers/Idempotency/IdempotentRequestGenerator.cs#L97-L98).
-- With a union response it skips duplicates, but a delivery count in the request changes the [hash it compares](../../foundation/src/Foundation/build/LaunchPadIdempotencyBehavior.cs.template#L131-L137), so a redelivery is answered as a misused key. A process that dies in a handler leaves the key in use until it expires, 24 hours by default.
-- Its [default store](../../foundation/src/Foundation/build/LaunchPadHybridCacheIdempotencyStore.cs.template#L12-L17) can lose entries. ADR-0016 expects an application that needs more to replace the store.
+- With a union response it skips duplicates, but a delivery count in the request changes the [hash it compares](../../foundation/src/Foundation/Idempotency/IdempotencyBehavior.cs), so a redelivery is answered as a misused key. A process that dies in a handler leaves the key in use until it expires, 24 hours by default.
+- Its [default store](../../foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs) can lose entries. ADR-0016 expects an application that needs more to replace the store.
 
 A behavior limited to received events that writes the event's ID in the handler's transaction is [the inbox](#the-inbox).
 
