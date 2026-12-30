@@ -880,7 +880,8 @@ await connection.StartAsync();
   send across sites, list the origins you expect in `WebSocketOptions.AllowedOrigins`.
 - **A browser can't send an `Authorization` header with a WebSocket.** SignalR's client sends its access token as `access_token` in the query
   string instead, which the application's bearer authentication has to
-  [read from there](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication).
+  [read from there](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz#built-in-jwt-authentication). LaunchPad's
+  [request logging](../../guides/#request-logging) leaves the query string out unless the application asks for it.
 
 ### Configuring the hub
 
