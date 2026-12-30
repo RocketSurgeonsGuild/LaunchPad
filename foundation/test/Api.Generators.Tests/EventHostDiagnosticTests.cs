@@ -298,6 +298,27 @@ public class EventJsonMetadataTests() : EventHostTest()
         await VerifyDiagnostics(result);
     }
 
+    // The property of the context a type gets has its name, which is no name in C# for a type @class.
+    [Test]
+    public async Task Should_Declare_An_Event_Whose_Name_Is_A_Keyword()
+    {
+        AttributesInHostSource = true;
+        var host = Usings + """
+            public sealed record @class(string Name);
+
+            [EventHost(EventTransport.ServerSentEvents)]
+            [Sends<@class>]
+            public static partial class LaunchEvents;
+            """;
+        var result = await ( await EventServer() )
+                          .WithCodeFix<AddJsonSerializableCodeFix>()
+                          .AddSources(host + "\n" + AttributeSources)
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await VerifyDiagnostics(result);
+    }
+
     [Test]
     public async Task Should_Report_An_Event_Of_A_SignalR_Host_No_Context_Declares()
     {

@@ -184,7 +184,8 @@ public sealed class AddJsonSerializableCodeFix : CodeFixProvider
     private static string Entry(string attributeName, string type, string propertyName) =>
         $"[{attributeName}(typeof({type}), TypeInfoPropertyName = \"{propertyName}\")]";
 
-    private static string Unique(string name, HashSet<string> used) => Suffixed(name, used.Add);
+    // A type @class has the name class, which the source generator would write as a property as it is.
+    private static string Unique(string name, HashSet<string> used) => Suffixed(name, z => SyntaxFacts.GetKeywordKind(z) == SyntaxKind.None && used.Add(z));
 
     // The name, or the name with the first number from 2 up that is free.
     private static string Suffixed(string name, Func<string, bool> isFree)

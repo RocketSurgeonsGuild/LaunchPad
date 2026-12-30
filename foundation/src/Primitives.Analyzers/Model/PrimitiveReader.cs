@@ -555,8 +555,8 @@ internal static class PrimitiveReader
             (min, max) = KindDefaults.Range(kind, primitive);
         }
 
-        var minExpression = stringMin is not null ? Parse(stringMin, value) : min is { } m ? Literal(m, value, true) : null;
-        var maxExpression = stringMax is not null ? Parse(stringMax, value) : max is { } n ? Literal(n, value, false) : null;
+        var minExpression = stringMin is not null ? Parse(stringMin, value) : min is { } m ? Literal(m, value, true, minExclusive) : null;
+        var maxExpression = stringMax is not null ? Parse(stringMax, value) : max is { } n ? Literal(n, value, false, maxExclusive) : null;
         return minExpression is null && maxExpression is null
             ? null
             : new(
@@ -582,7 +582,7 @@ internal static class PrimitiveReader
     ///     A bound written as a literal of the value's type, or null when the type has no such bound (it is past the type's range, or the
     ///     kind's "no limit" double.MaxValue).
     /// </summary>
-    private static string? Literal(double bound, ValueTypeInfo value, bool isMin)
+    private static string? Literal(double bound, ValueTypeInfo value, bool isMin, bool isExclusive)
     {
         if (double.IsNaN(bound) || double.IsInfinity(bound) || bound is double.MaxValue or double.MinValue) return null;
         var text = bound.ToString("R", CultureInfo.InvariantCulture);
@@ -591,7 +591,7 @@ internal static class PrimitiveReader
             case "Double": return text + "d";
             case "Single": return bound is > float.MaxValue or < float.MinValue ? null : text + "f";
             case "Decimal": return Math.Abs(bound) >= 7.9e28 ? null : text + "m";
-            case "Half": return bound is > MaximumHalf or < -MaximumHalf ? null : Cast(text);
+            case "Half": return ( isMin ? bound < -MaximumHalf : bound > MaximumHalf ) ? null : Cast(text);
             default:
                 break;
         }
@@ -611,9 +611,12 @@ internal static class PrimitiveReader
             "UInt128" => (0, 2 * MaximumInt128),
             _ => (double.MinValue, double.MaxValue),
         };
-        // A bound at or past the type's own limit checks nothing.
-        if (isMin ? bound <= low : bound >= high) return null;
-        var integral = isMin ? Math.Ceiling(bound) : Math.Floor(bound);
+        // A bound past the type's own limit checks nothing, and neither does the limit itself unless it is left out. The highest number of 64
+        // bits and more is no double: the nearest one is past it.
+        if (isMin ? bound < low : bound > high || ( bound == high && high > MaximumExact )) return null;
+        if (!isExclusive && ( isMin ? bound == low : bound == high )) return null;
+        // What is more than 1.5 is more than 1, and what is at least 1.5 is at least 2.
+        var integral = isMin == isExclusive ? Math.Floor(bound) : Math.Ceiling(bound);
         return Cast(integral.ToString("R", CultureInfo.InvariantCulture));
 
         // C# reads (sbyte)-1 as a cast, and (global::System.Half)-1 as a subtraction from something named Half.
@@ -623,6 +626,9 @@ internal static class PrimitiveReader
     // The limits of the numbers netstandard2.0 doesn't have, 2^127 for Int128: no double is nearer to it.
     private const double MaximumHalf = 65504;
     private const double MaximumInt128 = 170141183460469231731687303715884105728d;
+
+    // Up to 2^53 a double has every whole number.
+    private const double MaximumExact = 9007199254740992;
 
     private static DateRules ReadDateRules(string kind, AttributeData primitive, Check? kindError)
     {
