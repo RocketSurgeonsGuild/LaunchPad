@@ -145,7 +145,7 @@ public sealed record OffsetPageWindow
 
     /// <summary>
     ///     How many items come before the page. It is <see cref="int.MaxValue" /> where they are more than an <see cref="int" /> counts, so a page
-    ///     number far behind the last page skips every item and doesn't start over.
+    ///     number far behind the last page of a list that is no longer than that skips every item and doesn't start over.
     /// </summary>
     public int Skip => (int)Math.Min(int.MaxValue, ( Page - 1L ) * PageSize);
 }

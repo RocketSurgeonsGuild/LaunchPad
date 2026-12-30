@@ -40,7 +40,8 @@ public class PageRequestTests
     [Arguments(1, 25, 0)]
     [Arguments(3, 25, 50)]
     [Arguments(-3, 25, 0)]
-    // One more item than an int counts, and as many as the largest request asks for.
+    // The last page whose items before it an int counts, the first past it, and the largest there is.
+    [Arguments(21474837, 100, 2147483600)]
     [Arguments(21474838, 100, int.MaxValue)]
     [Arguments(int.MaxValue, int.MaxValue, int.MaxValue)]
     public async Task Should_Skip_The_Pages_Before(int? page, int? pageSize, int expected) => await new Pages(page, pageSize).Within(Default, Max).Skip.Should().BeEqualTo(expected);
@@ -55,6 +56,23 @@ public class PageRequestTests
     {
         await ( await Assert.That(() => new Pages(1, 1).Within(defaultSize, max)).Throws<ArgumentOutOfRangeException>() )!.ParamName!.Should().StartWith(parameter);
         await ( await Assert.That(() => new Cursor(null, 1).LimitWithin(defaultSize, max)).Throws<ArgumentOutOfRangeException>() )!.ParamName!.Should().StartWith(parameter);
+    }
+
+    /// <summary>One size for every page, down to a single item.</summary>
+    [Test]
+    [Arguments(10)]
+    [Arguments(1)]
+    public async Task Should_Accept_A_Default_That_Is_The_Most(int size)
+    {
+        await new Pages(1, null).Within(size, size).PageSize.Should().BeEqualTo(size);
+        await new Cursor(null, 500).LimitWithin(size, size).Should().BeEqualTo(size);
+    }
+
+    [Test]
+    public async Task Should_Refuse_A_Request_That_Is_Null()
+    {
+        await ( await Assert.That(() => ( (IOffsetPageRequest)null! ).Within(Default, Max)).Throws<ArgumentNullException>() )!.ParamName!.Should().BeEqualTo("request");
+        await ( await Assert.That(() => ( (ICursorPageRequest)null! ).LimitWithin(Default, Max)).Throws<ArgumentNullException>() )!.ParamName!.Should().BeEqualTo("request");
     }
 
     // Requests are records or record structs.

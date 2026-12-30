@@ -913,8 +913,9 @@ public static partial class ListRockets
 ```
 
 `Within` turns what the request asks for into a page to read, within limits your application chooses: the first page and your default size
-where the request doesn't say, never a page before the first, and a size from 1 to your maximum. `Skip` is the number of items before the
-page, and stays right for a page number so large that `(page - 1) * size` would overflow. A request for a cursor page has
+where the request doesn't say, never a page before the first, and a size from 1 to your maximum (a caller that asks for 0 gets 1). `Skip`
+is the number of items before the page. It stops at `int.MaxValue`, where `(page - 1) * size` would overflow and start over. A default
+or maximum below 1, or a default above the maximum, throws when a request is handled. A request for a cursor page has
 `request.LimitWithin(defaultLimit, maxLimit)`, which gives the number of items to read. Neither refuses a value. The validation rules above
 do that before the handler runs, so a caller that asks for 500 items gets a validation failure; without them it would get 100.
 
