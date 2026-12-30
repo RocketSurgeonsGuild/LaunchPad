@@ -1,0 +1,23 @@
+# RequireAnyScopeAttribute Properties
+
+- Package: [Rocket.Surgery.LaunchPad.Authorization](/LaunchPad/pr-preview/pr-3614/api/rocket.surgery.launchpad.authorization.md)
+- Type: [RequireAnyScopeAttribute](/LaunchPad/pr-preview/pr-3614/api/rocket.surgery.launchpad.authorization/requireanyscopeattribute.md)
+- Kind: `Properties`
+- Members: `1`
+
+Only a caller with at least one of the scopes it names may send the request.
+
+<a id="scopes"></a>
+
+## Scopes
+
+- Name: `Scopes`
+- Modifiers: `get`
+- Returns: `IReadOnlyList<string>`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3614-merge.Sha.d3d9e08306d447be42ce5970c1c5e85a3e0c6bf4/src/Authorization/RequireAnyScopeAttribute.cs#L21)
+
+The scopes of which the caller needs one.
+
+```csharp
+public IReadOnlyList<string> Scopes { get; }
+```
