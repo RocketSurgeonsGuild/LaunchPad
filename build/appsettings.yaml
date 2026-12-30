@@ -12,5 +12,5 @@ testOrder:
     - '**/Api.Functional.Tests/**'
     - '**/Generators.Authorization.Tests/**'
     - '**/Generators.Json.Tests/**'
-    - '**/Generators.Hosts.Tests/**'
     - '**/Generators.Eventing.Tests/**'
+    - '**/Generators.Hosts.Tests/**'

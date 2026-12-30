@@ -52,7 +52,15 @@ public class SyntaxLayoutTests
             var root = await CSharpSyntaxTree.ParseText(await File.ReadAllTextAsync(Path.Combine(RepositoryRoot, path)), ParseOptions).GetRootAsync();
             foreach (var newLine in (string[])["\r\n", "\n"])
             {
-                if (Difference(ToText(root, newLine), root.NormalizeWhitespace(eol: newLine).ToFullString(), newLine) is { } difference) differences.Add($"{path}: {difference}");
+                try
+                {
+                    if (Difference(ToText(root, newLine), root.NormalizeWhitespace(eol: newLine).ToFullString(), newLine) is { } difference) differences.Add($"{path}: {difference}");
+                }
+                catch (Exception exception)
+                {
+                    // the other files of the folder are still read
+                    differences.Add($"{path}: {exception}");
+                }
             }
         }
 
