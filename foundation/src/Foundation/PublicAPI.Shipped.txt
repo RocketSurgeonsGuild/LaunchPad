@@ -52,6 +52,9 @@ override Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.<Clone>$() -> R
 override Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Foundation.ValidationError.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Foundation.ValidationError.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Foundation.ValidationError.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>.TryValidateMember(System.IServiceProvider! services, object! value, string! member, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
 override Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>.Type.get -> System.Type!
 override Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>.ValidateAsync(System.IServiceProvider! services, object! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
@@ -160,7 +163,7 @@ Rocket.Surgery.LaunchPad.Foundation.InheritFromAttribute<T>.InheritFromAttribute
 Rocket.Surgery.LaunchPad.Foundation.Invalid
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Equals(Rocket.Surgery.LaunchPad.Foundation.Invalid? other) -> bool
-Rocket.Surgery.LaunchPad.Foundation.Invalid.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>!
+Rocket.Surgery.LaunchPad.Foundation.Invalid.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>!
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Errors.init -> void
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Invalid(string? Detail = null) -> void
 Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest
@@ -292,9 +295,20 @@ Rocket.Surgery.LaunchPad.Foundation.Unauthorized.Unauthorized(string? Detail = n
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Equals(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? other) -> bool
-Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>!
+Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>!
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Errors.init -> void
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.UnprocessableEntity(string? Detail = null) -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.ValidationError!
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Arguments.init -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Code.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Code.init -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Deconstruct(out string! Code, out string! Message) -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Equals(Rocket.Surgery.LaunchPad.Foundation.ValidationError? other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Message.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Message.init -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.ValidationError(string! Code, string! Message) -> void
 Rocket.Surgery.LaunchPad.Validation.ContributedValidatorAttribute
 Rocket.Surgery.LaunchPad.Validation.ContributedValidatorAttribute.ContributedValidatorAttribute(System.Type! type, System.Type! validator) -> void
 Rocket.Surgery.LaunchPad.Validation.ContributedValidatorAttribute.Type.get -> System.Type!
@@ -577,6 +591,8 @@ static Rocket.Surgery.LaunchPad.Foundation.Unauthorized.operator !=(Rocket.Surge
 static Rocket.Surgery.LaunchPad.Foundation.Unauthorized.operator ==(Rocket.Surgery.LaunchPad.Foundation.Unauthorized? left, Rocket.Surgery.LaunchPad.Foundation.Unauthorized? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.operator !=(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? left, Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.operator ==(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? left, Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.ValidationError.operator !=(Rocket.Surgery.LaunchPad.Foundation.ValidationError? left, Rocket.Surgery.LaunchPad.Foundation.ValidationError? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.ValidationError.operator ==(Rocket.Surgery.LaunchPad.Foundation.ValidationError? left, Rocket.Surgery.LaunchPad.Foundation.ValidationError? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.Rules.MemberRulesExtensions.EmailAddress<T, TMember>(this Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>! rules) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!
 static Rocket.Surgery.LaunchPad.Validation.Rules.MemberRulesExtensions.Empty<T, TMember>(this Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>! rules) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!
 static Rocket.Surgery.LaunchPad.Validation.Rules.MemberRulesExtensions.Equal<T, TMember>(this Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>! rules, System.Func<T, TMember>! other) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!

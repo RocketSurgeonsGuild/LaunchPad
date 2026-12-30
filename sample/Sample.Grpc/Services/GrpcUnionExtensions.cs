@@ -25,12 +25,12 @@ internal static class GrpcUnionExtensions
 
         var trailers = new Metadata();
         var failures = new List<string>();
-        foreach (var (property, messages) in rejected.Errors)
+        foreach (var (property, errors) in rejected.Errors)
         {
-            foreach (var message in messages)
+            foreach (var error in errors)
             {
-                trailers.Add(property.ToLowerInvariant(), message);
-                failures.Add($"Property {property} failed validation. {message}");
+                trailers.Add(property.ToLowerInvariant(), error.Message);
+                failures.Add($"Property {property} failed validation. {error.Message}");
             }
         }
 

@@ -387,6 +387,10 @@ longer referenced or supported.
 - A request is validated before its handler runs, and one with errors is answered with the `UnprocessableEntity` case of its response
   (422 over HTTP, `InvalidArgument` over gRPC). Streams, notifications and requests with no response throw
   `ValidationFailedException` instead.
+- **A client reads the failures in another form.** `errors` in the problem details is an object of the member's path to an array of objects
+  with a `code`, a `message` and `arguments`, in every 422 and in the 400 of an `Invalid` case. The `Errors` of both cases is an
+  `IReadOnlyDictionary<string, ValidationError[]>`, so a handler that returns one writes `new ValidationError("Taken", "The pad is taken")`
+  where it had the message alone.
 - **A build can fail with LPAD1045.** It is reported for every request with rules whose response has no case for the failures, whether the
   rules are attributes, a `Validate` function, a class validator or those of a class or interface the request derives from. Make the response
   a union with an `UnprocessableEntity` case. Where you turn the error off, a request with errors throws `ValidationFailedException`, which

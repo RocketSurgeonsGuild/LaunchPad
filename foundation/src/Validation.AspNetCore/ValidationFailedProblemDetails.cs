@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
+using Rocket.Surgery.LaunchPad.Foundation;
+
 namespace Rocket.Surgery.LaunchPad.Validation.AspNetCore;
 
 /// <summary>
@@ -30,16 +32,15 @@ public sealed class ValidationFailedProblemDetails : ProblemDetails
     {
         Status = StatusCodes.Status422UnprocessableEntity,
         Title = "One or more validation errors occurred.",
-        Errors = result
-                .Errors.GroupBy(static failure => failure.Path, StringComparer.Ordinal)
-                .ToDictionary(static group => group.Key, static group => group.Select(ValidationFailureDetail.From).ToArray(), StringComparer.Ordinal),
+        Errors = result.ToUnprocessableEntity().Errors,
         Notices = [.. result.Failures.Where(static failure => failure.Severity != ValidationSeverity.Error).Select(ValidationFailureDetail.From),],
     };
 
     /// <summary>
-    ///     The errors, by the path of the member each is about (empty for the request as a whole).
+    ///     The errors, by the path of the member each is about (empty for the request as a whole): the same as in the
+    ///     <see cref="UnprocessableEntity" /> case of a response.
     /// </summary>
-    public IDictionary<string, ValidationFailureDetail[]> Errors { get; init; } = new Dictionary<string, ValidationFailureDetail[]>(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; } = new Dictionary<string, ValidationError[]>(StringComparer.Ordinal);
 
     /// <summary>
     ///     The warnings and the information: what the validators had to say that did not reject the request.
@@ -48,12 +49,12 @@ public sealed class ValidationFailedProblemDetails : ProblemDetails
 }
 
 /// <summary>
-///     One rule a request did not meet.
+///     One rule a request did not meet and was not rejected for: a warning, or information.
 /// </summary>
 /// <param name="Path">The member the rule is about, from the request: <c>Stages[2].Thrust</c>.</param>
 /// <param name="Code">The rule's code, which stays the same whatever the message says.</param>
 /// <param name="Message">The message.</param>
-/// <param name="Severity">How serious it is: <c>Error</c>, <c>Warning</c> or <c>Info</c>.</param>
+/// <param name="Severity">How serious it is: <c>Warning</c> or <c>Info</c>.</param>
 /// <param name="Arguments">The values of the message's placeholders, as text, for a client that writes the message itself.</param>
 [PublicAPI]
 public sealed record ValidationFailureDetail(string Path, string Code, string Message, string Severity, IDictionary<string, string?> Arguments)

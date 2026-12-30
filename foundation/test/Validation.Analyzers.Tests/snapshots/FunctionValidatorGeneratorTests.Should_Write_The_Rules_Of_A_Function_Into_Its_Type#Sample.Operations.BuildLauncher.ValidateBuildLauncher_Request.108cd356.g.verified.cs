@@ -114,7 +114,7 @@ namespace Sample.Operations
                 global::System.DateOnly __rule0(global::Sample.Operations.BuildLauncher.Request x) => x.Built;
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.GreaterThanOrEqualTo(__value, __rule0(__instance)))
                 {
-                    __sink.Add("Launched", "GreaterThanOrEqualTo", "{Name} must be greater than or equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Launched"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", __value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", __rule0(__instance)));
+                    __sink.Add("Launched", "GreaterThanOrEqualTo", "{Name} must be greater than or equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Launched"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", __value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", "Built"));
                 }
             }
         }

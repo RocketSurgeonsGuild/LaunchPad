@@ -125,7 +125,7 @@ that was accepted with its response.
 
 | Package                                            | A rejected request                                        | Warnings of an accepted request   |
 | -------------------------------------------------- | --------------------------------------------------------- | --------------------------------- |
-| `Rocket.Surgery.LaunchPad.Validation.AspNetCore`   | 422 problem details, with the errors by path              | the `Validation-Notices` header   |
+| `Rocket.Surgery.LaunchPad.Validation.AspNetCore`   | 422 problem details, with each path's codes and messages  | the `Validation-Notices` header   |
 | `Rocket.Surgery.LaunchPad.Validation.Grpc`         | `InvalidArgument`, with the failures in a trailer         | a trailer                         |
 | `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `VALIDATION` error for each failure                   | the `validationNotices` extension |
 | `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form | shown as messages                 |

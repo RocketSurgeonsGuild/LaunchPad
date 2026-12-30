@@ -26,41 +26,53 @@ public class GeneratedValidatorTests
     [Test]
     public async Task Should_Accept_A_Value_That_Meets_Its_Rules()
     {
-        await ( await Codes(new Launcher()) ).Should().BeEquivalentTo(Array.Empty<string>());
-        await ( await Codes(new Account()) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Launcher()) ).Should().BeEquivalentTo(Array.Empty<string>(), CollectionOrdering.Matching);
+        await ( await Codes(new Account()) ).Should().BeEquivalentTo(Array.Empty<string>(), CollectionOrdering.Matching);
     }
 
     [Test]
     public async Task Should_Report_Every_Rule_A_Member_Does_Not_Meet()
     {
-        await ( await Codes(new Launcher { Name = "ab", }) ).Should().BeEquivalentTo(["Name:MinLength", "Name:Matches"]);
-        await ( await Codes(new Launcher { Name = null, }) ).Should().BeEquivalentTo(["Name:NotEmpty"]);
+        await ( await Codes(new Launcher { Name = "ab", }) ).Should().BeEquivalentTo(["Name:MinLength", "Name:Matches"], CollectionOrdering.Matching);
+        await ( await Codes(new Launcher { Name = null, }) ).Should().BeEquivalentTo(["Name:NotEmpty"], CollectionOrdering.Matching);
         await ( await Codes(new Launcher { Kind = (LauncherKind)9, Engines = 0, Price = -1.234m, }) )
            .Should()
-           .BeEquivalentTo(["Kind:IsInEnum", "Engines:InclusiveBetween", "Price:GreaterThanOrEqualTo", "Price:PrecisionScale"]);
-        await ( await Codes(new Launcher { Tags = ["a", "b", "c"], Fins = 4, }) ).Should().BeEquivalentTo(["Fins:Must", "Tags:MaxLength"]);
+           .BeEquivalentTo(["Kind:IsInEnum", "Engines:InclusiveBetween", "Price:GreaterThanOrEqualTo", "Price:PrecisionScale"], CollectionOrdering.Matching);
+        await ( await Codes(new Launcher { Tags = ["a", "b", "c"], Fins = 4, }) ).Should().BeEquivalentTo(["Fins:Must", "Tags:MaxLength"], CollectionOrdering.Matching);
     }
 
     [Test]
     public async Task Should_Parse_A_Constant_As_The_Type_Of_The_Member()
     {
-        await ( await Codes(new Launcher { Built = new(1999, 12, 31), }) ).Should().BeEquivalentTo(["Built:GreaterThanOrEqualTo"]);
-        await ( await Codes(new Launcher { Built = default, }) ).Should().BeEquivalentTo(["Built:NotDefault", "Built:GreaterThanOrEqualTo"]);
+        await ( await Codes(new Launcher { Built = new(1999, 12, 31), }) ).Should().BeEquivalentTo(["Built:GreaterThanOrEqualTo"], CollectionOrdering.Matching);
+        await ( await Codes(new Launcher { Built = default, }) ).Should().BeEquivalentTo(["Built:NotDefault", "Built:GreaterThanOrEqualTo"], CollectionOrdering.Matching);
     }
 
     [Test]
     public async Task Should_Compare_A_Member_With_Another()
     {
-        await ( await Codes(new Launcher { Launched = new(2019, 1, 1), }) ).Should().BeEquivalentTo(["Launched:GreaterThanOrEqualTo"]);
-        await ( await Codes(new Launcher { Launched = new(2021, 1, 1), }) ).Should().BeEquivalentTo(Array.Empty<string>());
-        await ( await Codes(new Account { Password = "a", Confirmation = "b", }) ).Should().BeEquivalentTo(["Confirmation:Equal"]);
+        await ( await Codes(new Launcher { Launched = new(2019, 1, 1), }) ).Should().BeEquivalentTo(["Launched:GreaterThanOrEqualTo"], CollectionOrdering.Matching);
+        await ( await Codes(new Launcher { Launched = new(2021, 1, 1), }) ).Should().BeEquivalentTo(Array.Empty<string>(), CollectionOrdering.Matching);
+        await ( await Codes(new Account { Password = "a", Confirmation = "b", }) ).Should().BeEquivalentTo(["Confirmation:Equal"], CollectionOrdering.Matching);
     }
 
     [Test]
     public async Task Should_Call_A_Method_Of_The_Value()
     {
-        await ( await Codes(new Launcher { Name = "Atlas", Nickname = "Atlas V", }) ).Should().BeEquivalentTo(["Nickname:Must"]);
-        await ( await Codes(new Launcher { Name = "Atlas", Nickname = "At", }) ).Should().BeEquivalentTo(Array.Empty<string>());
+        await ( await Codes(new Launcher { Name = "Atlas", Nickname = "Atlas V", }) ).Should().BeEquivalentTo(["Nickname:Must"], CollectionOrdering.Matching);
+        await ( await Codes(new Launcher { Name = "Atlas", Nickname = "At", }) ).Should().BeEquivalentTo(Array.Empty<string>(), CollectionOrdering.Matching);
+    }
+
+    // Neither the message nor its arguments have the value of a member: both of these are passwords.
+    [Test]
+    public async Task Should_Name_The_Member_A_Value_Is_Compared_With()
+    {
+        using var services = Services();
+        var result = await services.GetRequiredService<IValidator<Account>>().ValidateAsync(new() { Password = "hunter2", Confirmation = "hunter3", });
+
+        var error = ( await result.ToUnprocessableEntity().Errors["Confirmation"].Should().HaveSingleItem() )!;
+        await error.Message.Should().BeEqualTo("Confirmation must be equal to Password");
+        await error.Arguments.Select(z => z.Key + "=" + z.Value).Should().BeEquivalentTo(["Name=Confirmation", "Other=Password"]);
     }
 
     [Test]
@@ -87,8 +99,8 @@ public class GeneratedValidatorTests
     {
         var rocket = new Launcher { Crew = new("", new("", new("Ada"))), Stages = [new(1), new(0), new(-1),], };
 
-        await ( await Codes(rocket) ).Should().BeEquivalentTo(["Crew.Captain:NotEmpty", "Crew.Backup.Captain:NotEmpty", "Stages[1].Thrust:GreaterThan", "Stages[2].Thrust:GreaterThan"]);
-        await ( await Codes(new Launcher { Stages = [], }) ).Should().BeEquivalentTo(["Stages:NotEmpty"]);
+        await ( await Codes(rocket) ).Should().BeEquivalentTo(["Crew.Captain:NotEmpty", "Crew.Backup.Captain:NotEmpty", "Stages[1].Thrust:GreaterThan", "Stages[2].Thrust:GreaterThan"], CollectionOrdering.Matching);
+        await ( await Codes(new Launcher { Stages = [], }) ).Should().BeEquivalentTo(["Stages:NotEmpty"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -120,10 +132,10 @@ public class GeneratedValidatorTests
                     "UserName:Length", "Notes:NotNull", "Email:EmailAddress", "Site:Url", "Age:InclusiveBetween", "Share:GreaterThan", "Pin:Matches",
                     "Roles:MinLength",
                 ]
-            );
+            , CollectionOrdering.Matching);
         await ( await Codes(new Account { UserName = " ", Share = 1, Pin = "1234", Roles = ["a", "b", "c", "d"], }) )
            .Should()
-           .BeEquivalentTo(["UserName:NotEmpty", "UserName:Length", "Roles:MaxLength"]);
+           .BeEquivalentTo(["UserName:NotEmpty", "UserName:Length", "Roles:MaxLength"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -176,7 +188,7 @@ public class GeneratedValidatorTests
 
         var exception = await Assert.That(() => services.GetRequiredService<IOptions<RetryOptions>>().Value).Throws<OptionsValidationException>();
 
-        await exception!.Failures.Should().BeEquivalentTo(["Attempts: Attempts must be between 1 and 10", "Endpoint: Endpoint must not be empty"]);
+        await exception!.Failures.Should().BeEquivalentTo(["Attempts: Attempts must be between 1 and 10", "Endpoint: Endpoint must not be empty"], CollectionOrdering.Matching);
     }
 
     [Test]

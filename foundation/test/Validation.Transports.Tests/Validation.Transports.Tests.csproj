@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
         One application that serves the same requests over a Minimal API, controllers, gRPC and GraphQL, wired by its joints: what each of them
-        answers for a request that breaks a rule and whose response has no case for the failures.
+        answers for a request that breaks a rule, whether its response has a case for the failures or not, and what the OpenAPI documents say
+        of that.
     -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
@@ -18,6 +19,7 @@
         <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(GrpcSource)Validation.Grpc/Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(HotChocolateSource)Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" IncludeAssets="all" />
+        <ProjectReference Include="$(OpenApiSource)OpenApi/Rocket.Surgery.LaunchPad.OpenApi.csproj" IncludeAssets="all" />
         <PackageReference Include="Grpc.Net.ClientFactory" />
         <PackageReference Include="HotChocolate.AspNetCore" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />

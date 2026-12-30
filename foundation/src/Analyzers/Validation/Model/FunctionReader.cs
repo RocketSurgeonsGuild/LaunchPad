@@ -672,6 +672,20 @@ internal sealed class FunctionReader
 
     // A constant by its value, as an attribute has it, however it is written: 0x10, 1_000 or the name of a const. One of an enumeration, whose
     // value says less than its name, and anything else as it is written.
+    // The path of x => x.Password or x => x.Owner.Name, and null for a function that makes a value of its own.
+    private static string? OtherMember(ExpressionSyntax function)
+    {
+        if (function is not LambdaExpressionSyntax { Body: ExpressionSyntax body } lambda || ParameterNames(lambda) is not [var parameter]) return null;
+        var names = new Stack<string>();
+        while (body is MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression } access)
+        {
+            names.Push(access.Name.Identifier.ValueText);
+            body = access.Expression;
+        }
+
+        return names.Count > 0 && body is IdentifierNameSyntax { Identifier.ValueText: var root } && root == parameter ? string.Join(".", names) : null;
+    }
+
     private string Stated(ExpressionSyntax expression) =>
         _model.GetConstantValue(expression) is { HasValue: true, Value: { } value } && _model.GetTypeInfo(expression).Type?.TypeKind is not TypeKind.Enum
          && SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false) is { } constant
@@ -697,6 +711,7 @@ internal sealed class FunctionReader
         var expressions = new List<string>();
         var bindings = new List<string> { "default(" + valueType + ")", };
         var shown = new List<bool>();
+        var named = new Dictionary<int, string>();
         var manifest = new List<string>();
         (ExpressionSyntax Expression, string Pattern, string Problem)? notPublished = null;
 
@@ -746,6 +761,8 @@ internal sealed class FunctionReader
                 if (parameter is INamedTypeSymbol { TypeKind: TypeKind.Delegate, DelegateInvokeMethod.ReturnType: var returned })
                 {
                     expressions.Add(Invoke(into, functions, expression, scope.Instance));
+                    // A message names the member it is compared with: its value may be a password.
+                    if (OtherMember(expression) is { } other) named[expressions.Count - 1] = Literal(other);
                     bindings.Add("default(" + returned.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")");
                 }
                 else
@@ -777,7 +794,7 @@ internal sealed class FunctionReader
         };
         for (var i = 0; i < expressions.Count && i < bound.Placeholders.Count; i++)
         {
-            if (shown[i]) rule.Placeholders.Add((bound.Placeholders[i], expressions[i]));
+            if (shown[i]) rule.Placeholders.Add((bound.Placeholders[i], named.TryGetValue(i, out var other) ? other : expressions[i]));
         }
 
         if (bound.IsAsync) into.IsAsync = true;

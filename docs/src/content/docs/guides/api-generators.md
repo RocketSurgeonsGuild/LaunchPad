@@ -1007,16 +1007,39 @@ Nothing is registered by hand. Foundation writes these into the projects that ne
 
 `LaunchPadEnableValidation` set to `false` in a project leaves all of it out.
 
-The case's `Errors` holds the failure messages by the path of the member (`Stages[2].Thrust` for a nested one). Every transport answers it like any other `UnprocessableEntity` case:
+The case's `Errors` holds the failures by the path of the member (`Stages[2].Thrust` for a nested one, an empty path for the whole request),
+each a `ValidationError` with its code, its message and the values the message was made with, in the order the rules ran. What the client sent
+is not among those values: a rule that compares two members has the name of the other one. Every transport answers it like any other `UnprocessableEntity` case:
 
-| Transport | A request that fails validation answers                                                                               |
-| --------- | --------------------------------------------------------------------------------------------------------------------- |
-| HTTP      | 422 problem details with `case: UnprocessableEntity` and `errors`, an object of property name to an array of messages |
-| gRPC      | `InvalidArgument`, with `UnprocessableEntity` in the `case` trailer                                                   |
-| GraphQL   | one error with `extensions.code` `BAD_USER_INPUT`, `extensions.case` `UnprocessableEntity` and `extensions.errors`    |
+| Transport | A request that fails validation answers                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------ |
+| HTTP      | 422 problem details with `case: UnprocessableEntity` and `errors`, an object of path to an array of failures       |
+| gRPC      | `InvalidArgument`, with `UnprocessableEntity` in the `case` trailer                                                |
+| GraphQL   | one error with `extensions.code` `BAD_USER_INPUT`, `extensions.case` `UnprocessableEntity` and `extensions.errors` |
 
-The OpenAPI document describes `errors` in the 422 response. A handler that finds a problem validation can't state as a rule returns the
-same case itself.
+Over HTTP `errors` has this form for every request that is rejected as invalid: for a union response, for a stream or a request without a
+response, whose `ValidationFailedException` the exception handler answers, and for the 400 of an `Invalid` case:
+
+```json
+{
+    "status": 422,
+    "case": "UnprocessableEntity",
+    "errors": {
+        "Name": [{ "code": "MinLength", "message": "Name must be at least 3 characters long", "arguments": { "Name": "Name", "Min": "3" } }],
+        "Stages[2].Thrust": [{ "code": "GreaterThan", "message": "Thrust must be greater than 0", "arguments": { "Name": "Thrust", "Other": "0" } }]
+    }
+}
+```
+
+A failure that was thrown has no `case`. The OpenAPI document describes each of these answers, so a generated client reads the code of a
+failure. Only a 400 that ASP.NET Core answers itself has ASP.NET Core's own form: for a value it can't read, such as a body that isn't JSON or
+a route value that isn't a number, and in a hand-written `[ApiController]`.
+
+A handler that finds a problem validation can't state as a rule returns the same case itself:
+
+```csharp
+return new UnprocessableEntity("The rocket can't launch.") { Errors = new Dictionary<string, ValidationError[]> { ["Pad"] = [new("Taken", "The pad is taken")] } };
+```
 
 ### Deprecating an operation
 
@@ -1190,7 +1213,7 @@ document is built.
                   id: { type: string, format: uuid }
     ```
 
-    A 400 that the endpoint also answers for a value it can't bind keeps its plain ProblemDetails schema, since that problem has no case.
+    A 400 that the endpoint also answers for a value it can't bind is an `anyOf` of the cases and that problem, which has no case.
 
 - **Created.** A `[Creates]` response's 201 has a `Location` header.
 - **Accepted.** A `[Starts<T>]` response's 202 has a `Location` header, and a response with a `[RetryAfter]` member has a `Retry-After`

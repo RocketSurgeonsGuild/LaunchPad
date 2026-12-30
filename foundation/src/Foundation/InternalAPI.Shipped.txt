@@ -20,6 +20,7 @@ static Rocket.Surgery.LaunchPad.Foundation.PageItems.Writable<T>(System.Collecti
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.DictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.Dictionary<string, object>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.DictionaryStringString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.Dictionary<string, string>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.DictionaryStringStringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.Dictionary<string, string[]>>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.DictionaryStringValidationErrorArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.Dictionary<string, Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Double.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<double>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Forbidden.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Forbidden>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Guid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Guid>
@@ -30,7 +31,9 @@ static Rocket.Surgery.LaunchPad.Foundation.PageItems.Writable<T>(System.Collecti
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Int64.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<long>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Invalid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Invalid>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.IReadOnlyDictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyDictionary<string, object>>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.IReadOnlyDictionaryStringString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyDictionary<string, string>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.IReadOnlyDictionaryStringStringArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyDictionary<string, string[]>>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.IReadOnlyDictionaryStringValidationErrorArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyDictionary<string, Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.JsonArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Text.Json.Nodes.JsonArray>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.JsonDocument.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Text.Json.JsonDocument>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.JsonElement.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Text.Json.JsonElement>
@@ -51,3 +54,5 @@ static Rocket.Surgery.LaunchPad.Foundation.PageItems.Writable<T>(System.Collecti
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Unauthorized.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.Unauthorized>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.UnprocessableEntity.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity>
 ~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Uri.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Uri>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.ValidationError.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.ValidationError>
+~Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.ValidationErrorArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>

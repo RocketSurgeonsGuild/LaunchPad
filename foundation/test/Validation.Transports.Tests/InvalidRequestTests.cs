@@ -144,23 +144,25 @@ public class InvalidRequestTests
 
     private static int Handlers(WebApplication app) => app.Services.GetRequiredService<Handled>().Count;
 
-    private static async Task<WebApplication> Start()
+    internal static async Task<WebApplication> Start()
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.WebHost.UseTestServer();
         builder.Logging.SetMinimumLevel(LogLevel.Critical);
         builder.Services.AddSingleton<Handled>();
         builder.Services.AddSingleton<IValidator<WeighCraft.Request>, WeighCraftValidator>();
-        builder.Services.AddJsonTypeInfoResolver(CraftsJsonContext.Default);
+        builder.Services.AddJsonTypeInfoResolver(CraftsJsonContext.Default).AddJsonTypeInfoResolver(FlightsJsonContext.Default);
         builder.Services.AddControllers().AddApplicationPart(typeof(CraftsController).Assembly);
         builder.Services.AddCodeFirstGrpc();
-        builder.Services.AddGraphQLServer().AddQueryType<Query>().AddMutationType().AddCraftsMutations();
+        builder.Services.AddGraphQLServer().AddQueryType<Query>().AddMutationType().AddCraftsMutations().AddFlightsMutations();
         var app = await builder.ConfigureDovetail(Cancellation);
         app.UseExceptionHandler();
         app.MapCraftsEndpoints();
+        app.MapFlightsEndpoints();
         app.MapControllers();
         app.MapCraftsService();
         app.MapGraphQL();
+        app.MapOpenApi();
         await app.StartAsync(Cancellation);
         return app;
     }

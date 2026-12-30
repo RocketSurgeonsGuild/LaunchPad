@@ -7,7 +7,7 @@ Rocket.Surgery.LaunchPad.Validation.AspNetCore.Joints.ValidationProblemDetailsJo
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationProblemDetailsJoint() -> void
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.Rivets.ValidationExports
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailedProblemDetails
-Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailedProblemDetails.Errors.get -> System.Collections.Generic.IDictionary<string!, Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailureDetail![]!>!
+Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailedProblemDetails.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>!
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailedProblemDetails.Errors.init -> void
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailedProblemDetails.Notices.get -> Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailureDetail![]!
 Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailedProblemDetails.Notices.init -> void

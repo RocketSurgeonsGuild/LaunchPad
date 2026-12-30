@@ -199,14 +199,19 @@ public class UnionGeneratorTests() : GeneratorTest()
                 public System.Collections.Generic.IDictionary<string, object?> Properties { get; init; } = new System.Collections.Generic.Dictionary<string, object?>();
             }
 
+            public sealed record ValidationError(string Code, string Message)
+            {
+                public System.Collections.Generic.IReadOnlyDictionary<string, string> Arguments { get; init; } = new System.Collections.Generic.Dictionary<string, string>();
+            }
+
             public sealed record NotFound(string? Detail = null) : Problem(Detail);
             public sealed record Invalid(string? Detail = null) : Problem(Detail)
             {
-                public System.Collections.Generic.IReadOnlyDictionary<string, string[]> Errors { get; init; } = new System.Collections.Generic.Dictionary<string, string[]>();
+                public System.Collections.Generic.IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; } = new System.Collections.Generic.Dictionary<string, ValidationError[]>();
             }
             public sealed record UnprocessableEntity(string? Detail = null) : Problem(Detail)
             {
-                public System.Collections.Generic.IReadOnlyDictionary<string, string[]> Errors { get; init; } = new System.Collections.Generic.Dictionary<string, string[]>();
+                public System.Collections.Generic.IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; } = new System.Collections.Generic.Dictionary<string, ValidationError[]>();
             }
             public sealed record Unauthorized(string? Detail = null) : Problem(Detail);
             public sealed record Forbidden(string? Detail = null) : Problem(Detail);

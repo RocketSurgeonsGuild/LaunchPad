@@ -66,16 +66,28 @@ public readonly record struct ValidationResult
     public IEnumerable<ValidationFailure> Errors => Failures.Where(static z => z.Severity == ValidationSeverity.Error);
 
     /// <summary>
-    ///     The error case a request that was not valid is answered with: the messages of the errors, by the path of their member. Warnings and
-    ///     information are not in it.
+    ///     The error case a request that was not valid is answered with: the errors, by the path of their member and in the order the rules ran.
+    ///     Warnings and information are not in it.
     /// </summary>
     /// <returns>The error case.</returns>
     public UnprocessableEntity ToUnprocessableEntity() =>
         new("One or more validation errors occurred.")
         {
             Errors = Errors.GroupBy(static failure => failure.Path, StringComparer.Ordinal)
-                           .ToDictionary(static errors => errors.Key, static errors => errors.Select(static failure => failure.Message).ToArray(), StringComparer.Ordinal),
+                           .ToDictionary(static errors => errors.Key, static errors => errors.Select(Error).ToArray(), StringComparer.Ordinal),
         };
+
+    // Without the value: the client sent it, it may be a password, and that of a rule about the whole request is everything the server knows of it.
+    private static ValidationError Error(ValidationFailure failure)
+    {
+        var arguments = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (name, value) in failure.Arguments)
+        {
+            if (name != "Value" && ValidationJson.Format(value) is { } text) arguments[name] = text;
+        }
+
+        return new(failure.Code, failure.Message) { Arguments = arguments };
+    }
 
     /// <inheritdoc />
     public bool Equals(ValidationResult other) => Failures.SequenceEqual(other.Failures);

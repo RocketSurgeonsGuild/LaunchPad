@@ -296,7 +296,7 @@ public sealed class AccountGeneratedValidator
     {
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.Equal(value, otherPassword))
         {
-            sink.Add("Confirmation", "Equal", "{Name} must be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Confirmation"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", otherPassword));
+            sink.Add("Confirmation", "Equal", "{Name} must be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Confirmation"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", "Password"));
         }
     }
 }

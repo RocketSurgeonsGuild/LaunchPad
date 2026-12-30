@@ -70,6 +70,46 @@ public class IdempotencyKeyHttpTests
         await app.Services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
     }
 
+    // The one a handler answers is stored and read again, so its failures have to come back as they were.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_List_The_Failures_In_One_Form_When_An_Answer_Is_Replayed(bool controllers, CancellationToken cancellationToken)
+    {
+        await using var app = await Start(controllers);
+        using var http = app.GetTestClient();
+
+        using var first = await Launch(http, "booked", "launch-2", cancellationToken);
+        using var replayed = await Launch(http, "booked", "launch-2", cancellationToken);
+
+        const string Failures = """{"Rocket":[{"code":"Booked","message":"The rocket is booked","arguments":{"Until":"Friday"}}]}""";
+        await ( await Errors(first, cancellationToken) ).Should().BeEqualTo(Failures);
+        await ( await Errors(replayed, cancellationToken) ).Should().BeEqualTo(Failures);
+        await app.Services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+    }
+
+    // Nothing is wrong with a member there, so the object of the failures is empty.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Answer_A_Reused_Key_In_The_Form_Of_Every_422(bool controllers, CancellationToken cancellationToken)
+    {
+        await using var app = await Start(controllers);
+        using var http = app.GetTestClient();
+
+        using var first = await Launch(http, "Falcon", "launch-3", cancellationToken);
+        using var reused = await Launch(http, "Starship", "launch-3", cancellationToken);
+
+        await first.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+        await ( await Errors(reused, cancellationToken) ).Should().BeEqualTo("{}");
+    }
+
+    private static async Task<string> Errors(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        await response.StatusCode.Should().BeEqualTo(HttpStatusCode.UnprocessableEntity);
+        return ( await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken) ).GetProperty("errors").GetRawText();
+    }
+
     [Test]
     [Arguments(false)]
     [Arguments(true)]
