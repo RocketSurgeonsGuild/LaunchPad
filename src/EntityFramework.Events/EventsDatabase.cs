@@ -2,19 +2,21 @@ using System.Data.Common;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
 /// <summary>
 ///     Checks that the outbox and the inbox can use the database of a context, by doing what they count on: one transaction writes a row, and a
-///     query beside it must neither see the row nor wait for it. It asks no database by its name, so it holds for those nobody has tried.
+///     query beside it must neither see the row nor wait for it. It asks no database by its name, so it holds for those nobody has tried,
+///     which it only warns about.
 /// </summary>
 /// <remarks>
 ///     It is checked when the application starts, which doesn't fail because the database can't be reached or has no tables yet. Then it is checked
 ///     before the outbox or the inbox is used.
 /// </remarks>
-internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOptions<EventsDatabaseOptions> options)
+internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOptions<EventsDatabaseOptions> options, ILogger<EventsDatabase<TContext>> logger)
     where TContext : DbContext
 {
     // A client that retries on failure would have the application wait for minutes.
@@ -28,6 +30,7 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
     private Task<string?>? _running;
     private volatile bool _isChecked = !options.Value.CheckIsolation;
     private volatile bool _isUnreachable;
+    private string? _provider;
 
     /// <summary>Checks it when the application starts, if the database can be reached.</summary>
     /// <exception cref="InvalidOperationException">The outbox and the inbox can't use it.</exception>
@@ -63,6 +66,8 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
         if (_isChecked) return Task.FromResult<string?>(null);
         lock (_lock)
         {
+            // It may have passed since the line above.
+            if (_isChecked) return Task.FromResult<string?>(null);
             if (_running is null or { IsCompleted: true })
             {
                 // Neither in the transaction nor in the retry of whoever asks first.
@@ -92,6 +97,7 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
                 };
                 if (refusal is "") continue;
                 _isChecked = refusal is null;
+                if (_isChecked && !TestedProviders.Contains(_provider)) logger.LogUntested(typeof(TContext), _provider);
                 return refusal is null ? null : $"The outbox and the inbox can't use the database of {typeof(TContext)}: {refusal}.";
             }
         }
@@ -110,6 +116,7 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
         var (writer, reader) = (writing.ServiceProvider.GetRequiredService<TContext>(), reading.ServiceProvider.GetRequiredService<TContext>());
         if (ReferenceEquals(writer.Database.GetDbConnection(), reader.Database.GetDbConnection())) return Answer.Shared;
 
+        _provider = writer.Database.ProviderName;
         // No sender reads it. Two instances that check at the same moment have different ones.
         var id = -Random.Shared.Next(2, int.MaxValue);
         reader.Database.SetCommandTimeout(LongestRead);
@@ -163,6 +170,25 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
         /// <summary>Two contexts have one connection, and so one transaction.</summary>
         Shared,
     }
+}
+
+/// <summary>
+///     The providers LaunchPad's own tests run on. The list is for a warning only: what a database does is tried out, and nothing else may depend on
+///     its name.
+/// </summary>
+internal static class TestedProviders
+{
+    public static bool Contains(string? provider) =>
+        provider is "Npgsql.EntityFrameworkCore.PostgreSQL" or "Microsoft.EntityFrameworkCore.SqlServer" or "Microsoft.EntityFrameworkCore.Sqlite";
+}
+
+internal static partial class Log
+{
+    [LoggerMessage(
+        LogLevel.Warning,
+        "The outbox and the inbox of {DbContext} use {Provider}, which LaunchPad isn't tested on. Its database passed the check of what they need, but that can't tell what the database does when a statement fails, so try out what the application counts on"
+    )]
+    public static partial void LogUntested(this ILogger logger, Type dbContext, string? provider);
 }
 
 /// <summary>

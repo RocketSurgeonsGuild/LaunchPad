@@ -270,9 +270,22 @@ for it. It writes a row in a transaction, looks for it from a second connection,
 the application stops with a message that says what is wrong. When the database can't be reached at that moment, the application starts, and
 nothing is sent or received until the check has passed.
 
-That check is all LaunchPad knows of a database it isn't tested on. Try out there what your application counts on, above all that two copies of
+That check is all LaunchPad knows of a database it isn't tested on. When it passes with the provider of another database than these three, the
+application starts and logs one warning for each `DbContext`, with the provider's name. Try out there what your application counts on, above all that two copies of
 an event that arrive at once are handled once. `EventsDatabaseOptions.CheckIsolation = false` turns the check off, for a database that is
 known to pass and can't be checked this way, for example because the application may have only one connection.
+
+Once you have tried it out, turn the warning off by its log category, which has nothing else in it:
+
+```json title="appsettings.json"
+{
+    "Logging": {
+        "LogLevel": {
+            "Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsDatabase": "None"
+        }
+    }
+}
+```
 
 It can't tell what a database does when a statement fails. Some end the transaction and tell nobody, as MySQL does for a deadlock. The inbox
 notices, and the event is delivered again. In a transaction of your own, let the exception through: if you go on and commit, clients can get an

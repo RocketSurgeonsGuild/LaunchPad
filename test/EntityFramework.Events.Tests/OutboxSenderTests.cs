@@ -23,6 +23,16 @@ namespace EntityFramework.Events.Tests;
 public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]
+    public async Task Should_Not_Warn_Of_A_Database_LaunchPad_Is_Tested_On()
+    {
+        using var host = Build(new FakeSender());
+
+        await host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation);
+
+        await Untested.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task Should_Send_An_Event_Once_It_Is_Committed_And_Delete_It()
     {
         SkipSqlite("has one writer at a time, so no other transaction is committed while one is open, as SqliteTests has it");
