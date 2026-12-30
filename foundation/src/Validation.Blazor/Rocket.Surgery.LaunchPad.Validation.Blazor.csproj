@@ -1,9 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <PackageDescription>LaunchPad's validation for Blazor forms: a LaunchPadValidator component that reports the failures of the model's validator to the form, one field at a time as the user edits and the whole model on submit.</PackageDescription>
+        <PackageDescription>LaunchPad's validation for Blazor forms: a LaunchPadValidator component that reports the failures of the model's validator to the form, one field at a time as the user edits and the whole model on submit, and components that show its warnings.</PackageDescription>
         <PackageTags>$(PackageTags);validation;blazor;forms;editform</PackageTags>
-        <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore.Blazor</RootNamespace>
         <IsAotCompatible>true</IsAotCompatible>
         <LaunchPadJointUsings>false</LaunchPadJointUsings>
     </PropertyGroup>

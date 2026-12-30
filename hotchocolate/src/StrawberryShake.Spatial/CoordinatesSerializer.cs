@@ -12,7 +12,7 @@ namespace Rocket.Surgery.LaunchPad.StrawberryShake.Spatial;
 ///     The depth depends on the geometry, so there is no one runtime type for it: the value is handed over as the JSON it was sent as.
 /// </remarks>
 [PublicAPI]
-public class CoordinatesSerializer() : ScalarSerializer<JsonElement, JsonElement>("Coordinates")
+public sealed class CoordinatesSerializer() : ScalarSerializer<JsonElement, JsonElement>("Coordinates")
 {
     /// <inheritdoc />
     public override JsonElement Parse(JsonElement serializedValue) => serializedValue.Clone();

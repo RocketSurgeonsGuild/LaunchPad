@@ -36,6 +36,9 @@ internal sealed class MergedModel(TargetModel target)
     /// <summary>For a view model: the rule methods of the type it is of that can check one of its members.</summary>
     public Dictionary<string, List<CarriedCall>> MutableMembers { get; } = [with(StringComparer.Ordinal)];
 
+    /// <summary>The rules of the members a view model has too, those that can't be applied to one of its members alone included.</summary>
+    public List<SourceMemberRef> MutableRules { get; } = [];
+
     /// <summary>Whether a rule declared for the type waits.</summary>
     public bool DeclaredAsync { get; set; }
 
@@ -344,6 +347,7 @@ internal sealed class Resolver
                     {
                         // A rule that reads the whole value is left to the validation of the whole view model.
                         if (rule.Member.Length == 0 || !members.TryGetValue(rule.Member, out var type)) continue;
+                        model.MutableRules.Add(rule);
                         if (Refusal(rule, "", type, members.ContainsKey) is not null) continue;
                         if (!model.MutableMembers.TryGetValue(rule.Member, out var calls)) model.MutableMembers.Add(rule.Member, calls = []);
                         calls.Add(new(source, rule));

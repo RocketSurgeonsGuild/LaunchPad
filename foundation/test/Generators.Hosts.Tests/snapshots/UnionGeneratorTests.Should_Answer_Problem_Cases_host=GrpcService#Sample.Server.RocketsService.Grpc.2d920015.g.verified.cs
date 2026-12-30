@@ -108,7 +108,7 @@ namespace Sample.Server
 
             if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Invalid __error0)
             {
-                throw ApiGrpcErrors.Error(StatusCode.InvalidArgument, "Invalid", null, __error0.Detail);
+                throw ApiGrpcErrors.Error(StatusCode.InvalidArgument, "Invalid", null, global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors.Describe(__error0.Detail, __error0.Errors), global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors.ToUtf8Json(__error0.Errors));
             }
 
             if (__case is global::Rocket.Surgery.LaunchPad.Foundation.NotFound __error1)
@@ -118,7 +118,7 @@ namespace Sample.Server
 
             if (__case is global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity __error2)
             {
-                throw ApiGrpcErrors.Error(StatusCode.InvalidArgument, "UnprocessableEntity", null, __error2.Detail);
+                throw ApiGrpcErrors.Error(StatusCode.InvalidArgument, "UnprocessableEntity", null, global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors.Describe(__error2.Detail, __error2.Errors), global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors.ToUtf8Json(__error2.Errors));
             }
 
             if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized __error3)

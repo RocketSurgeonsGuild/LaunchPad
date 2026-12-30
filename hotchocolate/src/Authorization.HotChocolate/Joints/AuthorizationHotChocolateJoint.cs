@@ -24,7 +24,7 @@ namespace Rocket.Surgery.LaunchPad.Authorization.HotChocolate.Joints;
 [AfterJoint<AuthorizationJoint>]
 [AfterJoint<GraphqlJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class AuthorizationHotChocolateJoint : IServiceJoint
+public sealed class AuthorizationHotChocolateJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

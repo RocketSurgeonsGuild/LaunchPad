@@ -36,6 +36,19 @@ public partial class RuleTests
     }
 
     [Test]
+    [Arguments(null, true, true, true, true)]
+    [Arguments(2, true, true, false, false)]
+    [Arguments(3, false, true, false, true)]
+    [Arguments(4, false, false, true, true)]
+    public async Task Should_Compare_A_Number_That_May_Be_Null(int? value, bool less, bool atMost, bool greater, bool atLeast)
+    {
+        await Rule.LessThan(value, 3).Should().BeEqualTo(less);
+        await Rule.LessThanOrEqualTo(value, 3).Should().BeEqualTo(atMost);
+        await Rule.GreaterThan(value, 3).Should().BeEqualTo(greater);
+        await Rule.GreaterThanOrEqualTo(value, 3).Should().BeEqualTo(atLeast);
+    }
+
+    [Test]
     public async Task Should_Know_What_Is_Empty()
     {
         await Rule.NotEmpty(null).Should().BeFalse();

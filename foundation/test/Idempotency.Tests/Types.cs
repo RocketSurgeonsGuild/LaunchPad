@@ -9,7 +9,10 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 namespace Idempotency.Tests;
 
 /// <summary>A launch, the value case of <see cref="LaunchRocket.Result" />.</summary>
-public sealed record Launch(Guid Id, string Rocket);
+public sealed record Launch(Guid Id, string Rocket)
+{
+    public string Rocket { get; } = Rocket.Length > 0 ? Rocket : throw new ArgumentException("A launch has a rocket.", nameof(Rocket));
+}
 
 /// <summary>A request that must not run twice: its key is an <c>[IdempotencyKey]</c> member.</summary>
 public static partial class LaunchRocket
@@ -29,6 +32,7 @@ public static partial class LaunchRocket
         return request.Rocket switch
         {
             "missing" => new NotFound($"There is no rocket {request.Rocket}."),
+            "booked" => new UnprocessableEntity("The rocket can't launch.") { Errors = new Dictionary<string, ValidationError[]> { ["Rocket"] = [new("Booked", "The rocket is booked") { Arguments = new Dictionary<string, string> { ["Until"] = "Friday" } }] } },
             "broken" => throw new InvalidOperationException("The rocket broke."),
             _ => new Launch(Guid.NewGuid(), request.Rocket),
         };
@@ -125,6 +129,59 @@ public static partial class HoldLaunch
     }
 }
 
+/// <summary>An operation that answers with nothing.</summary>
+public static partial class CancelLaunch
+{
+    public sealed record Request(string Rocket) : IRequest<Result>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public readonly union Result(NoContent, UnprocessableEntity, Conflict);
+
+    private static Result Handle(Request request, Handled handled)
+    {
+        handled.Add();
+        return new NoContent();
+    }
+}
+
+/// <summary>How long until a launch.</summary>
+public sealed record Countdown(double Seconds);
+
+/// <summary>An operation whose handler does each time it runs what the test says, and when.</summary>
+public static partial class PlanLaunch
+{
+    public sealed record Request(string Rocket) : IRequest<Result>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public readonly union Result(Launch, Countdown, NotFound, Forbidden, UnprocessableEntity, Conflict);
+
+    // A run nobody planned fails after a while, and doesn't hang the test.
+    private static async ValueTask<Result> Handle(Request request, Handled handled, Plan plan) =>
+        await plan.Of(handled.Add() - 1).Task.WaitAsync(TimeSpan.FromSeconds(30)) switch
+        {
+            "refuses" => new Forbidden("Not you."),
+            "is missing" => new NotFound($"There is no rocket {request.Rocket}."),
+            "breaks" => throw new InvalidOperationException("The rocket broke."),
+            // JSON has no way to write it.
+            "never" => new Countdown(double.PositiveInfinity),
+            _ => new Launch(Guid.NewGuid(), request.Rocket),
+        };
+}
+
+/// <summary>What the runs of <see cref="PlanLaunch" /> do, by their number.</summary>
+public sealed class Plan
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, TaskCompletionSource<string>> _runs = new();
+
+    public TaskCompletionSource<string> Of(int run) => _runs.GetOrAdd(run, static _ => new(TaskCreationOptions.RunContinuationsAsynchronously));
+}
+
 /// <summary>An operation whose caller goes away while its handler finishes: the handler cancels the request's token and then answers.</summary>
 public static partial class AbandonLaunch
 {
@@ -165,7 +222,15 @@ public sealed class Handled
 {
     private int _count;
     public int Count => _count;
-    public void Add() => Interlocked.Increment(ref _count);
+    public int Add() => Interlocked.Increment(ref _count);
+
+    /// <summary>Waits until they ran that often.</summary>
+    public async Task Until(int count)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current!.Execution.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        while (_count < count) await Task.Delay(10, limit.Token);
+    }
 }
 
 /// <summary>The JSON metadata of the value cases, and of the requests, which are compared by a hash of their JSON.</summary>
@@ -176,5 +241,8 @@ public sealed class Handled
 [JsonSerializable(typeof(BoardRocket.Request), TypeInfoPropertyName = "BoardRocketRequest")]
 [JsonSerializable(typeof(ScrubRocket.Request), TypeInfoPropertyName = "ScrubRocketRequest")]
 [JsonSerializable(typeof(HoldLaunch.Request), TypeInfoPropertyName = "HoldLaunchRequest")]
+[JsonSerializable(typeof(CancelLaunch.Request), TypeInfoPropertyName = "CancelLaunchRequest")]
+[JsonSerializable(typeof(Countdown))]
+[JsonSerializable(typeof(PlanLaunch.Request), TypeInfoPropertyName = "PlanLaunchRequest")]
 [JsonSerializable(typeof(AbandonLaunch.Request), TypeInfoPropertyName = "AbandonLaunchRequest")]
 internal sealed partial class IdempotencyJsonContext : JsonSerializerContext;
