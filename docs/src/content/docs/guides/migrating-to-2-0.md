@@ -291,6 +291,10 @@ On ASP.NET Core:
   `MapOpenApi()`), and `Rocket.Surgery.LaunchPad.Scalar`, which the SDK adds, serves them with the Scalar viewer at `/scalar`.
 - Problem details come from ASP.NET Core's own `IProblemDetailsService`, not Hellang.Middleware.ProblemDetails: replace
   `app.UseProblemDetails()` with `app.UseExceptionHandler()`.
+- A controller with `[ApiController]` answers 400 for what MVC can't read, and for an invalid model of an action you wrote, as in any
+  ASP.NET Core application. For a generated action [LaunchPad's validation](#launchpad-owns-validation) checks the rules, so a request that breaks one is a 422. To have
+  your own actions run with an invalid model, set `ApiBehaviorOptions.SuppressModelStateInvalidFilter`: a generated action still answers 400 for
+  what can't be read.
 - Health checks are mapped with `app.MapLaunchPadHealthChecks()`. See [Health checks](../health-checks/).
 
 ## API versions are in the URL

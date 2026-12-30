@@ -127,6 +127,7 @@
     <Project Path="test/Analyzers.Tests/Analyzers.Tests.csproj" />
     <Project Path="test/Api.Functional.Tests/Api.Functional.Tests.csproj" />
     <Project Path="test/Api.Generators.Tests/Api.Generators.Tests.csproj" />
+    <Project Path="test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
     <Project Path="test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
     <Project Path="test/AsyncApi.Tests.Contracts/AsyncApi.Tests.Contracts.csproj" />
     <Project Path="test/AsyncApi.Tests/AsyncApi.Tests.csproj" />

@@ -402,7 +402,13 @@ app.MapControllers();
   `Group` or `RoutePrefix`. An attribute of your own that derives from `[Route]` has its template in its code, where the generator can't read
   it, and is LPAD1059: write `[Route("...")]` instead.
 - Actions return MVC results, so responses use MVC's formatters and `AddJsonOptions` settings, and carry `[ProducesResponseType]` for
-  ApiExplorer. Binding failures answer 400 through `[ApiController]`.
+  ApiExplorer.
+- What MVC can't read is answered 400, before the request is sent: a missing or malformed body, and a route, query or header value that isn't
+  of its member's type. MVC doesn't validate the body it read. The [mediator](#validation) does, so a request that breaks a rule answers 422,
+  the `System.ComponentModel.DataAnnotations` attributes of a `[Validate]` type included, as on a Minimal API.
+- A query or header value that isn't there follows MVC's rules, which differ from those of a Minimal API: a string that isn't nullable is a 400,
+  and an empty or blank one too, and any other member gets the default of its type. Make the member nullable where the difference matters.
+- Your own actions keep all of ASP.NET Core's behavior, which answers 400 for an invalid model too.
 - Keryx's `ISender` is resolved inside the action, so the host's constructor is yours.
 - MVC only discovers `public` controllers.
 
@@ -690,8 +696,7 @@ whatever its type.
   and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
   check. A member that isn't nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as
   problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn't run. That holds for a
-  request with a body too: a generated controller keeps the member out of MVC's validation of the body, which would otherwise answer 400
-  for a required string missing from it. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
+  request with a body too. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
   header is optional. gRPC and GraphQL carry the member as an ordinary member of its type.
 - **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
   `PRECONDITION_FAILED`. It is for a stale entity tag; `Conflict` (409) is for a request that clashes with data the caller couldn't have
