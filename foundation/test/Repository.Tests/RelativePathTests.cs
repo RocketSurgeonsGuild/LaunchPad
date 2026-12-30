@@ -11,15 +11,12 @@ namespace Repository.Tests;
 public partial class RelativePathTests
 {
     // The folders the properties of the areas name, such as grpc/src/.
-    private static readonly string[] Folders =
-    [
-        .. XDocument
-          .Parse(RepositoryFiles.Read("eng/Paths.props"))
-          .Descendants("PropertyGroup")
-          .Elements()
-          .Where(z => z.Name.LocalName != "LaunchPadRoot")
-          .Select(z => z.Value.Replace("$(LaunchPadRoot)", "", StringComparison.Ordinal)),
-    ];
+    private static readonly Dictionary<string, string> Folders = XDocument
+       .Parse(RepositoryFiles.Read("eng/Paths.props"))
+       .Descendants("PropertyGroup")
+       .Elements()
+       .Where(z => z.Name.LocalName != "LaunchPadRoot")
+       .ToDictionary(z => z.Name.LocalName, z => z.Value.Replace("$(LaunchPadRoot)", "", StringComparison.Ordinal));
 
     [Test]
     public async Task Should_Leave_An_Area_Only_By_Its_Property()
@@ -32,6 +29,25 @@ public partial class RelativePathTests
               .SelectMany(z => Problems(z, RepositoryFiles.Read(z))),
         ];
         await problems.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_Name_Files_That_Exist()
+    {
+        // A pattern, or an import with a condition, that names the wrong area finds nothing and says nothing.
+        string[] missing = [.. RepositoryFiles.Tracked.Where(z => ProjectFile().IsMatch(z)).SelectMany(z => Missing(z, RepositoryFiles.Read(z)))];
+        await missing.Should().BeEmpty();
+    }
+
+    [Test]
+    [Arguments("$(SharedTests)OpenApi/*.props", null)]
+    [Arguments("$(FoundationSource)Foundation.Tasks/bin/$(Configuration)/A.dll", null)]
+    [Arguments("$(EventingSource)Shared/*.cs", "eventing/src/Shared/*.cs")]
+    [Arguments("$(GrpcSource)Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets", "grpc/src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets")]
+    public async Task Should_Report_A_Path_Without_A_File(string path, string? missing)
+    {
+        string[] expected = missing is null ? [] : [$"sdk/test/A.csproj: {path} matches no tracked file ({missing})"];
+        await Missing("sdk/test/A.csproj", Including(path)).Should().BeEquivalentTo(expected);
     }
 
     [Test]
@@ -63,6 +79,15 @@ public partial class RelativePathTests
 
     private static string Including(string path) => $"""<Project><ItemGroup><Compile Include="A.cs;{path}" /></ItemGroup></Project>""";
 
+    private static IEnumerable<string> Missing(string file, string text) =>
+        from match in PropertyPath().Matches(XmlComment().Replace(text, ""))
+        let path = match.Groups["path"].Value.Replace('\\', '/')
+        // Only MSBuild knows a path with a property or an item in it.
+        where path.Length > 0 && path.IndexOfAny(['$', '@', '%']) < 0 && Folders.ContainsKey(match.Groups["name"].Value)
+        let pattern = Folders[match.Groups["name"].Value] + path
+        where !RepositoryFiles.Tracked.Any(new PathPattern(file, "", pattern, PatternUse.PathFilter, PatternSyntax.Glob).Matches)
+        select $"{file}: {match.Value} matches no tracked file ({pattern})";
+
     private static IEnumerable<string> Problems(string file, string text)
     {
         text = XmlComment().Replace(text, "");
@@ -71,7 +96,7 @@ public partial class RelativePathTests
             var (name, path) = (match.Groups["name"].Value, match.Groups["path"].Value.Replace('\\', '/'));
             if (name == "LaunchPadRoot")
             {
-                if (Folders.Any(z => path.StartsWith(z, StringComparison.Ordinal))) yield return $"{file}: {match.Value} names the folder of an area, which has a property in eng/Paths.props";
+                if (Folders.Values.Any(z => path.StartsWith(z, StringComparison.Ordinal))) yield return $"{file}: {match.Value} names the folder of an area, which has a property in eng/Paths.props";
             }
             else if (path.Contains("../", StringComparison.Ordinal))
             {

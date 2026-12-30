@@ -22,7 +22,7 @@
 
     <ItemGroup>
         <!--
-            Every SDK but Rocket.Surgery.LaunchPad.Sdk ships the files it shares with it, packed from src/Sdks/LaunchPad/Sdk: the shared props
+            Every SDK but Rocket.Surgery.LaunchPad.Sdk ships the files it shares with it, packed from sdk/src/LaunchPad/Sdk: the shared props
             and the package detection. Each keeps its own Sdk.props and Sdk.targets.
         -->
         <None
@@ -52,7 +52,7 @@
         versions are only known when the SDK is packed, so the file is generated then rather than kept in the repository.
 
         LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.targets, and the files it imports, decide which packages an application gets. A package
-        added there is also listed in eng/PackedPackages.props, so that test/Sdk.Tests and sample/Sample.Sdk can restore it.
+        added there is also listed in eng/PackedPackages.props, so that sdk/test/Sdk.Tests and sample/Sample.Sdk can restore it.
     -->
     <Target Name="_LaunchPadGeneratePackagesProps" BeforeTargets="_GetPackageFiles;Pack">
         <ItemGroup>

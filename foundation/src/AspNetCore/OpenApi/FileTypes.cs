@@ -18,7 +18,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
 /// <remarks>
 ///     The metadata says that a converter handles the type and nothing of its members, so it needs neither reflection nor a JSON context, which
 ///     would describe <see cref="Stream.Length" /> and the like. The converter only throws: it is there for the document, not for the wire.
-///     <c>LPAD1055</c> has the same list (<c>ControllerActionTypes</c> in <c>src/Analyzers</c>): a type added here is added there.
+///     <c>LPAD1055</c> has the same list (<c>ControllerActionTypes</c> in <c>foundation/src/Analyzers</c>): a type added here is added there.
 /// </remarks>
 internal sealed class FileTypes : IJsonTypeInfoResolver
 {

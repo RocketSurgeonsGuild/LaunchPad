@@ -6,7 +6,7 @@ using Hosting.Tests.Scaffolding;
 namespace Sdk.Tests.Scaffolding;
 
 /// <summary>
-///     The LaunchPad SDKs (<c>Rocket.Surgery.LaunchPad.Sdk</c> and the others in <c>src/Sdks</c>) and the packages they add to an
+///     The LaunchPad SDKs (<c>Rocket.Surgery.LaunchPad.Sdk</c> and the others in <c>sdk/src</c>) and the packages they add to an
 ///     application, packed from the repository into a feed of their own, once for all the tests. The version is unique to the run, so a copy an earlier run left in a packages folder cannot stand in for it.
 /// </summary>
 /// <param name="Feed">The folder holding the packages; a folder with .nupkg files is a NuGet feed.</param>
@@ -40,7 +40,7 @@ internal sealed record PackedSdk(
     public const string ConsoleSdkPackageId = "Rocket.Surgery.LaunchPad.Sdk.Console";
 
     /// <summary>
-    ///     The mirrors of the Microsoft SDKs, each <c>Rocket.Surgery.LaunchPad.Sdk.{Name}</c> in <c>src/Sdks/{Name}</c>, which chains
+    ///     The mirrors of the Microsoft SDKs, each <c>Rocket.Surgery.LaunchPad.Sdk.{Name}</c> in <c>sdk/src/{Name}</c>, which chains
     ///     <c>Joinery.Dovetail.Sdk.{Name}</c>.
     /// </summary>
     public static readonly IReadOnlyList<string> MirrorNames = ["Web", "Worker", "Razor", "BlazorWebAssembly", "WebAssembly", "WindowsDesktop"];
@@ -118,8 +118,8 @@ internal sealed record PackedSdk(
         packageId == "OpenTelemetry.Extensions.Hosting" || ThirdPartyPackages.Any(z => z.PackageId == packageId);
 
     /// <summary>
-    ///     The third-party packages the SDK adds (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets), each with
-    ///     the property of its version in the Packages.props the SDK generates when it is packed (src/Sdks/Directory.Build.targets).
+    ///     The third-party packages the SDK adds (sdk/src/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets), each with
+    ///     the property of its version in the Packages.props the SDK generates when it is packed (sdk/src/Directory.Build.targets).
     /// </summary>
     public static readonly (string PackageId, string Property)[] ThirdPartyPackages =
     [

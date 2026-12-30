@@ -17,7 +17,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Primitives;
 ///         application runs.
 ///     </para>
 ///     <para>
-///         The rule is LPAD2024, in the block of the Primitives analyzers (src/Primitives.Analyzers), which leave the ID to it. It is reported
+///         The rule is LPAD2024, in the block of the Primitives analyzers (foundation/src/Primitives.Analyzers), which leave the ID to it. It is reported
 ///         once, for the project, only in an application that isn't a test project: a library gets no templates, and its application is checked.
 ///     </para>
 /// </remarks>

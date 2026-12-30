@@ -3,7 +3,7 @@ using Sdk.Tests.Scaffolding;
 namespace Sdk.Tests;
 
 /// <summary>
-///     What the SDK adds for access rules (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.Authorization.targets), and that an
+///     What the SDK adds for access rules (sdk/src/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.Authorization.targets), and that an
 ///     ASP.NET Core application needs nothing more than the reference to have a caller and refuse at the endpoint.
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway projects.</param>

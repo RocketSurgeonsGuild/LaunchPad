@@ -15,9 +15,9 @@ public class ProjectKindTests
     private static readonly string Project = RepositoryFiles.SolutionProjects.Single(z => z.EndsWith("/Repository.Tests.csproj", StringComparison.Ordinal));
 
     [Test]
-    [Arguments("src/Grpc/", "Source", "true", "")]
+    [Arguments("grpc/src/Grpc/", "Source", "true", "")]
     [Arguments("eventing/src/SignalR/", "Source", "true", "")]
-    [Arguments("test/Grpc.Tests/", "Test", "false", "OpenSource")]
+    [Arguments("grpc/test/Grpc.Tests/", "Test", "false", "OpenSource")]
     [Arguments("eventing/test/SignalR.Tests/", "Test", "false", "OpenSource")]
     [Arguments("sample/Sample.Grpc/", "Sample", "false", "")]
     [Arguments("sample/test/Sample.Grpc.Tests/", "Test", "false", "OpenSource")]
@@ -41,6 +41,8 @@ public class ProjectKindTests
     }
 
     [Test]
+    [Arguments("src/Something/")]
+    [Arguments("test/Something.Tests/")]
     [Arguments("tools/Something/")]
     [Arguments("eventing/SignalR/")]
     [Arguments("eventing/more/src/SignalR/")]

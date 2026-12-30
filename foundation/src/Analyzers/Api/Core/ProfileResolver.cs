@@ -5,7 +5,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 /// <summary>
 ///     Finds the mediator profile for a compilation: Keryx, when the compilation references it. The request kinds come from the table the JSON
-///     context manifest shares (src/Shared/MediatorLibraries.cs).
+///     context manifest shares (foundation/src/Shared/MediatorLibraries.cs).
 /// </summary>
 internal static class ProfileResolver
 {

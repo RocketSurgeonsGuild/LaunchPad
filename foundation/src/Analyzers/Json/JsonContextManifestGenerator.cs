@@ -134,7 +134,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
         return null;
     }
 
-    // The union contract the operation host generators read (src/Analyzers/Api/Core/UnionResults.cs): [Union] or IUnion by full name, with a
+    // The union contract the operation host generators read (foundation/src/Analyzers/Api/Core/UnionResults.cs): [Union] or IUnion by full name, with a
     // public one-parameter constructor per case. Null when the type isn't a union.
     private static IReadOnlyList<ITypeSymbol>? UnionCases(ITypeSymbol type)
     {

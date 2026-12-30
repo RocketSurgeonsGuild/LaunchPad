@@ -32,7 +32,7 @@ internal static class OpenApiSchema
         {
             _ when version.StartsWith("3.2.", StringComparison.Ordinal) => V32.Value.Errors(document),
             _ when version.StartsWith("3.0.", StringComparison.Ordinal) => V30.Value.Errors(document),
-            _ => [$"/openapi: There is no schema for OpenAPI {version} in test/Shared/OpenApi/Schema."],
+            _ => [$"/openapi: There is no schema for OpenAPI {version} in foundation/test/Shared/OpenApi/Schema."],
         };
     }
 

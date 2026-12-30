@@ -5,7 +5,7 @@ using Sdk.Tests.Scaffolding;
 namespace Sdk.Tests;
 
 /// <summary>
-///     What the SDK adds for events (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.Events.targets): the Azure Service Bus package
+///     What the SDK adds for events (sdk/src/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.Events.targets): the Azure Service Bus package
 ///     to an ASP.NET Core application that references <c>Azure.Messaging.ServiceBus</c>, its outbox beside a provider of Entity
 ///     Framework Core, what receives beside Keryx, and the AsyncAPI documents for an event transport. <see cref="SdkEventTests" /> proves what the packages do in an application; here are those the documents were not made
 ///     for first, which get them all the same: a library, a worker and a native AOT application.

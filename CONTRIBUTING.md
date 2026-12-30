@@ -3,6 +3,18 @@
 [`AGENTS.md`](AGENTS.md) describes the repository, how to build, test and format it, and the conventions it follows; it applies to
 people as much as to agents. This file collects the procedures that touch many places at once.
 
+## Cloning on Windows
+
+Some paths are longer than the 260 characters Windows allows by default. Turn on long paths in Git before you clone, or the checkout stops with
+`Filename too long`:
+
+```bash
+git config --global core.longpaths true
+```
+
+Windows itself has to allow them too, for the build: set `LongPathsEnabled` to 1 under
+`HKLM\SYSTEM\CurrentControlSet\Control\FileSystem`, or turn on "Enable Win32 long paths" in the group policy.
+
 ## Checking a branch
 
 hk formats and lints the files that changed. The pre-commit hook does it for what you commit; to check a branch whose changes are already
@@ -44,8 +56,10 @@ A pull request that moves a folder adds a line for it to [`build/scripts/retired
 
 ## Moving a project or changing the shared build files
 
-A project belongs to an area, and [`eng/Paths.props`](eng/Paths.props) says where the areas are. Moving an area takes its two properties there,
-the project's entries in `LaunchPad.slnx` and a line in `build/scripts/retired-folders.txt`; nothing else names its folder.
+A project belongs to an area ([ADR-0023](docs/adr/0023-each-area-has-a-folder.md) says which, and which way references go), and
+[`eng/Paths.props`](eng/Paths.props) says where the areas are. Moving an area takes its two properties there,
+the project's entries in `LaunchPad.slnx` and a line in `build/scripts/retired-folders.txt`. Only `foundation` is named
+once more, for the coverage settings in `build/appsettings.yaml`.
 
 The settings of a project come from its kind, which its folder says ([`eng/ProjectKind.props`](eng/ProjectKind.props)): what is below the `src`
 folder of an area is a package (`eng/Source.props`), below its `test` folder a test (`eng/Test.props`), and below `sample` a sample

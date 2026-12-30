@@ -19,7 +19,7 @@ namespace AspNetCore.Tests.MinimalApi;
 
 /// <summary>
 ///     What happens in an application wired by its joints when a hand-written endpoint reads or writes a type no JSON context declares. LPAD1030
-///     reports exactly these types: <c>EndpointJsonMetadataTests</c> in <c>test/Api.Generators.Tests</c> has the same cases.
+///     reports exactly these types: <c>EndpointJsonMetadataTests</c> in <c>foundation/test/Api.Generators.Tests</c> has the same cases.
 /// </summary>
 [NotInParallel(nameof(SystemJsonTextJoint.KeepReflectionSwitch))]
 public partial class EndpointJsonMetadataTests

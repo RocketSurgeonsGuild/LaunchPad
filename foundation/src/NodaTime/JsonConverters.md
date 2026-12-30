@@ -26,10 +26,10 @@ remains: an `OffsetDateTime` writes a whole-hour offset as `+02`, where NodaTime
 
 **When to replace:** once NodaTime.Serialization.SystemTextJson is AOT compatible
 ([nodatime/nodatime.serialization#121, "Implement AOT support"](https://github.com/nodatime/nodatime.serialization/issues/121)).
-Check a release declares `IsAotCompatible` and that `test/Api/Aot/verify.sh` publishes LaunchPad.NodaTime with it and no warnings.
+Check a release declares `IsAotCompatible` and that `foundation/test/Api/Aot/verify.sh` publishes LaunchPad.NodaTime with it and no warnings.
 Then:
 
 1. Reference the package again (`Directory.Packages.props` and `Rocket.Surgery.LaunchPad.NodaTime.csproj`).
 2. In `ConfigureNodaTimeForLaunchPad`, call `ConfigureForNodaTime(provider)` and keep only the converters whose formats differ
    (LaunchPad's pattern converters read more formats than NodaTime's); delete `NodaTimeIntervalJsonConverters.cs`.
-3. Keep `test/NodaTime.Tests` passing; the JSON must not change.
+3. Keep `foundation/test/NodaTime.Tests` passing; the JSON must not change.

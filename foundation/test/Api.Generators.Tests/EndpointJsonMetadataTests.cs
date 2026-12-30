@@ -11,7 +11,7 @@ namespace Api.Generators.Tests;
 
 /// <summary>
 ///     LPAD1030 for hand-written Minimal API endpoints: the body and response types no JSON context declares. What a running application does with
-///     each is in <c>EndpointJsonMetadataTests</c> of <c>test/AspNetCore.Tests</c>.
+///     each is in <c>EndpointJsonMetadataTests</c> of <c>foundation/test/AspNetCore.Tests</c>.
 /// </summary>
 public class EndpointJsonMetadataTests() : GeneratorTest()
 {

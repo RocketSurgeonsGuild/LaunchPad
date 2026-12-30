@@ -141,10 +141,10 @@ public class HostingWebAssemblyTemplateTests
 
     /// <summary>
     ///     The same through the repository's targets, which is how <c>Sample.BlazorWasm</c> gets them, with a project reference to Hosting
-    ///     and a documentation file like the sample's. It runs on its own: the projects build <c>src/Hosting</c> in the repository.
+    ///     and a documentation file like the sample's. It runs on its own: the projects build <c>foundation/src/Hosting</c> in the repository.
     /// </summary>
     [Test]
-    [NotInParallel("src/Hosting")]
+    [NotInParallel("foundation/src/Hosting")]
     public async Task Should_Ban_Only_The_Code_Of_A_Blazor_WebAssembly_Application_With_A_Project_Reference_To_Hosting()
     {
         using var tree = ThrowawayTree.InsideTheRepository();
