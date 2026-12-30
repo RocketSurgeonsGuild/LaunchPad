@@ -122,6 +122,19 @@ public class InheritFromCompileTests() : GeneratorTest()
         {
             NotCopied = 1,
         },
+        new("a member of a base class that can only be set", "public class Model { public string First { get; set; } = \"\"; } public class Base { string _word = \"\"; public string Password { set => _word = value; } public string Secret { private get; set; } = \"\"; public string Shown() => _word + Secret; }", "[InheritFrom(typeof(Model))] public partial class Request : Base;", "First"),
+        new("a member of its own that can only be set", "public class Model { public string First { get; set; } = \"\"; }", "[InheritFrom(typeof(Model))] public partial class Request { string _word = \"\"; public string Password { set => _word = value; } public string Shown() => _word; }", "this._word", "First"),
+        new("a member of a base class that nobody may use", "public class Model { public string First { get; set; } = \"\"; } public class Base { [System.Obsolete(\"No.\", true)] public string Old { get; set; } = \"\"; [System.Diagnostics.CodeAnalysis.Experimental(\"SAMPLE1\")] public string New { get; set; } = \"\"; public int Id { get; set; } }", "[InheritFrom(typeof(Model))] public partial class Request : Base;", "this.Id", "First"),
+        new("a member of the value that nobody may use", "public class Model { [System.Obsolete(\"No.\", true)] public string Old { get; set; } = \"\"; public string First { get; set; } = \"\"; }", "[InheritFrom(typeof(Model))] public partial class Request;", "First"),
+        new("members that hide those of a base class", "public class Model { public string First { get; set; } = \"\"; } public class Base { public int Most { get; set; } public int Least { get; set; } public int All { get; set; } public int Id { get; set; } }", "[InheritFrom(typeof(Model))] public partial class Request : Base { public new int Most() => 3; public new const int Least = 1; public static new int All { get; set; } }", "this.Id", "First"),
+        new("an override that only reads", "public class Model { public string First { get; set; } = \"\"; } public class Base { public virtual int Id { get; set; } public virtual int Count { get; set; } }", "[InheritFrom(typeof(Model))] public partial class Request : Base { public override int Id { get => base.Id; } public override int Count { set => base.Count = value; } }", "this.Id", "this.Count", "First"),
+        new("a constructor that takes any number", "public class Model { public string? First { get; set; } }", "[InheritFrom(typeof(Model))] public partial class Request { public Request(params int[] numbers) => Count = numbers.Length; public int Count { get; set; } }", "this.Count", "First"),
+        new("a base class whose constructor takes any number", "public class Base { public Base(params int[] numbers) => Count = numbers.Length; public int Count { get; set; } } public class Model : Base { public string First { get; set; } = \"\"; }", "[InheritFrom(typeof(Model))] public partial class Request;", "First", "Count"),
+        new("no names to leave out", "public class Model { public string First { get; set; } = \"\"; }", "[InheritFrom(typeof(Model), Exclude = null!)] public partial class Request;", "First"),
+        new("an interface that extends another", "public interface IBase { int Id { get; set; } } public interface IModel : IBase { string First { get; set; } }", "[InheritFrom(typeof(IModel))] public partial class Request;", "First"),
+        new("an interface that extends one it has the members of", "public interface IBase { int Id { get; set; } } public interface IModel : IBase { string First { get; set; } }", "[InheritFrom(typeof(IModel))] public partial class Request { public int Id { get; set; } } public class Uses { public IBase Base { get; } = new Request(); }", "First", "Id"),
+        new("a struct with readonly members", "public struct Model { public int Count { get; set; } public readonly int Twice() => Count * 2; public int Once { readonly get => Count; set => Count = value; } public readonly int Half => Count / 2; }", "[InheritFrom(typeof(Model))] public partial class Request;", "Count", "Once") { NotCopied = 2 },
+        new("an attribute that names a type others can not see", "internal class Hidden; public sealed class MarkAttribute(System.Type type) : System.Attribute { public System.Type Type { get; } = type; } public class Model { [Mark(typeof(Hidden))] public string First { get; set; } = \"\"; }", "[InheritFrom(typeof(Model))] public partial class Request;", "First"),
     ];
 
     // With is no more accessible than the type it takes, which another assembly doesn't show at all.
@@ -131,6 +144,11 @@ public class InheritFromCompileTests() : GeneratorTest()
         new("a private type beside it", "public class Unused;", "public static partial class Edit { private class Model { public string First { get; set; } = \"\"; } [InheritFrom(typeof(Model))] public partial class Request; }", "First"),
         new("a protected type around it", "public class Unused;", "public partial class Edit { protected class Model { public string First { get; set; } = \"\"; } protected internal class Other { public string Second { get; set; } = \"\"; } private protected class Third { public string Last { get; set; } = \"\"; } [InheritFrom(typeof(Model)), InheritFrom(typeof(Other)), InheritFrom(typeof(Third))] public partial record Request; }", "First", "Second", "Last"),
         new("a generic type of an internal one", "internal class Item; public class Page<T> { public int Count { get; set; } }", "[InheritFrom(typeof(Page<Item>))] public partial record Request;", "Count"),
+        new("an array of an internal type", "internal class Item; public class Page<T> { public int Count { get; set; } }", "[InheritFrom(typeof(Page<Item[]>))] public partial record Request;", "Count"),
+        new("a type in a generic one of an internal type", "internal class Item; public class Outer<T> { public class Page { public int Count { get; set; } } }", "[InheritFrom(typeof(Outer<Item>.Page))] public partial record Request;", "Count"),
+        new("an internal type for a protected one", "internal class Model { public string First { get; set; } = \"\"; }", "public partial class Edit { [InheritFrom(typeof(Model))] protected partial class Request; }", "First"),
+        new("a private type for a protected one", "public class Unused;", "public partial class Edit { private class Model { public string First { get; set; } = \"\"; } [InheritFrom(typeof(Model))] protected partial class Request; }", "First"),
+        new("a protected type for a protected one", "public class Unused;", "public partial class Edit { protected class Model { public string First { get; set; } = \"\"; } [InheritFrom(typeof(Model))] protected partial class Request; } public class Edits : Edit { protected object Get() => new Request().With(new Model()); }", "First"),
     ];
 
     public static IEnumerable<Func<Case>> LessAccessible() => _lessAccessible.Select(static @case => (Func<Case>)( () => @case ));
@@ -159,6 +177,64 @@ public class InheritFromCompileTests() : GeneratorTest()
         await Taken(result).Should().BeEquivalentTo(@case.Taken);
         await Returned(result).Should().All(type => type == @case.Returns);
         await Output(result).Diagnostics.Select(z => z.Id).Should().BeEquivalentTo(Enumerable.Repeat("LPAD0002", @case.NotCopied));
+    }
+
+    // What the file of the source says around the type, and what only code of the same project has.
+    private static readonly Case[] _files =
+    [
+        new("an extension method of its own namespace", "namespace Sample { public static class Words { public static string Whisper(this string word) => word; } } namespace Sample.Contracts { public static class Words { public static string Shout(this string word) => word; } public class Model { public string First { get; set; } = \"\"; public string Loud() => First.Shout().Whisper(); } }", "[InheritFrom(typeof(Model))] public partial class Request;", "First"),
+        new("a method that hides a property of the base class", "namespace Sample.Contracts { public class Base { public int Most { get; set; } public int Id { get; set; } } public class Model : Base { public new int Most() => 3; public string First { get; set; } = \"\"; } }", "[InheritFrom(typeof(Model))] public partial class Request;", "First", "Id"),
+        new("types another generator writes", "using Sample.Late; using Later = Sample.Late.LateType; namespace Sample.Contracts { public class Model { [LateMark] public LateType? First { get; set; } public System.Collections.Generic.List<LateType> All { get; } = []; public Later? Second { get; set; } public LateOfContracts? Third { get; set; } } }", "[InheritFrom(typeof(Model))] public partial class Request;", "First", "Second", "Third"),
+        new("a private enum and delegate", "namespace Sample.Contracts { public record Model { private enum State { First, Second } private delegate State Next(State state); private State _state = Model.State.First; private State Current() { Next next = state => state == State.First ? Sample.Contracts.Model.State.Second : state; return next(_state); } public string First { get; set; } = \"\"; } }", "[InheritFrom(typeof(Model))] public partial record Request;", "First"),
+        new("the name of a namespace and of a type without one", "public class Alone; namespace Sample.Contracts { public class Model { public string First { get; set; } = nameof(System) + nameof(Alone) + nameof(System.Text) + nameof(Model); } }", "[InheritFrom(typeof(Model))] public partial class Request;", "First"),
+        new("a name after an alias", "using T = System.Text; namespace Sample.Contracts { public class Model { public T::StringBuilder First { get; } = new T::StringBuilder(); public global::System.Text.Rune? Second { get; set; } } }", "[InheritFrom(typeof(Model))] public partial class Request;", "Second"),
+        new("a warning that is off", "namespace Sample.Contracts { [System.Diagnostics.CodeAnalysis.Experimental(\"SAMPLE1\")] public class New;\n#pragma warning disable SAMPLE1, CS0219 // It is new.\npublic class Model { public New? First { get; set; } public void Run() { var unused = 1; } }\n#pragma warning restore SAMPLE1, CS0219\n}", "[InheritFrom(typeof(Model))] public partial class Request;", "First"),
+        new("a condition around the start of a member", "namespace Sample.Contracts { public class Model {\n#if OTHER\npublic int First {\n#else\n    public string? First\n    {\n#endif\n#region Accessors\n        get;\n        set;\n    }\n#endregion\npublic int Count()\n    {\n#if OTHER\n        return 1;\n#else\n        return 2;\n#endif\n    } } }", "[InheritFrom(typeof(Model))] public partial class Request;", "First"),
+        new("a generic type of a value that can be null", "namespace Sample.Contracts { public class Page<T> { public T? Item { get; set; } public bool Is(object value) => value is T; } }", "[InheritFrom(typeof(Page<int?>))] public partial class Request;", "Item"),
+        new("a generic type of a reference that can be null", "namespace Sample.Contracts { public class Page<T> where T : class? { public T? Item { get; set; }\n/// <summary>Whether it is a <typeparamref name=\"T\" />.</summary>\npublic bool Is(object value) => value is T && value is T item && value as T == item; public string Name => nameof(T) + typeof(T).Name; } }", "[InheritFrom(typeof(Page<System.Collections.Generic.List<string?>?>))] public partial class Request;", "Item"),
+    ];
+    private static readonly string[] expected = new[] { "Last" };
+
+    public static IEnumerable<Func<Case>> Files() => _files.Select(static @case => (Func<Case>)( () => @case ));
+
+    [Test]
+    [MethodDataSource(nameof(Files))]
+    public async Task Should_Compile_For_What_The_File_Of_The_Source_Says(Case @case)
+    {
+        var result = await Builder
+                          .WithGenerator<LateGenerator>()
+                          .AddSources("#nullable enable\n" + @case.Source, Requests(@case.Target))
+                          .CompileAsync(TestContext.CancellationToken);
+
+        await Taken(result).Should().BeEquivalentTo(@case.Taken);
+        await Output(result).Diagnostics.Should().BeEmpty();
+    }
+
+    // An own property that can't be null doesn't get a value that can, which would be a warning in a file nobody can change.
+    [Test]
+    [Arguments("public class Model { public string? Name { get; set; } public System.Collections.Generic.List<string?> Names { get; set; } = []; public int? Count { get; set; } public string First { get; set; } = \"\"; }", "class")]
+    [Arguments("public record Model(string? Name, System.Collections.Generic.List<string?> Names, int? Count) { public string First { get; set; } = \"\"; }", "record")]
+    public async Task Should_Not_Take_Null_For_A_Member_Of_Its_Own_That_Can_Not_Be_Null(string source, string kind)
+    {
+        var target = $"[InheritFrom(typeof({( kind == "class" ? "Derived" : "Model" )}))] public partial {kind} Request {{ public string Name {{ get; set; }} = \"\"; public System.Collections.Generic.List<string> Names {{ get; set; }} = []; public int Count {{ get; set; }} }}";
+        var contracts = source + ( kind == "class" ? " public class Between : Model; public class Derived : Between { public int Last { get; set; } }" : "" );
+        // The base class is one the target has none of, so its members are taken but not copied.
+        if (kind == "class") target = target.Replace("class Request ", "class Request : Requested ", StringComparison.Ordinal) + " public class Requested;";
+        var result = await Builder.AddSources(Contracts(contracts), Requests(target)).CompileAsync(TestContext.CancellationToken);
+
+        await Taken(result).Where(static z => !z.StartsWith("this.", StringComparison.Ordinal)).Should().BeEquivalentTo(kind == "class" ? expected : ["First"]);
+    }
+
+    /// <summary>Another generator, whose types the ones of LaunchPad can't see.</summary>
+    [Microsoft.CodeAnalysis.Generator]
+    public sealed class LateGenerator : Microsoft.CodeAnalysis.IIncrementalGenerator
+    {
+        /// <inheritdoc />
+        public void Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) =>
+            context.RegisterSourceOutput(
+                context.CompilationProvider,
+                static (output, _) => output.AddSource("Late.g.cs", "#pragma warning disable CS1591\nnamespace Sample.Late { public class LateType; public class LateMarkAttribute : System.Attribute; } namespace Sample.Contracts { public class LateOfContracts; }")
+            );
     }
 
     [Test]

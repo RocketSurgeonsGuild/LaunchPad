@@ -41,7 +41,7 @@ internal static class InheritFromMembers
     public static ImmutableHashSet<string> Excluded(INamedTypeSymbol source, AttributeData attribute)
     {
         var builder = ImmutableHashSet.CreateBuilder<string>();
-        if (attribute is { NamedArguments: [{ Key: "Exclude", Value: { Kind: TypedConstantKind.Array, Values: { Length: > 0, } values, }, },], })
+        if (attribute is { NamedArguments: [{ Key: "Exclude", Value: { Kind: TypedConstantKind.Array, IsNull: false, Values: var values, }, },], })
         {
             foreach (var value in values)
             {
@@ -111,10 +111,11 @@ internal static class InheritFromMembers
 
     /// <summary>
     ///     The members one <c>[InheritFrom]</c> copies from a type of the same assembly, as they are written there. A positional record's properties
-    ///     are declared by its parameters, which are not copied. Neither are nested types, constructors and operators, nor what an interface or an
-    ///     abstract class leaves to others to write, except a property, which gets a value of its own.
+    ///     are declared by its parameters, which are not copied. Neither are constructors and operators, nor what an interface or an abstract class
+    ///     leaves to others to write, except a property, which gets a value of its own. A nested type isn't copied either, except an enum or a
+    ///     delegate that only the source can name (<see cref="IsCopiedType" />).
     /// </summary>
-    public static ImmutableArray<MemberDeclarationSyntax> Declarations(INamedTypeSymbol source, AttributeData attribute)
+    public static ImmutableArray<MemberDeclarationSyntax> Declarations(Compilation compilation, INamedTypeSymbol target, INamedTypeSymbol source, AttributeData attribute)
     {
         var excluded = Excluded(source, attribute);
         return
@@ -131,11 +132,21 @@ internal static class InheritFromMembers
                        EventDeclarationSyntax @event => !excluded.Contains(@event.Identifier.ValueText),
                        MethodDeclarationSyntax method => !excluded.Contains(method.Identifier.ValueText) && ( method.Body is { } || method.ExpressionBody is { } || method.Modifiers.Any(SyntaxKind.PartialKeyword) || method.Modifiers.Any(SyntaxKind.ExternKeyword) ),
                        IndexerDeclarationSyntax indexer => indexer.ExpressionBody is { } || indexer.AccessorList?.Accessors.All(static accessor => accessor.Body is { } || accessor.ExpressionBody is { }) == true,
+                       EnumDeclarationSyntax type => !excluded.Contains(type.Identifier.ValueText) && IsCopiedNestedType(type.Identifier.ValueText, 0),
+                       DelegateDeclarationSyntax type => !excluded.Contains(type.Identifier.ValueText) && IsCopiedNestedType(type.Identifier.ValueText, type.Arity),
                        _ => false,
                    }
                ),
         ];
+
+        bool IsCopiedNestedType(string name, int arity) => source.GetTypeMembers(name, arity).Any(z => IsCopiedType(compilation, target, source, z));
     }
+
+    /// <summary>Whether a type is an enum or a delegate in the source that the target can't name there, so it gets one of its own.</summary>
+    public static bool IsCopiedType(Compilation compilation, INamedTypeSymbol target, INamedTypeSymbol source, INamedTypeSymbol type) =>
+        type.TypeKind is TypeKind.Enum or TypeKind.Delegate
+     && SymbolEqualityComparer.Default.Equals(type.ContainingType?.OriginalDefinition, source.OriginalDefinition)
+     && !compilation.IsSymbolAccessibleWithin(type, target);
 
     /// <summary>
     ///     The instance properties and fields one <c>[InheritFrom]</c> gives <paramref name="target" />: from the same assembly, those the
@@ -156,7 +167,7 @@ internal static class InheritFromMembers
             ];
         }
 
-        var declarations = Declarations(source, attribute).Select(static z => (z.SyntaxTree, z.Span)).ToImmutableHashSet();
+        var declarations = Declarations(compilation, target, source, attribute).Select(static z => (z.SyntaxTree, z.Span)).ToImmutableHashSet();
         return
         [
             .. source
@@ -185,7 +196,7 @@ internal static class InheritFromMembers
              && @base.IsRecord == target.IsRecord
              && !compilation.HasImplicitConversion(target, source)
              && compilation.IsSymbolAccessibleWithin(@base, target)
-             && @base.InstanceConstructors.Any(z => z.Parameters.All(static parameter => parameter.IsOptional) && compilation.IsSymbolAccessibleWithin(z, target, @base)))
+             && @base.InstanceConstructors.Any(z => NeedsNoArguments(z) && compilation.IsSymbolAccessibleWithin(z, target, @base)))
             {
                 return @base;
             }
@@ -196,65 +207,127 @@ internal static class InheritFromMembers
 
     private static bool HasBase(INamedTypeSymbol type) => type.BaseType is { SpecialType: not ( SpecialType.System_Object or SpecialType.System_ValueType ) };
 
+    /// <summary>Whether the constructor can be called without arguments.</summary>
+    public static bool NeedsNoArguments(IMethodSymbol constructor) => constructor.Parameters.All(static parameter => parameter.IsOptional || parameter.IsParams);
+
     /// <summary>
-    ///     The names of the properties and fields the <c>With</c> of one <c>[InheritFrom]</c> takes from the value it is given, properties first:
-    ///     what the source has, its base classes and interfaces included, that <paramref name="target" /> can read there and set on itself.
+    ///     The properties and fields the <c>With</c> of one <c>[InheritFrom]</c> takes from the value it is given, properties first: what the source
+    ///     has, its base classes and interfaces included, that <paramref name="target" /> can read there and set on itself. A value that can be null
+    ///     isn't taken for a member that can't.
     /// </summary>
     public static ImmutableArray<ISymbol> Taken(Compilation compilation, INamedTypeSymbol target, AttributeData attribute)
     {
         if (Source(attribute) is not { } source) return [];
         var excluded = Excluded(source, attribute);
         var settable = Settable(compilation, target).ToDictionary(static z => z.Member.Name, static z => TypeOf(z.Member), StringComparer.Ordinal);
-        var seen = new HashSet<string>(StringComparer.Ordinal);
         return
         [
-            .. Hierarchy(source)
-              .Where(z => IsData(z) && seen.Add(z.Name) && !excluded.Contains(z.Name))
-              .Where(z => compilation.IsSymbolAccessibleWithin(z is IPropertySymbol property ? (ISymbol?)property.GetMethod ?? property : z, target, source))
-              .Where(z => z is not IPropertySymbol { GetMethod: null })
-              .Where(z => settable.TryGetValue(z.Name, out var type) && compilation.HasImplicitConversion(TypeOf(z), type))
+            .. Visible(compilation, target, source, source, [])
+              .Where(z => IsData(z) && !excluded.Contains(z.Name) && CanRead(compilation, target, source, z))
+              .Where(z => settable.TryGetValue(z.Name, out var type) && compilation.HasImplicitConversion(TypeOf(z), type) && !LosesNull(TypeOf(z), type))
               .OrderBy(static z => z is IFieldSymbol),
         ];
     }
 
+    // Whether the one says that it, or something in it, can be null where the other says that it can't.
+    private static bool LosesNull(ITypeSymbol from, ITypeSymbol to)
+    {
+        return  !from.IsValueType && from.NullableAnnotation == NullableAnnotation.Annotated && to.NullableAnnotation == NullableAnnotation.NotAnnotated 
+            ?  true 
+            :  (from, to) switch
+        {
+            (IArrayTypeSymbol array, IArrayTypeSymbol other) => LosesNull(array.ElementType, other.ElementType),
+            (INamedTypeSymbol type, INamedTypeSymbol other) when SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, other.OriginalDefinition) =>
+                type.TypeArguments.Zip(other.TypeArguments, LosesNull).Any(static z => z),
+            _ => false,
+        };
+    }
+
     /// <summary>
-    ///     The properties and fields a class keeps in the <c>With</c> of one <c>[InheritFrom]</c>, which makes a new one: all it can set but those it
-    ///     takes from the value. What it copied from there and can't read there, such as the field behind a property, isn't kept either, as the
+    ///     The properties and fields a class keeps in the <c>With</c> of one <c>[InheritFrom]</c>, which makes a new one: all it can read and set but those
+    ///     it takes from the value. What it copied from there and can't read there, such as the field behind a property, isn't kept either, as the
     ///     value's own property sets it.
     /// </summary>
     public static ImmutableArray<ISymbol> Kept(Compilation compilation, INamedTypeSymbol target, AttributeData attribute)
     {
         var fromValue = Taken(compilation, target, attribute).Concat(Copied(compilation, target, attribute)).Select(static z => z.Name).ToImmutableHashSet(StringComparer.Ordinal);
-        return [.. Settable(compilation, target).Where(z => !fromValue.Contains(z.Member.Name)).OrderBy(static z => z.Depth).ThenBy(static z => z.Member is IFieldSymbol).Select(static z => z.Member)];
+        return [.. Settable(compilation, target).Where(z => !fromValue.Contains(z.Member.Name) && CanRead(compilation, target, target, z.Member)).OrderBy(static z => z.Depth).ThenBy(static z => z.Member is IFieldSymbol).Select(static z => z.Member)];
     }
 
-    // What the type can set on itself once it has its copies: its own members (0), the copied ones (1) and those of its base classes (2).
+    // What the type can set on itself once it has its copies: its own members (0), the copied ones (1) and those of its base classes (2). A member
+    // hides one of the same name further up, whatever it is.
     private static IEnumerable<(ISymbol Member, int Depth)> Settable(Compilation compilation, INamedTypeSymbol target)
     {
-        // A member hides one of the same name further up, also where it can't be set.
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var member in target.GetMembers())
         {
-            if (IsData(member) && seen.Add(member.Name) && IsSettable(member)) yield return (member, 0);
+            if (seen.Add(member.Name) && IsSettable(member)) yield return (member, 0);
         }
 
         foreach (var attribute in Attributes(target))
         {
             foreach (var member in Copied(compilation, target, attribute))
             {
-                if (IsData(member) && seen.Add(member.Name) && IsSettable(member)) yield return (member, 1);
+                if (seen.Add(member.Name) && IsSettable(member)) yield return (member, 1);
             }
         }
 
-        var @base = AddedBase(compilation, target) ?? target.BaseType;
-        foreach (var member in @base is null ? [] : Hierarchy(@base))
+        // The other members that are copied, such as methods, can't be set but hide what the base classes have.
+        foreach (var attribute in Attributes(target))
         {
-            if (!IsData(member) || !compilation.IsSymbolAccessibleWithin(member, target, target) || !seen.Add(member.Name) || !IsSettable(member)) continue;
-            if (compilation.IsSymbolAccessibleWithin(member is IPropertySymbol property ? property.SetMethod! : member, target, target)) yield return (member, 2);
+            if (Source(attribute) is not { } source || IsFromOtherAssembly(target, source) || compilation.HasImplicitConversion(target, source)) continue;
+            foreach (var declaration in Declarations(compilation, target, source, attribute)) seen.UnionWith(Names(declaration));
         }
 
-        static bool IsSettable(ISymbol member) => member is IPropertySymbol { SetMethod: { } } or IFieldSymbol { IsReadOnly: false };
+        var @base = AddedBase(compilation, target) ?? target.BaseType;
+        foreach (var member in @base is null ? [] : Visible(compilation, target, @base, target, seen))
+        {
+            if (IsSettable(member)) yield return (member, 2);
+        }
+
+        bool IsSettable(ISymbol member) => IsData(member) && !IsForNobody(member) && member switch
+        {
+            IPropertySymbol property => Accessor(property, static z => z.SetMethod) is { } setter && compilation.IsSymbolAccessibleWithin(setter, target, target),
+            IFieldSymbol field => !field.IsReadOnly,
+            _ => false,
+        };
     }
+
+    private static IEnumerable<string> Names(MemberDeclarationSyntax declaration) => declaration switch
+    {
+        BaseFieldDeclarationSyntax field => field.Declaration.Variables.Select(static z => z.Identifier.ValueText),
+        PropertyDeclarationSyntax property => [property.Identifier.ValueText],
+        EventDeclarationSyntax @event => [@event.Identifier.ValueText],
+        MethodDeclarationSyntax method => [method.Identifier.ValueText],
+        _ => [],
+    };
+
+    // The members of a type and of those it has members from that code in the target sees through an instance of another: a member hides one of the
+    // same name further up, unless that code can't use it.
+    private static IEnumerable<ISymbol> Visible(Compilation compilation, INamedTypeSymbol target, INamedTypeSymbol type, INamedTypeSymbol through, HashSet<string> seen) =>
+        Hierarchy(type).Where(z => compilation.IsSymbolAccessibleWithin(z, target, through) && seen.Add(z.Name));
+
+    // Whether code in the target can read the member of an instance of a type.
+    private static bool CanRead(Compilation compilation, INamedTypeSymbol target, INamedTypeSymbol through, ISymbol member) =>
+        !IsForNobody(member)
+     && ( member is not IPropertySymbol property || Accessor(property, static z => z.GetMethod) is { } getter && compilation.IsSymbolAccessibleWithin(getter, target, through) );
+
+    // An override that writes one accessor has the other of the property it overrides.
+    private static IMethodSymbol? Accessor(IPropertySymbol property, Func<IPropertySymbol, IMethodSymbol?> accessor)
+    {
+        for (var current = property; current is { }; current = current.OverriddenProperty)
+        {
+            if (accessor(current) is { } method) return method;
+        }
+
+        return null;
+    }
+
+    // The compiler has an error for whoever uses the member: [Obsolete("...", true)] and [Experimental].
+    private static bool IsForNobody(ISymbol member) => member.GetAttributes().Any(
+        static attribute => attribute is { AttributeClass: { Name: "ObsoleteAttribute", ContainingNamespace.Name: "System" }, ConstructorArguments: [_, { Value: true }] }
+                         || attribute.AttributeClass is { Name: "ExperimentalAttribute", ContainingNamespace: { Name: "CodeAnalysis", ContainingNamespace.Name: "Diagnostics" } }
+    );
 
     // The members of a type and of those it has members from, its own first.
     private static IEnumerable<ISymbol> Hierarchy(INamedTypeSymbol type)
