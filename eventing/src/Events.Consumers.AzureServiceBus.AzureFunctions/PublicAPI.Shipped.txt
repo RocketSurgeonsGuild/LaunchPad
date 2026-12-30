@@ -1,7 +1,7 @@
 #nullable enable
-Rocket.Surgery.LaunchPad.Events.AzureServiceBus.Joints.ServiceBusTriggersJoint
-Rocket.Surgery.LaunchPad.Events.AzureServiceBus.Joints.ServiceBusTriggersJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
-Rocket.Surgery.LaunchPad.Events.AzureServiceBus.Joints.ServiceBusTriggersJoint.ServiceBusTriggersJoint() -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions.Joints.ServiceBusTriggersJoint
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions.Joints.ServiceBusTriggersJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions.Joints.ServiceBusTriggersJoint.ServiceBusTriggersJoint() -> void
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions.Rivets.Exports
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions.ServiceBusTriggerOptions
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions.ServiceBusTriggerOptions.Connection.get -> string!

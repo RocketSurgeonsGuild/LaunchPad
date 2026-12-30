@@ -27,7 +27,7 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | `StrawberryShake`               | `.StrawberryShake`                                                                                                     |
 | `Grpc.AspNetCore`               | `.Grpc`                                                                                                                |
 | `Azure.Messaging.ServiceBus`    | `.Events.AzureServiceBus`, its outbox, inbox and what receives, in an ASP.NET Core application (see [Events](#events)) |
-| an event transport of LaunchPad | `.AsyncApi` (see [Events](#events))                                                                                    |
+| an event transport of LaunchPad | `.Events.AsyncApi` (see [Events](#events))                                                                             |
 | `.Authorization` of LaunchPad   | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))            |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
