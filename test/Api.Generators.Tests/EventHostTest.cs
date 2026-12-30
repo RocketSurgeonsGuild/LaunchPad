@@ -1,4 +1,3 @@
-using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.AspNetCore;
 using Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents;
@@ -49,7 +48,7 @@ public abstract class EventHostTest() : GeneratorTest()
         }
         """;
 
-    protected async Task<GeneratorTestContextBuilder> EventServer(bool withPackages = true, string events = Events) =>
+    protected async Task<TestProjectBuilder> EventServer(bool withPackages = true, string events = Events) =>
         Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events), withMinimalApi: false)
            .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
            .WithGenerator<ServerSentEventsGenerator>()

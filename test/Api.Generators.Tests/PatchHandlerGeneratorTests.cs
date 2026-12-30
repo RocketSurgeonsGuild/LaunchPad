@@ -62,11 +62,8 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
         """;
 
     private async Task<GeneratorTestResults> Generate(Mediator mediator, string source, params string[] sources) =>
-        await GeneratorTestContextBuilder
-             .Create()
-             .WithLogger(Logger)
-             .WithAssemblyLoadContext(AssemblyLoadContext)
-             .WithProjectName("Server")
+        await TestProjectBuilder
+             .Create("Server")
              .AddPreprocessorSymbol("NET7_0_OR_GREATER")
              .WithGenerator<PatchHandlerGenerator>()
              .AddReferences(FrameworkReferences)

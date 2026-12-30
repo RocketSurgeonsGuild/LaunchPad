@@ -118,7 +118,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
         }
         """;
 
-    private async Task<GeneratorTestContextBuilder> Library(params string[] sources) =>
+    private async Task<TestProjectBuilder> Library(params string[] sources) =>
         Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx)))
            .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
            .WithAnalyzer<EndpointJsonMetadataAnalyzer>()
@@ -127,7 +127,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
            .AddSources([Types, .. sources]);
 
     // The types reported, without their namespaces, in order. The sources have to compile, or an analyzer reads something else than it says.
-    private async Task<string> Reported(GeneratorTestContextBuilder project)
+    private async Task<string> Reported(TestProjectBuilder project)
     {
         var result = await project.Build().GenerateAsync(TestContext.CancellationToken);
         AssertCompiles(result);
@@ -356,7 +356,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
             "[assembly: Rocket.Surgery.LaunchPad.Foundation.JsonContextType(typeof(Sample.Contracts.Launch))] namespace Sample.Contracts { public record Launch(int Id); }",
             typeof(Rocket.Surgery.LaunchPad.Foundation.JsonContextTypeAttribute).Assembly
         );
-        GeneratorTestContextBuilder Project(params string[] sources) =>
+        TestProjectBuilder Project(params string[] sources) =>
             Server(Mediator.Keryx, contracts)
                .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
                .WithAnalyzer<EndpointJsonMetadataAnalyzer>()

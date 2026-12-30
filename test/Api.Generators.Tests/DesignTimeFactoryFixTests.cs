@@ -271,7 +271,7 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
         .. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
           .Split(Path.PathSeparator)
           .Where(path => Path.GetFileName(path) != "Api.Generators.Tests.dll")
-          .Select(path => MetadataReference.CreateFromFile(path)),
+          .Select(TestProjectBuilder.Reference),
     ];
 
     // The one warning about the application and the fixes for it, in the order they are offered, or null without a warning.

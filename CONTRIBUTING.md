@@ -31,8 +31,7 @@ when
 
 - it covers less than its floor. Add a test for what is no longer covered.
 - it has no floor, as a new package doesn't.
-- it covers so much more that its floor is out of date: 2 percent or more above the floor it would get now, which is half a percent below what is
-  covered, rounded down.
+- its floor is out of date: at least 2 percent lower than the one it would get now, which is what is covered less half a percent, rounded down.
 - a floor belongs to no package, as after a rename. Rename the floor with the package.
 
 For the last three the error ends with what the file has to say, and the `coverage` artifact of the run has it as `coverage-floors.json`. It never
