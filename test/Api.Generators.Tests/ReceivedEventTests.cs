@@ -1,7 +1,5 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.EntityFrameworkCore;
-
-using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.EntityFramework.Events;
@@ -170,7 +168,7 @@ public class ReceivedEventTests() : EventHostTest()
         await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD4036.CodeFix.{name}"));
     }
 
-    private async Task<GeneratorTestContextBuilder> ReceivingServer(string events = Events, Type[]? packages = null) =>
+    private async Task<TestProjectBuilder> ReceivingServer(string events = Events, Type[]? packages = null) =>
         Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events, typeof(IEventPublisher).Assembly, typeof(EventReceiver).Assembly), withMinimalApi: false)
            .WithLanguageVersion(LanguageVersion.Preview)
            .WithGenerator<AzureServiceBusGenerator>()

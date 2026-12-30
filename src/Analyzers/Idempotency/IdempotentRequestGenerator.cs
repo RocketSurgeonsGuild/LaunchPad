@@ -22,6 +22,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Idempotency;
 ///     <para>
 ///         A response is stored as the name of its case and the case's value, written through the application's JSON options, so it is read
 ///         back without reflection. A <c>Problem</c> case is stored as the standard problem it is; a problem of another kind is not stored.
+///         Neither is a refusal, a case that answers 401 or 403: a caller who signs in or is given the right sends the request again with the same key.
 ///     </para>
 ///     <para>
 ///         A misused key is answered through the response's cases: a key sent again with a different request (compared by a hash of the
@@ -203,9 +204,20 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
             }
         }
 
+        // A value whose name looks like a refusal is what the handler did, so its key is kept. A standard error case is never a value.
+        var value = UnionResults.ValueCase(cases);
+        var kept = UnionResults.IsProblemData(value) ? null : value;
         // The most derived first, so a case is never matched by one it derives from.
         var models = stored.OrderByDescending(s => s.Depth)
-                           .Select(s => new CaseModel(Name(s.Concrete), s.Concrete.FullyQualified(), s.Declared.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(), false))
+                           .Select(
+                                s => new CaseModel(
+                                    Name(s.Concrete),
+                                    s.Concrete.FullyQualified(),
+                                    s.Declared.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
+                                    false,
+                                    !SymbolEqualityComparer.Default.Equals(s.Concrete, kept) && UnionResults.Status(s.Concrete) is { Status: 401 or 403 }
+                                )
+                            )
                            .ToList();
         if (unit) models.Add(new(MediatorLibraries.UnitType, "global::" + MediatorLibraries.UnitType, "global::" + MediatorLibraries.UnitType, true));
         return new(union.FullyQualified(), true, valueInterface, models.ToEquatableArray());
@@ -308,6 +320,13 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
             sb.AppendLine("            {");
             foreach (var unionCase in cases.Cases)
             {
+                if (unionCase.IsRefusal)
+                {
+                    // An arm of its own, and in its place: a case it derives from would store it.
+                    sb.Append("                ").Append(unionCase.Type).AppendLine(" => null,");
+                    continue;
+                }
+
                 sb.Append("                ")
                   .Append(unionCase.Type)
                   .Append(unionCase.IsUnit ? " => " : " found => ")
@@ -341,7 +360,8 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
             sb.AppendLine("                    return true;");
         }
 
-        foreach (var unionCase in cases.Cases)
+        // A refusal that was stored before LaunchPad stopped storing them isn't read either: the request runs.
+        foreach (var unionCase in cases.Cases.Where(it => !it.IsRefusal))
         {
             var value = unionCase.IsUnit ? $"default({unionCase.Type})" : $"stored.Read<{unionCase.Type}>(options)";
             sb.Append("                case \"").Append(unionCase.Name).AppendLine("\":");
@@ -390,10 +410,11 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     /// <param name="Cases">The cases, the most derived first.</param>
     private sealed record ResponseModel(string Type, bool IsUnion, string? ValueInterface, EquatableArray<CaseModel> Cases);
 
-    /// <summary>A case of the response that can be stored and replayed.</summary>
+    /// <summary>A case of the response.</summary>
     /// <param name="Name">The name the case is stored under: its type's full name.</param>
     /// <param name="Type">The case's concrete type.</param>
     /// <param name="Case">The case of the union it is made as (<c>Problem</c> for a standard problem it stands for).</param>
     /// <param name="IsUnit">The mediator's unit type, which is stored without a value.</param>
-    private sealed record CaseModel(string Name, string Type, string Case, bool IsUnit);
+    /// <param name="IsRefusal">Whether the case refuses the caller (401 or 403), which is never stored.</param>
+    private sealed record CaseModel(string Name, string Type, string Case, bool IsUnit, bool IsRefusal = false);
 }

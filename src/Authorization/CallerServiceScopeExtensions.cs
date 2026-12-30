@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Rocket.Surgery.LaunchPad.Authorization;
@@ -9,8 +11,8 @@ namespace Rocket.Surgery.LaunchPad.Authorization;
 public static class CallerServiceScopeExtensions
 {
     /// <summary>
-    ///     Opens a service scope whose requests are sent by the caller of another scope. A scope that is opened in any other way has no caller, so
-    ///     each request sent in it that not everyone may send is refused.
+    ///     Opens a service scope whose requests are sent by the caller of another scope. A scope that is opened without saying whose it is has no
+    ///     caller, so each request sent in it that not everyone may send is refused.
     /// </summary>
     /// <remarks>
     ///     The caller is that of the other scope for as long as both last: once either is disposed there is none, so work that goes on after an
@@ -31,10 +33,18 @@ public static class CallerServiceScopeExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         var other = services.GetRequiredService<AccessGuard>();
-        var scope = scopes.CreateAsyncScope();
+        return new(Open(scopes, other.CallerAsync));
+    }
+
+    /// <summary>
+    ///     Opens a service scope and gives it its caller, before anything can run in it.
+    /// </summary>
+    internal static IServiceScope Open(IServiceScopeFactory scopes, Func<CancellationToken, ValueTask<ClaimsPrincipal?>> caller)
+    {
+        var scope = scopes.CreateScope();
         try
         {
-            return scope.ServiceProvider.GetRequiredService<AccessGuard>().TryGive(other.CallerAsync)
+            return scope.ServiceProvider.GetRequiredService<AccessGuard>().TryGive(caller)
                 ? scope
                 : throw new InvalidOperationException("The new service scope has a caller already.");
         }

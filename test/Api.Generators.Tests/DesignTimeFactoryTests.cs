@@ -159,7 +159,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
 
     private static IEnumerable<string> Ids(GeneratorTestResults result) => result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Distinct();
 
-    private async Task<GeneratorTestContextBuilder> Server(string events = Events) =>
+    private async Task<TestProjectBuilder> Server(string events = Events) =>
         Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events, typeof(DbContext).Assembly, typeof(EventsModelBuilderExtensions).Assembly), withMinimalApi: false)
            .WithLanguageVersion(LanguageVersion.Preview)
            .WithGenerator<AzureServiceBusGenerator>()

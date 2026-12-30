@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
 
 using Keryx;
@@ -52,6 +51,58 @@ public static partial class ScrubLaunch
         handled.Add();
         return request.Rocket == "missing" ? new NotFound($"There is no launch of {request.Rocket}.") : new Launch(Guid.NewGuid(), request.Rocket);
     }
+}
+
+/// <summary>A refusal of the application's own.</summary>
+[ApiError(403)]
+public sealed record NotYourRocket(string Rocket);
+
+/// <summary>An operation whose handler refuses the caller by a rule of its own, until the test gives the caller the right.</summary>
+public static partial class BoardRocket
+{
+    public sealed record Request(string Refusal) : IRequest<Result>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public readonly union Result(Launch, Unauthorized, Forbidden, NotYourRocket, UnprocessableEntity, Conflict);
+
+    private static Result Handle(Request request, Handled handled, Rights rights)
+    {
+        handled.Add();
+        return rights.Given ? new Launch(Guid.NewGuid(), "Falcon")
+            : request.Refusal switch
+            {
+                nameof(Unauthorized) => new Unauthorized("Sign in."),
+                nameof(Forbidden) => new Forbidden("Not you."),
+                _ => new NotYourRocket("Falcon"),
+            };
+    }
+}
+
+/// <summary>The same with any problem.</summary>
+public static partial class ScrubRocket
+{
+    public sealed record Request(string Refusal) : IRequest<Result>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public readonly union Result(Launch, Problem);
+
+    private static Result Handle(Request request, Handled handled, Rights rights)
+    {
+        handled.Add();
+        return rights.Given ? new Launch(Guid.NewGuid(), "Falcon") : request.Refusal == nameof(Unauthorized) ? new Unauthorized("Sign in.") : new Forbidden("Not you.");
+    }
+}
+
+/// <summary>What the caller of <see cref="BoardRocket" /> may do.</summary>
+public sealed class Rights
+{
+    public bool Given { get; set; }
 }
 
 /// <summary>An operation whose handler waits until the test lets it finish, so a second request can arrive while the first is running.</summary>
@@ -109,38 +160,6 @@ public sealed class Gate
     public TaskCompletionSource Released { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
-/// <summary>An application's own store, which keeps the entries in memory and records how long each is to be kept.</summary>
-public sealed class RecordingStore : IIdempotencyStore
-{
-    /// <summary>Throws for a cancelled token, as a database store does.</summary>
-    public bool HonoursCancellation { get; init; }
-
-
-    private readonly ConcurrentDictionary<string, (ReadOnlyMemory<byte> Entry, TimeSpan Expiration)> _entries = new(StringComparer.Ordinal);
-
-    public IReadOnlyDictionary<string, (ReadOnlyMemory<byte> Entry, TimeSpan Expiration)> Entries => _entries;
-
-    public ValueTask<ReadOnlyMemory<byte>?> GetAsync(string key, CancellationToken cancellationToken = default) =>
-        ValueTask.FromResult(_entries.TryGetValue(key, out var stored) ? stored.Entry : (ReadOnlyMemory<byte>?)null);
-
-    public ValueTask SetAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default)
-    {
-        if (HonoursCancellation) cancellationToken.ThrowIfCancellationRequested();
-        _entries[key] = (entry, expiration);
-        return ValueTask.CompletedTask;
-    }
-
-    public ValueTask<bool> TryAddAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) =>
-        ValueTask.FromResult(_entries.TryAdd(key, (entry, expiration)));
-
-    public ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default)
-    {
-        if (HonoursCancellation) cancellationToken.ThrowIfCancellationRequested();
-        _entries.TryRemove(key, out _);
-        return ValueTask.CompletedTask;
-    }
-}
-
 /// <summary>How many times the handlers ran.</summary>
 public sealed class Handled
 {
@@ -153,6 +172,9 @@ public sealed class Handled
 [JsonSerializable(typeof(Launch))]
 [JsonSerializable(typeof(LaunchRocket.Request), TypeInfoPropertyName = "LaunchRocketRequest")]
 [JsonSerializable(typeof(ScrubLaunch.Request), TypeInfoPropertyName = "ScrubLaunchRequest")]
+[JsonSerializable(typeof(NotYourRocket))]
+[JsonSerializable(typeof(BoardRocket.Request), TypeInfoPropertyName = "BoardRocketRequest")]
+[JsonSerializable(typeof(ScrubRocket.Request), TypeInfoPropertyName = "ScrubRocketRequest")]
 [JsonSerializable(typeof(HoldLaunch.Request), TypeInfoPropertyName = "HoldLaunchRequest")]
 [JsonSerializable(typeof(AbandonLaunch.Request), TypeInfoPropertyName = "AbandonLaunchRequest")]
 internal sealed partial class IdempotencyJsonContext : JsonSerializerContext;

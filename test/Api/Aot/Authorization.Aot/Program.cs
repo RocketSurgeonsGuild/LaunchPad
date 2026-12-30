@@ -31,6 +31,8 @@ await ExpectOf("a struct answered with an int?", sender => sender.Send(new Count
 await ExpectOf("the same, open to the caller", sender => sender.Send(new Count.Request()), User("scope", "rockets:write"), "1");
 await ExpectOf("a request with no response", async sender => { await sender.Send(new Scrub.Request()); return "scrubbed"; }, User("scope", "rockets:write"), "NotAuthorizedException");
 await ExpectOf("a stream", async sender => { await foreach (var item in sender.Stream(new Watch.Request())) return item; return "nothing"; }, null, "NotAuthenticatedException");
+await ExpectOfService("a service identity", new("launcher", "rockets:write"), "launched");
+await ExpectOfService("a service identity without the scope", new("watcher", "rockets:read"), "Forbidden");
 await host.StopAsync();
 return wrong;
 
@@ -38,6 +40,18 @@ static ClaimsPrincipal User(string claim, string value) => new(new ClaimsIdentit
 
 Task Expect(string what, IRequest<Answer> request, ClaimsPrincipal? user, string expected) =>
     ExpectOf(what, async sender => ( await sender.Send(request) ).Value switch { Unauthorized => "Unauthorized", Forbidden => "Forbidden", var value => value }, user, expected);
+
+async Task ExpectOfService(string what, ServiceIdentity service, string expected)
+{
+    await using var scope = host.Services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope(service);
+    var answer = ( await scope.ServiceProvider.GetRequiredService<ISender>().Send(new Launch.Request()) ).Value switch
+    {
+        Unauthorized => "Unauthorized",
+        Forbidden => "Forbidden",
+        var value => $"{value}",
+    };
+    Report(what, answer, expected);
+}
 
 async Task ExpectOf<T>(string what, Func<ISender, ValueTask<T>> send, ClaimsPrincipal? user, string expected)
 {
@@ -53,6 +67,11 @@ async Task ExpectOf<T>(string what, Func<ISender, ValueTask<T>> send, ClaimsPrin
         answer = e.GetType().Name;
     }
 
+    Report(what, answer, expected);
+}
+
+void Report(string what, string answer, string expected)
+{
     Console.WriteLine($"{( answer == expected ? "ok" : "WRONG" )}: {what}: {answer}");
     if (answer != expected) wrong++;
 }

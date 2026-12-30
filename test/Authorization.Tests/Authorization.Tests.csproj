@@ -9,6 +9,10 @@
         <NoWarn>$(NoWarn);LPAD6001;LPAD6002;LPAD6003;LPAD6004;LPAD6009;LPAD6014</NoWarn>
     </PropertyGroup>
     <ItemGroup>
+        <!-- Shows the keys that answers are stored under. -->
+        <Compile Include="..\Idempotency.Tests\RecordingStore.cs" Link="RecordingStore.cs" />
+    </ItemGroup>
+    <ItemGroup>
         <ProjectReference Include="..\..\src\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
         <ProjectReference Include="..\Authorization.Tests.Unchecked\Authorization.Tests.Unchecked.csproj" />
         <!-- A container of the application's own, whose providers aren't the same object for the same scope. -->
