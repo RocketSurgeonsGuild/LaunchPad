@@ -50,7 +50,7 @@ public class InboxMessage
     /// <summary>
     ///     When its handler began, in UTC, by the clock of the instance that ran it. Only the retention depends on it, so that has to be far longer than their clocks can differ.
     /// </summary>
-    public required DateTimeOffset HandledAt { get; init; }
+    public required DateTime HandledAt { get; init; }
 
     /// <summary>
     ///     Makes the message of an event.
@@ -73,7 +73,7 @@ public class InboxMessage
             EventName = eventName,
             Source = Storable(source),
             EventId = Storable(eventId),
-            HandledAt = DateTimeOffset.UtcNow,
+            HandledAt = DateTime.UtcNow,
         };
     }
 

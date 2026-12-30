@@ -15,14 +15,16 @@ namespace EntityFramework.Events.Tests;
 ///     One instance holds the outbox's lease at a time, by the database's clock, and another takes over when it ends.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
-public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
+public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
 {
     // The first round starts without the lease's row, which one of them inserts.
     [Test]
     public async Task Should_Give_A_Free_Lease_To_One_Of_Many()
     {
         using var host = Build(new FakeSender());
-        for (var round = 0; round < 20; round++)
+        for (var round = 0; round < 100; round++)
         {
             var leases = Enumerable.Range(0, 16).Select(_ => Lease(host, TimeSpan.FromMinutes(1))).ToArray();
 
@@ -48,7 +50,8 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
 
         await ( await first.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
         await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Elsewhere);
-        await Task.Delay(TimeSpan.FromSeconds(5.2), Cancellation);
+        // It ends a second later in the database than the first one counts on.
+        await Task.Delay(TimeSpan.FromSeconds(6.2), Cancellation);
         await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
 
         // The first knows it by itself, and doesn't end a lease that is no longer its own.
@@ -116,10 +119,46 @@ public class OutboxLeaseTests(PostgreSql postgreSql) : OutboxTest(postgreSql)
 
         var updates = commands.Where(command => command.Contains("UPDATE", StringComparison.Ordinal)).ToArray();
         await updates.Length.Should().BeGreaterThanOrEqualTo(3);
-        await updates.Should().All(update => update.Contains("now()", StringComparison.Ordinal) && !update.Contains("DbType = DateTime", StringComparison.Ordinal));
+        await updates.Should().All(update => update.Contains(Database.Clock, StringComparison.Ordinal) && !update.Contains("DbType = DateTime", StringComparison.Ordinal));
     }
 
-    private static OutboxStore<LaunchContext> Store(IHost host) => new(host.Services.GetRequiredService<IServiceScopeFactory>());
+    // The database gives it the lease, and the answer comes when nobody waits for it any more. Without a word the others would wait an hour.
+    [Test]
+    public async Task Should_Give_Up_A_Lease_It_Got_While_It_Was_Stopped()
+    {
+        var (taking, second) = (new Taking(), new FakeSender());
+        using var stopping = Build(new FakeSender(), options => options.LeaseDuration = TimeSpan.FromHours(1), services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(taking)));
+        using var other = Build(second);
+        await stopping.StartAsync(Cancellation);
+        await taking.Taken.WaitAsync(Cancellation);
+
+        await stopping.StopAsync(Cancellation);
+        await other.Launch("39A", Cancellation);
+        await other.StartAsync(Cancellation);
+
+        await HostExtensions.Until(() => !second.Sent.IsEmpty, Cancellation);
+        await other.StopAsync(Cancellation);
+    }
 
     private static HeldLease Lease(IHost host, TimeSpan duration) => new(Store(host), duration);
+
+    /// <summary>The first lease is taken in the database, and its answer is held back until the question is cancelled.</summary>
+    private sealed class Taking : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource _taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Taken => _taken.Task;
+
+        public override async ValueTask<int> NonQueryExecutedAsync(
+            System.Data.Common.DbCommand command,
+            Microsoft.EntityFrameworkCore.Diagnostics.CommandExecutedEventData eventData,
+            int result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (result == 0 || !command.CommandText.Contains("UPDATE", StringComparison.Ordinal) || !_taken.TrySetResult()) return result;
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return result;
+        }
+    }
 }

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
-        The outbox runs on PostgreSQL in a container, so it needs Docker, and so does the Service Bus emulator (ServiceBusEmulator.cs).
+        The outbox and the inbox run on PostgreSQL and SQL Server in containers and on SQLite, so it needs Docker, and so does the Service Bus emulator (ServiceBusEmulator.cs).
     -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
@@ -18,6 +18,7 @@
         <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
         <PackageReference Include="Testcontainers.PostgreSql" />
@@ -32,6 +33,7 @@
         <ProjectReference Include="..\..\src\SignalR\Rocket.Surgery.LaunchPad.SignalR.csproj" />
         <!-- The official schema of an AsyncAPI 3.1 document. -->
         <Compile Include="..\AsyncApi.Tests\AsyncApiSchema.cs" Link="AsyncApiSchema.cs" />
+        <Compile Include="..\Shared\SqlServerContainer.cs" Link="Shared\SqlServerContainer.cs" />
         <Compile Include="..\Shared\JsonSchemaExtensions.cs" Link="Shared\JsonSchemaExtensions.cs" />
         <EmbeddedResource Include="..\AsyncApi.Tests\Schema\asyncapi-3.1.0.json" LogicalName="asyncapi-3.1.0.json" />
     </ItemGroup>

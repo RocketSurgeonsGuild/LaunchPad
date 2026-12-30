@@ -28,14 +28,15 @@ internal sealed class SenderProcess : IAsyncDisposable
     public int Id => _process.Id;
 
     /// <summary>Starts an instance on a database whose tables are there. It sends nothing until <see cref="Send" />.</summary>
+    /// <param name="database">The kind of the database.</param>
     /// <param name="connectionString">The database.</param>
     /// <param name="lease">How long its lease lasts.</param>
     /// <param name="hangAfter">The send it never comes back from, as if the process had died in it.</param>
-    public static SenderProcess Start(string connectionString, TimeSpan lease, int hangAfter = int.MaxValue)
+    public static SenderProcess Start(DatabaseKind database, string connectionString, TimeSpan lease, int hangAfter = int.MaxValue)
     {
         var dotnet = Environment.ProcessPath is { } path && Path.GetFileNameWithoutExtension(path) == "dotnet" ? path : "dotnet";
         var start = new ProcessStartInfo(dotnet) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { typeof(LaunchContext).Assembly.Location, connectionString, lease.ToString(), $"{hangAfter}" }) start.ArgumentList.Add(argument);
+        foreach (var argument in new[] { typeof(LaunchContext).Assembly.Location, $"{database}", connectionString, lease.ToString(), $"{hangAfter}" }) start.ArgumentList.Add(argument);
         return new(Process.Start(start)!);
     }
 

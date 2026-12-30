@@ -4,6 +4,8 @@ using AzureServiceBus.Tests.Handlers;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -11,6 +13,7 @@ using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 using ServerSentEvents.Tests.Contracts;
 
@@ -20,17 +23,82 @@ using TUnit.Core.Interfaces;
 
 namespace AzureServiceBus.Tests;
 
-/// <summary>PostgreSQL in a container, one for the whole run.</summary>
-public sealed class PostgreSql : IAsyncInitializer, IAsyncDisposable
+/// <summary>A database server in a container, or a folder of files, one for the whole run.</summary>
+public abstract class DatabaseServer : IAsyncInitializer, IAsyncDisposable
+{
+    /// <summary>A connection string to a database that doesn't exist yet.</summary>
+    public abstract string NewDatabase { get; }
+
+    /// <summary>How many of a database's sessions wait for a lock.</summary>
+    public abstract string WaitingForALock { get; }
+
+    /// <summary>A statement that fails and leaves nothing of the transaction to commit, and what the inbox says about it.</summary>
+    public abstract (string Statement, string Reason) Failure { get; }
+
+    public abstract void Use(DbContextOptionsBuilder options, string connectionString);
+
+    public abstract Task InitializeAsync();
+
+    public abstract ValueTask DisposeAsync();
+}
+
+public sealed class PostgreSql : DatabaseServer
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine").Build();
 
-    /// <summary>A connection string to a database that doesn't exist yet.</summary>
-    public string NewDatabase => new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = $"test_{Guid.NewGuid():n}" }.ConnectionString;
+    public override string NewDatabase => new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = $"test_{Guid.NewGuid():n}" }.ConnectionString;
 
-    public Task InitializeAsync() => _container.StartAsync();
+    public override string WaitingForALock => "SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'";
 
-    public ValueTask DisposeAsync() => _container.DisposeAsync();
+    public override (string Statement, string Reason) Failure => ("SELECT 1/0", "a statement failed in the inbox's transaction");
+
+    public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseNpgsql(connectionString);
+
+    public override Task InitializeAsync() => _container.StartAsync();
+
+    public override ValueTask DisposeAsync() => _container.DisposeAsync();
+}
+
+public sealed class SqlServer : DatabaseServer
+{
+    private readonly SqlServerContainer _container = new();
+
+    public override string NewDatabase => new SqlConnectionStringBuilder(_container.ConnectionString) { InitialCatalog = $"test_{Guid.NewGuid():n}" }.ConnectionString;
+
+    public override string WaitingForALock => $"SELECT COUNT(*) AS \"Value\" {SqlServerContainer.WaitingForALock}";
+
+    // SQL Server goes on after most errors, such as a division by zero, but not after this one.
+    public override (string Statement, string Reason) Failure => ("SELECT CAST('x' AS int)", "ended the inbox's transaction");
+
+    public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseSqlServer(connectionString);
+
+    public override Task InitializeAsync() => _container.InitializeAsync();
+
+    public override ValueTask DisposeAsync() => _container.DisposeAsync();
+}
+
+public sealed class Sqlite : DatabaseServer
+{
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("launchpad-launches-");
+
+    public override string NewDatabase => new SqliteConnectionStringBuilder { DataSource = Path.Combine(_folder.FullName, $"{Guid.NewGuid():n}.db") }.ConnectionString;
+
+    // A file doesn't say who waits for it.
+    public override string WaitingForALock => "SELECT 1 AS \"Value\"";
+
+    // The row of the event is there twice then. SQLite ends the transaction only for a statement that says so.
+    public override (string Statement, string Reason) Failure => ("INSERT OR ROLLBACK INTO \"LaunchPadInbox\" SELECT * FROM \"LaunchPadInbox\"", "ended the inbox's transaction");
+
+    public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseSqlite(connectionString);
+
+    public override Task InitializeAsync() => Task.CompletedTask;
+
+    public override ValueTask DisposeAsync()
+    {
+        SqliteConnection.ClearAllPools();
+        _folder.Delete(true);
+        return ValueTask.CompletedTask;
+    }
 }
 
 /// <summary>An application with an event host, wired by its joints alone.</summary>
@@ -38,20 +106,20 @@ internal static class Application
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    public static async Task<IHost> Start(PostgreSql postgreSql, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null, Action<IServiceCollection>? services = null, string? database = null)
+    public static async Task<IHost> Start(DatabaseServer server, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null, Action<IServiceCollection>? services = null, string? database = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new() { ApplicationName = "Launch.Control" });
-        Configure(builder, database ?? postgreSql.NewDatabase, connectionString, administrationConnectionString, configure);
+        Configure(builder, server, database ?? server.NewDatabase, connectionString, administrationConnectionString, configure);
         services?.Invoke(builder.Services);
         return await Start(await builder.ConfigureDovetail(Cancellation));
     }
 
     /// <summary>The same application with an endpoint that launches a rocket, and with its own clients over every client transport.</summary>
-    public static async Task<WebApplication> StartWeb(PostgreSql postgreSql, string connectionString, string administrationConnectionString)
+    public static async Task<WebApplication> StartWeb(DatabaseServer server, string connectionString, string administrationConnectionString)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production", ApplicationName = "Launch.Control" });
         builder.WebHost.UseTestServer();
-        Configure(builder, postgreSql.NewDatabase, connectionString, administrationConnectionString);
+        Configure(builder, server, server.NewDatabase, connectionString, administrationConnectionString);
         var app = await builder.ConfigureDovetail(Cancellation);
         app.MapLaunchStream();
         app.MapLaunchUpdates();
@@ -64,10 +132,10 @@ internal static class Application
         return app;
     }
 
-    private static void Configure(IHostApplicationBuilder builder, string database, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null)
+    private static void Configure(IHostApplicationBuilder builder, DatabaseServer server, string database, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null)
     {
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        builder.Services.AddDbContext<LaunchContext>(options => options.UseNpgsql(database));
+        builder.Services.AddDbContext<LaunchContext>(options => server.Use(options, database));
         builder.Services.Configure<OutboxOptions>(options => options.PollingInterval = TimeSpan.FromMilliseconds(50));
         builder.Services.Configure<AzureServiceBusOptions>(
             options =>

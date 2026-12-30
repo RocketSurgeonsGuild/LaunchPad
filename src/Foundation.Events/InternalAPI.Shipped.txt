@@ -23,6 +23,7 @@ Rocket.Surgery.LaunchPad.Events.EventPushes.WaitForCommit() -> Rocket.Surgery.La
 Rocket.Surgery.LaunchPad.Events.HeldLease
 Rocket.Surgery.LaunchPad.Events.HeldLease.HeldLease(Rocket.Surgery.LaunchPad.Events.IOutboxStore! store, System.TimeSpan duration) -> void
 Rocket.Surgery.LaunchPad.Events.HeldLease.HoldAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rocket.Surgery.LaunchPad.Events.LeaseAnswer>!
+Rocket.Surgery.LaunchPad.Events.HeldLease.IsInDoubt.get -> bool
 Rocket.Surgery.LaunchPad.Events.HeldLease.ReleaseAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.HeldLease.RenewAsync(System.TimeSpan needed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rocket.Surgery.LaunchPad.Events.LeaseAnswer>!
 Rocket.Surgery.LaunchPad.Events.InboxCleaner

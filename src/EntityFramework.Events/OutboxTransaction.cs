@@ -66,6 +66,12 @@ internal static partial class Log
     )]
     public static partial void LogInDoubt(this ILogger logger, Type eventType, string eventId);
 
-    [LoggerMessage(LogLevel.Warning, "{EventType} ({EventId}) was not pushed to clients: the commit of its transaction failed without saying whether it happened")]
+    [LoggerMessage(
+        LogLevel.Warning,
+        "{EventType} ({EventId}) was not pushed to clients: a statement in its transaction failed, or left a transaction of its own open inside it, so the database committed nothing, though the commit reported no error"
+    )]
+    public static partial void LogNothingCommitted(this ILogger logger, Exception? exception, Type eventType, string eventId);
+
+    [LoggerMessage(LogLevel.Warning, "{EventType} ({EventId}) was not pushed to clients: nothing says whether its transaction was committed, as the commit failed or the connection was lost")]
     public static partial void LogCommitUnknown(this ILogger logger, Exception? exception, Type eventType, string eventId);
 }

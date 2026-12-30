@@ -15,9 +15,10 @@ public sealed class InboxOptions
     public TimeSpan Retention { get; set => field = OutboxOptions.Between(value, TimeSpan.FromMinutes(1), TimeSpan.FromDays(3650), nameof(Retention)); } = TimeSpan.FromDays(7);
 
     /// <summary>
-    ///     How isolated the transaction is that every handler of a received event runs in, as it can't begin one of its own. The default is the
-    ///     database's, which is <see cref="IsolationLevel.ReadCommitted" /> for PostgreSQL. In a stricter one the database can refuse the commit
-    ///     because of another transaction, and the event is delivered again.
+    ///     How isolated the transaction is that every handler of a received event runs in, as it can't begin one of its own. The default is
+    ///     <see cref="IsolationLevel.ReadCommitted" />. In a stricter one the database can refuse a statement or the commit because of another
+    ///     transaction, and the event is delivered again. A database can have to allow <see cref="IsolationLevel.Snapshot" /> first, as SQL
+    ///     Server's does, or not have it, as SQLite.
     /// </summary>
     public IsolationLevel IsolationLevel { get; set; } = IsolationLevel.Unspecified;
 
