@@ -18,6 +18,7 @@
       "foundation\\src\\Validation.AspNetCore\\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj",
       "foundation\\src\\Validation.Blazor\\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj",
       "foundation\\test\\Api\\Aot\\Authorization.Aot\\Authorization.Aot.csproj",
+      "foundation\\test\\AspNetCore.Mvc.Tests\\AspNetCore.Mvc.Tests.csproj",
       "foundation\\test\\AspNetCore.Tests.Library\\AspNetCore.Tests.Library.csproj",
       "foundation\\test\\AspNetCore.Tests\\AspNetCore.Tests.csproj",
       "foundation\\test\\Authorization.Tests.Unchecked\\Authorization.Tests.Unchecked.csproj",

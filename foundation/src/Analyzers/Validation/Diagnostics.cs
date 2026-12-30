@@ -148,6 +148,7 @@ internal static class Diagnostics
 
     public static DiagnosticDescriptor? Find(string id) => id switch
     {
+        "LPAD1045" => Api.Core.ApiDiagnostics.ValidatedRequestWithoutCase,
         "LPAD3101" => GenericType,
         "LPAD3102" => NotAccessible,
         "LPAD3103" => RuleDoesNotApply,

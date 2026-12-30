@@ -1,0 +1,142 @@
+{
+  "Rocket.Surgery.LaunchPad.Analyzers": {
+    "lines": 93,
+    "branches": 84
+  },
+  "Rocket.Surgery.LaunchPad.AspNetCore": {
+    "lines": 96,
+    "branches": 88
+  },
+  "Rocket.Surgery.LaunchPad.AspNetCore.Mvc": {
+    "lines": 88,
+    "branches": 80
+  },
+  "Rocket.Surgery.LaunchPad.AsyncApi": {
+    "lines": 90,
+    "branches": 86
+  },
+  "Rocket.Surgery.LaunchPad.Authorization": {
+    "lines": 98,
+    "branches": 94
+  },
+  "Rocket.Surgery.LaunchPad.Authorization.AspNetCore": {
+    "lines": 93,
+    "branches": 88
+  },
+  "Rocket.Surgery.LaunchPad.Authorization.HotChocolate": {
+    "lines": 95,
+    "branches": 84
+  },
+  "Rocket.Surgery.LaunchPad.AzureFunctions.Events": {
+    "lines": 87,
+    "branches": 50
+  },
+  "Rocket.Surgery.LaunchPad.AzureServiceBus": {
+    "lines": 97,
+    "branches": 75
+  },
+  "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions": {
+    "lines": 86,
+    "branches": 90
+  },
+  "Rocket.Surgery.LaunchPad.EntityFramework": {
+    "lines": 89,
+    "branches": 85
+  },
+  "Rocket.Surgery.LaunchPad.EntityFramework.Events": {
+    "lines": 96,
+    "branches": 87
+  },
+  "Rocket.Surgery.LaunchPad.Foundation": {
+    "lines": 82,
+    "branches": 87
+  },
+  "Rocket.Surgery.LaunchPad.Foundation.Events": {
+    "lines": 97,
+    "branches": 89
+  },
+  "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving": {
+    "lines": 89,
+    "branches": 84
+  },
+  "Rocket.Surgery.LaunchPad.Foundation.Tasks": {
+    "lines": 83,
+    "branches": 55
+  },
+  "Rocket.Surgery.LaunchPad.Grpc": {
+    "lines": 85,
+    "branches": 91
+  },
+  "Rocket.Surgery.LaunchPad.Hosting": {
+    "lines": 66,
+    "branches": 0
+  },
+  "Rocket.Surgery.LaunchPad.HotChocolate": {
+    "lines": 50,
+    "branches": 62
+  },
+  "Rocket.Surgery.LaunchPad.NodaTime": {
+    "lines": 97,
+    "branches": 84
+  },
+  "Rocket.Surgery.LaunchPad.NodaTime.HotChocolate": {
+    "lines": 91,
+    "branches": 75
+  },
+  "Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake": {
+    "lines": 97,
+    "branches": 80
+  },
+  "Rocket.Surgery.LaunchPad.OpenApi": {
+    "lines": 90,
+    "branches": 85
+  },
+  "Rocket.Surgery.LaunchPad.Primitives": {
+    "lines": 99,
+    "branches": 80
+  },
+  "Rocket.Surgery.LaunchPad.Primitives.Analyzers": {
+    "lines": 95,
+    "branches": 81
+  },
+  "Rocket.Surgery.LaunchPad.Scalar": {
+    "lines": 93,
+    "branches": 83
+  },
+  "Rocket.Surgery.LaunchPad.ServerSentEvents": {
+    "lines": 93,
+    "branches": 80
+  },
+  "Rocket.Surgery.LaunchPad.SignalR": {
+    "lines": 95,
+    "branches": 93
+  },
+  "Rocket.Surgery.LaunchPad.Spatial": {
+    "lines": 81,
+    "branches": 65
+  },
+  "Rocket.Surgery.LaunchPad.StrawberryShake": {
+    "lines": 77,
+    "branches": 0
+  },
+  "Rocket.Surgery.LaunchPad.StrawberryShake.Spatial": {
+    "lines": 35,
+    "branches": 20
+  },
+  "Rocket.Surgery.LaunchPad.Validation.AspNetCore": {
+    "lines": 97,
+    "branches": 89
+  },
+  "Rocket.Surgery.LaunchPad.Validation.Blazor": {
+    "lines": 95,
+    "branches": 77
+  },
+  "Rocket.Surgery.LaunchPad.Validation.Grpc": {
+    "lines": 75,
+    "branches": 85
+  },
+  "Rocket.Surgery.LaunchPad.Validation.HotChocolate": {
+    "lines": 92,
+    "branches": 77
+  }
+}
