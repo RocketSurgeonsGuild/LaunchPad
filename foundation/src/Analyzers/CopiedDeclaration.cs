@@ -290,12 +290,11 @@ internal sealed class CopiedDeclaration
     }
 
     // An accessor says only that it is less visible than its member, which is internal or private in a sealed type where it was protected.
-    private bool IsAsVisible(SyntaxTokenList accessor)
-    {
-        return  !_target.IsSealed || !_member.Modifiers.Any(SyntaxKind.ProtectedKeyword) || !accessor.Any(static z => SyntaxFacts.IsAccessibilityModifier(z.Kind())) 
-            ?  false 
-            :  !_member.Modifiers.Any(SyntaxKind.InternalKeyword) || accessor.Any(SyntaxKind.InternalKeyword) && !accessor.Any(SyntaxKind.ProtectedKeyword);
-    }
+    private bool IsAsVisible(SyntaxTokenList accessor) =>
+        _target.IsSealed
+     && _member.Modifiers.Any(SyntaxKind.ProtectedKeyword)
+     && accessor.Any(static z => SyntaxFacts.IsAccessibilityModifier(z.Kind()))
+     && ( !_member.Modifiers.Any(SyntaxKind.InternalKeyword) || accessor.Any(SyntaxKind.InternalKeyword) && !accessor.Any(SyntaxKind.ProtectedKeyword) );
 
     private void LeaveOut(SyntaxToken modifier) => _changes.Add(new(TextSpan.FromBounds(modifier.SpanStart, modifier.GetNextToken().SpanStart), ""));
 
