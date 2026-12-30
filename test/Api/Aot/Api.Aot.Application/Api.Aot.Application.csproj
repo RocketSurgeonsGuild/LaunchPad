@@ -10,6 +10,8 @@
         <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <!-- ASP.NET Core's request delegate generator parses enums with an Enum.TryParse the repository bans; no code here does. -->
+        <NoWarn>$(NoWarn);RS0030</NoWarn>
         <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
         <OpenApiDocumentsDirectory Condition="'$(OpenApiDocumentsDirectory)' == ''">$(MSBuildProjectDirectory)/obj/documents</OpenApiDocumentsDirectory>
     </PropertyGroup>

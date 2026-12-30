@@ -3,6 +3,26 @@
 [`AGENTS.md`](AGENTS.md) describes the repository, how to build, test and format it, and the conventions it follows; it applies to
 people as much as to agents. This file collects the procedures that touch many places at once.
 
+## Checking a branch
+
+hk formats and lints the files that changed. The pre-commit hook does it for what you commit; to check a branch whose changes are already
+committed, say what to compare it with, as a clean working tree has no changed files and passes without checking anything:
+
+```bash
+hk check --from-ref origin/main
+```
+
+For a pull request stacked on another one, compare with the branch it is based on (`--from-ref origin/<base>`). `hk fix` takes the same option and
+applies the fixes, and `hk check --all` checks every file. The C# formatter only loads analyzers that are built, so build `src/Analyzers` and
+`src/Primitives.Analyzers` in Debug first.
+
+`test/Repository.Tests` checks the settings that name files: the path filters of CI, the projects of the solution and the exclusions of the
+linters. It needs no build of LaunchPad and takes seconds:
+
+```bash
+dotnet run --project test/Repository.Tests
+```
+
 ## Target frameworks
 
 LaunchPad targets .NET 11 and later. The frameworks are declared once, in [`Directory.Build.props`](Directory.Build.props):

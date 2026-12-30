@@ -5,9 +5,11 @@
 # check runs dotnet format with the severities in .editorconfig (hk, .config/hk.pkl). Opengrep's null dereference rule, SonarC#'s style
 # rules (braces on every statement, CLS compliance) and Lizard's size limits disagree with those, so they don't analyze C#. Codacy still
 # analyzes the rest: YAML, shell, Markdown, JavaScript, TypeScript, MSBuild files and so on.
+#
+# The patterns are Java globs: `**/test/**` would not match the test folder at the root.
 exclude_paths:
     # Tests, samples and the build pipeline: not shipped.
-    - 'test/**'
+    - '{test,*/test}/**'
     - 'sample/**'
     - 'build/**'
     # Verify snapshots and generated code.
