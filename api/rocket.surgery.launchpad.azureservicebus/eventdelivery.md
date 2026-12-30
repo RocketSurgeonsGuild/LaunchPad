@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AzureServiceBus](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus.md)
-- Version: `2.0.1-beta.664`
+- Version: `2.0.1-beta.670`
 - Namespace: `Rocket.Surgery.LaunchPad.AzureServiceBus`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0fb9f13784bd1a44dd03cdda9d04c846a722af72/src/AzureServiceBus/EventDelivery.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/AzureServiceBus/EventDelivery.cs)
 
 One delivery of a message: how it is settled, and what ends it early. Each way there is to receive has its own.
 
@@ -23,6 +23,7 @@ public abstract class EventDelivery
 ## Properties
 
 - [Abort](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#abort) : `CancellationToken` `abstract` `get` -- Cancelled when the handlers have to stop, as the application does.
+- [EventId](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#eventid) : `string` `get` -- The ID of the event in it, which can be another one than the message's.
 - [Lost](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#lost) : `CancellationToken` `abstract` `get` -- Cancelled when the message isn't locked to this instance any more, so its handler stops and there is nothing to settle.
 - [MaxDuration](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#maxduration) : `TimeSpan?` `virtual` `get` -- How long the delivery may take in all, the wait before the next one included, or `null` for no limit but the options'.
 - [Message](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#message) : `ServiceBusReceivedMessage` `get` -- The message.

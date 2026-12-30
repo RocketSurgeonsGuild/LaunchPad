@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Authorization.AspNetCore](/LaunchPad/api/rocket.surgery.launchpad.authorization.aspnetcore.md)
-- Version: `2.0.1-beta.664`
+- Version: `2.0.1-beta.670`
 - Namespace: `Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0fb9f13784bd1a44dd03cdda9d04c846a722af72/src/Authorization.AspNetCore/Joints/AuthorizationAspNetCoreJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/Authorization.AspNetCore/Joints/AuthorizationAspNetCoreJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Registers who the caller is in an HTTP request, a Blazor Server session and a call to a SignalR hub, and what refuses a call at an endpoint with `AspNetCore.RequireAccessOfAttribute`1`. Implements the `Joints.IServiceJoint`

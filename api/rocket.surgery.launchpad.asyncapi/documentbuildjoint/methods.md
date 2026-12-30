@@ -13,7 +13,7 @@ Ends a worker service at the moment its host is built while the build writes its
 ## Register(IDovetailContext, IHost)
 
 - Name: `Register(IDovetailContext, IHost)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0fb9f13784bd1a44dd03cdda9d04c846a722af72/src/AsyncApi/Joints/DocumentBuildJoint.cs#L37-L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/AsyncApi/Joints/DocumentBuildJoint.cs#L37-L39)
 
 Register the HostCreated part.
 
