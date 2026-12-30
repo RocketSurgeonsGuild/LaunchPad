@@ -34,22 +34,29 @@ public sealed class DomainPrimitiveGenerator : IIncrementalGenerator
         );
 
         var settings = context.AnalyzerConfigOptionsProvider.Select(static (provider, _) => PrimitiveSettings.Read(provider.GlobalOptions));
-        // The model is read in the transform, so the pipeline holds no symbol or compilation; the settings, which only adjust a model, are
-        // combined in after.
-        var primitives = context.SyntaxProvider
-                                .CreateSyntaxProvider(
-                                     static (node, _) => node is RecordDeclarationSyntax { AttributeLists.Count: > 0 } or ClassDeclarationSyntax { AttributeLists.Count: > 0 },
-                                     static (syntax, cancellationToken) => Read(syntax, cancellationToken)
-                                 )
-                                .Where(static z => z is not null)
-                                .Select(static (read, _) => read!)
-                                .WithTrackingName("DomainPrimitiveModels")
-                                .Combine(settings)
-                                .Select(static (pair, _) => pair.Left with { Model = pair.Left.Model is { } model ? pair.Right.Apply(model) : null })
-                                .WithTrackingName("DomainPrimitives");
+        // The model is read in the transform, so the pipeline holds no symbol or compilation. It has no position either, so a line typed above a
+        // domain primitive doesn't write it again; the diagnostics, which have one, are reported in an output of their own.
+        var readings = context.SyntaxProvider
+                              .CreateSyntaxProvider(
+                                   static (node, _) => node is RecordDeclarationSyntax { AttributeLists.Count: > 0 } or ClassDeclarationSyntax { AttributeLists.Count: > 0 },
+                                   static (syntax, cancellationToken) => Read(syntax, cancellationToken)
+                               )
+                              .Where(static z => z is not null)
+                              .Select(static (read, _) => read!);
+        // The settings, which only adjust a model, are combined in after.
+        var primitives = readings.Where(static z => z.Model is not null)
+                                 .Select(static (read, _) => read.Model!)
+                                 .WithTrackingName("DomainPrimitiveModels")
+                                 .Combine(settings)
+                                 .Select(static (pair, _) => pair.Right.Apply(pair.Left))
+                                 .WithTrackingName("DomainPrimitives");
 
         context.RegisterSourceOutput(
             primitives,
+            static (production, model) => production.AddSource(model.HintName, SourceText.From(PrimitiveEmitter.Emit(model), Encoding.UTF8))
+        );
+        context.RegisterSourceOutput(
+            readings,
             static (production, result) =>
             {
                 foreach (var diagnostic in result.Diagnostics)
@@ -62,8 +69,6 @@ public sealed class DomainPrimitiveGenerator : IIncrementalGenerator
 
                     production.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.Find(diagnostic.Id), diagnostic.ToLocation(), arguments));
                 }
-
-                if (result.Model is { } model) production.AddSource(model.HintName, SourceText.From(PrimitiveEmitter.Emit(model), Encoding.UTF8));
             }
         );
     }

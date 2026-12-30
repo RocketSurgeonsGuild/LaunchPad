@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- The explicit generator benchmarks share their harness. -->
+        <Compile Include="$(SharedTests)GeneratorBenchmark.cs" Link="Shared/GeneratorBenchmark.cs" />
+        <Compile Include="$(SharedTests)CompilerDiagnostics.cs" Link="Shared/CompilerDiagnostics.cs" />
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="Asp.Versioning.Http" />
+        <PackageReference Include="Asp.Versioning.Mvc" />
+        <!-- The OpenAPI transformers are emitted when the server references Microsoft.AspNetCore.OpenApi -->
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <!-- The access rules of a request, and what puts them on an endpoint. -->
+        <ProjectReference Include="$(FoundationSource)Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Consumers.EntityFramework/Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.EntityFramework/Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
+        <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
+        <ProjectReference Include="$(FoundationSource)Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
+        <ProjectReference Include="../Generators.TestSupport/Generators.TestSupport.csproj" />
+        <Using Include="Generators.TestSupport" />
+    </ItemGroup>
+</Project>

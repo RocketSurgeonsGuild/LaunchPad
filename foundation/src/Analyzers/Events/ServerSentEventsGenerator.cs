@@ -30,23 +30,26 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = EventHostPipeline.Hosts(context)
-                                     .Select(static (hosts, _) => hosts.Where(host => host.Transport == EventTransportKind.ServerSentEvents).ToEquatableArray())
-                                     .WithTrackingName("ServerSentEventHosts");
+        var readings = EventHostPipeline.Readings(context).Select(static (hosts, _) => hosts.Where(reading => reading.Host.Transport == EventTransportKind.ServerSentEvents).ToEquatableArray());
+        var hosts = EventHostPipeline.Hosts(readings, EventTransportKind.ServerSentEvents).WithTrackingName("ServerSentEventHosts");
         context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
-        context.RegisterSourceOutput(hosts.Combine(JsonMetadataCoverage.Provider(context, hosts)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
+        context.RegisterSourceOutput(readings, static (output, models) => ReportDuplicateRoutes(output, models));
+        context.RegisterSourceOutput(readings.Combine(JsonMetadataCoverage.Provider(context, hosts)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
     }
 
     private static void Emit(SourceProductionContext output, EquatableArray<EventHostModel> hosts)
     {
+        foreach (var host in hosts) output.AddSource(HintNames.Of(host.FullyQualifiedName, "ServerSentEvents"), Write(host));
+    }
+
+    private static void ReportDuplicateRoutes(SourceProductionContext output, EquatableArray<EventHostReading> hosts)
+    {
         var routes = new Dictionary<string, EventHostModel>(StringComparer.OrdinalIgnoreCase);
-        var hintNames = new HintNames();
-        foreach (var host in hosts)
+        foreach (var (host, location, _) in hosts)
         {
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".ServerSentEvents.g.cs"), Write(host));
             if (routes.TryGetValue(host.Route, out var other))
             {
-                output.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.DuplicateRoute, host.Location?.ToLocation() ?? Location.None, other.Name, host.Name, host.Route));
+                output.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.DuplicateRoute, location.ToLocation(), other.Name, host.Name, host.Route));
             }
             else
             {

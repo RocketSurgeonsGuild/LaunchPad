@@ -105,8 +105,8 @@ internal static class UnionResults
     /// <summary>Endings ignored when a case name is matched: <c>RocketNotFoundError</c> is a not-found case.</summary>
     private static readonly string[] Endings = ["Error", "Exception", "Problem", "Failure", "Result"];
 
-    /// <summary>A value case that means "no value": the mediator's unit type.</summary>
-    public static bool IsUnit(ITypeSymbol type) => MediatorLibraries.UnitTypes.Any(type.Is);
+    /// <summary>A value case that means "no value": Foundation's <c>NoContent</c>.</summary>
+    public static bool IsUnit(ITypeSymbol type) => type.Is(KeryxMediator.UnitType);
 
     /// <summary>The words a case name can match, for the diagnostic.</summary>
     public static string Words => "NotFound, Invalid, Validation, UnprocessableEntity, Unauthorized, Forbidden, Conflict or PreconditionFailed";
@@ -160,11 +160,11 @@ internal static class UnionResults
         if (attribute is null) return byName;
 
         var status = attribute.ConstructorArguments.FirstOrDefault().Value as int? ?? byName?.Status ?? 500;
-        var named = attribute.NamedArguments.ToDictionary(kv => kv.Key, kv => kv.Value.Value);
-        var grpc = named.TryGetValue("GrpcStatus", out var g) && g is int grpcStatus && GrpcStatusNames.TryGetValue(grpcStatus, out var grpcName)
+        var named = AttributeSettings.Of(attribute);
+        var grpc = named.TryGetValue("GrpcStatus", out var g) && g.Value is int grpcStatus && GrpcStatusNames.TryGetValue(grpcStatus, out var grpcName)
             ? grpcName
             : byName is { } n && n.Status == status ? n.Grpc : GrpcFromHttp(status);
-        var graphQL = named.TryGetValue("GraphQLCode", out var c) && c is string { Length: > 0 } code
+        var graphQL = named.TryGetValue("GraphQLCode", out var c) && c.Value is string { Length: > 0 } code
             ? code
             : byName is { } m && m.Status == status ? m.GraphQL : GraphQLFromHttp(status);
         return (status, grpc, graphQL);

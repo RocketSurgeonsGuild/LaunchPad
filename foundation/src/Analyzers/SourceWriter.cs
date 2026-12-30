@@ -134,7 +134,7 @@ internal sealed record GeneratedFileFrame(string? Usings, EquatableArray<string>
         TypeDeclarationSyntax declaration,
         INamespaceSymbol containingNamespace,
         IEnumerable<string> namespaces,
-        ICollection<Diagnostic> diagnostics
+        ICollection<DiagnosticInfo> diagnostics
     )
     {
         var usings = declaration.SyntaxTree.GetCompilationUnitRoot().Usings;
@@ -159,7 +159,7 @@ internal sealed record GeneratedFileFrame(string? Usings, EquatableArray<string>
             containingTypes.Insert(0, SourceWriter.Modifiers(type.Modifiers) + ( type is RecordDeclarationSyntax ? "record " : "class " ) + type.Identifier.Text);
             if (!type.Modifiers.Any(SyntaxKind.PartialKeyword))
             {
-                diagnostics.Add(Diagnostic.Create(GeneratorDiagnostics.MustBePartial, type.Identifier.GetLocation(), type.GetFullMetadataName()));
+                diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(type.Identifier.GetLocation()), type.GetFullMetadataName()));
             }
         }
 

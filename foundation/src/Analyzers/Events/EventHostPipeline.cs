@@ -6,13 +6,19 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 /// <summary>
 ///     The incremental pipeline the event host generators share. As <see cref="HostPipeline" /> does, it finds the hosts by their attribute and
-///     then reads them against the current compilation, since a listed event can change in another file than the host. Its output is equatable,
-///     so code is written again only when a host or an event it lists changed.
+///     then reads them against the current compilation, since a listed event can change in another file than the host. What it reads is compared
+///     by its value, and code is written from <see cref="Hosts" />, which has no positions: only when a host or an event it lists changed.
 /// </summary>
 internal static class EventHostPipeline
 {
-    /// <summary>The event hosts code can be generated for, ordered by name.</summary>
-    public static IncrementalValueProvider<EquatableArray<EventHostModel>> Hosts(IncrementalGeneratorInitializationContext context) =>
+    /// <summary>The models of the hosts that were read, which files are written from.</summary>
+    /// <param name="readings">The hosts.</param>
+    /// <param name="transport">The transport whose hosts to take.</param>
+    public static IncrementalValueProvider<EquatableArray<EventHostModel>> Hosts(IncrementalValueProvider<EquatableArray<EventHostReading>> readings, EventTransportKind transport) =>
+        readings.Select((hosts, _) => hosts.Select(static reading => reading.Host).Where(host => host.Transport == transport).ToEquatableArray());
+
+    /// <summary>The event hosts code can be generated for, ordered by name, with the positions of what they list.</summary>
+    public static IncrementalValueProvider<EquatableArray<EventHostReading>> Readings(IncrementalGeneratorInitializationContext context) =>
         Names(context)
                .Combine(context.CompilationProvider)
                .Combine(Documentation.Provider(context))
@@ -25,7 +31,7 @@ internal static class EventHostPipeline
                                     .OfType<INamedTypeSymbol>()
                                     // EventHostAnalyzer reports what is wrong with a host, and EventHostsGenerator what only a generator can tell.
                                     .Select(host => EventHostReader.Read(host, compilation, null, cancellationToken, documentation))
-                                    .OfType<EventHostModel>()
+                                    .OfType<EventHostReading>()
                                     .ToEquatableArray();
                     }
                 )

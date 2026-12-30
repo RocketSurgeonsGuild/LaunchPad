@@ -41,6 +41,7 @@ Rocket.Surgery.LaunchPad.Events.AzureServiceBus.TopicCreator.TopicCreator(Micros
 static Rocket.Surgery.LaunchPad.Durations.DurationRange.Check(System.TimeSpan value, System.TimeSpan minimum, System.TimeSpan maximum, string! name) -> System.TimeSpan
 static Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusConnection.CreateClient(Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions! options, Azure.Messaging.ServiceBus.ServiceBusClientOptions! client) -> Azure.Messaging.ServiceBus.ServiceBusClient!
 static Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventMessage.Create(Rocket.Surgery.LaunchPad.Events.OutgoingEvent! outgoing, string! source) -> Azure.Messaging.ServiceBus.ServiceBusMessage!
+static Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventMessage.Id(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> string!
 static Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventMessage.Read(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> Rocket.Surgery.LaunchPad.Events.IncomingEvent!
 static Rocket.Surgery.LaunchPad.Events.AzureServiceBus.Topic.operator !=(Rocket.Surgery.LaunchPad.Events.AzureServiceBus.Topic? left, Rocket.Surgery.LaunchPad.Events.AzureServiceBus.Topic? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.AzureServiceBus.Topic.operator ==(Rocket.Surgery.LaunchPad.Events.AzureServiceBus.Topic? left, Rocket.Surgery.LaunchPad.Events.AzureServiceBus.Topic? right) -> bool

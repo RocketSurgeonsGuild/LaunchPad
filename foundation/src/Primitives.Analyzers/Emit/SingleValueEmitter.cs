@@ -11,7 +11,7 @@ internal static class SingleValueEmitter
 {
     public static void Emit(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         var vt = v.Display;
         var clock = Clock(model);
@@ -102,7 +102,7 @@ internal static class SingleValueEmitter
 
     private static void Storage(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var vt = model.Value!.Display;
         var tracksInitialization = model.IsStruct && !model.Value.IsString;
         writer.Line($"private readonly {vt} _value;");
@@ -122,7 +122,7 @@ internal static class SingleValueEmitter
             writer.Line("/// <summary>The value. Reading it from the default value throws <see cref=\"global::System.InvalidOperationException\" />.</summary>");
             writer.Line($"public {vt} Value => IsDefault");
             writer.Indent();
-            writer.Line($"? throw new global::System.InvalidOperationException(\"Value accessed on a default instance of {t}. Check IsDefault before accessing Value.\")");
+            writer.Line($"? throw new global::System.InvalidOperationException(\"Value accessed on a default instance of {model.Name}. Check IsDefault before accessing Value.\")");
             writer.Line(": _value;");
             writer.Outdent();
         }
@@ -134,7 +134,7 @@ internal static class SingleValueEmitter
 
         writer.Line();
         writer.Line("/// <inheritdoc />");
-        writer.Line($"public static string PrimitiveName => {Names.Literal(t)};");
+        writer.Line($"public static string PrimitiveName => {Names.Literal(model.Name)};");
         writer.Line();
     }
 
@@ -172,7 +172,7 @@ internal static class SingleValueEmitter
         if (model.Scale is { } scale) properties.Add($"Scale = {scale}");
         writer.Line("/// <inheritdoc />");
         writer.Line(
-            $"public static {Names.Description}<{model.Name}, {model.Value!.Display}> Description {{ get; }} = new() {{ {string.Join(", ", properties)}{( properties.Count > 0 ? " " : "" )}}};"
+            $"public static {Names.Description}<{model.Identifier}, {model.Value!.Display}> Description {{ get; }} = new() {{ {string.Join(", ", properties)}{( properties.Count > 0 ? " " : "" )}}};"
         );
         writer.Line();
     }
@@ -241,7 +241,7 @@ internal static class SingleValueEmitter
 
     private static void Factories(SourceWriter writer, PrimitiveModel model, ClockInfo? clock)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var vt = model.Value!.Display;
         var outResult = PrimitiveEmitter.OutResult(model);
         var result = $"[{Names.NotNullWhen}(true)] out {outResult} result, out {Names.Error} validationError";
@@ -280,7 +280,7 @@ internal static class SingleValueEmitter
         {
             writer.Line("if (value is null)");
             writer.Open();
-            writer.Line($"validationError = {Names.NewError("NULL_INPUT", $"\"{t} must not be null.\"")};");
+            writer.Line($"validationError = {Names.NewError("NULL_INPUT", $"\"{model.Name} must not be null.\"")};");
             PrimitiveEmitter.RecordFailure(writer);
             writer.Line("result = default;");
             writer.Line("return false;");
@@ -304,7 +304,7 @@ internal static class SingleValueEmitter
 
     private static void Normalize(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var vt = model.Value!.Display;
         writer.Line($"private static bool TryNormalize(ref {vt} value, out {Names.Error} validationError)");
         writer.Open();
@@ -317,7 +317,7 @@ internal static class SingleValueEmitter
                 var guard = Math.Max(max * 2L, 4096);
                 writer.Line($"if (value.Length > {guard.ToString(CultureInfo.InvariantCulture)})");
                 writer.Open();
-                writer.Line($"validationError = {Names.NewError(strings.LengthError, $"$\"{t} must be at most {max} character(s). Got {{value.Length}}.\"")};");
+                writer.Line($"validationError = {Names.NewError(strings.LengthError, $"$\"{model.Name} must be at most {max} character(s). Got {{value.Length}}.\"")};");
                 writer.Line("return false;");
                 writer.Close();
             }
@@ -334,7 +334,7 @@ internal static class SingleValueEmitter
             writer.Close();
             writer.Line("catch (global::System.ArgumentException)");
             writer.Open();
-            writer.Line($"validationError = {Names.NewError("INVALID_UNICODE", $"\"{t} contains invalid or unpaired Unicode code points.\"")};");
+            writer.Line($"validationError = {Names.NewError("INVALID_UNICODE", $"\"{model.Name} contains invalid or unpaired Unicode code points.\"")};");
             writer.Line("return false;");
             writer.Close();
         }
@@ -351,25 +351,25 @@ internal static class SingleValueEmitter
 
     private static void Validate(SourceWriter writer, PrimitiveModel model, ClockInfo? clock)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         writer.Line($"private static {Names.Error} Validate({v.Display} value{( clock is null ? "" : $", {clock.Type} {clock.Name}" )})");
         writer.Open();
         if (model.Shape == PrimitiveShape.StrongId && model.RejectEmpty)
         {
             var empty = v.Category == ValueCategory.Guid ? "value == global::System.Guid.Empty" : v.IsString ? "string.IsNullOrWhiteSpace(value)" : "value == 0";
-            writer.Line($"if ({empty}) return {Names.NewError("EMPTY", $"\"{t} must not be empty.\"")};");
+            writer.Line($"if ({empty}) return {Names.NewError("EMPTY", $"\"{model.Name} must not be empty.\"")};");
         }
 
         if (model.Strings is { } strings) StringChecks(writer, model, strings);
         if (v.IsFloatingPoint)
         {
-            writer.Line($"if (!{v.Display}.IsFinite(value)) return {Names.NewError(model.Range?.Error ?? new Check("RANGE", null), $"\"{t} must be a finite number.\"")};");
+            writer.Line($"if (!{v.Display}.IsFinite(value)) return {Names.NewError(model.Range?.Error ?? new Check("RANGE", null), $"\"{model.Name} must be a finite number.\"")};");
         }
 
         if (model.Range is { } range && v.IsOrdered) RangeChecks(writer, model, range);
         if (model.Scale is { } scale)
-            writer.Line($"if (decimal.Round(value, {scale}) != value) return {Names.NewError("SCALE", $"\"{t} must have at most {scale} decimal place(s).\"")};");
+            writer.Line($"if (decimal.Round(value, {scale}) != value) return {Names.NewError("SCALE", $"\"{model.Name} must have at most {scale} decimal place(s).\"")};");
         if (model.Dates is { } dates) DateChecks(writer, model, dates, clock);
         foreach (var validator in model.Validators)
         {
@@ -384,14 +384,14 @@ internal static class SingleValueEmitter
 
     private static void StringChecks(SourceWriter writer, PrimitiveModel model, StringRules strings)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var formatError = model.KindError is { } kindError ? new Check(kindError.Code.Length > 0 ? kindError.Code : "FORMAT", kindError.Message) : new Check("FORMAT", null);
         if (strings.NotEmpty is { } notEmpty)
-            writer.Line($"if (string.IsNullOrWhiteSpace(value)) return {Names.NewError(notEmpty, $"\"{t} must not be empty.\"")};");
+            writer.Line($"if (string.IsNullOrWhiteSpace(value)) return {Names.NewError(notEmpty, $"\"{model.Name} must not be empty.\"")};");
         if (strings.ExactLength && strings.MinLength is { } exact)
         {
             writer.Line(
-                $"if (value.Length != {exact}) return {Names.NewError(strings.LengthError, $"$\"{t} must be exactly {exact} character(s). Got {{value.Length}}.\"")};"
+                $"if (value.Length != {exact}) return {Names.NewError(strings.LengthError, $"$\"{model.Name} must be exactly {exact} character(s). Got {{value.Length}}.\"")};"
             );
         }
         else
@@ -399,14 +399,14 @@ internal static class SingleValueEmitter
             if (strings.MinLength is { } min)
             {
                 writer.Line(
-                    $"if (value.Length < {min}) return {Names.NewError(strings.LengthError, $"$\"{t} must be at least {min} character(s). Got {{value.Length}}.\"")};"
+                    $"if (value.Length < {min}) return {Names.NewError(strings.LengthError, $"$\"{model.Name} must be at least {min} character(s). Got {{value.Length}}.\"")};"
                 );
             }
 
             if (strings.MaxLength is { } max)
             {
                 writer.Line(
-                    $"if (value.Length > {max}) return {Names.NewError(strings.LengthError, $"$\"{t} must be at most {max} character(s). Got {{value.Length}}.\"")};"
+                    $"if (value.Length > {max}) return {Names.NewError(strings.LengthError, $"$\"{model.Name} must be at most {max} character(s). Got {{value.Length}}.\"")};"
                 );
             }
         }
@@ -416,18 +416,18 @@ internal static class SingleValueEmitter
             var schemes = string.Join(" || ", strings.AllowedSchemes.Select(z => $"string.Equals(uri.Scheme, {Names.Literal(z)}, global::System.StringComparison.OrdinalIgnoreCase)"));
             var names = string.Join("/", strings.AllowedSchemes.Select(z => z.ToUpperInvariant()));
             writer.Line($"if (!global::System.Uri.TryCreate(value, global::System.UriKind.Absolute, out var uri) || !({schemes}))");
-            writer.Line($"    return {Names.NewError(formatError, $"\"{t} must be an absolute {names} URL.\"")};");
+            writer.Line($"    return {Names.NewError(formatError, $"\"{model.Name} must be an absolute {names} URL.\"")};");
         }
 
         switch (strings.Registry)
         {
             case "Country":
                 writer.Line($"if (!{Names.Primitives}.Registries.Iso3166Countries.Codes.Contains(value))");
-                writer.Line($"    return {Names.NewError(formatError, $"$\"{t} must be an ISO 3166-1 alpha-2 country code. Got '{{value}}'.\"")};");
+                writer.Line($"    return {Names.NewError(formatError, $"$\"{model.Name} must be an ISO 3166-1 alpha-2 country code. Got '{{value}}'.\"")};");
                 break;
             case "Currency":
                 writer.Line($"if (!{Names.Primitives}.Registries.Iso4217Currencies.Codes.Contains(value))");
-                writer.Line($"    return {Names.NewError(formatError, $"$\"{t} must be an ISO 4217 currency code. Got '{{value}}'.\"")};");
+                writer.Line($"    return {Names.NewError(formatError, $"$\"{model.Name} must be an ISO 4217 currency code. Got '{{value}}'.\"")};");
                 break;
             default:
                 break;
@@ -437,16 +437,16 @@ internal static class SingleValueEmitter
         {
             writer.Line("try");
             writer.Open();
-            writer.Line($"if (!{regex.Expression}.IsMatch(value)) return {Names.NewError(regex.Error, $"\"{t} has an invalid format.\"")};");
+            writer.Line($"if (!{regex.Expression}.IsMatch(value)) return {Names.NewError(regex.Error, $"\"{model.Name} has an invalid format.\"")};");
             writer.Close();
             writer.Line("catch (global::System.Text.RegularExpressions.RegexMatchTimeoutException)");
             writer.Open();
-            writer.Line($"return {Names.NewError(regex.Error, $"\"{t} has an invalid format.\"")};");
+            writer.Line($"return {Names.NewError(regex.Error, $"\"{model.Name} has an invalid format.\"")};");
             writer.Close();
         }
 
         if (strings.Registry == "Iban")
-            writer.Line($"if (!IbanChecksumIsValid(value)) return {Names.NewError(formatError, $"\"{t} must be an IBAN with a valid check digits.\"")};");
+            writer.Line($"if (!IbanChecksumIsValid(value)) return {Names.NewError(formatError, $"\"{model.Name} must be an IBAN with a valid check digits.\"")};");
     }
 
     private static void IbanChecksum(SourceWriter writer)
@@ -469,52 +469,52 @@ internal static class SingleValueEmitter
 
     private static void RangeChecks(SourceWriter writer, PrimitiveModel model, RangeRule range)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         var value = v.Ordered("value");
         if (range.Min is { } min)
         {
             writer.Line(
-                $"if ({value}.CompareTo({v.Ordered("(" + min + ")")}) {( range.MinExclusive ? "<=" : "<" )} 0) return {Names.NewError(range.Error, $"$\"{t} must be {( range.MinExclusive ? "greater than" : "at least" )} {range.MinText}. Got {{value}}.\"")};"
+                $"if ({value}.CompareTo({v.Ordered("(" + min + ")")}) {( range.MinExclusive ? "<=" : "<" )} 0) return {Names.NewError(range.Error, $"$\"{model.Name} must be {( range.MinExclusive ? "greater than" : "at least" )} {range.MinText}. Got {{value}}.\"")};"
             );
         }
 
         if (range.Max is { } max)
         {
             writer.Line(
-                $"if ({value}.CompareTo({v.Ordered("(" + max + ")")}) {( range.MaxExclusive ? ">=" : ">" )} 0) return {Names.NewError(range.Error, $"$\"{t} must be {( range.MaxExclusive ? "less than" : "at most" )} {range.MaxText}. Got {{value}}.\"")};"
+                $"if ({value}.CompareTo({v.Ordered("(" + max + ")")}) {( range.MaxExclusive ? ">=" : ">" )} 0) return {Names.NewError(range.Error, $"$\"{model.Name} must be {( range.MaxExclusive ? "less than" : "at most" )} {range.MaxText}. Got {{value}}.\"")};"
             );
         }
     }
 
     private static void DateChecks(SourceWriter writer, PrimitiveModel model, DateRules dates, ClockInfo? clock)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         if (dates.WeekdaysOnly)
         {
             var (saturday, sunday) = v.IsNodaTime
                 ? ("global::NodaTime.IsoDayOfWeek.Saturday", "global::NodaTime.IsoDayOfWeek.Sunday")
                 : ("global::System.DayOfWeek.Saturday", "global::System.DayOfWeek.Sunday");
-            writer.Line($"if (value.DayOfWeek == {saturday} || value.DayOfWeek == {sunday}) return {Names.NewError(dates.Error, $"\"{t} must be a weekday.\"")};");
+            writer.Line($"if (value.DayOfWeek == {saturday} || value.DayOfWeek == {sunday}) return {Names.NewError(dates.Error, $"\"{model.Name} must be a weekday.\"")};");
         }
 
         if (clock is null) return;
         writer.Line($"var now = {Now(v, clock.Name)};");
         var value = v.Ordered("value");
-        if (dates.PastOnly) writer.Line($"if ({value}.CompareTo(now) >= 0) return {Names.NewError(dates.Error, $"\"{t} must be in the past.\"")};");
-        if (dates.FutureOnly) writer.Line($"if ({value}.CompareTo(now) <= 0) return {Names.NewError(dates.Error, $"\"{t} must be in the future.\"")};");
+        if (dates.PastOnly) writer.Line($"if ({value}.CompareTo(now) >= 0) return {Names.NewError(dates.Error, $"\"{model.Name} must be in the past.\"")};");
+        if (dates.FutureOnly) writer.Line($"if ({value}.CompareTo(now) <= 0) return {Names.NewError(dates.Error, $"\"{model.Name} must be in the future.\"")};");
         if (dates.MaxAge is { } age)
         {
             // At most MaxAge whole years old: born after the day MaxAge + 1 years ago.
             var tooOld = v.IsNodaTime ? $"now.PlusYears(-{age + 1})" : $"now.AddYears(-{age + 1})";
-            writer.Line($"if (value.CompareTo({tooOld}) <= 0) return {Names.NewError(dates.Error, $"\"{t} must be at most {age} years ago.\"")};");
+            writer.Line($"if (value.CompareTo({tooOld}) <= 0) return {Names.NewError(dates.Error, $"\"{model.Name} must be at most {age} years ago.\"")};");
         }
     }
 
     private static void StrongId(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         writer.Line("/// <summary>Creates a new ID." + ( v.Category == ValueCategory.Guid ? $" It is a version {model.GuidVersion} Guid." : " Only an ID of a Guid can be created." ) + "</summary>");
         if (v.Category == ValueCategory.Guid)
@@ -524,7 +524,7 @@ internal static class SingleValueEmitter
         else
         {
             writer.Line(
-                $"public static {t} Create() => throw new global::System.NotSupportedException(\"{t} holds a {v.Display}: only a strong ID of a Guid can be created.\");"
+                $"public static {t} Create() => throw new global::System.NotSupportedException(\"{model.Name} holds a {v.Display}: only a strong ID of a Guid can be created.\");"
             );
         }
 
@@ -587,13 +587,13 @@ internal static class SingleValueEmitter
 
     private static void Parsing(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         var vt = v.Display;
         var result = $"[{Names.MaybeNullWhen}(false)] out {t} result";
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static {t} Parse(string s, global::System.IFormatProvider? provider) =>");
-        writer.Line($"    TryParse(s, provider, out var result) ? result : throw new global::System.FormatException($\"'{{s}}' is not a valid {t}.\");");
+        writer.Line($"    TryParse(s, provider, out var result) ? result : throw new global::System.FormatException($\"'{{s}}' is not a valid {model.Name}.\");");
         writer.Line();
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static bool TryParse([{Names.NotNullWhen}(true)] string? s, global::System.IFormatProvider? provider, {result})");
@@ -626,7 +626,7 @@ internal static class SingleValueEmitter
 
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static {t} Parse(global::System.ReadOnlySpan<char> s, global::System.IFormatProvider? provider) =>");
-        writer.Line($"    TryParse(s, provider, out var result) ? result : throw new global::System.FormatException($\"'{{s.ToString()}}' is not a valid {t}.\");");
+        writer.Line($"    TryParse(s, provider, out var result) ? result : throw new global::System.FormatException($\"'{{s.ToString()}}' is not a valid {model.Name}.\");");
         writer.Line();
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static bool TryParse(global::System.ReadOnlySpan<char> s, global::System.IFormatProvider? provider, {result})");
@@ -651,7 +651,7 @@ internal static class SingleValueEmitter
         writer.Line();
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static {t} Parse(global::System.ReadOnlySpan<byte> utf8Text, global::System.IFormatProvider? provider) =>");
-        writer.Line($"    TryParse(utf8Text, provider, out var result) ? result : throw new global::System.FormatException(\"The text is not a valid {t}.\");");
+        writer.Line($"    TryParse(utf8Text, provider, out var result) ? result : throw new global::System.FormatException(\"The text is not a valid {model.Name}.\");");
         writer.Line();
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static bool TryParse(global::System.ReadOnlySpan<byte> utf8Text, global::System.IFormatProvider? provider, {result})");
@@ -790,7 +790,7 @@ internal static class SingleValueEmitter
 
     private static void Comparison(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         var compareValues = v.IsString
             ? "string.CompareOrdinal(left._value, right._value)"
@@ -820,7 +820,7 @@ internal static class SingleValueEmitter
         writer.Open();
         writer.Line("null => 1,");
         writer.Line($"{t} other => CompareTo(other),");
-        writer.Line($"_ => throw new global::System.ArgumentException(\"The object is not a {t}.\", nameof(obj)),");
+        writer.Line($"_ => throw new global::System.ArgumentException(\"The object is not a {model.Name}.\", nameof(obj)),");
         writer.Close(";");
         writer.Line();
         var nullable = model.IsStruct ? "" : "?";
@@ -835,7 +835,7 @@ internal static class SingleValueEmitter
 
     private static void Conversions(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var vt = model.Value!.Display;
         writer.Line($"/// <summary>The value of a {t}.</summary>");
         writer.Line($"public static explicit operator {vt}({t} value) => value.Value;");
@@ -847,7 +847,7 @@ internal static class SingleValueEmitter
 
     private static void Operators(SourceWriter writer, PrimitiveModel model, int operations)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var vt = model.Value!.Display;
         // Every result is checked again by the rules.
         const string summary = "/// <summary>Computes the value and creates the result, which throws when the rules reject it.</summary>";
@@ -861,7 +861,7 @@ internal static class SingleValueEmitter
 
     private static void TypeConverter(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         var vt = v.Display;
         writer.Line($"private sealed class {t}TypeConverter : global::System.ComponentModel.TypeConverter");
@@ -899,7 +899,7 @@ internal static class SingleValueEmitter
 
     private static void JsonConverter(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var v = model.Value!;
         // Public, so the JSON context of an application (System.Text.Json's source generator) can create it from another assembly.
         writer.Line("/// <summary>The System.Text.Json converter of the domain primitive.</summary>");
@@ -931,7 +931,7 @@ internal static class SingleValueEmitter
         writer.Line(
             $"public override {t} ReadAsPropertyName(ref {Names.Json}.Utf8JsonReader reader, global::System.Type typeToConvert, {Names.Json}.JsonSerializerOptions options) =>"
         );
-        writer.Line($"    TryParse(reader.GetString(), {Names.Invariant}, out var result) ? result : throw new {Names.Json}.JsonException(\"The property name is not a valid {t}.\");");
+        writer.Line($"    TryParse(reader.GetString(), {Names.Invariant}, out var result) ? result : throw new {Names.Json}.JsonException(\"The property name is not a valid {model.Name}.\");");
         writer.Line();
         writer.Line($"public override void WriteAsPropertyName({Names.Json}.Utf8JsonWriter writer, {t} value, {Names.Json}.JsonSerializerOptions options) =>");
         writer.Line("    writer.WritePropertyName(value.ToString());");

@@ -46,7 +46,6 @@ public class ValueObjectGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -81,9 +80,7 @@ public class ValueObjectGeneratorTests
                              }
                              """
                          )
-                        .Build()
-                        .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
-        await core.ShouldCompileCleanly();
+                        .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
         var result = await GeneratorTestBuilder
                           .Create()
@@ -104,11 +101,9 @@ public class ValueObjectGeneratorTests
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        await result.ShouldCompileCleanly();
-        var account = result.FinalCompilation.SyntaxTrees.Single(static z => Path.GetFileName(z.FilePath) == "Sample.Account.g.cs").ToString();
+        var account = result.FinalCompilation.SyntaxTrees.Single(static z => Path.GetFileName(z.FilePath).StartsWith("Sample.Account.Primitive.", StringComparison.Ordinal)).ToString();
         await account.Should().Contain("global::Sample.Core.Status.TryFromName(reader.GetString(), true, out var StatusNamed)");
         await account.Should().Contain("global::Sample.Core.Tier.TryFromName(reader.GetString(), true, out var TierNamed)");
         await account.Should().Contain("writer.WriteStringValue(global::System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(value.Status.Name));");
@@ -132,7 +127,6 @@ public class ValueObjectGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -154,7 +148,6 @@ public class ValueObjectGeneratorTests
             nodaTime: true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -176,7 +169,6 @@ public class ValueObjectGeneratorTests
             nodaTime: true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 }
