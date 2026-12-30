@@ -693,11 +693,13 @@ whatever its type.
   request with a body too: a generated controller keeps the member out of MVC's validation of the body, which would otherwise answer 400
   for a required string missing from it. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
   header is optional. gRPC and GraphQL carry the member as an ordinary member of its type.
+  Protocol Buffers can't tell an empty list from none, so a gRPC caller that sends an empty one is a caller without an entity tag. For a
+  change that must not go ahead without one, leave the null check out: `!request.IfMatch.ContainsEntityTag(rocket.Version)` refuses it.
 - **A list of entity tags**: a caller may send every version it holds (`If-Match: "7", "8"`), and the change goes ahead when one of them is
   current. An `[IfMatch]` member that is an array, a `List<T>` or an interface a list implements (`IReadOnlyList<T>`, `IEnumerable<T>`)
   gets all of them, several `If-Match` headers included, and `ContainsEntityTag` (in `Rocket.Surgery.LaunchPad.Foundation`) says whether
-  the current one is among them. A `byte[]` is one entity tag, and `IReadOnlyList<byte[]>` a list of them. When one entity tag of the
-  list doesn't parse, or `*` is among others, the whole header answers 400: the handler never sees a part of what the caller sent. A
+  the current one is among them. A `byte[]` is one entity tag, and `IReadOnlyList<byte[]>` a list of them; a list of
+  `byte` or of nullable items is LPAD1046. When one entity tag of the list doesn't parse or has no closing quote, or `*` is among others, the whole header answers 400: the handler never sees a part of what the caller sent. A
   member that is a single value answers 400 for a header that lists several, for the same reason.
 - **Weak entity tags** match as strong ones do. A proxy that compresses an answer often turns its `ETag` into a weak one, `W/"7"`, and
   the caller can only send back what it got. RFC 9110 asks for a strong comparison of `If-Match`, in which a weak entity tag never

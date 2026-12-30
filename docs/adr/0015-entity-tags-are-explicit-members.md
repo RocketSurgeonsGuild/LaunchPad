@@ -16,9 +16,9 @@ What the servers do answer themselves is what needs no knowledge of the state:
 
 `If-Match` is a list: a caller may send every version it holds, and the write goes ahead when any of them is current. A request takes the whole list by declaring its `[IfMatch]` member as one, an array, a `List<T>` or an interface a list implements, of a type an entity tag can have (`byte[]` stays one entity tag). The handler gets every entity tag in that type and asks once: `request.IfMatch is { } tags && !tags.ContainsEntityTag(rocket.Version)`. `ContainsEntityTag` is in Foundation, and answers no for an empty or missing list, so a forgotten null check refuses the write instead of letting it through.
 
-A header is taken whole or refused. One entity tag that does not parse, `*` among others, or several where the member is a single value answer 400, because the handler would otherwise compare a part of what the caller sent and answer 412 to somebody who holds the current version. `[ETag]` stays one value, as a response has one.
+A header is taken whole or refused. One entity tag that does not parse or whose quote is not closed, `*` among others, or several where the member is a single value answer 400, because the handler would otherwise compare a part of what the caller sent and answer 412 to somebody who holds the current version. `[ETag]` stays one value, as a response has one.
 
-Entity tags are compared weakly: `W/"7"` and `"7"` are the same one. RFC 9110 (section 13.1.1) asks for the strong comparison, in which a weak entity tag never matches. LaunchPad departs from it because a proxy that compresses an answer commonly weakens its `ETag`, and the caller can only send back what it got: with the strong comparison every write through such a proxy would answer 412. What the strong comparison protects is a write that needs the same bytes, such as a range of a file. The members here name a version of the state, which compression does not change.
+Entity tags are compared weakly: `W/"7"` and `"7"` are the same one. RFC 9110 (section 13.1.1) asks for the strong comparison, in which a weak entity tag never matches. LaunchPad departs from it because a proxy that compresses an answer commonly weakens its `ETag`, and the caller can only send back what it got: with the strong comparison every write through such a proxy would answer 412. What the RFC protects is a caller that wants no write if anything about the representation changed, its bytes included. LaunchPad gives that up: the members here name a version of the state, which compression does not change. An application that sends a weak `[ETag]` of its own gets the same comparison for its writes.
 
 A patch operation copies its `[IfMatch]` member to the `[IfMatch]` member of the request it patches, so one handler does the check for PUT and PATCH.
 
@@ -35,5 +35,6 @@ A patch operation copies its `[IfMatch]` member to the `[IfMatch]` member of the
 ## Consequences
 
 - gRPC and GraphQL carry both members as ordinary members. Nothing there reads a header.
+- Protocol Buffers has no empty list: over gRPC a caller that sends one sends none, and the handler gets null. A handler that must not write without an entity tag asks without the null check, `!request.IfMatch.ContainsEntityTag(rocket.Version)`, which refuses both.
 - A conditional GET costs as much on the server as an unconditional one.
 - `[ApiError(412)]` with no gRPC status answers `Aborted`. `FailedPrecondition` stays the status of `Conflict`.

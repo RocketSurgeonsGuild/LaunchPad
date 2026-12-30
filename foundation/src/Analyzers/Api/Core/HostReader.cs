@@ -821,7 +821,7 @@ internal static class HostReader
             var token = RouteToken(tokens, member.Name);
             // [IfMatch] is the If-Match header, read as an entity tag: its text is bound as a string, then converted to the member's type.
             var isEntityTag = Has(attribute, KnownNames.IfMatchAttribute);
-            var (entityTagType, entityTagCount) = EntityTagsOf(member.Type);
+            var (entityTagType, entityTagCount) = isEntityTag ? EntityTagsOf(member.Type) : (member.Type, EntityTagCount.One);
             var entityTag = isEntityTag ? EntityTagKindOf(entityTagType) : EntityTagKind.None;
             if (isEntityTag && entityTag == EntityTagKind.None)
             {
@@ -970,7 +970,7 @@ internal static class HostReader
     {
         var (item, count) = type switch
         {
-            IArrayTypeSymbol { Rank: 1, ElementType: { SpecialType: not SpecialType.System_Byte } element } => (element, EntityTagCount.Array),
+            IArrayTypeSymbol { Rank: 1, ElementType: var element } => (element, EntityTagCount.Array),
             INamedTypeSymbol { TypeArguments: [var argument] } named when named.OriginalDefinition.Is("System.Collections.Generic.List`1")
                                                                       || named.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_IEnumerable_T
                                                                              or SpecialType.System_Collections_Generic_ICollection_T
@@ -979,7 +979,8 @@ internal static class HostReader
                                                                              or SpecialType.System_Collections_Generic_IReadOnlyList_T => (argument, EntityTagCount.List),
             _ => (type, EntityTagCount.One),
         };
-        return count != EntityTagCount.One && item.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T ? (type, EntityTagCount.One) : (item, count);
+        // The bytes of a list are no entity tags of their own (a byte[] is one, in base 64), and an entity tag among others is never null.
+        return item.SpecialType == SpecialType.System_Byte || item.NullableAnnotation == NullableAnnotation.Annotated ? (type, EntityTagCount.One) : (item, count);
     }
 
     // The type an entity tag member converts to: the underlying type of a Nullable<T>, a byte[] as it is.

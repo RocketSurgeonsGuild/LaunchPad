@@ -224,6 +224,7 @@ public class EntityTagTests
             // One that doesn't parse refuses the header: the handler would see a part of it only.
             yield return () => (controllers, "listed", "\"7\", \"eight\"", HttpStatusCode.BadRequest, []);
             yield return () => (controllers, "required/listed", "\"AQI=\", \"not base 64\"", HttpStatusCode.BadRequest, []);
+            yield return () => (controllers, "listed", "\"7\", \"8", HttpStatusCode.BadRequest, []);
             // So does a list where the request takes one entity tag, whether or not it parses.
             yield return () => (controllers, "counted", "\"7\", \"8\"", HttpStatusCode.BadRequest, []);
             yield return () => (controllers, "row", "\"AQI=\", \"Aw==\"", HttpStatusCode.BadRequest, []);
@@ -253,8 +254,9 @@ public class EntityTagTests
 
     private static async Task<HttpResponseMessage> Echo(System.Net.Http.HttpClient http, string route, string? ifMatch, CancellationToken cancellationToken)
     {
-        // The required entity tags are DELETE operations, without a body, except required/edit, a PUT whose body has a required string.
-        using var request = route.StartsWith("required/", StringComparison.Ordinal) && route != "required/edit"
+        // The required entity tags are DELETE operations, without a body, except required/edit, a PUT whose body has a required string, and
+        // required/listed, one whose required list has to stay out of what MVC asks of the body.
+        using var request = route.StartsWith("required/", StringComparison.Ordinal) && route is not ( "required/edit" or "required/listed" )
             ? new HttpRequestMessage(HttpMethod.Delete, $"api/launches/tags/{route}")
             : new HttpRequestMessage(HttpMethod.Put, $"api/launches/tags/{route}")
             {

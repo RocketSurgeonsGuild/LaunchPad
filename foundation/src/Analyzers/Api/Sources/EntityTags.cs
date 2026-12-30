@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated
         /// <summary>
         ///     The opaque values of an <c>If-Match</c> header, each without its quotes and weak prefix; a value that isn't quoted is taken as it is.
         ///     None for no header, an empty one and <c>*</c>, which matches any current value. An empty list for a header that is no list of entity
-        ///     tags: one with text after a closing quote, or with <c>*</c> among others.
+        ///     tags: one with a quote that isn't closed, with text after a closing quote, or with <c>*</c> among others.
         /// </summary>
         public static global::System.Collections.Generic.List<string>? EntityTags(string? header)
         {
@@ -30,6 +30,8 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated
                 var quoted = position < header.Length && header[position] == '"';
                 // A quoted entity tag ends at the next quote; it can hold a comma.
                 var end = quoted ? header.IndexOf('"', position + 1) : header.IndexOf(',', position);
+                // Cut off, it could be the start of any longer one.
+                if (quoted && end < 0) return new global::System.Collections.Generic.List<string>();
                 if (end < 0) end = header.Length;
                 var tag = quoted ? header.Substring(position + 1, end - position - 1) : header.Substring(position, end - position).Trim();
                 if (!quoted && (tag.Length == 0 || tag == "*" || tag.IndexOf('"') >= 0)) return new global::System.Collections.Generic.List<string>();

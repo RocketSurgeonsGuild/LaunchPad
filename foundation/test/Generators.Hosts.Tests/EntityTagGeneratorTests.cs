@@ -241,6 +241,8 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     [Arguments("[property: IfMatch] int?[] Versions", "[property: ETag] int Version", "Request.Versions")]
     [Arguments("[property: IfMatch] System.Collections.Generic.IReadOnlyList<object> Versions", "[property: ETag] int Version", "Request.Versions")]
     [Arguments("[property: IfMatch] System.Collections.Generic.IReadOnlyList<int[]> Versions", "[property: ETag] int Version", "Request.Versions")]
+    [Arguments("[property: IfMatch] System.Collections.Generic.List<string?>? Versions", "[property: ETag] int Version", "Request.Versions")]
+    [Arguments("[property: IfMatch] System.Collections.Generic.IReadOnlyList<byte> Versions", "[property: ETag] int Version", "Request.Versions")]
     [Arguments("[property: IfMatch] System.Collections.Generic.HashSet<int> Versions", "[property: ETag] int Version", "Request.Versions")]
     [Arguments("[property: IfMatch] int[] Versions", "[property: ETag] int[] Version", "RocketModel.Version")]
     public async Task Should_Report_A_List_That_Cannot_Be_Entity_Tags(string ifMatch, string etag, string member)

@@ -7,6 +7,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 /// </summary>
 /// <example>
 ///     <code>
+/// // Without a null check a request that names no version is refused.
 /// if (request.IfMatch is { } tags &amp;&amp; !tags.ContainsEntityTag(rocket.Version)) return new PreconditionFailed();
 ///     </code>
 /// </example>
@@ -18,7 +19,8 @@ public static class EntityTags
     /// <param name="current">The version there is now.</param>
     /// <typeparam name="T">The type of an entity tag.</typeparam>
     /// <returns><see langword="true" /> when one of them equals <paramref name="current" />; never for an empty list or none.</returns>
-    public static bool ContainsEntityTag<T>(this IEnumerable<T>? tags, T current) => tags is { } && tags.Contains(current, EqualityComparer<T>.Default);
+    public static bool ContainsEntityTag<T>(this IEnumerable<T>? tags, T current) =>
+        tags is { } && current is { } && tags.Contains(current, EqualityComparer<T>.Default);
 
     /// <summary>Whether the current version, kept as bytes such as a row version, is among the entity tags.</summary>
     /// <param name="tags">The entity tags of the request.</param>

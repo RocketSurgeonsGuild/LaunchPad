@@ -40,5 +40,7 @@ public class EntityTagsTests
         await tags.ContainsEntityTag(8).Should().BeTrue();
         await tags.ContainsEntityTag(9).Should().BeFalse();
         await ( (long[]?)null ).ContainsEntityTag(0).Should().BeFalse();
+        // no version is not a version, whatever the caller sent
+        await new Uri?[] { null }.ContainsEntityTag(null).Should().BeFalse();
     }
 }
