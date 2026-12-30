@@ -433,7 +433,7 @@ internal sealed record PatchParameter(string Type, string Name, bool IsCancellat
 /// <summary>The <c>[IfMatch]</c> member of a patch request, and the member of the full request <c>HandlePatch</c> copies it to.</summary>
 internal sealed record PatchEntityTag(string PatchMember, string RequestMember, bool With);
 
-/// <summary>The patch helpers to write.</summary>
+/// <summary>The <c>HandlePatch</c> to write for one handler.</summary>
 internal sealed record PatchHandlerModel(
     string? Namespace,
     EquatableArray<string> Containers,

@@ -55,8 +55,9 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(contributorModels, static (output, model) => output.AddSource(model.HintName, ValidatorEmitter.Contributor(model)));
 
         // One validator for each type, from everything that declares rules for it, and the method that registers them all. A validator depends on
-        // what other types declare, so all of them are made together when one type changes, but each is a file of its own: only those whose text
-        // changed are added to the compilation again.
+        // what other types declare, so all of them are made together when one type changes, but each is a file of its own: after an edit to a
+        // type, only those whose text changed are added to the compilation again. Roslyn compares them one by one in their order, so a type that
+        // is added or removed adds those after it again too.
         var inOrder = contributors.Where(static z => z.Model is not null)
                                   .Collect()
                                   .Select(static (all, _) => all.OrderBy(static z => z.Order, StringComparer.Ordinal).Select(static z => z.Model!).ToEquatableArray());

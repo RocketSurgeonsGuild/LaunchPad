@@ -299,7 +299,7 @@ public class GeneratorCachingTests
         }
         """;
 
-    // One for each way a diagnostic gets its position: the reader of a declaration, and each check that compares several.
+    // The reader of a declaration, and the checks of an output of its own, which look the position up again.
     private static readonly Reported[] Problems =
         [
             new(typeof(MinimalApiGenerator), "LPAD1001", Wrong("[Operation<RocketModel>] public static partial class RocketsEndpoints;")),
@@ -311,6 +311,7 @@ public class GeneratorCachingTests
             ),
             new(typeof(MinimalApiGenerator), "LPAD1023", Wrong("[Creates<GetRocket>] public record Created(string Id); public record AddRocket(string Id) : IRequest<Created>; [Operation<AddRocket>] public static partial class RocketsEndpoints;")),
             new(typeof(MinimalApiGenerator), "LPAD1024", Wrong("[OperationHost(Version = \"2\", VersionInQueryString = true)] [Operation<GetRocket>] public static partial class RocketsEndpoints;")) { Without = "Asp.Versioning" },
+            new(typeof(MinimalApiGenerator), "LPAD1054", Wrong("[System.Obsolete, Deprecated(\"2030-01-01\")] public record OldRocket(string Id) : IRequest<RocketModel>; [Operation<OldRocket>(Verb = \"GET\", Route = \"old\")] public static partial class RocketsEndpoints;")) { Without = "Asp.Versioning" },
             new(typeof(ControllerGenerator), "LPAD1001", Wrong("[Operation<RocketModel>] public partial class RocketsController;")),
             new(
                 typeof(ControllerGenerator),
@@ -321,6 +322,7 @@ public class GeneratorCachingTests
             new(typeof(GraphQLMutationGenerator), "LPAD1001", Wrong("[Operation<RocketModel>] public partial class RocketMutations;")),
             new(typeof(GraphQLMutationGenerator), "LPAD1019", Wrong("[Operation<GetRocket>] public partial class RocketMutations;")),
             new(typeof(GrpcProtoServiceGenerator), "LPAD1040", ProtoFirst.Host("[Operation<GetRocket.Request>(Name = \"FindRocket\")]"), Contracts.For(Mediator.Keryx), ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings),
+            new(typeof(GrpcProtoServiceGenerator), "LPAD1041", ProtoFirst.Host("[Operation<GetRocket.Request>]"), Contracts.For(Mediator.Keryx), ProtoFirst.RocketsProto) { Without = "ZeroAlloc.Mapping" },
             new(typeof(GrpcProtoServiceGenerator), "LPAD1043", ProtoFirst.Host("[Operation<GetRocket.Request>]"), Contracts.For(Mediator.Keryx), ProtoFirst.RocketsProto),
             new(
                 typeof(PatchHandlerGenerator),
@@ -349,6 +351,7 @@ public class GeneratorCachingTests
             new(typeof(ValidatorGenerator), "LPAD3101", Wrong("[Validate] public record Pad<T>([property: NotEmpty] string Site);")),
             new(typeof(ValidatorGenerator), "LPAD3102", Wrong("public static partial class Rules { private sealed record Pad(string Site); private static void Validate(IValidationBuilder<Pad> v) => v.Ensure(x => x.Site).NotEmpty(); }")),
             new(typeof(ValidatorGenerator), "LPAD3112", Wrong("public partial class Pad { public string? Site { get; set; } private static void Validate(IValidationBuilder<Pad> v) => v.Ensure(x => x.Site).Must((pad, site) => pad.Site == site); } [InheritFrom(typeof(Pad))] public partial class EditPad;")),
+            new(typeof(ValidatorGenerator), "LPAD3112", Wrong("public partial class Pad { public string? Site { get; set; } private static void Validate(IValidationBuilder<Pad> v) => v.Ensure(x => x.Site).Must((pad, site) => pad.Site == site); } public partial class Tower { public string? Site { get; set; } private static void Validate(IValidationBuilder<Tower> v) => v.Include<Pad>(); }")),
             new(typeof(DomainPrimitiveGenerator), "LPAD2101", "using Rocket.Surgery.LaunchPad.Primitives;\nnamespace Sample { [StrongId<double>] public readonly partial record struct PadId; }"),
         ];
 
@@ -534,7 +537,7 @@ public class GeneratorCachingTests
         }
     }
 
-    // Below the using directives: the tracking generators copy those with the comments above them, so a line there is a real change to them.
+    // Below the using directives: the tracking generators and [InheritFrom] copy those with the comments above them, so a line there is a real change to them.
     private static string LineAbove(string source) => source.Insert(source.IndexOf("namespace", StringComparison.Ordinal), "// A line above.\n");
 
     private static GeneratorRunResult Result(GeneratorDriver driver, Case test) => Result(driver, test.Generator);

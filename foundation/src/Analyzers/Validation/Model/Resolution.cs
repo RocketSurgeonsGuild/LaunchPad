@@ -201,9 +201,7 @@ internal sealed class Resolver
 
     private readonly List<UncarriedRule> _uncarried = [];
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>Puts together what each type is validated by, and finds the rules a validator can't take from another type.</summary>
     /// <param name="attributed">The types whose members carry rules.</param>
     /// <param name="contributed">The functions and class validators, in the order their rules run.</param>
     public static (IReadOnlyList<MergedModel> Models, IReadOnlyList<UncarriedRule> Uncarried) Resolve(
