@@ -1027,8 +1027,7 @@ internal static class HostReader
 
     private static string NormalizeRoute(string route) => string.Join("/", route.Trim('/').Split('/').Select(s => s.StartsWith("{", StringComparison.Ordinal) ? "{}" : s.ToLowerInvariant()));
 
-    private static Dictionary<string, TypedConstant> Named(AttributeData? attribute) =>
-        attribute?.NamedArguments.ToDictionary(kv => kv.Key, kv => kv.Value) ?? [];
+    private static Dictionary<string, TypedConstant> Named(AttributeData? attribute) => attribute is null ? [] : AttributeSettings.Of(attribute);
 
     private static string? String(Dictionary<string, TypedConstant> args, string name) => args.TryGetValue(name, out var v) ? v.Value as string : null;
 
