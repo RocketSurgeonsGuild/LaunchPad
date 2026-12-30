@@ -14,7 +14,7 @@ The default [IIdempotencyStore](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery
 
 - Name: `GetAsync(string, CancellationToken)`
 - Returns: `ValueTask<ReadOnlyMemory<byte>>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L25-L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L25-L30)
 
 The entry stored for a key, or null when there is none.
 
@@ -48,7 +48,7 @@ public sealed class HybridCacheIdempotencyStore
 
 - Name: `RemoveAsync(string, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L67)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L67)
 
 Removes the entry of a key, if it has one.
 
@@ -82,7 +82,7 @@ public sealed class HybridCacheIdempotencyStore
 
 - Name: `SetAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L34)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L34)
 
 Stores the entry of a key, for as long as `expiration` says.
 
@@ -122,7 +122,7 @@ public sealed class HybridCacheIdempotencyStore
 
 - Name: `TryAddAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)`
 - Returns: `ValueTask<bool>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L43-L64)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L43-L64)
 
 Stores the entry of a key only when the key has none, so of two requests that begin at once with a key, one runs.
 

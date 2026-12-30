@@ -14,7 +14,7 @@ Scopes idempotency keys to the authenticated user who sends them: registers [Use
 - Name: `Priority`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/foundation/src/AspNetCore/Joints/IdempotencyScopeJoint.cs#L25)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.3082c7062c1bd79b5c4ccd6ef5d5cfc49a5e190d/foundation/src/AspNetCore/Joints/IdempotencyScopeJoint.cs#L25)
 
 Runs after every joint that doesn't say when it runs.
 
