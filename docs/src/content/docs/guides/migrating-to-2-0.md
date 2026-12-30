@@ -478,6 +478,12 @@ The package of the same ID published as `2.0.1-beta` held something else; see th
   properties only.
 - A type that has nothing to copy, such as an enum or `typeof(Page<>)`, is an error (LPAD0009).
 
+## A GraphQL input gives a value that is sent as null its default
+
+The members of an `IOptionalTracking<T>` input are nullable, so a client can send null for one that can't be null. An enum then ended in a
+`NullReferenceException` in `ApplyChanges`, or was ignored where the tracking type is a struct. It gets its default now, as a number always
+did.
+
 ## AutoMapper and Azure Functions are gone
 
 - **AutoMapper.** The `Mapping` packages, which held AutoMapper profiles and converters, are gone, and nothing in LaunchPad uses

@@ -1534,6 +1534,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Problem.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Setting.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Setting.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.UnreadableSetting(string! Host, string! Setting, string! Problem, Rocket.Surgery.LaunchPad.Generation.LocationInfo? Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.FileImports
 Rocket.Surgery.LaunchPad.Analyzers.FixAllDiagnostics
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile!
@@ -2806,11 +2807,16 @@ static Rocket.Surgery.LaunchPad.Analyzers.Events.EventNames.Packages(Rocket.Surg
 static Rocket.Surgery.LaunchPad.Analyzers.Events.ReceivedRequests.Find(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Events.ReceivedRequests?
 static Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? left, Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? left, Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.FileImports.Around(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.SyntaxNode! node) -> System.Collections.Generic.IEnumerable<string!>!
+static Rocket.Surgery.LaunchPad.Analyzers.FileImports.HasUnknownType(Microsoft.CodeAnalysis.ITypeSymbol! type) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.FileImports.NamespacesOf(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.INamedTypeSymbol! target) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamespaceSymbol!>!
+static Rocket.Surgery.LaunchPad.Analyzers.FileImports.OfUnknownTypes(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.INamedTypeSymbol! target, System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.ISymbol!>! members) -> System.Collections.Generic.IEnumerable<string!>!
 static Rocket.Surgery.LaunchPad.Analyzers.FixAllDiagnostics.OfAsync(Microsoft.CodeAnalysis.CodeFixes.FixAllContext! context) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.Diagnostic!>!>!
 static Rocket.Surgery.LaunchPad.Analyzers.FixAllDiagnostics.Scopes.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.CodeFixes.FixAllScope>
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.operator !=(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.operator ==(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.HasPartOfAttribute(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Lines(System.Collections.Generic.IEnumerable<string!>! lines) -> System.Collections.Generic.IEnumerable<string!>!
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.operator !=(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.operator ==(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration, bool hasAttributes, System.Collections.Generic.ICollection<Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo!>! diagnostics, params string![]! bases) -> Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame!

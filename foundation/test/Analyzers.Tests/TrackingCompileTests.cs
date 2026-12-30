@@ -92,6 +92,9 @@ public class TrackingCompileTests() : GeneratorTest()
         new("a record struct", "public record struct Model { public int Count { get; set; } }", "public partial record struct Patch : IPropertyTracking<Model>; public partial record struct Input : IOptionalTracking<Patch>;", "int Count"),
         new("a readonly record struct", "public record Unused;", "public record struct Model { public int Count { get; set; } } public readonly partial record struct Patch : IPropertyTracking<Model>; public readonly partial record struct Input : IOptionalTracking<Patch>;", "int Count"),
         new("a member an interface declares", "public interface IHaveCode { string Code { get; set; } } public record Model : IHaveCode { string IHaveCode.Code { get; set; } = \"\"; public int Count { get; init; } }", Both, "int Count"),
+        new("a member of its own that has the name of a variable", "public record Model { public int Count { get; init; } }", "public partial record Patch : IPropertyTracking<Model> { public int value { get; init; } } public partial record Input : IOptionalTracking<Patch>;", "int Count"),
+        new("a constructor parameter that has the name of a variable", "public record Model { public int Count { get; init; } }", "public partial record Patch(int value) : IPropertyTracking<Model>; public partial record Input : IOptionalTracking<Patch>;", "int Count"),
+        new("a record struct that is both", "public record Unused;", "public record struct Model { public int Count { get; set; } } public partial record struct Patch : IPropertyTracking<Model>; public record struct Other { public int Size { get; set; } } public partial record struct Input : IPropertyTracking<Other>, IOptionalTracking<Patch>; public partial record struct Last : IOptionalTracking<Input>;", "int Count", "int Size"),
         new("a setter only the request can call", "public class Model { public int Id { get; private set; } public int Count { get; set; } }", BothClasses, "int Count"),
     ];
 
@@ -155,6 +158,100 @@ public class TrackingCompileTests() : GeneratorTest()
                           .CompileAsync(TestContext.CancellationToken);
 
         await Properties(result, "Patch", "Assigned").Should().BeEquivalentTo(["int Count"]);
+    }
+
+    // What the input has from [InheritFrom] isn't optional, and Create sets it where the tracking type has it from there too.
+    [Test]
+    public async Task Should_Set_What_Both_Types_Have_From_InheritFrom()
+    {
+        var result = await Builder
+                          .WithGenerator<InheritFromGenerator>()
+                          .AddSources(
+                               Contracts("public record Own { public int Id { get; init; } } public record Model { public int Id { get; init; } public int Count { get; init; } }"),
+                               Requests("[InheritFrom(typeof(Own))] public partial record Patch : IPropertyTracking<Model>; [InheritFrom(typeof(Own))] public partial record Input : IOptionalTracking<Patch>;")
+                           )
+                          .CompileAsync(TestContext.CancellationToken);
+
+        var type = result.Assembly!.GetType("Sample.Requests.Input", throwOnError: true)!;
+        dynamic input = Activator.CreateInstance(type)!;
+        type.GetProperty("Id")!.SetValue(input, 5);
+
+        await ( (int)input.Create().Id ).Should().BeEqualTo(5);
+    }
+
+    // The value of the input's own member would be lost without a word: a tracked member is optional, and the input can't have both.
+    [Test]
+    public async Task Should_Not_Compile_Where_InheritFrom_Gives_The_Input_A_Tracked_Member()
+    {
+        var result = await Builder
+                          .WithGenerator<InheritFromGenerator>()
+                          .AddSources(
+                               Contracts("public record Own { public int Count { get; init; } } public record Model { public int Count { get; init; } }"),
+                               Requests("public partial record Patch : IPropertyTracking<Model>; [InheritFrom(typeof(Own))] public partial record Input : IOptionalTracking<Patch>;")
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.FinalDiagnostics.Where(static z => z.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).Select(static z => z.Id).Should().Contain("CS0102");
+    }
+
+    // The generators don't see each other's types: the name is all there is of one, and it is found as it is where the member is declared.
+    [Test]
+    [Arguments("Late.LateType? Late", "")]
+    [Arguments("LateType? Late", "using Sample.Late;")]
+    [Arguments("LateType Late", "using Sample.Late;")]
+    [Arguments("LateType[]? Late", "using Sample.Late;")]
+    [Arguments("Sample.Parts.Box<LateType>? Late", "using Sample.Late;")]
+    [Arguments("LateKind Late", "using Sample.Late;")]
+    [Arguments("LateKind? Late", "using Sample.Late;")]
+    [Arguments("Alias? Late", "using Alias = Sample.Late.LateType;")]
+    [Arguments("LateOfContracts? Late", "")]
+    public async Task Should_Find_A_Type_Another_Generator_Writes(string member, string imports)
+    {
+        var result = await Builder
+                          .WithGenerator<InheritFromCompileTests.LateGenerator>()
+                          .AddSources(
+                               Types,
+                               "#nullable enable\n" + imports + "\nnamespace Sample.Contracts { public record Model { public " + member + " { get; init; } = default!; } }",
+                               Requests(Both + " public partial record Second(int Id) : IPropertyTracking<Model>;")
+                           )
+                          .CompileAsync(TestContext.CancellationToken);
+
+        await Properties(result, "Patch", "Assigned").Should().HaveSingleItem();
+        await Properties(result, "Input", "Optional").Should().HaveSingleItem();
+    }
+
+    [Test]
+    public async Task Should_Give_An_Enum_Another_Generator_Writes_Its_Default()
+    {
+        var result = await Builder
+                          .WithGenerator<InheritFromCompileTests.LateGenerator>()
+                          .AddSources(
+                               "using Sample.Late; namespace Sample.Contracts { public record Model { public LateKind Kind { get; init; } = LateKind.Second; } }",
+                               Requests(Both)
+                           )
+                          .CompileAsync(TestContext.CancellationToken);
+
+        dynamic input = Activator.CreateInstance(result.Assembly!.GetType("Sample.Requests.Input", throwOnError: true)!)!;
+        var property = ( (object)input ).GetType().GetProperty("Kind")!;
+        property.SetValue(input, Activator.CreateInstance(property.PropertyType, [null]));
+        dynamic model = Activator.CreateInstance(result.Assembly.GetType("Sample.Contracts.Model", throwOnError: true)!)!;
+
+        await ( (int)input.Create().ApplyChanges(model).Kind ).Should().BeEqualTo(0);
+    }
+
+    // What the tracking type tracks by hand and only it can set has no place on the input.
+    [Test]
+    public async Task Should_Leave_Out_What_Only_The_Tracking_Type_Can_Set()
+    {
+        var result = await Builder
+                          .AddSources(
+                               Contracts("public record Model { public int Count { get; init; } }"),
+                               Requests("public partial record Patch : IPropertyTracking<Model> { public Assigned<int> Size { get; private set; } = Assigned<int>.Empty(0); } public partial record Input : IOptionalTracking<Patch>;")
+                           )
+                          .CompileAsync(TestContext.CancellationToken);
+
+        await Properties(result, "Input", "Optional").Should().BeEquivalentTo(["int? Count"]);
     }
 
     // A GraphQL client can send null for a value that can't be null, since the optional input has to be nullable: the request gets its default.

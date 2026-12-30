@@ -100,9 +100,9 @@ public class InheritFromGenerator : IIncrementalGenerator
         var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
         writer.OpenFile(
             frame,
-            [.. DirectivesOf(compilation, target, sources), .. Lines(sources.SelectMany(z => Imports(compilation, target, z.Attribute, z.Source)))],
+            [.. DirectivesOf(compilation, target, sources), .. GeneratedFileFrame.Lines(sources.SelectMany(z => Imports(compilation, target, z.Attribute, z.Source)))],
             // Nearer than what is imported, as they are for the source.
-            [.. Lines(sources.SelectMany(z => ImportsAround(compilation, target, z.Attribute, z.Source)))]
+            [.. GeneratedFileFrame.Lines(sources.SelectMany(z => ImportsAround(compilation, target, z.Attribute, z.Source)))]
         );
         var isFirst = true;
         foreach (var (attribute, source) in sources)
@@ -118,13 +118,6 @@ public class InheritFromGenerator : IIncrementalGenerator
         // A declaration can have both attributes, and each has its own file.
         var content = attributes is [{ AttributeClass.IsGenericType: true }, ..] ? "GenericInheritFrom" : "InheritFrom";
         return new(HintNames.Of(target, declaration, content), writer.ToString());
-    }
-
-    // Each line once, and an empty one after them.
-    private static IEnumerable<string> Lines(IEnumerable<string> lines)
-    {
-        string[] distinct = [.. lines.Distinct(StringComparer.Ordinal)];
-        return distinct.Length == 0 ? [] : distinct.Append("");
     }
 
     // What the compiler doesn't report for the copied code where it is written.
@@ -289,38 +282,16 @@ public class InheritFromGenerator : IIncrementalGenerator
         var members = WithImports(compilation, target, attribute, source);
         if (members.Length == 0) yield break;
         var hasUnknownName = members.Any(member => CopiedDeclaration.HasUnknownName(member, compilation));
-        var ofTarget = target.ContainingNamespace.ToDisplayString() + ".";
-        for (var space = compilation.GetCompilationNamespace(source.ContainingNamespace); space is { IsGlobalNamespace: false }; space = space.ContainingNamespace)
+        foreach (var space in FileImports.NamespacesOf(compilation, source, target))
         {
-            if (ofTarget.StartsWith(space.ToDisplayString() + ".", StringComparison.Ordinal)) yield break;
             if (hasUnknownName || space.GetTypeMembers().Any(static z => z.MightContainExtensionMethods)) yield return "using " + space.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ";";
         }
     }
 
     // What the file of the source imports, for the extension methods the copied code calls and for what can't be named in full yet. Every type that is
     // found is named in full.
-    private static IEnumerable<string> Imports(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
-    {
-        var directives = WithImports(compilation, target, attribute, source)
-                        .SelectMany(static member => member.Ancestors())
-                        .Distinct()
-                        .SelectMany(
-                             static node => node switch
-                             {
-                                 CompilationUnitSyntax file => file.Usings,
-                                 BaseNamespaceDeclarationSyntax space => space.Usings,
-                                 _ => default,
-                             }
-                         )
-                        .Where(static directive => directive.GlobalKeyword.IsKind(SyntaxKind.None));
-        foreach (var directive in directives)
-        {
-            var symbol = compilation.GetSemanticModel(directive.SyntaxTree).GetSymbolInfo(directive.NamespaceOrType).Symbol;
-            // What isn't there yet is imported as it is written. An alias of what is there was replaced by it.
-            if (symbol is null or IErrorTypeSymbol) yield return directive.WithoutTrivia().ToString();
-            else if (directive.Alias is null) yield return ( directive.StaticKeyword.IsKind(SyntaxKind.None) ? "using " : "using static " ) + symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ";";
-        }
-    }
+    private static IEnumerable<string> Imports(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source) =>
+        WithImports(compilation, target, attribute, source).SelectMany(member => FileImports.Around(compilation, member));
 
     private static bool WriteMembers(SourceWriter writer, List<DiagnosticInfo> diagnostics, Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
     {

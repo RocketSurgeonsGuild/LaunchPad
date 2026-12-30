@@ -5,8 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 /// <summary>
-///     What a file with a part of a type opens around it, as text, so a generator can read it in its transform and compare it by value. The file
-///     imports nothing: what is in it names every type from the global namespace on, which no namespace or type of the application can hide.
+///     What a file with a part of a type opens around it, as text, so a generator can read it in its transform and compare it by value. What
+///     is in the file names every type from the global namespace on, which no namespace or type of the application can hide. It imports only what
+///     copied code needs and what can't be named so yet (<see cref="FileImports" />).
 /// </summary>
 /// <param name="Namespace">The namespace of the type, or null for the global one.</param>
 /// <param name="ContainingTypes">The types the type is nested in, outermost first, as their declaration lines.</param>
@@ -45,6 +46,13 @@ internal sealed record GeneratedFileFrame(string? Namespace, EquatableArray<stri
           + Generation.ContainingTypes.SelfReference(type)
           + ( bases.Length == 0 ? "" : " : " + string.Join(", ", bases) )
         );
+    }
+
+    /// <summary>Each line once, and an empty one after them.</summary>
+    public static IEnumerable<string> Lines(IEnumerable<string> lines)
+    {
+        string[] distinct = [.. lines.Distinct(StringComparer.Ordinal)];
+        return distinct.Length == 0 ? [] : distinct.Append("");
     }
 
     /// <summary>
