@@ -895,6 +895,8 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
     {
         var clients = new Clients();
         var builder = Host.CreateEmptyApplicationBuilder(new());
+        // As EventsJoint does. The inbox needs no publisher of its own.
+        builder.Services.AddLaunchPadEvents();
         builder.Services.AddDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, ConnectionString));
         builder.Services.AddInboxEvent<LaunchContext, Launched>(Control, nameof(Launched));
         clients.Register(builder.Services);
