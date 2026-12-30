@@ -10,10 +10,13 @@ namespace Rocket.Surgery.LaunchPad.Spatial;
 /// <summary>
 ///     A converter for
 /// </summary>
-public class WktConverterFactory : GeoJsonConverterFactory
+/// <param name="factory">Creates the geometries that are read.</param>
+/// <param name="writeGeometryBBox">Whether a "bbox" is written for a plain geometry.</param>
+/// <param name="idPropertyName">The name of the <see cref="IAttributesTable" /> property that stands for a feature's "id".</param>
+public class WktConverterFactory(GeometryFactory factory, bool writeGeometryBBox, string idPropertyName) : GeoJsonConverterFactory(factory, writeGeometryBBox, idPropertyName)
 {
-    private static readonly HashSet<Type> GeometryTypes = new()
-    {
+    private static readonly HashSet<Type> GeometryTypes =
+    [
         typeof(Geometry),
         typeof(Point),
         typeof(LineString),
@@ -22,9 +25,9 @@ public class WktConverterFactory : GeoJsonConverterFactory
         typeof(MultiLineString),
         typeof(MultiPolygon),
         typeof(GeometryCollection),
-    };
+    ];
 
-    private readonly GeometryFactory _factory;
+    private readonly GeometryFactory _factory = factory;
 
     /// <summary>
     ///     Creates an instance of this class using the defaults.
@@ -54,21 +57,6 @@ public class WktConverterFactory : GeoJsonConverterFactory
     public WktConverterFactory(GeometryFactory factory, bool writeGeometryBBox)
         : this(factory, writeGeometryBBox, DefaultIdPropertyName)
     {
-    }
-
-    /// <summary>
-    ///     Creates an instance of this class using the provided <see cref="GeometryFactory" />, the
-    ///     given value for whether or not we should write out a "bbox" for a plain geometry, and
-    ///     the given "magic" string to signal when an <see cref="IAttributesTable" /> property is
-    ///     actually filling in for a Feature's "id".
-    /// </summary>
-    /// <param name="factory"></param>
-    /// <param name="writeGeometryBBox"></param>
-    /// <param name="idPropertyName"></param>
-    public WktConverterFactory(GeometryFactory factory, bool writeGeometryBBox, string idPropertyName)
-        : base(factory, writeGeometryBBox, idPropertyName)
-    {
-        _factory = factory;
     }
 
     /// <inheritdoc />
