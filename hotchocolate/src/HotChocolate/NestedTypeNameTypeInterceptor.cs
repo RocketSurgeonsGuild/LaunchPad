@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.HotChocolate;
 /// <summary>
 ///     Adds a type interceptor to be aware of nested types and ensure that they get named with the outer type and the inner type combined
 /// </summary>
-public class NestedTypeNameTypeInterceptor : TypeInterceptor
+public sealed class NestedTypeNameTypeInterceptor : TypeInterceptor
 {
     /// <inheritdoc />
     public override void OnBeforeCompleteName(ITypeCompletionContext completionContext, TypeSystemConfiguration configuration)

@@ -36,7 +36,7 @@ public class SdkFileBasedAppTests(string targetFramework)
             using var host = await Host.CreateApplicationBuilder(args).ConfigureDovetail();
             System.Console.WriteLine($"HealthChecks:{host.Services.GetService(typeof(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService)) is not null}");
             System.Console.WriteLine($"Clock:{host.Services.GetService(typeof(NodaTime.IClock))?.GetType().Name}");
-            System.Console.WriteLine($"Foundation:{typeof(Rocket.Surgery.LaunchPad.Foundation.FoundationOptions).Assembly.GetName().Name}");
+            System.Console.WriteLine($"Foundation:{typeof(Rocket.Surgery.LaunchPad.Foundation.NotFoundException).Assembly.GetName().Name}");
             """,
             Cancellation
         );

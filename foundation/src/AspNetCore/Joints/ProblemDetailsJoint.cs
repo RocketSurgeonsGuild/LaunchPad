@@ -21,7 +21,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class ProblemDetailsJoint : IServiceJoint
+public sealed class ProblemDetailsJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

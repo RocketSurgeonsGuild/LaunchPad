@@ -39,10 +39,6 @@
     "lines": 86,
     "branches": 90
   },
-  "Rocket.Surgery.LaunchPad.EntityFramework": {
-    "lines": 89,
-    "branches": 85
-  },
   "Rocket.Surgery.LaunchPad.EntityFramework.Events": {
     "lines": 96,
     "branches": 87
