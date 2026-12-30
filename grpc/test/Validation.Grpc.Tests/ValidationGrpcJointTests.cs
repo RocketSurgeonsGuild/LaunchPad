@@ -113,6 +113,48 @@ public class ValidationGrpcJointTests
         await notices.RootElement[0].GetProperty("severity").GetString().Should().BeEqualTo("Warning");
     }
 
+    // The trailer of a call that succeeds with more warnings than fit is as long as the application lets it be, for a stream too.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Keeps_The_Notices_Within_The_Limits_Of_The_Application(bool isStream)
+    {
+        var usual = await Notices(new(), isStream);
+        var limited = await Notices(new(Options.Create(new ValidationLimits { MaxNoticesSize = 600 })), isStream);
+
+        // gRPC writes the bytes in base 64, which is what the limit counts.
+        await Convert.ToBase64String(usual).Length.Should().BeGreaterThan(600);
+        await Convert.ToBase64String(limited).Length.Should().BeLessThanOrEqualTo(600);
+        using var notices = JsonDocument.Parse(limited);
+        await notices.RootElement[0].GetProperty("path").GetString().Should().BeEqualTo("Crew[0]");
+        await notices.RootElement.EnumerateArray().Last().GetProperty("code").GetString().Should().BeEqualTo(ValidationLimits.MoreFailures);
+
+        static async Task<byte[]> Notices(ValidationInterceptor interceptor, bool isStream)
+        {
+            var trailers = new Metadata();
+            var context = Mock.Of<ServerCallContext>();
+            context.ResponseTrailersCore.Returns(trailers);
+            if (isStream)
+            {
+                await interceptor.ServerStreamingServerHandler("request", IServerStreamWriter<string>.Mock().Object, context.Object, (_, _, _) => Task.FromResult(Warn()));
+            }
+            else
+            {
+                await interceptor.UnaryServerHandler("request", context.Object, (_, _) => Task.FromResult(Warn()));
+            }
+
+            return trailers.GetValueBytes(ValidationInterceptor.NoticesTrailer)!;
+        }
+
+        static string Warn()
+        {
+            ValidationNotices.Current!.Add(
+                new ValidationResult([.. Enumerable.Range(0, 20).Select(number => new ValidationFailure($"Crew[{number}]", "LessThan", "Crew is over 7", ValidationSeverity.Warning))])
+            );
+            return "called";
+        }
+    }
+
     [Test]
     public async Task Passes_Other_Exceptions_Through()
     {

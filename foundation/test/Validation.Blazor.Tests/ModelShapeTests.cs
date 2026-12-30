@@ -390,11 +390,17 @@ public class ModelShapeTests
 
         public Task<bool> Submit() => _rendered.InvokeAsync(() => Context.ValidateAsync());
         public Task Change(object owner, string member) => _rendered.InvokeAsync(() => Context.NotifyFieldChanged(new(owner, member)));
-        public Task Settled(object owner, string member) => _rendered.WaitForStateAsync(() => !Context.IsValidationPending(new FieldIdentifier(owner, member)));
         public string[] Messages() => [.. Context.GetValidationMessages()];
         public string[] Messages(object owner, string member) => [.. Context.GetValidationMessages(new FieldIdentifier(owner, member))];
         public void Replace(object model) => _rendered.Render(parameters => parameters.Add(z => z.Value, new(model)));
         public void RemoveValidator() => _rendered.Render(parameters => parameters.Add(z => z.Value, Context).Add(z => z.ChildContent, (RenderFragment?)null));
         public ValueTask DisposeAsync() => _bunit.DisposeAsync();
+
+        // bUnit's own wait looks again only when something renders, which nothing here does once the rules of a field have run.
+        public async Task Settled(object owner, string member)
+        {
+            using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            while (await _rendered.InvokeAsync(() => Context.IsValidationPending(new FieldIdentifier(owner, member)))) await Task.Delay(5, patience.Token);
+        }
     }
 }
