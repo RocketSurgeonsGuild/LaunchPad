@@ -85,7 +85,7 @@ package it is part of:
 
 `LaunchPadEnableHosting`, `LaunchPadEnableAspNetCore` and `LaunchPadEnableOpenTelemetry` turn off the packages that come with the
 host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. `LaunchPadEnableEventsAsyncApi` turns off the AsyncAPI documents of
-events, `LaunchPadEnableEventsAzureServiceBus` what Azure Service Bus adds, and `LaunchPadEnableEventsEntityFramework` its outbox and inbox alone. Dovetail's own
+events, `LaunchPadEnableEventsAzureServiceBus` what Azure Service Bus adds, `LaunchPadEnableEventsConsumers` what receives, and `LaunchPadEnableEventsEntityFramework` its outbox and inbox alone. Dovetail's own
 packages have properties of their own, such as `DovetailEnableSerilog` and `DovetailEnableOpenTelemetry`.
 
 ## Logging and telemetry sinks

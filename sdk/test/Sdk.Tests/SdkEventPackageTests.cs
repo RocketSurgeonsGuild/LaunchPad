@@ -111,6 +111,17 @@ public class SdkEventPackageTests(string targetFramework)
     }
 
     /// <summary>
+    ///     An ASP.NET Core application with the triggers receives, so it gets the package that does, although it has no Keryx of its own.
+    /// </summary>
+    [Test]
+    public async Task Should_Add_Receiving_To_An_AspNetCore_Application_With_The_Triggers()
+    {
+        await ( await Added(HostModel.AspNetCore, [ServiceBus, AzureFunctions]) ).Should().BeEquivalentTo([Topics, Subscriptions, AsyncApi]);
+        await ( await Added(HostModel.AspNetCore, [ServiceBus, AzureFunctions], "LaunchPadEnableEventsConsumers") ).Should().BeEquivalentTo([Topics, AsyncApi]);
+        await ( await Added(HostModel.AspNetCore, [Topics, Subscriptions, Npgsql, Keryx], "LaunchPadEnableEventsAzureServiceBus") ).Should().BeEmpty();
+    }
+
+    /// <summary>
     ///     A worker or a library that uses Azure Service Bus is left as it is: LaunchPad's package would bring Foundation, which gives every
     ///     <c>HttpClient</c> retries and service discovery. So is an application that opted out of the package that brings Foundation anyway.
     /// </summary>
@@ -319,8 +330,8 @@ public class SdkEventPackageTests(string targetFramework)
     }
 
     /// <summary>
-    ///     An application that only receives has nothing that sends, not even the publisher: it creates its topic and subscription, receives from
-    ///     them and settles what it was sent.
+    ///     An application that only receives, without an inbox, has nothing that sends, not even the publisher: it creates its topic and
+    ///     subscription, receives from them and settles what it was sent. The inbox shares its tables with the outbox and brings the publisher.
     /// </summary>
     [Test]
     public async Task Should_Receive_Without_What_Sends()
