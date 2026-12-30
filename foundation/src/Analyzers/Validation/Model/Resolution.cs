@@ -36,6 +36,9 @@ internal sealed class MergedModel(TargetModel target)
     /// <summary>For a view model: the rule methods of the type it is of that can check one of its members.</summary>
     public Dictionary<string, List<CarriedCall>> MutableMembers { get; } = [with(StringComparer.Ordinal)];
 
+    /// <summary>The rules of the members a view model has too, those that can't be applied to one of its members alone included.</summary>
+    public List<SourceMemberRef> MutableRules { get; } = [];
+
     /// <summary>Whether a rule declared for the type waits.</summary>
     public bool DeclaredAsync { get; set; }
 
@@ -199,11 +202,14 @@ internal sealed class Resolver
     private readonly Dictionary<string, MergedModel> _byType = [with(StringComparer.Ordinal)];
     private readonly Dictionary<string, SourceRef> _referenced = [with(StringComparer.Ordinal)];
 
-    public List<DiagnosticModel> Diagnostics { get; } = [];
+    private readonly List<UncarriedRule> _uncarried = [];
 
-    public static (IReadOnlyList<MergedModel> Models, IReadOnlyList<DiagnosticModel> Diagnostics) Resolve(
+    /// <summary>Puts together what each type is validated by, and finds the rules a validator can't take from another type.</summary>
+    /// <param name="attributed">The types whose members carry rules.</param>
+    /// <param name="contributed">The functions and class validators, in the order their rules run.</param>
+    public static (IReadOnlyList<MergedModel> Models, IReadOnlyList<UncarriedRule> Uncarried) Resolve(
         ImmutableArray<ValidatedTypeModel> attributed,
-        ImmutableArray<ContributorModel> contributed
+        EquatableArray<ContributorModel> contributed
     )
     {
         var resolver = new Resolver();
@@ -214,7 +220,7 @@ internal sealed class Resolver
             merged.Links = model.Links;
         }
 
-        foreach (var model in contributed.OrderBy(static z => z.Order, StringComparer.Ordinal))
+        foreach (var model in contributed)
         {
             var merged = resolver.For(model.Target);
             merged.Contributors.Add(model);
@@ -233,7 +239,7 @@ internal sealed class Resolver
             resolver.Cycles(model);
         }
 
-        return ([.. all.Where(static z => z.WillEmit)], resolver.Diagnostics);
+        return ([.. all.Where(static z => z.WillEmit)], resolver._uncarried);
     }
 
     private MergedModel For(TargetModel target)
@@ -282,7 +288,9 @@ internal sealed class Resolver
         }
 
         var declared = ByName(model.Links?.Declared ?? EquatableArray<CopiedMemberModel>.Empty);
-        foreach (var link in ( model.Links?.Inherits.Items ?? [] ).Concat(model.Contributors.SelectMany(static z => z.Includes)))
+        var links = ( model.Links?.Inherits.Items ?? [] ).Select((link, index) => (Link: link, Owner: model.Target.Type, Index: index));
+        var includes = model.Contributors.SelectMany(static z => z.Includes.Select((link, index) => (Link: link, Owner: z.HintName, Index: index)));
+        foreach (var (link, owner, index) in links.Concat(includes))
         {
             var copied = ByName(link.Members);
             foreach (var source in SourcesOf(link.Source, model))
@@ -292,7 +300,7 @@ internal sealed class Resolver
                     if (rule.Member.Length == 0 || !copied.TryGetValue(rule.Member, out var type)) continue;
                     if (Refusal(rule, link.Name, type, name => copied.ContainsKey(name) || declared.ContainsKey(name)) is { } reason)
                     {
-                        Report(Validation.Diagnostics.RulesNotCarried, link.Location, rule.Member, link.Name, model.Target.DocumentationName, reason);
+                        _uncarried.Add(new(owner, index, new[] { rule.Member, link.Name, model.Target.DocumentationName, reason }.ToEquatableArray()));
                         continue;
                     }
 
@@ -339,6 +347,7 @@ internal sealed class Resolver
                     {
                         // A rule that reads the whole value is left to the validation of the whole view model.
                         if (rule.Member.Length == 0 || !members.TryGetValue(rule.Member, out var type)) continue;
+                        model.MutableRules.Add(rule);
                         if (Refusal(rule, "", type, members.ContainsKey) is not null) continue;
                         if (!model.MutableMembers.TryGetValue(rule.Member, out var calls)) model.MutableMembers.Add(rule.Member, calls = []);
                         calls.Add(new(source, rule));
@@ -469,7 +478,4 @@ internal sealed class Resolver
             }
         }
     }
-
-    private void Report(Microsoft.CodeAnalysis.DiagnosticDescriptor descriptor, LocationModel location, params string[] arguments) =>
-        Diagnostics.Add(new(descriptor.Id, location.Path, location.Span, location.LineSpan, arguments.ToEquatableArray()));
 }

@@ -5,8 +5,8 @@ An operation can report an error by returning a union response instead of throwi
 Every transport carries the **case name**, so two cases that share a status (`InvalidName` and `ValidationFailed`, both 400) stay distinct for any client:
 
 - HTTP: ProblemDetails with a `case` extension and the case's members as extensions.
-- gRPC: the status, a `case` trailer, and the case serialized by protobuf-net in `case-bin`.
-- GraphQL: `extensions.code` holds the category (`NOT_FOUND`) and `extensions.case` holds the name.
+- gRPC: the status, a `case` trailer, and the case serialized by protobuf-net in `case-bin`. The `Errors` of an `Invalid` or `UnprocessableEntity` are JSON in `validation-failures-bin`, as those of a thrown validation failure are ([validation](../design/validation.md)).
+- GraphQL: `extensions.code` holds the category (`NOT_FOUND`) and `extensions.case` holds the name. The `Errors` of an `Invalid` or `UnprocessableEntity` are in `extensions.errors`, for a thrown failure too.
 
 A stream of unions streams its value cases and ends with the first error case. A stream has no response to answer with, so it can also fail by throwing ([ADR-0014](0014-a-stream-reports-a-failure-by-throwing.md)), which is how its validation failures are reported.
 

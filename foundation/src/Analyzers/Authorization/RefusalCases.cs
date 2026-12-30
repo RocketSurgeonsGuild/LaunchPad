@@ -38,7 +38,7 @@ internal sealed record RefusalCases(INamedTypeSymbol Union, string? Unauthorized
     {
         foreach (var implemented in request.AllInterfaces)
         {
-            foreach (var kind in MediatorLibraries.Keryx.Requests)
+            foreach (var kind in KeryxMediator.Requests)
             {
                 if (kind.Shape is MediatorRequestShape.Unary && implemented.Is(kind.MetadataName)) return implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
             }

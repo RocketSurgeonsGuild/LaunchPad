@@ -20,8 +20,5 @@ Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcSystemJsonTextJoint
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcSystemJsonTextJoint.MvcSystemJsonTextJoint() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints.MvcSystemJsonTextJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Rivets.Exports
-Rocket.Surgery.LaunchPad.AspNetCore.Mvc.RocketSurgeryMvcCoreExtensions
 static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
-static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.RocketSurgeryMvcCoreExtensions.WithMvc(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IMvcBuilder!
-static Rocket.Surgery.LaunchPad.AspNetCore.Mvc.RocketSurgeryMvcCoreExtensions.WithMvcCore(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IMvcCoreBuilder!
 virtual Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters.ProblemDetailsExceptionFilter<T>.CustomizeProblemDetails(Microsoft.AspNetCore.Mvc.ProblemDetails! problemDetails) -> Microsoft.AspNetCore.Mvc.ProblemDetails!

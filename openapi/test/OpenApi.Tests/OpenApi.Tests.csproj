@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- On purpose, to prove that a document leaves out a pattern it can't state. The generator reports it, so a #pragma doesn't turn it off. -->
+        <NoWarn>$(NoWarn);LPAD3113</NoWarn>
+        <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <!-- a generated operation, whose document has the rules of its request's attributes -->
+        <PackageReference Include="Keryx" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\OpenApi\Rocket.Surgery.LaunchPad.OpenApi.csproj" IncludeAssets="all" />
+        <ProjectReference Include="$(FoundationSource)AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
+        <!-- the problem details of a rejected request, which a document describes -->
+        <ProjectReference Include="$(FoundationSource)Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
+        <!-- a domain primitive as a parameter: its joint describes it after LaunchPad's own transformers -->
+        <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
+        <ProjectReference
+            Include="$(FoundationSource)Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"
+            ReferenceOutputAssembly="false"
+            OutputItemType="Analyzer"
+        />
+    </ItemGroup>
+    <!-- the official schemas its OpenAPI documents are checked against, and the validator that reads a published pattern as any other does -->
+    <Import Project="$(SharedTests)OpenApi/OpenApiSchema.props" />
+    <ItemGroup>
+        <!-- Its OpenApiSchema would hide the one of Microsoft.OpenApi in what LaunchPad.Primitives writes into the project. -->
+        <Using Remove="Rocket.Surgery.LaunchPad.Tests" />
+    </ItemGroup>
+</Project>

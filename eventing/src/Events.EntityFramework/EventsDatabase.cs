@@ -22,7 +22,8 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
     // A client that retries on failure would have the application wait for minutes.
     private static readonly TimeSpan _longest = TimeSpan.FromSeconds(15);
 
-    // A row that is read by its key takes a millisecond. A busy machine can take as long as this once, but not each time.
+    // A row that is read by its key takes a millisecond. A busy machine can take as long as this once, but not each time. Only the read that must
+    // not wait has this limit: the first query of an application can take longer, and says nothing about the database.
     private const int LongestRead = 2;
     private const int Attempts = 3;
 
@@ -102,8 +103,8 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
                 return refusal is null ? null : $"The outbox and the inbox can't use the database of {typeof(TContext)}: {refusal}.";
             }
         }
-        // Nobody who waits for it cancelled anything.
-        catch (OperationCanceledException e) when (limit.IsCancellationRequested)
+        // Nobody who waits for it cancelled anything. SqlClient has exceptions of its own for a query that is cancelled while it runs.
+        catch (Exception e) when (limit.IsCancellationRequested)
         {
             throw new TimeoutException($"The database of {typeof(TContext)} did not answer in {_longest.TotalSeconds:0} seconds. Checking what the outbox and the inbox need of it takes two connections at the same time; {nameof(EventsDatabaseOptions)}.{nameof(EventsDatabaseOptions.CheckIsolation)} turns the check off.", e);
         }
@@ -120,7 +121,7 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
         _provider = writer.Database.ProviderName;
         // No sender reads it. Two instances that check at the same moment have different ones.
         var id = -Random.Shared.Next(2, int.MaxValue);
-        reader.Database.SetCommandTimeout(LongestRead);
+        var limit = reader.Database.GetCommandTimeout();
         return await reader.ReadCommittedAsync(
                                 async (_, token) =>
                                 {
@@ -132,11 +133,16 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
                                     {
                                         writer.Add(new OutboxLease { Id = id, Holder = Guid.Empty, ExpiresAt = DateTime.UnixEpoch });
                                         await writer.SaveChangesAsync(token).ConfigureAwait(false);
+                                        reader.Database.SetCommandTimeout(LongestRead);
                                         try
                                         {
                                             return await IsThereAsync(token).ConfigureAwait(false) ? Answer.Seen : Answer.Committed;
                                         }
                                         catch (Exception e) when (IsFailure(e) && !token.IsCancellationRequested) { }
+                                        finally
+                                        {
+                                            reader.Database.SetCommandTimeout(limit);
+                                        }
                                     }
 
                                     // Unless this fails as well, and says what is wrong, it was the transaction the query waited for.

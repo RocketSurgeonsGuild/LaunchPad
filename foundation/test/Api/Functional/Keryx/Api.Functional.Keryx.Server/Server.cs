@@ -176,6 +176,7 @@ public partial class RocketsMutations;
 
 // LaunchRocket returns a union on every transport, ListLaunches a stream of unions (not on GraphQL, which has no streams).
 [Operation<LaunchRocket.Request>(Route = "{id}")]
+[Operation<RecoverRocket.Request>(Route = "{id}/recover")]
 [Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
@@ -202,6 +203,7 @@ public partial class RocketsMutations;
 public static partial class LaunchesEndpoints;
 
 [Operation<LaunchRocket.Request>(Route = "{id}")]
+[Operation<RecoverRocket.Request>(Route = "{id}/recover")]
 [Operation<ListLaunches.Request>]
 [Operation<ScheduleLaunch.Request>(Route = "{id}/schedule", Policy = new[] { "launch" })]
 [Operation<RenameRocket.Request>(Route = "{id}/name", Verb = "PUT")]
@@ -228,6 +230,7 @@ public static partial class LaunchesEndpoints;
 public partial class LaunchesController;
 
 [Operation<LaunchRocket.Request>]
+[Operation<RecoverRocket.Request>]
 [Operation<ListLaunches.Request>]
 [Operation<PageRockets.Request>]
 [Operation<NumberRockets.Request>]
@@ -237,6 +240,7 @@ public partial class LaunchesController;
 public partial class LaunchesService;
 
 [Operation<LaunchRocket.Request>]
+[Operation<RecoverRocket.Request>]
 [Operation<PageRockets.Request>]
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>]

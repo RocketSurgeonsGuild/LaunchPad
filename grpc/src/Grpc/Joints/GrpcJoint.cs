@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.Grpc.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class GrpcJoint : IServiceJoint
+public sealed class GrpcJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)
