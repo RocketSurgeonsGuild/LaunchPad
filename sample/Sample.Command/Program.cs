@@ -1,9 +1,5 @@
 using ConsoleAppFramework;
-
-using Joinery.Dovetail;
 using Joinery.Dovetail.Joints;
-
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Sample.Command;

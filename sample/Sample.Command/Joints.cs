@@ -1,8 +1,6 @@
 using ConsoleAppFramework;
 
 using DryIoc;
-
-using Joinery.Dovetail;
 using Joinery.Dovetail.Attributes;
 using Joinery.Dovetail.Joints;
 

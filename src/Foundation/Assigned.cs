@@ -15,10 +15,7 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     /// <returns>
     ///     <c>true</c> if both <see cref="Assigned{T}" /> values are equal.
     /// </returns>
-    public static bool operator ==(Assigned<T> left, Assigned<T> right)
-    {
-        return left.Equals(right);
-    }
+    public static bool operator ==(Assigned<T> left, Assigned<T> right) => left.Equals(right);
 
     /// <summary>
     ///     Operator call through to Equals
@@ -28,41 +25,27 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     /// <returns>
     ///     <c>true</c> if both <see cref="Assigned{T}" /> values are not equal.
     /// </returns>
-    public static bool operator !=(Assigned<T> left, Assigned<T> right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(Assigned<T> left, Assigned<T> right) => !left.Equals(right);
 
     /// <summary>
     ///     Implicitly creates a new <see cref="Assigned{T}" /> from
     ///     the given value.
     /// </summary>
     /// <param name="value">The value.</param>
-    public static implicit operator Assigned<T>(T value)
-    {
-        return new(value);
-    }
+    public static implicit operator Assigned<T>(T value) => new(value);
 
     /// <summary>
     ///     Implicitly gets the Assigned value.
     /// </summary>
-    public static implicit operator T?(Assigned<T> assigned)
-    {
-        return assigned.Value;
-    }
+    public static implicit operator T?(Assigned<T> assigned) => assigned.Value;
 
     /// <summary>
     ///     Creates an empty Assigned that provides a default value.
     /// </summary>
     /// <param name="defaultValue">The default value.</param>
-    #pragma warning disable CA1000
-    public static Assigned<T> Empty(T? defaultValue = default)
-        #pragma warning restore CA1000
-    {
-        return new(defaultValue, false);
-    }
-
-    private readonly bool _hasValue;
+#pragma warning disable CA1000
+    public static Assigned<T> Empty(T? defaultValue = default) => new(defaultValue, false);
+#pragma warning restore CA1000
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="Assigned{T}" /> struct.
@@ -71,13 +54,13 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     public Assigned(T? value)
     {
         Value = value;
-        _hasValue = true;
+        HasValue = true;
     }
 
     private Assigned(T? value, bool hasValue)
     {
         Value = value;
-        _hasValue = hasValue;
+        HasValue = hasValue;
     }
 
     /// <summary>
@@ -89,16 +72,13 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     /// <summary>
     ///    <c>true</c> if the Assigned was explicitly set.
     /// </summary>
-    public bool HasValue    => _hasValue;
+    public bool HasValue { get; }
 
     /// <summary>
     ///     Provides the name string.
     /// </summary>
     /// <returns>The name string value</returns>
-    public override string ToString()
-    {
-        return _hasValue ? Value?.ToString() ?? "null" : "unspecified";
-    }
+    public override string ToString() => HasValue ? Value?.ToString() ?? "null" : "unspecified";
 
     /// <summary>
     ///     Compares this <see cref="Assigned{T}" /> value to another value.
@@ -109,12 +89,7 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     /// <returns>
     ///     <c>true</c> if both <see cref="Assigned{T}" /> values are equal.
     /// </returns>
-    public override bool Equals(object? obj)
-    {
-        if (obj is null) return !_hasValue;
-
-        return obj is Assigned<T> n && Equals(n);
-    }
+    public override bool Equals(object? obj) => obj is null ? !HasValue : obj is Assigned<T> n && Equals(n);
 
     /// <summary>
     ///     Serves as a hash function for a <see cref="Assigned{T}" /> object.
@@ -123,10 +98,7 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     ///     A hash code for this instance that is suitable for use in hashing
     ///     algorithms and data structures such as a hash table.
     /// </returns>
-    public override int GetHashCode()
-    {
-        return _hasValue ? Value?.GetHashCode() ?? 0 : 0;
-    }
+    public override int GetHashCode() => HasValue ? Value?.GetHashCode() ?? 0 : 0;
 
     /// <summary>
     ///     Compares this <see cref="Assigned{T}" /> value to another value.
@@ -139,12 +111,8 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     /// </returns>
     public bool Equals(Assigned<T>? other)
     {
-        if (other is null) return !_hasValue;
+        if (other is null) return !HasValue;
 
-        if (!_hasValue && !other._hasValue) return true;
-
-        if (_hasValue != other._hasValue) return false;
-
-        return Equals(Value, other.Value);
+        return  !HasValue && !other.HasValue  ?  true  :  HasValue == other.HasValue && Equals(Value, other.Value);
     }
 }

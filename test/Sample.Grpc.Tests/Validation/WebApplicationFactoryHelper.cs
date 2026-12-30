@@ -11,20 +11,14 @@ public static class WebApplicationFactoryHelper
         var client = new HttpClient(new ResponseVersionHandler { InnerHandler = factory.CreateHandler() });
         return GrpcChannel.ForAddress(factory.BaseAddress, new GrpcChannelOptions { HttpClient = client });
     }
-    public static GrpcChannel CreateGrpcChannel(this IAlbaHost factory)
-    {
-        return factory.Server.CreateGrpcChannel();
-    }
+    public static GrpcChannel CreateGrpcChannel(this IAlbaHost factory) => factory.Server.CreateGrpcChannel();
 
     public class CustomMessageHandler : DelegatingHandler
     {
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            return await base.SendAsync(request, cancellationToken);
-        }
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => await base.SendAsync(request, cancellationToken);
     }
 
-    private sealed  class ResponseVersionHandler : DelegatingHandler
+    private sealed class ResponseVersionHandler : DelegatingHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,

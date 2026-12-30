@@ -1,4 +1,5 @@
 #pragma warning disable CA5394
+#pragma warning disable IDE0010, IDE0072 // the factory makes the kinds the tests ask for
 using NetTopologySuite.Features;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.Mathematics;
@@ -18,7 +19,7 @@ internal class FeatureFactory
     private const int PrecisionScale = 100;
     private static readonly PrecisionModel PM = new(PrecisionScale);
     private static readonly GeometryFactory GF = new(PM, 4326);
-    private static readonly string[] RNDNames = { "Random", "Zufall", "Hasard", "Caso", "Azar", };
+    private static readonly string[] RNDNames = ["Random", "Zufall", "Hasard", "Caso", "Azar"];
     private static readonly Geometry Bounds = GF.ToGeometry(new(-BoundX, BoundX, -BoundY, BoundY));
 
     private const int BoundX = 180 * PrecisionScale;
@@ -54,29 +55,26 @@ internal class FeatureFactory
 
     private readonly Random _random;
 
-    public FeatureFactory()
-    {
-        _random = new(17);
-    }
+    public FeatureFactory() => _random = new(17);
 
     public IAttributesTable CreateRandomAttributes(params (string, TypeCode)[] properties)
     {
         var res = new AttributesTable();
-        foreach (( var name, var type ) in properties)
+        foreach ((var name, var type) in properties)
         {
             var value = type switch
-                        {
-                            TypeCode.Boolean => _random.NextDouble() > 0.5d,
-                            TypeCode.Double  => 500d * _random.NextDouble(),
-                            TypeCode.Single  => 500f * (float)_random.NextDouble(),
-                            TypeCode.Empty   => null,
-                            TypeCode.Int16   => _random.Next(short.MinValue, short.MaxValue),
-                            TypeCode.Int32   => _random.Next(int.MinValue, int.MaxValue),
-                            TypeCode.Int64   => 5L * _random.Next(int.MinValue, int.MaxValue),
-                            TypeCode.String  => RandomString(),
-                            TypeCode.Object  => Guid.NewGuid(),
-                            _                => _random.NextDouble() > 0.5d ? RandomString() : null,
-                        };
+            {
+                TypeCode.Boolean => _random.NextDouble() > 0.5d,
+                TypeCode.Double => 500d * _random.NextDouble(),
+                TypeCode.Single => 500f * (float)_random.NextDouble(),
+                TypeCode.Empty => null,
+                TypeCode.Int16 => _random.Next(short.MinValue, short.MaxValue),
+                TypeCode.Int32 => _random.Next(int.MinValue, int.MaxValue),
+                TypeCode.Int64 => 5L * _random.Next(int.MinValue, int.MaxValue),
+                TypeCode.String => RandomString(),
+                TypeCode.Object => Guid.NewGuid(),
+                _ => _random.NextDouble() > 0.5d ? RandomString() : null,
+            };
 
             res.Add(name, value);
         }
@@ -84,32 +82,21 @@ internal class FeatureFactory
         return res;
     }
 
-    private object RandomString()
-    {
-        return $"{RNDNames[_random.Next(0, RNDNames.Length)]} - {_random.Next(0, 500)}";
-    }
+    private object RandomString() => $"{RNDNames[_random.Next(0, RNDNames.Length)]} - {_random.Next(0, 500)}";
 
     public Geometry CreateRandomGeometry(in OgcGeometryType geometryType, in bool threeD = false)
     {
-        switch (geometryType)
+        return geometryType switch
         {
-            case OgcGeometryType.Point:
-                return CreatePoint(threeD);
-            case OgcGeometryType.LineString:
-                return CreateLineString(threeD);
-            case OgcGeometryType.Polygon:
-                return CreatePolygon(threeD);
-            case OgcGeometryType.MultiPoint:
-                return CreateMultiPoint(threeD);
-            case OgcGeometryType.MultiLineString:
-                return CreateMultiLineString(threeD);
-            case OgcGeometryType.MultiPolygon:
-                return CreateMultiPolygon(threeD);
-            case OgcGeometryType.GeometryCollection:
-                return CreateGeometryCollection(threeD);
-        }
-
-        throw new NotSupportedException();
+            OgcGeometryType.Point => CreatePoint(threeD),
+            OgcGeometryType.LineString => CreateLineString(threeD),
+            OgcGeometryType.Polygon => CreatePolygon(threeD),
+            OgcGeometryType.MultiPoint => CreateMultiPoint(threeD),
+            OgcGeometryType.MultiLineString => CreateMultiLineString(threeD),
+            OgcGeometryType.MultiPolygon => CreateMultiPolygon(threeD),
+            OgcGeometryType.GeometryCollection => CreateGeometryCollection(threeD),
+            _ => throw new NotSupportedException(),
+        };
     }
 
     private Coordinate CreateRandomCoordinate(in bool threeD = false)
@@ -125,10 +112,7 @@ internal class FeatureFactory
     }
 
 
-    public Point CreatePoint(in bool threeD)
-    {
-        return GF.CreatePoint(CreateRandomCoordinate(threeD));
-    }
+    public Point CreatePoint(in bool threeD) => GF.CreatePoint(CreateRandomCoordinate(threeD));
 
     public LineString CreateLineString(bool threeD)
     {
@@ -149,10 +133,7 @@ internal class FeatureFactory
         {
             var pt = ls.PointAlong(pointsAt[i]);
             var tmp = v.Multiply(10d * _random.NextDouble());
-            if (threeD)
-                pt = new CoordinateZ(pt.X + tmp.X, pt.Y + tmp.Y, start.Z + ( dz * pointsAt[i] ));
-            else
-                pt = new(pt.X + tmp.X, pt.Y + tmp.Y);
+            pt = threeD ? new CoordinateZ(pt.X + tmp.X, pt.Y + tmp.Y, start.Z + ( dz * pointsAt[i] )) : new(pt.X + tmp.X, pt.Y + tmp.Y);
 
             Clamp(pt);
             PM.MakePrecise(pt);
@@ -180,10 +161,7 @@ internal class FeatureFactory
         {
             centre = Move(centre, 2 * Math.PI * _random.NextDouble(), _random.NextDouble() * 1.5 * radius);
             var tmp = GF.CreatePoint(centre).Buffer(radius, 3);
-            if (hole == null)
-                hole = tmp;
-            else
-                hole = hole.Union(tmp);
+            hole = hole == null ? tmp : hole.Union(tmp);
         }
 
         polygon = (Polygon)polygon.Difference(hole);
@@ -255,6 +233,6 @@ internal class FeatureFactory
         }
 
         tmp.Sort();
-        return tmp.ToArray();
+        return [.. tmp];
     }
 }
