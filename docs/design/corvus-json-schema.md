@@ -146,7 +146,7 @@ If someone wants it, Chirograph would need a third `Generator` value, the tool's
 | `IdempotencyEntry`, `IdempotentResponse`                                      | Written through the application's JSON options. Corvus can write canonical JSON, but one application always writes a request the same way |
 | `JsonText`, `EventDocumentTransformer` (AsyncAPI branch)                      | They fill the object model of the library that writes the document ([ADR-0021](../adr/0021-bielu-writes-the-asyncapi-documents.md))       |
 | `src/AspNetCore/OpenApi`, `ValidationOpenApiSchemaTransformer`, `OpenApiEmit` | They change Microsoft.OpenApi's document inside ASP.NET Core                                                                              |
-| `src/Spatial`, `src/NodaTime`, `src/StrawberryShake*`                         | Converters for types that already exist, NetTopologySuite's and NodaTime's                                                                |
+| `src/Spatial`, `src/NodaTime`, `hotchocolate/src/StrawberryShake*`            | Converters for types that already exist, NetTopologySuite's and NodaTime's                                                                |
 
 ## Configuration files
 
