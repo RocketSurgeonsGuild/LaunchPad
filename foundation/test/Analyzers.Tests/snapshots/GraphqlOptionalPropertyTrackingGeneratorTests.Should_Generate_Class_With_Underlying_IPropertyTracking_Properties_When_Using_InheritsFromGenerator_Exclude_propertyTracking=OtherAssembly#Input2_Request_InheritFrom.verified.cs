@@ -10,6 +10,7 @@ public partial class Request
     public Request With(Model value) => new Request
     {
         PlannedDate = this.PlannedDate,
+        SerialNumber = this.SerialNumber,
         Id = value.Id,
         Type = value.Type
     };

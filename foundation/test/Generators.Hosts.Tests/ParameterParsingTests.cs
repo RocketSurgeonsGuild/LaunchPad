@@ -24,7 +24,6 @@ public class ParameterParsingTests() : GeneratorTest()
         var contracts = await CompileContracts(Mediator.Keryx, Source(type));
         var result = await Server(Mediator.Keryx, contracts).AddSources(Host(type, "public static partial class FindEndpoints;")).Build().GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.Results.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
     }
 
@@ -35,7 +34,6 @@ public class ParameterParsingTests() : GeneratorTest()
         var contracts = await CompileContracts(Mediator.Keryx, Source(type));
         var result = await Controllers(Mediator.Keryx, contracts).AddSources(Host(type, "public partial class FindController;")).Build().GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.Results.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
     }
 

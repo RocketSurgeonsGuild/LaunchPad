@@ -895,7 +895,8 @@ internal static class HostReader
                     source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation),
                     entityTag,
                     isEntityTag ? EntityTagType(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
-                    isCollection && HasNullableItems(member.Type)
+                    isCollection && HasNullableItems(member.Type),
+                    member.Type.IsReferenceType && !isNullable
                 )
             );
         }

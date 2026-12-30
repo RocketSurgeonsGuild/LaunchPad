@@ -60,7 +60,6 @@ public class SmartEnumGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -93,7 +92,6 @@ public class SmartEnumGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -130,7 +128,6 @@ public class SmartEnumGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -168,7 +165,6 @@ public class SmartEnumGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -194,7 +190,6 @@ public class SmartEnumGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -222,7 +217,8 @@ public class SmartEnumGeneratorTests
                     OrderStatus.Pending_ => "Waiting",
                 };
             }
-            """
+            """,
+            expected: ["CS8509"]
         );
 
         var warnings = result.FinalCompilation.GetDiagnostics().Where(static z => z.Severity >= DiagnosticSeverity.Warning).Select(static z => z.Id).ToArray();
@@ -273,7 +269,8 @@ public class SmartEnumGeneratorTests
             {
                 public static readonly Misnamed First = new FirstMisnamed(1);
             }
-            """
+            """,
+            expected: ["CS0029", "CS0144", "CS0246"]
         );
 
         await Verify(result);
@@ -298,7 +295,8 @@ public class SmartEnumGeneratorTests
                 public static readonly Role User = new User_("user");
                 public static readonly Role Root = new Root_("admin");
             }
-            """
+            """,
+            expected: ["CS0246"]
         );
 
         await Verify(result);
@@ -308,7 +306,7 @@ public class SmartEnumGeneratorTests
     public async Task Should_Not_Compare_A_Value_That_Is_Not_A_Constant()
     {
         // Only constants are compared: a value computed when the member is made is the application's to keep apart.
-        var result = await GeneratorTestBuilder.Generate(
+        await GeneratorTestBuilder.Generate(
             """
             using Rocket.Surgery.LaunchPad.Primitives;
 
@@ -329,7 +327,6 @@ public class SmartEnumGeneratorTests
         );
 
         // Without Low_ and High_, which the generator writes, this wouldn't compile.
-        await result.ShouldCompileCleanly();
     }
 
     [Test]
@@ -352,7 +349,6 @@ public class SmartEnumGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -376,7 +372,8 @@ public class SmartEnumGeneratorTests
                 public string Label { get; }
                 public decimal Weight { get; }
             }
-            """
+            """,
+            expected: ["CS0282"]
         );
 
         await ShouldCompileWithTheLayoutSuppressed(result);
@@ -412,7 +409,8 @@ public class SmartEnumGeneratorTests
                 public static int Of(Catalog.Product.Size size) => size.Match(() => 1, () => 2);
                 public static int RankOf(string value) => Catalog.Product.Size.Create(value).Rank;
             }
-            """
+            """,
+            expected: ["CS0282"]
         );
 
         await ShouldCompileWithTheLayoutSuppressed(result);
@@ -436,7 +434,8 @@ public class SmartEnumGeneratorTests
                 public static readonly Status Active = new(1);
                 public static readonly Status Closed = new(2);
             }
-            """
+            """,
+            expected: ["CS1503"]
         );
 
         await Assert.That(result.FinalCompilation.SyntaxTrees.Select(static z => Path.GetFileName(z.FilePath)).ToArray()).DoesNotContain("Sample.Status.g.cs");
@@ -469,7 +468,8 @@ public class SmartEnumGeneratorTests
                 public int Weight => _Value;
                 public string Event => @event;
             }
-            """
+            """,
+            expected: ["CS0282"]
         );
 
         await ShouldCompileWithTheLayoutSuppressed(result);
@@ -479,7 +479,7 @@ public class SmartEnumGeneratorTests
     public async Task Should_Complete_A_Struct_Smart_Enum_With_Members_Named_With_Keywords_And_Properties()
     {
         // Members named with keywords, and members that are get-only static properties with an initializer, as a closed smart enum's can be.
-        var result = await GeneratorTestBuilder.Generate(
+        await GeneratorTestBuilder.Generate(
             """
             using Rocket.Surgery.LaunchPad.Primitives;
 
@@ -502,8 +502,6 @@ public class SmartEnumGeneratorTests
             }
             """
         );
-
-        await result.ShouldCompileCleanly();
     }
 
     [Test]
@@ -534,7 +532,8 @@ public class SmartEnumGeneratorTests
 
                 public string Label { get; }
             }
-            """
+            """,
+            expected: ["CS0282"]
         );
 
         await ShouldCompileWithTheLayoutSuppressed(result);
@@ -566,7 +565,8 @@ public class SmartEnumGeneratorTests
 
                 public string Label { get; }
             }
-            """
+            """,
+            expected: ["CS0246", "CS1729", "CS1739", "CS8618"]
         );
 
         await GeneratorDiagnosticsOf(result).Should().BeEquivalentTo(["LPAD2105 Kind's members A and B have the same value", "LPAD2105 Shade's members Light and Dark have the same value"]);
@@ -602,7 +602,8 @@ public class SmartEnumGeneratorTests
 
                 public int Rank { get; }
             }
-            """
+            """,
+            expected: ["CS1729"]
         );
 
         await GeneratorDiagnosticsOf(result).Should().BeEquivalentTo(["LPAD2105 Size's members Small and Tiny have the same value", "LPAD2105 Role's members Admin and Root have the same value"]);
@@ -612,7 +613,7 @@ public class SmartEnumGeneratorTests
     [Test]
     public async Task Should_Not_Compare_A_Struct_Value_That_Is_Not_A_Constant()
     {
-        var result = await GeneratorTestBuilder.Generate(
+        await GeneratorTestBuilder.Generate(
             """
             using Rocket.Surgery.LaunchPad.Primitives;
 
@@ -633,8 +634,6 @@ public class SmartEnumGeneratorTests
             }
             """
         );
-
-        await result.ShouldCompileCleanly();
     }
 
     [Test]
@@ -671,7 +670,8 @@ public class SmartEnumGeneratorTests
 
                 private enum Shade { Light, Dark }
             }
-            """
+            """,
+            expected: ["CS0246", "CS0282"]
         );
 
         await GeneratorDiagnosticsOf(result)
@@ -686,7 +686,7 @@ public class SmartEnumGeneratorTests
     public async Task Should_Accept_A_Member_Class_Named_With_Its_Smart_Enum()
     {
         // new C6.A_(1), new global::Lib.C6.A_(1) and new Alias.A_(1) name the member's own class.
-        var result = await GeneratorTestBuilder.Generate(
+        await GeneratorTestBuilder.Generate(
             """
             using Rocket.Surgery.LaunchPad.Primitives;
             using Alias = Lib.C6;
@@ -702,8 +702,6 @@ public class SmartEnumGeneratorTests
             }
             """
         );
-
-        await result.ShouldCompileCleanly();
     }
 
     [Test]
@@ -722,7 +720,8 @@ public class SmartEnumGeneratorTests
             {
                 public static readonly C6 A = new Other.A_(1);
             }
-            """
+            """,
+            expected: ["CS0426"]
         );
 
         await GeneratorDiagnosticsOf(result).Should().BeEquivalentTo(["LPAD2104 C6.A must be made with new A_(value, ...), its own class, which the generator writes"]);
@@ -759,7 +758,8 @@ public class SmartEnumGeneratorTests
 
                 public static Level Default => Low;
             }
-            """
+            """,
+            expected: ["CS0246", "CS1729"]
         );
 
         const string Rule = "isn't a member: a member is a public static readonly field, or a public get-only static property with an initializer";
@@ -805,7 +805,8 @@ public class SmartEnumGeneratorTests
 
                 public string Text => _value;
             }
-            """
+            """,
+            expected: ["CS0246", "CS0649", "CS1729", "CS8618"]
         );
 
         const string Rule = "is a name the generator writes into the smart enum, so neither a member nor its data can have it";
@@ -854,7 +855,7 @@ public class SmartEnumGeneratorTests
     public async Task Should_Complete_A_Smart_Enum_With_An_Abstract_Property_Each_Member_Overrides()
     {
         // An abstract property isn't data: each member's class overrides it in a part of its own.
-        var result = await GeneratorTestBuilder.Generate(
+        await GeneratorTestBuilder.Generate(
             """
             using Rocket.Surgery.LaunchPad.Primitives;
 
@@ -887,8 +888,6 @@ public class SmartEnumGeneratorTests
             }
             """
         );
-
-        await result.ShouldCompileCleanly();
     }
 
     [Test]
@@ -921,7 +920,8 @@ public class SmartEnumGeneratorTests
                 public static readonly Ratio Whole = new(1);
                 public static readonly Ratio One = new(1.0);
             }
-            """
+            """,
+            expected: ["CS0246", "CS1729"]
         );
 
         await GeneratorDiagnosticsOf(result)
@@ -963,7 +963,8 @@ public class SmartEnumGeneratorTests
 
                 public static Weight Default => Light;
             }
-            """
+            """,
+            expected: ["CS1729"]
         );
 
         await GeneratorDiagnosticsOf(result)
@@ -995,7 +996,8 @@ public class SmartEnumGeneratorTests
                 public static Size Default { get; } = Small;
                 public static readonly Size Alias = Small;
             }
-            """
+            """,
+            expected: ["CS0246"]
         );
 
         await GeneratorDiagnosticsOf(result)
@@ -1049,7 +1051,8 @@ public class SmartEnumGeneratorTests
                     public bool IsHidden => _hidden is not null;
                 }
             }
-            """
+            """,
+            expected: ["CS0169", "CS0246"]
         );
 
         await GeneratorDiagnosticsOf(result)
@@ -1088,8 +1091,6 @@ public class SmartEnumGeneratorTests
             }
             """
         );
-
-        await result.ShouldCompileCleanly();
     }
 
     private static string[] GeneratorDiagnosticsOf(GeneratorTestResults result) =>
@@ -1150,7 +1151,6 @@ public class SmartEnumGeneratorTests
 
         await GeneratorDiagnosticsOf(result).Should().BeEmpty();
         await GeneratedFilesOf(result).Should().BeEquivalentTo(["Sample.Outer.Level.g.cs"]);
-        await result.ShouldCompileCleanly();
     }
 
     [Test]
@@ -1206,7 +1206,8 @@ public class SmartEnumGeneratorTests
                 public static readonly Mark A = new('a');
                 public static readonly Mark B = new(97);
             }
-            """
+            """,
+            expected: ["CS0246", "CS1729"]
         );
 
         await GeneratorDiagnosticsOf(result)
@@ -1232,7 +1233,8 @@ public class SmartEnumGeneratorTests
                 public static readonly Size None = new();
                 public static readonly Size Empty = new Size();
             }
-            """
+            """,
+            expected: ["CS1729"]
         );
 
         await GeneratorDiagnosticsOf(result)

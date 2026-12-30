@@ -66,6 +66,8 @@ public class DeprecationGeneratorTests() : GeneratorTest()
         };
         var http = host is HostCase.MinimalApi or HostCase.Controller;
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
+                                  // The host names the obsolete requests; what is generated for them doesn't warn.
+                                  .ExpectCompilerDiagnostics("CS0612", "CS0618")
                                   .AddSources(
                                        $$"""
                                        using Rocket.Surgery.LaunchPad.Api;
@@ -80,7 +82,6 @@ public class DeprecationGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         // The generated code names the obsolete requests on purpose: the application sees no warning it didn't write. The host's own
         // [Operation<T>] names the request too, and warns there as any of the application's code does.
         await result.FinalDiagnostics
@@ -149,7 +150,6 @@ public class DeprecationGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result).UseParameters(host, versionInQueryString);
     }
 

@@ -40,8 +40,7 @@ public class JsonEnumConverterGeneratorTests() : GeneratorTest()
                           .AddReferences(typeof(System.Text.Json.Serialization.JsonSerializerContext))
                           .AddReferences(typeof(LaunchPadJsonEnumConverters))
                           .AddSources(Source)
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result).UseFileName($"{nameof(JsonEnumConverterGeneratorTests)}.Should_Register_The_Enums_A_Json_Context_Reaches");
     }
@@ -53,8 +52,7 @@ public class JsonEnumConverterGeneratorTests() : GeneratorTest()
                           .WithGenerator<JsonEnumConverterGenerator>()
                           .AddReferences(typeof(System.Text.Json.Serialization.JsonSerializerContext))
                           .AddSources(Source)
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result).UseFileName($"{nameof(JsonEnumConverterGeneratorTests)}.Should_Generate_Nothing_Without_LaunchPad_Foundation");
     }

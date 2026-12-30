@@ -130,7 +130,6 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     private async Task<string> Reported(TestProjectBuilder project)
     {
         var result = await project.Build().GenerateAsync(TestContext.CancellationToken);
-        AssertCompiles(result);
         return string.Join(
             ", ",
             Diagnostics(result)
@@ -254,7 +253,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Arguments("app.MapGet(\"/\", dynamic () => new Status(\"ok\"));")]
     [Arguments("Delegate handler = () => new Status(\"ok\"); app.MapGet(\"/\", handler);")]
     [Arguments("Func<Status> handler = () => new Status(\"ok\"); app.MapGet(\"/\", handler);")]
-    [Arguments("static void MapAll<T>(WebApplication app) where T : class { app.MapGet(\"/\", T () => null!); app.MapGet(\"/all\", List<T> () => null!); app.MapPost(\"/\", ([FromBody] T value) => \"ok\"); }")]
+    [Arguments("static void MapAll<T>(WebApplication app) where T : class { app.MapGet(\"/\", T () => null!); app.MapGet(\"/all\", List<T> () => null!); app.MapPost(\"/\", ([FromBody] T value) => \"ok\"); } MapAll<Status>(app);")]
     // A RequestDelegate writes its response itself
     [Arguments("app.MapGet(\"/\", (HttpContext context) => Task.CompletedTask);")]
     [Arguments("app.Map(\"/a\", branch => branch.Run(context => Task.CompletedTask));")]
@@ -395,7 +394,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     public async Task Should_Read_The_Resolvers_A_Project_Adds(string statement, string types) =>
         await ( await Reported(
                    await Library(
-                       Endpoints("app.MapGet(\"/\", () => new Status(\"ok\")); var json = new System.Text.Json.JsonSerializerOptions(); AppJsonContext context = null!; " + statement),
+                       Endpoints("app.MapGet(\"/\", () => new Status(\"ok\")); var json = new System.Text.Json.JsonSerializerOptions(); AppJsonContext context = null!; _ = context; " + statement),
                        Context("Failure")
                    )
                ) ).Should().BeEqualTo(types);
@@ -446,9 +445,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
             }
             """
         );
-        var library = ( await project.Build().GenerateAsync(TestContext.CancellationToken) ).FinalCompilation;
-        var application = library.WithOptions(library.Options.WithOutputKind(OutputKind.ConsoleApplication));
-        await application.GetDiagnostics(TestContext.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+        var application = ( await project.AsExecutable().Build().GenerateAsync(TestContext.CancellationToken) ).FinalCompilation;
 
         var reported = await application.WithAnalyzers([new EndpointJsonMetadataAnalyzer()]).GetAnalyzerDiagnosticsAsync(TestContext.CancellationToken);
 
@@ -495,10 +492,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
                 "private static Status Handler() => new(\"ok\"); private record Hidden(string State);"
             )
         );
-        var result = await project.Build().GenerateAsync(TestContext.CancellationToken);
-        AssertCompiles(result);
-
-        await VerifyDiagnostics(result);
+        var result = await project.Build().GenerateAsync(TestContext.CancellationToken); await VerifyDiagnostics(result);
     }
 
     [Test]

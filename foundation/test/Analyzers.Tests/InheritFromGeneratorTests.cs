@@ -39,8 +39,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<InheritFromGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
@@ -79,8 +78,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken, "CS0101");
         await result.TryGetResult<InheritFromGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
@@ -120,8 +118,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
     }
 
@@ -159,8 +156,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
     }
 
@@ -196,8 +192,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
     }
 
@@ -250,8 +245,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -294,8 +288,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -331,8 +324,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -367,8 +359,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -434,8 +425,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -473,8 +463,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -517,8 +506,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -539,7 +527,7 @@ namespace Sample.Contracts
         public string SerialNumber { get; set; } = """";
         public string Name { get; private set; } = """";
         public string Display => SerialNumber;
-        public event EventHandler? Launched;
+        public event EventHandler? Launched { add { } remove { } }
         public string Describe() => SerialNumber;
         public override string ToString() => SerialNumber;
     }
@@ -564,8 +552,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }

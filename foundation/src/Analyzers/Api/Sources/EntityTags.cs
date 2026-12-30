@@ -60,8 +60,8 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated
             if (value is { Length: > 0 }) SetETag(response, global::System.Convert.ToBase64String(value));
         }
 
-        /// <summary>Sends the entity tag of a value the application keeps (a counter, a timestamp) as the <c>ETag</c> header, formatted with the invariant culture.</summary>
-        public static void SetETag<T>(global::Microsoft.AspNetCore.Http.HttpResponse response, T value) where T : global::System.ISpanFormattable
+        /// <summary>Sends the entity tag of a value the application keeps (a counter, a timestamp) as the <c>ETag</c> header, formatted with the invariant culture; none for null.</summary>
+        public static void SetETag<T>(global::Microsoft.AspNetCore.Http.HttpResponse response, T? value) where T : global::System.ISpanFormattable
         {
             if (value is not null) SetETag(response, EntityTagText(value));
         }

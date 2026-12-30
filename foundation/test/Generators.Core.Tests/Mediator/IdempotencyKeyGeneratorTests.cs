@@ -72,7 +72,6 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result).UseParameters(host);
     }
 
@@ -105,7 +104,6 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
                            )
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result);
     }
 
@@ -159,7 +157,6 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
                            )
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result);
     }
 
@@ -204,7 +201,6 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
                            )
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         var generated = result.FinalCompilation.SyntaxTrees.Single(t => t.FilePath.EndsWith("LaunchPadIdempotentRequests.g.cs", StringComparison.Ordinal)).ToString();
         await generated.Contains($"{first} => null,", StringComparison.Ordinal).Should().BeEqualTo(!stored);
         await generated.Should().Contain("Unauthorized => null,");

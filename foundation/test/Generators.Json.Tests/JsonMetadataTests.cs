@@ -103,6 +103,7 @@ public class JsonMetadataTests() : GeneratorTest()
                           .AddSources(
                                Contracts.ServerHost,
                                """
+                               #nullable enable
                                namespace Sample.Server
                                {
                                    public sealed record Catalog(

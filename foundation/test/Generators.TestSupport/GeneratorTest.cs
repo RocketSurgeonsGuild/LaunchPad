@@ -225,14 +225,6 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
         return documents;
     }
 
-    /// <summary>Fails with the final compilation's errors listed, so a broken emitter shows what it broke.</summary>
-    public static void AssertCompiles(GeneratorTestResults result)
-    {
-        var errors = result.FinalDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).ToArray();
-        if (errors.Length > 0) throw new InvalidOperationException("The generated code does not compile:\n" + string.Join("\n", errors));
-    }
-
-
     protected TestProjectBuilder Server(Mediator mediator, MetadataReference contracts, bool withMinimalApi = true) =>
         ( withMinimalApi ? ServerBase().WithGenerator<MinimalApiGenerator>() : ServerBase() )
        .AddReferences(contracts)

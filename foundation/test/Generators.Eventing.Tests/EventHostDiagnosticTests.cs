@@ -46,7 +46,7 @@ public class EventHostDiagnosticTests() : EventHostTest()
     public async Task Should_Report(string id, string name, string source)
     {
         var builder = await EventServer(withPackages: id != "LPAD4002");
-        var result = await builder.AddSources(Source(source)).Build().GenerateAsync(TestContext.CancellationToken);
+        var result = await builder.AddSources(Source(source)).ExpectCompilerDiagnostics(Unreadable(source)).Build().GenerateAsync(TestContext.CancellationToken);
 
         await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"{id}.{name}"));
     }
@@ -76,7 +76,6 @@ public class EventHostDiagnosticTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
     }
 
@@ -133,7 +132,9 @@ public class EventHostDiagnosticTests() : EventHostTest()
             transport,
             $"[EventHost(EventTransport.{transport})]",
             "LPAD4011",
-            $"static partial class LaunchEvents {{ [Microsoft.AspNetCore.Authorization.Authorize(Roles = \"director\")] static partial void {hook} {{ }} }}"
+            $"static partial class LaunchEvents {{ [Microsoft.AspNetCore.Authorization.Authorize(Roles = \"director\")] static partial void {hook} {{ }} }}",
+            // the hook of a host that isn't generated has no declaration
+            "CS0759"
         );
 
     // Each would ask for less than it says if it were read as a setting that isn't there.
@@ -164,7 +165,7 @@ public class EventHostDiagnosticTests() : EventHostTest()
             "RoutePrefix = Missing.Prefix + \"/x\""
         )]
         string settings
-    ) => await ReportsAndLeavesOut(transport, $"[EventHost(EventTransport.{transport}, {settings})]", "LPAD4012");
+    ) => await ReportsAndLeavesOut(transport, $"[EventHost(EventTransport.{transport}, {settings})]", "LPAD4012", compiler: Unreadable(settings));
 
     // Only the event is left out: sent as Launched, or described in another document, it would reach nobody or the wrong readers.
     [Test]
@@ -210,7 +211,6 @@ public class EventHostDiagnosticTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Reported(result).Should().BeEmpty();
         await Generated(result).Should().Contain("RequireAuthorization(\"crew, night\")");
     }
@@ -226,15 +226,15 @@ public class EventHostDiagnosticTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Reported(result).Should().BeEmpty();
     }
 
     // The error can be turned off, so what is generated decides; the host beside it stays.
-    private async Task ReportsAndLeavesOut(string transport, string host, string id, string types = "")
+    private async Task ReportsAndLeavesOut(string transport, string host, string id, string types = "", params string[] compiler)
     {
         var result = await ( await EventServer() )
                           .AddSources(Source($"{host} [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.{transport})] [Sends<RocketLaunched>] public static partial class CrewEvents; {types}"), Joint)
+                          .ExpectCompilerDiagnostics(compiler)
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
@@ -243,6 +243,9 @@ public class EventHostDiagnosticTests() : EventHostTest()
         await Generated(result).Should().Contain("MapCrewEvents");
         await Generated(result).Should().Contain("AddCrewEvents(services)");
     }
+
+    // The names of Missing stand for what the generator can't read; the compiler doesn't find them either.
+    private static string[] Unreadable(string source) => source.Contains("Missing.", StringComparison.Ordinal) ? ["CS0103"] : [];
 
     private static IEnumerable<string> Reported(GeneratorTestResults result) =>
         result.Results.Values.SelectMany(r => r.Diagnostics).Concat(result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics)).Select(d => d.Id).Where(id => id.StartsWith("LPAD4", StringComparison.Ordinal));
@@ -348,7 +351,6 @@ public class EventJsonMetadataTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.Results.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
     }
 }

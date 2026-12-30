@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
+using Rocket.Surgery.LaunchPad.TestSupport;
 using Serilog.Core;
 
 namespace Generators.TestSupport;
@@ -29,6 +30,8 @@ public sealed record TestProjectBuilder
     private ImmutableArray<CodeFixProvider> _codeFixes = [];
     private ImmutableArray<AdditionalText> _additionalTexts = [];
     private ImmutableHashSet<string> _ignoredFiles = [];
+    private ImmutableHashSet<string> _expected = [];
+    private OutputKind _outputKind = OutputKind.DynamicallyLinkedLibrary;
     private ImmutableDictionary<string, string> _globalOptions = [];
     private ImmutableDictionary<string, ImmutableDictionary<string, string>> _fileOptions = [];
     private CSharpParseOptions _parseOptions = CSharpParseOptions.Default;
@@ -45,6 +48,9 @@ public sealed record TestProjectBuilder
     public static MetadataReference Reference(string path) => _shared.GetOrAdd(path, static path => MetadataReference.CreateFromFile(path));
 
     public TestProjectBuilder WithLanguageVersion(LanguageVersion version) => this with { _parseOptions = _parseOptions.WithLanguageVersion(version) };
+
+    /// <summary>Compiles the project as an executable, which may have top-level statements.</summary>
+    public TestProjectBuilder AsExecutable() => this with { _outputKind = OutputKind.ConsoleApplication };
 
     public TestProjectBuilder AddPreprocessorSymbol(string symbol) => this with { _parseOptions = _parseOptions.WithPreprocessorSymbols(_parseOptions.PreprocessorSymbolNames.Append(symbol)) };
 
@@ -71,6 +77,12 @@ public sealed record TestProjectBuilder
     /// <summary>Leaves a generated file out of the results, but not out of the compilation.</summary>
     public TestProjectBuilder IgnoreOutputFile(string path) => this with { _ignoredFiles = _ignoredFiles.Add(path) };
 
+    /// <summary>
+    ///     Names the compiler errors and warnings the project has, because its source is wrong or obsolete on purpose. Any other fails the test,
+    ///     and so does one of these that isn't reported.
+    /// </summary>
+    public TestProjectBuilder ExpectCompilerDiagnostics(params string[] ids) => this with { _expected = _expected.Union(ids) };
+
     public TestProject Build()
     {
         // The workspace's own services are the ones every workspace of the process shares.
@@ -78,7 +90,7 @@ public sealed record TestProjectBuilder
         var solution = new AdhocWorkspace()
                       .CurrentSolution
                       .AddProject(id, _name, _name, LanguageNames.CSharp)
-                      .WithProjectCompilationOptions(id, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                      .WithProjectCompilationOptions(id, new CSharpCompilationOptions(_outputKind, warningLevel: LatestWarningLevel))
                       .WithProjectParseOptions(id, _parseOptions)
                       .AddMetadataReferences(id, _references);
         foreach (var (index, source) in _sources.Index())
@@ -97,8 +109,11 @@ public sealed record TestProjectBuilder
             _codeFixes.ToImmutableDictionary(provider => provider.GetType()),
             []
         );
-        return new(information, _parseOptions, _additionalTexts, _globalOptions, _fileOptions, _ignoredFiles);
+        return new(information, _parseOptions, _additionalTexts, _globalOptions, _fileOptions, _ignoredFiles, _expected);
     }
+
+    // The level the .NET SDK compiles with has every warning of its compiler; the one Roslyn starts from has those of long ago.
+    private const int LatestWarningLevel = 9999;
 
     private sealed class TestAdditionalText(string path, string text) : AdditionalText
     {
@@ -117,13 +132,17 @@ public sealed class TestProject(
     ImmutableArray<AdditionalText> additionalTexts,
     ImmutableDictionary<string, string> globalOptions,
     ImmutableDictionary<string, ImmutableDictionary<string, string>> fileOptions,
-    ImmutableHashSet<string> ignoredFiles
+    ImmutableHashSet<string> ignoredFiles,
+    ImmutableHashSet<string> expected
 )
 {
     /// <summary>
     ///     Runs the generators, each on the sources alone, then the analyzers and the code fixes on all of it. No assembly is emitted, so
     ///     <see cref="GeneratorTestResults.Assembly" /> and <see cref="GeneratorTestResults.MetadataReference" /> are null.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    ///     The compiler reports an error or a warning the test didn't name with <see cref="TestProjectBuilder.ExpectCompilerDiagnostics" />.
+    /// </exception>
     public async Task<GeneratorTestResults> GenerateAsync(CancellationToken cancellationToken)
     {
         var input = (CSharpCompilation)( await information.SourceProject.GetCompilationAsync(cancellationToken) )!;
@@ -145,6 +164,7 @@ public sealed class TestProject(
             );
         }
 
+        CompilerDiagnostics.AssertCompiles(final, expected, cancellationToken);
         diagnostics.AddRange(final.GetDiagnostics(cancellationToken));
         var analyzerResults = ImmutableDictionary<Type, AnalyzerTestResult>.Empty;
         if (!information.Analyzers.IsEmpty)
@@ -185,7 +205,6 @@ public sealed class TestProject(
     public async Task<MetadataReference> EmitAsync(CancellationToken cancellationToken)
     {
         var result = await GenerateAsync(cancellationToken);
-        GeneratorTest.AssertCompiles(result);
         using var stream = new MemoryStream();
         var emitted = result.FinalCompilation.Emit(stream, cancellationToken: cancellationToken);
         return !emitted.Success

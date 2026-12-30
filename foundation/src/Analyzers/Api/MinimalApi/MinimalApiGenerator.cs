@@ -437,7 +437,8 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         }
 
         var parsed = "__parsed_" + member.Name;
-        yield return Local(Type(member.Type), name, Default);
+        // Assigned below, or the request is answered 400.
+        yield return Local(Type(member.Type), name, member.DefaultIsNull ? NullForgiving(Default) : Default);
         yield return If(
             Not(isEmpty),
             Block(If(Not(TryParse(member, Id(raw), parsed)), badRequest), Statement(Assign(Id(name), Id(parsed)))),

@@ -78,7 +78,9 @@ internal sealed record MemberModel(
     // The type an [IfMatch] member parses to, without its nullability: the header's text is bound as a string.
     string? EntityTagType = null,
     // An array of a Nullable<T>: an empty value among the others is null.
-    bool HasNullableItems = false
+    bool HasNullableItems = false,
+    // A type whose default is null, though the member itself isn't nullable.
+    bool DefaultIsNull = false
 )
 {
     public bool IsEntityTag => EntityTag != EntityTagKind.None;

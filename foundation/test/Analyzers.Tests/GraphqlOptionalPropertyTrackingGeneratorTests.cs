@@ -38,8 +38,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
@@ -78,8 +77,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken, "CS0535");
 
         await Verify(result);
     }
@@ -108,8 +106,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0005");
@@ -142,8 +139,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0005");
@@ -159,6 +155,7 @@ namespace Sample.Core.Operations.Rockets
                           .WithGenerator<PropertyTrackingGenerator>()
                           .AddSources(
                                @"
+#nullable enable
 namespace Sample.Core.Operations.Rockets
 {
     public record Request : IRequest<RocketModel>
@@ -176,8 +173,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out _).Should().BeTrue();
 
         await Verify(result);
@@ -207,8 +203,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out _).Should().BeTrue();
 
         await Verify(result);
@@ -236,8 +231,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out _).Should().BeTrue();
 
         await Verify(result);
@@ -270,8 +264,7 @@ namespace Sample.Core.Operations.Rockets
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out _).Should().BeTrue();
 
         await Verify(result);
@@ -308,8 +301,7 @@ public partial record PatchGraphRocket : IOptionalTracking<PatchRocket>;
 "
                      )
                     .WithCustomizer(Customizers.IncludeReferences)
-                    .Build()
-                    .GenerateAsync(TestContext.CancellationToken);
+                    .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
     }
 
@@ -359,8 +351,7 @@ public partial record PatchGraphRocket : IOptionalTracking<PatchRocket>;
 "
                            )
                           .WithCustomizer(Customizers.IncludeReferences)
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
     }
 
@@ -371,11 +362,13 @@ public partial record PatchGraphRocket : IOptionalTracking<PatchRocket>;
         PropertyTracking propertyTracking
     )
     {
+        // the patch of the other assembly is written by hand and has the serial number, so its request declares one
         var result = await AddPatchRocketModel(RocketModelType.Class, propertyTracking)
                           .WithGenerator<InheritFromGenerator>()
                           .AddReferences(typeof(InheritFromAttribute))
                           .AddSources(
-                               @"
+                               $$"""
+
 public class Model
 {
     public Guid Id { get; init; }
@@ -387,12 +380,13 @@ public class Model
 public partial class Request : IRequest<RocketModel>
 {
     public Instant PlannedDate { get; set; }
+    {{( propertyTracking == PropertyTracking.OtherAssembly ? "public string SerialNumber { get; set; } = null!;" : "" )}}
 }
-"
+
+"""
                            )
                           .WithCustomizer(Customizers.IncludeReferences)
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result).UseParameters(propertyTracking);
     }
 
@@ -427,8 +421,7 @@ public partial class Request : IRequest<RocketModel>
 "
                            )
                           .WithCustomizer(Customizers.IncludeReferences)
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result).UseParameters(propertyTracking);
     }
 
@@ -459,8 +452,7 @@ public partial class Request : IRequest<RocketModel>
 "
                            )
                           .WithCustomizer(Customizers.IncludeReferences)
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result).UseParameters(propertyTracking);
     }
 
@@ -486,8 +478,7 @@ public record Request : IRequest<RocketModel>
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result).UseParameters(property, value, propertyTracking);
 
@@ -532,8 +523,7 @@ public class Request : IRequest<RocketModel>
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result).UseParameters(property, value, propertyTracking);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out var output).Should().BeTrue();
@@ -581,8 +571,7 @@ public record Request : IRequest<RocketModel>
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result).UseParameters(property, value, propertyTracking);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out var output).Should().BeTrue();
@@ -635,8 +624,7 @@ public record Request : IRequest<RocketModel>
                                }
                                """"
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result).UseParameters(property, value, modelType, propertyTracking);
         await result.TryGetResult<GraphqlOptionalPropertyTrackingGenerator>(out var output).Should().BeTrue();

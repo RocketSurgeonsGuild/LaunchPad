@@ -53,6 +53,7 @@ public class GraphQLDirectiveTests() : GeneratorTest()
         // The request is in the project of its host, where a name another generator writes can't be read yet.
         var result = await GraphQLServer(Mediator.Keryx, contracts)
                           .AddReferences(typeof(RequireScopeAttribute).Assembly)
+                          .ExpectCompilerDiagnostics(rules.Contains("Missing.", StringComparison.Ordinal) ? ["CS0103"] : [])
                           .AddSources(
                                $$"""
                                using Keryx;
@@ -74,7 +75,6 @@ public class GraphQLDirectiveTests() : GeneratorTest()
                            )
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
-        if (!rules.Contains("Missing", StringComparison.Ordinal)) AssertCompiles(result);
         var host = result.FinalCompilation.SyntaxTrees.Single(tree => tree.FilePath.EndsWith("RocketsMutations.GraphQL.g.cs", StringComparison.Ordinal)).ToString();
         return
         [

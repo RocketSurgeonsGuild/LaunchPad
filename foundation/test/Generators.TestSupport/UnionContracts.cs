@@ -16,7 +16,12 @@ public static class UnionContracts
             }
             """;
 
-    public static string For(Mediator mediator)
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="mediator">The mediator of the requests.</param>
+    /// <param name="referencesFoundation">Whether the project references Foundation, and has its <c>NoContent</c> from there.</param>
+    public static string For(Mediator mediator, bool referencesFoundation = false)
     {
         static string Union(string name, params string[] cases) => $"public union {name}({string.Join(", ", cases)});";
 
@@ -26,11 +31,13 @@ public static class UnionContracts
             using System.Runtime.Serialization;
             using Rocket.Surgery.LaunchPad.Api;
 
-            // Foundation's value case that answers with nothing, which the generators know by name: these compilations don't reference Foundation.
+            {{( referencesFoundation ? "" : """
+            // Foundation's value case that answers with nothing, which the generators know by name.
             namespace Rocket.Surgery.LaunchPad.Foundation
             {
                 public readonly record struct NoContent;
             }
+            """ )}}
 
             namespace Sample.Contracts.Rockets
             {
