@@ -26,7 +26,7 @@ packages and tests of the area and every project they build on, and no other.
 | `eventing.slnf`     | events: publishing, the outbox and inbox, the transports, AsyncAPI                                                       |
 | `grpc.slnf`         | the gRPC packages                                                                                                        |
 | `hotchocolate.slnf` | GraphQL, the server and the client packages                                                                              |
-| `openapi.slnf`      | the Scalar viewer of the OpenAPI documents                                                                               |
+| `openapi.slnf`      | the OpenAPI documents and their Scalar viewer                                                                            |
 | `sdk.slnf`          | the LaunchPad SDK and its mirrors                                                                                        |
 | `samples.slnf`      | the samples and their tests, with every package they use                                                                 |
 

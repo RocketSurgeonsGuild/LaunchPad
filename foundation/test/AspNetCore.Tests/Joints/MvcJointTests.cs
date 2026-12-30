@@ -71,18 +71,6 @@ public class MvcJointTests
     }
 
     [Test]
-    public async Task Should_Scan_The_Dependencies_Of_The_Aspnetcore_Assembly()
-    {
-        var provider = JointTestContext.CreateProvider();
-
-        await JointTestContext.ApplyServicesAsync<MvcJoint>(provider);
-
-        Mock.Get(provider)
-            .GetAssemblies(Any(), Any(), Any(), Contains("DependenciesFromAssemblyOf<OpenApiJoint>"))
-            .WasCalled(Times.Once);
-    }
-
-    [Test]
     public async Task Should_Exclude_The_Assemblies_The_Options_In_The_Context_Filter_Out()
     {
         var included = typeof(MvcJoint).Assembly;
