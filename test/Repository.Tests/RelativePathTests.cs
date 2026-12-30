@@ -89,7 +89,7 @@ public partial class RelativePathTests
     [Arguments("$(SampleTests)Sample.Grpc.Tests/A.cs", null)]
     [Arguments("$(SharedTests)OpenApi/*.cs", null)]
     [Arguments("$(FoundationSource)Grpc/Grpc.csproj", "is in grpc, not in the area of FoundationSource")]
-    [Arguments("$(EventingSource)AspNetCore/AspNetCore.csproj", "is in foundation, not in the area of EventingSource")]
+    [Arguments("$(FoundationSource)SignalR/SignalR.csproj", "is in eventing, not in the area of FoundationSource")]
     [Arguments("$(FoundationSource)../test/Shared/A.cs", "leaves the folder of FoundationSource")]
     [Arguments("$(LaunchPadRoot)src/Grpc/Grpc.csproj", "names the folder of an area, which has a property in eng/Paths.props")]
     public async Task Should_Report_A_Path_That_Names_Another_Area(string path, string? message)
