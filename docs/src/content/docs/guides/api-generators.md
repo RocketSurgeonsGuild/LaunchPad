@@ -1274,7 +1274,8 @@ document is built.
 - **Accepted.** A `[Starts<T>]` response's 202 has a `Location` header, and a response with a `[RetryAfter]` member has a `Retry-After`
   header.
 - **Deprecated.** The operation of an `[Obsolete]` request is `deprecated: true` (see [deprecating an operation](#deprecating-an-operation)).
-- **Authorization.** The 401 has a `WWW-Authenticate` header.
+- **Authorization.** The 401 has a `WWW-Authenticate` header, and the scopes of the request are
+  [security requirements](../../concepts/authorization/#what-the-openapi-documents-say).
 - **XML documentation.** The summaries of the request type, its response type and each union error case describe their schemas, and
   their properties' summaries describe the properties and the route, query and header parameters. A positional record's property without
   a summary of its own takes the record's `<param>` for it, so `/// <param name="Id">The rocket's id.</param>` is enough. LaunchPad's standard

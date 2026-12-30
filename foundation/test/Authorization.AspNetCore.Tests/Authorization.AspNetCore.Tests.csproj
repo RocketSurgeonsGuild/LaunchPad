@@ -8,9 +8,10 @@
         <IsPackable>false</IsPackable>
         <!-- An application's build writes its JSON context from the manifests of its references; a test project has to ask for it. -->
         <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
-        <!-- One request states no rule on purpose, to see that the endpoint and the check refuse it. -->
-        <NoWarn>$(NoWarn);LPAD6001</NoWarn>
+        <!-- On purpose: one request states no rule, to see that the endpoint and the check refuse it, and one has more sets of scopes than a document lists. -->
+        <NoWarn>$(NoWarn);LPAD6001;LPAD6013</NoWarn>
         <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
         <!-- Shows the keys that answers are stored under. -->

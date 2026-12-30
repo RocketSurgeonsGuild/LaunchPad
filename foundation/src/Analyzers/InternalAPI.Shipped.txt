@@ -2097,6 +2097,7 @@ static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDi
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.RefusalWithoutCase -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.RuleMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.RuleNotAsked -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.TooManyAlternatives -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.AnonymousWithAuthorization -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.DbContextNotFound -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Events.EventDiagnostics.DuplicateRoute -> Microsoft.CodeAnalysis.DiagnosticDescriptor!

@@ -132,6 +132,7 @@ public class SdkChirographTests(string targetFramework)
             "/rockets": {
               "get": {
                 "operationId": "ListRockets",
+                "security": [ { "login": [ "rockets:read" ] }, { "Bearer": [] } ],
                 "responses": {
                   "200": {
                     "description": "OK",
@@ -142,6 +143,10 @@ public class SdkChirographTests(string targetFramework)
             }
           },
           "components": {
+            "securitySchemes": {
+              "login": { "type": "openIdConnect", "openIdConnectUrl": "https://login.example/.well-known/openid-configuration" },
+              "Bearer": { "type": "http", "scheme": "bearer" }
+            },
             "schemas": {
               "Rocket": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" } } }
             }
