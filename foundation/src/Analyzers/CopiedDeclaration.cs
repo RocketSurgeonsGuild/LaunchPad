@@ -16,14 +16,16 @@ internal sealed class CopiedDeclaration
     private readonly SemanticModel _model;
     private readonly INamedTypeSymbol _source;
     private readonly INamedTypeSymbol _target;
+    private readonly bool _hasBase;
     private readonly List<TextChange> _changes = [];
 
-    private CopiedDeclaration(MemberDeclarationSyntax member, SemanticModel model, INamedTypeSymbol source, INamedTypeSymbol target)
+    private CopiedDeclaration(MemberDeclarationSyntax member, SemanticModel model, INamedTypeSymbol source, INamedTypeSymbol target, bool hasBase)
     {
         _member = member;
         _model = model;
         _source = source;
         _target = target;
+        _hasBase = hasBase;
     }
 
     /// <summary>The text of the declaration, without the indentation of its first line and without what ends its last one.</summary>
@@ -46,35 +48,47 @@ internal sealed class CopiedDeclaration
         string endOfLine
     )
     {
-        var declaration = new CopiedDeclaration(member, compilation.GetSemanticModel(member.SyntaxTree), source, target);
+        var declaration = new CopiedDeclaration(member, compilation.GetSemanticModel(member.SyntaxTree), source, target, hasBase);
         declaration.NameTypes();
-        declaration.ChangeModifiers(hasBase);
+        declaration.ChangeModifiers();
         if (member is BaseFieldDeclarationSyntax { Declaration.Variables: { Count: > 1 } variables }) declaration.LeaveOut(variables, excluded);
         declaration.LeaveOutConditions();
         return declaration.Write(indentation, endOfLine);
     }
 
-    /// <summary>
-    ///     Whether the declaration needs what its file imports: it has code, which can call extension methods, or it names something that isn't there
-    ///     yet, as another generator writes it, and so can't be named in full.
-    /// </summary>
-    public static bool NeedsImports(MemberDeclarationSyntax member, Compilation compilation)
+    /// <summary>Whether the declaration has code, which can call extension methods: only the namespaces its file imports, or is in, have those.</summary>
+    public static bool HasCode(MemberDeclarationSyntax member) => member.DescendantNodes().Any(static node => node is BlockSyntax or ArrowExpressionClauseSyntax or EqualsValueClauseSyntax);
+
+    /// <summary>Whether the declaration names something that isn't there yet, as another generator writes it, and so can't be named in full.</summary>
+    public static bool HasUnknownName(MemberDeclarationSyntax member, Compilation compilation)
     {
-        if (member.DescendantNodes().Any(static node => node is BlockSyntax or ArrowExpressionClauseSyntax or EqualsValueClauseSyntax)) return true;
         var model = compilation.GetSemanticModel(member.SyntaxTree);
         return member.DescendantNodes().OfType<SimpleNameSyntax>().Any(name => !FollowsAnother(name) && IsNotFound(name, model));
     }
 
-    /// <summary>Whether nothing has the name, but for what another generator may write.</summary>
-    public static bool IsNotFound(SimpleNameSyntax name, SemanticModel model) =>
+    // Whether nothing has the name, but for what another generator may write.
+    private static bool IsNotFound(SimpleNameSyntax name, SemanticModel model) =>
         model.GetAliasInfo(name) is { } alias ? alias.Target is IErrorTypeSymbol : !IsNameOf(name) && model.GetSymbolInfo(name) is { Symbol: null or IErrorTypeSymbol, CandidateSymbols.Length: 0 };
 
     private static bool IsNameOf(SimpleNameSyntax name) => name is { Identifier.ValueText: "nameof", Parent: InvocationExpressionSyntax };
 
     private void NameTypes()
     {
+        // nameof can't have a name that starts with global::, nor the type argument of a generic source.
+        foreach (var invocation in _member.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            if (invocation is not { Expression: SimpleNameSyntax function, ArgumentList.Arguments: [{ Expression: var argument }] } || !IsNameOf(function)) continue;
+            if (_model.GetSymbolInfo(argument).Symbol is INamespaceSymbol or INamedTypeSymbol or ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Type }
+             && _model.GetConstantValue(invocation) is { HasValue: true, Value: string text })
+            {
+                Replace(invocation.Span, SymbolDisplay.FormatLiteral(text, quote: true));
+            }
+        }
+
+        TextSpan[] names = [.. _changes.Select(static change => change.Span)];
         foreach (var name in _member.DescendantNodes(descendIntoTrivia: true).OfType<SimpleNameSyntax>())
         {
+            if (names.Any(span => span.Contains(name.Span))) continue;
             // An alias says what is before the name after it: T::StringBuilder.
             if (name.Parent is AliasQualifiedNameSyntax qualified && qualified.Alias == name)
             {
@@ -97,14 +111,7 @@ internal sealed class CopiedDeclaration
             }
 
             var symbol = SymbolOf(name);
-            // nameof can't have a name that starts with global::, nor the type argument of a generic source.
-            if (name.Parent is ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax { Expression: SimpleNameSyntax function } invocation }
-             && IsNameOf(function)
-             && symbol is INamespaceSymbol or INamedTypeSymbol or ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Type })
-            {
-                _changes.Add(new(invocation.Span, SymbolDisplay.FormatLiteral(name.Identifier.ValueText, quote: true)));
-            }
-            else if (symbol is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Type } parameter)
+            if (symbol is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Type } parameter)
             {
                 NameArgument(name, parameter);
             }
@@ -152,7 +159,7 @@ internal sealed class CopiedDeclaration
                                 : ( type.ContainingNamespace.IsGlobalNamespace ? "global::" : type.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "." ) + type.Identifier(),
             // A constant of a type around the source, or one its file imports with using static. What the source declares itself is copied with it.
             IFieldSymbol { IsStatic: true } or IPropertySymbol { IsStatic: true } or IEventSymbol { IsStatic: true } or IMethodSymbol { IsStatic: true, MethodKind: MethodKind.Ordinary }
-                            when !DerivesFrom(_source, symbol.ContainingType) => TypeText(Around(symbol.ContainingType, name), name) + "." + symbol.Identifier(),
+                            when !IsCopied(symbol.ContainingType) && !IsInherited(symbol.ContainingType) => TypeText(Around(symbol.ContainingType, name), name) + "." + symbol.Identifier(),
             _ => null,
         };
     }
@@ -161,6 +168,22 @@ internal sealed class CopiedDeclaration
     {
         var argument = Constructed(parameter.ContainingType).TypeArguments[parameter.Ordinal];
         var text = TypeText(argument, name);
+        // T[] of an array: the brackets of T go behind those that are there, as int[][,] is an array of int[,]. Those of an array that can be null stay.
+        if (name.Parent is ArrayTypeSyntax outer && outer.ElementType == name && argument is IArrayTypeSymbol { NullableAnnotation: not NullableAnnotation.Annotated })
+        {
+            var brackets = "";
+            var element = argument;
+            while (element is IArrayTypeSymbol { NullableAnnotation: not NullableAnnotation.Annotated } array)
+            {
+                brackets += "[" + new string(',', array.Rank - 1) + "]";
+                element = array.ElementType;
+            }
+
+            _changes.Add(new(name.Span, TypeText(element, name)));
+            _changes.Add(new(new(outer.Span.End, 0), brackets));
+            return;
+        }
+
         switch (name.Parent)
         {
             // T? of a T that can be anything is int for int, int? for int?, and string? for string and for string?.
@@ -168,7 +191,7 @@ internal sealed class CopiedDeclaration
                 if (!parameter.HasValueTypeConstraint) _changes.Add(new(nullable.QuestionToken.Span, ""));
                 break;
             // Nothing is looked for by a type that can be null.
-            case PatternSyntax or CatchDeclarationSyntax:
+            case PatternSyntax or CatchDeclarationSyntax or CaseSwitchLabelSyntax or ParenthesizedExpressionSyntax:
             case NullableTypeSyntax or TypeOfExpressionSyntax or ObjectCreationExpressionSyntax or MemberAccessExpressionSyntax or BinaryExpressionSyntax when argument.IsReferenceType:
                 text = text.TrimEnd('?');
                 break;
@@ -202,9 +225,10 @@ internal sealed class CopiedDeclaration
         return type;
     }
 
-    private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol other)
+    // Whether the target has what the type declares: the source itself, or its base class where the target has that too.
+    private bool IsInherited(INamedTypeSymbol other)
     {
-        for (var current = type; current is { }; current = current.BaseType)
+        for (var current = _source; current is { } && ( _hasBase || SymbolEqualityComparer.Default.Equals(current, _source) ); current = current.BaseType)
         {
             if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, other.OriginalDefinition)) return true;
         }
@@ -213,15 +237,25 @@ internal sealed class CopiedDeclaration
     }
 
     // An abstract member becomes one with a value, a sealed type has no virtual ones, and one that overrides the base class needs that class.
-    private void ChangeModifiers(bool hasBase)
+    private void ChangeModifiers()
     {
         foreach (var modifier in _member.Modifiers)
         {
             var isLeftOut = modifier.IsKind(SyntaxKind.AbstractKeyword)
              || modifier.IsKind(SyntaxKind.VirtualKeyword) && _target.IsSealed
              || IsOfStruct(modifier)
-             || !hasBase && IsAboutBase(modifier) && !OverridesObject();
-            if (isLeftOut) LeaveOut(modifier);
+             || !_hasBase && IsAboutBase(modifier) && !OverridesObject()
+             || _source.TypeKind == TypeKind.Interface && modifier.IsKind(SyntaxKind.NewKeyword);
+            if (isLeftOut)
+            {
+                LeaveOut(modifier);
+            }
+            // Nothing derives from a sealed type.
+            else if (modifier.IsKind(SyntaxKind.ProtectedKeyword) && _target.IsSealed && !_member.Modifiers.Any(SyntaxKind.OverrideKeyword))
+            {
+                if (_member.Modifiers.Any(SyntaxKind.InternalKeyword) || _member.Modifiers.Any(SyntaxKind.PrivateKeyword)) LeaveOut(modifier);
+                else _changes.Add(new(modifier.Span, "private"));
+            }
         }
 
         if (_member is BasePropertyDeclarationSyntax { AccessorList: { } accessors })
@@ -298,13 +332,14 @@ internal sealed class CopiedDeclaration
         var text = _member.SyntaxTree.GetText();
         var root = _member.SyntaxTree.GetRoot();
         var builder = new StringBuilder();
-        var position = Start();
+        var start = Start();
+        var position = start;
         var first = text.Lines.GetLineFromPosition(position);
         var indented = 0;
         while (char.IsWhiteSpace(text[first.Start + indented])) indented++;
 
         // Two changes at one place are inserted text and the change of what follows it.
-        foreach (var change in _changes.OrderBy(static change => change.Span.Start).ThenBy(static change => change.Span.Length))
+        foreach (var change in _changes.Where(change => change.Span.Start >= start).OrderBy(static change => change.Span.Start).ThenBy(static change => change.Span.Length))
         {
             Append(change.Span.Start);
             builder.Append(change.NewText);

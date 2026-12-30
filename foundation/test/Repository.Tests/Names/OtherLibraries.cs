@@ -35,6 +35,7 @@ internal static class OtherLibraries
         "JsonPolymorphicAttribute",
         "LocalDate",
         "LocalTime",
+        "MaybeNullAttribute",
         "ObsoleteAttribute",
         "RangeAttribute",
         "Regex",
