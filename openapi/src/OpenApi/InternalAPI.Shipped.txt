@@ -1,4 +1,6 @@
 #nullable enable
+const Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter.Access = "x-launchpad-access" -> string!
+const Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter.AuthenticationSchemes = "x-launchpad-schemes" -> string!
 Rocket.Surgery.LaunchPad.OpenApi.AssemblyInfo
 Rocket.Surgery.LaunchPad.OpenApi.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.OpenApi.AssemblyInfo.Strings
@@ -30,6 +32,9 @@ Rocket.Surgery.LaunchPad.OpenApi.ProblemDetailsSchemaFilter
 Rocket.Surgery.LaunchPad.OpenApi.ProblemDetailsSchemaFilter.ProblemDetailsSchemaFilter() -> void
 Rocket.Surgery.LaunchPad.OpenApi.ProblemDetailsSchemaFilter.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.ResponseHeaders
+Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter
+Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter.SecurityRequirementFilter() -> void
+Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter.TransformAsync(Microsoft.OpenApi.OpenApiDocument! document, Microsoft.AspNetCore.OpenApi.OpenApiDocumentTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameter
 Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameter.DeclaredType.get -> System.Type!
 Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameter.IsParsed.get -> bool

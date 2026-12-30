@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
+using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
@@ -13,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 ///         What ASP.NET Core can't learn from endpoint metadata is written into the operation when the document is built: each union error
 ///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201 or of the 202 of a <c>[Starts&lt;T&gt;]</c> response, the <c>Retry-After</c> header of a
 ///         response with a <c>[RetryAfter]</c> member, the <c>Link</c> header of a page, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, <c>deprecated</c> for an <c>[Obsolete]</c> request and the dates of a <c>[Deprecated]</c> one, the
-///         <c>WWW-Authenticate</c> header of a 401, and the validation rules of the request, read at compile time. Everything else
+///         <c>WWW-Authenticate</c> header of a 401, the scopes of the request's access rules, and the validation rules of the request, read at compile time. Everything else
 ///         (operation id, summary, remarks, tags, statuses) is endpoint metadata the generators already add.
 ///     </para>
 ///     <para>
@@ -52,6 +53,15 @@ internal static class OpenApiEmit
     // A 401 of the endpoint names the schemes in WWW-Authenticate; one of the mediator alone doesn't.
     private static bool Challenges(HostModel host, OperationModel operation) => operation.RequiresAuthorization || host.GuardsEndpoint(operation);
 
+    // The sets of scopes of which a caller needs one, an empty one where being signed in is all the rules publish, and none where the endpoint is open
+    // to anyone. Null where nothing here says so: [AllowAnonymousRequest] doesn't open the endpoint, for which the application may ask for a sign-in.
+    private static IReadOnlyList<IReadOnlyList<string>>? Access(OperationModel operation)
+    {
+        if (!operation.HasAccessRules) return operation.AllowAnonymous ? [] : null;
+        var alternatives = ScopeAlternatives.Of(operation.AccessRules).Alternatives;
+        return alternatives.IsEmpty ? [[]] : [.. alternatives];
+    }
+
     /// <summary>Whether the operation's document needs anything the metadata can't say.</summary>
     public static bool NeedsTransformer(HostModel host, OperationModel operation) =>
         host.HasOpenApi
@@ -62,6 +72,7 @@ internal static class OpenApiEmit
          || ServerEmit.RequiresEntityTag(operation)
          || operation.Paging != PageKind.None
          || Challenges(host, operation)
+         || Access(operation) is { }
          || CaseStatuses(operation).Any()
          || operation.Members.Any(m => !m.Rules.IsEmpty)
          || EnumParameters(operation).Any()
@@ -118,6 +129,13 @@ internal static class OpenApiEmit
         if (operation.RetryAfterMember is { }) statements.Add(Statement(Invoke(Member(openApi, "RetryAfter"), Id(Operation), success)));
         if (operation.Paging != PageKind.None) statements.Add(Statement(Invoke(Member(openApi, operation.Paging == PageKind.Cursor ? "CursorPageLinks" : "OffsetPageLinks"), Id(Operation), success)));
         if (Challenges(host, operation)) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
+        if (Access(operation) is { } access)
+        {
+            statements.Add(
+                Statement(Invoke(Member(openApi, "Access"), [Id(Operation), NewArray(Type("string"), operation.AuthenticationSchemes.Select(scheme => (CodeExpression)Literal(scheme))), .. access.Select(scopes => NewArray(Type("string"), scopes.Select(scope => (CodeExpression)Literal(scope))))]))
+            );
+        }
+
         // A required entity tag's header is bound as optional text (the server answers 428 without it), so the document is told it's required.
         foreach (var member in operation.Members.Where(m => m.IsRequiredEntityTag))
         {
@@ -445,6 +463,18 @@ namespace __NAMESPACE__
         /// <summary>The <c>WWW-Authenticate</c> header of the 401 an operation that requires authorization answers.</summary>
         public static void Authenticate(global::Microsoft.OpenApi.OpenApiOperation operation) =>
             Header(operation, "401", "WWW-Authenticate", "The authentication schemes the server accepts.", null);
+
+        /// <summary>
+        ///     Keeps the sets of scopes of which a caller needs one, for the document transformer that knows the security schemes of the whole document
+        ///     (Rocket.Surgery.LaunchPad.OpenApi). An empty set is a caller who is signed in, and no set an operation anyone may call. The schemes are
+        ///     the authentication schemes the operation names.
+        /// </summary>
+        public static void Access(global::Microsoft.OpenApi.OpenApiOperation operation, string[] schemes, params string[][] alternatives)
+        {
+            operation.Metadata ??= new global::System.Collections.Generic.Dictionary<string, object>();
+            operation.Metadata["x-launchpad-access"] = alternatives;
+            operation.Metadata["x-launchpad-schemes"] = schemes;
+        }
 
         /// <summary>
         ///     Describes the problem details a status answers as one of its union error cases (ADR-0006): a <c>oneOf</c> of a schema per case,
