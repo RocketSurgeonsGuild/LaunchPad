@@ -1,0 +1,19 @@
+{
+  "solution": {
+    "path": "LaunchPad.slnx",
+    "projects": [
+      "eventing\\test\\AzureServiceBus.Tests.Broker\\AzureServiceBus.Tests.Broker.csproj",
+      "foundation\\src\\Analyzers\\Rocket.Surgery.LaunchPad.Analyzers.csproj",
+      "foundation\\src\\Foundation.Tasks\\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj",
+      "sdk\\src\\BlazorWebAssembly\\Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly.csproj",
+      "sdk\\src\\Console\\Rocket.Surgery.LaunchPad.Sdk.Console.csproj",
+      "sdk\\src\\LaunchPad\\Rocket.Surgery.LaunchPad.Sdk.csproj",
+      "sdk\\src\\Razor\\Rocket.Surgery.LaunchPad.Sdk.Razor.csproj",
+      "sdk\\src\\Web\\Rocket.Surgery.LaunchPad.Sdk.Web.csproj",
+      "sdk\\src\\WebAssembly\\Rocket.Surgery.LaunchPad.Sdk.WebAssembly.csproj",
+      "sdk\\src\\WindowsDesktop\\Rocket.Surgery.LaunchPad.Sdk.WindowsDesktop.csproj",
+      "sdk\\src\\Worker\\Rocket.Surgery.LaunchPad.Sdk.Worker.csproj",
+      "sdk\\test\\Sdk.Tests\\Sdk.Tests.csproj"
+    ]
+  }
+}
