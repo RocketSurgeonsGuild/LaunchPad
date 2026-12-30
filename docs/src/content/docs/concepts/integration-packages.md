@@ -18,7 +18,7 @@ The types of a package are in the namespace of its ID, or one below it, its join
 `Rocket.Surgery.LaunchPad.Validation.Blazor` is in the namespace `Rocket.Surgery.LaunchPad.Validation.Blazor`, so a `using` says which
 package a type comes from. There are two exceptions:
 
-- `Rocket.Surgery.LaunchPad.Foundation.Events` and `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` share the namespace
+- `Rocket.Surgery.LaunchPad.Events` and `Rocket.Surgery.LaunchPad.Events.Consumers` share the namespace
   `Rocket.Surgery.LaunchPad.Events`, as an application uses their types together.
 - `Rocket.Surgery.LaunchPad.Foundation` holds what several packages build on in the namespace of its feature:
   `Rocket.Surgery.LaunchPad.Validation` for validation, and `Rocket.Surgery.LaunchPad.EntityFramework` for the options of a `DbContext` in its

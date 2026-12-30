@@ -22,7 +22,6 @@
       "foundation\\test\\AspNetCore.Tests\\AspNetCore.Tests.csproj",
       "foundation\\test\\Authorization.Tests.Unchecked\\Authorization.Tests.Unchecked.csproj",
       "foundation\\test\\Authorization.Tests\\Authorization.Tests.csproj",
-      "foundation\\test\\EntityFramework.Tests\\EntityFramework.Tests.csproj",
       "foundation\\test\\Extensions.Tests\\Extensions.Tests.csproj",
       "foundation\\test\\Generators.Helpers.Tests\\Generators.Helpers.Tests.csproj",
       "foundation\\test\\Hosting.Tests\\Hosting.Tests.csproj",
