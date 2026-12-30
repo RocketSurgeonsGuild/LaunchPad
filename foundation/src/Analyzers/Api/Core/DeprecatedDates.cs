@@ -17,7 +17,7 @@ internal static class DeprecatedDates
     /// <summary>The <c>[Deprecated]</c> on a type or the nearest type it is nested in, and the type that carries it.</summary>
     public static (AttributeData Attribute, INamedTypeSymbol Type)? Find(INamedTypeSymbol request)
     {
-        for (var type = request; type is { }; type = type.ContainingType)
+        foreach (var type in ContainingTypes.SelfAndAround(request))
         {
             if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(Attribute)) is { } deprecated) return (deprecated, type);
         }

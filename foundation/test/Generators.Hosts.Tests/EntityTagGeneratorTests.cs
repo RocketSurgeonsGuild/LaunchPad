@@ -75,6 +75,30 @@ public class EntityTagGeneratorTests() : GeneratorTest()
         await Verify(result).UseParameters(host);
     }
 
+    // MVC keeps what it says about a member of the body under its name, or its name in JSON where it validates with those.
+    [Test]
+    public async Task Should_Name_A_Required_Entity_Tag_As_Json_Does()
+    {
+        var contracts = await CompileContracts(
+            """
+            #nullable enable
+            using Keryx;
+            using Rocket.Surgery.LaunchPad.Api;
+
+            namespace Sample.Contracts
+            {
+                public static class EditRocket { public sealed record Request(System.Guid Id, string Name, [property: IfMatch] string ETAG) : IRequest; }
+            }
+            """
+        );
+        var result = await Controllers(contracts)
+                          .AddSources("[Rocket.Surgery.LaunchPad.Api.Operation<Sample.Contracts.EditRocket.Request>] public partial class RocketsController;")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await string.Join("\n", result.Results.Values.SelectMany(z => z.SyntaxTrees)).Should().Contain("""[IfMatchHeader("ETAG", "etag")]""");
+    }
+
     // A version a handler keeps (a counter, a timestamp, a row version, a value type of its own) is the entity tag member itself: the HTTP
     // servers bind If-Match as text and parse it with the invariant culture (a byte[] from base 64), and write the ETag the same way.
     private const string TypedContracts = """

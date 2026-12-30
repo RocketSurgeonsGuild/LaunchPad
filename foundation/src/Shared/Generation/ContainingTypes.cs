@@ -26,11 +26,13 @@ internal static class ContainingTypes
     public static IEnumerable<INamedTypeSymbol> NotPartial(INamedTypeSymbol type) => SelfAndAround(type).Where(static z => !IsPartial(z));
 
     /// <summary>Whether a declaration of the type in this compilation says <c>partial</c>.</summary>
-    public static bool IsPartial(INamedTypeSymbol type)
+    public static bool IsPartial(INamedTypeSymbol type) => Says(type, SyntaxKind.PartialKeyword);
+
+    private static bool Says(INamedTypeSymbol type, SyntaxKind modifier)
     {
         foreach (var reference in type.DeclaringSyntaxReferences)
         {
-            if (reference.GetSyntax() is TypeDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword)) return true;
+            if (reference.GetSyntax() is TypeDeclarationSyntax declaration && declaration.Modifiers.Any(modifier)) return true;
         }
 
         return false;
@@ -40,8 +42,9 @@ internal static class ContainingTypes
     public static EquatableArray<string> Declarations(INamedTypeSymbol type) => new([.. Around(type).Reverse().Select(Declaration)]);
 
     /// <summary>
-    ///     The declaration of a part of the type, with its kind, name and type parameters. Of its modifiers it has <c>static</c> only, as each of
-    ///     the others may be left out where another part has it.
+    ///     The declaration of a part of the type, with its kind, name and type parameters. Of its modifiers it has <c>static</c>, and
+    ///     <c>unsafe</c> where a part says it, as that one counts for the part it is on only. Each of the others may be left out where another
+    ///     part has it.
     /// </summary>
     public static string Declaration(INamedTypeSymbol type)
     {
@@ -53,7 +56,7 @@ internal static class ContainingTypes
             { TypeKind: TypeKind.Interface } => "interface",
             _ => "class",
         };
-        return ( type.IsStatic ? "static partial " : "partial " ) + keyword + " " + SelfReference(type);
+        return ( type.IsStatic ? "static " : "" ) + ( Says(type, SyntaxKind.UnsafeKeyword) ? "unsafe " : "" ) + "partial " + keyword + " " + SelfReference(type);
     }
 
     /// <summary>The type as its own code names it: with its type parameters, if it has any.</summary>

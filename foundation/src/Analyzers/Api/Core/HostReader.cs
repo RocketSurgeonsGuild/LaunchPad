@@ -665,7 +665,7 @@ internal static class HostReader
     /// <summary>The <c>[Obsolete]</c> on a type or the nearest type it is nested in.</summary>
     public static AttributeData? Obsolete(INamedTypeSymbol request)
     {
-        for (ITypeSymbol? type = request; type is { }; type = type.ContainingType)
+        foreach (var type in ContainingTypes.SelfAndAround(request))
         {
             if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute)) is { } obsolete) return obsolete;
         }

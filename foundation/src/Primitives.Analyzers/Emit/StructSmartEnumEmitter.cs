@@ -65,7 +65,7 @@ internal static class StructSmartEnumEmitter
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static string PrimitiveName => {Names.Literal(model.Name)};");
         writer.Line();
-        var allowed = members.Select(Identifiers.CamelCase).OrderBy(z => z, StringComparer.Ordinal).Select(Names.Literal);
+        var allowed = members.Select(Identifiers.JsonCamelCase).OrderBy(z => z, StringComparer.Ordinal).Select(Names.Literal);
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static {Names.Description}<{t}, {vt}> Description {{ get; }} = new() {{ IsSmartEnum = true, AllowedValues = [{string.Join(", ", allowed)}] }};");
         writer.Line();
