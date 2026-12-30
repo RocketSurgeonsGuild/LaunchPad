@@ -1167,8 +1167,9 @@ answers is a response. An operation with `Policy`, `Roles` or `AuthenticationSch
 `Rocket.Surgery.LaunchPad.OpenApi` is what brings OpenAPI into an application. The LaunchPad SDK adds it to every ASP.NET Core application,
 and to another project, such as a library, that references `Rocket.Surgery.LaunchPad.AspNetCore` or `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` itself, as an operation
 is described only where the project that declares its host references OpenAPI. A library that gets those packages through another one, or that
-doesn't use the SDK, references `Rocket.Surgery.LaunchPad.OpenApi` itself: without it, its operations work and are in no document. Set
-`LaunchPadEnableOpenApi` to `false` to have no OpenAPI, in the application and in each library with hosts. That leaves the viewer out too.
+doesn't use the SDK, references `Rocket.Surgery.LaunchPad.OpenApi` itself: without it, its operations work and no document describes them, which
+LPAD1061 warns about on each Minimal API and controller host. (A document of the same name that another project registers lists them, with only what ASP.NET Core finds by itself.) Set `LaunchPadEnableOpenApi` to `false` to have no OpenAPI, in the application
+and in each library with hosts. That leaves the viewer out too, and in a library it turns the warning off, with or without the SDK.
 
 When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets a generated operation transformer for what metadata can't
 say. It is registered on the endpoint itself: `Map{Host}()` calls `AddOpenApiOperationTransformer`, and a controller action carries a
@@ -1575,6 +1576,7 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1058 | Error    | An attribute on a host's class limits who may call it, but its transport never reads it.                   |
 | LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.           |
 | LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                |
+| LPAD1061 | Warning  | A library with a Minimal API or controller host doesn't reference OpenAPI, so no document describes it.    |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for
 other mediators. The IDs aren't reused.

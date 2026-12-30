@@ -298,7 +298,7 @@ On ASP.NET Core:
   ([ADR-0025](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0025-openapi-is-a-package-of-its-own.md)). The SDK adds it, and
   `LaunchPadEnableOpenApi` set to `false` leaves it out. An application that references `Rocket.Surgery.LaunchPad.AspNetCore` without the SDK
   no longer gets OpenAPI with it: add the package, or `AddOpenApi()` doesn't compile. Add it to each library that declares HTTP hosts too, or
-  its operations are in no document. Its documents state the rules of the application's validators without
+  the documents don't describe its operations, as LPAD1061 warns. Its documents state the rules of the application's validators without
   `Rocket.Surgery.LaunchPad.Validation.AspNetCore` too.
 - Problem details come from ASP.NET Core's own `IProblemDetailsService`, not Hellang.Middleware.ProblemDetails: replace
   `app.UseProblemDetails()` with `app.UseExceptionHandler()`.

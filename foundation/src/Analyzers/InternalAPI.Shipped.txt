@@ -1429,6 +1429,7 @@ Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Name.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Type.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Type.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.ProjectKind
 Rocket.Surgery.LaunchPad.Analyzers.Reading<T>
 Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Deconstruct(out T? Model, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Diagnostics.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>
@@ -2175,6 +2176,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.IdempotencyKey
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.IdempotentRequestWithoutCases.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.InputWithoutCreate.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.JsonMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.LibraryWithoutOpenApi.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.MappingNotDeclared.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.MappingNotInPlace.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.MappingNotReferenced.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2575,6 +2577,8 @@ static Rocket.Surgery.LaunchPad.Analyzers.MutableModel.operator !=(Rocket.Surger
 static Rocket.Surgery.LaunchPad.Analyzers.MutableModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.MutableModel? left, Rocket.Surgery.LaunchPad.Analyzers.MutableModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.operator !=(Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? left, Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.operator ==(Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? left, Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.ProjectKind.IsApplication(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions! options) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.ProjectKind.IsTestProject(Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions! options) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Readings.Refused<T>(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo! diagnostic) -> Rocket.Surgery.LaunchPad.Analyzers.Reading<T!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Readings.RegisterOutputs<T>(this Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context, Microsoft.CodeAnalysis.IncrementalValuesProvider<Rocket.Surgery.LaunchPad.Analyzers.Reading<T!>?> readings, string! modelsStep, System.Action<Microsoft.CodeAnalysis.SourceProductionContext, T!>! write) -> void
 static Rocket.Surgery.LaunchPad.Analyzers.SourceWriter.Modifiers(Microsoft.CodeAnalysis.SyntaxTokenList modifiers) -> string!
