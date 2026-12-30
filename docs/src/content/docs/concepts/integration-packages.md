@@ -24,9 +24,6 @@ package a type comes from. There are two exceptions:
   `Rocket.Surgery.LaunchPad.Validation` for validation, and `Rocket.Surgery.LaunchPad.EntityFramework` for the options of a `DbContext` in its
   migrations.
 
-One package of events doesn't follow the rule yet: the joints of `AzureServiceBus.AzureFunctions` are below
-`Rocket.Surgery.LaunchPad.AzureServiceBus`.
-
 ## The packages the SDK chooses
 
 | The project references                                     | The SDK adds                                                                                                                   |
