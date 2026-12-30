@@ -5,6 +5,7 @@ abstract Rocket.Surgery.LaunchPad.Validation.ObjectValidator.Type.get -> System.
 abstract Rocket.Surgery.LaunchPad.Validation.ObjectValidator.ValidateAsync(System.IServiceProvider! services, object! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
 abstract Rocket.Surgery.LaunchPad.Validation.ObjectValidator.ValidateMemberAsync(System.IServiceProvider! services, object! value, string! member, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
 const Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.LibraryOrder = 1000 -> int
+const Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MoreFailures = "MoreFailures" -> string!
 override Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.ToString() -> string!
@@ -18,7 +19,6 @@ override Rocket.Surgery.LaunchPad.Foundation.Conflict.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.ToString() -> string!
-override Rocket.Surgery.LaunchPad.Foundation.ExistingValueOptionsFactory<TOptions>.CreateInstance(string! name) -> TOptions!
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.Forbidden!
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.GetHashCode() -> int
@@ -53,6 +53,9 @@ override Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.<Clone>$() -> R
 override Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Foundation.ValidationError.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Foundation.ValidationError.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Foundation.ValidationError.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>.TryValidateMember(System.IServiceProvider! services, object! value, string! member, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
 override Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>.Type.get -> System.Type!
 override Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>.ValidateAsync(System.IServiceProvider! services, object! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
@@ -108,20 +111,12 @@ Rocket.Surgery.LaunchPad.Foundation.Forbidden
 Rocket.Surgery.LaunchPad.Foundation.Forbidden.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.Forbidden.Equals(Rocket.Surgery.LaunchPad.Foundation.Forbidden? other) -> bool
 Rocket.Surgery.LaunchPad.Foundation.Forbidden.Forbidden(string? Detail = null) -> void
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.FoundationOptions() -> void
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.RegisterValidationOptionsAsHealthChecks.get -> bool?
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.RegisterValidationOptionsAsHealthChecks.set -> void
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.ValidatorLifetime.get -> Microsoft.Extensions.DependencyInjection.ServiceLifetime
-Rocket.Surgery.LaunchPad.Foundation.FoundationOptions.ValidatorLifetime.set -> void
-Rocket.Surgery.LaunchPad.Foundation.GenerationIgnoreAttribute
-Rocket.Surgery.LaunchPad.Foundation.GenerationIgnoreAttribute.GenerationIgnoreAttribute() -> void
 Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore
 Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
-Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.HybridCacheIdempotencyStore(Microsoft.Extensions.Caching.Hybrid.HybridCache! cache) -> void
-Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
-Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.SetAsync(string! key, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.HybridCacheIdempotencyStore(Microsoft.Extensions.Caching.Hybrid.HybridCache! cache, Microsoft.Extensions.Caching.Distributed.IDistributedCache? distributed = null, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore!>? logger = null, long? maximumPayloadBytes = null) -> void
 Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.TryAddAsync(string! key, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.TryRemoveAsync(string! key, System.ReadOnlyMemory<byte> current, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore.TryReplaceAsync(string! key, System.ReadOnlyMemory<byte> current, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest
 Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest.After.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest.Limit.get -> int?
@@ -137,6 +132,8 @@ Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.Expiration.get -> System.TimeSpan
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.Expiration.set -> void
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.IdempotencyOptions() -> void
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.InUseExpiration.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.InUseExpiration.set -> void
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Case.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.IdempotentResponse() -> void
@@ -145,9 +142,9 @@ Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope.GetScope() -> string?
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
-Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
-Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.SetAsync(string! key, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.TryAddAsync(string! key, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.TryRemoveAsync(string! key, System.ReadOnlyMemory<byte> current, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.TryReplaceAsync(string! key, System.ReadOnlyMemory<byte> current, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>
 Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>.GetKey(TRequest request) -> string?
 Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>.Hash(TRequest request, System.Text.Json.JsonSerializerOptions! options) -> string!
@@ -169,7 +166,7 @@ Rocket.Surgery.LaunchPad.Foundation.InheritFromAttribute<T>.InheritFromAttribute
 Rocket.Surgery.LaunchPad.Foundation.Invalid
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Equals(Rocket.Surgery.LaunchPad.Foundation.Invalid? other) -> bool
-Rocket.Surgery.LaunchPad.Foundation.Invalid.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>!
+Rocket.Surgery.LaunchPad.Foundation.Invalid.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>!
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Errors.init -> void
 Rocket.Surgery.LaunchPad.Foundation.Invalid.Invalid(string? Detail = null) -> void
 Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest
@@ -189,6 +186,9 @@ Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<TResult>.Create(R
 Rocket.Surgery.LaunchPad.Foundation.Joints.DefaultJoint
 Rocket.Surgery.LaunchPad.Foundation.Joints.DefaultJoint.DefaultJoint() -> void
 Rocket.Surgery.LaunchPad.Foundation.Joints.DefaultJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Foundation.Joints.IdempotencyOptionsJoint
+Rocket.Surgery.LaunchPad.Foundation.Joints.IdempotencyOptionsJoint.IdempotencyOptionsJoint() -> void
+Rocket.Surgery.LaunchPad.Foundation.Joints.IdempotencyOptionsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.Foundation.Joints.ServiceDiscoveryCoreJoint
 Rocket.Surgery.LaunchPad.Foundation.Joints.ServiceDiscoveryCoreJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.Foundation.Joints.ServiceDiscoveryCoreJoint.ServiceDiscoveryCoreJoint() -> void
@@ -198,6 +198,9 @@ Rocket.Surgery.LaunchPad.Foundation.Joints.StandardResilienceJoint.StandardResil
 Rocket.Surgery.LaunchPad.Foundation.Joints.SystemTextJsonJoint
 Rocket.Surgery.LaunchPad.Foundation.Joints.SystemTextJsonJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.Foundation.Joints.SystemTextJsonJoint.SystemTextJsonJoint() -> void
+Rocket.Surgery.LaunchPad.Foundation.Joints.ValidationLimitsJoint
+Rocket.Surgery.LaunchPad.Foundation.Joints.ValidationLimitsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Foundation.Joints.ValidationLimitsJoint.ValidationLimitsJoint() -> void
 Rocket.Surgery.LaunchPad.Foundation.JsonContextTypeAttribute
 Rocket.Surgery.LaunchPad.Foundation.JsonContextTypeAttribute.JsonContextTypeAttribute(System.Type! type) -> void
 Rocket.Surgery.LaunchPad.Foundation.JsonContextTypeAttribute.Type.get -> System.Type!
@@ -307,9 +310,20 @@ Rocket.Surgery.LaunchPad.Foundation.Unauthorized.Unauthorized(string? Detail = n
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Deconstruct(out string? Detail) -> void
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Equals(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? other) -> bool
-Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>!
+Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>!
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Errors.init -> void
 Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.UnprocessableEntity(string? Detail = null) -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.ValidationError!
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Arguments.init -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Code.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Code.init -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Deconstruct(out string! Code, out string! Message) -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Equals(Rocket.Surgery.LaunchPad.Foundation.ValidationError? other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Message.get -> string!
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.Message.init -> void
+Rocket.Surgery.LaunchPad.Foundation.ValidationError.ValidationError(string! Code, string! Message) -> void
 Rocket.Surgery.LaunchPad.Validation.ContributedValidatorAttribute
 Rocket.Surgery.LaunchPad.Validation.ContributedValidatorAttribute.ContributedValidatorAttribute(System.Type! type, System.Type! validator) -> void
 Rocket.Surgery.LaunchPad.Validation.ContributedValidatorAttribute.Type.get -> System.Type!
@@ -342,6 +356,7 @@ Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>.WithMessage(string!
 Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>.WithName(string! name) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!
 Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>.WithSeverity(Rocket.Surgery.LaunchPad.Validation.ValidationSeverity severity) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!
 Rocket.Surgery.LaunchPad.Validation.IValidateMembers<T>
+Rocket.Surgery.LaunchPad.Validation.IValidateMembers<T>.FindNested(T value, Rocket.Surgery.LaunchPad.Validation.ValidatedFields! fields) -> void
 Rocket.Surgery.LaunchPad.Validation.IValidateMembers<T>.TryValidateMember(T value, string! member, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
 Rocket.Surgery.LaunchPad.Validation.IValidateMembers<T>.ValidateMemberAsync(T value, string! member, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
 Rocket.Surgery.LaunchPad.Validation.IValidationBuilder<T>
@@ -358,6 +373,7 @@ Rocket.Surgery.LaunchPad.Validation.IValidator<T>.ValidateAsync(T value, System.
 Rocket.Surgery.LaunchPad.Validation.IValidatorDefinition<T>
 Rocket.Surgery.LaunchPad.Validation.IValidatorDefinition<T>.Validate(Rocket.Surgery.LaunchPad.Validation.IValidationBuilder<T>! v) -> void
 Rocket.Surgery.LaunchPad.Validation.ObjectValidator
+Rocket.Surgery.LaunchPad.Validation.ObjectValidator.Fields(System.IServiceProvider! services, object! value) -> Rocket.Surgery.LaunchPad.Validation.ValidatedFields!
 Rocket.Surgery.LaunchPad.Validation.ObjectValidator.ObjectValidator() -> void
 Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>
 Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>.ObjectValidator() -> void
@@ -460,6 +476,18 @@ Rocket.Surgery.LaunchPad.Validation.Rules.ValidationRuleAttribute
 Rocket.Surgery.LaunchPad.Validation.Rules.ValidationRuleAttribute.Method.get -> string!
 Rocket.Surgery.LaunchPad.Validation.Rules.ValidationRuleAttribute.Type.get -> System.Type!
 Rocket.Surgery.LaunchPad.Validation.Rules.ValidationRuleAttribute.ValidationRuleAttribute(System.Type! type, string! method) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedField
+Rocket.Surgery.LaunchPad.Validation.ValidatedField.Contains(string! path) -> bool
+Rocket.Surgery.LaunchPad.Validation.ValidatedField.Path.get -> string!
+Rocket.Surgery.LaunchPad.Validation.ValidatedField.TryValidate(Rocket.Surgery.LaunchPad.Validation.ValidationLimits! limits, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
+Rocket.Surgery.LaunchPad.Validation.ValidatedField.ValidateAsync(Rocket.Surgery.LaunchPad.Validation.ValidationLimits! limits, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Add(string! member, object? value) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Add<T>(string! member, object? value, Rocket.Surgery.LaunchPad.Validation.IValidator<T>! validator) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Add<TItem>(string! member, System.Collections.Generic.IEnumerable<TItem>? value, System.Action<TItem, Rocket.Surgery.LaunchPad.Validation.ValidatedFields!>! nested) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.AddHeld(string! member, object? value, bool hasRules) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Find(object! owner, string! member) -> Rocket.Surgery.LaunchPad.Validation.ValidatedField?
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Locate(string! path) -> (object! Owner, string! Member)
 Rocket.Surgery.LaunchPad.Validation.ValidatedMember
 Rocket.Surgery.LaunchPad.Validation.ValidatedMember.Name.get -> string!
 Rocket.Surgery.LaunchPad.Validation.ValidatedMember.Rules.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.ValidatedRule!>!
@@ -479,6 +507,7 @@ Rocket.Surgery.LaunchPad.Validation.ValidatedRule.Name.init -> void
 Rocket.Surgery.LaunchPad.Validation.ValidatedRule.TryGetNumber(int index, out double value) -> bool
 Rocket.Surgery.LaunchPad.Validation.ValidatedRule.TryGetText(int index, out string! value) -> bool
 Rocket.Surgery.LaunchPad.Validation.ValidatedRule.ValidatedRule(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Arguments, bool ForEachItem, bool IsConditional) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationErrors
 Rocket.Surgery.LaunchPad.Validation.ValidationFailedException
 Rocket.Surgery.LaunchPad.Validation.ValidationFailedException.Result.get -> Rocket.Surgery.LaunchPad.Validation.ValidationResult
 Rocket.Surgery.LaunchPad.Validation.ValidationFailedException.ValidationFailedException() -> void
@@ -499,9 +528,27 @@ Rocket.Surgery.LaunchPad.Validation.ValidationFailure.Path.get -> string!
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.Path.init -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.Severity.get -> Rocket.Surgery.LaunchPad.Validation.ValidationSeverity
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.Severity.init -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationFailure.ToValidationError() -> Rocket.Surgery.LaunchPad.Foundation.ValidationError!
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.ValidationFailure(string! path, string! code, string! message, Rocket.Surgery.LaunchPad.Validation.ValidationSeverity severity = Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error) -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationFailure.ValidationFailure(string! Path, string! Code, string! Message, Rocket.Surgery.LaunchPad.Validation.ValidationSeverity Severity, System.Collections.Immutable.ImmutableArray<System.Collections.Generic.KeyValuePair<string!, object?>> Arguments) -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationJson
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Begin() -> Rocket.Surgery.LaunchPad.Validation.ValidationLimitsScope
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxDetailSize.get -> int
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxDetailSize.set -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxFailures.get -> int
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxFailures.set -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxFailuresSize.get -> int
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxFailuresSize.set -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxNoticesSize.get -> int
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxNoticesSize.set -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxPatternTime.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxPatternTime.set -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.ValidateAsync<T>(Rocket.Surgery.LaunchPad.Validation.IValidator<T>! validator, T value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+Rocket.Surgery.LaunchPad.Validation.ValidationLimits.ValidationLimits() -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationLimitsScope
+Rocket.Surgery.LaunchPad.Validation.ValidationLimitsScope.Dispose() -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationLimitsScope.ValidationLimitsScope() -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationManifest
 Rocket.Surgery.LaunchPad.Validation.ValidationManifest.Members.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.ValidatedMember!>!
 Rocket.Surgery.LaunchPad.Validation.ValidationManifest.Type.get -> System.Type!
@@ -509,7 +556,9 @@ Rocket.Surgery.LaunchPad.Validation.ValidationManifest.ValidationManifest(System
 Rocket.Surgery.LaunchPad.Validation.ValidationMessage
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Add(Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Complete() -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>!
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices.IsEmpty.get -> bool
+Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Limits.get -> Rocket.Surgery.LaunchPad.Validation.ValidationLimits!
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices.ToList() -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>!
 Rocket.Surgery.LaunchPad.Validation.ValidationNotices.ValidationNotices() -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationResult
@@ -534,6 +583,8 @@ Rocket.Surgery.LaunchPad.Validation.ValidationSink.Count.get -> int
 Rocket.Surgery.LaunchPad.Validation.ValidationSink.Enter(int index) -> string!
 Rocket.Surgery.LaunchPad.Validation.ValidationSink.Enter(string! member) -> string!
 Rocket.Surgery.LaunchPad.Validation.ValidationSink.HasErrors.get -> bool
+Rocket.Surgery.LaunchPad.Validation.ValidationSink.IsCut.get -> bool
+Rocket.Surgery.LaunchPad.Validation.ValidationSink.IsDone.get -> bool
 Rocket.Surgery.LaunchPad.Validation.ValidationSink.Leave(string! previous) -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationSink.Path.get -> string!
 Rocket.Surgery.LaunchPad.Validation.ValidationSink.ToResult() -> Rocket.Surgery.LaunchPad.Validation.ValidationResult
@@ -557,7 +608,7 @@ static Rocket.Surgery.LaunchPad.Foundation.Extensions.UsefulEnumerableExtensions
 static Rocket.Surgery.LaunchPad.Foundation.Extensions.UsefulEnumerableExtensions.GetEnumerator<T>(this System.Collections.Generic.IEnumerator<T>! enumerator) -> System.Collections.Generic.IEnumerator<T>!
 static Rocket.Surgery.LaunchPad.Foundation.Forbidden.operator !=(Rocket.Surgery.LaunchPad.Foundation.Forbidden? left, Rocket.Surgery.LaunchPad.Foundation.Forbidden? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Forbidden.operator ==(Rocket.Surgery.LaunchPad.Foundation.Forbidden? left, Rocket.Surgery.LaunchPad.Foundation.Forbidden? right) -> bool
-static Rocket.Surgery.LaunchPad.Foundation.IdempotencyBehavior.HandleAsync<TRequest, TResponse>(TRequest request, string! key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! next, Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>! idempotent, Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore! store, System.Text.Json.JsonSerializerOptions! json, Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions? options, Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope? scope, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyBehavior.HandleAsync<TRequest, TResponse>(TRequest request, string! key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! next, Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>! idempotent, Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore! store, System.Text.Json.JsonSerializerOptions! json, Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions? options, Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope? scope, Microsoft.Extensions.Logging.ILogger? logger, System.TimeProvider? time, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Answered(string! hash, System.ReadOnlyMemory<byte> response) -> byte[]!
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.HashOf<T>(T request, string! keyProperty, System.Text.Json.JsonSerializerOptions! options) -> string!
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Open(System.ReadOnlyMemory<byte> entry) -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry
@@ -593,6 +644,8 @@ static Rocket.Surgery.LaunchPad.Foundation.Unauthorized.operator !=(Rocket.Surge
 static Rocket.Surgery.LaunchPad.Foundation.Unauthorized.operator ==(Rocket.Surgery.LaunchPad.Foundation.Unauthorized? left, Rocket.Surgery.LaunchPad.Foundation.Unauthorized? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.operator !=(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? left, Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.operator ==(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? left, Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.ValidationError.operator !=(Rocket.Surgery.LaunchPad.Foundation.ValidationError? left, Rocket.Surgery.LaunchPad.Foundation.ValidationError? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.ValidationError.operator ==(Rocket.Surgery.LaunchPad.Foundation.ValidationError? left, Rocket.Surgery.LaunchPad.Foundation.ValidationError? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.Rules.MemberRulesExtensions.EmailAddress<T, TMember>(this Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>! rules) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!
 static Rocket.Surgery.LaunchPad.Validation.Rules.MemberRulesExtensions.Empty<T, TMember>(this Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>! rules) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!
 static Rocket.Surgery.LaunchPad.Validation.Rules.MemberRulesExtensions.Equal<T, TMember>(this Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>! rules, System.Func<T, TMember>! other) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!
@@ -654,6 +707,7 @@ static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.LessThan<T>(T? value, T ot
 static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.LessThanOrEqualTo<T>(T value, T other) -> bool
 static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.LessThanOrEqualTo<T>(T? value, T other) -> bool
 static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.Matches(string? value, System.Text.RegularExpressions.Regex! pattern) -> bool
+static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MatchesInTime(string? value, System.Text.RegularExpressions.Regex! pattern) -> bool
 static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MaxLength(string? value, int max) -> bool
 static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MaxLength<T>(T value, int max) -> bool
 static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MinLength(string? value, int min) -> bool
@@ -670,14 +724,17 @@ static Rocket.Surgery.LaunchPad.Validation.Rules.Rule.Url(string? value) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidatedRule.operator !=(Rocket.Surgery.LaunchPad.Validation.ValidatedRule? left, Rocket.Surgery.LaunchPad.Validation.ValidatedRule? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidatedRule.operator ==(Rocket.Surgery.LaunchPad.Validation.ValidatedRule? left, Rocket.Surgery.LaunchPad.Validation.ValidatedRule? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidatedRule.Parse(string! text) -> Rocket.Surgery.LaunchPad.Validation.ValidatedRule!
+static Rocket.Surgery.LaunchPad.Validation.ValidationErrors.Describe(string? detail, System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>? errors) -> string?
+static Rocket.Surgery.LaunchPad.Validation.ValidationErrors.ToExtension(System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>! errors) -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+static Rocket.Surgery.LaunchPad.Validation.ValidationErrors.ToUtf8Json(System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>? errors) -> byte[]?
 static Rocket.Surgery.LaunchPad.Validation.ValidationFailure.operator !=(Rocket.Surgery.LaunchPad.Validation.ValidationFailure? left, Rocket.Surgery.LaunchPad.Validation.ValidationFailure? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidationFailure.operator ==(Rocket.Surgery.LaunchPad.Validation.ValidationFailure? left, Rocket.Surgery.LaunchPad.Validation.ValidationFailure? right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidationJson.Format(object? value) -> string?
-static Rocket.Surgery.LaunchPad.Validation.ValidationJson.ToText(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>! failures) -> string!
-static Rocket.Surgery.LaunchPad.Validation.ValidationJson.ToUtf8Bytes(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>! failures) -> byte[]!
+static Rocket.Surgery.LaunchPad.Validation.ValidationJson.ToText(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>! failures, Rocket.Surgery.LaunchPad.Validation.ValidationLimits? limits = null) -> string!
+static Rocket.Surgery.LaunchPad.Validation.ValidationJson.ToUtf8Bytes(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>! failures, Rocket.Surgery.LaunchPad.Validation.ValidationLimits? limits = null) -> byte[]!
 static Rocket.Surgery.LaunchPad.Validation.ValidationJson.Write(System.Text.Json.Utf8JsonWriter! writer, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>! failures) -> void
 static Rocket.Surgery.LaunchPad.Validation.ValidationMessage.Format(string! template, System.ReadOnlySpan<System.Collections.Generic.KeyValuePair<string!, object?>> arguments) -> string!
-static Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Begin() -> Rocket.Surgery.LaunchPad.Validation.ValidationNotices!
+static Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Begin(Rocket.Surgery.LaunchPad.Validation.ValidationLimits? limits = null) -> Rocket.Surgery.LaunchPad.Validation.ValidationNotices!
 static Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Current.get -> Rocket.Surgery.LaunchPad.Validation.ValidationNotices?
 static Rocket.Surgery.LaunchPad.Validation.ValidationResult.operator !=(Rocket.Surgery.LaunchPad.Validation.ValidationResult left, Rocket.Surgery.LaunchPad.Validation.ValidationResult right) -> bool
 static Rocket.Surgery.LaunchPad.Validation.ValidationResult.operator ==(Rocket.Surgery.LaunchPad.Validation.ValidationResult left, Rocket.Surgery.LaunchPad.Validation.ValidationResult right) -> bool
@@ -686,6 +743,7 @@ static Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument(string! name,
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.EqualityContract.get -> System.Type!
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Rocket.Surgery.LaunchPad.Validation.ObjectValidator.FindNested(System.IServiceProvider! services, object! value, Rocket.Surgery.LaunchPad.Validation.ValidatedFields! fields) -> void
 ~override Rocket.Surgery.LaunchPad.Foundation.NoContent.Equals(object obj) -> bool
 ~override Rocket.Surgery.LaunchPad.Foundation.NoContent.ToString() -> string
 ~override Rocket.Surgery.LaunchPad.Validation.ValidationResult.Equals(object obj) -> bool

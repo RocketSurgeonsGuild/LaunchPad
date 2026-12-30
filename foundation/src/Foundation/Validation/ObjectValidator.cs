@@ -41,6 +41,27 @@ public abstract class ObjectValidator
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The failures of the member's rules.</returns>
     public abstract ValueTask<ValidationResult> ValidateMemberAsync(IServiceProvider services, object value, string member, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     The fields of a value and of the objects in it.
+    /// </summary>
+    /// <param name="services">Where the type's validator is found.</param>
+    /// <param name="value">The value, of <see cref="Type" />.</param>
+    /// <returns>The fields, which find the objects in the value when one is first asked for.</returns>
+    public ValidatedFields Fields(IServiceProvider services, object value)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(value);
+        return new(this, services, value);
+    }
+
+    /// <summary>
+    ///     Adds the objects in a value that are validated with it (<see cref="IValidateMembers{T}.FindNested" />).
+    /// </summary>
+    /// <param name="services">Where the type's validator is found.</param>
+    /// <param name="value">The value, of <see cref="Type" />.</param>
+    /// <param name="fields">Where to add them.</param>
+    protected internal virtual void FindNested(IServiceProvider services, object value, ValidatedFields fields) { }
 }
 
 /// <summary>
@@ -65,6 +86,10 @@ public sealed class ObjectValidator<T> : ObjectValidator
     /// <inheritdoc />
     public override ValueTask<ValidationResult> ValidateMemberAsync(IServiceProvider services, object value, string member, CancellationToken cancellationToken = default) =>
         Get<IValidateMembers<T>>(services).ValidateMemberAsync((T)value, member, cancellationToken);
+
+    /// <inheritdoc />
+    protected internal override void FindNested(IServiceProvider services, object value, ValidatedFields fields) =>
+        Get<IValidateMembers<T>>(services).FindNested((T)value, fields);
 
     private static TService Get<TService>(IServiceProvider services) where TService : class
     {

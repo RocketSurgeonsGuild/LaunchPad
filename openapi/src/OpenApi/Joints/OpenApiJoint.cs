@@ -14,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.OpenApi.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class OpenApiJoint : IServiceJoint
+public sealed class OpenApiJoint : IServiceJoint
 {
     /// <summary>
     ///     Registers the specified context.
@@ -38,6 +38,8 @@ public class OpenApiJoint : IServiceJoint
                 // They share the type that takes the place of their own, so none of them has a schema of that name.
                 var createSchemaReferenceId = options.CreateSchemaReferenceId;
                 options.CreateSchemaReferenceId = type => UndeclaredParameterTypes.Describe(type) ? null : createSchemaReferenceId(type);
+                // Last, after the transformer in which the application declares its security schemes.
+                options.AddDocumentTransformer<SecurityRequirementFilter>();
             }
         );
         services.ConfigureAll<OpenApiOptions>(options =>
@@ -51,10 +53,12 @@ public class OpenApiJoint : IServiceJoint
                                                   options.AddSchemaTransformer<AssignedSchemaFilter>();
                                                   options.AddSchemaTransformer<ProblemDetailsSchemaFilter>();
                                                   options.AddSchemaTransformer<FileSchemaFilter>();
+                                                  options.AddOperationTransformer<PathParameterFilter>();
                                                   options.AddOperationTransformer<OperationIdFilter>();
-                                                  options.AddOperationTransformer<StatusCode201Filter>();
+                                                  options.AddDocumentTransformer<OperationIdFilter>();
+                                                  options.AddOperationTransformer<LocationHeaderFilter>();
                                                   options.AddOperationTransformer<OperationMediaTypesFilter>();
-                                                  options.AddOperationTransformer<AuthorizeFilter>();
+                                                  options.AddOperationTransformer<ChallengeHeaderFilter>();
                                               }
         );
     }

@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers;
 ///     A generator that is used to copy properties, fields and methods from one type onto another.
 /// </summary>
 [Generator]
-public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
+public sealed class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
 {
     /// <summary>What the generated part of a declaration needs, read from its symbols: text and flags only, compared by value.</summary>
     private sealed record OptionalsModel(

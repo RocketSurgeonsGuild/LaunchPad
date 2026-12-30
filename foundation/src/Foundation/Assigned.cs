@@ -9,7 +9,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 ///     assigned <see langword="null" />, which has a value.
 /// </remarks>
 [PublicAPI]
-public class Assigned<T> : IEquatable<Assigned<T>>
+public sealed class Assigned<T> : IEquatable<Assigned<T>>
 {
     /// <summary>
     ///     Operator call through to Equals

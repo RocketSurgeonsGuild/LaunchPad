@@ -73,6 +73,12 @@ namespace Sample
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.ShippingAddress>.FindNested(global::Sample.ShippingAddress value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add("PostCode", value.PostCode);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>
@@ -106,6 +112,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureCity(string? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
+            if (sink.IsDone) return sink;
+
             global::Contracts.AddressGeneratedValidator.EnsureCity(value, ref sink);
             sink = await global::Contracts.AddressInApplicationGeneratedValidator.EnsureCity(value, sink, cancellationToken).ConfigureAwait(false);
             return sink;
@@ -118,6 +126,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsurePostCode(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             _addressGeneratedValidator.EnsurePostCode(value, ref sink);
         }
     }

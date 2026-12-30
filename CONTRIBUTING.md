@@ -20,15 +20,15 @@ Windows itself has to allow them too, for the build: set `LongPathsEnabled` to 1
 `LaunchPad.slnx` has every project. To work on one area, open its solution filter in your editor, or build it (`dotnet build grpc.slnf`): it has the
 packages and tests of the area and every project they build on, and no other.
 
-| Filter              | For work on                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `foundation.slnf`   | Foundation, Hosting, ASP.NET Core, Authorization, Entity Framework, Primitives, Validation, the generators and analyzers |
-| `eventing.slnf`     | events: publishing, the outbox and inbox, the transports, AsyncAPI                                                       |
-| `grpc.slnf`         | the gRPC packages                                                                                                        |
-| `hotchocolate.slnf` | GraphQL, the server and the client packages                                                                              |
-| `openapi.slnf`      | the OpenAPI documents and their Scalar viewer                                                                            |
-| `sdk.slnf`          | the LaunchPad SDK and its mirrors                                                                                        |
-| `samples.slnf`      | the samples and their tests, with every package they use                                                                 |
+| Filter              | For work on                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `foundation.slnf`   | Foundation, Hosting, ASP.NET Core, Authorization, Primitives, Validation, the generators and analyzers |
+| `eventing.slnf`     | events: publishing, the outbox and inbox, the transports, AsyncAPI                                     |
+| `grpc.slnf`         | the gRPC packages                                                                                      |
+| `hotchocolate.slnf` | GraphQL, the server and the client packages                                                            |
+| `openapi.slnf`      | the OpenAPI documents and their Scalar viewer                                                          |
+| `sdk.slnf`          | the LaunchPad SDK and its mirrors                                                                      |
+| `samples.slnf`      | the samples and their tests, with every package they use                                               |
 
 `foundation.slnf` leaves out the tests in `foundation/test` that reference another area, and the applications and libraries only they use, as they
 bring in most of the solution. Among them are `Analyzers.Tests`, most of the `Generators.*.Tests`, `Api.Functional.Tests`, `Extensions.Tests` and

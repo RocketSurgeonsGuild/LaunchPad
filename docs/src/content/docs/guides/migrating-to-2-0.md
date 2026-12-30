@@ -149,11 +149,12 @@ second column.
 | `Mapping`                                 | None: [AutoMapper is no longer supported](#automapper-and-azure-functions-are-gone)                                                                                     |
 | `Mapping.NewtonsoftJson`                  | None                                                                                                                                                                    |
 | `Functions`                               | None: [Azure Functions are no longer supported](#automapper-and-azure-functions-are-gone)                                                                               |
+| `EntityFramework`                         | None: [write the two settings of `LpContext` yourself](#types-that-are-gone)                                                                                            |
 | `Metadata`                                | None: build information comes from `Rocket.Surgery.Build.Information`                                                                                                   |
 | `Testing`                                 | None: [see testing](#testing)                                                                                                                                           |
 | `AspNetCore.Testing`                      | None: [see testing](#testing)                                                                                                                                           |
 
-These keep their ID: `Foundation`, `Hosting`, `AspNetCore`, `EntityFramework`, `Grpc`, `HotChocolate`, `StrawberryShake`,
+These keep their ID: `Foundation`, `Hosting`, `AspNetCore`, `Grpc`, `HotChocolate`, `StrawberryShake`,
 `StrawberryShake.Spatial`, `Spatial` and `Analyzers`. Each changed with the rest of 2.0, and `Spatial` is not deprecated.
 
 `Primitives` also keeps its ID, but it is a different package. The `2.0.1-beta` builds of it held core types (the problem details
@@ -303,7 +304,7 @@ On ASP.NET Core:
   ([ADR-0025](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0025-openapi-is-a-package-of-its-own.md)). The SDK adds it, and
   `LaunchPadEnableOpenApi` set to `false` leaves it out. An application that references `Rocket.Surgery.LaunchPad.AspNetCore` without the SDK
   no longer gets OpenAPI with it: add the package, or `AddOpenApi()` doesn't compile. Add it to each library that declares HTTP hosts too, or
-  its operations are in no document. Its documents state the rules of the application's validators without
+  the documents don't describe its operations, as LPAD1061 warns. Its documents state the rules of the application's validators without
   `Rocket.Surgery.LaunchPad.Validation.AspNetCore` too.
 - Problem details come from ASP.NET Core's own `IProblemDetailsService`, not Hellang.Middleware.ProblemDetails: replace
   `app.UseProblemDetails()` with `app.UseExceptionHandler()`.
@@ -343,6 +344,9 @@ document now lists only the hand-written endpoints.
 
 - A client generated from `/openapi/v1.json` is generated from the document of its audience instead: `/openapi/internal-v1.json`, or with
   Chirograph `DocumentName="internal-v1"` on its `OpenApiClient`.
+- In `v1`, a hand-written endpoint's parameters have the names the server binds (`user_id`, not `userId`), two controller actions of one name
+  have an operation ID each, and `text/plain` and the patch media types stay where they are all an endpoint has. A client generated from the
+  document may get other names for those. See [hand-written endpoints](../api-generators/#hand-written-endpoints).
 - A viewer the application set up by hand, such as Swagger UI pointed at `/openapi/v1.json`, no longer shows the generated operations.
   Point it at the document of each audience and version, or reference `Rocket.Surgery.LaunchPad.Scalar`, whose viewer lists every document.
 - Set `Audience = ApiAudience.Public` or `ApiAudience.Private` on an `[Operation<T>]` to move it to that audience's document. See
@@ -388,11 +392,29 @@ longer referenced or supported.
 - A request is validated before its handler runs, and one with errors is answered with the `UnprocessableEntity` case of its response
   (422 over HTTP, `InvalidArgument` over gRPC). Streams, notifications and requests with no response throw
   `ValidationFailedException` instead.
+- **A client reads the failures in another form.** `errors` in the problem details is an object of the member's path to an array of objects
+  with a `code`, a `message` and `arguments`, in every 422 and in the 400 of an `Invalid` case. The `Errors` of both cases is an
+  `IReadOnlyDictionary<string, ValidationError[]>`, so a handler that returns one writes `new ValidationError("Taken", "The pad is taken")`
+  where it had the message alone.
+- **gRPC and GraphQL have one form of failure each.** A gRPC client reads the `validation-failures-bin` trailer, which a union response has
+  now too, with `case` beside it; it holds errors only, without a `severity`. A GraphQL client reads one `BAD_USER_INPUT` error with
+  `extensions.errors`, the object HTTP has, where a request without a response had a `VALIDATION` error for each failure, with
+  `propertyName` and `errorCode`. The constant `ValidationErrorFilter.ValidationCode` is now `ErrorCode`, and its value is `BAD_USER_INPUT`.
+  The gRPC status message of an `Invalid` or `UnprocessableEntity` a handler returns has a line for each of its errors after its detail.
+- **Warnings are notices everywhere.** The `notices` of a 422 are gone from its body: they are in the `Validation-Notices` header, as for an
+  accepted request, and the requests LaunchPad's mediator validates have them there without code of yours.
+- **A Blazor form is submitted with warnings.** They were messages of the form, which kept it from being submitted. They are its notices now:
+  add `<ValidationNotice For="..." />` beside an input, or a `<ValidationNoticeSummary />`, to
+  [show them](../../concepts/validation/#blazor-forms). Failures of nested objects and items are beside their own input, not in the summary only.
+- **A list of failures has an end.** An answer has 100 failures at most, and one that was cut ends with an entry of the code `MoreFailures`
+  ([limits](../../concepts/validation/#limits)). A pattern that takes too long is a failure of its rule, where it was an unexpected error.
 - **A build can fail with LPAD1045.** It is reported for every request with rules whose response has no case for the failures, whether the
   rules are attributes, a `Validate` function, a class validator or those of a class or interface the request derives from. Make the response
   a union with an `UnprocessableEntity` case. Where you turn the error off, a request with errors throws `ValidationFailedException`, which
   each transport answers as a validation failure (over HTTP where the application calls `UseExceptionHandler()`).
 - The transports are packages the SDK adds: `Validation.AspNetCore`, `Validation.Grpc`, `Validation.HotChocolate` and `Validation.Blazor`.
+- The OpenAPI documents state the rules as they are checked: a member with `[NotNull]` or `[NotEmpty]` is required and never `null`, so a
+  generated client may type it otherwise than before.
 - `LaunchPadEnableValidation=false` turns it off in a project.
 
 See [Validation](../../concepts/validation/) for the rules, the builder and what the generator writes.
@@ -491,6 +513,54 @@ validation, parsing, JSON, OpenAPI, GraphQL and EF Core support. It depends on n
 
 The package of the same ID published as `2.0.1-beta` held something else; see the [package map](#package-map). See
 [Domain primitives](../../concepts/domain-primitives/).
+
+## Types that are gone
+
+Nothing in 2.0 uses these.
+
+| 1.x type                                                                 | Instead                                                                                                                             |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `LpContext<TContext>`                                                    | Derive from `DbContext`, with the two settings below.                                                                               |
+| `WithMvc()`, `WithMvcCore()`                                             | `AddMvc()` or `AddControllers()` of ASP.NET Core. `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` adds MVC to an application by itself.   |
+| `FoundationOptions`                                                      | See the settings below.                                                                                                             |
+| `RocketChocolateOptions`                                                 | Its one setting added the query `version`, with what the application's assembly says of itself. Write it as a query of your own.    |
+| `[GenerationIgnore]`                                                     | `[ExcludeFromGeneration]`, which means the same.                                                                                    |
+| `IntToStructBaseType`, `StringToStructBaseType`, `StringToClassBaseType` | Hot Chocolate's `ScalarType<TRuntimeType, TLiteral>`, or a [domain primitive](#domain-primitives), which gets its scalar by itself. |
+| `VoidType`                                                               | A mutation that answers with nothing returns `true`. A scalar of your own derives from Hot Chocolate's `ScalarType`.                |
+
+The settings of `FoundationOptions`:
+
+- `DateTimeZoneSource` is a setting of `NodaTimeOptions` in `Rocket.Surgery.LaunchPad.NodaTime`. Set it there, or the application goes on with
+  the time zones NodaTime ships.
+- `RegisterValidationOptionsAsHealthChecks` has no replacement: invalid options are not reported as a health check. A type with
+  [LaunchPad's validation](#launchpad-owns-validation) is an `IValidateOptions<T>` too, so `ValidateOnStart()` stops an application with invalid options.
+- `ValidatorLifetime` and `MediatorLifetime` have no replacement. The validation generator picks the lifetime of each validator, and Keryx that
+  of its handlers.
+- `EntryAssembly` has no replacement, as nothing scans for assemblies when the application runs.
+
+`LpContext` applied the entity configurations of the context's assembly, and stored dates as numbers on SQLite, which can't compare or sort a
+`DateTimeOffset`. A context that says so itself reads the same database, where the dates are
+properties of the entities. `LpContext` left shadow properties and those of complex types as they were, and replaced a conversion an entity
+configuration sets. If you have any of them, compare the next migration before you apply it:
+
+```csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.ApplyConfigurationsFromAssembly(typeof(RocketDbContext).Assembly);
+    base.OnModelCreating(modelBuilder);
+}
+
+protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+{
+    base.ConfigureConventions(configurationBuilder);
+    if (!Database.IsSqlite()) return;
+    configurationBuilder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+    configurationBuilder.Properties<DateTime>().HaveConversion<DateTimeToBinaryConverter>();
+}
+```
+
+The public classes and records that stay are sealed, unless their documentation says what is derived from them. An exception of your own derives
+from `ProblemDetailsException`.
 
 ## AutoMapper and Azure Functions are gone
 

@@ -33,7 +33,7 @@ public class ErrorTests
             "notAllowed" => ("FORBIDDEN", "not yours"),
             "failed" => ("FAILED", "bad request"),
             "ofTheApplication" => ("UNKNOWN", "the pad is taken"),
-            "invalid" => ("VALIDATION", "Name must not be empty"),
+            "invalid" => ("BAD_USER_INPUT", "One or more validation errors occurred."),
             _ => throw new ArgumentOutOfRangeException(nameof(field)),
         };
 
@@ -41,6 +41,7 @@ public class ErrorTests
 
         await Message(error).Should().BeEqualTo(message);
         await Code(error).Should().BeEqualTo(code);
+        if (field == "invalid") await error["extensions"]!["errors"]!.ToJsonString().Should().Contain("Name must not be empty");
     }
 
     [Test]

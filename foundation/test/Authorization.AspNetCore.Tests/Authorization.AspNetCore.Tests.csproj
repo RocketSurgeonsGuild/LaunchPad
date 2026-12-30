@@ -8,9 +8,10 @@
         <IsPackable>false</IsPackable>
         <!-- An application's build writes its JSON context from the manifests of its references; a test project has to ask for it. -->
         <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
-        <!-- One request states no rule on purpose, to see that the endpoint and the check refuse it. -->
-        <NoWarn>$(NoWarn);LPAD6001</NoWarn>
+        <!-- On purpose: one request states no rule, to see that the endpoint and the check refuse it, and one has more sets of scopes than a document lists. -->
+        <NoWarn>$(NoWarn);LPAD6001;LPAD6013</NoWarn>
         <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
         <!-- Shows the keys that answers are stored under. -->
@@ -21,6 +22,8 @@
         <!-- Its joints answer an action and a gRPC method that throw, as those of an application do. -->
         <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(GrpcSource)Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" IncludeAssets="all" />
+        <!-- Its documents describe what an endpoint with a rule answers. -->
+        <ProjectReference Include="$(OpenApiSource)OpenApi/Rocket.Surgery.LaunchPad.OpenApi.csproj" IncludeAssets="all" />
         <PackageReference Include="Grpc.Net.ClientFactory" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Keryx" />
@@ -29,4 +32,5 @@
         <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
         <PackageReference Include="protobuf-net.Grpc.Reflection" />
     </ItemGroup>
+    <Import Project="$(SharedTests)OpenApi/OpenApiSchema.props" />
 </Project>

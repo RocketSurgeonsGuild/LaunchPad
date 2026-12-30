@@ -5,7 +5,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 /// </summary>
 /// <seealso cref="Exception" />
 [PublicAPI]
-public class NotFoundException : ProblemDetailsException
+public sealed class NotFoundException : ProblemDetailsException
 {
     /// <summary>
     ///     Initializes a new instance of the <see cref="NotFoundException" /> class.

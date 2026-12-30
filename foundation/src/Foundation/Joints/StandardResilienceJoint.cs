@@ -14,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class StandardResilienceJoint : IServiceJoint
+public sealed class StandardResilienceJoint : IServiceJoint
 {
     // Set on a request by the client that sends it, as the handler and its options are the same for every client.
     private static readonly HttpRequestOptionsKey<bool> _retryUnsafeMethods = new("Rocket.Surgery.LaunchPad.RetryUnsafeMethods");
