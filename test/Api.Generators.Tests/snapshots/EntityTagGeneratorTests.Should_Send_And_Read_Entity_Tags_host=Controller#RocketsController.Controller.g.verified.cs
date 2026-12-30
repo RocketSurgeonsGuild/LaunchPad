@@ -18,7 +18,6 @@ using ApiSchemaRule = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.ApiSche
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
-using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromHeaderAttribute = global::Microsoft.AspNetCore.Mvc.FromHeaderAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
@@ -36,6 +35,7 @@ using ObjectResult = global::Microsoft.AspNetCore.Mvc.ObjectResult;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
+using RequestBodyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.RequestBodyAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using StatusCodeResult = global::Microsoft.AspNetCore.Mvc.StatusCodeResult;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
@@ -59,6 +59,11 @@ public partial class RocketsController : ControllerBase
     [ApiOpenApi<__GetRocketOpenApi>]
     public async Task<ActionResult<global::Sample.Contracts.RocketModel>> GetRocket([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = new global::Sample.Contracts.GetRocket.Request(@id);
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -97,8 +102,13 @@ public partial class RocketsController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     [ApiOpenApi<__CreateRocketOpenApi>]
-    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> CreateRocket([FromBody] global::Sample.Contracts.CreateRocket.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> CreateRocket([RequestBody] global::Sample.Contracts.CreateRocket.Request __body, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -130,8 +140,13 @@ public partial class RocketsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), 412, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     [ApiOpenApi<__EditRocketOpenApi>]
-    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> EditRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @ifMatch, [FromBody] global::Sample.Contracts.EditRocket.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> EditRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @ifMatch, [RequestBody] global::Sample.Contracts.EditRocket.Request __body, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         __wire = __wire with
         {
@@ -183,6 +198,11 @@ public partial class RocketsController : ControllerBase
     [ApiOpenApi<__DeleteRocketOpenApi>]
     public async Task<IActionResult> DeleteRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @ifMatch, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         if (ApiFormat.EntityTag(@ifMatch) == null)
         {
             return Problem("The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match.", null, 428, "Precondition required", null);
