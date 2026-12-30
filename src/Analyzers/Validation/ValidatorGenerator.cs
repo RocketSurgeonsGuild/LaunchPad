@@ -72,6 +72,31 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
             }
         );
 
+        // LPAD1045: a request that has a validator, wherever its rules are declared, and whose response can't carry the failures.
+        var unanswered = context
+                        .SyntaxProvider.CreateSyntaxProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: not null }, static (syntax, _) => ValidatedResponses.Unanswered(syntax))
+                        .Where(static z => z is not null)
+                        .Select(static (z, _) => z!)
+                        .Combine(enabled)
+                        .Where(static z => z.Right)
+                        .Select(static (z, _) => z.Left);
+        context.RegisterSourceOutput(
+            unanswered
+               .Collect()
+               .Combine(types.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).Collect())
+               .Combine(contributors.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).Collect()),
+            static (output, all) =>
+            {
+                var ((requests, attributed), contributed) = all;
+                if (requests.IsEmpty) return;
+                var validated = new HashSet<string>(Resolver.Resolve(attributed, contributed).Models.Select(static z => z.Target.Type), StringComparer.Ordinal);
+                foreach (var request in requests.Where(z => validated.Contains(z.Type)))
+                {
+                    if (request.Diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
+                }
+            }
+        );
+
         // One validator for each type, from everything that declares rules for it, and the method that registers them all.
         context.RegisterSourceOutput(
             types

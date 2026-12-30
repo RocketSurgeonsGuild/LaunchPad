@@ -630,7 +630,8 @@ above. GraphQL hosts skip streams (LPAD1015).
 
 A stream has no response to answer with, so it can also fail by throwing, when its first item is asked for. A request with no response (an
 `IRequest`) has none either, and throws the same exceptions. They are in `Rocket.Surgery.LaunchPad.Foundation`, except
-`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules:
+`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules, one
+whose response has no case for the failures included:
 
 | Exception                   | HTTP | gRPC                 | GraphQL code      | `case`         |
 | --------------------------- | ---- | -------------------- | ----------------- | -------------- |
@@ -646,7 +647,8 @@ Over HTTP the exception handler answers an exception as ProblemDetails, so the a
 LaunchPad's interceptors answer it.
 
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
-by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP).
+by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP). The one
+exception is a request that breaks its rules and whose response has no case for that, which [validation](#validation) reports when you build.
 
 ### Optimistic concurrency
 
@@ -967,8 +969,13 @@ public static partial class CreateRocket
 }
 ```
 
-A request whose members carry rules and whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which
-can hold one) is LPAD1045, an error: nothing could carry its failures. A stream request has no response to answer with: its stream
+A request with rules whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which can hold one) is
+LPAD1045, an error: nothing could carry its failures. It doesn't matter where the rules are: on the request's members, in a `Validate`
+function or a class validator, or on a class or an interface the request derives from, in another assembly too. Rules you add to a request of
+another assembly are reported at the function. Such a request never reaches its handler either: when it has errors, sending it throws
+`ValidationFailedException`, which every transport answers as a validation failure (over HTTP where the application calls
+`UseExceptionHandler()`). That is also what happens for a validator only the
+running application knows, such as an `IValidator<T>` you register yourself. A stream request has no response to answer with: its stream
 throws `ValidationFailedException` when its first item is asked for, whatever its items are. A request with no response (an
 `IRequest`) has none either, and sending one that has errors throws the same; give it a union response with `NoContent` as its value
 case (`union Result(NoContent, UnprocessableEntity)`) to answer the failures as a case instead. Only errors reject a request: one that only
@@ -980,7 +987,7 @@ Nothing is registered by hand. Foundation writes these into the projects that ne
   LaunchPad's analyzer wrote for the project's types, and those of the assemblies it references.
 - `LaunchPadValidatorBehavior`, a Keryx behavior for every request and stream request, into each Keryx host. In Keryx's validation
   phase it runs the request's `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler,
-  or throws `ValidationFailedException` for a stream. A request without a validator passes through.
+  or throws `ValidationFailedException` for a stream and for a response without such a case. A request without a validator passes through.
 - `LaunchPadNotificationValidatorBehavior`, a Keryx behavior for every notification, into each Keryx host. It runs the notification's
   `IValidator<TNotification>` before any handler. A publish has no response to carry the failures, so one of a notification that has
   errors throws `ValidationFailedException` and reaches no handler. A notification without a validator passes through.
@@ -1537,7 +1544,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                              |
 | LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.              |
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
-| LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.         |
+| LPAD1045 | Error    | The response of a request with rules isn't a union with an `UnprocessableEntity` (or `Problem`) case.      |
 | LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
 | LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
 | LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
