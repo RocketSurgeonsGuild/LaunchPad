@@ -1,6 +1,6 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Reflection;
-using System.Runtime.Loader;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.CodeAnalysis;
@@ -15,16 +15,8 @@ using Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
-using TUnit.Core.Interfaces;
 
 namespace Api.Generators.Tests;
-
-internal sealed class CollectibleTestAssemblyLoadContext() : AssemblyLoadContext(true), IDisposable
-{
-    public void Dispose() => Unload();
-
-    protected override Assembly? Load(AssemblyName assemblyName) => null;
-}
 
 /// <summary>The mediator a test compilation references. Keryx is the only one LaunchPad supports.</summary>
 public enum Mediator
@@ -36,9 +28,9 @@ public enum Mediator
 ///     Builds test compilations the way real projects are laid out: the contracts are compiled first, as their own assembly with the base
 ///     package's attributes, and the server or client compilation references it.
 /// </summary>
-public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create()), IAsyncInitializer
+public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create())
 {
-    public AssemblyLoadContext AssemblyLoadContext { get; } = new CollectibleTestAssemblyLoadContext();
+    private static readonly ConcurrentDictionary<ContractsKey, Lazy<Task<MetadataReference>>> _contracts = new();
 
     /// <summary>
     ///     The test appends <see cref="AttributeSources" /> to its own host source, so the compilation has one document. Code fix tests need it:
@@ -46,21 +38,19 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     /// </summary>
     protected bool AttributesInHostSource { get; set; }
 
-    public virtual Task InitializeAsync()
-    {
-        if (AssemblyLoadContext is IDisposable disposable) Disposables.Add(disposable);
-        return Task.CompletedTask;
-    }
-
-    // A real project compiles against the whole shared framework; the harness's defaults are minimal, so hand it the same set.
+    // A server compiles against the shared framework, as a real project does: every assembly of it that a server could use.
     protected static readonly MetadataReference[] FrameworkReferences =
         [.. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
        .Split(Path.PathSeparator)
        .Where(path => Path.GetFileName(path) is var name && ( name.StartsWith("System.", StringComparison.Ordinal) || name.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal) || name.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll" ))
        .Where(path => path.Contains("Microsoft.NETCore.App", StringComparison.Ordinal) || path.Contains("Microsoft.AspNetCore.App", StringComparison.Ordinal))
-       .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))];
+       .Select(TestProjectBuilder.Reference)];
 
-    // The harness runs every generator in its own driver, but in a real build the transport generators see the base package's post-init
+    // The few assemblies a contracts project compiles against with the mediator, the testing harness's own defaults.
+    private static readonly MetadataReference[] ContractsReferences =
+        [.. new[] { "mscorlib.dll", "netstandard.dll", "System.dll", "System.Core.dll", "System.Private.CoreLib.dll", "System.Runtime.dll" }.Select(name => TestProjectBuilder.Reference(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, name)))];
+
+    // A test project runs every generator in its own driver, but in a real build the transport generators see the base package's post-init
     // output (the attributes). Emit that output once and hand it to server and client compilations as one ordinary source: the harness
     // doesn't keep the order of several sources between the compilations it builds for a code fix, and would report the swap as an edit.
     // The embedded attribute's own file goes last, after the files with using directives.
@@ -78,29 +68,39 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
 
     protected static Assembly[] MediatorAssemblies(Mediator mediator) => [typeof(Keryx.ISender).Assembly];
 
-    /// <summary>Compiles a contracts project with the base package's attributes and returns it as a reference.</summary>
-    protected Task<GeneratorTestResults> CompileContracts(Mediator mediator, string source, params Assembly[] references) =>
+    /// <summary>
+    ///     Compiles a contracts project with the base package's attributes and returns it as a reference. A project is compiled once for the test
+    ///     run: the cases that ask for the same source, language version and references get the same one.
+    /// </summary>
+    protected static Task<MetadataReference> CompileContracts(Mediator mediator, string source, params Assembly[] references) =>
         CompileContracts(mediator, source, LanguageVersion.Preview, references);
 
     /// <summary>Compiles a contracts project with the given language version (a native <c>union</c> declaration needs C# 15).</summary>
-    protected async Task<GeneratorTestResults> CompileContracts(Mediator mediator, string source, LanguageVersion languageVersion, params Assembly[] references)
+    protected static Task<MetadataReference> CompileContracts(Mediator mediator, string source, LanguageVersion languageVersion, params Assembly[] references)
     {
-        var result = await GeneratorTestContextBuilder
-                          .Create()
-                          .WithLogger(Logger)
-                          .WithLanguageVersion(languageVersion)
-                          .WithAssemblyLoadContext(AssemblyLoadContext)
-                          .WithProjectName("Contracts")
-                          .WithGenerator<AttributesGenerator>()
-                          .WithGenerator<EventAttributesGenerator>()
-                          .AddReferences(MediatorAssemblies(mediator))
-                          .AddReferences(references)
-                          .AddSources(source)
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
-        AssertCompiles(result);
-        return result;
+        var assemblies = MediatorAssemblies(mediator).Concat(references).Distinct().OrderBy(assembly => assembly.Location, StringComparer.Ordinal).ToArray();
+        // Not the token of the case that asks first: the others wait for the same project.
+        return _contracts
+              .GetOrAdd(
+                   new(source, languageVersion, string.Join('\n', assemblies.Select(assembly => assembly.Location))),
+                   _ => new(
+                       () => TestProjectBuilder
+                            .Create("Contracts")
+                            .WithLanguageVersion(languageVersion)
+                            .WithGenerator<AttributesGenerator>()
+                            .WithGenerator<EventAttributesGenerator>()
+                            .AddReferences(ContractsReferences)
+                            .AddReferences(assemblies)
+                            .AddSources(source)
+                            .Build()
+                            .EmitAsync(CancellationToken.None)
+                   )
+               )
+              .Value;
     }
+
+    /// <summary>What makes one contracts project differ from another.</summary>
+    private readonly record struct ContractsKey(string Source, LanguageVersion LanguageVersion, string References);
 
     /// <summary>
     ///     Snapshots the whole generator result: every added source, the generator, analyzer and compilation diagnostics. Left out: the .NET
@@ -224,16 +224,16 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     }
 
     /// <summary>Fails with the final compilation's errors listed, so a broken emitter shows what it broke.</summary>
-    protected static void AssertCompiles(GeneratorTestResults result)
+    internal static void AssertCompiles(GeneratorTestResults result)
     {
         var errors = result.FinalDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).ToArray();
         if (errors.Length > 0) throw new InvalidOperationException("The generated code does not compile:\n" + string.Join("\n", errors));
     }
 
 
-    protected GeneratorTestContextBuilder Server(Mediator mediator, GeneratorTestResults contracts, bool withMinimalApi = true) =>
+    protected TestProjectBuilder Server(Mediator mediator, MetadataReference contracts, bool withMinimalApi = true) =>
         ( withMinimalApi ? ServerBase().WithGenerator<MinimalApiGenerator>() : ServerBase() )
-       .AddCompilationReferences(contracts)
+       .AddReferences(contracts)
        .AddReferences(ReferencesMediator ? MediatorAssemblies(mediator) : []);
 
     /// <summary>Whether the server compilations reference the mediator. The test of LPAD1002 turns it off: the contracts reference Keryx, the server doesn't.</summary>
@@ -245,13 +245,10 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     /// </summary>
     protected virtual bool ReportsJsonMetadata => false;
 
-    private GeneratorTestContextBuilder ServerBase() =>
+    private TestProjectBuilder ServerBase() =>
         ( ReportsJsonMetadata
-            ? GeneratorTestContextBuilder.Create()
-            : GeneratorTestContextBuilder.Create().AddGlobalOption("build_property.LaunchPadApiRequireJsonContext", "false") )
-           .WithLogger(Logger)
-           .WithAssemblyLoadContext(AssemblyLoadContext)
-           .WithProjectName("Server")
+            ? TestProjectBuilder.Create("Server")
+            : TestProjectBuilder.Create("Server").AddGlobalOption("build_property.LaunchPadApiRequireJsonContext", "false") )
            .AddPreprocessorSymbol("NET7_0_OR_GREATER")
            .AddSources(AttributesInHostSource ? [] : [AttributeSources])
            .IgnoreHelperSources()
@@ -275,13 +272,13 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
             );
 
     /// <summary>A server compilation running the controller generator instead of the Minimal API one.</summary>
-    protected GeneratorTestContextBuilder Controllers(Mediator mediator, GeneratorTestResults contracts) =>
+    protected TestProjectBuilder Controllers(Mediator mediator, MetadataReference contracts) =>
         Server(mediator, contracts, withMinimalApi: false)
            .WithGenerator<ControllerGenerator>()
            .AddReferences(typeof(Microsoft.AspNetCore.Mvc.ControllerBase).Assembly, typeof(Microsoft.AspNetCore.Mvc.JsonOptions).Assembly);
 
     /// <summary>A server compilation running the gRPC service generator.</summary>
-    protected GeneratorTestContextBuilder GrpcServer(Mediator mediator, GeneratorTestResults contracts) =>
+    protected TestProjectBuilder GrpcServer(Mediator mediator, MetadataReference contracts) =>
         Server(mediator, contracts, withMinimalApi: false)
            .WithGenerator<GrpcServiceGenerator>()
            .AddReferences(GrpcAssemblies)
@@ -289,7 +286,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
 
 
     /// <summary>A server compilation running the GraphQL mutation generator.</summary>
-    protected GeneratorTestContextBuilder GraphQLServer(Mediator mediator, GeneratorTestResults contracts) =>
+    protected TestProjectBuilder GraphQLServer(Mediator mediator, MetadataReference contracts) =>
         Server(mediator, contracts, withMinimalApi: false)
            .WithGenerator<GraphQLMutationGenerator>()
            .AddReferences(
@@ -312,7 +309,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     ///     A server compilation running the proto-first gRPC generator, with Grpc.AspNetCore and, unless <paramref name="mapping" /> is false,
     ///     ZeroAlloc.Mapping (whose generator doesn't run here: the tests write out the methods it would generate).
     /// </summary>
-    protected GeneratorTestContextBuilder ProtoGrpcServer(Mediator mediator, GeneratorTestResults contracts, bool mapping = true) =>
+    protected TestProjectBuilder ProtoGrpcServer(Mediator mediator, MetadataReference contracts, bool mapping = true) =>
         Server(mediator, contracts, withMinimalApi: false)
            .WithGenerator<GrpcProtoServiceGenerator>()
            .AddReferences(
@@ -332,10 +329,10 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
 
 }
 
-internal static class GeneratorTestContextBuilderExtensions
+internal static class TestProjectBuilderExtensions
 {
     /// <summary>Leaves the constant helper sources out of the snapshots: they are the same text in every test with a host of their transport.</summary>
-    public static GeneratorTestContextBuilder IgnoreHelperSources(this GeneratorTestContextBuilder builder) =>
+    public static TestProjectBuilder IgnoreHelperSources(this TestProjectBuilder builder) =>
         builder
            .IgnoreOutputFile("Rocket.Surgery.LaunchPad.Api.Generated.ServerHelpers.g.cs")
            .IgnoreOutputFile("Rocket.Surgery.LaunchPad.Api.Generated.ControllerHelpers.g.cs")

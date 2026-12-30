@@ -1,4 +1,4 @@
-using Rocket.Surgery.Extensions.Testing.SourceGenerators;
+using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
 
 namespace Api.Generators.Tests;
@@ -177,7 +177,7 @@ public class JsonMetadataTests() : GeneratorTest()
     private static readonly string[] AllButCreateRequest =
         ["Sample.Contracts.Rockets.RocketModel", "Sample.Contracts.Rockets.CreateRocket.Response", "Sample.Contracts.Rockets.EditRocket.Request"];
 
-    private Task<GeneratorTestResults> ContractsDeclaringAllButCreateRequest() =>
+    private static Task<MetadataReference> ContractsDeclaringAllButCreateRequest() =>
         CompileContracts(
             Mediator.Keryx,
             Contracts.For(Mediator.Keryx) + "\n" + Context("Sample.Contracts", AllButCreateRequest),

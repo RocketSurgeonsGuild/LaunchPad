@@ -141,7 +141,7 @@ public class MutableGenerator : IIncrementalGenerator
         return new(members.ToImmutable());
     }
 
-    // Which properties the view model has is decided in src/Shared/GeneratedMembers.cs, which the validation generator reads too.
+    // Which properties the view model has is decided in GeneratedMembers.cs, which the validation generator reads too.
     private static List<IPropertySymbol> Properties(INamedTypeSymbol type, Compilation compilation) => MutableMembers.Properties(type, compilation);
 
     private static IMethodSymbol? Constructor(INamedTypeSymbol type, List<IPropertySymbol> properties, Compilation compilation) =>

@@ -2,7 +2,8 @@
     <Sdk Name="Rocket.Surgery.Sdk" />
     <PropertyGroup>
         <Company>Rocket Surgeons Guild</Company>
-        <Copyright>Copyright Rocket Surgeons Guild © $([System.DateTime]::Now.ToString('yyyy'))</Copyright>
+        <!-- The year of the first publication, as in LICENSE: not the current one, so that a commit builds the same packages in every year. -->
+        <Copyright>Copyright Rocket Surgeons Guild © 2017</Copyright>
         <Authors>David Driscoll,Rocket Surgeons Guild contributors</Authors>
         <PackageProjectUrl>https://rocketsurgeonsguild.github.io/</PackageProjectUrl>
         <PackageIcon>images/packageicon.png</PackageIcon>
@@ -10,7 +11,6 @@
         <PackageReadmeFile>Readme.md</PackageReadmeFile>
         <!-- Tags every LaunchPad package shares; each project appends its own with $(PackageTags);... -->
         <PackageTags>launchpad;rocket-surgery</PackageTags>
-        <NukeTelemetryVersion>1</NukeTelemetryVersion>
 
         <SolutionDir>$(MSBuildThisFileDirectory)</SolutionDir>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>

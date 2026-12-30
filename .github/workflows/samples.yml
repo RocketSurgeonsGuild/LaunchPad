@@ -16,10 +16,8 @@ on:
             - next
         tags:
             - v*
+    # Whatever the base: a pull request stacked on another one is built too. Nothing here publishes or needs a secret of the repository.
     pull_request:
-        branches:
-            - main
-            - next
     merge_group:
         branches:
             - main
@@ -34,8 +32,10 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    # The sample only builds from src/, sample/Sample.Sdk/ and the root Directory.*.props/targets (which src/ packs with), plus the
-    # toolchain (.config/mise.toml, global.json, NuGet.config) and this workflow. Anything else skips it; tags always build it.
+    # Both jobs build from the projects in src/ and the files at the root those are built with, plus the toolchain (.config/mise.toml, global.json,
+    # NuGet.config) and this workflow. Anything else skips them; tags always run them. A pattern names a project's own folder and not what is above
+    # it (**/src/), so it still matches when the project moves below another top folder. The docs have a src folder too, which is why they are
+    # excluded. test/Repository.Tests fails when a pattern matches no file, or when the api-aot filter misses something verify.sh builds.
     changes:
         runs-on: ubuntu-latest
         permissions:
@@ -53,38 +53,53 @@ jobs:
               if: ${{ !startsWith(github.ref, 'refs/tags/') }}
               uses: dorny/paths-filter@v4
               with:
+                  # A file counts when a pattern matches it and none that starts with ! does.
+                  predicate-quantifier: some-with-excludes
                   filters: |
                       samples:
-                          - 'src/**'
-                          - 'sample/Sample.Sdk/**'
+                          - '**/src/**'
+                          - '!docs/**'
+                          - '**/Sample.Sdk/**'
                           - 'Directory.*.props'
                           - 'Directory.*.targets'
+                          - 'Dovetail.Packages.props'
+                          - '.editorconfig'
                           - '.config/mise.toml'
                           - 'global.json'
                           - 'NuGet.config'
                           - '.github/workflows/samples.yml'
                       api-aot:
-                          - 'src/Analyzers/**'
-                          - 'src/Foundation/**'
-                          - 'src/Foundation.Events/**'
-                          - 'src/Foundation.Events.Receiving/**'
-                          - 'src/Hosting/**'
-                          - 'src/AspNetCore/**'
-                          - 'src/AsyncApi/**'
-                          - 'src/Authorization/**'
-                          - 'src/Authorization.AspNetCore/**'
-                          - 'src/Grpc/**'
-                          - 'src/Scalar/**'
-                          - 'src/ServerSentEvents/**'
-                          - 'src/AzureServiceBus/**'
-                          - 'src/SignalR/**'
-                          - 'src/StrawberryShake/**'
-                          - 'src/NodaTime/**'
-                          - 'src/Spatial/**'
-                          - 'test/Api/Aot/**'
-                          - 'test/AzureServiceBus.Tests.Broker/**'
+                          - '!docs/**'
+                          - '**/src/Directory.Build.*'
+                          - '**/src/.editorconfig'
+                          - '**/src/Shared/**'
+                          - '**/src/Analyzers/**'
+                          - '**/src/Primitives/build/**'
+                          - '**/src/Foundation/**'
+                          - '**/src/Foundation.Tasks/**'
+                          - '**/src/Foundation.Events/**'
+                          - '**/src/Foundation.Events.Receiving/**'
+                          - '**/src/Hosting/**'
+                          - '**/src/AspNetCore/**'
+                          - '**/src/AsyncApi/**'
+                          - '**/src/Authorization/**'
+                          - '**/src/Authorization.AspNetCore/**'
+                          - '**/src/Grpc/**'
+                          - '**/src/Scalar/**'
+                          - '**/src/ServerSentEvents/**'
+                          - '**/src/AzureServiceBus/**'
+                          - '**/src/SignalR/**'
+                          - '**/src/StrawberryShake/**'
+                          - '**/src/NodaTime/**'
+                          - '**/src/Spatial/**'
+                          - '**/test/Api/Aot/**'
+                          - '**/AzureServiceBus.Tests.Broker/**'
+                          - '**/test/Directory.Build.*'
+                          - '**/test/.editorconfig'
                           - 'Directory.*.props'
                           - 'Directory.*.targets'
+                          - 'Dovetail.Packages.props'
+                          - '.editorconfig'
                           - '.config/mise.toml'
                           - 'global.json'
                           - 'NuGet.config'

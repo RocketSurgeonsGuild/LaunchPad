@@ -51,7 +51,21 @@ public class HttpCallerTests
         await ( await app.Client(Application.Alice).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo("alice");
         // The first message made the sender, which works without its scope.
         var sender = await app.Services.GetRequiredService<KeptSenders>().Get("request");
-        await Assert.That(() => sender.GetService<ISender>()).Throws<ObjectDisposedException>();
+        // The client can have the answer before the server is done with the request.
+        await Assert.That(Ended).Eventually(ended => ended.IsTrue(), TimeSpan.FromSeconds(30));
+
+        bool Ended()
+        {
+            try
+            {
+                sender.GetService<ISender>();
+                return false;
+            }
+            catch (ObjectDisposedException)
+            {
+                return true;
+            }
+        }
     }
 
     [Test]

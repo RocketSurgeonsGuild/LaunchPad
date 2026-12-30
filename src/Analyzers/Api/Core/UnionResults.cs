@@ -143,6 +143,12 @@ internal static class UnionResults
     }
 
     /// <summary>
+    ///     The value case of a union: the first case that isn't an error case (#3147's contract: an error case is known by its type, its name or
+    ///     <c>[ApiError]</c>), or the first of all where each looks like one, as a <c>ForbiddenZone</c> does.
+    /// </summary>
+    public static ITypeSymbol ValueCase(IReadOnlyList<ITypeSymbol> cases) => cases.FirstOrDefault(c => Status(c) is null) ?? cases[0];
+
+    /// <summary>
     ///     An error case's statuses: from <c>[ApiError]</c> on its type, else from its name. Null when neither says, which is LPAD1028.
     /// </summary>
     public static (int Status, string Grpc, string GraphQL)? Status(ITypeSymbol errorCase)

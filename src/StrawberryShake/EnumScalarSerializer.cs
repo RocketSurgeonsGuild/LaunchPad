@@ -1,4 +1,4 @@
-﻿using StrawberryShake.Serialization;
+using StrawberryShake.Serialization;
 
 namespace Rocket.Surgery.LaunchPad.StrawberryShake;
 
@@ -6,17 +6,10 @@ namespace Rocket.Surgery.LaunchPad.StrawberryShake;
 /// Base class for  enum serializers
 /// </summary>
 /// <typeparam name="TRuntime"></typeparam>
-public abstract class EnumScalarSerializer<TRuntime> : ScalarSerializer<int, TRuntime>
+/// <param name="typeName">The name of the GraphQL type.</param>
+public abstract class EnumScalarSerializer<TRuntime>(string typeName) : ScalarSerializer<int, TRuntime>(typeName)
     where TRuntime : struct
 {
-    /// <summary>
-    /// Constructor for enum serializers
-    /// </summary>
-    /// <param name="typeName"></param>
-    protected EnumScalarSerializer(string typeName) : base(typeName)
-    {
-    }
-
     /// <inheritdoc />
     public override TRuntime Parse(int serializedValue) => (TRuntime)Enum.ToObject(typeof(TRuntime), serializedValue);
 

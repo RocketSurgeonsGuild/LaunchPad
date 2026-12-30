@@ -1,4 +1,4 @@
-﻿namespace Sample.Core.Domain;
+namespace Sample.Core.Domain;
 
 /// <summary>
 ///     The available rocket types

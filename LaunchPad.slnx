@@ -12,14 +12,11 @@
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path=".gitmodules" />
-    <File Path=".mergify.yml" />
     <File Path=".prettierignore" />
-    <File Path="build.cmd" />
-    <File Path="build.ps1" />
-    <File Path="build.sh" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Build.targets" />
     <File Path="Directory.Packages.props" />
+    <File Path="Dovetail.Packages.props" />
     <File Path="GitReleaseManager.yaml" />
     <File Path="GitVersion.yml" />
     <File Path="global.json" />
@@ -130,6 +127,7 @@
     <Project Path="test/Analyzers.Tests/Analyzers.Tests.csproj" />
     <Project Path="test/Api.Functional.Tests/Api.Functional.Tests.csproj" />
     <Project Path="test/Api.Generators.Tests/Api.Generators.Tests.csproj" />
+    <Project Path="test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
     <Project Path="test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
     <Project Path="test/AsyncApi.Tests.Contracts/AsyncApi.Tests.Contracts.csproj" />
     <Project Path="test/AsyncApi.Tests/AsyncApi.Tests.csproj" />
@@ -158,6 +156,7 @@
     <Project Path="test/EntityFramework.Events.Tests/EntityFramework.Events.Tests.csproj" />
     <Project Path="test/EntityFramework.Tests/EntityFramework.Tests.csproj" />
     <Project Path="test/NodaTime.Serilog.Tests/NodaTime.Serilog.Tests.csproj" />
+    <Project Path="test/Repository.Tests/Repository.Tests.csproj" />
     <Project Path="test/Sample.AppHost.Tests/Sample.AppHost.Tests.csproj" />
     <Project Path="test/Sample.BlazorServer.Tests/Sample.BlazorServer.Tests.csproj" />
     <Project Path="test/Sample.BlazorWasm.Tests/Sample.BlazorWasm.Tests.csproj" />
@@ -185,6 +184,7 @@
     <Project Path="test/Validation.HotChocolate.Tests/Validation.HotChocolate.Tests.csproj" />
     <Project Path="test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
     <Project Path="test/Validation.Tests/Validation.Tests.csproj" />
+    <Project Path="test/Validation.Transports.Tests/Validation.Transports.Tests.csproj" />
     <Project Path="test/TestSupport/TestSupport.csproj" />
   </Folder>
   <Folder Name="/test/Api/" />
@@ -192,6 +192,7 @@
     <File Path="test/Api/Aot/Directory.Build.props" />
     <File Path="test/Api/Aot/Directory.Build.targets" />
     <File Path="test/Api/Aot/verify.sh" />
+    <Project Path="test/Api/Aot/Api.Aot.Application/Api.Aot.Application.csproj" />
     <Project Path="test/Api/Aot/Api.Aot.Contracts/Api.Aot.Contracts.csproj" />
     <Project Path="test/Api/Aot/Api.Aot.Server/Api.Aot.Server.csproj" />
     <Project Path="test/Api/Aot/Authorization.Aot/Authorization.Aot.csproj" />
