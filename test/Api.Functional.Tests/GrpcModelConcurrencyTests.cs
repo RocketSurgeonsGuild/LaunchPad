@@ -58,7 +58,7 @@ public class GrpcModelConcurrencyTests
                     {
                         var proto = await tasks[i];
                         if (!string.Equals(proto, expected[calls[i].Host], StringComparison.Ordinal))
-                            failures.Add($"iteration {iteration}: {calls[i].Host}.GetProto() described the model before it was configured");
+                            failures.Add($"iteration {iteration}: {calls[i].Host}.GetProto() described another model: {Difference(expected[calls[i].Host], proto)}");
                     }
                     catch (TargetInvocationException exception) when (exception.InnerException is { } inner)
                     {
@@ -73,6 +73,14 @@ public class GrpcModelConcurrencyTests
         }
 
         await failures.Should().BeEmpty();
+    }
+
+    // The first line that is not the same, without which a failure on a build server says nothing about its cause.
+    private static string Difference(string expected, string actual)
+    {
+        var (expectedLines, actualLines) = (expected.Split('\n'), actual.Split('\n'));
+        var line = expectedLines.Zip(actualLines).TakeWhile(pair => string.Equals(pair.First, pair.Second, StringComparison.Ordinal)).Count();
+        return $"line {line + 1} is '{actualLines.ElementAtOrDefault(line)}' and not '{expectedLines.ElementAtOrDefault(line)}'";
     }
 
     // What each host describes when nothing races it: in a fresh load context too, so both sides see the same model.
