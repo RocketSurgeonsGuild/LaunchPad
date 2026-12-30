@@ -12,13 +12,13 @@ internal static class ProtoRpcs
     private const string ServerStreamWriter = "Grpc.Core.IServerStreamWriter`1";
 
     /// <summary>The operation with its rpc, or null (with LPAD1040 or LPAD1042) when it has no rpc it fits.</summary>
-    public static OperationModel? Match(INamedTypeSymbol host, INamedTypeSymbol serviceBase, OperationModel operation, List<DiagnosticInfo> diagnostics)
+    public static OperationModel? Match(INamedTypeSymbol host, INamedTypeSymbol serviceBase, OperationModel operation, LocationInfo location, List<DiagnosticInfo> diagnostics)
     {
         var name = operation.EndpointName;
         var method = FindRpc(serviceBase, name);
         if (method is null)
         {
-            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RpcNotFound, operation.Location, host.Name, name, serviceBase.ToDisplayString()));
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RpcNotFound, location, host.Name, name, serviceBase.ToDisplayString()));
             return null;
         }
 
@@ -32,7 +32,7 @@ internal static class ProtoRpcs
         if (!fits || request is null || response is null)
         {
             diagnostics.Add(
-                DiagnosticInfo.Create(ApiDiagnostics.RpcKindMismatch, operation.Location, operation.RequestDisplayName, ServerEmit.KindName(operation.Kind), name, serviceBase.ToDisplayString(), shape)
+                DiagnosticInfo.Create(ApiDiagnostics.RpcKindMismatch, location, operation.RequestDisplayName, ServerEmit.KindName(operation.Kind), name, serviceBase.ToDisplayString(), shape)
             );
             return null;
         }

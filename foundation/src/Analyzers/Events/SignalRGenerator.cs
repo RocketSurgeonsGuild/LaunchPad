@@ -31,25 +31,24 @@ public sealed class SignalRGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var all = EventHostPipeline.Hosts(context);
-        var hosts = all.Select(static (hosts, _) => hosts.Where(host => host.Transport == EventTransportKind.SignalR).ToEquatableArray())
-                       .WithTrackingName("SignalRHosts");
+        var all = EventHostPipeline.Readings(context);
+        var readings = all.Select(static (hosts, _) => hosts.Where(reading => reading.Host.Transport == EventTransportKind.SignalR).ToEquatableArray());
+        var hosts = EventHostPipeline.Hosts(readings, EventTransportKind.SignalR).WithTrackingName("SignalRHosts");
         context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
-        context.RegisterSourceOutput(hosts.Combine(JsonMetadataCoverage.Provider(context, hosts)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
+        context.RegisterSourceOutput(readings.Combine(JsonMetadataCoverage.Provider(context, hosts)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
         context.RegisterSourceOutput(all, static (output, models) => ReportDuplicateRoutes(output, models));
     }
 
     private static void Emit(SourceProductionContext output, EquatableArray<EventHostModel> hosts)
     {
-        var hintNames = new HintNames();
-        foreach (var host in hosts) output.AddSource(hintNames.Add(host.FullyQualifiedName, ".SignalR.g.cs"), Write(host));
+        foreach (var host in hosts) output.AddSource(HintNames.Of(host.FullyQualifiedName, "SignalR"), Write(host));
     }
 
     // Of two hosts of which one at least is over SignalR; ServerSentEventsGenerator reports two that are both over server-sent events.
-    private static void ReportDuplicateRoutes(SourceProductionContext output, EquatableArray<EventHostModel> hosts)
+    private static void ReportDuplicateRoutes(SourceProductionContext output, EquatableArray<EventHostReading> hosts)
     {
         var routes = new Dictionary<string, EventHostModel>(StringComparer.OrdinalIgnoreCase);
-        foreach (var host in hosts.Where(host => host.Transport is EventTransportKind.SignalR or EventTransportKind.ServerSentEvents))
+        foreach (var (host, location, _) in hosts.Where(reading => reading.Host.Transport is EventTransportKind.SignalR or EventTransportKind.ServerSentEvents))
         {
             if (!routes.TryGetValue(host.Route, out var other))
             {
@@ -57,7 +56,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
             }
             else if (host.Transport == EventTransportKind.SignalR || other.Transport == EventTransportKind.SignalR)
             {
-                output.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.DuplicateRoute, host.Location?.ToLocation() ?? Location.None, other.Name, host.Name, host.Route));
+                output.ReportDiagnostic(Diagnostic.Create(EventDiagnostics.DuplicateRoute, location.ToLocation(), other.Name, host.Name, host.Route));
             }
         }
     }
