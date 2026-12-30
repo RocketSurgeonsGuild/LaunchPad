@@ -106,7 +106,7 @@ internal static class UnionResults
     private static readonly string[] Endings = ["Error", "Exception", "Problem", "Failure", "Result"];
 
     /// <summary>A value case that means "no value": the mediator's unit type.</summary>
-    public static bool IsUnit(ITypeSymbol type) => MediatorLibraries.UnitTypes.Any(type.Is);
+    public static bool IsUnit(ITypeSymbol type) => type.Is(KeryxMediator.UnitType);
 
     /// <summary>The words a case name can match, for the diagnostic.</summary>
     public static string Words => "NotFound, Invalid, Validation, UnprocessableEntity, Unauthorized, Forbidden, Conflict or PreconditionFailed";

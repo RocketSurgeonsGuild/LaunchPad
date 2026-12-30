@@ -37,37 +37,22 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
         foreach (var host in hosts)
         {
             foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            if (host.Profile is null) continue;
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".Grpc.g.cs"), Write(host, host.Profile, output));
+            if (!host.HasMediator) continue;
+            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".Grpc.g.cs"), Write(host));
         }
     }
 
-    private static string Write(HostModel host, ProfileModel profile, SourceProductionContext output)
+    private static string Write(HostModel host)
     {
-        var operations = new List<(OperationModel Operation, string Service)>();
-        foreach (var operation in host.Operations)
-        {
-            if (ServerDispatch.ServiceType(profile, operation) is { } service)
-            {
-                operations.Add((operation, service));
-                continue;
-            }
-
-            output.ReportDiagnostic(
-                DiagnosticInfo.Create(ApiDiagnostics.FeatureSkipped, operation.Location, operation.Name, host.Name, $"the {profile.Name} profile cannot dispatch {ServerEmit.KindName(operation.Kind)} operations")
-                              .ToDiagnostic()
-            );
-        }
-
         var version = typeof(GrpcServiceGenerator).Assembly.GetName().Version;
-        var contract = GrpcEmit.Contract(host, operations.Select(o => o.Operation), version);
+        var contract = GrpcEmit.Contract(host, host.Operations, version);
         var implementation = Class(
                           host.Name,
                           Modifiers(Accessibility(host.Accessibility), SyntaxKind.PartialKeyword),
-                          GrpcEmit.ModelConfiguration(host, operations.Select(o => o.Operation).ToArray())
+                          GrpcEmit.ModelConfiguration(host, host.Operations.ToArray())
                                   .Concat(host.CanExportProto ? [GetProto(host)] : [])
                                   // protobuf-net.Grpc puts the attributes of the implementation's method on its endpoint.
-                                  .Concat(operations.Select(o => Operation(host, profile, o.Operation, o.Service).WithAttributeLists(ServerEmit.AuthorizationAttributes(host, o.Operation, Generated)))),
+                                  .Concat(host.Operations.Select(o => Operation(host, o).WithAttributeLists(ServerEmit.AuthorizationAttributes(host, o, Generated)))),
                           Id(GrpcEmit.ContractName(host))
                       )
                      .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Grpc", version));
@@ -111,11 +96,11 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
            .Summary($"The <c>.proto</c> of service <c>{GrpcEmit.PackageName(host)}.{GrpcEmit.ServiceName(host)}</c>, to generate clients from (protobuf-net.Grpc.Reflection).");
     }
 
-    private static CodeMethod Operation(HostModel host, ProfileModel profile, OperationModel operation, string service)
+    private static CodeMethod Operation(HostModel host, OperationModel operation)
     {
-        var send = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
-        // A stream is relayed item by item when it has to be awaited first (Keryx's Stream never does) or its items wrapped.
-        var relay = operation.Kind == RequestKind.Stream && ( send.Awaited || !operation.ResponseIsMessage );
+        var send = ServerDispatch.Send(operation, Ct);
+        // A stream is relayed item by item when its items have to be wrapped.
+        var relay = operation.Kind == RequestKind.Stream && !operation.ResponseIsMessage;
         var isAsync = operation.Kind != RequestKind.Stream || relay;
         var (returnType, parameters) = GrpcEmit.Signature(host, operation, withDefault: false);
         var wire = operation.RequestIsMessage ? Id("request") : Member(Id("request"), "Value");
@@ -124,7 +109,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
             Var(
                 ServerDispatch.SenderParameter,
                 GetRequiredService(
-                    Type(service),
+                    Type(ServerDispatch.SenderType),
                     Member(Invoke(Member("global::Grpc.Core.ServerCallContextExtensions", "GetHttpContext"), NullForgiving(Member(Id("context"), "ServerCallContext"))), "RequestServices")
                 )
             ),
@@ -161,7 +146,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
                 body.Add(
                     AwaitForEach(
                         "__item",
-                        ServerDispatch.Stream(send),
+                        send,
                         Id(Ct),
                         Block(ServerEmit.UnionResult(operation, value => [YieldReturn(Wire(value!)), Continue], Error, null, "__item"))
                     )
@@ -169,7 +154,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
             }
             else
             {
-                body.Add(Var("__response", Await(send.Call)));
+                body.Add(Var("__response", Await(send)));
                 body.AddRange(
                     ServerEmit.UnionResult(
                         operation,
@@ -189,17 +174,17 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
             case RequestKind.Stream:
                 body.Add(
                     relay
-                        ? AwaitForEach("__item", ServerDispatch.Stream(send), Id(Ct), YieldReturn(operation.ResponseIsMessage ? Id("__item") : New(GrpcEmit.WireResponse(host, operation), Id("__item"))))
-                        : Return(send.Call)
+                        ? AwaitForEach("__item", send, Id(Ct), YieldReturn(New(GrpcEmit.WireResponse(host, operation), Id("__item"))))
+                        : Return(send)
                 );
                 break;
             case RequestKind.Void:
-                body.Add(Statement(Await(send.Call)));
+                body.Add(Statement(Await(send)));
                 break;
             case RequestKind.Unary:
             case RequestKind.Infer:
             default:
-                body.Add(Var("__response", Await(send.Call)));
+                body.Add(Var("__response", Await(send)));
                 if (operation.ResponseNullable) body.Add(If(IsNull(Id("__response")), notFound));
 
                 var value = operation.ResponseIsNullableValueType ? Member(Id("__response"), "Value") : Id("__response");

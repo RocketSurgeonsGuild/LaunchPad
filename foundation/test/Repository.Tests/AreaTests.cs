@@ -23,7 +23,7 @@ public partial class AreaTests
 
     [Test]
     [Arguments("""<ProjectReference Include="../Hosting/Rocket.Surgery.LaunchPad.Hosting.csproj" />""", null)]
-    [Arguments("""<Compile Include="../Shared/MediatorLibraries.cs" />""", null)]
+    [Arguments("""<Compile Include="../Shared/KeryxMediator.cs" />""", null)]
     [Arguments(
         """<ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />""",
         "Rocket.Surgery.LaunchPad.Foundation references Rocket.Surgery.LaunchPad.SignalR, which is in eventing"

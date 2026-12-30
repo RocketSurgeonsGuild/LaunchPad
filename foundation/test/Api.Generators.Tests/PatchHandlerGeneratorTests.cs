@@ -61,13 +61,16 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
                 }
         """;
 
-    private async Task<GeneratorTestResults> Generate(Mediator mediator, string source, params string[] sources) =>
+    private Task<GeneratorTestResults> Generate(Mediator mediator, string source, params string[] sources) =>
+        Generate(MediatorAssemblies(mediator), source, sources);
+
+    private async Task<GeneratorTestResults> Generate(System.Reflection.Assembly[] mediator, string source, params string[] sources) =>
         await TestProjectBuilder
              .Create("Server")
              .AddPreprocessorSymbol("NET7_0_OR_GREATER")
              .WithGenerator<PatchHandlerGenerator>()
              .AddReferences(FrameworkReferences)
-             .AddReferences(MediatorAssemblies(mediator))
+             .AddReferences(mediator)
              .AddSources(PropertyTracking)
              .AddSources(source)
              .AddSources(sources)
@@ -92,6 +95,19 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
 
         AssertCompiles(result);
         await Verify(result);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Write_A_Patch_Handler_Only_Where_Keryx_Is_Referenced(bool isReferenced)
+    {
+        var result = await Generate(isReferenced ? MediatorAssemblies(Mediator.Keryx) : [], Operations(Handler()));
+
+        var written = result.Results[typeof(PatchHandlerGenerator)];
+        await written.SyntaxTrees.Length.Should().BeEqualTo(isReferenced ? 1 : 0);
+        // The compiler says what is missing.
+        await written.Diagnostics.Should().BeEmpty();
     }
 
     [Test]

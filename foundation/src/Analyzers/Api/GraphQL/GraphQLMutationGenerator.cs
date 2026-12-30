@@ -42,9 +42,9 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         foreach (var host in hosts)
         {
             foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            if (host.Profile is not { } profile) continue;
+            if (!host.HasMediator) continue;
 
-            var operations = new List<(OperationModel Operation, string Service)>();
+            var operations = new List<OperationModel>();
             foreach (var operation in host.Operations)
             {
                 if (operation.Kind == RequestKind.Stream)
@@ -66,30 +66,21 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                if (ServerDispatch.ServiceType(profile, operation) is not { } service)
-                {
-                    output.ReportDiagnostic(
-                        DiagnosticInfo.Create(ApiDiagnostics.FeatureSkipped, operation.Location, operation.Name, host.Name, $"the {profile.Name} profile cannot dispatch {ServerEmit.KindName(operation.Kind)} operations")
-                                      .ToDiagnostic()
-                    );
-                    continue;
-                }
-
                 fields[operation.GraphQLField] = host;
-                operations.Add((operation, service));
+                operations.Add(operation);
             }
 
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GraphQL.g.cs"), Write(host, profile, operations, hasDirectives));
+            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GraphQL.g.cs"), Write(host, operations, hasDirectives));
         }
     }
 
-    private static string Write(HostModel host, ProfileModel profile, List<(OperationModel Operation, string Service)> operations, bool hasDirectives)
+    private static string Write(HostModel host, List<OperationModel> operations, bool hasDirectives)
     {
         var version = typeof(GraphQLMutationGenerator).Assembly.GetName().Version;
         var mutations = Class(
                             host.Name,
                             Modifiers(Accessibility(host.Accessibility), SyntaxKind.PartialKeyword),
-                            operations.Select(o => Resolver(host, profile, o.Operation, o.Service, hasDirectives))
+                            operations.Select(o => Resolver(host, o, hasDirectives))
                         )
                        .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.GraphQL", version));
         if (!host.DeclaresGraphQLType) mutations = mutations.AddAttributeLists(Attribute("global::HotChocolate.Types.ExtendObjectType", Arg(Literal("Mutation"))));
@@ -101,13 +92,13 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
             Statement(Invoke(GenericMember(Name("global::Microsoft.Extensions.DependencyInjection.SchemaRequestExecutorBuilderExtensions"), "AddTypeExtension", Id(host.Name)), Id("builder"))),
         };
         // Nested inputs (CreateRocket.Request) are named with their container; HotChocolate names the others itself (…Input).
-        foreach (var (wire, name) in operations.Where(o => o.Operation.WireNeedsGraphQLName).Select(o => (o.Operation.WireType, o.Operation.WireGraphQLName)).Distinct())
+        foreach (var (wire, name) in operations.Where(o => o.WireNeedsGraphQLName).Select(o => (o.WireType, o.WireGraphQLName)).Distinct())
         {
             registrations.Add(Statement(Named("AddInputObjectType", wire, name)));
         }
 
-        foreach (var (type, name) in operations.Where(o => o.Operation.ResponseGraphQLName is { } && o.Operation.ResponseIsMessage)
-                                               .Select(o => (o.Operation.ResponseTypeNotNull!, o.Operation.ResponseGraphQLName!))
+        foreach (var (type, name) in operations.Where(o => o.ResponseGraphQLName is { } && o.ResponseIsMessage)
+                                               .Select(o => (o.ResponseTypeNotNull!, o.ResponseGraphQLName!))
                                                .Distinct())
         {
             registrations.Add(Statement(Named("AddObjectType", type, name)));
@@ -135,14 +126,14 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
             Lambda("descriptor", Invoke(Member(Id("descriptor"), "Name"), Literal(name)))
         );
 
-    private static CodeMethod Resolver(HostModel host, ProfileModel profile, OperationModel operation, string service, bool hasDirectives)
+    private static CodeMethod Resolver(HostModel host, OperationModel operation, bool hasDirectives)
     {
-        var (Call, Awaited) = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
+        var send = ServerDispatch.Send(operation, Ct);
         var body = new List<CodeStatement>
         {
             ThrowIfNull("request"),
             // The sender comes from the request's services, not a parameter: some are internal to the project.
-            Var(ServerDispatch.SenderParameter, GetRequiredService(Type(service), Member(Id("context"), "Services"))),
+            Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), Member(Id("context"), "Services"))),
             Var("__request", operation.InputType is { } ? Invoke(Member(Id("request"), "Create")) : Id("request")),
         };
         CodeType returnType;
@@ -150,7 +141,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         {
             // A union: the value case is the field's value (true when void); each error case is a GraphQL error with its code, and its case
             // name in extensions.case. A nullable union makes the field nullable.
-            body.Add(Var("__response", Await(Call)));
+            body.Add(Var("__response", Await(send)));
             body.AddRange(
                 ServerEmit.UnionResult(
                     operation,
@@ -174,13 +165,13 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         else if (operation.Kind == RequestKind.Void)
         {
             // GraphQL has no void: a void mutation answers true.
-            body.Add(Statement(Await(Call)));
+            body.Add(Statement(Await(send)));
             body.Add(Return(True));
             returnType = Type("bool");
         }
         else
         {
-            body.Add(Return(Await(Call)));
+            body.Add(Return(Await(send)));
             returnType = Type(operation.ResponseType!);
         }
 

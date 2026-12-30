@@ -26,7 +26,7 @@ public partial class NativeAotInputTests
         var inputs = await Inputs(BuiltByScript(RepositoryFiles.Read(Script)), cancellationToken);
 
         // Of every kind the filter once left out.
-        await inputs.Keys.Where(z => z.EndsWith("/Shared/MediatorLibraries.cs", StringComparison.Ordinal)).Should().NotBeEmpty();
+        await inputs.Keys.Where(z => z.EndsWith("/Shared/KeryxMediator.cs", StringComparison.Ordinal)).Should().NotBeEmpty();
         await inputs.Keys.Where(z => z == "eng/Source.props").Should().NotBeEmpty();
         await inputs.Keys.Should().Contain("Dovetail.Packages.props");
         await inputs.Keys.Where(z => z.EndsWith("/Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj", StringComparison.Ordinal)).Should().NotBeEmpty();

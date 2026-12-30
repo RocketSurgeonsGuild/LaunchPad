@@ -162,7 +162,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     {
         foreach (var implemented in request.AllInterfaces)
         {
-            foreach (var kind in MediatorLibraries.Keryx.Requests)
+            foreach (var kind in KeryxMediator.Requests)
             {
                 if (!implemented.Is(kind.MetadataName) || implemented.TypeArguments.Length <= kind.ResponseTypeArgumentIndex) continue;
                 if (kind.Shape is not MediatorRequestShape.Unary) return null;
@@ -219,7 +219,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
                                 )
                             )
                            .ToList();
-        if (unit) models.Add(new(MediatorLibraries.UnitType, "global::" + MediatorLibraries.UnitType, "global::" + MediatorLibraries.UnitType, true));
+        if (unit) models.Add(new(KeryxMediator.UnitType, "global::" + KeryxMediator.UnitType, "global::" + KeryxMediator.UnitType, true));
         return new(union.FullyQualified(), true, valueInterface, models.ToEquatableArray());
     }
 

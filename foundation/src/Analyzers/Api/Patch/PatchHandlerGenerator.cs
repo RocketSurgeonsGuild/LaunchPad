@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Patch;
 
@@ -54,14 +55,14 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                            {
                                var (names, compilation) = pair;
                                if (names.IsEmpty
-                                || ProfileResolver.Resolve(compilation).Profile is not { } profile
+                                || !ServerDispatch.HasMediator(compilation)
                                 || compilation.GetTypeByMetadataName(PropertyTracking) is not { } propertyTracking)
                                {
                                    return PatchHandlers.Empty;
                                }
 
                                var types = names.Select(name => compilation.GetTypeByMetadataName(name)).OfType<INamedTypeSymbol>().ToArray();
-                               return new(types.SelectMany(type => Read(type, profile, propertyTracking, cancellationToken)).ToEquatableArray());
+                               return new(types.SelectMany(type => Read(type, propertyTracking, cancellationToken)).ToEquatableArray());
                            }
                        )
                       .WithTrackingName("PatchHandlers");
@@ -71,7 +72,6 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
 
     private static IEnumerable<PatchHandlerModel> Read(
         INamedTypeSymbol type,
-        ProfileModel profile,
         INamedTypeSymbol propertyTracking,
         CancellationToken cancellationToken
     )
@@ -94,16 +94,16 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
             }
 
             // The response the patched request is sent for: the full request's, read from its request interface.
-            var response = Response(profile, request);
+            var response = Response(request);
             if (response is null)
             {
-                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotSupported, location, type.Name, patch.Name, request.ToDisplayString(), profile.Name));
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotSupported, location, type.Name, patch.Name, request.ToDisplayString(), KeryxMediator.Name));
             }
 
-            var sender = getRequest.IsStatic ? null : FindSender(type, IsSender(profile.SenderType.Replace("global::", "")));
+            var sender = getRequest.IsStatic ? null : FindSender(type, IsSender(KeryxMediator.SenderType));
             if (sender is null)
             {
-                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerWithoutSender, location, type.Name, patch.Name, profile.SenderType.Replace("global::", "")));
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerWithoutSender, location, type.Name, patch.Name, KeryxMediator.SenderType));
             }
 
             var asyncShape = AsyncShape(getRequest.ReturnType, request);
@@ -136,7 +136,6 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                 response?.FullyQualifiedNullable() ?? "",
                 parameters,
                 sender ?? "",
-                profile.SendMethod,
                 entityTag,
                 diagnostics.ToEquatableArray()
             );
@@ -202,14 +201,14 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
         member is MethodDeclarationSyntax { Identifier.Text: GetRequestMethod } method && method.Modifiers.Any(m => m.Text == "partial");
 
     // The response of a unary request: the type argument of the request interface it implements.
-    private static ITypeSymbol? Response(ProfileModel profile, INamedTypeSymbol request)
+    private static ITypeSymbol? Response(INamedTypeSymbol request)
     {
-        foreach (var kind in profile.Kinds)
+        foreach (var kind in KeryxMediator.Requests)
         {
-            if (kind.Kind == RequestKind.Stream) continue;
+            if (kind.Shape == MediatorRequestShape.Stream) continue;
             foreach (var implemented in request.AllInterfaces)
             {
-                if (implemented.Is(kind.RequestInterface) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
+                if (implemented.Is(kind.MetadataName) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
                 {
                     return implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
                 }
@@ -413,7 +412,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
           .Append("    return await ")
           .Append(handler.Sender)
           .Append('.')
-          .Append(handler.SendMethod)
+          .Append(KeryxMediator.SendMethod)
           .Append('(')
           .Append(sent)
           .Append(tokenArgument)
@@ -452,7 +451,6 @@ internal sealed record PatchHandlerModel(
     string Response,
     EquatableArray<PatchParameter> Parameters,
     string Sender,
-    string SendMethod,
     PatchEntityTag? EntityTag,
     EquatableArray<DiagnosticInfo> Diagnostics
 );

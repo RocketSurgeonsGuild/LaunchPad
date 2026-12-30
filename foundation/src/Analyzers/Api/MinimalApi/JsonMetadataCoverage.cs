@@ -88,7 +88,7 @@ internal static class JsonMetadataCoverage
         var reported = new HashSet<string>(StringComparer.Ordinal);
         foreach (var host in hosts)
         {
-            if (host.Profile is null) continue;
+            if (!host.HasMediator) continue;
             foreach (var operation in host.Operations)
             {
                 foreach (var type in JsonTypes(operation))
