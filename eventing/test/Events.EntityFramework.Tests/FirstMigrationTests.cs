@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -121,7 +120,7 @@ public class FirstMigrationTests(TestDatabase database) : OutboxTest(database)
     private static MigratedContext Declare(AsyncServiceScope scope)
     {
         var context = scope.ServiceProvider.GetRequiredService<MigratedContext>();
-        First.Operations[context.Database.ProviderName!] = context.GetService<IMigrationsModelDiffer>().GetDifferences(null, context.GetService<IDesignTimeModel>().Model.GetRelationalModel());
+        First.Operations.Value = context.GetService<IMigrationsModelDiffer>().GetDifferences(null, context.GetService<IDesignTimeModel>().Model.GetRelationalModel());
         return context;
     }
 
@@ -156,7 +155,8 @@ public sealed class First : Migration
 {
     public const string Id = "20260101000000_First";
 
-    public static ConcurrentDictionary<string, IReadOnlyList<MigrationOperation>> Operations { get; } = [];
+    /// <summary>What the migration makes, for each test its own: SQLite's generator changes the operations it writes, and tests run at once.</summary>
+    public static AsyncLocal<IReadOnlyList<MigrationOperation>> Operations { get; } = new();
 
-    protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Operations.AddRange(Operations[migrationBuilder.ActiveProvider!]);
+    protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Operations.AddRange(Operations.Value!);
 }

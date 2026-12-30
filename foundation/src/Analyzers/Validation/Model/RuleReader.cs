@@ -36,10 +36,11 @@ internal sealed class RuleReader
         var canBeValidated = !TargetReader.IsGeneric(type) && TargetReader.IsReachable(type);
         if (members.Count == 0)
         {
-            var only = canBeValidated ? LinkReader.Read(type, model.Compilation) : null;
+            var (only, onlyLocations) = canBeValidated ? LinkReader.Read(type, model.Compilation) : (null, EquatableArray<LocationModel>.Empty);
             return new(
                 only is { IsEmpty: false } ? new(TargetReader.Read(type, model.Compilation.Assembly), EquatableArray<MemberModel>.Empty, only) : null,
-                reader._diagnostics.ToEquatableArray()
+                reader._diagnostics.ToEquatableArray(),
+                onlyLocations
             );
         }
 
@@ -47,19 +48,20 @@ internal sealed class RuleReader
         if (TargetReader.IsGeneric(type))
         {
             reader.Report(Diagnostics.GenericType, location, type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
-            return new(null, reader._diagnostics.ToEquatableArray());
+            return new(null, reader._diagnostics.ToEquatableArray(), EquatableArray<LocationModel>.Empty);
         }
 
         if (!TargetReader.IsReachable(type))
         {
             reader.Report(Diagnostics.NotAccessible, location, "'" + type.Name + "' and the types that contain it");
-            return new(null, reader._diagnostics.ToEquatableArray());
+            return new(null, reader._diagnostics.ToEquatableArray(), EquatableArray<LocationModel>.Empty);
         }
 
-        var links = LinkReader.Read(type, model.Compilation);
+        var (links, locations) = LinkReader.Read(type, model.Compilation);
         return new(
             new(TargetReader.Read(type, model.Compilation.Assembly), members.ToEquatableArray(), links.IsEmpty ? null : links),
-            reader._diagnostics.ToEquatableArray()
+            reader._diagnostics.ToEquatableArray(),
+            locations
         );
     }
 

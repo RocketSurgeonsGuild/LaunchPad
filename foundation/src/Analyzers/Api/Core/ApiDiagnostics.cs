@@ -15,7 +15,7 @@ internal static class ApiDiagnostics
         "{0} is not a {1} request: it implements neither IRequest<TResponse>, IRequest nor IStreamRequest<TItem>"
     );
 
-    public static DiagnosticDescriptor NoMediatorProfile { get; } = Error(
+    public static DiagnosticDescriptor NoMediator { get; } = Error(
         "LPAD1002",
         "No mediator",
         "Operation host {0} needs a mediator: {1}"
@@ -69,9 +69,6 @@ internal static class ApiDiagnostics
         "Operation host {0} must be {1}"
     );
 
-
-
-
     public static DiagnosticDescriptor GrpcSerialization { get; } = Warning(
         "LPAD1014",
         "gRPC type lacks serialization attributes",
@@ -84,19 +81,11 @@ internal static class ApiDiagnostics
         "{0} is a stream operation and is skipped on GraphQL host {1}"
     );
 
-
-    public static DiagnosticDescriptor FeatureSkipped { get; } = Info(
-        "LPAD1016",
-        "Feature skipped",
-        "{0} is skipped on {1}: {2}"
-    );
-
     public static DiagnosticDescriptor HostTransportUnknown { get; } = Error(
         "LPAD1017",
         "Operation host transport cannot be inferred",
         "The transport of operation host {0} cannot be inferred: {1}. A host is a ControllerBase subclass or [ExtendObjectType] type, or is named *Controller, *Endpoints/*Api (static), *Service or *Queries/*Mutations."
     );
-
 
     public static DiagnosticDescriptor WrongGraphQLHostKind { get; } = Error(
         "LPAD1019",
@@ -115,7 +104,6 @@ internal static class ApiDiagnostics
         "Operation host setting does not apply",
         "[OperationHost({0})] has no effect on {1}, which is a {2} host"
     );
-
 
     public static DiagnosticDescriptor CreatedLocationInvalid { get; } = Warning(
         "LPAD1023",
@@ -318,21 +306,7 @@ internal static class ApiDiagnostics
         "{0} {1}, but its request has the access rule [{2}]; remove what allows anonymous callers, or replace the rules of the request with [AllowAnonymousRequest]"
     );
 
-    public static IReadOnlyList<DiagnosticDescriptor> All { get; } =
-    [
-        ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
-        MemberNotParsable, DuplicateRoute, DuplicateGraphQLField, HostMustBePartial, GrpcSerialization, StreamOnGraphQL, FeatureSkipped, HostTransportUnknown, WrongGraphQLHostKind, InputWithoutCreate, HostSettingNotApplicable, CreatedLocationInvalid, VersionNotMapped,
-        PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString, IdempotentRequestWithoutCases,
-        JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
-        DeprecatedWithoutObsolete, DeprecatedDatesInvalid, DeprecatedWithoutVersioning, ControllerJsonMetadataMissing,
-        AuthorizationNotEnforceable, AllowAnonymousWithAuthorization, HostAuthorizationIgnored, SettingNotReadable, AllowAnonymousWithAccessRule,
-    ];
-
-    public static DiagnosticDescriptor Find(string id) => All.First(d => d.Id == id);
-
     private static DiagnosticDescriptor Error(string id, string title, string message) => new(id, title, message, Category, DiagnosticSeverity.Error, true);
 
     private static DiagnosticDescriptor Warning(string id, string title, string message) => new(id, title, message, Category, DiagnosticSeverity.Warning, true);
-
-    private static DiagnosticDescriptor Info(string id, string title, string message) => new(id, title, message, Category, DiagnosticSeverity.Info, true);
 }

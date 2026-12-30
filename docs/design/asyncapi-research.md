@@ -51,7 +51,7 @@ LaunchPad does not write the OpenAPI document. It annotates endpoints, and ASP.N
 
 - A generated endpoint carries its document name as its group name ([`MinimalApiGenerator.cs`](../../foundation/src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L230), [`ControllerGenerator.cs`](../../foundation/src/Analyzers/Api/Controllers/ControllerGenerator.cs#L193)). The name is the audience and, when there is one, the version ([`Models.cs`](../../foundation/src/Analyzers/Api/Core/Models.cs#L289-L303)).
 - [`OpenApiDocumentsGenerator`](../../foundation/src/Analyzers/Api/OpenApiDocumentsGenerator.cs#L21-L45) writes `AddLaunchPadOpenApiDocuments()`, and a [template in Foundation](../../foundation/src/Foundation/build/LaunchPadOpenApiDocumentsJoint.cs.template) supplies the joint that calls it.
-- [`OpenApiJoint`](../../foundation/src/AspNetCore/Joints/OpenApiJoint.cs#L23-L46) always calls `AddOpenApi()` and puts LaunchPad's transformers on every document.
+- [`OpenApiJoint`](../../openapi/src/OpenApi/Joints/OpenApiJoint.cs) always calls `AddOpenApi()` and puts LaunchPad's transformers on every document.
 - [`ScalarJoint`](../../openapi/src/Scalar/Joints/ScalarJoint.cs) maps the documents and the viewer. It finds names [only among `OpenApiOptions` registrations](../../openapi/src/Scalar/OpenApi/OpenApiDocumentNames.cs#L20-L35), so it would not see an AsyncAPI document.
 - Files are written at build time by `Microsoft.Extensions.ApiDescription.Server`, which each project opts into ([`Sample.Minimal`](../../sample/Sample.Minimal/Sample.Minimal.csproj)). No LaunchPad package adds it. _(Single source)_
 
@@ -69,7 +69,7 @@ A Keryx notification never leaves the process. [`IPublisher`](https://github.com
 
 Three consequences for an event:
 
-- An operation host cannot list a notification: `[Operation<T>]` knows [three request interfaces](../../foundation/src/Shared/MediatorLibraries.cs#L25-L33) and reports anything else.
+- An operation host cannot list a notification: `[Operation<T>]` knows [three request interfaces](../../foundation/src/Shared/KeryxMediator.cs) and reports anything else.
 - A notification is not in the [JSON context manifest](../../foundation/src/Analyzers/Json/JsonContextManifestGenerator.cs#L81-L116) unless it says `[IncludeInJsonContext]` or tracks its properties. An event type would have the same problem, and without JSON metadata it can be neither sent nor described under [ADR-0007](../adr/0007-no-json-reflection.md).
 - Keryx's manifest lists the types a host [handles](https://github.com/RocketSurgeonsGuild/Keryx/blob/88bda754661414620a3a903012551c86ba81bbc2/src/Keryx/Internal/KeryxHandlerAttribute.cs#L11-L80), not those it publishes. What an application sends must be declared. [ADR-0003](../adr/0003-explicit-operation-hosts.md) already rejects scanning for marked requests.
 
@@ -295,8 +295,8 @@ It ran in a host and in a referenced library, under JIT and native AOT, with Lau
 **Duplicates.** LaunchPad's [idempotency behavior](../adr/0016-idempotency-is-a-mediator-behavior.md) is not an inbox as it stands:
 
 - It does not run for a request with no response, and [no diagnostic says so](../../foundation/src/Analyzers/Idempotency/IdempotentRequestGenerator.cs#L97-L98).
-- With a union response it skips duplicates, but a delivery count in the request changes the [hash it compares](../../foundation/src/Foundation/build/LaunchPadIdempotencyBehavior.cs.template#L131-L137), so a redelivery is answered as a misused key. A process that dies in a handler leaves the key in use until it expires, 24 hours by default.
-- Its [default store](../../foundation/src/Foundation/build/LaunchPadHybridCacheIdempotencyStore.cs.template#L12-L17) can lose entries. ADR-0016 expects an application that needs more to replace the store.
+- With a union response it skips duplicates, but a delivery count in the request changes the [hash it compares](../../foundation/src/Foundation/Idempotency/IdempotencyBehavior.cs), so a redelivery is answered as a misused key. A process that dies in a handler leaves the key in use until it expires, 24 hours by default.
+- Its [default store](../../foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs) can lose entries. ADR-0016 expects an application that needs more to replace the store.
 
 A behavior limited to received events that writes the event's ID in the handler's transaction is [the inbox](#the-inbox).
 

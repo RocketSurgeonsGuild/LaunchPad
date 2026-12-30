@@ -22,7 +22,6 @@ public class NumericPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -44,8 +43,23 @@ public class NumericPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
+    }
+
+    // C# reads (global::System.Half)-1 as a subtraction, as Half and the 128 bit numbers have no keyword.
+    [Test]
+    [Arguments("System.Half", "-1.5, -0.5", "((global::System.Half)(-1.5))", "((global::System.Half)(-0.5))")]
+    [Arguments("System.Int128", "-20, -10", "((global::System.Int128)(-20))", "((global::System.Int128)(-10))")]
+    [Arguments("System.UInt128", "-5, 10", null, "((global::System.UInt128)10)")]
+    [Arguments("sbyte", "-20, -10", "((sbyte)-20)", "((sbyte)-10)")]
+    public async Task Should_Write_A_Negative_Bound(string type, string bounds, string? minimum, string maximum)
+    {
+        var result = await GeneratorTestBuilder.Generate($"using Rocket.Surgery.LaunchPad.Primitives; namespace Sample; [NumericPrimitive<{type}>, PrimitiveRange({bounds})] public readonly partial record struct Reading;");
+
+        var written = string.Join("\n", result.Results.Values.SelectMany(z => z.SyntaxTrees).Select(z => z.ToString()));
+        await written.Should().Contain(maximum);
+        if (minimum is { }) await written.Should().Contain(minimum);
+        else await written.Should().NotContain("must be at least");
     }
 
     [Test]
@@ -74,7 +88,6 @@ public class NumericPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 }

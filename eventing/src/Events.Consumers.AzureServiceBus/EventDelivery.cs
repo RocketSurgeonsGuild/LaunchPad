@@ -18,6 +18,11 @@ public abstract class EventDelivery(ServiceBusReceivedMessage message)
     public ServiceBusReceivedMessage Message { get; } = message ?? throw new ArgumentNullException(nameof(message));
 
     /// <summary>
+    ///     The ID of the event in it, which can be another one than the message's.
+    /// </summary>
+    public string EventId => ReceivedMessage.Id(Message);
+
+    /// <summary>
     ///     How long the delivery may take in all, the wait before the next one included, or <see langword="null" /> for no limit but the options'.
     /// </summary>
     public virtual TimeSpan? MaxDuration => null;

@@ -34,24 +34,21 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
     /// <summary>A tracking property: its name, its <c>Assigned&lt;T&gt;</c> type and the type its JSON converter is closed over.</summary>
     private sealed record TrackedProperty(string Name, string Assigned, string Converter);
 
-    /// <summary>The model of a declaration, or null when it gets no part, and what it reports.</summary>
-    private sealed record Result(TrackingModel? Model, EquatableArray<Diagnostic> Diagnostics);
-
-    private static Result Read(TypeDeclarationSyntax declaration, INamedTypeSymbol symbol, INamedTypeSymbol targetSymbol)
+    private static Reading<TrackingModel> Read(TypeDeclarationSyntax declaration, INamedTypeSymbol symbol, INamedTypeSymbol targetSymbol)
     {
         if (!declaration.Modifiers.Any(z => z.IsKind(SyntaxKind.PartialKeyword)))
         {
-            return Reported(Diagnostic.Create(GeneratorDiagnostics.MustBePartial, declaration.Identifier.GetLocation(), declaration.GetFullMetadataName()));
+            return Readings.Refused<TrackingModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), declaration.GetFullMetadataName()));
         }
 
         var isRecord = declaration is RecordDeclarationSyntax;
 
         if (targetSymbol.IsRecord != isRecord)
         {
-            return Reported(
-                Diagnostic.Create(
+            return Readings.Refused<TrackingModel>(
+                DiagnosticInfo.Create(
                     GeneratorDiagnostics.ParameterMustBeSameTypeOfObject,
-                    declaration.Keyword.GetLocation(),
+                    LocationInfo.From(declaration.Keyword.GetLocation()),
                     declaration.GetFullMetadataName(),
                     targetSymbol.IsRecord ? "record" : "class"
                 )
@@ -134,17 +131,17 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
             createInitializer.Add(propertySymbol.Name + " = " + assigned + ".Empty(value." + propertySymbol.Name + ")");
         }
 
-        var diagnostics = new List<Diagnostic>();
+        var diagnostics = new List<DiagnosticInfo>();
         var frame = GeneratedFileFrame.Read(declaration, symbol.ContainingNamespace, namespaces, diagnostics);
         var model = new TrackingModel(
-            GeneratedSources.HintNameRelativeTo(declaration, "PropertyTracking"),
+            HintNames.Of(symbol, declaration, "PropertyTracking"),
             frame,
             SourceWriter.Modifiers(declaration.Modifiers) + ( isStruct ? "record struct " : isRecord ? "record " : "class " ) + declaration.Identifier.Text,
             isStruct,
             isReadOnly,
             isRecord,
             target,
-            symbol.Name,
+            symbol.Identifier(),
             symbol.ToDisplayString(NullableFlowState.NotNull, SymbolDisplayFormat.FullyQualifiedFormat),
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             createParameters.ToEquatableArray(),
@@ -164,8 +161,6 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
             }
         }
     }
-
-    private static Result Reported(Diagnostic diagnostic) => new(null, new[] { diagnostic }.ToEquatableArray());
 
     // The text of the part: written only when the model changed, in the output step.
     private static string Render(TrackingModel model)
@@ -274,30 +269,25 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var models = context
-                    .SyntaxProvider
-                    .CreateSyntaxProvider(
-                         // Any base list: the interface can be written with its namespace, or be behind an alias of any name, in another file too.
-                         static (node, _) => node is ClassDeclarationSyntax { BaseList: { } } or RecordDeclarationSyntax { BaseList: { } },
-                         static (syntaxContext, cancellationToken) => Read(syntaxContext, cancellationToken)
-                     )
-                    .Where(static result => result is { })
-                    .Select(static (result, _) => result!)
-                    .WithTrackingName("PropertyTracking");
+        var readings = context
+                      .SyntaxProvider
+                      .CreateSyntaxProvider(
+                           // Any base list: the interface can be written with its namespace, or be behind an alias of any name, in another file too.
+                           static (node, _) => node is ClassDeclarationSyntax { BaseList: { } } or RecordDeclarationSyntax { BaseList: { } },
+                           static (syntaxContext, cancellationToken) => Read(syntaxContext, cancellationToken)
+                       )
+                      .WithTrackingName("PropertyTracking");
 
         // Only an edit that changes a model reaches here: the text is written then, not on every keystroke.
-        context.RegisterSourceOutput(
-            models,
-            static (productionContext, result) =>
-            {
-                foreach (var diagnostic in result.Diagnostics) productionContext.ReportDiagnostic(diagnostic);
-                if (result.Model is { } model) productionContext.AddSource(model.HintName, Microsoft.CodeAnalysis.Text.SourceText.From(Render(model), System.Text.Encoding.UTF8));
-            }
+        context.RegisterOutputs(
+            readings,
+            "PropertyTrackingModels",
+            static (output, model) => output.AddSource(model.HintName, Microsoft.CodeAnalysis.Text.SourceText.From(Render(model), System.Text.Encoding.UTF8))
         );
     }
 
     // The transform reads the symbols into a model; the pipeline carries only that model and the diagnostics.
-    private static Result? Read(GeneratorSyntaxContext syntaxContext, CancellationToken cancellationToken)
+    private static Reading<TrackingModel>? Read(GeneratorSyntaxContext syntaxContext, CancellationToken cancellationToken)
     {
         var syntax = (TypeDeclarationSyntax)syntaxContext.Node;
         if (syntaxContext.SemanticModel.GetDeclaredSymbol(syntax, cancellationToken) is not { } symbol) return null;

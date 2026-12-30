@@ -6,7 +6,7 @@ The audience is set on the operation, on `[Operation<T>]`, so one host can hold 
 
 An event declares its audience the same way, on the event host that lists it, with the same three audiences and the same default, and its AsyncAPI document is named the same way ([ADR-0019](0019-events-are-declared-on-event-hosts.md)). An event for partners is as hard to change as an operation for partners.
 
-Every document is served in every environment, and so is the viewer. `Rocket.Surgery.LaunchPad.Scalar` is a new integration package that maps Scalar and lists the documents, and the LaunchPad SDK adds it to a web host that has OpenAPI. `LaunchPadEnableScalar=false` leaves it out.
+Every document is served in every environment, and so is the viewer. `Rocket.Surgery.LaunchPad.Scalar` is a new integration package that maps Scalar and lists the documents, and the LaunchPad SDK adds it to a web host that has OpenAPI. `LaunchPadEnableScalar=false` leaves it out. OpenAPI itself can be left out as well ([ADR-0025](0025-openapi-is-a-package-of-its-own.md)).
 
 ## Considered options
 

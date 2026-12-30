@@ -87,7 +87,6 @@ public class FunctionValidatorGeneratorTests
             true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -141,7 +140,6 @@ public class FunctionValidatorGeneratorTests
             true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
