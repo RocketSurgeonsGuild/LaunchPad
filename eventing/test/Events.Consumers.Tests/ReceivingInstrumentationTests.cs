@@ -31,4 +31,17 @@ public class ReceivingInstrumentationTests
         await span.GetTagItem("launchpad.event.outcome").Should().BeEqualTo("retry");
         await span.StatusDescription.Should().BeEqualTo("The pad is closed.");
     }
+
+    // A library that starts spans with the old IDs says nothing about the trace the delivery belongs to.
+    [Test]
+    public async Task Should_Stay_In_The_Trace_Of_The_Event_Inside_A_Span_With_An_Old_Id()
+    {
+        const string Trace = "0af7651916cd43dd8448eb211c80319c";
+        using var old = new Activity("old").SetIdFormat(ActivityIdFormat.Hierarchical).Start();
+
+        using var span = ReceivingInstrumentation.StartProcess("test", "launched", "control", "Launched", new() { Id = "1", Content = default, TraceParent = $"00-{Trace}-b7ad6b7169203331-01" });
+
+        await span.TraceId.ToString().Should().BeEqualTo(Trace);
+        await span.Links.Should().BeEmpty();
+    }
 }

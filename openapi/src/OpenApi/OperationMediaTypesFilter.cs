@@ -6,7 +6,11 @@ using Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
 
 namespace Rocket.Surgery.LaunchPad.OpenApi;
 
-internal class OperationMediaTypesFilter : IOpenApiOperationTransformer
+/// <summary>
+///     Leaves <c>text/plain</c> and the patch media types, which MVC adds to every action, out of the description of a hand-written endpoint
+///     that has another media type.
+/// </summary>
+internal sealed class OperationMediaTypesFilter : IOpenApiOperationTransformer
 {
     public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
@@ -29,17 +33,11 @@ internal class OperationMediaTypesFilter : IOpenApiOperationTransformer
         if (operation.RequestBody?.Content is { } content && content.Remove("application/x-www-form-urlencoded", out var form)) content["multipart/form-data"] = form;
     }
 
+    // Only where another stays: text/plain or a patch type is what the endpoint takes or answers where it is all it has.
     private static void RemoveMediaTypes<TMediaType>(IDictionary<string, TMediaType>? content)
     {
-        if (content is null)
-        {
-            return;
-        }
-
-        foreach (var mediaType in content.Keys.Where(IsRemovedMediaType).ToArray())
-        {
-            content.Remove(mediaType);
-        }
+        if (content is null || content.Keys.All(IsRemovedMediaType)) return;
+        foreach (var mediaType in content.Keys.Where(IsRemovedMediaType).ToArray()) content.Remove(mediaType);
     }
 
     private static bool IsRemovedMediaType(string mediaType) =>

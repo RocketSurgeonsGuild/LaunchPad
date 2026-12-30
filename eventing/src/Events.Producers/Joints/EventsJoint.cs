@@ -11,7 +11,7 @@ namespace Rocket.Surgery.LaunchPad.Events.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class EventsJoint : IServiceJoint
+public sealed class EventsJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

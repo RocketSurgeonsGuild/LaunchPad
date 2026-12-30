@@ -5,7 +5,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 ///     The Assigned type is used to differentiate between not set and set input values.
 /// </summary>
 [PublicAPI]
-public class Assigned<T> : IEquatable<Assigned<T>>
+public sealed class Assigned<T> : IEquatable<Assigned<T>>
 {
     /// <summary>
     ///     Operator call through to Equals

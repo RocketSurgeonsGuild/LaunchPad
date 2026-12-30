@@ -85,7 +85,7 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
             typeof(global::Sample.IPriced),
-            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThan(0m)", "Must")
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThan(0)", "Must")
         );
 
         /// <summary>
@@ -103,10 +103,12 @@ namespace Sample
         /// <summary>
         ///     The rules of <c>Price</c>.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Price", "GreaterThan(0m)", "Must")]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Price", "GreaterThan(0)", "Must")]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsurePrice(decimal value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Rules.ValidateIPriced_Price(value, _time, ref sink);
         }
     }

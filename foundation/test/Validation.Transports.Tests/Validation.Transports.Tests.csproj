@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
         One application that serves the same requests over a Minimal API, controllers, gRPC and GraphQL, wired by its joints: what each of them
-        answers for a request that breaks a rule and whose response has no case for the failures.
+        answers for a request that breaks a rule, whether its response has a case for the failures or not, and what the OpenAPI documents say
+        of that.
     -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
@@ -18,13 +19,20 @@
         <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(GrpcSource)Validation.Grpc/Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(HotChocolateSource)Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" IncludeAssets="all" />
+        <ProjectReference Include="$(OpenApiSource)OpenApi/Rocket.Surgery.LaunchPad.OpenApi.csproj" IncludeAssets="all" />
+        <!-- a proto-first service: Grpc.Tools generates its base and the client, ZeroAlloc.Mapping the mappings -->
+        <PackageReference Include="Grpc.AspNetCore" />
         <PackageReference Include="Grpc.Net.ClientFactory" />
         <PackageReference Include="HotChocolate.AspNetCore" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <!-- the store of the answers that are replayed for an idempotency key -->
+        <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
         <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
         <PackageReference Include="protobuf-net.Grpc.Reflection" />
+        <PackageReference Include="ZeroAlloc.Mapping" />
+        <Protobuf Include="Protos/cargo.proto" GrpcServices="Both" />
     </ItemGroup>
     <ItemGroup>
         <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->

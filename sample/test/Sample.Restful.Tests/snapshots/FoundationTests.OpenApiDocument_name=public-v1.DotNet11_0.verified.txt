@@ -155,11 +155,11 @@
               errors: {
                 additionalProperties: {
                   items: {
-                    type: string
+                    $ref: #/components/schemas/ValidationError
                   },
                   type: array
                 },
-                description: The errors, by property name.,
+                description: The errors, by the path of the member each is about: Stages[2].Thrust, or empty for the request as a whole.,
                 type: object
               }
             },
@@ -170,6 +170,79 @@
           }
         ],
         description: The request is well formed but fails validation: what a validator reports. HTTP 422, gRPC InvalidArgument, GraphQL BAD_USER_INPUT.
+      },
+      ValidationError: {
+        properties: {
+          arguments: {
+            additionalProperties: {
+              type: string
+            },
+            type: object
+          },
+          code: {
+            type: string
+          },
+          message: {
+            type: string
+          }
+        },
+        required: [
+          code,
+          message
+        ],
+        type: object
+      },
+      ValidationFailedProblemDetails: {
+        properties: {
+          detail: {
+            type: [
+              null,
+              string
+            ]
+          },
+          errors: {
+            additionalProperties: {
+              items: {
+                $ref: #/components/schemas/ValidationError
+              },
+              type: array
+            },
+            type: object
+          },
+          instance: {
+            type: [
+              null,
+              string
+            ]
+          },
+          status: {
+            format: int32,
+            pattern: ^-?(?:0|[1-9]\d*)$,
+            type: [
+              null,
+              integer,
+              string
+            ]
+          },
+          title: {
+            type: [
+              null,
+              string
+            ]
+          },
+          type: {
+            type: [
+              null,
+              string
+            ]
+          }
+        },
+        required: [
+          type,
+          title,
+          errors
+        ],
+        type: object
       },
       ValidationProblemDetails: {
         properties: {
@@ -268,6 +341,16 @@
               }
             },
             description: Bad Request
+          },
+          422: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ValidationFailedProblemDetails
+                }
+              }
+            },
+            description: Unprocessable Entity
           }
         },
         summary: Get the launch records for a given rocket,

@@ -12,11 +12,12 @@ namespace Sample
         /// <summary>
         ///     The rules Validate declares for <see cref="Sample.IPriced.Price" />.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Price", "GreaterThan(0m)", "Must", DeclaredBy = nameof(Validate))]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Price", "GreaterThan(0)", "Must", DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateIPriced_Price(decimal __value, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(decimal price) => time.GetUtcNow().Year > 2000 || price < 10m;
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.GreaterThan(__value, 0m))

@@ -16,6 +16,7 @@ partial class Bodies
     [global::System.Runtime.CompilerServices.CompilerGenerated]
     public static void ValidateLauncher_Name(string __value, string prefix, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
     {
+        if (__sink.IsDone) return;
         {
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(__value))
             {
@@ -32,6 +33,7 @@ partial class Bodies
     [global::System.Runtime.CompilerServices.CompilerGenerated]
     public static void ValidateLauncher_Count(int __value, string prefix, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
     {
+        if (__sink.IsDone) return;
         {
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.GreaterThan(__value, 0))
             {
