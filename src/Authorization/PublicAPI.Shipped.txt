@@ -51,9 +51,18 @@ Rocket.Surgery.LaunchPad.Authorization.RequireSignedInAttribute.RequireSignedInA
 Rocket.Surgery.LaunchPad.Authorization.Rivets.Exports
 Rocket.Surgery.LaunchPad.Authorization.RoleScopes
 Rocket.Surgery.LaunchPad.Authorization.RoleScopes.Add(string! role, params string![]! scopes) -> Rocket.Surgery.LaunchPad.Authorization.RoleScopes!
+Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity
+Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity.Claims.get -> System.Collections.Generic.IReadOnlyList<System.Security.Claims.Claim!>!
+Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity.Claims.init -> void
+Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity.Name.get -> string!
+Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity.ServiceIdentity(string! name, params string![]! scopes) -> void
+Rocket.Surgery.LaunchPad.Authorization.ServiceIdentityServiceScopeExtensions
 static Rocket.Surgery.LaunchPad.Authorization.AuthorizationCheck.Handle<TRequest, TNext>(TRequest request, TNext next, Rocket.Surgery.LaunchPad.Authorization.AccessGuard! guard, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 static Rocket.Surgery.LaunchPad.Authorization.AuthorizationCheck.Handle<TRequest, TResponse, TNext>(TRequest request, TNext next, Rocket.Surgery.LaunchPad.Authorization.AccessGuard! guard, System.Threading.CancellationToken cancellationToken, Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<TResponse>? refusal = null) -> System.Threading.Tasks.ValueTask<TResponse>
 static Rocket.Surgery.LaunchPad.Authorization.AuthorizationCheck.HandleAsync<TRequest, TItem, TNext>(TRequest request, TNext next, Rocket.Surgery.LaunchPad.Authorization.AccessGuard! guard, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<TItem>!
 static Rocket.Surgery.LaunchPad.Authorization.AuthorizationInstrumentation.Meter.get -> System.Diagnostics.Metrics.Meter!
 static Rocket.Surgery.LaunchPad.Authorization.CallerServiceScopeExtensions.CreateAsyncScopeWithCallerOf(this Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, System.IServiceProvider! services) -> Microsoft.Extensions.DependencyInjection.AsyncServiceScope
 static Rocket.Surgery.LaunchPad.Authorization.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+static Rocket.Surgery.LaunchPad.Authorization.ServiceIdentityServiceScopeExtensions.CreateAsyncScope(this Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity! identity) -> Microsoft.Extensions.DependencyInjection.AsyncServiceScope
+static Rocket.Surgery.LaunchPad.Authorization.ServiceIdentityServiceScopeExtensions.CreateScope(this Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity! identity) -> Microsoft.Extensions.DependencyInjection.IServiceScope!

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <!--
+            One framework: the tests are about the files of the repository, which are the same on each. The dotnet msbuild they start is that of the
+            SDK global.json asks for.
+        -->
+        <TargetFramework>$(LaunchPadLatestTargetFramework)</TargetFramework>
+        <!-- The tests read the repository, so the project references nothing of LaunchPad. -->
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="YamlDotNet" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- running dotnet is what the Hosting tests do as well -->
+        <Compile Include="../Hosting.Tests/Scaffolding/DotnetCli.cs" Link="Scaffolding/DotnetCli.cs" />
+    </ItemGroup>
+</Project>

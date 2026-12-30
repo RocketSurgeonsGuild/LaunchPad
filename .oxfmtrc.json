@@ -19,7 +19,8 @@
     "**/AnalyzerReleases.*.md",
     "README.md",
     "Readme.md",
-    "docs/src/content/docs/api/",
+    "docs/src/data/api/",
+    "**/wwwroot/lib/",
     "**/*.min.css",
     "**/*.min.js"
   ],

@@ -10,12 +10,22 @@ internal static class CallerClaims
     // The last one is what ASP.NET Core's JWT handler makes of "scp".
     private static readonly string[] ScopeClaims = ["scope", "scp", "http://schemas.microsoft.com/identity/claims/scope"];
 
-    // The user first, and else the client application, whose token has no user.
-    private static readonly string[] IdClaims = [ClaimTypes.NameIdentifier, "sub", "client_id", "azp", "appid"];
+    public static readonly string[] UserIds = [ClaimTypes.NameIdentifier, "sub"];
+    public static readonly string[] ClientIds = ["client_id", "azp", "appid"];
+
+    // The user first, and else the client application, whose token may have no user.
+    private static readonly string[] IdClaims = [.. UserIds, .. ClientIds];
 
     private const int MaxIdLength = 256;
 
     public static bool IsSignedIn(ClaimsPrincipal? caller) => caller is not null && Authenticated(caller).Any();
+
+    public static bool IsScope(Claim claim) => ScopeClaims.Contains(claim.Type, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    ///     The first claim of an identity that has a value, asked for in the order of the types.
+    /// </summary>
+    public static Claim? First(ClaimsIdentity identity, string[] types) => types.SelectMany(identity.FindAll).FirstOrDefault(claim => !string.IsNullOrWhiteSpace(claim.Value));
 
     public static HashSet<string> Scopes(ClaimsPrincipal caller, RoleScopes roles)
     {
@@ -47,5 +57,5 @@ internal static class CallerClaims
         return id is null ? "a caller without an ID" : string.Concat(id.Take(MaxIdLength).Select(it => char.IsControl(it) || it is '\u2028' or '\u2029' ? '?' : it));
     }
 
-    private static IEnumerable<ClaimsIdentity> Authenticated(ClaimsPrincipal caller) => caller.Identities.Where(identity => identity.IsAuthenticated);
+    public static IEnumerable<ClaimsIdentity> Authenticated(ClaimsPrincipal caller) => caller.Identities.Where(identity => identity.IsAuthenticated);
 }

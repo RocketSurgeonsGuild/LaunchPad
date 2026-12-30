@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace Rocket.Surgery.LaunchPad.EntityFramework;
 
@@ -7,16 +7,14 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework;
 ///     Also enables DateTimeOffset support with Sqlite
 /// </summary>
 /// <typeparam name="TContext"></typeparam>
-public abstract class LpContext<TContext> : DbContext where TContext : DbContext
+/// <param name="options">The options of the context.</param>
+[method: UnconditionalSuppressMessage(
+    "Trimming",
+    "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code",
+    Justification = "<Pending>"
+)]
+public abstract class LpContext<TContext>(DbContextOptions<TContext> options) : DbContext(options) where TContext : DbContext
 {
-    /// <inheritdoc />
-    [UnconditionalSuppressMessage(
-        "Trimming",
-        "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code",
-        Justification = "<Pending>"
-    )]
-    protected LpContext(DbContextOptions<TContext> options) : base(options) { }
-
     /// <inheritdoc />
     [UnconditionalSuppressMessage(
         "Trimming",

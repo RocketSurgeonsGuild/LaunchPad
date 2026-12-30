@@ -7,8 +7,8 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 /// </summary>
 /// <remarks>
 ///     The behavior adds an entry with <see cref="TryAddAsync" /> when a request with a new key begins, which marks the key in use, replaces it
-///     with <see cref="SetAsync" /> when the request is answered, and removes it with <see cref="RemoveAsync" /> when the handler throws, so a
-///     retry runs. The entries are opaque: the behavior writes them through the application's JSON options and reads them back the same way. The key already
+///     with <see cref="SetAsync" /> when the request is answered, and removes it with <see cref="RemoveAsync" /> when the handler throws or
+///     refuses the caller, so a retry runs. The entries are opaque: the behavior writes them through the application's JSON options and reads them back the same way. The key already
 ///     names the operation and the caller (<see cref="IIdempotencyScope" />), so the keys of two operations, or of two callers, never collide.
 /// </remarks>
 [PublicAPI]

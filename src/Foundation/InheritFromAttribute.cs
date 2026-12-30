@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 namespace Rocket.Surgery.LaunchPad.Foundation;
 
@@ -14,12 +14,14 @@ public sealed class InheritFromAttribute : Attribute
     ///     Create  the inherit from attribute
     /// </summary>
     /// <param name="classToCopy"></param>
+#pragma warning disable IDE0290 // Only the generator reads the parameter, and the compiler warns of an unread one of a primary constructor.
     public InheritFromAttribute(Type classToCopy) { }
+#pragma warning restore IDE0290
 
     /// <summary>
     ///     Exclude the given properties from the copy
     /// </summary>
-    public string[] Exclude { get; init; } = Array.Empty<string>();
+    public string[] Exclude { get; init; } = [];
 }
 
 /// <summary>
@@ -38,5 +40,5 @@ public sealed class InheritFromAttribute<T> : Attribute where T : notnull
     /// <summary>
     ///     Exclude the given properties from the copy
     /// </summary>
-    public string[] Exclude { get; init; } = Array.Empty<string>();
+    public string[] Exclude { get; init; } = [];
 }

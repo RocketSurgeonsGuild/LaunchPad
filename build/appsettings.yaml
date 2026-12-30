@@ -6,6 +6,6 @@ packageIconUrl: https://raw.githubusercontent.com/RocketSurgeonsGuild/graphics/m
 # The longest test suites start first while they have no previous run (a first run, or a pull request before main saved a history):
 # Sdk.Tests and Hosting.Tests pack LaunchPad and build throwaway applications, and Api.Generators.Tests bounds the rest of the test run.
 testOrder:
-    - test/Sdk.Tests/**
-    - test/Api.Generators.Tests/**
-    - test/Hosting.Tests/**
+    - '**/Sdk.Tests/**'
+    - '**/Api.Generators.Tests/**'
+    - '**/Hosting.Tests/**'

@@ -96,7 +96,7 @@ steps {
   ["xmllint"] = Builtins.xmllint
   // The schema the GraphQL sample's build writes keeps the BOM the build gives it; stripping it here only makes the next build put it back.
   ["byte-order-marker"] = (Builtins.byte_order_marker) {
-    exclude = List("test/Sample.Graphql.Tests/schema.graphql")
+    exclude = List("**/Sample.Graphql.Tests/schema.graphql")
   }
   ["case-conflict"] = Builtins.check_case_conflict
   ["merge-conflict"] = Builtins.check_merge_conflict

@@ -7,10 +7,9 @@ on:
             - next
         tags:
             - v*
+    # Whatever the base: a pull request stacked on another one is built and tested too. What deploys or publishes (docs, publish and
+    # publish-results.yml) checks that the base is main or next.
     pull_request:
-        branches:
-            - main
-            - next
     merge_group:
         branches:
             - main
@@ -88,9 +87,9 @@ jobs:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   # The package-tests job runs these; the pipeline still builds them (ExcludeTests, globs relative to the root). Here rather
                   # than in build/appsettings.yaml, so `mise run build` on a dev machine still runs every test.
-                  ExcludeTests__0: test/Sdk.Tests/**
-                  ExcludeTests__1: test/Hosting.Tests/**
-                  ExcludeTests__2: test/Sample.AppHost.Tests/**
+                  ExcludeTests__0: '**/Sdk.Tests/**'
+                  ExcludeTests__1: '**/Hosting.Tests/**'
+                  ExcludeTests__2: '**/Sample.AppHost.Tests/**'
                   # The folder of the gh-pages branch these docs deploy to (see the docs job): a pull request's preview, a
                   # release's version folder, or (empty) the site root that holds latest main.
                   DOCS_BASE: >-
@@ -242,13 +241,13 @@ jobs:
                   PACKAGE_TESTS: ${{ needs.package-tests.result }}
 
     # Deploys the docs the build made to the gh-pages branch: main to the root, each release to v<version>/ (listed in
-    # versions.json for the version switcher), and each pull request from this repository to pr-preview/pr-<n>/ (removed
-    # again by docs-preview-cleanup.yml). Pre-release tags and fork pull requests don't deploy.
+    # versions.json for the version switcher), and each pull request from this repository into main or next to pr-preview/pr-<n>/ (removed
+    # again by docs-preview-cleanup.yml). Pre-release tags, fork pull requests and pull requests stacked on another one don't deploy.
     docs:
         needs: build
         if: >-
             github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-'))
-            || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+            || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["main", "next"]'), github.base_ref)
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:
