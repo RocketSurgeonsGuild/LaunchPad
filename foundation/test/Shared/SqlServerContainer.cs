@@ -28,8 +28,8 @@ namespace Rocket.Surgery.LaunchPad.Tests;
 ///     It gets the Docker socket for that. Both containers are removed when the run ends or is killed. On Linux they are published to this machine
 ///     only; Docker Desktop ignores the setting for that. The server is Microsoft's image, whose licence is accepted here for tests. Read committed
 ///     snapshot isolation is off in the databases it makes, as everywhere but in Azure. A server that doesn't come up, as happens on
-///     CI now and then, is started once more. That is never silent: what the first start wrote goes to the console and to the summary of a run on
-///     CI, and when the second one fails too, the exception has both.
+///     CI now and then, is started once more. That is never silent: what the first start wrote goes to the console, and to the summary of a run on
+///     CI when the second one works. When that fails too, the exception has both.
 /// </remarks>
 internal sealed class SqlServerContainer : IAsyncInitializer, IAsyncDisposable
 {
@@ -82,8 +82,11 @@ internal sealed class SqlServerContainer : IAsyncInitializer, IAsyncDisposable
         var failures = "";
         for (var start = 1; await Start(azure, docker, user, password) is { } failure; start++)
         {
-            failures += $"SQL Server didn't start (start {start} of {Starts}). {failure}{Environment.NewLine}";
+            var said = $"SQL Server didn't start (start {start} of {Starts}). {failure}{Environment.NewLine}";
+            failures += said;
             if (start == Starts) throw new InvalidOperationException(failures);
+            // At once, as the run may be cancelled during the next start.
+            Console.WriteLine(said);
         }
 
         if (failures.Length > 0) await Report(failures);
@@ -118,14 +121,26 @@ internal sealed class SqlServerContainer : IAsyncInitializer, IAsyncDisposable
         var reason = await Create(azure, user, password);
         following.CancelAfter(reason is null ? TimeSpan.Zero : TimeSpan.FromSeconds(5));
         await log;
-        if (reason is null) return null;
-
-        // Each question for the state is two lines of the emulator's log.
-        var emulator = ( await _container.GetLogsAsync() ).Stdout.Split('\n').Where(line => !line.Contains("Incoming request", StringComparison.Ordinal) && !line.Contains("Dispatching", StringComparison.Ordinal));
-        return $"{reason}{Environment.NewLine}The server wrote:{Environment.NewLine}{Encoding.UTF8.GetString(written.ToArray())}{Environment.NewLine}The emulator wrote:{Environment.NewLine}{string.Join('\n', emulator)}";
+        return  reason is null 
+            ?   null  
+            :  $"{reason}{Environment.NewLine}The server wrote:{Environment.NewLine}{Encoding.UTF8.GetString(written.ToArray())}{Environment.NewLine}The emulator wrote:{Environment.NewLine}{await EmulatorLog()}";
     }
 
-    /// <summary>Creates the server, which starts one that failed again, and says why it isn't ready.</summary>
+    /// <summary>What the emulator wrote. It is for a message only, so it never fails.</summary>
+    private async Task<string> EmulatorLog()
+    {
+        try
+        {
+            // Each question for the state is two lines of it.
+            return string.Join('\n', ( await _container.GetLogsAsync() ).Stdout.Split('\n').Where(line => !line.Contains("Incoming request", StringComparison.Ordinal) && !line.Contains("Dispatching", StringComparison.Ordinal)));
+        }
+        catch (Exception exception)
+        {
+            return $"(Not read: {exception.Message})";
+        }
+    }
+
+    /// <summary>Asks for the server, which starts one that failed again, and waits for it. Says why it isn't ready.</summary>
     private static async Task<string?> Create(HttpClient azure, string user, string password)
     {
         // The emulator gives up after a minute or two, and the first start may have to pull the image.
@@ -171,19 +186,19 @@ internal sealed class SqlServerContainer : IAsyncInitializer, IAsyncDisposable
             written.Write(Encoding.UTF8.GetBytes($"(Not followed any further: {exception.Message})"));
         }
 
-        static bool IsServer(ContainerListResponse container) => container.Names.Any(name => name.EndsWith("-sql-tests", StringComparison.Ordinal));
+        // Docker ends the log of a container that hasn't started at once, empty.
+        static bool IsServer(ContainerListResponse container) => container.State != "created" && container.Names.Any(name => name.EndsWith("-sql-tests", StringComparison.Ordinal));
     }
 
-    /// <summary>Says that a server came up at its second start only, where somebody sees it: a run on CI shows its summary first.</summary>
+    /// <summary>Says that a server came up at its second start only, in the summary that a run on CI shows first.</summary>
     private static async Task Report(string failures)
     {
-        Console.WriteLine(failures);
         if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is not { Length: > 0 } summary) return;
         try
         {
             await File.AppendAllTextAsync(summary, $"\n### SQL Server was started twice for {typeof(SqlServerContainer).Assembly.GetName().Name}\n\n```text\n{failures}\n```\n");
         }
-        catch (IOException exception)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Console.WriteLine(exception);
         }
