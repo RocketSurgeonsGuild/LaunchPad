@@ -710,6 +710,15 @@ namespace __NAMESPACE__
                 _owner.Required.Add(_name);
             }
 
+            // A member that may be null in C# has a schema that lets it be null, or one with null beside a reference.
+            if (_schema is null) return this;
+            if (_schema.Type is { } type && type != global::Microsoft.OpenApi.JsonSchemaType.Null) _schema.Type = type & ~global::Microsoft.OpenApi.JsonSchemaType.Null;
+            if (_schema.OneOf is not { Count: > 1 } alternatives) return this;
+            for (var i = alternatives.Count - 1; i >= 0; i--)
+            {
+                if (alternatives[i].Type is global::Microsoft.OpenApi.JsonSchemaType.Null) alternatives.RemoveAt(i);
+            }
+
             return this;
         }
 
@@ -731,7 +740,7 @@ namespace __NAMESPACE__
 
         public ApiSchemaRule MaxLength(int value)
         {
-            if (_schema is null || value is <= 0 or int.MaxValue) return this;
+            if (_schema is null || value is < 0 or int.MaxValue) return this;
             if (IsArray) _schema.MaxItems = value;
             else _schema.MaxLength = value;
             return this;

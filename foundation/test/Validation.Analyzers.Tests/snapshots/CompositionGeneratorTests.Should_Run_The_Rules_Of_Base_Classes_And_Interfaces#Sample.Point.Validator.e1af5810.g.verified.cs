@@ -82,7 +82,7 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static global::Rocket.Surgery.LaunchPad.Validation.ValidationManifest Manifest { get; } = new(
             typeof(global::Sample.Point),
-            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThan(0m)", "Must")
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThan(0)", "Must")
         );
     }
 }

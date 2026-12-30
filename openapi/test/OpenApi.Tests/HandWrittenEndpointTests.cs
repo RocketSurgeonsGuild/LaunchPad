@@ -148,7 +148,8 @@ public partial class HandWrittenEndpointTests
         await using var app = await Start();
         using var client = app.GetTestClient();
 
-        await OpenApiSchema.Check(client, app.Services, "v1", Cancellation);
+        // internal has the operations of the generated hosts in this project
+        await OpenApiSchema.Check(client, app.Services, "internal, v1", Cancellation);
     }
 
     [GeneratedRegex(@"\{(\w+)\}")]

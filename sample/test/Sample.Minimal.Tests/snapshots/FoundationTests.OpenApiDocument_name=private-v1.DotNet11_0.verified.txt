@@ -1565,18 +1565,12 @@
           },
           partner: {
             minLength: 1,
-            type: [
-              null,
-              string
-            ],
+            type: string,
             description: The launch partner
           },
           payload: {
             minLength: 1,
-            type: [
-              null,
-              string
-            ],
+            type: string,
             description: The launch partners payload
           },
           payloadWeightKg: {
