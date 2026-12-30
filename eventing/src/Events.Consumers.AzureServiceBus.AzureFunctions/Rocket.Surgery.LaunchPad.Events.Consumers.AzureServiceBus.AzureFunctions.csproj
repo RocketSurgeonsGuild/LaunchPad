@@ -12,7 +12,7 @@
         <PackageReference Include="Grpc.Net.ClientFactory" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\Events.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
+        <ProjectReference Include="..\Events.Consumers.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.csproj" />
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="Events.Consumers.AzureServiceBus.AzureFunctions.Tests" />

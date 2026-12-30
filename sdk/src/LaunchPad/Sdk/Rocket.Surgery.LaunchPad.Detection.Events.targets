@@ -1,21 +1,23 @@
 <Project>
     <!--
         Events, imported by Rocket.Surgery.LaunchPad.Detection.targets. A project gets:
-          - Rocket.Surgery.LaunchPad.Events.AzureServiceBus, when it is an ASP.NET Core application that references Azure.Messaging.ServiceBus.
+          - Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus, when it is an ASP.NET Core application that references Azure.Messaging.ServiceBus.
+          - Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus, for the same, and only beside Keryx, which handles what is received, or beside
+            Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions, as other applications only send.
           - Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework, the outbox an event host over Azure Service Bus needs to send, when it has
-            Rocket.Surgery.LaunchPad.Events.AzureServiceBus, added or referenced itself, and references one of the providers the outbox and the inbox
-            are tested with: Npgsql.EntityFrameworkCore.PostgreSQL, Microsoft.EntityFrameworkCore.SqlServer or Microsoft.EntityFrameworkCore.Sqlite.
-            A reference to Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions counts too.
-          - Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework, the inbox with which such a host handles what it receives once, for the same, and
-            only beside Keryx or Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions, as other applications only send.
-          - Rocket.Surgery.LaunchPad.Events.Consumers, with which an event host over Azure Service Bus receives, when it has
-            Rocket.Surgery.LaunchPad.Events.AzureServiceBus, added or referenced itself, and references Keryx, which handles what is received. It has
-            no joints: without an event host that receives it does nothing. A reference to
-            Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions counts too, which is there to receive and nothing else.
+            Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus, added or referenced itself, and references one of the providers the outbox and
+            the inbox are tested with: Npgsql.EntityFrameworkCore.PostgreSQL, Microsoft.EntityFrameworkCore.SqlServer or
+            Microsoft.EntityFrameworkCore.Sqlite.
+          - Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework, the inbox with which such a host handles what it receives once, when it has
+            Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus, added or referenced itself, and references one of the same providers. A
+            reference to Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions counts too, which is there to receive and nothing else.
+          - Rocket.Surgery.LaunchPad.Events.Consumers, with which an event host over Azure Service Bus receives, for either of the same two, when it
+            references Keryx. It has no joints: without an event host that receives it does nothing.
           - Rocket.Surgery.LaunchPad.Events.AsyncApi, which describes the events, when it references a transport package itself
-            (Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents, Rocket.Surgery.LaunchPad.Events.Producers.SignalR or
-            Rocket.Surgery.LaunchPad.Events.AzureServiceBus), be it an application, a worker or a library; and when it
-            gets Rocket.Surgery.LaunchPad.Events.AzureServiceBus from the SDK, unless it is built for native AOT.
+            (Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents, Rocket.Surgery.LaunchPad.Events.Producers.SignalR,
+            Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus or Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus), be it an
+            application, a worker or a library; and when it gets Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus from the SDK, unless it is
+            built for native AOT.
 
         Azure.Messaging.ServiceBus doesn't say that the project has an event host, so what is added for it may do nothing without one. That
         holds in an ASP.NET Core application only. The packages bring Rocket.Surgery.LaunchPad.Foundation, whose joints give every HttpClient
@@ -31,8 +33,8 @@
             receiver.
 
         LaunchPadEnableEventsAzureServiceBus set to false opts a project out of Azure Service Bus, the outbox, receiving and the documents it brings included.
-        LaunchPadEnableEventsEntityFramework set to false leaves out the outbox and the inbox, LaunchPadEnableEventsConsumers what receives, the inbox
-        included, and LaunchPadEnableEventsAsyncApi the documents.
+        LaunchPadEnableEventsEntityFramework set to false leaves out the outbox and the inbox, LaunchPadEnableEventsConsumers every package that
+        receives, the inbox included, and LaunchPadEnableEventsAsyncApi the documents.
     -->
     <PropertyGroup>
         <LaunchPadEnableEventsAzureServiceBus Condition="'$(LaunchPadEnableEventsAzureServiceBus)' == ''">true</LaunchPadEnableEventsAzureServiceBus>
@@ -52,8 +54,12 @@
             Condition="@(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Producers.SignalR')) == 'true'"
         />
         <_LaunchPadEventTransport
-            Include="AzureServiceBus"
-            Condition="'$(LaunchPadEnableEventsAzureServiceBus)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.AzureServiceBus')) == 'true'"
+            Include="ProducersAzureServiceBus"
+            Condition="'$(LaunchPadEnableEventsAzureServiceBus)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus')) == 'true'"
+        />
+        <_LaunchPadEventTransport
+            Include="ConsumersAzureServiceBus"
+            Condition="'$(LaunchPadEnableEventsAzureServiceBus)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus')) == 'true'"
         />
     </ItemGroup>
 
@@ -64,19 +70,33 @@
                    and @(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AspNetCore')) == 'true'
                    and @(PackageReference->AnyHaveMetadataValue('Identity', 'Azure.Messaging.ServiceBus')) == 'true'"
         />
+        <!-- Which way the events of an event host over Azure Service Bus can go, by the packages the project has. -->
+        <_LaunchPadEventDirection
+            Include="Sends"
+            Condition="@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true' or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'ProducersAzureServiceBus')) == 'true'"
+        />
+        <_LaunchPadEventDirection
+            Include="Receives"
+            Condition="'$(LaunchPadEnableEventsConsumers)' != 'false'
+                   and (@(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'ConsumersAzureServiceBus')) == 'true'
+                     or ('$(LaunchPadEnableEventsAzureServiceBus)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions')) == 'true')
+                     or (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Keryx')) == 'true'))"
+        />
         <DovetailSdkImplicitPackageReference
-            Include="Rocket.Surgery.LaunchPad.Events.AzureServiceBus"
+            Include="Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus"
             Version="$(LaunchPadVersion)"
             Condition="@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'"
+        />
+        <DovetailSdkImplicitPackageReference
+            Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus"
+            Version="$(LaunchPadVersion)"
+            Condition="@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true' and @(_LaunchPadEventDirection->AnyHaveMetadataValue('Identity', 'Receives')) == 'true'"
         />
         <DovetailSdkImplicitPackageReference
             Include="Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework"
             Version="$(LaunchPadVersion)"
             Condition="'$(LaunchPadEnableEventsEntityFramework)' != 'false'
-                   and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
-                     or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
-                     or ('$(LaunchPadEnableEventsAzureServiceBus)' != 'false'
-                       and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions')) == 'true'))
+                   and @(_LaunchPadEventDirection->AnyHaveMetadataValue('Identity', 'Sends')) == 'true'
                    and (@(PackageReference->AnyHaveMetadataValue('Identity', 'Npgsql.EntityFrameworkCore.PostgreSQL')) == 'true'
                      or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.SqlServer')) == 'true'
                      or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.Sqlite')) == 'true')"
@@ -85,26 +105,15 @@
             Include="Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework"
             Version="$(LaunchPadVersion)"
             Condition="'$(LaunchPadEnableEventsEntityFramework)' != 'false'
-                   and '$(LaunchPadEnableEventsConsumers)' != 'false'
-                   and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
-                     or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
-                     or ('$(LaunchPadEnableEventsAzureServiceBus)' != 'false'
-                       and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions')) == 'true'))
+                   and @(_LaunchPadEventDirection->AnyHaveMetadataValue('Identity', 'Receives')) == 'true'
                    and (@(PackageReference->AnyHaveMetadataValue('Identity', 'Npgsql.EntityFrameworkCore.PostgreSQL')) == 'true'
                      or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.SqlServer')) == 'true'
-                     or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.Sqlite')) == 'true')
-                   and (@(PackageReference->AnyHaveMetadataValue('Identity', 'Keryx')) == 'true'
-                     or @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions')) == 'true')"
+                     or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.Sqlite')) == 'true')"
         />
         <DovetailSdkImplicitPackageReference
             Include="Rocket.Surgery.LaunchPad.Events.Consumers"
             Version="$(LaunchPadVersion)"
-            Condition="'$(LaunchPadEnableEventsConsumers)' != 'false'
-                   and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
-                     or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
-                     or ('$(LaunchPadEnableEventsAzureServiceBus)' != 'false'
-                       and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions')) == 'true'))
-                   and @(PackageReference->AnyHaveMetadataValue('Identity', 'Keryx')) == 'true'"
+            Condition="@(_LaunchPadEventDirection->AnyHaveMetadataValue('Identity', 'Receives')) == 'true' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Keryx')) == 'true'"
         />
         <!-- never in the browser, for which there is no ASP.NET Core shared framework -->
         <DovetailSdkImplicitPackageReference

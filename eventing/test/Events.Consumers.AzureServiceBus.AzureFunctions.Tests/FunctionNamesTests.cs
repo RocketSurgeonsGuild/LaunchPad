@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
-
-using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions;
 
 namespace Events.Consumers.AzureServiceBus.AzureFunctions.Tests;

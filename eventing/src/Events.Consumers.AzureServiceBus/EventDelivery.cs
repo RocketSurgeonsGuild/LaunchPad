@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 using Azure.Messaging.ServiceBus;
 
-namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 
 /// <summary>
 ///     One delivery of a message: how it is settled, and what ends it early. Each way there is to receive has its own.

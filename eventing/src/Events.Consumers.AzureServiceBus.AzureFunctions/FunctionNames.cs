@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 
 namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions;
 

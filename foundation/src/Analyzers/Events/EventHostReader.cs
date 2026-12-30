@@ -77,10 +77,10 @@ internal static class EventHostReader
         var sends = Sends(listings);
         var isBroker = transport is EventTransportKind.AzureServiceBus;
         var receives = isBroker && listings.Any(EventNames.IsReceived);
-        foreach (var (name, package, type) in EventNames.Packages(transport, sends, receives))
+        foreach (var (does, name, package, type) in EventNames.Packages(transport, sends, receives))
         {
             if (compilation.GetTypeByMetadataName(type) is { }) continue;
-            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, sends && package != EventNames.ConsumersPackage ? "sends" : "receives", name, package);
+            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, does, name, package);
             canEmit = false;
         }
 

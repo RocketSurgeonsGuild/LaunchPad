@@ -5,7 +5,8 @@
     <ItemGroup>
         <ProjectReference Include="../Api.Aot.Contracts/Api.Aot.Contracts.csproj" />
         <ProjectReference Include="$(EventingSource)Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
-        <ProjectReference Include="$(EventingSource)Events.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Consumers.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.csproj" />
         <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
         <ProjectReference Include="$(EventingSource)Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
         <PackageReference Include="Keryx" />

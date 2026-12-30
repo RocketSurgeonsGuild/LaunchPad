@@ -1,0 +1,17 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDeliveryHandler.RetryReason = "launchpad_retryReason" -> string!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AssemblyInfo
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.ReceivedMessage
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver.HandleAsync(Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventSubscription! subscription, Rocket.Surgery.LaunchPad.Events.IEventReceiver! receiver, Azure.Messaging.ServiceBus.ProcessMessageEventArgs! args) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver.StartedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver.StartingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver.StoppedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver.StoppingAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver.SubscriptionReceiver(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions!>! options, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventSubscription!>! subscriptions, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.IEventSubscriptionTriggers!>! triggers, Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.EventDeliveryHandler! handler, System.IServiceProvider! services, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionReceiver!>! logger) -> void
+static Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.ReceivedMessage.Read(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> Rocket.Surgery.LaunchPad.Events.IncomingEvent!

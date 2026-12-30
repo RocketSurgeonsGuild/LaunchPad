@@ -208,7 +208,7 @@ public class SdkEventTests(string targetFramework)
         );
         // It only sends, so nothing of what receives is in it, nor the mediator that would handle it.
         var assemblies = Directory.GetFiles(Path.Combine(tree.Directory, "app", "bin"), "*.dll", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension).ToArray();
-        await assemblies.Should().Contain("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework");
+        await assemblies.Should().Contain("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework").And.Contain("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus");
         await assemblies.Where(z => z!.Contains("Consumers", StringComparison.Ordinal) || z.StartsWith("Keryx", StringComparison.Ordinal)).Should().BeEmpty();
     }
 
@@ -224,7 +224,7 @@ public class SdkEventTests(string targetFramework)
         const string design = "Microsoft.EntityFrameworkCore.Design";
         var application = HostModelShape
                          .Project(HostModel.AspNetCore, targetFramework)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureServiceBus", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Primitives", packed.Version)
                          .ItemPackageReference(design, Repository.PackageVersion(design, targetFramework))
@@ -281,7 +281,7 @@ public class SdkEventTests(string targetFramework)
                          .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
                          .Property("RootNamespace", HostModelShape.RootNamespace)
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureServiceBus", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureFunctions", packed.Version);
         tree.AddProject("app", HostModel.None, application);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), FunctionsApp, Cancellation);

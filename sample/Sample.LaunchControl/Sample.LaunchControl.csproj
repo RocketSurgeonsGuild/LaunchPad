@@ -10,8 +10,8 @@
     </PropertyGroup>
     <ItemGroup>
         <!--
-            For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.Events.AzureServiceBus, .Events.Producers.EntityFramework (the outbox) and
-            .Events.AsyncApi, and for Keryx .Events.Consumers and .Events.Consumers.EntityFramework (the inbox), which this service doesn't use
+            For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus, .Events.Producers.EntityFramework (the outbox) and
+            .Events.AsyncApi, and for Keryx .Events.Consumers, .Events.Consumers.AzureServiceBus and .Events.Consumers.EntityFramework (the inbox), which this service doesn't use
         -->
         <PackageReference Include="Azure.Messaging.ServiceBus" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
