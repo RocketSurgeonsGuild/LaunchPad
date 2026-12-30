@@ -11,6 +11,7 @@ using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 using Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Foundation.Joints;
+using Rocket.Surgery.LaunchPad.OpenApi.Joints;
 using Server = keryxserver::Api.Functional.Keryx.Server;
 
 namespace Api.Functional.Tests;

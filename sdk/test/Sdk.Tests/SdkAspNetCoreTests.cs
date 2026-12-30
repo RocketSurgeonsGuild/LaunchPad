@@ -4,7 +4,7 @@ namespace Sdk.Tests;
 
 /// <summary>
 ///     An ASP.NET Core application (the WebApplication host model) gets <c>Rocket.Surgery.LaunchPad.AspNetCore</c>, with its problem
-///     details, OpenAPI and Serilog request logging joints, and <c>Rocket.Surgery.LaunchPad.AspNetCore.Mvc</c> with MVC's, unless it publishes
+///     details and Serilog request logging joints, and <c>Rocket.Surgery.LaunchPad.AspNetCore.Mvc</c> with MVC's, unless it publishes
 ///     or is built for native AOT. <c>LaunchPadEnableAspNetCore</c> set to <c>false</c> opts out of both.
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway projects.</param>
