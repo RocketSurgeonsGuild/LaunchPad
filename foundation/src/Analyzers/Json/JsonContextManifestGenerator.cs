@@ -178,9 +178,9 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
 
     private static bool IsPublic(ITypeSymbol type)
     {
-        return  type is IArrayTypeSymbol array 
-            ?  IsPublic(array.ElementType) 
-            :  type is INamedTypeSymbol named ? ContainingTypes.SelfAndAround(named).All(static z => z.DeclaredAccessibility == Accessibility.Public) && named.TypeArguments.All(a => a.SpecialType != SpecialType.None || IsPublic(a)) : type.SpecialType != SpecialType.None;
+        return type is IArrayTypeSymbol array
+            ? IsPublic(array.ElementType)
+            : type is INamedTypeSymbol named ? ContainingTypes.SelfAndAround(named).All(static z => z.DeclaredAccessibility == Accessibility.Public) && named.TypeArguments.All(a => a.SpecialType != SpecialType.None || IsPublic(a)) : type.SpecialType != SpecialType.None;
     }
 
     private static string Emit(IEnumerable<string> types)

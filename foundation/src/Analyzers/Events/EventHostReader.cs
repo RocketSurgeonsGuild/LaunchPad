@@ -485,9 +485,9 @@ internal static class EventHostReader
     // RocketLaunched, or RocketsLaunched for Rockets.Launched, and ChangedOfRocket for Changed<Rocket>: as LaunchPad names a type in a JSON context.
     internal static string DefaultName(ITypeSymbol type)
     {
-        return  type is IArrayTypeSymbol array 
-            ?  DefaultName(array.ElementType) + "Array" 
-            :  JsonTypeInfoPropertyName.Compose([.. ContainingTypes.Around(type).Select(static z => z.Name).Reverse(), type.Name], type is INamedTypeSymbol named ? named.TypeArguments.Select(DefaultName) : [], 0);
+        return type is IArrayTypeSymbol array
+            ? DefaultName(array.ElementType) + "Array"
+            : JsonTypeInfoPropertyName.Compose([.. ContainingTypes.Around(type).Select(static z => z.Name).Reverse(), type.Name], type is INamedTypeSymbol named ? named.TypeArguments.Select(DefaultName) : [], 0);
     }
 
     // LaunchEvents is launch, LaunchUpdates is launch-updates, and Events itself is events.
