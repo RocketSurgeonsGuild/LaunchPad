@@ -25,6 +25,8 @@
   OnGuarded.Request says [AllowAnonymousRequest] and has the access rule [RequireScope("a")] of its base class Guarded; keep one of them, as the rule is asked and [AllowAnonymousRequest] is ignored,
   LPAD6014 Authorize("Crew")
   Nothing checks [Authorize] on Foreign.Request when a request is sent; put what it asks for in a policy and name it with [RequirePolicy] on the request,
+  LPAD6013 Request
+  The access rules of Wide.Request make more than 16 sets of scopes of which a caller needs one; a document that describes it has the first 16, so join its [RequireAnyScope] rules or use fewer scopes,
   LPAD6005 Patch
   Edit.Patch changes Edit.Full and doesn't have its [RequireScope("a", "b")] and [RequirePolicy("Crew")], so a caller who may not send Edit.Full could learn from the patch whether the thing exists,
   LPAD6007 Log

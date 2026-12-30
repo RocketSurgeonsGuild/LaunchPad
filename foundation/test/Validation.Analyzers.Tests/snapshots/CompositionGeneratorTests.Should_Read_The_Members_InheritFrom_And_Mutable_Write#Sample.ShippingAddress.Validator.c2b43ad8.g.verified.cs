@@ -82,6 +82,12 @@ namespace Sample
             return new(result);
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.ShippingAddress>.FindNested(global::Sample.ShippingAddress value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add("Lines", value.Lines);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>
@@ -130,6 +136,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureCity(global::Sample.ShippingAddress instance, string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.AddressGeneratedValidator.EnsureCity(value, ref sink);
 
             global::Sample.ShippingAddress.ValidateShippingAddress_City(instance, value, ref sink);
@@ -142,6 +150,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureCountry(global::Sample.ShippingAddress instance, string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.ShippingAddress.ValidateShippingAddress_Country(instance, value, ref sink);
         }
 
@@ -152,6 +162,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureExpress(global::Sample.ShippingAddress instance, bool value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.ShippingAddress.ValidateShippingAddress_Express(instance, value, ref sink);
         }
 
@@ -162,6 +174,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureLines(global::System.Collections.Generic.List<global::Sample.LineCopy> value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.ShippingAddress.ValidateShippingAddress_Lines(value, ref sink);
         }
     }

@@ -36,7 +36,7 @@ public static class ExistingValueOptions
 /// <param name="setups">The configuration actions to run.</param>
 /// <param name="postConfigures">The initialization actions to run.</param>
 /// <param name="validations">The validations to run.</param>
-public class ExistingValueOptionsFactory<TOptions>
+public sealed class ExistingValueOptionsFactory<TOptions>
 (
     TOptions instance,
     IEnumerable<IConfigureOptions<TOptions>> setups,

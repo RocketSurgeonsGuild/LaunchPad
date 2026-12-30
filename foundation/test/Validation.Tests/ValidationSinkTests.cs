@@ -48,7 +48,7 @@ public class ValidationSinkTests
 
         var paths = sink.ToResult().Failures.Select(z => z.Path).ToArray();
 
-        await paths.Should().BeEquivalentTo(["Stages[2].Thrust", "Stages[2]", ""]);
+        await paths.Should().BeEquivalentTo(["Stages[2].Thrust", "Stages[2]", ""], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -93,7 +93,7 @@ public class ValidationSinkTests
 
         var messages = sink.ToResult().Failures.Select(z => z.Message).ToArray();
 
-        await messages.Should().BeEquivalentTo(["Naam mag hooguit 30 tekens lang zijn", "Naam must not be empty"]);
+        await messages.Should().BeEquivalentTo(["Naam mag hooguit 30 tekens lang zijn", "Naam must not be empty"], CollectionOrdering.Matching);
     }
 
     [Test]

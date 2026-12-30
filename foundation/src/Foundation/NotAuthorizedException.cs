@@ -5,7 +5,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 /// </summary>
 /// <seealso cref="Exception" />
 [PublicAPI]
-public class NotAuthorizedException : ProblemDetailsException
+public sealed class NotAuthorizedException : ProblemDetailsException
 {
     /// <summary>
     ///     Initializes a new instance of the <see cref="NotAuthorizedException" /> class.

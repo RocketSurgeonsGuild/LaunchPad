@@ -19,7 +19,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class IdempotencyScopeJoint : IServiceJoint
+public sealed class IdempotencyScopeJoint : IServiceJoint
 {
     /// <summary>Runs after every joint that doesn't say when it runs.</summary>
     public int Priority => int.MaxValue;

@@ -14,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class OpenApiWithoutEndpointsJoint : IServiceJoint
+public sealed class OpenApiWithoutEndpointsJoint : IServiceJoint
 {
     /// <summary>
     ///     Runs after every joint that doesn't say when it runs, as each library with HTTP hosts registers its own documents, and before those

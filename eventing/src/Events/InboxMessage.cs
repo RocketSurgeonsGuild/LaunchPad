@@ -12,7 +12,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///     It says nothing about where it is saved, as an <c>OutboxMessage</c> doesn't.
 /// </remarks>
 [PublicAPI]
-public class InboxMessage
+public sealed class InboxMessage
 {
     /// <summary>
     ///     What identifies the event, of which there is one row: the SHA-256 hash of <see cref="Subscription" />, <see cref="EventName" />,
