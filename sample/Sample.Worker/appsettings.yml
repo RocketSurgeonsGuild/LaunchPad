@@ -3,7 +3,7 @@ Serilog:
         Default: 'Information'
         Override:
             Microsoft: 'Warning'
-            Microsoft.AspNetCore.Hosting.Diagnostics: 'Information'
+            Microsoft.AspNetCore.Hosting.Diagnostics: 'Warning'
             Microsoft.Hosting.Lifetime: 'Information'
             System: 'Warning'
 Metrics:

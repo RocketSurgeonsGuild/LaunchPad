@@ -4,6 +4,10 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 /// <summary>
 ///     The Assigned type is used to differentiate between not set and set input values.
 /// </summary>
+/// <remarks>
+///     <see langword="null" /> is the same as one that has nothing assigned: they are equal, from both sides. It is not equal to one that was
+///     assigned <see langword="null" />, which has a value.
+/// </remarks>
 [PublicAPI]
 public class Assigned<T> : IEquatable<Assigned<T>>
 {
@@ -15,7 +19,7 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     /// <returns>
     ///     <c>true</c> if both <see cref="Assigned{T}" /> values are equal.
     /// </returns>
-    public static bool operator ==(Assigned<T> left, Assigned<T> right) => left.Equals(right);
+    public static bool operator ==(Assigned<T>? left, Assigned<T>? right) => left is null ? right is not { HasValue: true } : left.Equals(right);
 
     /// <summary>
     ///     Operator call through to Equals
@@ -25,7 +29,7 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     /// <returns>
     ///     <c>true</c> if both <see cref="Assigned{T}" /> values are not equal.
     /// </returns>
-    public static bool operator !=(Assigned<T> left, Assigned<T> right) => !left.Equals(right);
+    public static bool operator !=(Assigned<T>? left, Assigned<T>? right) => !( left == right );
 
     /// <summary>
     ///     Implicitly creates a new <see cref="Assigned{T}" /> from
@@ -35,9 +39,9 @@ public class Assigned<T> : IEquatable<Assigned<T>>
     public static implicit operator Assigned<T>(T value) => new(value);
 
     /// <summary>
-    ///     Implicitly gets the Assigned value.
+    ///     Implicitly gets the Assigned value, which is the default of <typeparamref name="T" /> for <see langword="null" />.
     /// </summary>
-    public static implicit operator T?(Assigned<T> assigned) => assigned.Value;
+    public static implicit operator T?(Assigned<T>? assigned) => assigned is null ? default : assigned.Value;
 
     /// <summary>
     ///     Creates an empty Assigned that provides a default value.

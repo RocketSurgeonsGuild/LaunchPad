@@ -42,6 +42,8 @@ public class SerilogTemplateTests
 
         await tree.EmittedTemplates("app").Where(IsSerilogJoint).Should().BeEquivalentTo(CoreJoints, CollectionOrdering.Matching);
         await output.Should().Contain("event: Hello { a: 1, b: [True, null] }");
+        // JSON has no largest number and lets a name be empty; Serilog has a largest decimal and wants a name
+        await output.Should().Contain("""event: Odd {"": "nameless", "large": "1e400"}""");
         await output.Should().Contain("  Pushed = \"from the log context\"");
         await output.Should().Contain("  EnvironmentName = \"Production\"");
         await output.Should().Contain("  ApplicationName = \"app\"");
@@ -135,7 +137,12 @@ public class SerilogTemplateTests
 
         await tree.Build("app", Cancellation);
         var output = await tree.Run("app", Cancellation);
+        var withBaggage = await tree.Run("app", "--baggage", Cancellation);
 
+        // baggage comes with a request, so it is logged only where the application asks for it; the activity's tags are its own
+        await output.Should().Contain("  rocket");
+        await output.Should().NotContain("  Carried");
+        await withBaggage.Should().Contain("  Carried");
         // the sinks write the message with the literal (lj) format, which renders a structure as JSON; the debug sink writes to the trace
         // listeners as well, and the trace listener puts its own prefix in front of the message
         await output.Should().Contain("console: Hello {\"a\": 1, \"b\": [true, null]}");
@@ -322,16 +329,21 @@ public class SerilogTemplateTests
                     ConsoleMessageTemplate = "console: {Message:lj}{NewLine}",
                     DebugMessageTemplate = "debug: {Message:lj}{NewLine}",
                     TraceMessageTemplate = "trace: {Message:lj}{NewLine}",
+                    IncludeActivityBaggage = args.Contains("--baggage"),
                 }
             )
         );
 
         var logger = host.Services.GetRequiredService<ILogger<Capture>>();
         using (LogContext.PushProperty("Pushed", "from the log context"))
-        using (source.StartActivity("Work"))
+        using (var activity = source.StartActivity("Work"))
         {
+            activity?.SetTag("rocket", "falcon");
+            activity?.SetBaggage("Carried", "from the caller");
             using var json = System.Text.Json.JsonDocument.Parse("""{"a": 1, "b": [true, null]}""");
             logger.LogInformation("Hello {@Data}", json.RootElement);
+            using var odd = System.Text.Json.JsonDocument.Parse("""{"": "nameless", "large": 1e400}""");
+            logger.LogInformation("Odd {@Json}", odd.RootElement);
             logger.LogError(new InvalidOperationException("boom"), "Failed");
         }
 

@@ -639,6 +639,11 @@ answered as the `Unauthorized` and `Forbidden` cases of a union response, so a c
 Over HTTP the exception handler answers an exception as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
 LaunchPad's interceptors answer it.
 
+Over gRPC the exception's message, `Title`, `Link`, `Instance` and `Properties` travel in the binary trailer `problem-details-bin`, as UTF-8 JSON:
+`{"type": ..., "title": ..., "detail": ..., "instance": ..., "properties": {...}}`, with only the members that are set. A property can have any name and
+any text. Its value is written with the metadata the HTTP JSON options have for its type, and as its `ToString()` where they have none.
+Never put a secret in one: over every transport they go to the client.
+
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
 by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP).
 

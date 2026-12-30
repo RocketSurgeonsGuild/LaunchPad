@@ -38,4 +38,10 @@ public class LaunchPadLoggingOptions
     ///     Enable or disable debug logging, defaults to enabled
     /// </summary>
     public bool EnableTraceLogging { get; set; } = true;
+
+    /// <summary>
+    ///     Whether the events have the baggage of the current activity, as their properties. The default is <see langword="false" />: baggage comes
+    ///     with a request, from whoever sent it, and can hold what doesn't belong in a log.
+    /// </summary>
+    public bool IncludeActivityBaggage { get; set; }
 }

@@ -3,6 +3,7 @@ override Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.GetT
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientOptions.RetriesUnsafeMethods(string? client) -> bool
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext() -> void
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
