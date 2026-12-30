@@ -73,6 +73,26 @@ internal static class KindDefaults
             _ => (false, false, false),
         };
 
+    /// <summary>The pattern a string kind has: the name of its property in <c>PrimitivePatterns</c>.</summary>
+    public static string? Pattern(string kind) =>
+        kind switch
+        {
+            "Email" or "Phone" or "Slug" or "LanguageCode" or "Username" or "HexColor" or "IPAddress" or "MacAddress" => kind,
+            "IBAN" => "Iban",
+            "ISBN" => "Isbn",
+            "VIN" => "Vin",
+            _ => null,
+        };
+
+    /// <summary>What a string kind is looked up in, or checked by, besides its pattern.</summary>
+    public static string? Registry(string kind) => kind switch { "CountryCode" => "Country", "CurrencyCode" => "Currency", "IBAN" => "Iban", _ => null };
+
+    /// <summary>Whether a string kind has an error of its own for an empty text, rather than that of its length or its pattern.</summary>
+    public static bool IsNeverEmpty(string kind) => kind is "Email" or "Phone" or "Url" or "Slug" or "PasswordHash" or "IPAddress" or "ISBN";
+
+    /// <summary>Whether a string kind is a code of a fixed length.</summary>
+    public static bool IsCode(string kind) => kind is "CountryCode" or "LanguageCode" or "CurrencyCode";
+
     private static TypedConstant? Argument(AttributeData attribute, string name)
     {
         foreach (var pair in attribute.NamedArguments)

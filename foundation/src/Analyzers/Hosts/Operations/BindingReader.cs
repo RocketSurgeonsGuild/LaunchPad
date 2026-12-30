@@ -12,6 +12,10 @@ internal sealed record RequestBinding(List<MemberModel> Members, bool SupportsWi
 ///     Reads how the members of a request are bound: from the route, the query string, a header, the body or the services. Only the HTTP servers
 ///     bind them one by one; gRPC and GraphQL carry the request as one value, whose members are still checked.
 /// </summary>
+/// <remarks>
+///     Where a value comes from is <see cref="MemberOrigin" />, what it is called <see cref="WireName" />, and how its text is read
+///     <see cref="TextValues" />. What can't be bound is reported here.
+/// </remarks>
 internal static class BindingReader
 {
     /// <summary>The binding of a request, or null, with a diagnostic, where a member can't be bound or the request can't be made.</summary>
@@ -21,187 +25,137 @@ internal static class BindingReader
     /// <param name="address">Where the operation is served over HTTP; null on another transport.</param>
     public static RequestBinding? Read(OperationContext operation, INamedTypeSymbol wireType, List<TypeMember> members, OperationAddress? address)
     {
-        var failed = false;
         var hasBody = address?.HasBody ?? true;
-        var tokens = address?.Tokens ?? [];
-        var route = address?.Route ?? "";
-        foreach (var token in tokens.Where(t => members.All(m => !string.Equals(m.Name, t, StringComparison.OrdinalIgnoreCase))))
-        {
-            operation.Report(ApiDiagnostics.RouteTokenWithoutMember, route, operation.Name, token, wireType.ToDisplayString());
-            failed = true;
-        }
-
+        var supportsWith = wireType.IsRecord || wireType.IsValueType;
+        var succeeded = HasMemberForEachToken(operation, wireType, members, address);
         var bound = new List<MemberModel>();
         foreach (var member in members)
         {
-            var attribute = AttributeNames(member);
-            var token = RouteToken(tokens, member.Name);
-            // [IfMatch] is the If-Match header, read as an entity tag: its text is bound as a string, then converted to the member's type.
-            var isEntityTag = Has(attribute, KnownNames.IfMatchAttribute);
-            var entityTag = isEntityTag ? EntityTagTypes.KindOf(member.Type) : EntityTagKind.None;
-            if (isEntityTag && entityTag == EntityTagKind.None)
+            var origin = MemberOrigin.Of(member, address?.Tokens ?? [], hasBody);
+            var entityTag = origin.IsEntityTag ? EntityTagTypes.KindOf(member.Type) : EntityTagKind.None;
+            if (origin.IsEntityTag && entityTag == EntityTagKind.None)
             {
                 operation.Report(ApiDiagnostics.EntityTagTypeNotSupported, wireType.Name, member.Name, "IfMatch", member.Type.ToDisplayString());
-                failed = true;
+                succeeded = false;
                 continue;
             }
 
-            // [IdempotencyKey] is the Idempotency-Key header. A key that isn't a string is LPAD1049, reported where the request is declared
-            // (foundation/src/Analyzers/Mediator): over HTTP it binds as any other header.
-            var isIdempotencyKey = Has(attribute, KnownNames.IdempotencyKeyAttribute);
-            // An explicit attribute wins; then a route token; then the verb decides between body and query.
-            var source = Has(attribute, KnownNames.ApiIgnoreAttribute) ? BindingSource.Ignored
-                : Has(attribute, KnownNames.ApiServiceAttribute, "Microsoft.AspNetCore.Mvc.FromServicesAttribute") ? BindingSource.Service
-                : isEntityTag || isIdempotencyKey || Has(attribute, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header
-                : Has(attribute, KnownNames.ApiBodyAttribute, "Microsoft.AspNetCore.Mvc.FromBodyAttribute") ? BindingSource.Body
-                : Has(attribute, KnownNames.ApiRouteAttribute, "Microsoft.AspNetCore.Mvc.FromRouteAttribute") || token is { } ? BindingSource.Route
-                : Has(attribute, KnownNames.ApiQueryAttribute, "Microsoft.AspNetCore.Mvc.FromQueryAttribute") ? BindingSource.Query
-                : hasBody ? BindingSource.Body : BindingSource.Query;
-            var naming = isEntityTag || isIdempotencyKey ? [] : NamingAttributes(member, source);
-            // Bound from a header of another name, a value that only a gateway sets would be the caller's to say.
-            if (address is { } && naming.FirstOrDefault(a => AttributeSettings.Of(a).IsUnreadable("Name")) is { } unreadable)
-            {
-                operation.Report(ApiDiagnostics.SettingNotReadable, operation.Name, $"the Name of [{AttributeSettings.NameOf(unreadable.AttributeClass!)}]", $"{wireType.Name}.{member.Name}", AttributeSettings.ValueNotReadable);
-                failed = true;
-            }
-
-            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(naming) ?? ( source == BindingSource.Body ? Identifiers.JsonCamelCase(member.Name) : Identifiers.CamelCase(member.Name) );
-            if (source == BindingSource.Route && token is null)
-            {
-                operation.Report(ApiDiagnostics.RouteMemberNotInRoute, wireType.Name, member.Name, route, Identifiers.CamelCase(member.Name));
-                failed = true;
-            }
-
-            if (source == BindingSource.Route && token is { }) wireName = token;
-            var (isSimple, isCollection) = isEntityTag ? (true, false) : Classify(member.Type, source == BindingSource.Query);
-            if (source is BindingSource.Route or BindingSource.Query or BindingSource.Header && !isSimple)
-            {
-                var where = source == BindingSource.Route ? "route" : source == BindingSource.Header ? "headers" : "query string";
-                var descriptor = IsComplex(member.Type) ? ApiDiagnostics.ComplexMemberNotBindable : ApiDiagnostics.MemberNotParsable;
-                operation.Report(descriptor, wireType.Name, member.Name, member.Type.ToDisplayString(), where);
-                failed = true;
-            }
-
-            // A reference type whose nullability is unknown (#nullable disable) may be null, so its entity tag is optional, not required.
-            var isNullable = member.Type.NullableAnnotation == NullableAnnotation.Annotated
-             || member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
-             || isEntityTag && member.Type.IsReferenceType && member.Type.NullableAnnotation == NullableAnnotation.None;
-            // An entity tag's header is bound as text whatever the member's type, so the OpenAPI document describes it as a string. It is bound
-            // as optional text even for a member that isn't nullable: the server answers 428, not the binder's 400, when it is missing.
-            bound.Add(
-                new MemberModel(
-                    member.Name,
-                    wireName,
-                    isEntityTag ? "string?" : member.Type.FullyQualifiedNullable(),
-                    isEntityTag ? "string" : member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
-                    source,
-                    isNullable,
-                    isCollection,
-                    member.CanAssign,
-                    member.CanInit,
-                    member.ConstructorIndex,
-                    isEntityTag ? ParseKind.String
-                    : source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? ParseKindOf(Element(member.Type))
-                    : ParseKind.None,
-                    isEntityTag ? "string"
-                    : source is BindingSource.Route or BindingSource.Query or BindingSource.Header ? Element(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified()
-                    : null,
-                    source is BindingSource.Service or BindingSource.Ignored ? EquatableArray<SchemaRuleModel>.Empty : SchemaRules.Read(member.Attributes),
-                    source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, operation.Host.Documentation),
-                    entityTag,
-                    isEntityTag ? EntityTagTypes.Underlying(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
-                    isCollection && HasNullableItems(member.Type),
-                    member.Type.IsReferenceType && !isNullable
-                )
-            );
+            var name = WireName.Of(member, origin);
+            var (isReadable, isCollection) = origin.IsEntityTag ? (true, false) : TextValues.Read(member.Type, origin.Source == BindingSource.Query);
+            if (!CanBind(operation, wireType, member, address, origin, name, isReadable)) succeeded = false;
+            var model = Model(operation, member, origin, name.Name, isCollection);
+            bound.Add(origin.IsEntityTag ? AsEntityTag(model, member, entityTag) : model);
         }
 
-        // Without a body the request is made here, so every member that is bound has to be one that can be set.
-        if (!hasBody && bound.FirstOrDefault(m => m.ConstructorIndex < 0 && !m.CanAssign && !m.CanInit && m.Source != BindingSource.Ignored) is { } blocker)
+        return CanMake(operation, wireType, bound, hasBody, supportsWith) && succeeded ? new(bound, supportsWith) : null;
+    }
+
+    private static bool HasMemberForEachToken(OperationContext operation, INamedTypeSymbol wireType, List<TypeMember> members, OperationAddress? address)
+    {
+        if (address is null) return true;
+        string[] missing = [.. address.Tokens.Where(t => members.All(m => !string.Equals(m.Name, t, StringComparison.OrdinalIgnoreCase)))];
+        foreach (var token in missing)
+        {
+            operation.Report(ApiDiagnostics.RouteTokenWithoutMember, address.Route, operation.Name, token, wireType.ToDisplayString());
+        }
+
+        return missing.Length == 0;
+    }
+
+    private static bool CanBind(
+        OperationContext operation,
+        INamedTypeSymbol wireType,
+        TypeMember member,
+        OperationAddress? address,
+        MemberOrigin origin,
+        WireName name,
+        bool isReadable
+    )
+    {
+        var canBind = true;
+        // Bound from a header of another name, a value that only a gateway sets would be the caller's to say.
+        if (address is { } && name.Unreadable is { } unreadable)
+        {
+            operation.Report(ApiDiagnostics.SettingNotReadable, operation.Name, $"the Name of [{AttributeSettings.NameOf(unreadable.AttributeClass!)}]", $"{wireType.Name}.{member.Name}", AttributeSettings.ValueNotReadable);
+            canBind = false;
+        }
+
+        if (origin is { Source: BindingSource.Route, Token: null })
+        {
+            operation.Report(ApiDiagnostics.RouteMemberNotInRoute, wireType.Name, member.Name, address?.Route ?? "", Identifiers.CamelCase(member.Name));
+            canBind = false;
+        }
+
+        if (origin.IsText && !isReadable)
+        {
+            var where = origin.Source == BindingSource.Route ? "route" : origin.Source == BindingSource.Header ? "headers" : "query string";
+            var descriptor = TextValues.IsComplex(member.Type) ? ApiDiagnostics.ComplexMemberNotBindable : ApiDiagnostics.MemberNotParsable;
+            operation.Report(descriptor, wireType.Name, member.Name, member.Type.ToDisplayString(), where);
+            canBind = false;
+        }
+
+        return canBind;
+    }
+
+    private static MemberModel Model(OperationContext operation, TypeMember member, MemberOrigin origin, string name, bool isCollection)
+    {
+        var isNullable = member.Type.NullableAnnotation == NullableAnnotation.Annotated || member.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+        var element = origin.IsText ? TextValues.Element(member.Type) : null;
+        return new(
+            member.Name,
+            name,
+            member.Type.FullyQualifiedNullable(),
+            NotNull(member.Type),
+            origin.Source,
+            isNullable,
+            isCollection,
+            member.CanAssign,
+            member.CanInit,
+            member.ConstructorIndex,
+            element is null ? ParseKind.None : TextValues.ParseKindOf(element),
+            element is null ? null : NotNull(element),
+            origin.IsSent ? SchemaRules.Read(member.Attributes) : EquatableArray<SchemaRuleModel>.Empty,
+            origin.IsSent ? Documentation.Summary(member.Symbol, operation.Host.Documentation) : null,
+            HasNullableItems: isCollection && TextValues.HasNullableItems(member.Type),
+            DefaultIsNull: member.Type.IsReferenceType && !isNullable
+        );
+    }
+
+    // An entity tag's header is bound as text whatever the member's type, so the OpenAPI document describes it as a string. It is bound as
+    // optional text even for a member that isn't nullable: the server answers 428, not the binder's 400, when it is missing.
+    private static MemberModel AsEntityTag(MemberModel model, TypeMember member, EntityTagKind kind)
+    {
+        // A reference type whose nullability is unknown (#nullable disable) may be null, so its entity tag is optional, not required.
+        var isNullable = model.IsNullable || ( member.Type.IsReferenceType && member.Type.NullableAnnotation == NullableAnnotation.None );
+        return model with
+        {
+            Type = "string?",
+            TypeWithoutNullable = "string",
+            IsNullable = isNullable,
+            ParseKind = ParseKind.String,
+            ParseType = "string",
+            EntityTag = kind,
+            EntityTagType = NotNull(EntityTagTypes.Underlying(member.Type)),
+            DefaultIsNull = member.Type.IsReferenceType && !isNullable,
+        };
+    }
+
+    private static string NotNull(ITypeSymbol type) => type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified();
+
+    // Without a body the request is made by the server, so every member that is bound has to be one that can be set. With one it is changed
+    // after it was read, by an assignment or a `with` expression.
+    private static bool CanMake(OperationContext operation, INamedTypeSymbol wireType, List<MemberModel> bound, bool hasBody, bool supportsWith)
+    {
+        MemberModel[] blockers = [
+            .. hasBody
+                ? bound.Where(m => !supportsWith && m.Source is BindingSource.Route or BindingSource.Header or BindingSource.Service && !m.CanAssign)
+                : bound.Where(static m => m is { ConstructorIndex: < 0, CanAssign: false, CanInit: false } && m.Source != BindingSource.Ignored).Take(1),
+        ];
+        foreach (var blocker in blockers)
         {
             operation.Report(ApiDiagnostics.RequestNotConstructible, wireType.ToDisplayString(), operation.Name, blocker.Name);
-            failed = true;
         }
 
-        var supportsWith = wireType.IsRecord || wireType.IsValueType;
-        if (hasBody && !supportsWith)
-        {
-            foreach (var routeMember in bound.Where(m => m.Source is BindingSource.Route or BindingSource.Header or BindingSource.Service && !m.CanAssign))
-            {
-                operation.Report(ApiDiagnostics.RequestNotConstructible, wireType.ToDisplayString(), operation.Name, routeMember.Name);
-                failed = true;
-            }
-        }
-
-        return failed ? null : new(bound, supportsWith);
+        return blockers.Length == 0;
     }
-
-    private static string?[] AttributeNames(TypeMember member) => [.. member.Attributes.Select(a => a.AttributeClass?.ToDisplayString())];
-
-    private static string? RouteToken(string[] tokens, string name) => tokens.FirstOrDefault(t => string.Equals(t, name, StringComparison.OrdinalIgnoreCase));
-
-    // The attributes that say which header or query string value a member is bound from. Another one with a Name, such as [Display], doesn't.
-    private static AttributeData[] NamingAttributes(TypeMember member, BindingSource source)
-    {
-        string[] names = source is BindingSource.Header ? [KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute"]
-            : source is BindingSource.Query ? [KnownNames.ApiQueryAttribute, "Microsoft.AspNetCore.Mvc.FromQueryAttribute"]
-            : [];
-        return [.. member.Attributes.Where(a => a.AttributeClass is { } attribute && names.Contains(attribute.MetadataName()))];
-    }
-
-    private static string? WireName(AttributeData[] naming) => naming.Select(a => AttributeSettings.Of(a).Text("Name")).FirstOrDefault(n => n is { });
-
-    private static bool Has(string?[] attributes, params string[] names) => attributes.Any(a => a is { } && names.Any(n => a == n || a == n.Replace("`1", "")));
-
-    /// <summary>The type a single route, query or header value parses to: the element of an array, the underlying type of a Nullable&lt;T&gt;.</summary>
-    public static ITypeSymbol Element(ITypeSymbol type)
-    {
-        if (type is IArrayTypeSymbol array) type = array.ElementType;
-        return type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
-    }
-
-    private static ParseKind ParseKindOf(ITypeSymbol type) => type switch
-    {
-        { SpecialType: SpecialType.System_String } => ParseKind.String,
-        { TypeKind: TypeKind.Enum } => ParseKind.Enum,
-        _ when type.Is("System.Uri") => ParseKind.Uri,
-        _ when type.AllInterfaces.FirstOrDefault(i => i.Is("System.IParsable`1")) is { } parsable => ImplementsExplicitly(type, parsable) ? ParseKind.ParsableExplicitly : ParseKind.Parsable,
-        _ when TryParseMethods(type).Any(m => m.Parameters.Length == 3 && m.Parameters[1].Type.Is("System.IFormatProvider")) => ParseKind.TryParseWithProvider,
-        _ when TryParseMethods(type).Any(m => m.Parameters.Length == 2 && m.Parameters[1].RefKind == RefKind.Out) => ParseKind.TryParse,
-        _ => ParseKind.None,
-    };
-
-    // bool, char and any type that says `static bool IParsable<T>.TryParse(...)`: the method is the interface's only, not one of the type itself.
-    private static bool ImplementsExplicitly(ITypeSymbol type, INamedTypeSymbol parsable) =>
-        parsable.GetMembers("TryParse").FirstOrDefault() is { } declared
-     && type.FindImplementationForInterfaceMember(declared) is IMethodSymbol { MethodKind: MethodKind.ExplicitInterfaceImplementation };
-
-    // An array of a Nullable<T>, one of whose values may be empty.
-    private static bool HasNullableItems(ITypeSymbol type) =>
-        type is IArrayTypeSymbol { ElementType: INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } };
-
-    // Static bool TryParse(string, ...) methods.
-    private static IEnumerable<IMethodSymbol> TryParseMethods(ITypeSymbol type) =>
-        type.GetMembers("TryParse")
-            .OfType<IMethodSymbol>()
-            .Where(m => m.IsStatic && m.ReturnType.SpecialType == SpecialType.System_Boolean && m.Parameters.Length > 0 && m.Parameters[0].Type.SpecialType == SpecialType.System_String);
-
-    private static (bool Simple, bool Collection) Classify(ITypeSymbol type, bool allowCollection)
-    {
-        if (IsSimple(type)) return (true, false);
-        if (allowCollection && type is IArrayTypeSymbol { ElementType: var element } && IsSimple(element)) return (true, true);
-        return (false, false);
-    }
-
-    private static bool IsComplex(ITypeSymbol type) => type.TypeKind is TypeKind.Class or TypeKind.Interface && type.SpecialType != SpecialType.System_String || type is IArrayTypeSymbol;
-
-    private static bool IsSimple(ITypeSymbol type) => type switch
-    {
-        INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable => IsSimple(nullable.TypeArguments[0]),
-        { SpecialType: >= SpecialType.System_Boolean and <= SpecialType.System_String or SpecialType.System_DateTime } => true,
-        { TypeKind: TypeKind.Enum } => true,
-        _ => type.MetadataName() is "System.Guid" or "System.DateTimeOffset" or "System.DateOnly" or "System.TimeOnly" or "System.TimeSpan" or "System.Uri" or "System.Version"
-         || type.AllInterfaces.Any(i => i.Is("System.IParsable`1"))
-         || TryParseMethods(type).Any(m => m.Parameters.Length is 2 or 3 && m.Parameters[^1].RefKind == RefKind.Out),
-    };
 }

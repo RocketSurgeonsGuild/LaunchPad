@@ -30,7 +30,7 @@ public class NameTests
     [Test]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Scalar", "JsonOptionsUsage.cs")]
     [Arguments(NameUse.Type, "Rocket.Surgery.LaunchPad.Events.IReceivedEvent", "JsonContextManifestGenerator.cs")]
-    [Arguments(NameUse.Namespace, "Rocket.Surgery.LaunchPad.Events", "FunctionReader.cs")]
+    [Arguments(NameUse.Namespace, "Rocket.Surgery.LaunchPad.Events", "FunctionTarget.cs")]
     [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving", "EventNames.cs")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving", "Rocket.Surgery.LaunchPad.Foundation.Templates.targets")]
     [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving", "Rocket.Surgery.LaunchPad.Detection.Events.targets")]
@@ -80,7 +80,7 @@ public class NameTests
         "EventModels.cs"
     )]
     [Arguments(
-        "FunctionReader.cs",
+        "FunctionTarget.cs",
         "== \"Rocket.Surgery.LaunchPad.Events\"",
         "== \"Rocket.Surgery.LaunchPad.Validation\"",
         "looks up the type IReceivedEvent: no project of the solution has that type in the namespace Rocket.Surgery.LaunchPad.Validation"
