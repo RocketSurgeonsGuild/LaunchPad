@@ -27,7 +27,7 @@
         <SdkSource>$(LaunchPadRoot)sdk/src/</SdkSource>
         <SdkTests>$(LaunchPadRoot)sdk/test/</SdkTests>
         <SampleSource>$(LaunchPadRoot)sample/</SampleSource>
-        <SampleTests>$(LaunchPadRoot)test/</SampleTests>
+        <SampleTests>$(LaunchPadRoot)sample/test/</SampleTests>
         <!-- source the test projects of every area link -->
         <SharedTests>$(LaunchPadRoot)foundation/test/Shared/</SharedTests>
     </PropertyGroup>

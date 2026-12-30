@@ -214,6 +214,20 @@
     <Project Path="sample/Sample.Tracking/Sample.Tracking.csproj" />
     <Project Path="sample/Sample.Worker/Sample.Worker.csproj" />
   </Folder>
+  <Folder Name="/sample/test/">
+    <Project Path="sample/test/Sample.AppHost.Tests/Sample.AppHost.Tests.csproj" />
+    <Project Path="sample/test/Sample.BlazorServer.Tests/Sample.BlazorServer.Tests.csproj" />
+    <Project Path="sample/test/Sample.BlazorWasm.Tests/Sample.BlazorWasm.Tests.csproj" />
+    <Project Path="sample/test/Sample.Classic.Restful.Tests/Sample.Classic.Restful.Tests.csproj" />
+    <Project Path="sample/test/Sample.Command.Tests/Sample.Command.Tests.csproj" />
+    <Project Path="sample/test/Sample.Core.Tests/Sample.Core.Tests.csproj" />
+    <Project Path="sample/test/Sample.Graphql.Tests/Sample.Graphql.Tests.csproj" />
+    <Project Path="sample/test/Sample.Grpc.Tests/Sample.Grpc.Tests.csproj" />
+    <Project Path="sample/test/Sample.Minimal.Tests/Sample.Minimal.Tests.csproj" />
+    <Project Path="sample/test/Sample.Pages.Tests/Sample.Pages.Tests.csproj" />
+    <Project Path="sample/test/Sample.Restful.Tests/Sample.Restful.Tests.csproj" />
+    <Project Path="sample/test/Sample.Worker.Tests/Sample.Worker.Tests.csproj" />
+  </Folder>
   <Folder Name="/sdk/" />
   <Folder Name="/sdk/src/">
     <File Path="sdk/src/Directory.Build.props" />
@@ -230,19 +244,5 @@
   </Folder>
   <Folder Name="/sdk/test/">
     <Project Path="sdk/test/Sdk.Tests/Sdk.Tests.csproj" />
-  </Folder>
-  <Folder Name="/test/">
-    <Project Path="test/Sample.AppHost.Tests/Sample.AppHost.Tests.csproj" />
-    <Project Path="test/Sample.BlazorServer.Tests/Sample.BlazorServer.Tests.csproj" />
-    <Project Path="test/Sample.BlazorWasm.Tests/Sample.BlazorWasm.Tests.csproj" />
-    <Project Path="test/Sample.Classic.Restful.Tests/Sample.Classic.Restful.Tests.csproj" />
-    <Project Path="test/Sample.Command.Tests/Sample.Command.Tests.csproj" />
-    <Project Path="test/Sample.Core.Tests/Sample.Core.Tests.csproj" />
-    <Project Path="test/Sample.Graphql.Tests/Sample.Graphql.Tests.csproj" />
-    <Project Path="test/Sample.Grpc.Tests/Sample.Grpc.Tests.csproj" />
-    <Project Path="test/Sample.Minimal.Tests/Sample.Minimal.Tests.csproj" />
-    <Project Path="test/Sample.Pages.Tests/Sample.Pages.Tests.csproj" />
-    <Project Path="test/Sample.Restful.Tests/Sample.Restful.Tests.csproj" />
-    <Project Path="test/Sample.Worker.Tests/Sample.Worker.Tests.csproj" />
   </Folder>
 </Solution>
