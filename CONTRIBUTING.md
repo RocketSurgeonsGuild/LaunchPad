@@ -30,8 +30,9 @@ packages and tests of the area and every project they build on, and no other.
 | `sdk.slnf`          | the LaunchPad SDK and its mirrors                                                                                        |
 | `samples.slnf`      | the samples and their tests, with every package they use                                                                 |
 
-`foundation.slnf` leaves out the tests in `foundation/test` that reference another area, such as those of the API generators, and the applications and
-libraries only they use, as they bring in most of the solution. Open `LaunchPad.slnx` for those, and run its tests before you push a change to
+`foundation.slnf` leaves out the tests in `foundation/test` that reference another area, and the applications and libraries only they use, as they
+bring in most of the solution. Among them are `Analyzers.Tests`, most of the `Generators.*.Tests`, `Api.Functional.Tests`, `Extensions.Tests` and
+`Authorization.AspNetCore.Tests`, so a change to a generator or an analyzer isn't tested by the filter alone. Open `LaunchPad.slnx` for those, and run its tests before you push a change to
 `foundation`, which every area builds on. CI always builds, tests and packs the whole solution. `sample/Sample.Sdk` has a solution of its own and is in no
 filter.
 
@@ -43,7 +44,7 @@ mise run filters
 
 It asks MSBuild what each project references, since the LaunchPad SDK adds references to the samples that no project file has, and lists the projects
 it leaves out of `foundation.slnf`. `foundation/test/Repository.Tests` fails when a filter is out of date or was edited by hand. With the filters beside it,
-`dotnet format` has to be told which solution to use: `dotnet format LaunchPad.slnx`.
+`dotnet format` and `dotnet sln` have to be told which solution to use: `dotnet format LaunchPad.slnx`, `dotnet sln LaunchPad.slnx add <project>`.
 
 ## Checking a branch
 

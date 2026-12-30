@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Xml.Linq;
 using Hosting.Tests.Scaffolding;
 using Repository.Tests.Scaffolding;
 
@@ -11,7 +12,17 @@ namespace Repository.Tests;
 [NotInParallel(nameof(SolutionFilterTests))]
 public class SolutionFilterTests
 {
-    private static readonly string[] Filters = ["eventing", "foundation", "grpc", "hotchocolate", "openapi", "samples", "sdk"];
+    // The areas of eng/Paths.props, by which project files name them.
+    private static readonly string[] Filters =
+    [
+        .. XDocument
+          .Parse(RepositoryFiles.Read("eng/Paths.props"))
+          .Descendants()
+          .Select(static z => z.Name.LocalName)
+          .Where(static z => z.EndsWith("Source", StringComparison.Ordinal))
+          .Select(static z => z[..^"Source".Length].ToLowerInvariant())
+          .Select(static z => z == "sample" ? "samples" : z),
+    ];
 
     [Test]
     public async Task Should_Have_A_Filter_For_Each_Area_That_Is_Up_To_Date(CancellationToken cancellationToken)

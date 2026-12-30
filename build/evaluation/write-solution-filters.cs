@@ -9,6 +9,7 @@
 // With --check it writes nothing, and fails when a filter isn't what it would write. A folder after that has the filters to check, for the test
 // of this check.
 using System.Text;
+using Microsoft.Build.Exceptions;
 using Microsoft.Build.Locator;
 
 const string Command = "mise run filters";
@@ -33,8 +34,20 @@ var folder = args is [_, var other] ? Path.GetFullPath(other) : root.FullName;
 Environment.CurrentDirectory = root.FullName;
 MSBuildLocator.RegisterInstance(MSBuildLocator.QueryVisualStudioInstances(new() { DiscoveryTypes = DiscoveryType.DotNetSdk, WorkingDirectory = root.FullName }).First());
 
+(string File, string Text)[] filters;
+try
+{
+    // All of them before the first is written, so that a mistake leaves them as they were.
+    filters = [.. Filters.Create(root.FullName, Console.WriteLine)];
+}
+catch (Exception exception) when (Mistakes(exception) is { Length: > 0 } mistakes)
+{
+    foreach (var mistake in mistakes) Console.Error.WriteLine(mistake);
+    return 1;
+}
+
 var outdated = 0;
-foreach (var (file, text) in Filters.Create(root.FullName, Console.WriteLine))
+foreach (var (file, text) in filters)
 {
     var path = Path.Combine(folder, file);
     // Git may have checked the file out with other line endings.
@@ -52,34 +65,34 @@ foreach (var (file, text) in Filters.Create(root.FullName, Console.WriteLine))
 
 return check && outdated > 0 ? 1 : 0;
 
+// What is wrong with a project or the solution, or nothing for a fault of this script, which keeps its stack trace.
+static string[] Mistakes(Exception exception) =>
+    exception switch
+    {
+        AggregateException several when several.Flatten().InnerExceptions.Select(Mistakes).ToArray() is var each && each.All(z => z.Length > 0) => [.. each.SelectMany(z => z).Distinct()],
+        InvalidProjectFileException or InvalidOperationException => [exception.Message],
+        _ => [],
+    };
+
 // Apart from the code above, which has to find MSBuild before anything of it is loaded.
 static class Filters
 {
     public const string Solution = "LaunchPad.slnx";
 
-    // The filter of an area has the name of its folder, but for the samples.
-    private static readonly (string Name, string Folder)[] Areas =
-    [
-        ("foundation", "foundation/"),
-        ("eventing", "eventing/"),
-        ("hotchocolate", "hotchocolate/"),
-        ("grpc", "grpc/"),
-        ("openapi", "openapi/"),
-        ("sdk", "sdk/"),
-        ("samples", "sample/"),
-    ];
+    private const string Paths = "eng/Paths.props";
 
     public static IEnumerable<(string File, string Text)> Create(string root, Action<string> log)
     {
         // The projects of sample/Sample.Sdk aren't in the solution, so they are in no filter.
         var solution = System.Xml.Linq.XDocument.Load(Path.Combine(root, Solution)).Descendants("Project").Select(z => z.Attribute("Path")!.Value).ToArray();
-        if (solution.FirstOrDefault(z => !Areas.Any(area => z.StartsWith(area.Folder, StringComparison.Ordinal))) is { } stray)
+        var areas = Areas(root);
+        if (solution.FirstOrDefault(z => !areas.Any(area => z.StartsWith(area.Folder, StringComparison.Ordinal))) is { } stray)
         {
-            throw new InvalidOperationException($"{stray} is in no area, so no filter would have it.");
+            throw new InvalidOperationException($"{stray} is in no area, so no filter would have it. {Paths} says where the areas are.");
         }
 
         var (references, tests) = Evaluate(root, solution);
-        foreach (var (name, folder) in Areas)
+        foreach (var (name, folder) in areas)
         {
             var own = solution.Where(z => z.StartsWith(folder, StringComparison.Ordinal)).ToArray();
             if (name == "foundation")
@@ -91,10 +104,24 @@ static class Filters
             }
 
             var projects = own.SelectMany(z => References(z, references).Append(z)).Distinct().Order(StringComparer.Ordinal).ToArray();
-            if (projects.Except(solution).FirstOrDefault() is { } missing) throw new InvalidOperationException($"{missing} is referenced and not in {Solution}.");
+            if (projects.Except(solution).FirstOrDefault() is { } missing) throw new InvalidOperationException($"{missing} is referenced and not in {Solution}. Add it there.");
             log($"{name}.slnf has {projects.Length} of {solution.Length} projects");
             yield return ($"{name}.slnf", Write(projects));
         }
+    }
+
+    // The areas and their folders, from the properties project files name them by: GrpcSource is grpc/src/, and SampleSource sample/.
+    private static (string Name, string Folder)[] Areas(string root)
+    {
+        const string Source = "Source";
+        using var projects = new Microsoft.Build.Evaluation.ProjectCollection();
+        return [
+            .. projects
+              .LoadProject(Path.Combine(root, Paths))
+              .Properties.Where(z => !z.IsImported && z.Xml is { } && z.Name.EndsWith(Source, StringComparison.Ordinal))
+              .Select(z => (Name: z.Name[..^Source.Length].ToLowerInvariant(), Folder: Path.GetRelativePath(root, z.EvaluatedValue).Replace('\\', '/').TrimEnd('/')))
+              .Select(z => (z.Name == "sample" ? "samples" : z.Name, ( z.Folder.EndsWith("/src", StringComparison.Ordinal) ? z.Folder[..^"/src".Length] : z.Folder ) + "/")),
+        ];
     }
 
     // foundation/test also has the tests that cover several areas: those that reference a project outside foundation. The applications and
