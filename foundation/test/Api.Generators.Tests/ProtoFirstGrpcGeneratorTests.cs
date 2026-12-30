@@ -38,6 +38,7 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
     }
 
     [Test]
+    [Arguments("LPAD1002")]
     [Arguments("LPAD1040")]
     [Arguments("LPAD1041")]
     [Arguments("LPAD1042")]
@@ -52,9 +53,12 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
             return;
         }
 
+        // The server of LPAD1002 doesn't reference Keryx; its contracts do.
+        ReferencesMediator = id != "LPAD1002";
         var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
         string[] sources = id switch
         {
+            "LPAD1002" => [ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host("[Operation<GetRocket.Request>]")],
             // The operation's name matches no rpc of the service base.
             "LPAD1040" => [ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host("[Operation<GetRocket.Request>(Name = \"FindRocket\")]")],
             // The project doesn't reference ZeroAlloc.Mapping (and so declares no mappings).

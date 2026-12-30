@@ -16,8 +16,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
 ///         like a hand-written controller's, and each action carries <c>[ProducesResponseType]</c> for ApiExplorer and OpenAPI.
 ///     </para>
 ///     <para>
-///         The mediator is resolved inside the action rather than taken as a parameter: some senders are internal to the project,
-///         and a public action can't take an internal parameter type.
+///         The mediator is resolved inside the action rather than taken as a parameter, so the action's parameters are the request's members and
+///         nothing else.
 ///     </para>
 /// </remarks>
 [Generator]

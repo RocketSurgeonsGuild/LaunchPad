@@ -840,7 +840,6 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.DeprecationMessage.in
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.DeprecationReason.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Description.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Description.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.DispatchResponseType.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.EndpointName.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.EndpointName.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel? other) -> bool

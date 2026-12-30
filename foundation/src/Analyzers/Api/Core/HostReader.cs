@@ -180,7 +180,7 @@ internal static class HostReader
             response = valueCase;
         }
 
-        // A response, or a union's value case, is void when it's the mediator's unit type.
+        // A response, or a union's value case, is void when it's NoContent.
         var isUnit = response is { } && requestKind != RequestKind.Stream && response.Is(KeryxMediator.UnitType);
         if (isUnit) requestKind = RequestKind.Void;
 

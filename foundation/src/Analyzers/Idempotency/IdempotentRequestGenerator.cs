@@ -414,7 +414,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     /// <param name="Name">The name the case is stored under: its type's full name.</param>
     /// <param name="Type">The case's concrete type.</param>
     /// <param name="Case">The case of the union it is made as (<c>Problem</c> for a standard problem it stands for).</param>
-    /// <param name="IsUnit">The mediator's unit type, which is stored without a value.</param>
+    /// <param name="IsUnit"><c>NoContent</c>, which is stored without a value.</param>
     /// <param name="IsRefusal">Whether the case refuses the caller (401 or 403), which is never stored.</param>
     private sealed record CaseModel(string Name, string Type, string Case, bool IsUnit, bool IsRefusal = false);
 }

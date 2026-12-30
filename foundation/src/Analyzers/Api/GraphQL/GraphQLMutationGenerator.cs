@@ -132,7 +132,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         var body = new List<CodeStatement>
         {
             ThrowIfNull("request"),
-            // The sender comes from the request's services, not a parameter: some are internal to the project.
+            // The sender comes from the request's services, so the field's parameters are the request and nothing else.
             Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), Member(Id("context"), "Services"))),
             Var("__request", operation.InputType is { } ? Invoke(Member(Id("request"), "Create")) : Id("request")),
         };
