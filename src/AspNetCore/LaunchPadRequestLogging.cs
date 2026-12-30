@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using Serilog;
 using Serilog.Events;
@@ -15,6 +17,9 @@ public static class LaunchPadRequestLogging
     /// <summary>
     ///     Setup the <see cref="IDiagnosticContext" /> with default values from the request
     /// </summary>
+    /// <remarks>
+    ///     The query string is among them only when <see cref="LaunchPadRequestLoggingOptions.IncludeQueryString" /> is on.
+    /// </remarks>
     /// <param name="diagnosticContext"></param>
     /// <param name="httpContext"></param>
     public static void DefaultEnrichDiagnosticContext(IDiagnosticContext diagnosticContext, HttpContext httpContext)
@@ -29,8 +34,8 @@ public static class LaunchPadRequestLogging
         diagnosticContext.Set("Protocol", request.Protocol);
         diagnosticContext.Set("Scheme", request.Scheme);
 
-        // Only set it if available. You're not sending sensitive data in a querystring right?!
-        if (request.QueryString.HasValue) diagnosticContext.Set("QueryString", request.QueryString.Value);
+        // A query string can hold a secret, such as the access token of a SignalR client, so the application has to ask for it.
+        if (request.QueryString.HasValue && IncludesQueryString(httpContext)) diagnosticContext.Set("QueryString", request.QueryString.Value);
 
         // Set the content-type of the Response at this point
         diagnosticContext.Set("ContentType", httpContext.Response.ContentType);
@@ -60,6 +65,9 @@ public static class LaunchPadRequestLogging
                     ? LogEventLevel.Verbose  // Was a health check, use Verbose
                     : LogEventLevel.Information;
     }
+
+    private static bool IncludesQueryString(HttpContext httpContext) =>
+        httpContext.RequestServices?.GetService<IOptions<LaunchPadRequestLoggingOptions>>()?.Value.IncludeQueryString is true;
 
     private static bool IsHealthCheckEndpoint(HttpContext ctx)
     {

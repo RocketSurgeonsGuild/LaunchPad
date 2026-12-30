@@ -9,8 +9,8 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 
 /// <summary>
 ///     Wires Serilog's request logging into ASP.NET Core: the <see cref="IDiagnosticContext" /> that <c>UseLaunchPadRequestLogging</c> collects
-///     the request's properties in. Rocket.Surgery.LaunchPad.AspNetCore.Mvc adds the MVC and Razor Pages filters that add the action and the
-///     page handler.
+///     the request's properties in, and the <see cref="LaunchPadRequestLoggingOptions" />. Rocket.Surgery.LaunchPad.AspNetCore.Mvc adds the MVC
+///     and Razor Pages filters that add the action and the page handler.
 ///     Implements the <see cref="IServiceJoint" />
 /// </summary>
 /// <remarks>
@@ -31,6 +31,8 @@ public class SerilogRequestLoggingJoint : IServiceJoint
     /// <param name="services">The service collection.</param>
     public void Register(IDovetailContext context, IServiceCollection services)
     {
+        // Optionary binds LaunchPadRequestLoggingOptions from its section without reflection, and describes it in appsettings.schema.json.
+        services.AddOptionaryConfigurationOptions();
         services.TryAddSingleton(provider => new DiagnosticContext(provider.GetService<Logger>()));
         services.TryAddSingleton<IDiagnosticContext>(provider => provider.GetRequiredService<DiagnosticContext>());
     }
