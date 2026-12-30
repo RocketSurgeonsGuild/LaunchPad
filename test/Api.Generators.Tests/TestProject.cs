@@ -62,9 +62,6 @@ public sealed record TestProjectBuilder
 
     public TestProjectBuilder AddAdditionalText(string path, string text) => this with { _additionalTexts = _additionalTexts.Add(new TestAdditionalText(path, text)) };
 
-    /// <summary>
-    /// 
-    /// </summary>
     /// <summary>Sets an option of the whole project, such as an MSBuild property the compiler sees.</summary>
     /// <exception cref="NotSupportedException">The option sets the severity of a diagnostic, which nothing here would read.</exception>
     public TestProjectBuilder AddGlobalOption(string key, string value) => this with { _globalOptions = _globalOptions.SetItem(Supported(key), value) };
