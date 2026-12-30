@@ -24,7 +24,7 @@ internal static class AddressReader
     /// <param name="settings">The settings of <c>[OperationHost]</c> the transport takes the address from.</param>
     public static bool CanRead(HostContext host, string[] settings)
     {
-        var unreadable = settings.Where( host.Settings.IsUnreadable ).ToArray();
+        var unreadable = settings.Where(host.Settings.IsUnreadable).ToArray();
         foreach (var name in unreadable) host.Report(ApiDiagnostics.SettingNotReadable, LocationInfo.From(host.Attribute!), host.Host.Name, name, "its [OperationHost]", AttributeSettings.ValueNotReadable);
         return unreadable.Length == 0;
     }

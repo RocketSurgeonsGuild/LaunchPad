@@ -42,9 +42,9 @@ public abstract class ReaderTest() : GeneratorTest()
             )
         );
         string[] errors = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).Where(d => !expectedErrors.Any(d.Contains))];
-        return  errors.Length > 0 
+        return errors.Length > 0
             ? throw new InvalidOperationException(string.Join('\n', errors))
-            :   new(compilation.GetSymbolsWithName(_ => true, SymbolFilter.Type).OfType<INamedTypeSymbol>().Single(type => type.GetAttributes().Any(a => a.AttributeClass?.Name == "OperationAttribute")), kind, compilation, ImmutableDictionary<string, DocumentationEntry>.Empty);
+            : new(compilation.GetSymbolsWithName(_ => true, SymbolFilter.Type).OfType<INamedTypeSymbol>().Single(type => type.GetAttributes().Any(a => a.AttributeClass?.Name == "OperationAttribute")), kind, compilation, ImmutableDictionary<string, DocumentationEntry>.Empty);
     }
 
     /// <summary>The first operation of a host.</summary>

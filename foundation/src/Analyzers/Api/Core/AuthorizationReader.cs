@@ -63,15 +63,15 @@ internal static class AuthorizationReader
         // HotChocolate authorizes a field against the user its request was authenticated as; it has no scheme of its own.
         var unenforceable = operation.Host.Kind is HostKind.GraphQLMutation or HostKind.GraphQLQuery && set.Contains("AuthenticationSchemes");
         if (unenforceable) operation.Report(ApiDiagnostics.AuthorizationNotEnforceable, name, "AuthenticationSchemes", host.Name, operation.Host.Kind.Describe());
-        return  contradicts || opensGuarded || unenforceable 
-            ?   null  
-            :   new(
-            ( args.Texts("Policy") ?? [] ).ToEquatableArray(),
-            ( args.Texts("Roles") ?? [] ).ToEquatableArray(),
-            ( args.Texts("AuthenticationSchemes") ?? [] ).ToEquatableArray(),
-            args.Flag("AllowAnonymous") ?? false,
-            rules.Select(rule => AccessStatements.Model(rule.Attribute)).ToEquatableArray()
-        );
+        return contradicts || opensGuarded || unenforceable
+            ? null
+            : new(
+                ( args.Texts("Policy") ?? [] ).ToEquatableArray(),
+                ( args.Texts("Roles") ?? [] ).ToEquatableArray(),
+                ( args.Texts("AuthenticationSchemes") ?? [] ).ToEquatableArray(),
+                args.Flag("AllowAnonymous") ?? false,
+                rules.Select(rule => AccessStatements.Model(rule.Attribute)).ToEquatableArray()
+            );
     }
 
     /// <summary>
