@@ -16,8 +16,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
 ///         like a hand-written controller's, and each action carries <c>[ProducesResponseType]</c> for ApiExplorer and OpenAPI.
 ///     </para>
 ///     <para>
-///         The mediator is resolved inside the action rather than taken as a parameter: some senders are internal to the project,
-///         and a public action can't take an internal parameter type.
+///         The mediator is resolved inside the action rather than taken as a parameter, so the action's parameters are the request's members and
+///         nothing else.
 ///     </para>
 /// </remarks>
 [Generator]
@@ -30,8 +30,9 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = HostPipeline.Hosts(context, HostKind.Controller);
-        context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
+        var readings = HostPipeline.Readings(context, HostKind.Controller);
+        context.RegisterSourceOutput(HostPipeline.Hosts(readings), static (output, models) => Emit(output, models));
+        context.RegisterSourceOutput(readings, static (output, hosts) => HostDiagnostics.ReportHttp(output, hosts));
     }
 
     private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
@@ -44,32 +45,15 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
-            foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            if (host.Profile is null) continue;
-            ServerEmit.ReportUnmappedVersions(output, host);
-            ServerEmit.ReportDeprecatedWithoutVersioning(output, host);
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".Controller.g.cs"), Write(host, host.Profile, duplicateNames, groupVersions, output));
-        }
-
-        foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))
-                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + x.Host.Route(x.Operation).ToLowerInvariant()))
-                                       .Where(g => g.Select(x => x.Host.Name).Distinct().Count() > 1)
-                                       .Select(g => (g.Key, Items: g.ToArray())))
-        {
-            var items = Items;
-            output.ReportDiagnostic(
-                DiagnosticInfo.Create(ApiDiagnostics.DuplicateRoute, items[1].Operation.Location, ServerEmit.Verb(Key.Verb), Key.Route, items[0].Host.Name, items[1].Host.Name)
-                              .ToDiagnostic()
-            );
+            if (!host.HasMediator) continue;
+            output.AddSource(HintNames.Of(host.FullyQualifiedName, "Controller"), Write(host, duplicateNames, groupVersions, output));
         }
     }
 
     private static string Write(
         HostModel host,
-        ProfileModel profile,
         HashSet<string> duplicateNames,
         IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions,
         SourceProductionContext output
@@ -78,16 +62,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var actions = new List<CodeMember>(ServerEmit.VersionsMember(host, groupVersions));
         foreach (var operation in host.Operations)
         {
-            if (ServerDispatch.ServiceType(profile, operation) is not { } service)
-            {
-                output.ReportDiagnostic(
-                    DiagnosticInfo.Create(ApiDiagnostics.FeatureSkipped, operation.Location, operation.Name, host.Name, $"the {profile.Name} profile cannot dispatch {ServerEmit.KindName(operation.Kind)} operations")
-                                  .ToDiagnostic()
-                );
-                continue;
-            }
-
-            actions.Add(Action(host, profile, operation, service, duplicateNames.Contains(operation.EndpointName), groupVersions));
+            actions.Add(Action(host, operation, duplicateNames.Contains(operation.EndpointName), groupVersions));
             // The action's OpenAPI transformer, a nested type its [ApiOpenApi<T>] convention names.
             if (OpenApiEmit.NeedsTransformer(host, operation))
             {
@@ -119,31 +94,38 @@ public sealed class ControllerGenerator : IIncrementalGenerator
 
     private static CodeMethod Action(
         HostModel host,
-        ProfileModel profile,
         OperationModel operation,
-        string service,
         bool prefixName,
         IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions
     )
     {
-        var send = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
-        // A stream is returned synchronously unless producing it awaits (Keryx's Stream never does).
-        var isAsync = operation.Kind != RequestKind.Stream || send.Awaited;
+        var send = ServerDispatch.Send(operation, Ct);
+        // A stream is returned as it is, so its action has nothing to await.
+        var isAsync = operation.Kind != RequestKind.Stream;
         var result = operation.Kind is RequestKind.Unary or RequestKind.Infer ? Generic($"{Mvc}.ActionResult", Type(operation.ResponseTypeNotNull!)) : Type($"{Mvc}.IActionResult");
         var modifiers = isAsync ? Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PublicKeyword);
 
         // The version headers go first, so every answer of the action carries them: an error case and a stream as well.
         var body = ServerEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("HttpContext"))
                   .Concat(ServerEmit.KeepPrivate(operation, Generated, Id("HttpContext")))
+                  .Concat(ReadCheck(operation))
                   .Concat(EntityTagChecks(operation))
                   .Concat(ServerEmit.BuildRequest(operation, Generated))
-                             .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(service), Member(Id("HttpContext"), "RequestServices"))))
-                             .Concat(DispatchAndResult(profile, operation, send));
+                             .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), Member(Id("HttpContext"), "RequestServices"))))
+                             .Concat(DispatchAndResult(operation, send));
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
-        return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, null, Ct).Select(p => p.Parameter)), body)
+        return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, false, Ct, $"{Generated}.RequestBody").Select(p => p.Parameter)), body)
               .WithAttributeLists(ActionAttributes(host, operation, name))
               .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
     }
+
+    // [ApiController] answers 400 for what MVC can't read before the action runs, unless the application turns that off for its own actions
+    // (ApiBehaviorOptions.SuppressModelStateInvalidFilter). A generated one never sends a request that wasn't read.
+    private static IEnumerable<CodeStatement> ReadCheck(OperationModel operation) =>
+        Binds(operation) ? [If(Not(Member(Id("ModelState"), "IsValid")), Block(Return(Invoke(Id("ValidationProblem"), Id("ModelState")))))] : [];
+
+    private static bool Binds(OperationModel operation) =>
+        operation.HasBody || operation.Members.Any(m => m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
 
     // A required entity tag that isn't there (no header, or *) is a 428 Precondition Required, as problem details. An entity tag that doesn't
     // convert to its member's type is a 400 with ValidationProblemDetails, as MVC answers a value it can't bind.
@@ -198,16 +180,6 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         if (operation.HttpDescription is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
         if (operation.Tags.Length > 0) yield return Attribute("global::Microsoft.AspNetCore.Http.Tags", [.. operation.Tags.Select(t => Arg(Literal(t)))]);
         foreach (var attribute in ServerEmit.AuthorizationAttributes(host, operation, Generated)) yield return attribute;
-        // A required entity tag of a request with a body is a non-nullable member MVC would validate as missing from the body: its key is the
-        // member's name, or its JSON name when the application validates with System.Text.Json's names.
-        if (operation.HasBody && operation.Members.Where(m => m.IsRequiredEntityTag).ToArray() is { Length: > 0 } required)
-        {
-            yield return Attribute(
-                $"{Generated}.IfMatchHeader",
-                [.. required.SelectMany(m => new[] { m.Name, Naming.CamelCase(m.Name) }).Distinct(StringComparer.Ordinal).Select(key => Arg(Literal(key)))]
-            );
-        }
-
         if (host.UsesAspVersioning && ServerEmit.Version(host, operation) is { } version) yield return Attribute("global::Asp.Versioning.MapToApiVersion", Arg(Literal(version)));
         foreach (var produces in Produces(operation)) yield return produces;
         if (!host.HasOpenApi) yield break;
@@ -237,7 +209,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         }
 
         // [ApiController] answers 400 with ValidationProblemDetails when a value can't be bound.
-        var binds = operation.HasBody || operation.Members.Any(m => m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
+        var binds = Binds(operation);
         if (binds) yield return ProducesResponseType(Type($"{Mvc}.ValidationProblemDetails"), 400, "application/problem+json");
 
         // A required entity tag that isn't there answers 428.
@@ -266,7 +238,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         return Attribute($"{Mvc}.ProducesResponseType", [.. arguments]);
     }
 
-    private static IEnumerable<CodeStatement> DispatchAndResult(ProfileModel profile, OperationModel operation, (CodeExpression Call, bool Awaited) send)
+    private static IEnumerable<CodeStatement> DispatchAndResult(OperationModel operation, CodeExpression send)
     {
         if (operation is { Union: { }, Kind: RequestKind.Stream })
         {
@@ -291,13 +263,13 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                                             )
                                         )
                                     );
-            yield return Return(New(Generic($"{Generated}.NdjsonUnionResult", Type(operation.StreamItemType!), Type(operation.ResponseTypeNotNull!)), ServerDispatch.Stream(send), map));
+            yield return Return(New(Generic($"{Generated}.NdjsonUnionResult", Type(operation.StreamItemType!), Type(operation.ResponseTypeNotNull!)), send, map));
             yield break;
         }
 
         if (operation.Union is { })
         {
-            yield return Var("__response", Await(send.Call));
+            yield return Var("__response", Await(send));
             foreach (var statement in ServerEmit.UnionResult(
                          operation,
                          value => value is null ? [Return(New(Type($"{Mvc}.NoContentResult")))] : [.. Answer(operation, value, Success(operation, value, value))],
@@ -314,10 +286,10 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         switch (operation.Kind)
         {
             case RequestKind.Stream:
-                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), ServerDispatch.Stream(send)));
+                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), send));
                 yield break;
             case RequestKind.Void:
-                yield return Statement(Await(send.Call));
+                yield return Statement(Await(send));
                 yield return Return(New(Type($"{Mvc}.NoContentResult")));
                 yield break;
             case RequestKind.Unary:
@@ -326,7 +298,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                 break;
         }
 
-        yield return Var("__response", Await(send.Call));
+        yield return Var("__response", Await(send));
         var value = operation.ResponseIsNullableValueType ? Member(Id("__response"), "Value") : Id("__response");
         var success = Success(operation, value, Id("__response"));
         if (operation is { ResponseNullable: true } && ( operation.ETagMember is { } || operation.RetryAfterMember is { } || operation.Paging != PageKind.None ))
@@ -379,7 +351,6 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         _ => New(Type($"{Mvc}.OkObjectResult"), value),
     };
 
-
     private const string ControllerHelpers = """
 // <auto-generated/>
 #nullable enable
@@ -402,24 +373,47 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.Mvc
 /*EntityTagHelpers*/    }
 
     /// <summary>
-    ///     Keeps the <c>[IfMatch]</c> members of a request's body out of MVC's validation of the body: they come from the <c>If-Match</c>
-    ///     header, which the action applies after binding, so a required one would otherwise be answered 400 before the action answers 428.
-    ///     It runs before <c>[ApiController]</c>'s check of the model state.
+    ///     <c>[FromBody]</c> for the request of a generated action: MVC reads the body and answers 400 for one it can't read, and doesn't
+    ///     validate what it read. The mediator does, and answers 422; MVC knows only some of the rules, would answer 400 for them and for a
+    ///     member that comes from the route or a header, and throws for a positional record whose properties have DataAnnotations.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
-    [global::System.AttributeUsage(global::System.AttributeTargets.Method)]
-    internal sealed class IfMatchHeaderAttribute(params string[] keys)
-        : global::System.Attribute, global::Microsoft.AspNetCore.Mvc.Filters.IActionFilter, global::Microsoft.AspNetCore.Mvc.Filters.IOrderedFilter
+    [global::System.AttributeUsage(global::System.AttributeTargets.Parameter)]
+    internal sealed class RequestBodyAttribute
+        : global::Microsoft.AspNetCore.Mvc.FromBodyAttribute, global::Microsoft.AspNetCore.Mvc.ModelBinding.IBinderTypeProviderMetadata, global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelNameProvider
     {
-        // ModelStateInvalidFilter's order is -2000.
-        public int Order => -3000;
+        // The request needs its body, whatever MvcOptions.AllowEmptyInputInBodyModelBinding says, and the OpenAPI document says so.
+        public RequestBodyAttribute() => EmptyBodyBehavior = global::Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Disallow;
 
-        public void OnActionExecuting(global::Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
+        public global::System.Type BinderType => typeof(RequestBodyBinder);
+
+        // An error about the whole body is one of the request, not of the action's parameter.
+        string? global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelNameProvider.Name => "";
+    }
+
+    /// <summary>Reads the body with MVC's own binder, and tells MVC to leave the validation of the request out.</summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    internal sealed class RequestBodyBinder(
+        global::Microsoft.Extensions.Options.IOptions<global::Microsoft.AspNetCore.Mvc.MvcOptions> options,
+        global::Microsoft.AspNetCore.Mvc.Infrastructure.IHttpRequestStreamReaderFactory readers,
+        global::Microsoft.Extensions.Logging.ILoggerFactory loggers
+    ) : global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinder
+    {
+        private readonly global::Microsoft.AspNetCore.Mvc.ModelBinding.Binders.BodyModelBinder _binder = new(options.Value.InputFormatters, readers, loggers, options.Value);
+
+        public async global::System.Threading.Tasks.Task BindModelAsync(global::Microsoft.AspNetCore.Mvc.ModelBinding.ModelBindingContext bindingContext)
         {
-            foreach (var key in keys) context.ModelState.Remove(key);
+            await _binder.BindModelAsync(bindingContext);
+            if (bindingContext.Result is { IsModelSet: true, Model: { } model })
+            {
+                bindingContext.ValidationState.Add(model, new() { SuppressValidation = true });
+            }
+            else if (bindingContext.ModelState[""] is not { Errors.Count: > 0 })
+            {
+                // The error of the member that can't be read is there. Without this one MVC says that the action's parameter is required.
+                bindingContext.ModelState.AddModelError("", "The request body can't be read.");
+            }
         }
-
-        public void OnActionExecuted(global::Microsoft.AspNetCore.Mvc.Filters.ActionExecutedContext context) { }
     }
 
     /// <summary>

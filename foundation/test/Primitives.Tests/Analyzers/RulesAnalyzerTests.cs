@@ -557,6 +557,23 @@ public class RulesAnalyzerTests
         await VerifyAnalysis(result);
     }
 
+    // A reference to a group: published where ECMA-262 and .NET capture the group in the same way, and reported everywhere else.
+    [Test]
+    [Arguments(@"^(\w)\1{2}$", false)]
+    [Arguments(@"^(a*)\1$", false)]
+    [Arguments(@"^(?:(a)|b)\1$", false)]
+    [Arguments(@"^(?:(a)|b)*\1$", true)]
+    [Arguments(@"^(?:(a)|b\1)$", true)]
+    [Arguments(@"^(?:(a*)b?)+\1$", true)]
+    [Arguments(@"(?<=(a)\1)b", true)]
+    [Arguments(@"b(?<=\1(a)b)", true)]
+    public async Task Should_Report_A_Reference_To_A_Group_No_Document_Can_State(string pattern, bool isReported)
+    {
+        var result = await Analyze<RulesAnalyzer>(Usings + $"""[StringPrimitive, Regex(@"{pattern}")] public readonly partial record struct Code;""");
+
+        await result.AnalyzerResults.Values.SelectMany(static z => z.Diagnostics).Any(static z => z.Id == "LPAD2025").Should().BeEqualTo(isReported);
+    }
+
     // LPAD2026: the regular expression generator builds a [GeneratedRegex] as it is written, so one that accepts another value than its
     // published pattern is reported with that value.
     [Test]

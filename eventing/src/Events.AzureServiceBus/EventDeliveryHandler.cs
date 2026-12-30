@@ -122,18 +122,18 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
 
     private static string? Shortened(string? text) => text is { Length: > MaxReason } ? text[..MaxReason] : text;
 
-    [LoggerMessage(LogLevel.Warning, "The handler of {EventName} ({EventId}) was cancelled, as the application stops; the event is delivered again")]
-    private partial void LogStopped(string eventName, string eventId);
+    [LoggerMessage(LogLevel.Warning, "The handler of {EventName} ({CloudEventId}) was cancelled, as the application stops; the event is delivered again")]
+    private partial void LogStopped(string eventName, string cloudEventId);
 
-    [LoggerMessage(LogLevel.Error, "{EventName} ({EventId}) could not be handled at delivery {DeliveryCount}; it is delivered again after a delay")]
-    private partial void LogFailed(Exception exception, string eventName, string eventId, int deliveryCount);
+    [LoggerMessage(LogLevel.Error, "{EventName} ({CloudEventId}) could not be handled at delivery {DeliveryCount}; it is delivered again after a delay")]
+    private partial void LogFailed(Exception exception, string eventName, string cloudEventId, int deliveryCount);
 
-    [LoggerMessage(LogLevel.Warning, "The handler of {EventName} ({EventId}) asked for another delivery at delivery {DeliveryCount}: {Reason}")]
-    private partial void LogRetry(string eventName, string eventId, int deliveryCount, string? reason);
+    [LoggerMessage(LogLevel.Warning, "The handler of {EventName} ({CloudEventId}) asked for another delivery at delivery {DeliveryCount}: {Reason}")]
+    private partial void LogRetry(string eventName, string cloudEventId, int deliveryCount, string? reason);
 
-    [LoggerMessage(LogLevel.Error, "{EventName} ({EventId}) is rejected and goes to the dead-letter queue: {Reason} {Description}")]
-    private partial void LogRejected(string eventName, string eventId, string reason, string? description);
+    [LoggerMessage(LogLevel.Error, "{EventName} ({CloudEventId}) is rejected and goes to the dead-letter queue: {Reason} {Description}")]
+    private partial void LogRejected(string eventName, string cloudEventId, string reason, string? description);
 
-    [LoggerMessage(LogLevel.Warning, "{EventName} ({EventId}) is handled, but the broker could not be told that the outcome is {Outcome}; it delivers the event again")]
-    private partial void LogNotSettled(Exception exception, string eventName, string eventId, string outcome);
+    [LoggerMessage(LogLevel.Warning, "{EventName} ({CloudEventId}) is handled, but the broker could not be told that the outcome is {Outcome}; it delivers the event again")]
+    private partial void LogNotSettled(Exception exception, string eventName, string cloudEventId, string outcome);
 }
