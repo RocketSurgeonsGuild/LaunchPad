@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -50,8 +49,7 @@ public class GeneratedEndpointTests
     [MatrixDataSource]
     public async Task Should_Refuse_Before_The_Request_Is_Read([Matrix(MinimalApi, Controller)] string host)
     {
-        // LaunchPad's joint turns off the 400 of [ApiController], which this test is about.
-        await using var app = await Start(services => services.PostConfigure<ApiBehaviorOptions>(options => options.SuppressModelStateInvalidFilter = false));
+        await using var app = await Start();
         foreach (var (route, body, tag, allowed) in ((string, string, string?, HttpStatusCode)[])
                  [
                      ("1", """{"name":"Falcon"}""", "\"1\"", HttpStatusCode.OK),
