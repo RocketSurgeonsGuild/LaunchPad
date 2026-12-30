@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AzureServiceBus](/LaunchPad/api/rocket.surgery.launchpad.azureservicebus.md)
-- Version: `2.0.1-beta.672`
+- Version: `2.0.1-beta.683`
 - Namespace: `Rocket.Surgery.LaunchPad.AzureServiceBus`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/AzureServiceBus/EventDelivery.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.815fef873c4f68899b4205ff00f54c87f070fb68/eventing/src/AzureServiceBus/EventDelivery.cs)
 
 One delivery of a message: how it is settled, and what ends it early. Each way there is to receive has its own.
 

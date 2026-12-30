@@ -13,7 +13,7 @@ Turns a `Validation.ValidationFailedException` into an `StatusCode.InvalidArgume
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Validation.Grpc/Joints/ValidationGrpcJoint.cs#L31-L33)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.815fef873c4f68899b4205ff00f54c87f070fb68/grpc/src/Validation.Grpc/Joints/ValidationGrpcJoint.cs#L31-L33)
 
 Register the Service part.
 

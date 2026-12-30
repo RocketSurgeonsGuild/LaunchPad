@@ -1344,7 +1344,7 @@ the viewer the registration does nothing.</p>
 </table>
 <p>Write the spec at build or in CI, for example from a small console app or test that starts the server with <code dir="auto">TestServer</code> and saves
 the OpenAPI document of each <a href="#audiences">audience</a> the client calls (<code dir="auto">/openapi/public-v2.json</code>), <code dir="auto">/graphql?sdl</code> and <code dir="auto">GetProto()</code>, then point the client generator at the files. LaunchPad’s own functional tests do that
-(<code dir="auto">test/Api/Functional/Clients</code>): a Kiota client (through <a href="https://rocketsurgeonsguild.github.io/Chirograph/">Chirograph</a>), Grpc.Tools and StrawberryShake clients, generated
+(<code dir="auto">foundation/test/Api/Functional/Clients</code>): a Kiota client (through <a href="https://rocketsurgeonsguild.github.io/Chirograph/">Chirograph</a>), Grpc.Tools and StrawberryShake clients, generated
 from the specs on every build. The sample tests generate Refitter clients through Chirograph straight from the sample servers’ projects.</p>
 <p>For an OpenAPI client, <a href="https://rocketsurgeonsguild.github.io/Chirograph/">Chirograph</a> is an MSBuild SDK that generates a Kiota or
 Refitter client at build, from a document file, a URL or a server project in the same build, with an <code dir="auto">Add&#x3C;ClientName>()</code> registration
@@ -1526,7 +1526,7 @@ both. Set <code dir="auto">LaunchPadApiRequireJsonContext</code> to <code dir="a
 project’s own context, or creates one beside the host when the project has none (chain a created context in yourself). LPAD1030 also
 checks the <a href="../json-and-native-aot/#minimal-api-endpoints-you-write">Minimal API endpoints you write yourself</a>, and LPAD1055 is the same
 check for the actions of <a href="../json-and-native-aot/#controllers">your own controllers</a>. See <a href="../json-and-native-aot/">JSON and native AOT</a>. In an AOT application, <code dir="auto">Configure{Operation}</code> receives an <code dir="auto">IEndpointConventionBuilder</code>, and endpoint
-filters don’t apply. <code dir="auto">test/Api/Aot</code> publishes such a server with <code dir="auto">PublishAot</code> and checks it with a round trip over HTTP.</p>
+filters don’t apply. <code dir="auto">foundation/test/Api/Aot</code> publishes such a server with <code dir="auto">PublishAot</code> and checks it with a round trip over HTTP.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="diagnostics">Diagnostics</h2><a class="sl-anchor-link" href="#diagnostics"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Diagnostics”</span></a></div>
 <table>
 <thead>

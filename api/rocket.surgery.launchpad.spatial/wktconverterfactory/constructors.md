@@ -7,12 +7,43 @@
 
 A converter for
 
+<a id="constructor-geometryfactory-bool-string"></a>
+
+## WktConverterFactory(GeometryFactory, bool, string)
+
+- Name: `Constructor(GeometryFactory, bool, string)`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.815fef873c4f68899b4205ff00f54c87f070fb68/foundation/src/Spatial/WktConverterFactory.cs#L16-L30)
+
+A converter for
+
+```csharp
+public class WktConverterFactory
+{
+    public WktConverterFactory(
+        GeometryFactory factory,
+        bool writeGeometryBBox,
+        string idPropertyName)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `factory` (`GeometryFactory`)
+  Creates the geometries that are read.
+- `writeGeometryBBox` (`bool`)
+  Whether a "bbox" is written for a plain geometry.
+- `idPropertyName` (`string`)
+  The name of the `Features.IAttributesTable` property that stands for a feature's "id".
+
 <a id="constructor"></a>
 
 ## WktConverterFactory
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Spatial/WktConverterFactory.cs#L33-L35)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.815fef873c4f68899b4205ff00f54c87f070fb68/foundation/src/Spatial/WktConverterFactory.cs#L36-L38)
 
 Creates an instance of this class using the defaults.
 
@@ -31,7 +62,7 @@ public class WktConverterFactory
 ## WktConverterFactory(GeometryFactory)
 
 - Name: `Constructor(GeometryFactory)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Spatial/WktConverterFactory.cs#L43-L45)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.815fef873c4f68899b4205ff00f54c87f070fb68/foundation/src/Spatial/WktConverterFactory.cs#L46-L48)
 
 Creates an instance of this class using the provided `Geometries.GeometryFactory` and defaults for other values.
 
@@ -55,7 +86,7 @@ public class WktConverterFactory
 ## WktConverterFactory(GeometryFactory, bool)
 
 - Name: `Constructor(GeometryFactory, bool)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Spatial/WktConverterFactory.cs#L55-L57)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.815fef873c4f68899b4205ff00f54c87f070fb68/foundation/src/Spatial/WktConverterFactory.cs#L58-L60)
 
 Creates an instance of this class using the provided `Geometries.GeometryFactory`, the given value for whether or not we should write out a "bbox" for a plain geometry, and defaults for all other values.
 
@@ -75,31 +106,3 @@ public class WktConverterFactory
 
 - `factory` (`GeometryFactory`)
 - `writeGeometryBBox` (`bool`)
-
-<a id="constructor-geometryfactory-bool-string"></a>
-
-## WktConverterFactory(GeometryFactory, bool, string)
-
-- Name: `Constructor(GeometryFactory, bool, string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6858f21bb77f2c3be2403620bd380a29e89e8fa1/src/Spatial/WktConverterFactory.cs#L69-L72)
-
-Creates an instance of this class using the provided `Geometries.GeometryFactory`, the given value for whether or not we should write out a "bbox" for a plain geometry, and the given "magic" string to signal when an `Features.IAttributesTable` property is actually filling in for a Feature's "id".
-
-```csharp
-public class WktConverterFactory
-{
-    public WktConverterFactory(
-        GeometryFactory factory,
-        bool writeGeometryBBox,
-        string idPropertyName)
-    {
-        // ...
-    }
-}
-```
-
-## Parameters
-
-- `factory` (`GeometryFactory`)
-- `writeGeometryBBox` (`bool`)
-- `idPropertyName` (`string`)
