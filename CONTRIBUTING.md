@@ -15,6 +15,37 @@ git config --global core.longpaths true
 Windows itself has to allow them too, for the build: set `LongPathsEnabled` to 1 under
 `HKLM\SYSTEM\CurrentControlSet\Control\FileSystem`, or turn on "Enable Win32 long paths" in the group policy.
 
+## Opening one area
+
+`LaunchPad.slnx` has every project. To work on one area, open its solution filter in your editor, or build it (`dotnet build grpc.slnf`): it has the
+packages and tests of the area and every project they build on, and no other.
+
+| Filter              | For work on                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `foundation.slnf`   | Foundation, Hosting, ASP.NET Core, Authorization, Entity Framework, Primitives, Validation, the generators and analyzers |
+| `eventing.slnf`     | events: publishing, the outbox and inbox, the transports, AsyncAPI                                                       |
+| `grpc.slnf`         | the gRPC packages                                                                                                        |
+| `hotchocolate.slnf` | GraphQL, the server and the client packages                                                                              |
+| `openapi.slnf`      | the OpenAPI documents and their Scalar viewer                                                                            |
+| `sdk.slnf`          | the LaunchPad SDK and its mirrors                                                                                        |
+| `samples.slnf`      | the samples and their tests, with every package they use                                                                 |
+
+`foundation.slnf` leaves out the tests in `foundation/test` that reference another area, and the applications and libraries only they use, as they
+bring in most of the solution. Among them are `Analyzers.Tests`, most of the `Generators.*.Tests`, `Api.Functional.Tests`, `Extensions.Tests` and
+`Authorization.AspNetCore.Tests`, so a change to a generator or an analyzer isn't tested by the filter alone. Open `LaunchPad.slnx` for those, and run its tests before you push a change to
+`foundation`, which every area builds on. CI always builds, tests and packs the whole solution. `sample/Sample.Sdk` has a solution of its own and is in no
+filter.
+
+The filters are generated. After you add, move or remove a project or a reference between projects, write them again and commit them:
+
+```bash
+mise run filters
+```
+
+It asks MSBuild what each project references, since the LaunchPad SDK adds references to the samples that no project file has, and lists the projects
+it leaves out of `foundation.slnf`. `foundation/test/Repository.Tests` fails when a filter is out of date or was edited by hand. With the filters beside it,
+`dotnet format` and `dotnet sln` have to be told which solution to use: `dotnet format LaunchPad.slnx`, `dotnet sln LaunchPad.slnx add <project>`.
+
 ## Checking a branch
 
 hk formats and lints the files that changed. The pre-commit hook does it for what you commit; to check a branch whose changes are already
@@ -28,8 +59,8 @@ For a pull request stacked on another one, compare with the branch it is based o
 applies the fixes, and `hk check --all` checks every file. The C# formatter only loads analyzers that are built, so build `foundation/src/Analyzers` and
 `foundation/src/Primitives.Analyzers` in Debug first.
 
-`foundation/test/Repository.Tests` checks the settings that name files: the path filters of CI, the projects of the solution and the exclusions of the
-linters. It needs no build of LaunchPad and takes seconds:
+`foundation/test/Repository.Tests` checks the settings that name files: the path filters of CI, the projects of the solution and its filters, and the
+exclusions of the linters. It needs no build of LaunchPad and takes seconds:
 
 ```bash
 dotnet run --project foundation/test/Repository.Tests
@@ -58,7 +89,7 @@ A pull request that moves a folder adds a line for it to [`build/scripts/retired
 
 A project belongs to an area ([ADR-0023](docs/adr/0023-each-area-has-a-folder.md) says which, and which way references go), and
 [`eng/Paths.props`](eng/Paths.props) says where the areas are. Moving an area takes its two properties there,
-the project's entries in `LaunchPad.slnx` and a line in `build/scripts/retired-folders.txt`. Only `foundation` is named
+the project's entries in `LaunchPad.slnx`, a line in `build/scripts/retired-folders.txt` and `mise run filters`. Only `foundation` is named
 once more, for the coverage settings in `build/appsettings.yaml`.
 
 The settings of a project come from its kind, which its folder says ([`eng/ProjectKind.props`](eng/ProjectKind.props)): what is below the `src`
