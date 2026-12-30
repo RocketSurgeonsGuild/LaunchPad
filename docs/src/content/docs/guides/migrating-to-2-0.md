@@ -241,7 +241,7 @@ HTTP, a status with the case in the trailers over gRPC, an error with its code o
 - Return the case where 1.x threw: `throw new NotFoundException()` becomes `return new NotFound("...")`, and a `NotAuthorizedException`
   becomes `Forbidden`.
 - An operation that answers once does not report a failure by throwing: an exception LaunchPad doesn't know is an unexpected error, 500 over
-  HTTP.
+  HTTP. Validation throws for a request with errors whose response has no case for them (see [below](#launchpad-owns-validation)).
 - The OpenAPI document and the `.proto` describe each error case, so generated clients see them.
 
 A **stream** still reports a failure by throwing, because it has no response to answer with
@@ -371,7 +371,7 @@ longer referenced or supported.
 - **A build can fail with LPAD1045.** It is reported for every request with rules whose response has no case for the failures, whether the
   rules are attributes, a `Validate` function, a class validator or those of a class or interface the request derives from. Make the response
   a union with an `UnprocessableEntity` case. Where you turn the error off, a request with errors throws `ValidationFailedException`, which
-  each transport answers as a validation failure.
+  each transport answers as a validation failure (over HTTP where the application calls `UseExceptionHandler()`).
 - The transports are packages the SDK adds: `Validation.AspNetCore`, `Validation.Grpc`, `Validation.HotChocolate` and `Validation.Blazor`.
 - `LaunchPadEnableValidation=false` turns it off in a project.
 

@@ -9,6 +9,8 @@ using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
+using ValidationResult = Rocket.Surgery.LaunchPad.Validation.ValidationResult;
+
 namespace Validation.Transports.Tests;
 
 /// <summary>What a handler answers: no case for the failures of a request.</summary>
@@ -92,6 +94,34 @@ public static partial class ScrapCraft
     }
 
     private static Craft Handle(Request request, Handled handled) => handled.Craft(request.Name);
+}
+
+/// <summary>The rule is in a validator the application registers itself, which only the running application knows.</summary>
+public static partial class WeighCraft
+{
+    public sealed record Request(string Name) : IRequest<Craft>;
+
+    private static Craft Handle(Request request, Handled handled) => handled.Craft(request.Name);
+}
+
+public sealed class WeighCraftValidator : IValidator<WeighCraft.Request>
+{
+    public ValueTask<ValidationResult> ValidateAsync(WeighCraft.Request value, CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(value.Name.Length > 0 ? ValidationResult.Valid : new([new("Name", "NotEmpty", "Name must not be empty")]));
+}
+
+/// <summary>Has a case for the failures, and may be null.</summary>
+public readonly union CheckedCraft(Craft, UnprocessableEntity);
+
+/// <summary>Declared in two parts, the first of which doesn't say that it is a request.</summary>
+public static partial class CheckCraft
+{
+    [Validate]
+    public sealed partial record Request([property: NotEmpty] string Name);
+
+    public sealed partial record Request : IRequest<CheckedCraft?>;
+
+    private static CheckedCraft? Handle(Request request, Handled handled) => handled.Craft(request.Name);
 }
 
 /// <summary>Counts the handlers that ran.</summary>

@@ -37,19 +37,27 @@ internal static class ValidatedResponses
     ///     <c>UnprocessableEntity</c> nor a <c>Problem</c> case. The <c>Outcome</c> of a received event carries them as its <c>Reject</c>.
     /// </summary>
     public static ITypeSymbol? Carrier(ITypeSymbol response) =>
-        UnionResults.TryRead(response, out var union, out var cases, out _) && ( union.Is(EventNames.Outcome) || cases.Any(c => c.Is(UnprocessableEntity) || c.Is(Problem)) )
+        UnionResults.TryRead(response, out var union, out var cases, out _) && ( response.Is(EventNames.Outcome) || cases.Any(c => c.Is(UnprocessableEntity) || c.Is(Problem)) )
             ? union
             : null;
+
+    /// <summary>
+    ///     Whether a request is read at this declaration. The generators are given each declaration that has a base list, and a partial type
+    ///     has its request interface on one of its parts, which need not be the first.
+    /// </summary>
+    public static bool IsRead(INamedTypeSymbol request, TypeDeclarationSyntax declaration) =>
+        request.DeclaringSyntaxReferences.Select(static z => z.GetSyntax()).OfType<TypeDeclarationSyntax>().FirstOrDefault(static z => z.BaseList is { }) == declaration;
 
     /// <summary>A request of this compilation whose response can't carry the failures of its rules, if it turns out to have some.</summary>
     public static UnansweredRequest? Unanswered(GeneratorSyntaxContext context)
     {
         var declaration = (TypeDeclarationSyntax)context.Node;
         // Nobody sends an abstract request or an interface: what derives from it has its rules, and is looked at itself.
-        if (context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol { IsAbstract: false } request) return null;
-        return  request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration 
-            ?   null  
-            :  Unanswered(request, request.Locations.FirstOrDefault()) is { } diagnostic ? new(request.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), diagnostic) : null ;
+        return context.SemanticModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol { IsAbstract: false } request
+         && IsRead(request, declaration)
+         && Unanswered(request, request.Locations.FirstOrDefault()) is { } diagnostic
+                ? new(request.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), diagnostic)
+                : null;
     }
 
     /// <summary>LPAD1045 for a request whose response can't carry the failures, or <see langword="null" />.</summary>

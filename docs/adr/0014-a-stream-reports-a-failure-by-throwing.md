@@ -31,5 +31,5 @@ A stream has no response to answer with. Its handler returns the stream before i
 
 - A failure a stream throws, or a request whose response has no case for it, is not in the signature, so the generated OpenAPI document and `.proto` do not state it.
 - Over HTTP the failure can only be answered before the first item is written. Once items are on the wire, an exception ends the response.
-- An application must call `UseExceptionHandler()` for a stream's failure to answer as problem details.
+- An application must call `UseExceptionHandler()` for a stream's failure, or that of a request whose response has no case for it, to answer as problem details.
 - The samples' `GetRocketLaunchRecords` streams `LaunchRecordModel` and throws `NotFoundException` for a missing rocket.

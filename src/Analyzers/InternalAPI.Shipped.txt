@@ -318,6 +318,9 @@ override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Mediators.MediatorLibrary.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Mediators.MediatorLibrary.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Mediators.MediatorLibrary.ToString() -> string!
@@ -1939,6 +1942,15 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest.Equals(Rocket.Su
 Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest.Type.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest.Type.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest.UnansweredRequest(string! Type, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel! Diagnostic) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse!
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.Deconstruct(out string! Response, out string! Union) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.Response.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.Response.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.Union.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.Union.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.ValidatedResponse(string! Response, string! Union) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponses
 Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorEmitter
 Rocket.Surgery.LaunchPad.Generation.InheritFromMembers
@@ -2682,7 +2694,10 @@ static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Typ
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Underlying(Microsoft.CodeAnalysis.ITypeSymbol! type) -> Microsoft.CodeAnalysis.ITypeSymbol!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponse? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponses.Carrier(Microsoft.CodeAnalysis.ITypeSymbol! response) -> Microsoft.CodeAnalysis.ITypeSymbol?
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponses.IsRead(Microsoft.CodeAnalysis.INamedTypeSymbol! request, Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponses.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> Microsoft.CodeAnalysis.ITypeSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponses.Unanswered(Microsoft.CodeAnalysis.GeneratorSyntaxContext context) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.UnansweredRequest?
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatedResponses.Unanswered(Microsoft.CodeAnalysis.INamedTypeSymbol! request, Microsoft.CodeAnalysis.Location? location) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel?

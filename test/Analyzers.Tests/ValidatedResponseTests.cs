@@ -108,8 +108,43 @@ public class ValidatedResponseTests() : GeneratorTest()
     // Nobody sends it.
     [Arguments("[Validate] public abstract record Request([property: NotEmpty] string Name) : IRequest<Rocket>;")]
     [Arguments("[Validate] public sealed record Options([property: NotEmpty] string Name);")]
+    // The case is that of a struct union that may be null.
+    [Arguments("[Validate] public sealed record Request([property: NotEmpty] string Name) : IRequest<Validated?>;")]
     public async Task Should_Not_Report_What_Has_Nothing_To_Answer(string request) =>
         await ( await Report(Operation(request, "Rocket")) ).Should().BeEmpty();
+
+    [Test]
+    public async Task Should_Report_A_Partial_Request_Whose_First_Part_Does_Not_Say_What_It_Is()
+    {
+        var reported = await Report(Operation("[Validate] public sealed partial record Request([property: NotEmpty] string Name); public sealed partial record Request : IRequest<Rocket>;", ""));
+
+        await reported.Should().HaveSingleItem();
+    }
+
+    // Nobody sends the abstract request or the interface: what derives from it is reported, once, where it is declared.
+    [Test]
+    [Arguments("abstract record Named(string Name)", "", 0)]
+    [Arguments("interface INamed { string Name { get; } }", "", 0)]
+    [Arguments("abstract record Named(string Name)", "public sealed record Mine(string Name) : Contracts.Named(Name);", 1)]
+    [Arguments("interface INamed { string Name { get; } }", "public sealed record Mine(string Name) : Contracts.INamed;", 1)]
+    public async Task Should_Report_What_Derives_From_A_Request_Of_A_Referenced_Assembly(string contract, string request, int count)
+    {
+        var name = contract.StartsWith("abstract", StringComparison.Ordinal) ? "Named" : "INamed";
+        var declaration = name == "Named" ? contract + " : IRequest<Rocket>;" : contract.Replace("INamed", "INamed : IRequest<Rocket>", StringComparison.Ordinal);
+        var library = await Application
+                           .WithProjectName("Contracts")
+                           .AddSources(Header + $"namespace Contracts {{ public record Rocket(string Name); public {declaration} }}")
+                           .Build()
+                           .GenerateAsync(TestContext.CancellationToken);
+        var source = Header + $"namespace Sample.Core {{ {request} public static partial class Rules {{ private static void Validate(IValidationBuilder<Contracts.{name}> v) => v.Ensure(x => x.Name).NotEmpty(); }} }}";
+        var reported = await Report(source, library);
+
+        await reported.Length.Should().BeEqualTo(count);
+        foreach (var diagnostic in reported)
+        {
+            await Text(source, diagnostic).Should().BeEqualTo("Mine");
+        }
+    }
 
     // The rules are in the library, which its manifest says.
     [Test]

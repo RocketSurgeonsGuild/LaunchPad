@@ -624,7 +624,8 @@ above. GraphQL hosts skip streams (LPAD1015).
 
 A stream has no response to answer with, so it can also fail by throwing, when its first item is asked for. A request with no response (an
 `IRequest`) has none either, and throws the same exceptions. They are in `Rocket.Surgery.LaunchPad.Foundation`, except
-`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules:
+`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules, one
+whose response has no case for the failures included:
 
 | Exception                   | HTTP | gRPC                 | GraphQL code      | `case`         |
 | --------------------------- | ---- | -------------------- | ----------------- | -------------- |
@@ -640,7 +641,8 @@ Over HTTP the exception handler answers an exception as ProblemDetails, so the a
 LaunchPad's interceptors answer it.
 
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
-by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP).
+by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP). The one
+exception is a request that breaks its rules and whose response has no case for that, which [validation](#validation) reports when you build.
 
 ### Optimistic concurrency
 
@@ -961,7 +963,8 @@ A request with rules whose response is not a union with an `UnprocessableEntity`
 LPAD1045, an error: nothing could carry its failures. It doesn't matter where the rules are: on the request's members, in a `Validate`
 function or a class validator, or on a class or an interface the request derives from, in another assembly too. Rules you add to a request of
 another assembly are reported at the function. Such a request never reaches its handler either: when it has errors, sending it throws
-`ValidationFailedException`, which every transport answers as a validation failure. That is also what happens for a validator only the
+`ValidationFailedException`, which every transport answers as a validation failure (over HTTP where the application calls
+`UseExceptionHandler()`). That is also what happens for a validator only the
 running application knows, such as an `IValidator<T>` you register yourself. A stream request has no response to answer with: its stream
 throws `ValidationFailedException` when its first item is asked for, whatever its items are. A request with no response (an
 `IRequest`) has none either, and sending one that has errors throws the same; give it a union response with `NoContent` as its value

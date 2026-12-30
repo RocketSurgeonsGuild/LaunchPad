@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 using Grpc.Core;
 using Grpc.Net.Client;
 
+using Keryx;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +16,7 @@ using ProtoBuf.Grpc.Client;
 using ProtoBuf.Grpc.Server;
 
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation;
 
 namespace Validation.Transports.Tests;
 
@@ -112,6 +115,33 @@ public class InvalidRequestTests
         }
     }
 
+    [Test]
+    public async Task Should_Throw_For_A_Validator_The_Application_Registers_Itself()
+    {
+        await using var app = await Start();
+        await using var scope = app.Services.CreateAsyncScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+        await Assert.That(async () => await sender.Send(new WeighCraft.Request(""), Cancellation)).Throws<ValidationFailedException>();
+        await Handlers(app).Should().BeEqualTo(0);
+
+        await sender.Send(new WeighCraft.Request("Falcon"), Cancellation);
+        await Handlers(app).Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Answer_With_The_Case_Of_A_Union_That_May_Be_Null()
+    {
+        await using var app = await Start();
+        await using var scope = app.Services.CreateAsyncScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+        var result = await sender.Send(new CheckCraft.Request(""), Cancellation);
+
+        await ( result!.Value.Value is UnprocessableEntity ).Should().BeTrue();
+        await Handlers(app).Should().BeEqualTo(0);
+    }
+
     private static int Handlers(WebApplication app) => app.Services.GetRequiredService<Handled>().Count;
 
     private static async Task<WebApplication> Start()
@@ -120,6 +150,7 @@ public class InvalidRequestTests
         builder.WebHost.UseTestServer();
         builder.Logging.SetMinimumLevel(LogLevel.Critical);
         builder.Services.AddSingleton<Handled>();
+        builder.Services.AddSingleton<IValidator<WeighCraft.Request>, WeighCraftValidator>();
         builder.Services.AddJsonTypeInfoResolver(CraftsJsonContext.Default);
         builder.Services.AddControllers().AddApplicationPart(typeof(CraftsController).Assembly);
         builder.Services.AddCodeFirstGrpc();
