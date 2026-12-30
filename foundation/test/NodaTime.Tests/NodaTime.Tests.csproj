@@ -15,5 +15,8 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
+        <Compile Include="$(SharedTests)JointTest.cs" LinkBase="Shared" />
+        <!-- The Imports Dovetail generates, which JointTest reads the joints from. -->
+        <Using Include="$(MSBuildProjectName)" />
     </ItemGroup>
 </Project>

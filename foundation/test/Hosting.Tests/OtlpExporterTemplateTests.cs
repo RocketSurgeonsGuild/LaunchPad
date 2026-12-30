@@ -156,7 +156,7 @@ public class OtlpExporterTemplateTests
         meter.CreateCounter<long>("probe").Add(1);
         host.Dispose();
 
-        // The host has sent what it had by now, and the listener answers one request after the other: once this one is answered, there is no more.
+        // An exporter sends what it has inside Dispose() and is done when that returns, and the listener answers one request after the other: once this one is answered, there is no more.
         using var client = new HttpClient();
         using var end = await client.GetAsync($"http://127.0.0.1:{port}/end");
         var exported = paths.Distinct().Where(path => path != "/end").Order().ToArray();

@@ -6,7 +6,7 @@ using Joinery.Dovetail.Joints;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AspNetCore.Tests.Joints;
+namespace Rocket.Surgery.LaunchPad.Testing;
 
 /// <summary>
 ///     Creates joint contexts for the joint tests, with a Specular provider seeded the way an application seeds it.
