@@ -11,8 +11,8 @@
         <!-- (Not RepositoryRoot, which Rocket.Surgery.AssemblyInfo sets while it builds.) -->
         <LaunchPadRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</LaunchPadRoot>
         <!-- the packages every application can use, and the tests that cover several areas -->
-        <FoundationSource>$(LaunchPadRoot)src/</FoundationSource>
-        <FoundationTests>$(LaunchPadRoot)test/</FoundationTests>
+        <FoundationSource>$(LaunchPadRoot)foundation/src/</FoundationSource>
+        <FoundationTests>$(LaunchPadRoot)foundation/test/</FoundationTests>
         <!-- events: publishing, the outbox and the inbox, the transports and AsyncAPI -->
         <EventingSource>$(LaunchPadRoot)eventing/src/</EventingSource>
         <EventingTests>$(LaunchPadRoot)eventing/test/</EventingTests>
@@ -29,6 +29,6 @@
         <SampleSource>$(LaunchPadRoot)sample/</SampleSource>
         <SampleTests>$(LaunchPadRoot)test/</SampleTests>
         <!-- source the test projects of every area link -->
-        <SharedTests>$(LaunchPadRoot)test/Shared/</SharedTests>
+        <SharedTests>$(LaunchPadRoot)foundation/test/Shared/</SharedTests>
     </PropertyGroup>
 </Project>
