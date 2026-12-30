@@ -34,18 +34,6 @@ internal enum BindingSource
     Ignored,
 }
 
-internal sealed record RequestKindModel(string RequestInterface, RequestKind Kind, int ResponseTypeArgumentIndex);
-
-/// <summary>How the servers reach the mediator: the sender they inject, its methods and the unit type of a void response.</summary>
-internal sealed record ProfileModel(
-    string Name,
-    string SenderType,
-    string SendMethod,
-    string StreamMethod,
-    string UnitType,
-    EquatableArray<RequestKindModel> Kinds
-);
-
 /// <summary>How a server turns a route, query or header string into a member's value.</summary>
 internal enum ParseKind
 {
@@ -265,9 +253,6 @@ internal sealed record OperationModel(
     /// <summary>The type the transport carries: the input type when one is declared, otherwise the request.</summary>
     public string WireType => InputType ?? RequestType;
 
-    /// <summary>The type the handler returns: the union for a union response, otherwise the response.</summary>
-    public string? DispatchResponseType => Union?.Type ?? ResponseType;
-
     /// <summary>The item type a stream operation's handler produces: the union for a stream of unions, otherwise the response.</summary>
     public string? StreamItemType => Union is { } union ? union.Nullable ? union.Type + "?" : union.Type : ResponseTypeNotNull;
 }
@@ -301,7 +286,8 @@ internal sealed record HostModel(
     bool HasApiVersioning,
     bool CanExportProto,
     bool HasOpenApi,
-    ProfileModel? Profile,
+    // The project references Keryx. Without it (LPAD1002) the host serves nothing and has no operations.
+    bool HasMediator,
     EquatableArray<OperationModel> Operations,
     EquatableArray<DiagnosticInfo> Diagnostics,
     LocationInfo? Location,

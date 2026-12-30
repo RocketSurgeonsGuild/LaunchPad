@@ -14,7 +14,7 @@ public static partial class ModuleInitializer
     [ModuleInitializer]
     public static void Init()
     {
-        // Info and up, so warnings and infos (LPAD1011, LPAD1016, LPAD1023, ...) are part of every snapshot, not only errors.
+        // Info and up, so warnings (LPAD1015, LPAD1023, LPAD1030, ...) are part of every snapshot, not only errors.
         VerifyGeneratorTextContext.Initialize(DiagnosticSeverity.Info, Customizers.Empty);
         // A code fix's edits are a diff of the original and fixed syntax trees, which Roslyn computes differently once it has re-parsed an
         // evicted tree (under load): the fixed document itself, snapshotted in full, is what the snapshot pins.

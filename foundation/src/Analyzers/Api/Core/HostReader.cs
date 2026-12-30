@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
+using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
@@ -13,7 +14,7 @@ internal static class HostReader
     public static HostModel Read(
         INamedTypeSymbol host,
         Compilation compilation,
-        (ProfileModel? Profile, string? Problem) profile,
+        bool hasMediator,
         IReadOnlyDictionary<string, DocumentationEntry> documentation,
         CancellationToken cancellationToken
     )
@@ -25,9 +26,9 @@ internal static class HostReader
         var hostNoun = Naming.HostNoun(host.Name);
         var group = String(hostArgs, "Group") ?? Naming.KebabCase(hostNoun);
 
-        if (profile.Profile is null && kind != HostKind.Unknown)
+        if (!hasMediator && kind != HostKind.Unknown)
         {
-            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.NoMediatorProfile, LocationInfo.From(host), host.Name, profile.Problem ?? "unknown"));
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.NoMediator, LocationInfo.From(host), host.Name, "the project does not reference " + KeryxMediator.Name));
         }
 
         var entries = host.GetAttributes()
@@ -40,14 +41,14 @@ internal static class HostReader
         var authorizes = CanAuthorize(host, kind, entries, diagnostics);
         var isServed = HasAddress(host, kind, settings, declaredRoutes, diagnostics) && authorizes && host.ContainingType is null;
         var operations = new List<OperationModel>();
-        if (isServed && profile.Profile is { } mediator)
+        if (isServed && hasMediator)
         {
             // A proto-first host implements the rpcs of its Grpc.Tools service base: each operation is matched to one.
             var serviceBase = kind == HostKind.GrpcProtoService ? HostInference.ProtoServiceBase(host) : null;
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var operation = ReadOperation(entry, host, hostNoun, kind, mediator, compilation, documentation, diagnostics);
+                var operation = ReadOperation(entry, host, hostNoun, kind, compilation, documentation, diagnostics);
                 if (operation is { } && serviceBase is { }) operation = ProtoRpcs.Match(host, serviceBase, operation, diagnostics);
                 if (operation is { }) operations.Add(operation);
             }
@@ -93,7 +94,7 @@ internal static class HostReader
             kind == HostKind.GrpcService && compilation.GetTypeByMetadataName("ProtoBuf.Grpc.Reflection.SchemaGenerator") is { },
             // The OpenAPI transformers need Microsoft.AspNetCore.OpenApi; without it an HTTP host describes itself through metadata alone.
             kind is HostKind.MinimalApi or HostKind.Controller && compilation.GetTypeByMetadataName(OpenApiEmit.TransformerContext) is { },
-            profile.Profile,
+            hasMediator,
             operations.ToEquatableArray(),
             diagnostics.ToEquatableArray(),
             LocationInfo.From(host),
@@ -108,7 +109,6 @@ internal static class HostReader
         INamedTypeSymbol host,
         string hostNoun,
         HostKind hostKind,
-        ProfileModel profile,
         Compilation compilation,
         IReadOnlyDictionary<string, DocumentationEntry> documentation,
         List<DiagnosticInfo> diagnostics
@@ -120,11 +120,11 @@ internal static class HostReader
         var apiOperation = Named(request.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ApiOperationAttribute)));
         var name = Naming.OperationName(request.Name, request.ContainingType?.Name);
 
-        // Response and request kind, from the profile.
-        var (requestKind, response) = MatchKind(request, profile);
+        // Response and request kind, from the interface the request implements.
+        var (requestKind, response) = MatchKind(request);
         if (requestKind == RequestKind.Infer)
         {
-            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.ResponseNotFound, location, request.ToDisplayString(), profile.Name));
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.ResponseNotFound, location, request.ToDisplayString(), KeryxMediator.Name));
             return null;
         }
 
@@ -180,8 +180,8 @@ internal static class HostReader
             response = valueCase;
         }
 
-        // A response, or a union's value case, is void when it's the mediator's unit type.
-        var isUnit = response is { } && requestKind != RequestKind.Stream && response.Is(profile.UnitType);
+        // A response, or a union's value case, is void when it's NoContent.
+        var isUnit = response is { } && requestKind != RequestKind.Stream && response.Is(KeryxMediator.UnitType);
         if (isUnit) requestKind = RequestKind.Void;
 
         // An input type that the transport carries instead of the request, converted with Create().
@@ -669,14 +669,14 @@ internal static class HostReader
         return null;
     }
 
-    private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request, ProfileModel profile)
+    private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request)
     {
-        foreach (var kind in profile.Kinds)
+        foreach (var kind in KeryxMediator.Requests)
         {
-            var match = request.AllInterfaces.FirstOrDefault(i => i.Is(kind.RequestInterface));
+            var match = request.AllInterfaces.FirstOrDefault(i => i.Is(kind.MetadataName));
             if (match is null) continue;
             var response = match.Arity > kind.ResponseTypeArgumentIndex ? match.TypeArguments[kind.ResponseTypeArgumentIndex] : null;
-            return (kind.Kind, response);
+            return ((RequestKind)(int)kind.Shape, response);
         }
 
         return (RequestKind.Infer, null);
@@ -1018,7 +1018,6 @@ internal static class HostReader
          || type.AllInterfaces.Any(i => i.Is("System.IParsable`1"))
          || TryParseMethods(type).Any(m => m.Parameters.Length is 2 or 3 && m.Parameters[^1].RefKind == RefKind.Out),
     };
-
 
     private static string NormalizeRoute(string route) => string.Join("/", route.Trim('/').Split('/').Select(s => s.StartsWith("{", StringComparison.Ordinal) ? "{}" : s.ToLowerInvariant()));
 

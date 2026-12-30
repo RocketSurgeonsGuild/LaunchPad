@@ -1514,7 +1514,6 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1010 | Error    | The host isn't `partial` (Minimal API: `static partial`). Has a code fix.                                  |
 | LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                                   |
 | LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                           |
-| LPAD1016 | Info     | An operation is skipped because Keryx can't dispatch it on that host.                                      |
 | LPAD1017 | Error    | The host's transport can't be inferred, or its library isn't referenced.                                   |
 | LPAD1019 | Error    | A query operation is listed on a mutation host.                                                            |
 | LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                     |
@@ -1549,7 +1548,8 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.           |
 | LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                |
 
-LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
+LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for
+other mediators. The IDs aren't reused.
 
 ## Limitations
 

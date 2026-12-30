@@ -85,7 +85,7 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
         ITypeSymbol? response = null;
         foreach (var implemented in request.AllInterfaces)
         {
-            foreach (var kind in MediatorLibraries.Keryx.Requests)
+            foreach (var kind in KeryxMediator.Requests)
             {
                 if (kind.Shape != MediatorRequestShape.Unary) continue;
                 if (implemented.Is(kind.MetadataName) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)

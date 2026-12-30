@@ -126,7 +126,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
 
     private static MediatorRequestInterface? RequestInterface(string name)
     {
-        foreach (var request in MediatorLibraries.Keryx.Requests)
+        foreach (var request in KeryxMediator.Requests)
         {
             if (request.MetadataName == name) return request;
         }
@@ -163,7 +163,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
             ? underlying
             : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
 
-    private static bool IsUnit(ITypeSymbol type) => MediatorLibraries.UnitTypes.Contains(MetadataName(type.OriginalDefinition));
+    private static bool IsUnit(ITypeSymbol type) => MetadataName(type.OriginalDefinition) == KeryxMediator.UnitType;
 
     // The application's context names the type, so it must be public all the way down; primitives need no listing.
     private static bool IsListable(ITypeSymbol type) =>

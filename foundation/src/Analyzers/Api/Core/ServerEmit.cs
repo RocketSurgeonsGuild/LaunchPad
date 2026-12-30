@@ -109,9 +109,9 @@ namespace /*Namespace*/
 
     /// <summary>
     ///     The handler's or action's parameters as syntax: route, query (no body), header and service members, the body, then the sender
-    ///     (when <paramref name="service" /> is given) and the cancellation token.
+    ///     (when <paramref name="withSender" /> is set) and the cancellation token.
     /// </summary>
-    public static IEnumerable<(CodeParameter Parameter, bool HasTryParse, bool IsOptional)> Parameters(OperationModel operation, string? service, string cancellationToken)
+    public static IEnumerable<(CodeParameter Parameter, bool HasTryParse, bool IsOptional)> Parameters(OperationModel operation, bool withSender, string cancellationToken)
     {
         foreach (var member in operation.Members)
         {
@@ -132,7 +132,7 @@ namespace /*Namespace*/
         }
 
         if (operation.HasBody) yield return (ApiSyntax.Parameter(Type(operation.WireType), "__body", Attribute("global::Microsoft.AspNetCore.Mvc.FromBody")), false, false);
-        if (service is { }) yield return (ApiSyntax.Parameter(Type(service), ServerDispatch.SenderParameter, Attribute("global::Microsoft.AspNetCore.Mvc.FromServices")), false, false);
+        if (withSender) yield return (ApiSyntax.Parameter(Type(ServerDispatch.SenderType), ServerDispatch.SenderParameter, Attribute("global::Microsoft.AspNetCore.Mvc.FromServices")), false, false);
         yield return (ApiSyntax.Parameter(Type(CancellationTokenType), cancellationToken), false, false);
     }
 

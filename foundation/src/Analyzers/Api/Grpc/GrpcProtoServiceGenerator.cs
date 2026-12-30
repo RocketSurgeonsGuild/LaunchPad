@@ -112,33 +112,24 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
         foreach (var host in hosts)
         {
             foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            if (host.Profile is null) continue;
+            if (!host.HasMediator) continue;
             if (!mappingReferenced)
             {
                 output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.MappingNotReferenced, host.Location, host.Name).ToDiagnostic());
                 continue;
             }
 
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GrpcProto.g.cs"), Write(host, host.Profile, mappers, output));
+            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GrpcProto.g.cs"), Write(host, mappers, output));
         }
     }
 
-    private static string Write(HostModel host, ProfileModel profile, Dictionary<(string Source, string Destination), MappingModel> mappers, SourceProductionContext output)
+    private static string Write(HostModel host, Dictionary<(string Source, string Destination), MappingModel> mappers, SourceProductionContext output)
     {
         var methods = new List<CodeMember>();
         foreach (var operation in host.Operations)
         {
-            if (ServerDispatch.ServiceType(profile, operation) is not { } service)
-            {
-                output.ReportDiagnostic(
-                    DiagnosticInfo.Create(ApiDiagnostics.FeatureSkipped, operation.Location, operation.Name, host.Name, $"the {profile.Name} profile cannot dispatch {ServerEmit.KindName(operation.Kind)} operations")
-                                  .ToDiagnostic()
-                );
-                continue;
-            }
-
             // Grpc.AspNetCore puts the attributes of the rpc's override on its endpoint.
-            if (Operation(host, profile, operation, service, mappers, output) is { } method) methods.Add(method.WithAttributeLists(ServerEmit.AuthorizationAttributes(host, operation, GeneratedDefaultPolicy)));
+            if (Operation(host, operation, mappers, output) is { } method) methods.Add(method.WithAttributeLists(ServerEmit.AuthorizationAttributes(host, operation, GeneratedDefaultPolicy)));
         }
 
         var version = typeof(GrpcProtoServiceGenerator).Assembly.GetName().Version;
@@ -159,9 +150,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
 
     private static CodeMethod? Operation(
         HostModel host,
-        ProfileModel profile,
         OperationModel operation,
-        string service,
         Dictionary<(string Source, string Destination), MappingModel> mappers,
         SourceProductionContext output
     )
@@ -207,12 +196,12 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
 
         if (missing) return null;
 
-        var send = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
+        var send = ServerDispatch.Send(operation, Ct);
         var body = new List<CodeStatement>
         {
             Var(
                 ServerDispatch.SenderParameter,
-                GetRequiredService(Type(service), Member(Invoke(Member("global::Grpc.Core.ServerCallContextExtensions", "GetHttpContext"), Id("context")), "RequestServices"))
+                GetRequiredService(Type(ServerDispatch.SenderType), Member(Invoke(Member("global::Grpc.Core.ServerCallContextExtensions", "GetHttpContext"), Id("context")), "RequestServices"))
             ),
             Var(Ct, Member(Id("context"), "CancellationToken")),
             Var("__request", operation.InputType is { } ? Invoke(Member(mappedRequest, "Create")) : mappedRequest),
@@ -247,21 +236,21 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
             var item = operation.Union is { }
                 ? Block(ServerEmit.UnionResult(operation, value => [Write(value!), Continue], Error, null, "__item"))
                 : Block(Write(Id("__item")));
-            body.Add(AwaitForEach("__item", ServerDispatch.Stream(send), Id(Ct), item));
+            body.Add(AwaitForEach("__item", send, Id(Ct), item));
         }
         else if (operation.Union is { })
         {
-            body.Add(Var("__response", Await(send.Call)));
+            body.Add(Var("__response", Await(send)));
             body.AddRange(ServerEmit.UnionResult(operation, value => [Return(Response(value))], Error, operation.ResponseNullable ? () => [notFound] : null));
         }
         else if (operation.Kind == RequestKind.Void)
         {
-            body.Add(Statement(Await(send.Call)));
+            body.Add(Statement(Await(send)));
             body.Add(Return(Response(null)));
         }
         else
         {
-            body.Add(Var("__response", Await(send.Call)));
+            body.Add(Var("__response", Await(send)));
             if (operation.ResponseNullable) body.Add(If(IsNull(Id("__response")), notFound));
             body.Add(Return(Response(operation.ResponseIsNullableValueType ? Member(Id("__response"), "Value") : Id("__response"))));
         }

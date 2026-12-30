@@ -32,13 +32,13 @@ internal static class HostPipeline
                          {
                              var ((hostNames, compilation), documentation) = pair;
                              if (hostNames.IsEmpty) return EquatableArray<HostModel>.Empty;
-                             var profile = ProfileResolver.Resolve(compilation);
+                             var hasMediator = ServerDispatch.HasMediator(compilation);
                              var referenced = Documentation.ById(documentation);
                              return hostNames
                                    .Select(name => compilation.GetTypeByMetadataName(name))
                                    .OfType<INamedTypeSymbol>()
                                    .Where(host => kinds.Contains(HostInference.Infer(host, compilation).Kind))
-                                   .Select(host => HostReader.Read(host, compilation, profile, referenced, cancellationToken))
+                                   .Select(host => HostReader.Read(host, compilation, hasMediator, referenced, cancellationToken))
                                    .ToArray()
                                    .ResolveCreatedLocations()
                                    .ToEquatableArray();
@@ -46,7 +46,6 @@ internal static class HostPipeline
                      )
                     .WithTrackingName("Hosts");
     }
-
 
     private static bool IsClass(SyntaxNode node, CancellationToken _) => node is ClassDeclarationSyntax;
 
