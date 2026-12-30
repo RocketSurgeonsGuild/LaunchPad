@@ -268,7 +268,9 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
             internal class HiddenController : CrudController<Settable>;
             """
         );
-        var result = await application.Build().GenerateAsync(TestContext.CancellationToken); await VerifyDiagnostics(result);
+        var result = await application.Build().GenerateAsync(TestContext.CancellationToken);
+
+        await VerifyDiagnostics(result);
     }
 
     [Test]

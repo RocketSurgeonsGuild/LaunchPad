@@ -114,7 +114,7 @@ internal static class JsonMetadataCoverage
     private static IEnumerable<string> JsonTypes(OperationModel operation)
     {
         if (operation.HasBody) yield return operation.WireType;
-        if (operation.ResponseTypeNotNull is not { } response) yield break;
+        if (operation.ResponseJsonType is not { } response) yield break;
         if (operation.Kind == RequestKind.Stream || ( operation.Kind != RequestKind.Void && !operation.ResponseIsUnit )) yield return response;
     }
 

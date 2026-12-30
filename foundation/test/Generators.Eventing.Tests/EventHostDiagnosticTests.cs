@@ -267,7 +267,7 @@ public sealed class PoliciesGenerator : IIncrementalGenerator
 {
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context) =>
-        context.RegisterSourceOutput(context.CompilationProvider, static (output, _) => output.AddSource("Policies.g.cs", "namespace Sample.Host { public static class Policies { public const string Crew = \"crew\"; public const int Night = 2; public const string Version = \"2\"; } }"));
+        context.RegisterSourceOutput(context.CompilationProvider, static (output, _) => output.AddSource("Policies.g.cs", "#pragma warning disable CS1591\nnamespace Sample.Host { public static class Policies { public const string Crew = \"crew\"; public const int Night = 2; public const string Version = \"2\"; } }"));
 }
 
 /// <summary>

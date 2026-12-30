@@ -34,7 +34,7 @@ public sealed record TestProjectBuilder
     private OutputKind _outputKind = OutputKind.DynamicallyLinkedLibrary;
     private ImmutableDictionary<string, string> _globalOptions = [];
     private ImmutableDictionary<string, ImmutableDictionary<string, string>> _fileOptions = [];
-    private CSharpParseOptions _parseOptions = CSharpParseOptions.Default;
+    private CSharpParseOptions _parseOptions = CSharpParseOptions.Default.WithDocumentationMode(DocumentationMode.Diagnose);
 
     private TestProjectBuilder(string name) => _name = name;
 
@@ -78,10 +78,13 @@ public sealed record TestProjectBuilder
     public TestProjectBuilder IgnoreOutputFile(string path) => this with { _ignoredFiles = _ignoredFiles.Add(path) };
 
     /// <summary>
-    ///     Names the compiler errors and warnings the project has, because its source is wrong or obsolete on purpose. Any other fails the test,
-    ///     and so does one of these that isn't reported.
+    ///     Names the compiler errors and warnings the source has, because it is wrong or obsolete on purpose. Any other fails the test, and so
+    ///     does one of these that isn't reported.
     /// </summary>
     public TestProjectBuilder ExpectCompilerDiagnostics(params string[] ids) => this with { _expected = _expected.Union(ids) };
+
+    /// <summary>Names the compiler errors and warnings a file a generator writes has, because the source it is written from is wrong.</summary>
+    public TestProjectBuilder ExpectCompilerDiagnosticsInGeneratedFiles(params string[] ids) => this with { _expected = _expected.Union(ids.Select(CompilerDiagnostics.InGeneratedFile)) };
 
     public TestProject Build()
     {
@@ -90,7 +93,7 @@ public sealed record TestProjectBuilder
         var solution = new AdhocWorkspace()
                       .CurrentSolution
                       .AddProject(id, _name, _name, LanguageNames.CSharp)
-                      .WithProjectCompilationOptions(id, new CSharpCompilationOptions(_outputKind, warningLevel: LatestWarningLevel))
+                      .WithProjectCompilationOptions(id, new CSharpCompilationOptions(_outputKind, warningLevel: CompilerDiagnostics.LatestWarningLevel))
                       .WithProjectParseOptions(id, _parseOptions)
                       .AddMetadataReferences(id, _references);
         foreach (var (index, source) in _sources.Index())
@@ -111,9 +114,6 @@ public sealed record TestProjectBuilder
         );
         return new(information, _parseOptions, _additionalTexts, _globalOptions, _fileOptions, _ignoredFiles, _expected);
     }
-
-    // The level the .NET SDK compiles with has every warning of its compiler; the one Roslyn starts from has those of long ago.
-    private const int LatestWarningLevel = 9999;
 
     private sealed class TestAdditionalText(string path, string text) : AdditionalText
     {
@@ -147,7 +147,7 @@ public sealed class TestProject(
     {
         var input = (CSharpCompilation)( await information.SourceProject.GetCompilationAsync(cancellationToken) )!;
         var options = new TestOptionsProvider(globalOptions, fileOptions);
-        var inputDiagnostics = input.GetDiagnostics(cancellationToken);
+        var inputDiagnostics = Diagnostics(input);
         var final = input;
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
         var results = ImmutableDictionary.CreateBuilder<Type, GeneratorTestResult>();
@@ -164,8 +164,8 @@ public sealed class TestProject(
             );
         }
 
-        CompilerDiagnostics.AssertCompiles(final, expected, cancellationToken);
-        diagnostics.AddRange(final.GetDiagnostics(cancellationToken));
+        CompilerDiagnostics.AssertCompiles(input, final, expected, cancellationToken);
+        diagnostics.AddRange(Diagnostics(final));
         var analyzerResults = ImmutableDictionary<Type, AnalyzerTestResult>.Empty;
         if (!information.Analyzers.IsEmpty)
         {
@@ -198,6 +198,9 @@ public sealed class TestProject(
         );
         foreach (var provider in information.CodeFixProviders.Values) result = await result.AddCodeFix(provider, cancellationToken);
         return result;
+
+        // Without the documentation the sources of the tests don't have.
+        ImmutableArray<Diagnostic> Diagnostics(Compilation compilation) => [.. compilation.GetDiagnostics(cancellationToken).Where(static diagnostic => !CompilerDiagnostics.IsDocumentation(diagnostic.Id))];
     }
 
     /// <summary>Compiles the project with what its generators write, for another project to reference.</summary>

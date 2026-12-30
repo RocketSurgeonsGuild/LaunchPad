@@ -401,7 +401,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             yield return Local(Type("global::Microsoft.Extensions.Primitives.StringValues"), raw, source);
             var item = member.HasNullableItems ? member.ParseType + "?" : member.ParseType!;
             yield return Var(list, New(Generic("global::System.Collections.Generic.List", Type(item)), Member(Id(raw), "Count")));
-            var add = Statement(Invoke(Member(Id(list), "Add"), Id("__parsed")));
+            var add = Statement(Invoke(Member(Id(list), "Add"), NotNull(member, Id("__parsed"))));
             yield return ForEach(
                 "__item",
                 Id(raw),
@@ -441,10 +441,13 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         yield return Local(Type(member.Type), name, member.DefaultIsNull ? NullForgiving(Default) : Default);
         yield return If(
             Not(isEmpty),
-            Block(If(Not(TryParse(member, Id(raw), parsed)), badRequest), Statement(Assign(Id(name), Id(parsed)))),
+            Block(If(Not(TryParse(member, Id(raw), parsed)), badRequest), Statement(Assign(Id(name), NotNull(member, Id(parsed))))),
             member.IsNullable ? null : badRequest
         );
     }
+
+    // A TryParse of the application's own need not say that its result isn't null when it returns true.
+    private static CodeExpression NotNull(MemberModel member, CodeExpression parsed) => member.DefaultIsNull && !member.IsNullable ? NullForgiving(parsed) : parsed;
 
     private static CodeExpression TryParse(MemberModel member, CodeExpression value, string result) => member.ParseKind switch
     {
@@ -511,7 +514,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         switch (operation.Kind)
         {
             case RequestKind.Stream:
-                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), send));
+                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), send));
                 yield break;
             case RequestKind.Void:
                 yield return Statement(Await(send));
@@ -560,7 +563,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         {
             case RequestKind.Stream:
                 // The stream is returned as it is, so its handler has nothing to await.
-                return (Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), false);
+                return (Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), false);
             case RequestKind.Void:
                 return (Type($"{Results}.NoContent"), true);
             case RequestKind.Unary:

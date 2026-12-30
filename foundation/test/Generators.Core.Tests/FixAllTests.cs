@@ -848,7 +848,10 @@ public class FixAllTests
 
         await ( await changed.GetDocument(document.Id)!.GetTextAsync(cancellationToken) ).ToString().Should().BeEqualTo(test.Expected);
         // Nothing is left to fix, and what the generators write for the fixed code compiles with it.
-        CompilerDiagnostics.AssertCompiles(( await changed.GetCompilationAsync(cancellationToken) )!, [], cancellationToken);
+        var compilation = ( await changed.GetCompilationAsync(cancellationToken) )!;
+        var generated = new List<SyntaxTree>();
+        foreach (var written in await changed.GetSourceGeneratedDocumentsAsync(cancellationToken)) generated.Add(( await written.GetSyntaxTreeAsync(cancellationToken) )!);
+        CompilerDiagnostics.AssertCompiles(compilation.RemoveSyntaxTrees(generated), compilation, [], cancellationToken);
         var left = await Report(changed, cancellationToken);
         await left.Where(z => z.Id == test.Id && z.Location.SourceTree?.FilePath == Input).Should().BeEmpty();
     }
