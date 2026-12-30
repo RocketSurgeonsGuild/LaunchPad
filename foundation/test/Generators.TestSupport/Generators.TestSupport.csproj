@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- What the tests of the generators have in common: a library, not a test project. -->
+        <IsTestProject>false</IsTestProject>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)CompilerDiagnostics.cs" Link="Shared/CompilerDiagnostics.cs" />
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="TUnit.Core" />
+        <PackageReference Include="Verify.TUnit" />
+        <PackageReference Include="Rocket.Surgery.Extensions.Testing.TUnit" />
+        <PackageReference Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" />
+        <PackageReference Include="Verify.SourceGenerators" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+        <PackageReference Include="Microsoft.CodeAnalysis.Common" />
+        <PackageReference Include="Microsoft.CodeAnalysis.Features" />
+        <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" />
+        <!-- the version the analyzer assembly compiles against (MSB3277 otherwise) -->
+        <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+        <Using Include="Rocket.Surgery.Extensions.Testing" />
+    </ItemGroup>
+    <!-- What the servers of the tests are compiled against. None of their generators runs on a test project. -->
+    <ItemGroup>
+        <PackageReference Include="Keryx" ExcludeAssets="analyzers;build;buildTransitive" />
+        <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
+        <PackageReference Include="protobuf-net.Grpc.Reflection" />
+        <PackageReference Include="HotChocolate" />
+        <!-- Proto-first gRPC hosts: Grpc.Tools' service bases (Grpc.Core.Api), proto messages (Google.Protobuf), MapGrpcService, and the mappings. -->
+        <PackageReference Include="Grpc.AspNetCore" />
+        <PackageReference Include="ZeroAlloc.Mapping" ExcludeAssets="analyzers" />
+        <!-- The rule attributes, which the transformers state in the schemas. -->
+        <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
+        <!-- What the generated event hosts derive from and register. -->
+        <ProjectReference Include="$(EventingSource)Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
+        <ProjectReference Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" />
+    </ItemGroup>
+</Project>

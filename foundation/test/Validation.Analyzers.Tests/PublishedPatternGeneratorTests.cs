@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using Rocket.Surgery.LaunchPad.Analyzers.Validation;
+
 namespace Validation.Analyzers.Tests;
 
 /// <summary>
@@ -52,6 +54,38 @@ public class PublishedPatternGeneratorTests
         );
     }
 
+    [Test]
+    public async Task Should_Report_A_Reference_To_A_Group_No_Schema_Can_State()
+    {
+        var reported = await Reported(
+            """
+            [Validate]
+            public sealed partial class Launcher
+            {
+                [Matches(@"^(\w)\1{2}$")]
+                public string? Published { get; set; }
+
+                [Matches(@"^(?:(a)|b)*\1$")]
+                public string? Repeated { get; set; }
+
+                [Matches(@"^(?:(a)|b\1)$")]
+                public string? OtherAlternative { get; set; }
+
+                [Matches(@"(?<=(a)\1)b")]
+                public string? Lookbehind { get; set; }
+            }
+            """
+        );
+
+        await reported.Should().BeEquivalentTo(
+            [
+                """The pattern '^(?:(a)|b)*\1$' of 'Repeated' is left out of the OpenAPI and AsyncAPI documents: '\1' refers to a group that ECMA-262 and .NET don't capture in the same way""",
+                """The pattern '^(?:(a)|b\1)$' of 'OtherAlternative' is left out of the OpenAPI and AsyncAPI documents: '\1' refers to a group that ECMA-262 and .NET don't capture in the same way""",
+                """The pattern '(?<=(a)\1)b' of 'Lookbehind' is left out of the OpenAPI and AsyncAPI documents: '\1' refers to a group that ECMA-262 and .NET don't capture in the same way""",
+            ]
+        );
+    }
+
     // What agrees, what is checked the way it is published, and what no schema states anyway.
     [Test]
     public async Task Should_Not_Report_A_Pattern_A_Schema_States_Or_Never_Does()
@@ -85,15 +119,21 @@ public class PublishedPatternGeneratorTests
                     v.Ensure(x => x.Built).Matches("(?i)^abc$").When(x => x.Stated != null);
                 }
             }
-            """
+            """,
+            // the generator that implements [GeneratedRegex] doesn't run here
+            "CS9248"
         );
 
         await reported.Should().BeEmpty();
     }
 
-    private static async Task<IReadOnlyList<string>> Reported(string source)
+    private static async Task<IReadOnlyList<string>> Reported(string source, params string[] expected)
     {
-        var result = await TestBuilder.Generate(Usings + source);
+        var result = await TestBuilder
+                          .Create()
+                          .WithGenerator<ValidatorGenerator>()
+                          .AddSources("#nullable enable\n" + Usings + source)
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken, expected);
         return
         [
             .. result.Results.Values

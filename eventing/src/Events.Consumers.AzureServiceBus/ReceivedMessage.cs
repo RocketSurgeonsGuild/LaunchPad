@@ -22,7 +22,7 @@ internal static class ReceivedMessage
         var (traceParent, traceState) = Trace(message);
         return new()
         {
-            Id = Text(message, "id") ?? ( message.MessageId is { Length: > 0 } id ? id : BrokerId(message) ),
+            Id = Id(message),
             Name = Text(message, "type"),
             Source = Text(message, "source"),
             Time = Attribute(message, "time") switch
@@ -39,6 +39,10 @@ internal static class ReceivedMessage
             Content = message.GetRawAmqpMessage().Body.BodyType is AmqpMessageBodyType.Data ? message.Body.ToMemory() : default,
         };
     }
+
+    /// <summary>The ID of the event in a message, or what identifies it when its sender gave it none.</summary>
+    /// <param name="message">The message.</param>
+    public static string Id(ServiceBusReceivedMessage message) => Text(message, "id") ?? ( message.MessageId is { Length: > 0 } id ? id : BrokerId(message) );
 
     // The numbers start again when the subscription is made again, and an inbox would take the new messages for the old ones.
     private static string BrokerId(ServiceBusReceivedMessage message) =>

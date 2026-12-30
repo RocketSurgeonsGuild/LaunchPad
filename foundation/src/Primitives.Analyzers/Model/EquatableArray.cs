@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model;
 
 /// <summary>
-///     An immutable array compared by its items, so a model that holds one stays cacheable in an incremental generator.
+///     An immutable array compared by its items, so a model that holds one compares by its value.
 /// </summary>
 internal readonly struct EquatableArray<T>(ImmutableArray<T> items) : IEquatable<EquatableArray<T>>, IEnumerable<T>
     where T : IEquatable<T>

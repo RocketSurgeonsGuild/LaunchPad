@@ -35,7 +35,7 @@ builder
         }
     )
    .ModifyRequestOptions(
-        options => options.IncludeExceptionDetails = true
+        options => options.IncludeExceptionDetails = builder.Environment.IsDevelopment()
     );
 
 var app = await builder.ConfigureDovetail();

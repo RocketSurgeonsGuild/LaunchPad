@@ -94,11 +94,11 @@ static Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsModel.Configure(Mic
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsModel.KeepTimes(Microsoft.EntityFrameworkCore.Metadata.IMutableModel! model) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsModel.Remove(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! model) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsServiceCollectionExtensions.AddEventsTo<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitNotSeen(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! eventId) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitUnknown(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! eventId) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogInDoubt(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! eventId) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitNotSeen(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! cloudEventId) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitUnknown(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! cloudEventId) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogInDoubt(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! cloudEventId) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogNotChecked(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception! exception, System.Type! dbContext) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogNothingCommitted(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! eventId) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogNothingCommitted(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! cloudEventId) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogUntested(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! dbContext, string? provider) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.TestedProviders.Contains(string? provider) -> bool
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes.Began(System.Data.Common.DbTransaction! transaction, Microsoft.EntityFrameworkCore.DbContext? context) -> void

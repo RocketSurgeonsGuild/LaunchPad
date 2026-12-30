@@ -164,6 +164,49 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
         await ( await host.WithContext(context => context.Set<OutboxLease>().CountAsync(Cancellation)) ).Should().BeEqualTo(0);
     }
 
+    // A server that is busy, or has just started, takes its time for the first query. Here it would take five seconds, without waiting for them.
+    [Test]
+    public async Task Should_Give_A_Busy_Database_Time_For_Its_First_Query()
+    {
+        var reads = new Reads((read, limit, _) => read == 0 && limit < 5 ? throw new TimeoutException("The query took longer than it may.") : Task.CompletedTask);
+        using var host = BuildWith(reads);
+
+        await host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation);
+
+        await reads.Limits.Count.Should().BeEqualTo(2);
+        await reads.Limits[1].Should().BeEqualTo(2);
+    }
+
+    // Only the read that must not wait has the short limit, not the one after it that asks whether the database answers at all.
+    [Test]
+    public async Task Should_Try_Again_When_A_Busy_Database_Answered_Late_Once()
+    {
+        var reads = new Reads((read, _, _) => read == 1 ? throw new TimeoutException("The query took longer than it may.") : Task.CompletedTask);
+        using var host = BuildWith(reads);
+
+        await host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation);
+
+        var usual = reads.Limits[0];
+        await usual.Should().BeGreaterThan(2);
+        await string.Join(' ', reads.Limits).Should().BeEqualTo($"{usual} 2 {usual} {usual} 2");
+    }
+
+    // SqlClient has exceptions of its own for a query that is cancelled while it runs. This takes the 15 seconds the whole check has.
+    [Test]
+    public async Task Should_Say_That_The_Database_Did_Not_Answer()
+    {
+        var reads = new Reads(
+            async (_, _, token) =>
+            {
+                await Task.Delay(Timeout.Infinite, token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                throw new InvalidOperationException("Operation cancelled by user.");
+            }
+        );
+        using var host = BuildWith(reads);
+
+        await Assert.That(() => host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation)).Throws<TimeoutException>().WithMessageContaining("did not answer in 15 seconds");
+    }
+
     // Once for each context, however many outboxes and inboxes it has and however often it is asked.
     [Test]
     public async Task Should_Warn_Once_Of_A_Database_LaunchPad_Is_Not_Tested_On()
@@ -205,6 +248,9 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
         await Untested.Should().BeEmpty();
     }
 
+    private IHost BuildWith(IInterceptor interceptor) =>
+        Build(new FakeSender(), services: services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(interceptor)));
+
     /// <summary>All connections of an application share one cache, and with it their locks.</summary>
     private IHost BuildShared(IInterceptor? interceptor, Action<IServiceCollection>? services = null, bool sends = true)
     {
@@ -225,6 +271,26 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
             await using var command = connection.CreateCommand();
             command.CommandText = "PRAGMA read_uncommitted = 1";
             await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>Notes how long each query may take, and does something before it.</summary>
+    private sealed class Reads(Func<int, int, CancellationToken, Task> before) : DbCommandInterceptor
+    {
+        public List<int> Limits { get; } = [];
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            // Not the statement that writes the row.
+            if (eventData.CommandSource != CommandSource.LinqQuery) return result;
+            Limits.Add(command.CommandTimeout);
+            await before(Limits.Count - 1, command.CommandTimeout, cancellationToken);
+            return result;
         }
     }
 

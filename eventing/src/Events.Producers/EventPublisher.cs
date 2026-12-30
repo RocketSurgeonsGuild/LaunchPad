@@ -145,9 +145,9 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
     [LoggerMessage(LogLevel.Debug, "{EventType} was published, but no event host lists it")]
     private partial void LogNotListed(Type eventType);
 
-    [LoggerMessage(LogLevel.Error, "{EventType} ({EventId}) was committed, but an event host could not push it to its clients")]
-    private partial void LogNotPushed(Exception exception, Type eventType, string eventId);
+    [LoggerMessage(LogLevel.Error, "{EventType} ({CloudEventId}) was committed, but an event host could not push it to its clients")]
+    private partial void LogNotPushed(Exception exception, Type eventType, string cloudEventId);
 
-    [LoggerMessage("{Pusher} was given up while it pushed {EventType} ({EventId}), and failed later")]
-    private partial void LogFailedLate(LogLevel level, Exception exception, Type pusher, Type eventType, string eventId);
+    [LoggerMessage("{Pusher} was given up while it pushed {EventType} ({CloudEventId}), and failed later")]
+    private partial void LogFailedLate(LogLevel level, Exception exception, Type pusher, Type eventType, string cloudEventId);
 }

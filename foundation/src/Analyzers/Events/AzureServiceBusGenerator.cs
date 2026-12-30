@@ -33,21 +33,25 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = EventHostPipeline.Hosts(context)
-                                     .Select(static (hosts, _) => hosts.Where(host => host.Transport == EventTransportKind.AzureServiceBus).ToEquatableArray())
-                                     .WithTrackingName("AzureServiceBusHosts");
+        var readings = EventHostPipeline.Readings(context).Select(static (hosts, _) => hosts.Where(reading => reading.Host.Transport == EventTransportKind.AzureServiceBus).ToEquatableArray());
+        var hosts = EventHostPipeline.Hosts(readings, EventTransportKind.AzureServiceBus).WithTrackingName("AzureServiceBusHosts");
         context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
-        context.RegisterSourceOutput(hosts.Combine(JsonMetadataCoverage.Provider(context, hosts)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
+        context.RegisterSourceOutput(readings, static (output, models) => ReportDuplicateTopics(output, models));
+        context.RegisterSourceOutput(readings.Combine(JsonMetadataCoverage.Provider(context, hosts)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
     }
 
     private static void Emit(SourceProductionContext output, EquatableArray<EventHostModel> hosts)
     {
+        foreach (var host in hosts) output.AddSource(HintNames.Of(host.FullyQualifiedName, "AzureServiceBus"), Write(host));
+    }
+
+    private static void ReportDuplicateTopics(SourceProductionContext output, EquatableArray<EventHostReading> hosts)
+    {
         var topics = new Dictionary<string, List<(EventHostModel Host, EventListingModel Listing)>>(StringComparer.OrdinalIgnoreCase);
-        var hintNames = new HintNames();
-        foreach (var host in hosts)
+        foreach (var reading in hosts)
         {
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".AzureServiceBus.g.cs"), Write(host));
-            foreach (var listing in host.Events)
+            var host = reading.Host;
+            foreach (var (listing, location) in reading.Events)
             {
                 if (!topics.TryGetValue(listing.Name, out var others)) topics.Add(listing.Name, others = []);
                 // An application can receive what it sends, so an event has its topic once each way.
@@ -56,7 +60,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
                     output.ReportDiagnostic(
                         Diagnostic.Create(
                             EventDiagnostics.DuplicateTopic,
-                            listing.Location?.ToLocation() ?? Location.None,
+                            location.ToLocation(),
                             Display(other.Listing),
                             other.Host.Name,
                             Display(listing),

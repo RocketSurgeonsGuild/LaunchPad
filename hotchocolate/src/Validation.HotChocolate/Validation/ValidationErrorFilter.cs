@@ -22,7 +22,12 @@ public sealed class ValidationErrorFilter : IErrorFilter
         ArgumentNullException.ThrowIfNull(error);
         if (error.Exception is not ValidationFailedException exception) return error;
         var errors = exception.Result.Failures.Select(failure => ToError(error, failure)).ToArray();
-        return errors.Length == 1 ? errors[0] : new AggregateError(errors);
+        return errors switch
+        {
+            [] => error,
+            [var single] => single,
+            _ => new AggregateError(errors),
+        };
     }
 
     private static IError ToError(IError error, ValidationFailure failure)

@@ -1,0 +1,5 @@
+# Read by ReportGenerator, which the pipeline runs in this folder.
+[ReportGenerator]
+	# No list of risk hotspots: it ranks methods by their "cyclomatic complexity", and what the coverage tool writes as that is the number of
+	# branch outcomes.
+	riskhotspotassemblyfilter = "-*"
