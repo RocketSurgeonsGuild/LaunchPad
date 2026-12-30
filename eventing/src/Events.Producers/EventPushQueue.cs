@@ -35,6 +35,26 @@ internal sealed partial class EventPushQueue : IHostedLifecycleService, IDisposa
     public void Enqueue<TEvent>(IEventPusher<TEvent> pusher, PublishedEvent<TEvent> published)
         where TEvent : notnull
     {
+        try
+        {
+            Add(pusher, published);
+        }
+        catch (Exception e)
+        {
+            // A pusher that can't say its event host, or a log that fails, which may do it again.
+            try
+            {
+                LogNotPushed(e, typeof(TEvent), published.Id);
+            }
+#pragma warning disable RCS1075 // Nothing is left that could be told.
+            catch (Exception) { }
+#pragma warning restore RCS1075
+        }
+    }
+
+    private void Add<TEvent>(IEventPusher<TEvent> pusher, PublishedEvent<TEvent> published)
+        where TEvent : notnull
+    {
         var host = pusher.EventHost;
         bool isStopped;
         lock (_lock)
@@ -142,7 +162,9 @@ internal sealed partial class EventPushQueue : IHostedLifecycleService, IDisposa
             }
 
             next.Reached?.TrySetResult();
-            if (next.Push is { } push) await push().ConfigureAwait(false);
+            if (next.Push is not { } push) continue;
+            // Only the log can fail here, and must not end the pushes of the event host.
+            await push().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 
@@ -182,7 +204,12 @@ internal sealed partial class EventPushQueue : IHostedLifecycleService, IDisposa
             if (push is { }) _ = LogLateAsync(push, cancellationToken.IsCancellationRequested ? LogLevel.Debug : LogLevel.Error, pusher.GetType(), typeof(TEvent), published.Id);
 #pragma warning restore CA2025
             cancellationToken.ThrowIfCancellationRequested();
-            throw new TimeoutException($"{pusher.GetType()} did not push {typeof(TEvent)} within {PushTimeout.TotalSeconds:0} seconds, so it was given up.", e);
+            throw new TimeoutException(
+                push is { }
+                    ? $"{pusher.GetType()} did not push {typeof(TEvent)} within {PushTimeout.TotalSeconds:0} seconds, so it was given up."
+                    : $"{pusher.GetType()} did not push {typeof(TEvent)}, as the events its host had to push before took more than {PushTimeout.TotalSeconds:0} seconds.",
+                e
+            );
         }
     }
 

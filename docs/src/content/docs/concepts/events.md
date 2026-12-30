@@ -123,10 +123,13 @@ published in.
 - **The save or commit doesn't wait for a push.** It puts the event in a queue and returns, so a slow SignalR
   [backplane](#several-instances) keeps no database connection. Each event host has a queue of its own and pushes its events one after the
   other, in the order they were published. A push that takes longer than 10 seconds is given up and logged as an error.
-- **A full queue gives the push up**, with a warning that names the event. The commit neither waits nor fails.
-- **An application that stops** pushes what is still in the queues, for five seconds at most. A warning says how many events it gave up.
+- **A full queue gives the push up**, with a warning that names the event. The commit neither waits nor fails. A commit puts all of its
+  events in the queue at once, so set `QueueSize` higher than the most events one commit has. A host that needs 20 milliseconds for a push
+  keeps up with 50 events a second.
+- **An application that stops** pushes what is still in the queues, for five seconds at most. A warning says how many events it gave up. Its
+  own clients are disconnected by then, so this is for those of [other instances](#several-instances).
 - **A publish that pushes at once waits for the push**, after what is in the queue of that event host, for 10 seconds at most. After them it
-  fails with a `TimeoutException` that names what should have pushed the event, as it fails for any other push that does. The other event
+  fails with a `TimeoutException` that names what should have pushed the event, also when only the events before it took that long. The other event
   hosts still get the event. A push that was given up and fails later is logged as an error.
 - **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
 - **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an

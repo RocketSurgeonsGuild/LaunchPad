@@ -10,7 +10,7 @@ public sealed class EventPushOptions
 {
     /// <summary>
     ///     How many events can wait to be pushed by one event host, 1000 by default. An event that finds the queue full is not pushed, and
-    ///     logged as a warning.
+    ///     logged as a warning. A commit hands over all of its events at once, so make this larger than the most events one commit has.
     /// </summary>
     public int QueueSize
     {

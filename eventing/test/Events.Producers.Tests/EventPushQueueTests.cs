@@ -109,6 +109,64 @@ public class EventPushQueueTests
         await clients.Pushed.Should().BeEquivalentTo(["1", "2", "3"], CollectionOrdering.Matching);
     }
 
+    [Test]
+    public async Task Should_Say_That_The_Events_Before_It_Took_Too_Long()
+    {
+        var time = new FakeTimeProvider();
+        var clients = new Clients { OnPush = (_, token) => Task.Delay(TimeSpan.FromSeconds(6), time, token) };
+        using var host = Build([clients], configure: services => services.AddSingleton<TimeProvider>(time));
+        await Commit(host, "1");
+        await Commit(host, "2");
+        await OutboxHost.Until(() => clients.Started == 1, Cancellation);
+
+        var published = Publish(host, new Counted("3"));
+        time.Advance(TimeSpan.FromSeconds(6));
+        await OutboxHost.Until(() => clients.Started == 2, Cancellation);
+        time.Advance(TimeSpan.FromSeconds(4));
+
+        await Assert.That(() => published.WaitAsync(TimeSpan.FromSeconds(30), Cancellation)).Throws<TimeoutException>().WithMessageContaining("had to push before");
+        time.Advance(TimeSpan.FromSeconds(2));
+        await Pushes(host);
+        await clients.Pushed.Should().BeEquivalentTo(["1", "2"], CollectionOrdering.Matching);
+    }
+
+    // The log of an application can fail too.
+    [Test]
+    public async Task Should_Go_On_After_A_Push_Whose_Failure_Could_Not_Be_Logged()
+    {
+        var clients = new Clients { OnPush = (pad, _) => pad == "1" ? Task.FromException(new InvalidOperationException("The backplane is away.")) : Task.CompletedTask };
+        using var host = Build([clients], configure: services => services.AddSingleton<ILoggerProvider, FailingLogs>());
+
+        foreach (var pad in (string[])["1", "2", "3"]) await Commit(host, pad);
+        await Pushes(host);
+
+        await clients.Pushed.Should().BeEquivalentTo(["2", "3"], CollectionOrdering.Matching);
+    }
+
+    // The changes are saved by then, and the other event hosts get the event.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Not_Fail_A_Commit_For_A_Pusher_That_Can_Not_Say_Its_Event_Host(bool logFails)
+    {
+        var (logs, clients) = (new MemoryLogs(), new Clients());
+        using var host = Build(
+            [clients],
+            logs,
+            services =>
+            {
+                services.Insert(0, ServiceDescriptor.Singleton<IEventPusher<Launched>>(new Homeless()));
+                if (logFails) services.AddSingleton<ILoggerProvider, FailingLogs>();
+            }
+        );
+
+        await Commit(host, "39A");
+        await Pushes(host);
+
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+        await logs.Of(LogLevel.Error).Single().Should().Contain("could not push it to its clients");
+    }
+
     // The push isn't part of the request that committed, and must not see its user or join its transaction.
     [Test]
     public async Task Should_Not_Push_In_The_Context_Of_The_Commit()
@@ -137,9 +195,9 @@ public class EventPushQueueTests
     {
         var (logs, backplane) = (new MemoryLogs(), new TaskCompletionSource());
         var clients = new Clients { OnPush = (_, _) => backplane.Task };
-        // A service that stops first, and commits something then.
+        // Services stop in the reverse order of their registration: this one is the last, and commits something then.
         var last = new CommitsWhenItStops();
-        using var host = Build([clients], logs, services => services.AddSingleton<IHostedService>(last));
+        using var host = Build([clients], logs, services => services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(last)));
         last.Commit = () => Commit(host, "3");
         await host.StartAsync(Cancellation);
         await Commit(host, "1");
@@ -163,6 +221,7 @@ public class EventPushQueueTests
         await host.StartAsync(Cancellation);
         foreach (var pad in (string[])["1", "2", "3"]) await Commit(host, pad);
         await OutboxHost.Until(() => hanging.Started == 1, Cancellation);
+        await Queue(host).PushedAsync(other).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
 
         var stopping = host.StopAsync(Cancellation);
         await stopping.IsCompleted.Should().BeFalse();
@@ -283,6 +342,30 @@ public class EventPushQueueTests
         public object EventHost => clients;
 
         public ValueTask PushAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken) => clients.Push(pad(published.Event), cancellationToken);
+    }
+
+    private sealed class Homeless : IEventPusher<Launched>
+    {
+        public object EventHost => throw new InvalidOperationException("It has none.");
+
+        public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
+
+    private sealed class FailingLogs : ILoggerProvider, ILogger
+    {
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel >= LogLevel.Warning) throw new IOException("The disk is full.");
+        }
+
+        public void Dispose() { }
     }
 
     private sealed class CommitsWhenItStops : IHostedService
