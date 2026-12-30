@@ -489,7 +489,10 @@ public static partial class OnPaymentSettled
 }
 ```
 
-- **It is a Keryx request like any other**, so its behaviors run, and it can be sent in a test without a broker. Each delivery has a service scope of its own.
+- **It is a Keryx request**, so its behaviors run. Each delivery has a service scope of its own. A test
+  [delivers an event](../../guides/events/#test-a-handler) without a broker.
+- **It states no access rule**, as the broker decided who may send it. [Who the handler is](#who-a-handler-is) says what that means for the
+  requests it sends.
 - **The request and its handler can be in a library** the application references. LPAD4036 reports a listed event with no request, and its code
   fix writes one. Keryx reports a request with no handler, or with two.
 - **`message` has what the sender said about the event**: its `Id`, the same at every delivery, its `Source` and `Time`, and the
@@ -504,12 +507,12 @@ public static partial class OnPaymentSettled
 
 ### What a handler answers
 
-| Outcome                    | What becomes of the event                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `new Done()`               | It is handled, and leaves the subscription.                                                             |
-| `new Retry()`              | It is delivered again later. `new Retry(TimeSpan.FromMinutes(1))` says when; `Reason` says why.         |
-| `new Reject("The reason")` | It goes to the subscription's dead-letter queue at once, with the reason and an optional `Description`. |
-| an exception               | The same as `Retry()`, with the exception logged and kept as the reason.                                |
+| Outcome                    | What becomes of the event                                                                                                                                                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `new Done()`               | It is handled, and leaves the subscription.                                                                                                                                                  |
+| `new Retry()`              | It is delivered again later. `new Retry(TimeSpan.FromMinutes(1))` says when; `Reason` says why.                                                                                              |
+| `new Reject("The reason")` | It goes to the subscription's dead-letter queue at once, with the reason and an optional `Description`.                                                                                      |
+| an exception               | The same as `Retry()`, with the exception logged and kept as the reason. `NotAuthenticatedException` and `NotAuthorizedException` are a `Reject`, as the next delivery would be refused too. |
 
 ### Handled once
 
@@ -618,6 +621,27 @@ public static partial class OnPaymentSettled
 
 A message from a service without LaunchPad is read too, as long as it is a CloudEvent in binary mode with the attribute names of
 [the message](#the-message).
+
+### Who a handler is
+
+This is about an application with [`Rocket.Surgery.LaunchPad.Authorization`](../authorization/). There a request states who may send it, and a
+received event is the exception: LaunchPad's receiver delivers it, and no access rule on it is asked. When anything else sends the request,
+such as another handler or an endpoint, it is refused.
+
+The handler has no user, so a request it sends that not everyone may send is refused. Name the service it works as on the event's request:
+
+```csharp
+[RunAsServiceIdentity("payments", "orders:write")]
+public sealed record Message(PaymentSettled Event) : Received<PaymentSettled>(Event);
+```
+
+The delivery's service scope then has that [service identity](../authorization/#background-work), so the requests the handler sends, and the
+services that ask for the caller when they use it, see it. A service scope that the handler opens itself doesn't have it.
+
+**A refusal rejects the event.** When a request the handler sends is refused with an exception that the handler doesn't catch
+(`NotAuthenticatedException` or `NotAuthorizedException`), the event goes to the dead-letter queue with the reason `Refused`, since the next delivery
+would be refused too. What the handler saved is rolled back by the [inbox](#handled-once). A request with a union response answers the
+refusal as a case, and the handler decides what it means. Any other exception means another delivery. All of this is so without the package too.
 
 ### Settings for receiving
 
@@ -750,6 +774,9 @@ Every client that is connected to a host and passed its authorization gets every
 A host that says nothing asks for an authenticated user. An operation host that says nothing doesn't: an operation can still refuse in its
 handler, and an event has none. The application needs `AddAuthentication()` and `AddAuthorization()` unless every host allows anonymous
 clients.
+
+With [`Rocket.Surgery.LaunchPad.Authorization`](../authorization/#event-hosts) a host takes the same access rules as a request, beside these settings, and
+one that states neither is a build error.
 
 A client of a host that names no policy or role has to pass the application's default policy, which asks for an authenticated user unless the
 application changes it. That holds when you ask for more on the endpoint or a group it is in, as with
@@ -971,7 +998,8 @@ that adds it warns (IL2026, IL2104, IL3053). Event hosts over JSON publish witho
 - The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
 
 A document has the address of each event host the application maps and the topic of each event it sends to or receives from Azure Service Bus, and the events
-with their JSON schemas. An event the application receives is an operation with the action `receive`. An event that is on several hosts is an operation of each. The descriptions are the XML
+with their JSON schemas. An event the application receives is an operation with the action `receive`. An event that is on several hosts is an operation of each. What a client needs to connect to a host with
+[access rules](../authorization/#event-hosts) is the `security` of its operations. The descriptions are the XML
 documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its
 cases. An `[Obsolete]` event is marked deprecated, with the dates of its
 [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport
@@ -1162,7 +1190,7 @@ has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStruc
 | LPAD4007 | a version is not a number like `2.1` or a date like `2024-12-01`, with or without a status (`-beta`)      |
 | LPAD4008 | two hosts have the same route                                                                             |
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
-| LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
+| LPAD4010 | a host allows anonymous clients and asks for authorization, with a setting or an access rule              |
 | LPAD4011 | a host has an attribute that limits who may connect, such as `[Authorize]`, which has no effect there     |
 | LPAD4012 | a setting of a host or an event is empty, blank or can't be read when the host is generated               |
 | LPAD4020 | two events of a SignalR host have names that differ only in case                                          |

@@ -1,5 +1,7 @@
 using Keryx;
 
+using Rocket.Surgery.LaunchPad.Foundation;
+
 namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
@@ -7,7 +9,11 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///     list with <c>[Receives&lt;TEvent&gt;]</c>, beside the event's one handler, which answers an <see cref="Outcome" />.
 /// </summary>
 /// <remarks>
-///     The derived type takes the event and nothing else. LaunchPad makes one for each delivery and sets what the message says about it.
+///     <para>The derived type takes the event and nothing else. LaunchPad makes one for each delivery and sets what the message says about it.</para>
+///     <para>
+///         Only LaunchPad delivers one. With <c>Rocket.Surgery.LaunchPad.Authorization</c> it needs no access rule, and is refused when anything else
+///         sends it. A test hands an event to its handler with <see cref="EventReceiver.Create" />.
+///     </para>
 /// </remarks>
 /// <example>
 ///     <code>
@@ -26,7 +32,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 /// <param name="Event">The event.</param>
 /// <typeparam name="TEvent">The event's type.</typeparam>
 [PublicAPI]
-public abstract record Received<TEvent>(TEvent Event) : IRequest<Outcome>, IReceivedEvent
+public abstract record Received<TEvent>(TEvent Event) : IRequest<Outcome>, IReceivedEvent, IDeliveredRequest
     where TEvent : notnull
 {
     /// <inheritdoc />

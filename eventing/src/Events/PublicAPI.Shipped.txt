@@ -27,6 +27,8 @@ Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindings.get -> string?
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindings.init -> void
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindingsFactory.get -> System.Func<System.IServiceProvider!, string!>?
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindingsFactory.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AuthenticationSchemes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AuthenticationSchemes.init -> void
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Description.get -> string?
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Description.init -> void
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.EventHostMetadata(string! name, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.EventListing!>! events) -> void
@@ -34,6 +36,8 @@ Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Events.get -> System.Collectio
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Name.get -> string!
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Protocol.get -> string?
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Protocol.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.RequiredScopes.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>?
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.RequiredScopes.init -> void
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Route.get -> string?
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Route.init -> void
 Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Server.get -> string?

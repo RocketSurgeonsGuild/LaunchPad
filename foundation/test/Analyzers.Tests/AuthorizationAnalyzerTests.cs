@@ -1,12 +1,11 @@
 using System.Collections.Immutable;
-
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
-
 using Rocket.Surgery.LaunchPad.Analyzers.Api;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
@@ -135,8 +134,31 @@ public class AuthorizationAnalyzerTests
     [Arguments("sealed record Launched : INotification; sealed class Handler { [Authorize] ValueTask Handle(Launched launched) => default; }", "LPAD6014 Authorize")]
     [Arguments("[Authorize] sealed class LaunchController : Microsoft.AspNetCore.Mvc.ControllerBase { public sealed record Launched : INotification; sealed class Handler { ValueTask Handle(Launched launched) => default; } }", "")]
     [Arguments("[Authorize] sealed class LaunchController : Microsoft.AspNetCore.Mvc.ControllerBase;", "")]
-    // Reported on the host already (LPAD4011), apart from what only this package knows.
-    [Arguments("""[EventHost(EventTransport.ServerSentEvents), Sends<Launch>, RequireScope("a"), AllowAnonymousRequest] static partial class LaunchEvents;""", "LPAD6004 AllowAnonymousRequest")]
+    // LPAD6003 and LPAD6004: the identity of a received event's handler.
+    [Arguments("""static class A { [RunAsServiceIdentity("pad", "a")] public sealed record Message : IRequest<string>, IDeliveredRequest; [RunAsServiceIdentity("pad")] public sealed record Other : IRequest<string>, IDeliveredRequest; }""", "")]
+    [Arguments("""static class A { [RunAsServiceIdentity(" ")] public sealed record Message : IRequest<string>, IDeliveredRequest; }""", """LPAD6003 RunAsServiceIdentity(" ")""")]
+    [Arguments("""static class A { [RunAsServiceIdentity("pad", "a b")] public sealed record Message : IRequest<string>, IDeliveredRequest; }""", """LPAD6003 RunAsServiceIdentity("pad", "a b")""")]
+    [Arguments("""static class A { [RunAsServiceIdentity("pad", null!)] public sealed record Message : IRequest<string>, IDeliveredRequest; }""", """LPAD6003 RunAsServiceIdentity("pad", null!)""")]
+    [Arguments("""static class A { [RunAsServiceIdentity("pad"), RequireSignedIn] public sealed record Request : IRequest<Result>; }""", """LPAD6004 RunAsServiceIdentity("pad")""")]
+    [Arguments("""[RunAsServiceIdentity("pad")] abstract record Base : IRequest<string>, IDeliveredRequest; static class A { public sealed record Message : Base; }""", """LPAD6004 RunAsServiceIdentity("pad")""")]
+    // LPAD6012: every way to say who may connect, and none.
+    [Arguments("[EventHost(EventTransport.ServerSentEvents), Sends<Launch>] static partial class LaunchEvents;", "LPAD6012 LaunchEvents")]
+    [Arguments("[EventHost(EventTransport.SignalR, AllowAnonymous = false), Sends<Launch>] static partial class LaunchEvents;", "LPAD6012 LaunchEvents")]
+    [Arguments("[EventHost(EventTransport.AzureServiceBus), Sends<Launch>] static partial class LaunchEvents;", "")]
+    [Arguments("""[EventHost(EventTransport.ServerSentEvents), Sends<Launch>, RequireScope("a")] static partial class LaunchEvents;""", "")]
+    [Arguments("[EventHost(EventTransport.SignalR), Sends<Launch>, RequireSignedIn] static partial class LaunchEvents;", "")]
+    [Arguments("""[EventHost(EventTransport.ServerSentEvents, Policy = ["Crew"]), Sends<Launch>] static partial class LaunchEvents;""", "")]
+    [Arguments("""[EventHost(EventTransport.ServerSentEvents, Roles = ["Crew"]), Sends<Launch>] static partial class LaunchEvents;""", "")]
+    [Arguments("""[EventHost(EventTransport.SignalR, AuthenticationSchemes = ["Badge"]), Sends<Launch>] static partial class LaunchEvents;""", "")]
+    [Arguments("[EventHost(EventTransport.SignalR, AllowAnonymous = true), Sends<Launch>] static partial class LaunchEvents;", "")]
+    // What is wrong with the rules of a host is what is wrong with those of a request.
+    [Arguments("""[EventHost(EventTransport.ServerSentEvents), Sends<Launch>, RequireScope("")] static partial class LaunchEvents;""", """LPAD6003 RequireScope("")""")]
+    [Arguments("""[EventHost(EventTransport.SignalR), Sends<Launch>, RequireAnyScope("a1", "a2", "a3", "a4", "a5"), RequireAnyScope("b1", "b2", "b3", "b4")] static partial class LaunchEvents;""", "LPAD6013 LaunchEvents")]
+    // The check refuses a request with a rule around it, whoever that rule is for.
+    [Arguments("[EventHost(EventTransport.SignalR), Sends<Launch>, RequireSignedIn] static partial class LaunchEvents { [RequireSignedIn] public sealed record Request : IRequest<Result>; }", "LPAD6004 RequireSignedIn")]
+    // Reported on the host already (LPAD4011).
+    [Arguments("[EventHost(EventTransport.ServerSentEvents), Sends<Launch>, AllowAnonymousRequest] static partial class LaunchEvents;", "")]
+    [Arguments("""[EventHost(EventTransport.AzureServiceBus), Sends<Launch>, RequireScope("a")] static partial class LaunchEvents;""", "")]
     public async Task Should_Report(string source, string expected) =>
         await string.Join("; ", ( await Report(source + Shared) ).Select(On)).Should().BeEqualTo(expected);
 
@@ -151,7 +173,9 @@ public class AuthorizationAnalyzerTests
     [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [AllowAnonymous, EventHost(EventTransport.ServerSentEvents), Sends<Launch>] static partial class RocketEvents { static Result Handle(Launching request) => new Launch(""); }""", "LPAD4011 AllowAnonymous")]
     [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn, Operation<Launching>] static partial class RocketsApi { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 RequireSignedIn")]
     [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn, Operation<Launching>] partial class RocketsMutations { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 RequireSignedIn")]
-    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn, EventHost(EventTransport.ServerSentEvents), Sends<Launch>] static partial class RocketEvents { static Result Handle(Launching request) => new Launch(""); }""", "LPAD4011 RequireSignedIn")]
+    [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn, EventHost(EventTransport.ServerSentEvents), Sends<Launch>] static partial class RocketEvents { static Result Handle(Launching request) => new Launch(""); }""", "")]
+    [Arguments("""[AllowAnonymousRequest, EventHost(EventTransport.ServerSentEvents), Sends<Launch>] static partial class RocketEvents;""", "LPAD4011 AllowAnonymousRequest")]
+    [Arguments("""[RequireSignedIn, EventHost(EventTransport.AzureServiceBus), Sends<Launch>] static partial class RocketEvents;""", "LPAD4011 RequireSignedIn")]
     [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [Authorize] abstract class Base; [Operation<Launching>] partial class RocketsMutations : Base { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 Authorize")]
     [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [RequireSignedIn] abstract class Base; [Operation<Launching>] partial class RocketsMutations : Base { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 RequireSignedIn")]
     [Arguments("""[RequireSignedIn] public sealed record Launching : IRequest<Result>; [HotChocolate.Authorization.Authorize] abstract class Base : Microsoft.AspNetCore.Mvc.ControllerBase; [Operation<Launching>] partial class RocketsController : Base { static Result Handle(Launching request) => new Launch(""); }""", "LPAD1058 HotChocolate.Authorization.Authorize")]
@@ -342,7 +366,7 @@ public class AuthorizationAnalyzerTests
           + Shared
         );
 
-        await Verify(result.Select(diagnostic => $"{On(diagnostic)}\n  {diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}"));
+        await Verify(result.Select(diagnostic => $"{On(diagnostic)}\n  {diagnostic.GetMessage(CultureInfo.InvariantCulture)}"));
     }
 
     [Test]
@@ -461,6 +485,37 @@ public class AuthorizationAnalyzerTests
     // dotnet format fixes nothing that has no fix all.
     public async Task Should_Fix_Nothing_All_At_Once() => await Fixes.All(fix => fix.GetFixAllProvider() is null).Should().BeTrue();
 
+    // Its own build reports it, and an application can't change it.
+    [Test]
+    public async Task Should_Leave_The_Event_Hosts_Of_A_Library_To_It()
+    {
+        var library = Compile("Library", "public sealed record Launched; [EventHost(EventTransport.SignalR), Sends<Launched>] public static partial class LaunchEvents;");
+        await ( await Report("", true, true, library) ).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_Say_To_Move_The_Request_And_Not_The_Rule_Of_An_Event_Host()
+    {
+        const string Source = """[EventHost(EventTransport.SignalR, Policy = ["Crew"]), Sends<Launch>, RequireScope("a")] static partial class LaunchEvents { [RequireSignedIn] public sealed record Request : IRequest<Result>; }""" + Shared;
+        var diagnostic = ( await Report(Source) ).Single();
+        await diagnostic.GetMessage(CultureInfo.InvariantCulture).Should().Contain("move the request out of the host");
+        await ( await Fix("LPAD6004", Source) ).Titles.Should().BeEmpty();
+    }
+
+    // The endpoint is all that guards the events, in a library too.
+    [Test]
+    [Arguments("""[EventHost(EventTransport.ServerSentEvents), Sends<Launch>, RequireScope("a"), RequireSignedIn] static partial class LaunchEvents;""", """LPAD6010 RequireScope("a")""")]
+    [Arguments("[EventHost(EventTransport.SignalR), Sends<Launch>, RequireSignedIn] static partial class LaunchEvents;", "LPAD6010 RequireSignedIn")]
+    [Arguments("[EventHost(EventTransport.SignalR), Sends<Launch>] static partial class LaunchEvents;", "LPAD6012 LaunchEvents")]
+    [Arguments("[EventHost(EventTransport.AzureServiceBus), Sends<Launch>] static partial class LaunchEvents;", "")]
+    public async Task Should_Report_An_Event_Host_Whose_Rules_Nothing_Asks(string source, string expected)
+    {
+        var compilation = Create("Library", source + Shared, true, "Program.cs");
+        compilation = compilation.RemoveReferences(compilation.References.Where(reference => Path.GetFileNameWithoutExtension(reference.Display) == Package + ".AspNetCore"));
+        var diagnostics = await compilation.WithAnalyzers([new AuthorizationAnalyzer()]).GetAnalyzerDiagnosticsAsync(TestContext.Current!.Execution.CancellationToken);
+        await string.Join("; ", diagnostics.OrderBy(diagnostic => diagnostic.Location.SourceSpan.Start).Select(On)).Should().BeEqualTo(expected);
+    }
+
     private static readonly CodeFixProvider[] Fixes = [new AccessRuleCodeFix(), new RefusalCasesCodeFix()];
 
     private static string Behavior(string onClass, string onMethod) =>
@@ -485,7 +540,7 @@ public class AuthorizationAnalyzerTests
        .Split(Path.PathSeparator)
        .Where(path => Path.GetFileNameWithoutExtension(path) != "Analyzers.Tests")
        .Select(path => MetadataReference.CreateFromFile(path))];
-    private static readonly MetadataReference[] WithoutPackage = [.. WithPackage.Where(reference => Path.GetFileNameWithoutExtension(reference.Display) != Package)];
+    private static readonly MetadataReference[] WithoutPackage = [.. WithPackage.Where(reference => Path.GetFileNameWithoutExtension(reference.Display) is not ( Package or Package + ".AspNetCore" ))];
 
     private static MetadataReference[] References(bool package) => package ? WithPackage : WithoutPackage;
 

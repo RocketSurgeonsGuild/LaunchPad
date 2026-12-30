@@ -1,6 +1,7 @@
 #nullable enable
 abstract Rocket.Surgery.LaunchPad.Events.Received<TEvent>.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.Received<TEvent>!
 const Rocket.Surgery.LaunchPad.Events.RejectReasons.Invalid = "Invalid" -> string!
+const Rocket.Surgery.LaunchPad.Events.RejectReasons.Refused = "Refused" -> string!
 const Rocket.Surgery.LaunchPad.Events.RejectReasons.UnknownEvent = "UnknownEvent" -> string!
 const Rocket.Surgery.LaunchPad.Events.RejectReasons.Unreadable = "Unreadable" -> string!
 override Rocket.Surgery.LaunchPad.Events.Done.Equals(object? obj) -> bool

@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 
@@ -64,6 +65,22 @@ internal sealed record EventHostModel(
 
     /// <summary>The summary of the host's documentation.</summary>
     public string? Description { get; init; }
+
+    /// <summary>The access rules on the host's class, which a client has to meet to connect.</summary>
+    public EquatableArray<AccessRuleModel> AccessRules { get; init; } = EquatableArray<AccessRuleModel>.Empty;
+
+    /// <summary>Whether the project references the package that asks access rules at an endpoint.</summary>
+    public bool HasEndpointAccess { get; init; }
+
+    /// <summary>Whether the project has access rules at all: it references the package that declares them.</summary>
+    public bool HasAccessRules { get; init; }
+
+    /// <summary>Whether the host gets an endpoint. One whose rules nothing would ask has none (LPAD6010).</summary>
+    public bool HasEndpoint => AccessRules.IsEmpty || HasEndpointAccess;
+
+    /// <summary>What the documents say a client needs: one of these sets of scopes, or an empty one where it only has to be signed in. None without a rule.</summary>
+    public IEnumerable<IEnumerable<string>> RequiredScopes =>
+        AccessRules.IsEmpty ? [] : ScopeAlternatives.Of(AccessRules).Alternatives is { IsEmpty: false } alternatives ? alternatives.Select(static scopes => scopes.AsEnumerable()) : [[]];
 
     /// <summary>The host's name as C# writes it: with an <c>@</c> when it is a keyword. A host is never nested or generic.</summary>
     public string Identifier => FullyQualifiedName[( FullyQualifiedName.LastIndexOfAny(['.', ':']) + 1 )..];
