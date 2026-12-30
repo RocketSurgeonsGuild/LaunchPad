@@ -98,7 +98,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(Npgsql)]
     [Arguments(SqlServer)]
     [Arguments(Sqlite)]
-    public async Task Should_Add_Receiving_And_The_Inbox_Beside_The_Azure_Functions_Triggers(string provider)
+    public async Task Should_Add_Only_The_Inbox_Beside_The_Azure_Functions_Triggers(string provider)
     {
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx]) ).Should().BeEmpty();
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider]) ).Should().BeEquivalentTo([Inbox]);

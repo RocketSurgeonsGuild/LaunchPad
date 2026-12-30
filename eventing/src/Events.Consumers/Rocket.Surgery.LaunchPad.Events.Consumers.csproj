@@ -12,7 +12,6 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="Events.Consumers.Tests" />
-        <InternalsVisibleTo Include="Events.EntityFramework.Tests" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />

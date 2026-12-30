@@ -11,7 +11,7 @@
     <ItemGroup>
         <!--
             For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus, .Events.Producers.EntityFramework (the outbox),
-            .Events.Consumers, .Events.Consumers.AzureServiceBus, .Events.Consumers.EntityFramework (the inbox) and .Events.AsyncApi
+            .Events.Consumers.AzureServiceBus, .Events.Consumers.EntityFramework (the inbox) and .Events.AsyncApi
         -->
         <PackageReference Include="Azure.Messaging.ServiceBus" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
