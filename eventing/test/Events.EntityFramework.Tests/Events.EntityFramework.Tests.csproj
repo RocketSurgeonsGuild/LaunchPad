@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Runs on PostgreSQL and SQL Server in containers, so it needs Docker, and on files of SQLite. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Floci.Testcontainers.Az" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+        <PackageReference Include="Testcontainers.PostgreSql" />
+        <Compile Include="$(SharedTests)SqlServerContainer.cs" Link="SqlServerContainer.cs" />
+        <ProjectReference Include="..\Events.EntityFramework.Tests.Sender\Events.EntityFramework.Tests.Sender.csproj" />
+        <ProjectReference Include="..\..\src\Events.EntityFramework\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
+    </ItemGroup>
+</Project>

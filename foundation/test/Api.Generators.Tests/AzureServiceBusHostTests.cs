@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
-using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
 namespace Api.Generators.Tests;
 

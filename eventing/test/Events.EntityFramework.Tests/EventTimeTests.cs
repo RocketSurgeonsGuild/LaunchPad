@@ -1,0 +1,212 @@
+using System.Diagnostics;
+using Events.EntityFramework.Tests.Sender;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+
+namespace Events.EntityFramework.Tests;
+
+/// <summary>
+///     The times of the outbox and the inbox are compared with the database's clock, so what an application does with its own times doesn't reach them.
+/// </summary>
+[ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
+public class EventTimeTests(TestDatabase database) : OutboxTest(database)
+{
+    [Test]
+    [Arguments("converter")]
+    [Arguments("mapping")]
+    [Arguments("column")]
+    [Arguments("precision")]
+    [Arguments("loop")]
+    [Arguments("own model")]
+    public Task Should_Keep_Its_Times_From_The_Applications_Rules(string rule) =>
+        rule switch
+        {
+            "converter" => Check<Converter>(),
+            "mapping" => Check<Mapping>(),
+            "column" => Check<Column>(),
+            "precision" => Check<Precision>(),
+            "loop" => Check<Loop>(),
+            _ => Check<OwnModel>(),
+        };
+
+    // Another sender may not get it a moment before its holder stops counting on it.
+    [Test]
+    public async Task Should_Not_Give_A_Lease_Away_Before_It_Ends()
+    {
+        using var host = Build<Precision>(new FakeSender());
+        await CreateTables<Precision>(host);
+        var store = Store<Precision>(host);
+        // The first use compiles the queries.
+        await store.TakeLeaseAsync(Guid.Empty, TimeSpan.FromMinutes(1), Cancellation);
+        await store.ReleaseLeaseAsync(Guid.Empty, Cancellation);
+        var duration = TimeSpan.FromSeconds(1.5);
+
+        for (var round = 0; round < 4; round++)
+        {
+            var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+            var started = Stopwatch.GetTimestamp();
+            await ( await store.TakeLeaseAsync(first, duration, Cancellation) ).Should().BeTrue();
+            while (!await store.TakeLeaseAsync(second, TimeSpan.FromMinutes(1), Cancellation)) await Task.Delay(5, Cancellation);
+
+            await Stopwatch.GetElapsedTime(started).Should().BeGreaterThanOrEqualTo(duration);
+            await store.ReleaseLeaseAsync(second, Cancellation);
+            // At another part of a second.
+            await Task.Delay(130 * round, Cancellation);
+        }
+    }
+
+    private async Task Check<TRule>()
+        where TRule : IRule
+    {
+        var sender = new FakeSender(events => events.Any(e => e.Name == nameof(Held)) ? throw new EventRefusedException("no") : new(events.Count));
+        using var host = Build<TRule>(sender);
+        await CreateTables<TRule>(host);
+        var before = DateTimeOffset.UtcNow;
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var events = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
+            await events.PublishAsync(new Launched("39A"), Cancellation);
+            await events.PublishAsync(new Held("weather"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<TimedContext<TRule>>().SaveChangesAsync(Cancellation);
+        }
+
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetServices<IEventInbox<Launched, Outcome>>().Single().HandleAsync("1", "/", _ => new(new Done()), Cancellation);
+        }
+
+        await host.StartAsync(Cancellation);
+        await HostExtensions.Until(async () => !sender.Sent.IsEmpty && await With(context => context.Set<OutboxMessage>().AnyAsync(message => message.RefusedAt != null, Cancellation)), Cancellation);
+        // While the sender has it, another doesn't get it.
+        await ( await Store<TRule>(host).TakeLeaseAsync(Guid.NewGuid(), TimeSpan.FromMinutes(1), Cancellation) ).Should().BeFalse();
+        await host.StopAsync(Cancellation);
+        var after = DateTimeOffset.UtcNow;
+
+        // The milliseconds of a database's clock are its own, and a container's can be a little off.
+        var slack = TimeSpan.FromSeconds(2);
+        var sent = sender.Sent.Single().Time;
+        await sent.Should().BeGreaterThanOrEqualTo(before - TimeSpan.FromMilliseconds(1));
+        await sent.Should().BeLessThanOrEqualTo(after);
+        await sent.Offset.Should().BeEqualTo(TimeSpan.Zero);
+        var refused = await With(context => context.Set<OutboxMessage>().AsNoTracking().SingleAsync(Cancellation));
+        var handled = await With(context => context.Set<InboxMessage>().AsNoTracking().SingleAsync(Cancellation));
+        foreach (var time in new[] { refused.Time, refused.RefusedAt!.Value, handled.HandledAt })
+        {
+            await time.Kind.Should().BeEqualTo(DateTimeKind.Utc);
+            await time.Should().BeGreaterThan(( before - slack ).UtcDateTime);
+            await time.Should().BeLessThan(( after + slack ).UtcDateTime);
+        }
+
+        var cleaner = host.Services.GetServices<IInboxCleaner>().Single();
+        await cleaner.CleanAsync(Cancellation);
+        await ( await With(context => context.Set<InboxMessage>().CountAsync(Cancellation)) ).Should().BeEqualTo(1);
+        var old = DateTime.UtcNow - TimeSpan.FromDays(8);
+        await With(context => context.Set<InboxMessage>().ExecuteUpdateAsync(set => set.SetProperty(row => row.HandledAt, old), Cancellation));
+        await cleaner.CleanAsync(Cancellation);
+        await ( await With(context => context.Set<InboxMessage>().CountAsync(Cancellation)) ).Should().BeEqualTo(0);
+
+        async Task<T> With<T>(Func<TimedContext<TRule>, Task<T>> action)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            return await action(scope.ServiceProvider.GetRequiredService<TimedContext<TRule>>());
+        }
+    }
+
+    private IHost Build<TRule>(IEventSender sender)
+        where TRule : IRule
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Logging.AddProvider(Logs);
+        Application.ConfigureJson(builder.Services);
+        builder.Services.AddDbContext<TimedContext<TRule>>(options => options.UseDatabase(Database.Kind, ConnectionString));
+        builder.Services.AddOutboxEvent<TimedContext<TRule>, Launched>(Application.EventHost, nameof(Launched), _ => sender);
+        builder.Services.AddOutboxEvent<TimedContext<TRule>, Held>(Application.EventHost, nameof(Held), _ => sender);
+        builder.Services.AddInboxEvent<TimedContext<TRule>, Launched>("crew", nameof(Launched));
+        builder.Services.Configure<OutboxOptions>(options => (options.PollingInterval, options.MaxRetryDelay) = (TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(100)));
+        return builder.Build();
+    }
+
+    private static async Task CreateTables<TRule>(IHost host)
+        where TRule : IRule
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<TimedContext<TRule>>().GetService<IRelationalDatabaseCreator>().CreateTablesAsync(Cancellation);
+    }
+
+    private static OutboxStore<TimedContext<TRule>> Store<TRule>(IHost host)
+        where TRule : IRule =>
+        new(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<EventsDatabase<TimedContext<TRule>>>(), host.Services.GetRequiredService<OutboxTables>());
+
+    // A type for each rule, as Entity Framework Core keeps the model of a context's type.
+    private sealed class TimedContext<TRule>(DbContextOptions<TimedContext<TRule>> options) : DbContext(options)
+        where TRule : IRule
+    {
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => TRule.Configure(configurationBuilder);
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            foreach (var entity in modelBuilder.Model.GetEntityTypes()) entity.SetTableName($"Timed{entity.GetTableName()}");
+            TRule.Configure(modelBuilder);
+        }
+    }
+
+    private interface IRule
+    {
+        virtual static void Configure(ModelConfigurationBuilder builder) { }
+
+        virtual static void Configure(ModelBuilder builder) { }
+    }
+
+    private sealed class Converter : IRule
+    {
+        public static void Configure(ModelConfigurationBuilder builder) => builder.Properties<DateTime>().HaveConversion<DateTimeToTicksConverter>();
+    }
+
+    private sealed class Mapping : IRule
+    {
+        public static void Configure(ModelConfigurationBuilder builder)
+        {
+            builder.DefaultTypeMapping<DateTime>().HasConversion<DateTimeToTicksConverter>();
+            builder.Properties<DateTime>().HaveConversion<long>();
+        }
+    }
+
+    private sealed class Column : IRule
+    {
+        public static void Configure(ModelConfigurationBuilder builder) => builder.Properties<DateTime>().HaveColumnType("date");
+    }
+
+    private sealed class Precision : IRule
+    {
+        public static void Configure(ModelConfigurationBuilder builder) => builder.Properties<DateTime>().HavePrecision(0);
+    }
+
+    private sealed class Loop : IRule
+    {
+        public static void Configure(ModelBuilder builder)
+        {
+            foreach (var property in builder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()).Where(property => property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?)))
+            {
+                property.SetValueConverter(new DateTimeToTicksConverter());
+            }
+        }
+    }
+
+    private sealed class OwnModel : IRule
+    {
+        public static void Configure(ModelBuilder builder)
+        {
+            builder.Entity<OutboxLease>().Property(lease => lease.ExpiresAt).HasConversion<string>();
+            builder.Entity<InboxMessage>().Property(message => message.HandledAt).HasPrecision(0).HasColumnName("At");
+        }
+    }
+}

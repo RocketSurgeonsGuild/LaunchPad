@@ -29,7 +29,7 @@
         <ProjectReference Include="..\Events.Producers.ServerSentEvents.Tests.Contracts\Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
         <ProjectReference Include="..\..\src\Events.AsyncApi\Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj" />
         <ProjectReference Include="..\..\src\AzureServiceBus\Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
-        <ProjectReference Include="..\..\src\EntityFramework.Events\Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
+        <ProjectReference Include="..\..\src\Events.EntityFramework\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
         <ProjectReference Include="..\..\src\Events.Producers.ServerSentEvents\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
         <ProjectReference Include="..\..\src\Events.Producers.SignalR\Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
         <!-- The official schema of an AsyncAPI 3.1 document. -->

@@ -38,7 +38,7 @@
         <ProjectReference Include="$(EventingSource)Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
         <ProjectReference Include="$(EventingSource)AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
         <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
-        <ProjectReference Include="$(EventingSource)EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.EntityFramework/Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
         <ProjectReference Include="$(EventingSource)Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
         <ProjectReference Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />
     </ItemGroup>

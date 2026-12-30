@@ -657,9 +657,9 @@ The services are deployed one at a time, and events wait in outboxes, subscripti
 - **Databases.** The outbox and the inbox work on any relational database of Entity Framework Core, and are tested on PostgreSQL, SQL Server and SQLite. For one of these, change the
   provider's package and `UseNpgsql`, and make the migrations with it. [SQL Server](../../concepts/events/#sql-server) needs read committed snapshot isolation, and
   [SQLite](../../concepts/events/#sqlite) has one writer at a time, so every other write waits while a handler runs. For another database, also reference
-  `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself, and try it out first: the [check at startup](../../concepts/events/#the-database) finds only part of what can go wrong.
+  `Rocket.Surgery.LaunchPad.Events.EntityFramework` yourself, and try it out first: the [check at startup](../../concepts/events/#the-database) finds only part of what can go wrong.
 - **Azure Functions.** An application there receives through Service Bus triggers with `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`, and the event hosts and handlers
-  stay as they are here. `Rocket.Surgery.LaunchPad.AzureFunctions.Events` sends an outbox on a timer. Read
+  stay as they are here. `Rocket.Surgery.LaunchPad.Events.AzureFunctions` sends an outbox on a timer. Read
   [Receiving in Azure Functions](../../concepts/events/#receiving-in-azure-functions) first: one setting there keeps events out of the dead-letter queue.
 - **Native AOT.** Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work. The outbox and the inbox don't, as Entity Framework Core doesn't, so neither do the two
   services of this guide. A service that only receives does with `Inbox = false` on its event host; its handlers then have to be safe to run twice.

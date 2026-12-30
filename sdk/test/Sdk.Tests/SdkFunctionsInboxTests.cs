@@ -11,7 +11,7 @@ namespace Sdk.Tests;
 
 /// <summary>
 ///     An Azure Functions application with a database, built from the packed packages, handles each event once in the real Functions host: the
-///     SDK adds the inbox beside the triggers, and nothing is set up for it. <c>InboxTests</c> of <c>EntityFramework.Events.Tests</c> has every
+///     SDK adds the inbox beside the triggers, and nothing is set up for it. <c>InboxTests</c> of <c>Events.EntityFramework.Tests</c> has every
 ///     way a transaction can end.
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway project.</param>

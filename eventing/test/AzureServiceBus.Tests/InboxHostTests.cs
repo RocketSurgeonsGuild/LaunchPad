@@ -1,24 +1,19 @@
 using System.Diagnostics;
-
 using Azure.Messaging.ServiceBus;
-
 using AzureServiceBus.Tests.Broker;
 using AzureServiceBus.Tests.Handlers;
-
 using Keryx;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-
-using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
 namespace AzureServiceBus.Tests;
 
 /// <summary>
 ///     An application that handles each event once, wired by its joints alone: the event host registers the inbox, and the behavior LaunchPad
-///     writes into a Keryx host uses it. <c>InboxTests</c> of <c>EntityFramework.Events.Tests</c> has every way a transaction can end.
+///     writes into a Keryx host uses it. <c>InboxTests</c> of <c>Events.EntityFramework.Tests</c> has every way a transaction can end.
 /// </summary>
 [NeedsDocker]
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]

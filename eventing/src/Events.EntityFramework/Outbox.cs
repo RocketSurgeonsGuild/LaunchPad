@@ -1,0 +1,56 @@
+using System.Text.Json;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Rocket.Surgery.LaunchPad.Events.EntityFramework;
+
+/// <summary>
+///     Adds a published event to the scope's DbContext, where the application's own SaveChanges writes it.
+/// </summary>
+internal sealed partial class Outbox<TContext, TEvent>(TContext context, string eventHost, string eventName, IOptions<JsonSerializerOptions> json, ILogger<Outbox<TContext, TEvent>> logger)
+    : IEventOutbox<TEvent>, IDisposable
+    where TContext : DbContext
+    where TEvent : notnull
+{
+    private readonly List<OutboxMessage> _added = [];
+    private readonly List<WaitingPush> _pushes = [];
+
+    public ValueTask AddAsync(PublishedEvent<TEvent> published, EventCommit? commit, CancellationToken cancellationToken)
+    {
+        if (context.Model.FindEntityType(typeof(OutboxMessage)) is null)
+        {
+            throw new InvalidOperationException(
+                $"The model of {typeof(TContext)} has no outbox, so it was not configured by the application's services; call modelBuilder.AddLaunchPadEvents() in its OnModelCreating."
+            );
+        }
+
+        var interceptor = commit is null ? null : CommitInterceptor.Of(context);
+        var message = OutboxMessage.Create(published, eventHost, eventName, json.Value);
+        var state = context.Add(message).Property(added => added.TraceState);
+        // It is the caller's, who mustn't be able to make the save fail, and a part of it would say something else.
+        if (state.Metadata.GetMaxLength() < message.TraceState?.Length) state.CurrentValue = null;
+        _added.Add(message);
+        if (commit is { })
+        {
+            var push = new WaitingPush(commit, message, context, logger);
+            interceptor!.WaitForSave(push);
+            _pushes.Add(push);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    // The scope disposes it before the context it was given. A saved message has the key the database gave it, whatever became of it since.
+    public void Dispose()
+    {
+        foreach (var message in _added.Where(message => message.Sequence == 0)) LogNotSaved(message.EventName, message.EventId, typeof(TContext));
+        foreach (var push in _pushes.Where(push => push.MayBeLost)) logger.LogCommitNotSeen(push.EventType, push.EventId);
+        _added.Clear();
+        _pushes.Clear();
+    }
+
+    [LoggerMessage(LogLevel.Warning, "{EventName} ({EventId}) was published but never saved, so it is not sent or pushed; call SaveChangesAsync on the scope's {DbContext} after publishing")]
+    private partial void LogNotSaved(string eventName, string eventId, Type dbContext);
+}
