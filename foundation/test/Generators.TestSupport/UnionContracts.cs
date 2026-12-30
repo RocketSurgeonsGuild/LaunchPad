@@ -16,9 +16,6 @@ public static class UnionContracts
             }
             """;
 
-    /// <summary>
-    /// 
-    /// </summary>
     /// <summary>The contracts: a request for each way a union response can answer.</summary>
     /// <param name="mediator">The mediator of the requests.</param>
     /// <param name="referencesFoundation">Whether the project references Foundation, and has its <c>NoContent</c> from there.</param>
