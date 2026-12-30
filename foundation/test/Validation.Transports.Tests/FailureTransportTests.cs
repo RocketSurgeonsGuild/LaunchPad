@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Grpc.Core;
@@ -112,6 +113,45 @@ public class FailureTransportTests
         await second.Status.Should().BeEqualTo(first.Status);
         await second.Trailers.GetValue("case").Should().BeEqualTo("UnprocessableEntity");
         await Failures(second).Should().BeEqualTo(Failures(first));
+    }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Refuse_An_Idempotency_Key_That_Is_Too_Long_Or_Has_A_Control_Character([Matrix("code", "proto", "graphql")] string service, [Matrix] bool isLong)
+    {
+        await using var app = await InvalidRequestTests.Start();
+        var key = isLong ? new('k', 256) : "a\u0007b";
+
+        string? message;
+        if (service == "graphql")
+        {
+            var error = ( await Query(app, $$"""bookCargo(request: { name: "taken", key: {{JsonSerializer.Serialize(key)}} }) { name }""") )["errors"]!.AsArray().Single()!;
+            message = error["message"]!.GetValue<string>();
+            await Text(error["extensions"]!["case"]).Should().BeEqualTo("\"UnprocessableEntity\"");
+        }
+        else
+        {
+            var exception = await Rejected(app, service, "book", "taken", key);
+            message = exception.Status.Detail;
+            await exception.Trailers.GetValue("case").Should().BeEqualTo("UnprocessableEntity");
+        }
+
+        await message.Should().Contain(isLong ? "255 characters" : "control character");
+        await Handlers(app).Should().BeEqualTo(0);
+    }
+
+    // A client generated from a .proto file sends an empty text where no key was set.
+    [Test]
+    [Arguments("code")]
+    [Arguments("proto")]
+    public async Task Should_Run_Each_Request_With_An_Empty_Idempotency_Key(string service)
+    {
+        await using var app = await InvalidRequestTests.Start();
+
+        await Rejected(app, service, "book", "taken", "");
+        await Rejected(app, service, "book", "odd", "");
+
+        await Handlers(app).Should().BeEqualTo(2);
     }
 
     [Test]

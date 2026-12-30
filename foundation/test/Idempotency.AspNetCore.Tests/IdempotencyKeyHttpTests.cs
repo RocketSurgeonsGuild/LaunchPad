@@ -111,6 +111,20 @@ public class IdempotencyKeyHttpTests
     }
 
     [Test]
+    [MatrixDataSource]
+    public async Task Should_Refuse_A_Key_That_Is_Too_Long_Or_Has_A_Control_Character([Matrix] bool controllers, [Matrix] bool isLong, CancellationToken cancellationToken)
+    {
+        await using var app = await Start(controllers);
+        using var http = app.GetTestClient();
+
+        using var refused = await Launch(http, "Falcon", isLong ? new('k', 256) : "launch\t4", cancellationToken);
+
+        await refused.StatusCode.Should().BeEqualTo(HttpStatusCode.UnprocessableEntity);
+        await ( await refused.Content.ReadAsStringAsync(cancellationToken) ).Should().Contain(isLong ? "255 characters" : "control character");
+        await app.Services.GetRequiredService<Handled>().Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
     [Arguments(false)]
     [Arguments(true)]
     public async Task Should_Run_Every_Request_Sent_Without_An_Idempotency_Key(bool controllers, CancellationToken cancellationToken)

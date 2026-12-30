@@ -9,7 +9,10 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 namespace Idempotency.Tests;
 
 /// <summary>A launch, the value case of <see cref="LaunchRocket.Result" />.</summary>
-public sealed record Launch(Guid Id, string Rocket);
+public sealed record Launch(Guid Id, string Rocket)
+{
+    public string Rocket { get; } = Rocket.Length > 0 ? Rocket : throw new ArgumentException("A launch has a rocket.", nameof(Rocket));
+}
 
 /// <summary>A request that must not run twice: its key is an <c>[IdempotencyKey]</c> member.</summary>
 public static partial class LaunchRocket
