@@ -52,6 +52,15 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
         await Assert.That(() => host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining(Seen);
     }
 
+    // A query filter would hide the row it looks for, and that looks like a database that shows nothing.
+    [Test]
+    public async Task Should_Not_Start_On_Such_A_Database_With_A_Query_Filter()
+    {
+        using var host = BuildShared(new ReadUncommitted(), services => services.ConfigureDbContext<LaunchContext>(options => options.ReplaceService<IModelCustomizer, HidesEverything>()));
+
+        await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining(Seen);
+    }
+
     [Test]
     public async Task Should_Leave_The_Decision_To_The_Application()
     {

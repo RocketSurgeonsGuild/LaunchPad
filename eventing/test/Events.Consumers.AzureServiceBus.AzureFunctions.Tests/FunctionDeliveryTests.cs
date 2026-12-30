@@ -2,8 +2,12 @@ using Azure.Messaging.ServiceBus;
 
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
+using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions;
 
 namespace Events.Consumers.AzureServiceBus.AzureFunctions.Tests;
@@ -75,6 +79,38 @@ public class FunctionDeliveryTests
         for (var second = 0; second < 11; second++) await Pass(TimeSpan.FromSeconds(1));
 
         await delivery.Lost.IsCancellationRequested.Should().BeTrue();
+    }
+
+    // The host that hangs doesn't even look at the token of the call. Another instance gets the event when the lock ends, so its handler stops
+    // then, not when an answer comes, and there is nothing left to settle.
+    [Test]
+    public async Task Should_Cancel_The_Handler_When_The_Lock_Ends_Although_Its_Renewal_Never_Answers()
+    {
+        var answer = new TaskCompletionSource();
+        _actions.Answer = answer.Task;
+        await using var delivery = Delivery(TimeSpan.FromSeconds(10));
+        var receiver = new Waiting();
+        var handler = new EventDeliveryHandler(Options.Create(new AzureServiceBusOptions()), _time, NullLogger<EventDeliveryHandler>.Instance);
+
+        var handling = handler.HandleAsync(new("Launched", "crew", _ => receiver), receiver, delivery);
+        await Pass(TimeSpan.FromSeconds(5));
+        await _actions.Until(1);
+        await Pass(TimeSpan.FromSeconds(4.9));
+        await receiver.Token.IsCancellationRequested.Should().BeFalse();
+        await Pass(TimeSpan.FromSeconds(0.1));
+
+        try
+        {
+            await handling.WaitAsync(TimeSpan.FromSeconds(30));
+            await receiver.Token.IsCancellationRequested.Should().BeTrue();
+            await _actions.Settled.Should().BeEmpty();
+            await _actions.Renewed.Should().BeEqualTo(1);
+        }
+        finally
+        {
+            // Or a delivery that waits for it would keep the test from failing.
+            answer.SetResult();
+        }
     }
 
     [Test]
@@ -168,6 +204,19 @@ public class FunctionDeliveryTests
         await Task.Delay(50);
     }
 
+    /// <summary>A handler that waits until it is told to stop.</summary>
+    private sealed class Waiting : IEventReceiver
+    {
+        public CancellationToken Token { get; private set; }
+
+        public async ValueTask<Outcome> ReceiveAsync(IncomingEvent incoming, CancellationToken cancellationToken)
+        {
+            Token = cancellationToken;
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return new Done();
+        }
+    }
+
     private sealed class Actions : ServiceBusMessageActions
     {
         private int _renewed;
@@ -176,10 +225,13 @@ public class FunctionDeliveryTests
 
         public Exception? Error { get; set; }
 
+        /// <summary>What a renewal waits for, if it doesn't answer at once.</summary>
+        public Task? Answer { get; set; }
+
         public override Task RenewMessageLockAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref _renewed);
-            return Error is { } error ? Task.FromException(error) : Task.CompletedTask;
+            return Answer is { } answer ? answer : Error is { } error ? Task.FromException(error) : Task.CompletedTask;
         }
 
         public List<string> Settled { get; } = [];

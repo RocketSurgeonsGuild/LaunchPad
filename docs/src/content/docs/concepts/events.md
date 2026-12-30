@@ -236,6 +236,8 @@ dotnet ef migrations add AddEvents
   has to [apply the application's Joints](#a-design-time-factory), or its next migration drops them.
 - **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two
   contexts on the same database, each with an event host, need tables with different names.
+- **Query filters don't apply to them.** LaunchPad leaves out the filters of the `DbContext` when it asks its own tables, so one that you give
+  every entity, for tenants or for soft deletes, hides no event from it.
 - **A row says which event host and event it is for.** Renaming an event host's class, or an event, leaves the rows that weren't sent yet
   behind: they are logged and stay in the table. Send them first, or rename them there with a migration.
 

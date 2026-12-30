@@ -1,9 +1,11 @@
+using System.Data.Common;
 using System.Diagnostics;
 using Azure.Messaging.ServiceBus;
 using Events.AzureServiceBus.Tests.Broker;
 using Events.AzureServiceBus.Tests.Handlers;
 using Keryx;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rocket.Surgery.LaunchPad.Events;
@@ -70,6 +72,60 @@ public class InboxHostTests(DatabaseServer server)
 
         await ( first.Services.GetRequiredService<Handling>().All.Count + second.Services.GetRequiredService<Handling>().All.Count ).Should().BeEqualTo(1);
         await ( await Launches(first) ).Should().BeEqualTo(1);
+    }
+
+    // The database's session ends at the inbox's commit, before or after it is kept, and in both cases the application only hears that the
+    // connection is gone. The broker may not be told that the event is handled, and the next delivery finds out.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Not_Complete_A_Message_When_Nobody_Knows_Whether_Its_Commit_Was_Kept(bool isKept)
+    {
+        Skip.When(server is Sqlite, "SQLite is a file, so there is no session to lose. InboxTests has a commit whose answer is lost.");
+        using var broker = new FakeServiceBus();
+        var lost = new LostCommit(server, isKept);
+        using var host = await Start(broker, services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(lost)), server.NewDatabaseWithoutReconnecting);
+        Launching(host);
+        lost.Loses = context => host.Services.GetRequiredService<Holds>().Handlers.Contains(context);
+
+        await Send(broker, "lost");
+
+        await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("abandoned");
+        await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("completed");
+        await host.StopAsync(Cancellation);
+        await lost.Lost.Should().BeEqualTo(1);
+        await lost.WasStillThere.Should().BeFalse();
+        await host.Services.GetRequiredService<Handling>().All.Count.Should().BeEqualTo(isKept ? 1 : 2);
+        await ( await Launches(host) ).Should().BeEqualTo(1);
+        await broker.AllSettled.Count.Should().BeEqualTo(2);
+    }
+
+    // A publisher that sends an event again, such as an outbox that died before it could delete the row, can give its message another ID. And
+    // one that knows nothing of CloudEvents has only that. The attributes have one of two prefixes, whichever a client's library writes.
+    [Test]
+    [Arguments("cloudEvents_", "a", "cloudEvents_", "b")]
+    [Arguments("cloudEvents:", "a", "cloudEvents:", "b")]
+    [Arguments("cloudEvents:", "a", "cloudEvents_", "b")]
+    [Arguments(null, "event", null, "event")]
+    public async Task Should_Know_An_Event_Again(string? prefix, string messageId, string? nextPrefix, string nextMessageId)
+    {
+        using var broker = new FakeServiceBus();
+        using var host = await Start(broker);
+        Launching(host);
+
+        foreach (var (attributes, message) in new[] { (prefix, messageId), (nextPrefix, nextMessageId) })
+        {
+            await Send(broker, message, properties: attributes is null ? new() { ["cloudEvents_type"] = "RocketLaunched" } : Attributes(attributes, "event"));
+            await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("completed");
+        }
+
+        await host.StopAsync(Cancellation);
+
+        await host.Services.GetRequiredService<Handling>().All.Single().Message.Id.Should().BeEqualTo("event");
+        await ( await Launches(host) ).Should().BeEqualTo(1);
+        var row = await Query(host, context => context.Set<InboxMessage>().AsNoTracking().SingleAsync(Cancellation));
+        await row.EventId.Should().BeEqualTo("event");
+        await row.Source.Should().BeEqualTo(prefix is null ? null : "/Mission.Control");
     }
 
     [Test]
@@ -193,17 +249,55 @@ public class InboxHostTests(DatabaseServer server)
         }
     }
 
-    private static async Task Send(FakeServiceBus broker, string id, string pad = "39A")
+    private static Dictionary<string, object> Attributes(string prefix, string id) =>
+        new() { [$"{prefix}id"] = id, [$"{prefix}source"] = "/Mission.Control", [$"{prefix}type"] = "RocketLaunched" };
+
+    private static async Task Send(FakeServiceBus broker, string messageId, string pad = "39A", Dictionary<string, object>? properties = null)
     {
         await using var client = new ServiceBusClient(broker.ConnectionString);
         await using var sender = client.CreateSender("RocketLaunched");
-        await sender.SendMessageAsync(
-            new($$"""{"rocketId":"00000000-0000-0000-0000-000000000000","pad":"{{pad}}","window":"primary"}""")
+        var message = new ServiceBusMessage($$"""{"rocketId":"00000000-0000-0000-0000-000000000000","pad":"{{pad}}","window":"primary"}""") { MessageId = messageId };
+        foreach (var (name, value) in properties ?? Attributes("cloudEvents_", messageId)) message.ApplicationProperties[name] = value;
+        await sender.SendMessageAsync(message, Cancellation);
+    }
+
+    /// <summary>Ends the session of the first commit it is told to, which the database has kept by then or hasn't heard of.</summary>
+    private sealed class LostCommit(DatabaseServer server, bool isKept) : DbTransactionInterceptor
+    {
+        public Func<DbContext, bool> Loses { get; set; } = _ => false;
+
+        public int Lost { get; private set; }
+
+        /// <summary>Whether the connection worked although its session was ended.</summary>
+        public bool WasStillThere { get; private set; }
+
+        public override async ValueTask<InterceptionResult> TransactionCommittingAsync(
+            DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (Lost > 0 || !Loses(eventData.Context!)) return result;
+            Lost++;
+            var connection = transaction.Connection!;
+            if (isKept)
             {
-                MessageId = id,
-                ApplicationProperties = { ["cloudEvents_id"] = id, ["cloudEvents_source"] = "/Mission.Control", ["cloudEvents_type"] = "RocketLaunched" },
-            },
-            Cancellation
-        );
+                // Not through the driver's transaction, which would know then that it worked.
+                await using var command = connection.CreateCommand();
+                (command.CommandText, command.Transaction) = ("COMMIT", transaction);
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            await server.Disconnect(connection);
+            if (!isKept) return result;
+
+            // The driver would only say that the transaction is over, and hand the lost connection to the next delivery. So it finds out here.
+            await using var lost = connection.CreateCommand();
+            lost.CommandText = "SELECT 1";
+            await lost.ExecuteNonQueryAsync(cancellationToken);
+            WasStillThere = true;
+            throw new InvalidOperationException("The connection is still there.");
+        }
     }
 }
