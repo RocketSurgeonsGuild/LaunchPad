@@ -36,7 +36,7 @@ public sealed class ReceivedRequestCodeFix : CodeFixProvider
             context.RegisterCodeFix(
                 CodeAction.Create(
                     $"Add the request of {missing.Event.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}",
-                    _ => Task.FromResult(context.Document.WithSyntaxRoot(root.InsertNodesAfter(missing.Host, [Request(missing)]))),
+                    _ => Task.FromResult(context.Document.WithSyntaxRoot(root.InsertNodesAfter(missing.Host, [Request(missing, true)]))),
                     nameof(ReceivedRequestCodeFix)
                 ),
                 diagnostic
@@ -59,25 +59,28 @@ public sealed class ReceivedRequestCodeFix : CodeFixProvider
             : new(host, eventSyntax, type, UnusedName(model, host.SpanStart, $"On{EventHostReader.DefaultName(type)}", taken));
     }
 
-    private static MemberDeclarationSyntax Request(Missing missing)
+    // The first one follows the host, and each other one the one before.
+    private static MemberDeclarationSyntax Request(Missing missing, bool isFirst)
     {
         var type = missing.EventSyntax.WithoutTrivia().ToString();
         // A public request can't have an event that is not public.
         var accessibility = IsPublic(missing.Event) ? "public" : "internal";
         // Inside of a record of the same name, the event's would mean the record.
         var record = missing.EventSyntax.DescendantTokens().Any(static t => t.Text is "Message") ? "ReceivedMessage" : "Message";
-        // The document's own: the formatter doesn't replace the one after the request.
+        // The document's own, everywhere: the formatter would write its option's, which is not what a file without an .editorconfig has.
         var found = missing.Host.SyntaxTree.GetRoot().DescendantTrivia().FirstOrDefault(static z => z.IsKind(SyntaxKind.EndOfLineTrivia));
-        var endOfLine = SyntaxFactory.ElasticEndOfLine(found.IsKind(SyntaxKind.EndOfLineTrivia) ? found.ToString() : "\n");
+        var endOfLine = SyntaxFactory.EndOfLine(found.IsKind(SyntaxKind.EndOfLineTrivia) ? found.ToString() : "\n");
+        // An empty line before it. The host's own line has no end where the file ends with it.
+        SyntaxTrivia[] before = isFirst && !missing.Host.GetTrailingTrivia().Any(SyntaxKind.EndOfLineTrivia) ? [endOfLine, endOfLine] : [endOfLine];
         var request = SyntaxFactory.ParseMemberDeclaration(
                                         $$"""
                                         {{accessibility}} static partial class {{missing.Name}}
                                         {
                                             public sealed record {{record}}({{type}} Event) : global::{{EventNames.Namespace}}.Received<{{type}}>(Event);
                                         }
-                                        """
+                                        """.Replace("\r\n", "\n").Replace("\n", endOfLine.ToString())
                                     )!
-                                   .WithLeadingTrivia(endOfLine, endOfLine)
+                                   .WithLeadingTrivia(before)
                                    .WithTrailingTrivia(endOfLine)
                                    .WithAdditionalAnnotations(Formatter.Annotation, Simplifier.Annotation);
         return request.ReplaceNodes(request.DescendantNodes().OfType<QualifiedNameSyntax>(), static (_, node) => node.WithAdditionalAnnotations(Simplifier.Annotation));
@@ -101,8 +104,8 @@ public sealed class ReceivedRequestCodeFix : CodeFixProvider
     }
 
     /// <summary>
-    ///     Fix all: one request for each event of a project. Every event host that receives the event is reported, and one request is enough for
-    ///     all of them.
+    ///     Fix all: one request for each event. Every event host that receives the event is reported, and one request is enough for all of them,
+    ///     those of the projects that reference this one included.
     /// </summary>
     private sealed class EveryRequestFixer : FixAllProvider
     {
@@ -118,18 +121,22 @@ public sealed class ReceivedRequestCodeFix : CodeFixProvider
                                       .Where(static z => z.Document is { })
                                       .OrderBy(static z => z.Document!.FilePath, StringComparer.Ordinal)
                                       .ThenBy(static z => z.Diagnostic.Location.SourceSpan.Start)
-                                      .GroupBy(static z => z.Document!.Project.Id)
-                                      .ToArray();
-            return projects.Length == 0 ? null : CodeAction.Create("Add the missing requests", Apply, nameof(ReceivedRequestCodeFix));
+                                      .ToLookup(static z => z.Document!.Project.Id);
+            return projects.Count == 0 ? null : CodeAction.Create("Add the missing requests", Apply, nameof(ReceivedRequestCodeFix));
 
             async Task<Solution> Apply(CancellationToken cancellationToken)
             {
                 var updated = solution;
-                foreach (var project in projects)
+                var dependencies = solution.GetProjectDependencyGraph();
+                // The events another project can use the new request of, by project. Its symbols are those of its own compilation, so by name.
+                var shared = new Dictionary<ProjectId, HashSet<string>>();
+                foreach (var id in dependencies.GetTopologicallySortedProjects(cancellationToken).Where(projects.Contains))
                 {
-                    var events = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+                    var referenced = dependencies.GetProjectsThatThisProjectTransitivelyDependsOn(id);
+                    var events = new HashSet<string>(shared.Where(z => referenced.Contains(z.Key)).SelectMany(static z => z.Value), StringComparer.Ordinal);
+                    shared[id] = [with(StringComparer.Ordinal)];
                     var names = new HashSet<string>(StringComparer.Ordinal);
-                    foreach (var document in project.GroupBy(static z => z.Document!.Id, static z => z.Diagnostic))
+                    foreach (var document in projects[id].GroupBy(static z => z.Document!.Id, static z => z.Diagnostic))
                     {
                         var root = await solution.GetDocument(document.Key)!.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
                         var model = await solution.GetDocument(document.Key)!.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
@@ -137,19 +144,22 @@ public sealed class ReceivedRequestCodeFix : CodeFixProvider
                         var requests = new List<Missing>();
                         foreach (var diagnostic in document)
                         {
-                            if (Read(model, root, diagnostic, names, cancellationToken) is not { } missing || !events.Add(missing.Event)) continue;
+                            if (Read(model, root, diagnostic, names, cancellationToken) is not { } missing || !events.Add(FullName(missing.Event))) continue;
+                            if (IsPublic(missing.Event)) shared[id].Add(FullName(missing.Event));
                             names.Add(missing.Name);
                             requests.Add(missing);
                         }
 
                         root = root.TrackNodes(requests.Select(static z => z.Host).Distinct());
-                        foreach (var host in requests.GroupBy(static z => z.Host)) root = root.InsertNodesAfter(root.GetCurrentNode(host.Key)!, host.Select(Request));
+                        foreach (var host in requests.GroupBy(static z => z.Host)) root = root.InsertNodesAfter(root.GetCurrentNode(host.Key)!, host.Select(static (z, index) => Request(z, index == 0)));
                         updated = updated.WithDocumentSyntaxRoot(document.Key, root);
                     }
                 }
 
                 return updated;
             }
+
+            static string FullName(INamedTypeSymbol type) => $"{type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}, {type.ContainingAssembly.Name}";
         }
     }
 }
