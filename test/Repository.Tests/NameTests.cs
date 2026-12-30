@@ -120,5 +120,6 @@ public class NameTests
            select $"{lookup.File}:{lookup.Line}: {lookup.Where} looks up {Kind(lookup.Use)}{lookup.Name}: {missing}",
     ];
 
-    private static string Kind(NameUse use) => use switch { NameUse.Unknown => "", NameUse.ShortType => "the short name ", NameUse.Package => throw new NotImplementedException(), NameUse.Assembly => throw new NotImplementedException(), NameUse.Namespace => throw new NotImplementedException(), NameUse.Type => throw new NotImplementedException(), NameUse.Switch => throw new NotImplementedException(), NameUse.File => throw new NotImplementedException(), _ => $"the {use.ToString().ToLowerInvariant()} " };
+    private static string Kind(NameUse use) =>
+        use == NameUse.Unknown ? "" : use == NameUse.ShortType ? "the short name " : $"the {use.ToString().ToLowerInvariant()} ";
 }
