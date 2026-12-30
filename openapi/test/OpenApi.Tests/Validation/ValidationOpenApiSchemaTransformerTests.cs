@@ -30,6 +30,27 @@ public partial class ValidationOpenApiSchemaTransformerTests
     }
 
     [Test]
+    [Arguments("code", "minLength", "3")]
+    [Arguments("code", "maxLength", "8")]
+    [Arguments("crews", "minItems", "2")]
+    [Arguments("crews", "maxItems", "4")]
+    [Arguments("stages", "minItems", "1")]
+    [Arguments("stages", "maxItems", "5")]
+    [Arguments("angle", "exclusiveMinimum", "0")]
+    [Arguments("angle", "exclusiveMaximum", "90")]
+    [Arguments("payload", "minimum", "10")]
+    [Arguments("payload", "exclusiveMaximum", "500")]
+    public async Task Describes_The_Limits_Of_A_Member(string member, string keyword, string limit)
+    {
+        await using var app = await Start();
+        using var client = app.GetTestClient();
+
+        var document = JsonNode.Parse(await client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), CancellationToken.None))!;
+
+        await document["components"]!["schemas"]![nameof(Limits)]!["properties"]![member]![keyword]!.ToString().Should().BeEqualTo(limit);
+    }
+
+    [Test]
     public async Task Requires_The_Members_Of_The_Problem_Details()
     {
         await using var app = await Start();
@@ -56,6 +77,7 @@ public partial class ValidationOpenApiSchemaTransformerTests
         var app = builder.Build();
         app.MapOpenApi();
         app.MapPost("/launchers", (Launcher launcher) => TypedResults.Ok(launcher)).ProducesProblem(500).ProducesValidationProblem();
+        app.MapPost("/limits", (Limits limits) => TypedResults.Ok(limits));
         app.MapGet("/failure", () => TypedResults.UnprocessableEntity(new ValidationFailedProblemDetails()));
         app.MapGet("/declined", () => TypedResults.UnprocessableEntity(new DeclinedProblemDetails()));
         await app.StartAsync();
@@ -67,6 +89,27 @@ public partial class ValidationOpenApiSchemaTransformerTests
     {
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string[] Errors { get; set; } = null!;
+    }
+
+    [Validate]
+    public sealed class Limits
+    {
+        [Length(3, 8)]
+        public string Code { get; set; } = "";
+
+        [Length(2, 4)]
+        public List<int> Crews { get; set; } = [];
+
+        [MinLength(1)]
+        [MaxLength(5)]
+        public List<int> Stages { get; set; } = [];
+
+        [ExclusiveBetween(0, 90)]
+        public int Angle { get; set; }
+
+        [GreaterThanOrEqualTo(10)]
+        [LessThan(500)]
+        public int Payload { get; set; }
     }
 
     [Validate]

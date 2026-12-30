@@ -88,8 +88,8 @@
     "branches": 80
   },
   "Rocket.Surgery.LaunchPad.OpenApi": {
-    "lines": 88,
-    "branches": 83
+    "lines": 95,
+    "branches": 88
   },
   "Rocket.Surgery.LaunchPad.Primitives": {
     "lines": 99,
