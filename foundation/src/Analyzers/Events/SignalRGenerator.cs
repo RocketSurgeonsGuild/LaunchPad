@@ -123,7 +123,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
     {
         var services = Id("services");
         yield return ThrowIfNull("services");
-        yield return Statement(Invoke(Member($"{Events}.EventServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        yield return Statement(Invoke(Member($"{Events}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
         yield return EventHostDescriptionEmit.Register(services);
         yield return Statement(Invoke(GenericMember(Name(Runtime), "AddHub", Type(Hub)), services));
         foreach (var listing in host.Events)

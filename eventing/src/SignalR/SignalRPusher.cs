@@ -58,7 +58,7 @@ public sealed class SignalRPusher<THub, TEvent> : IEventPusher<TEvent>
     {
         ArgumentNullException.ThrowIfNull(published);
 
-        using var activity = EventsInstrumentation.StartSend("signalr", _eventHost, _name, published);
+        using var activity = SendingInstrumentation.StartSend("signalr", _eventHost, _name, published);
         try
         {
             await SendAsync(published, cancellationToken).ConfigureAwait(false);

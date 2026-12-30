@@ -5,11 +5,14 @@ using Azure.Messaging.ServiceBus;
 
 using Keryx;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 using Rocket.Surgery.LaunchPad.Events;
 
 using ServerSentEvents.Tests.Contracts;
@@ -102,6 +105,28 @@ public partial class SubscriptionReceiverTests
         var outcome = await receiver.ReceiveAsync(new() { Id = "1", Name = "shape", Content = BinaryData.FromString(body).ToMemory() }, CancellationToken.None);
 
         await ( outcome.Value is Reject { Reason: RejectReasons.Unreadable } ).Should().BeTrue();
+    }
+
+    // What an event host that only receives registers. The application's joints add the publisher, and an application without them can do without.
+    [Test]
+    public async Task Should_Be_Registered_Without_The_Publisher()
+    {
+        var services = new ServiceCollection();
+        services.AddKeryx();
+        services.AddDbContext<LaunchContext>(options => options.UseSqlite("Data Source=:memory:"));
+        services.Configure<AzureServiceBusOptions>(options => options.ConnectionString = "Endpoint=sb://localhost;SharedAccessKeyName=none;SharedAccessKey=none");
+        services.Configure<JsonSerializerOptions>(options => options.TypeInfoResolverChain.Add(EventsContext.Default));
+
+        services.AddEventHost(new("LaunchReceipts", [new() { EventType = typeof(RocketLaunched), Name = "RocketLaunched", DocumentName = "internal", Direction = EventDirection.Receive }]));
+        services.AddReceivedEvent<RocketLaunched, OnRocketLaunched.Message>();
+        services.AddInboxEvent<LaunchContext, OnRocketLaunched.Message>("launch-control", "RocketLaunched");
+        services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", static _ => new Handler());
+
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        await provider.GetServices<IHostedService>().Select(service => service.GetType().Name).Should().BeEquivalentTo(["InboxBackgroundService", "SubscriptionReceiver", "TopicCreator"]);
+        await using var scope = provider.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IEventInbox<OnRocketLaunched.Message, Outcome>>().Subscription.Should().BeEqualTo("launch-control");
+        await scope.ServiceProvider.GetService<IEventPublisher>().Should().BeNull();
     }
 
     private static ServiceProvider Services() =>

@@ -293,7 +293,7 @@ internal sealed class EventInbox<TContext, TRequest>(
 
     private Outcome Repeated(string eventId, string? source)
     {
-        EventsInstrumentation.SetRepeated(System.Diagnostics.Activity.Current);
+        ReceivingInstrumentation.SetRepeated(System.Diagnostics.Activity.Current);
         logger.LogRepeated(eventName, eventId, source, subscription);
         return new Done();
     }

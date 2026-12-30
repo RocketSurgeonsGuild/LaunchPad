@@ -951,7 +951,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
 
         async Task<Activity> Deliver()
         {
-            using var span = EventsInstrumentation.StartProcess("test", "launched", Control, nameof(Launched), new() { Id = "1", Content = default });
+            using var span = ReceivingInstrumentation.StartProcess("test", "launched", Control, nameof(Launched), new() { Id = "1", Content = default });
             // The mediator can have a span of its own.
             using var inner = new Activity("inner").Start();
             await Receive(host, "1", Launch("39A"));

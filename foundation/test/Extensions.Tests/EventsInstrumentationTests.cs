@@ -49,7 +49,7 @@ public class EventsInstrumentationTests
         }
 
         using var background = new Activity("background").Start();
-        using var send = EventsInstrumentation.StartSend("test", "somewhere", "launched", pusher.Pushed!);
+        using var send = SendingInstrumentation.StartSend("test", "somewhere", "launched", pusher.Pushed!);
 
         await send!.TraceId.Should().BeEqualTo(trace);
         await send.ParentId.Should().BeEqualTo(pusher.Pushed!.TraceParent);

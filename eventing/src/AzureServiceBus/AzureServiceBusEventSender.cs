@@ -85,7 +85,7 @@ public sealed class AzureServiceBusEventSender : IEventSender
     // Each event's span is in the trace it was published in, so events that are sent together have one each.
     private async Task SendAsync(OutgoingEvent[] events, Func<CancellationToken, Task> send, CancellationToken cancellationToken)
     {
-        var spans = Array.ConvertAll(events, outgoing => EventsInstrumentation.StartSend("servicebus", _sender.EntityPath, outgoing));
+        var spans = Array.ConvertAll(events, outgoing => SendingInstrumentation.StartSend("servicebus", _sender.EntityPath, outgoing));
         // What the client traces itself belongs to the one event it sends, or to none of several.
         Activity.Current = spans is [var only] ? only : null;
         try

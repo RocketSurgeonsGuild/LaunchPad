@@ -51,9 +51,9 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
     // The span of the delivery: the handler, and taking the message off the subscription, but not the wait before the next delivery.
     private async Task<Outcome> ProcessAsync(EventSubscription subscription, IEventReceiver receiver, EventDelivery delivery, IncomingEvent incoming)
     {
-        using var span = EventsInstrumentation.StartProcess("servicebus", subscription.Topic, subscription.Name, subscription.Topic, incoming);
+        using var span = ReceivingInstrumentation.StartProcess("servicebus", subscription.Topic, subscription.Name, subscription.Topic, incoming);
         var outcome = await ReceiveAsync(subscription, receiver, delivery, incoming, span).ConfigureAwait(false);
-        EventsInstrumentation.SetOutcome(span, outcome);
+        ReceivingInstrumentation.SetOutcome(span, outcome);
         try
         {
             // Not cancelled when the application stops: what is handled should not be delivered again.

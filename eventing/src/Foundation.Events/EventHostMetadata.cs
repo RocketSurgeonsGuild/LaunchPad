@@ -2,7 +2,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
 ///     What an event host sends, how, and where. The code LaunchPad's analyzer writes for the host registers it as a service
-///     (<see cref="EventServiceCollectionExtensions.AddEventHost" />), and the endpoint of a host that has one carries the same object as
+///     (<see cref="EventHostServiceCollectionExtensions.AddEventHost" />), and the endpoint of a host that has one carries the same object as
 ///     metadata.
 /// </summary>
 /// <remarks>

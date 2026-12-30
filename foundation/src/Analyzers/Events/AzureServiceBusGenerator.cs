@@ -145,7 +145,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
         var services = Id("services");
         var name = host.Namespace is null ? host.Name : $"{host.Namespace}.{host.Name}";
         yield return ThrowIfNull("services");
-        yield return Statement(Invoke(Member($"global::{EventNames.Namespace}.EventServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        yield return Statement(Invoke(Member($"global::{EventNames.Namespace}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
         yield return EventHostDescriptionEmit.Register(services);
         foreach (var listing in host.Events)
         {
@@ -157,7 +157,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
 
             yield return Statement(
                 Invoke(
-                    Member($"global::{EventNames.AzureServiceBusPackage}.AzureServiceBusServiceCollectionExtensions", "AddAzureServiceBusTopic"),
+                    Member($"global::{EventNames.AzureServiceBusNamespace}.AzureServiceBusServiceCollectionExtensions", "AddAzureServiceBusTopic"),
                     services,
                     Literal(listing.Name)
                 )
@@ -170,7 +170,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
                     Literal(listing.Name),
                     StaticLambda(
                         "provider",
-                        Invoke(Member($"global::{EventNames.AzureServiceBusPackage}.AzureServiceBusEventSender", "Create"), Id("provider"), Literal(listing.Name))
+                        Invoke(Member($"global::{EventNames.AzureServiceBusNamespace}.AzureServiceBusEventSender", "Create"), Id("provider"), Literal(listing.Name))
                     )
                 )
             );
@@ -200,7 +200,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
 
         yield return Statement(
             Invoke(
-                Member($"global::{EventNames.AzureServiceBusPackage}.AzureServiceBusServiceCollectionExtensions", "AddAzureServiceBusSubscription"),
+                Member($"global::{EventNames.AzureServiceBusNamespace}.AzureServiceBusServiceCollectionExtensions", "AddAzureServiceBusSubscription"),
                 services,
                 Literal(listing.Name),
                 Literal(host.Subscription!),

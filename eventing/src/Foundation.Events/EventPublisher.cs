@@ -19,7 +19,7 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
 
         var now = timeProvider.GetUtcNow();
         var id = Guid.CreateVersion7(now).ToString();
-        using var activity = EventsInstrumentation.StartPublish(typeof(TEvent), id);
+        using var activity = SendingInstrumentation.StartPublish(typeof(TEvent), id);
         // The caller's trace when nothing listens to events, so the event still carries one.
         var trace = ( activity ?? Activity.Current ) is { IdFormat: ActivityIdFormat.W3C } current ? current : null;
         var published = new PublishedEvent<TEvent> { Id = id, Time = now, TraceParent = trace?.Id, TraceState = trace?.TraceStateString, Event = @event };

@@ -49,7 +49,9 @@ public static class AzureServiceBusServiceCollectionExtensions
         ArgumentException.ThrowIfNullOrEmpty(subscription);
         ArgumentNullException.ThrowIfNull(receiver);
 
-        services.AddLaunchPadEvents().AddAzureServiceBusTopic(topic);
+        services.AddLogging();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddAzureServiceBusTopic(topic);
         if (Has<EventSubscription>(services, existing => existing.Topic == topic && existing.Name == subscription)) return services;
 
         services.AddSingleton(new EventSubscription(topic, subscription, receiver));

@@ -94,7 +94,7 @@ public abstract partial class ServerSentEventsClients
         where TEvent : notnull
     {
         // A client can't be sent the trace: the format has no place for it, and a browser would not show it.
-        using var activity = EventsInstrumentation.StartSend("server_sent_events", _eventHost.Name, name, published);
+        using var activity = SendingInstrumentation.StartSend("server_sent_events", _eventHost.Name, name, published);
         activity?.SetTag("launchpad.event.clients", Count);
         try
         {
