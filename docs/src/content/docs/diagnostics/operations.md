@@ -3,11 +3,12 @@ title: Operations
 description: What LPAD1001 to LPAD1060 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
 ---
 
-The [API generators](../../guides/api-generators/) and their analyzers report these about operation hosts, the requests they list and what those answer. An operation
-with an error is left out of the generated server, and turning the error off doesn't bring it back.
+The [API generators](../../guides/api-generators/) and their analyzers report these about operation hosts, the requests they list and what those answer. Turning an
+error off doesn't repair what it is about: most of these operations are left out of the generated server, and stay out. Two operations with one
+route (LPAD1008) are both generated, and clash when the application runs.
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for
-other mediators. The IDs aren't reused.
+other mediators. Their IDs aren't used again.
 
 ## LPAD1001
 
@@ -35,15 +36,15 @@ other mediators. The IDs aren't reused.
 
 ## LPAD1005
 
-**Error.** A member with members of its own would be bound from the route or the query string, which hold single values. GET and DELETE take every member from there.
+**Error.** A member that isn't a single value or an array of them would be bound from the route or the query string, such as an object or a `List<int>`. GET and DELETE take every member from there.
 
-**To fix it:** use a verb with a body, mark the member `[ApiBody]`, or leave it out with `[ApiIgnore]`. See [binding](../../guides/api-generators/#binding-and-responses).
+**To fix it:** use a verb with a body, use an array (`int[]`), mark the member `[ApiBody]`, or leave it out with `[ApiIgnore]`. See [binding](../../guides/api-generators/#binding-and-responses).
 
 ## LPAD1006
 
 **Error.** The server can't build the request: a member is neither a parameter of its constructor nor settable.
 
-**To fix it:** add a `set` or `init` accessor, or make it a constructor parameter.
+**To fix it:** add a `set` accessor or make the type a record. Where the request has no body, an `init` accessor or a constructor parameter is enough.
 
 ## LPAD1007
 
@@ -59,15 +60,15 @@ other mediators. The IDs aren't reused.
 
 ## LPAD1009
 
-**Error.** Two mutation hosts declare a GraphQL field of the same name.
+**Error.** Two GraphQL mutations have the same field name, on one host or on two.
 
-**To fix it:** list the operation on one host, or name a field with `[ApiOperation(GraphQLName = "...")]`.
+**To fix it:** name one of them with `[ApiOperation(GraphQLName = "...")]`, or list the operation once.
 
 ## LPAD1010
 
 **Error.** The generator writes members into an operation host, so the host has to be `partial`, and `static partial` for a Minimal API.
 
-**To fix it:** add the modifiers. The code fix does.
+**To fix it:** add the modifiers, which the code fix does, and move a host that is inside another type to the top level.
 
 ## LPAD1014
 
@@ -83,9 +84,9 @@ other mediators. The IDs aren't reused.
 
 ## LPAD1017
 
-**Error.** Nothing says which transport the host is for, or the project doesn't reference the library of that transport.
+**Error.** Nothing says which transport the host is for, the project doesn't reference the library of that transport, or the class is a GraphQL **query** host, which isn't generated.
 
-**To fix it:** derive the class from `ControllerBase`, mark it `[ExtendObjectType]`, or name it as [operation hosts](../../guides/api-generators/#operation-hosts) lists, and reference the library the message names.
+**To fix it:** derive the class from `ControllerBase`, mark it `[ExtendObjectType("Mutation")]`, or name it as [operation hosts](../../guides/api-generators/#operation-hosts) lists, and reference the library the message names. Write queries [by hand](../../guides/api-generators/#graphql-mutations).
 
 ## LPAD1019
 
@@ -97,7 +98,7 @@ other mediators. The IDs aren't reused.
 
 **Error.** The type an operation names as its `Input` can't be turned into the request.
 
-**To fix it:** give it a public `Create()` without parameters that returns the request.
+**To fix it:** give it a public instance method `Create()` without parameters that returns the request.
 
 ## LPAD1021
 
@@ -149,8 +150,7 @@ other mediators. The IDs aren't reused.
 
 ## LPAD1030
 
-**Warning.** A Minimal API endpoint, generated or written by you, or an event host reads or writes a type as JSON, or an endpoint maps a form to it,
-and no `JsonSerializerContext` declares it. LaunchPad never uses reflection for JSON, and one such type makes every endpoint of the application answer 500. It also reports a handler that returns a stream, which can't be written as JSON.
+**Warning.** A Minimal API endpoint, generated or written by you, or an event host reads or writes a type as JSON, or an endpoint maps a form to it, and no `JsonSerializerContext` declares it. LaunchPad never uses reflection for JSON. The message says what fails: that endpoint, every endpoint of the application, or the OpenAPI document that describes it. It also reports a handler that returns a stream, which can't be written as JSON.
 
 **To fix it:** add `[JsonSerializable(typeof(...))]` to a context and chain the context, which the code fix does as far as it can. Return
 `TypedResults.Stream` for a stream. See [JSON and native AOT](../../guides/json-and-native-aot/).
@@ -187,7 +187,7 @@ and no `JsonSerializerContext` declares it. LaunchPad never uses reflection for 
 
 ## LPAD1045
 
-**Error.** The members of a request carry validation rules, and its response has no case to answer the failures with.
+**Error.** The members of a request carry validation rules, and its response has no case to answer the failures with. Rules in attributes count where the request says `[Validate]`.
 
 **To fix it:** make the response a union with an `UnprocessableEntity` or `Problem` case, or remove the rules. See [validation](../../guides/api-generators/#validation).
 
@@ -217,9 +217,9 @@ and no `JsonSerializerContext` declares it. LaunchPad never uses reflection for 
 
 ## LPAD1050
 
-**Error.** A patch request has an `[IfMatch]` member, and the request it patches has none `HandlePatch` can give the entity tag to: none at all, one of another type, or one that must have a value where the patch's may be null.
+**Error.** A patch request has an `[IfMatch]` member, and the request it patches has none `HandlePatch` can give the entity tag to: none at all, one of another type, one that can't be set, or one that must have a value where the patch's may be null.
 
-**To fix it:** give the full request an `[IfMatch]` member of the same type. See [entity tags on a patch](../../guides/api-generators/#entity-tags-on-a-patch).
+**To fix it:** give the full request an `[IfMatch]` member of the same type that can be set. See [entity tags on a patch](../../guides/api-generators/#entity-tags-on-a-patch).
 
 ## LPAD1051
 
@@ -265,17 +265,15 @@ and no `JsonSerializerContext` declares it. LaunchPad never uses reflection for 
 
 ## LPAD1058
 
-**Error.** An attribute on the class of a host, or on a `Configure{Operation}` method, says who may call, from where or how often, and the transport never reads
-it. No operation of the host is generated.
+**Error.** An attribute on the class of a host, on a class a controller or gRPC service derives from, or on a `Configure{Operation}` method, says who may call, from where or how often, and the transport never reads it. No operation of the host is generated.
 
-**To fix it:** say it the way the message names, such as `RequireCors(...)` in `ConfigureGroup`. The table in [authorization](../../guides/api-generators/#authorization) has what each transport reads.
+**To fix it:** say it the way the message names, such as `RequireCors(...)` on what `Map{Host}()` returns. The table in [authorization](../../guides/api-generators/#authorization) has what each transport reads.
 
 ## LPAD1059
 
-**Error.** A setting says who may call an operation, where it is served, which document describes it or what a header is called, and it is blank or
-can't be read. The generator can't see a constant that another source generator writes.
+**Error.** A setting says who may call an operation, where it is served, which document describes it or what a header is called, and it is blank or can't be read. The generator can't see a constant that another source generator writes, nor what a route attribute of your own says. A role or scheme with a comma in it is reported too.
 
-**To fix it:** write a literal, or a constant declared in your own code.
+**To fix it:** write a literal or a constant declared in your own code, use ASP.NET Core's `[Route]`, and name each role or scheme on its own.
 
 ## LPAD1060
 

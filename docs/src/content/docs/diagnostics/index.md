@@ -17,6 +17,9 @@ what is wrong, how to fix it and its severity. The link on an ID in your editor 
 | LPAD6001 to LPAD6014      | [Authorization](authorization/)                                      |
 | LPADSDK0001, LPADAUTH0001 | [Build errors](build/) of LaunchPad's packages                       |
 
+LPAD0003, LPAD0004, LPAD0006, LPAD0007, LPAD0008, LPAD1011, LPAD1012, LPAD1013, LPAD1016, LPAD1018 and LPAD1022 are retired. Nothing reports
+them, and they aren't used again.
+
 ## Turning one off
 
 Add the ID to `NoWarn` in the project, or set its severity in a `.globalconfig` file:
@@ -25,5 +28,6 @@ Add the ID to `NoWarn` in the project, or set its severity in a `.globalconfig` 
 <NoWarn>$(NoWarn);LPAD2013</NoWarn>
 ```
 
-`#pragma warning disable` works for what an analyzer reports, and not for what a source generator does. An **error** of a generator says that
-something was left out of the generated code. It stays left out when you turn the error off. The [build errors](build/) can't be turned off.
+`#pragma warning disable` works for what an analyzer reports, and not for all that a source generator does. Turning an **error** off doesn't
+repair what it is about: what a generator left out stays out, and what clashes does so when the application runs. The [build errors](build/)
+can't be turned off.

@@ -59,19 +59,19 @@ LPADSPR2001 is no diagnostic. It suppresses the compiler's CS0282 on a [record s
 
 ## LPAD2009
 
-**Warning.** A domain primitive has no rule that checks its value, so it accepts every value of the type it wraps.
+**Warning.** A `[StringPrimitive]`, `[NumericPrimitive<T>]`, `[DatePrimitive]` or strong ID of a string has no rule that checks its value, so it accepts every value of the type it wraps.
 
-**To fix it:** add a rule. The code fix adds `[NotEmpty]` to a `[StringPrimitive]`, and `LaunchPadPrimitivesNotEmpty` does it for a whole project.
+**To fix it:** add a rule. A strong ID of a string needs a length, a pattern or a `[CustomValidator]`. For a date `PastOnly` or `FutureOnly` is one. The code fix adds `[NotEmpty]` to a `[StringPrimitive]`, and `LaunchPadPrimitivesNotEmpty` does it for a whole project.
 
 ## LPAD2010
 
-**Warning.** A string is compared with a domain primitive, using `==` or `!=`.
+**Warning.** A string is compared with a domain primitive whose value is a string, using `==` or `!=`.
 
 **To fix it:** compare it with the primitive's `Value`, which the code fix does, or make a primitive from the string first.
 
 ## LPAD2011
 
-**Warning.** A domain primitive is used where a `string` is expected.
+**Warning.** A domain primitive whose value is a string is used where a `string` is expected.
 
 **To fix it:** use its `Value`. The code fix does.
 
@@ -83,7 +83,7 @@ LPADSPR2001 is no diagnostic. It suppresses the compiler's CS0282 on a [record s
 
 ## LPAD2013
 
-**Info.** Two domain primitives have the same kind and the same rules, so one may be a copy of the other. Strong IDs aren't compared.
+**Info.** Two domain primitives have the same kind and the same rules, so one may be a copy of the other. Strong IDs, smart enums and value objects aren't compared.
 
 **To fix it:** merge them if they are the same concept, and turn it off if they aren't.
 
@@ -137,21 +137,19 @@ LPADSPR2001 is no diagnostic. It suppresses the compiler's CS0282 on a [record s
 
 ## LPAD2022
 
-**Warning.** A rule does nothing on a value of this kind: a rule for text on a number, a date or an ID that is a `Guid`, a range on text, a range of
-numbers on a date, or any rule on a smart enum or a value object.
+**Warning.** A rule does nothing on a value of this kind: a rule for text on a number, a date or an ID that is a `Guid`, a range on text, bounds written as text on a number, a range of numbers on a date, or any rule on a smart enum or a value object.
 
 **To fix it:** remove the rule, or use one for the kind.
 
 ## LPAD2023
 
-**Info.** The pattern of `[Regex]` is built when the application runs, and native AOT interprets it.
+**Info.** The pattern of a `[Regex]` without an error of its own is built when the application runs, and native AOT interprets it.
 
 **To fix it:** declare it as a `[GeneratedRegex]` member. The code fix does.
 
 ## LPAD2024
 
-**Error.** An application uses the domain primitives of its references with OpenAPI, HotChocolate, Entity Framework Core or Dapper, and doesn't
-reference Primitives itself. It gets none of the Joints that describe a domain primitive to them.
+**Error.** An application uses the domain primitives of its references with OpenAPI, HotChocolate, Entity Framework Core or Dapper, and doesn't reference Primitives itself. It gets none of the Joints that describe a domain primitive to them. Test projects aren't reported.
 
 **To fix it:** add a `PackageReference` to `Rocket.Surgery.LaunchPad.Primitives` to the application.
 
@@ -181,8 +179,7 @@ reference Primitives itself. It gets none of the Joints that describe a domain p
 
 ## LPAD2103
 
-**Error.** An argument or a declaration isn't valid: a `GuidVersion` other than 4 or 7, a `Kind` the attribute doesn't take, a domain primitive in a
-generic type, a value object without values, or a field of a smart enum that is no member of it.
+**Error.** An argument or a declaration isn't valid: a `GuidVersion` other than 4 or 7 or on an ID that isn't a `Guid`, a `Kind` the attribute doesn't take, a domain primitive in a generic type, a value object without values, one of `[Money]` or a range named like its values, or a field of a smart enum that is no member of it.
 
 **To fix it:** the message says what is wrong. For a smart enum see [smart enums](../../concepts/domain-primitives/#smart-enums).
 
@@ -194,6 +191,6 @@ generic type, a value object without values, or a field of a smart enum that is 
 
 ## LPAD2105
 
-**Error.** Two members of a smart enum have the same value.
+**Error.** Two members of a smart enum have the same value. Only constants are compared.
 
 **To fix it:** give each its own. A second name for a member is a computed property: `public static Size Default => Small;`.

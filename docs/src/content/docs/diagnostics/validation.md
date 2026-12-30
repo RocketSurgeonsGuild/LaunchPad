@@ -68,9 +68,9 @@ write a validator for, or not all of it.
 
 ## LPAD3106
 
-**Error.** A member says `[ValidateNested]` or `[ValidateWith<T>]`, and its type is none a validator is written for, or has no rules.
+**Error.** A member says `[ValidateNested]` or `[ValidateWith<T>]`, and its type is none a validator is written for, such as a simple value, an enum or a type parameter.
 
-**To fix it:** remove the attribute, or declare rules for the type.
+**To fix it:** remove the attribute.
 
 ## LPAD3107
 
@@ -112,4 +112,4 @@ write a validator for, or not all of it.
 
 **Warning.** A pattern can't be said in ECMA-262, which the published documents use, so they leave it out. The value is still checked.
 
-**To fix it:** write the pattern with what both have, or pass a `[GeneratedRegex]` to `Matches`. See [patterns](../../concepts/validation/#patterns).
+**To fix it:** write the pattern with what both have. A `[GeneratedRegex]` passed to `Matches` isn't published either, but says that you mean it. See [patterns](../../concepts/validation/#patterns).

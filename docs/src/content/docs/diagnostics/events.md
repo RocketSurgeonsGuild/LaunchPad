@@ -3,24 +3,25 @@ title: Event diagnostics
 description: What LPAD4001 to LPAD4041 mean, which are about event hosts and the events they list.
 ---
 
-These are about [event hosts](../../concepts/events/) and the events they list. An event with an error isn't sent or received. A host that is wrong isn't
-generated, and turning the error off doesn't change that.
+These are about [event hosts](../../concepts/events/) and the events they list. Turning an error off doesn't repair what it is about: an event that can't be sent
+or received is left out of the generated host, and a host that can't be generated isn't. Two hosts with one route or one topic (LPAD4008,
+LPAD4033) are both generated, and clash when the application runs.
 
 ## LPAD4001
 
 **Error.** An event host is no top-level static partial class, or it has type parameters.
 
-**To fix it:** declare it `public static partial class`. The code fix does.
+**To fix it:** declare it `public static partial class`, at the top level and without type parameters. The code fix adds the modifiers.
 
 ## LPAD4002
 
-**Error.** The project doesn't reference the package of the host's transport.
+**Error.** The project doesn't reference a package the host needs: that of its transport, or for Azure Service Bus that of the outbox or of receiving.
 
 **To fix it:** add a `PackageReference` to the package the message names.
 
 ## LPAD4003
 
-**Error.** A host lists an event twice, to send or to receive it.
+**Error.** A host lists an event twice, to send or to receive it. The first one counts.
 
 **To fix it:** remove one of the two.
 
@@ -44,7 +45,7 @@ generated, and turning the error off doesn't change that.
 
 ## LPAD4007
 
-**Error.** The version of a listed event is none.
+**Error.** The version of a listed event isn't a version.
 
 **To fix it:** write a number (`2` or `2.1`) or a date (`2024-12-01`), with a status after it if you like (`2.1-beta`).
 
@@ -75,8 +76,7 @@ generated, and turning the error off doesn't change that.
 
 ## LPAD4012
 
-**Error.** A setting of a host or an event is empty or blank, or can't be read. The generator can't see a constant that another source generator
-writes.
+**Error.** A setting of a host or an event can't be read, or one that says who may connect is empty or blank. The generator can't see a constant that another source generator writes.
 
 **To fix it:** write a literal, or a constant declared in your own code.
 
@@ -90,7 +90,7 @@ writes.
 
 **Error.** A Service Bus host keeps what it sends in the outbox of a `DbContext`, names none, and the application has none or several.
 
-**To fix it:** name the one your changes are saved with: `DbContext = typeof(...)`.
+**To fix it:** name the one your changes are saved with: `DbContext = typeof(...)`. An application without one needs a `DbContext` first.
 
 ## LPAD4031
 
@@ -142,7 +142,7 @@ writes.
 
 ## LPAD4040
 
-**Error.** A host records what it receives in the inbox of a `DbContext`, names none, and the application has none or several.
+**Error.** A host that only receives records what it receives in the inbox of a `DbContext`, names none, and the application has none or several. One that sends as well gets [LPAD4030](#lpad4030).
 
 **To fix it:** name the one the handlers save with, or set `Inbox = false` where every handler can safely run twice for one event. See [handled once](../../concepts/events/#handled-once).
 

@@ -5,7 +5,10 @@ description: What LPAD6001 to LPAD6014 mean, which are about the access rules of
 
 These are about the access rules of requests, in a project that references `Rocket.Surgery.LaunchPad.Authorization`. LPAD6008 is for one that
 doesn't. [What the build reports](../../concepts/authorization/#what-the-build-reports) says when an application is told about the requests of its libraries, and what no
-code fix decides for you. Turning one of them off opens nothing: the check refuses what it can't decide.
+code fix decides for you.
+
+Don't turn these off. Most of the mistakes only make LaunchPad refuse the request, but some **let it run**: a package the application doesn't
+have (LPAD6008), a behavior that answers before the check (LPAD6007), and a rule on a separate handler class (LPAD6004, LPAD6014).
 
 ## LPAD6001
 
@@ -15,7 +18,7 @@ code fix decides for you. Turning one of them off opens nothing: the check refus
 
 ## LPAD6002
 
-**Error.** A request has a rule, and its response has no case to say that the caller was refused.
+**Error.** A request has a rule, and its response can't say that the caller was refused, as it has no case for it or only one of the two.
 
 **To fix it:** make the response a union with `Unauthorized` and `Forbidden` cases, or with a `Problem` case. The code fix adds them to a union of your own.
 
@@ -29,7 +32,7 @@ code fix decides for you. Turning one of them off opens nothing: the check refus
 
 **Error.** An access rule is where the mediator never asks it, such as on a notification, a handler or the class around a request.
 
-**To fix it:** put it on the request. The code fix moves it where the class has one.
+**To fix it:** put it on the request. The code fix moves it where the class has one. Remove it from a received event, which comes from no user.
 
 ## LPAD6005
 
@@ -63,6 +66,6 @@ code fix decides for you. Turning one of them off opens nothing: the check refus
 
 ## LPAD6014
 
-**Error.** An authorization attribute that isn't LaunchPad's, such as `[Authorize]`, is on a request, a notification or a handler, where nothing checks it.
+**Error.** An authorization attribute that isn't LaunchPad's, such as `[Authorize]`, is on a request, a class it derives from, the class around it, a notification or a handler, where nothing checks it.
 
 **To fix it:** put what it asks for in a policy and name that with `[RequirePolicy]` on the request.

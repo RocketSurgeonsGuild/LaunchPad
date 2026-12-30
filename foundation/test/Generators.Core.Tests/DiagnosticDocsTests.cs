@@ -29,7 +29,7 @@ public partial class DiagnosticDocsTests
 
     private static readonly ILookup<string, Entry> Entries =
         Directory.EnumerateFiles(Path.Combine(Pages, "diagnostics"), "*.md").SelectMany(ReadEntries).ToLookup(static z => z.Id);
-    private static readonly string[] sourceArray = new[] { "AnalyzerReleases.Shipped.md", "AnalyzerReleases.Unshipped.md" };
+    private static readonly string[] ReleaseFiles = ["AnalyzerReleases.Shipped.md", "AnalyzerReleases.Unshipped.md"];
 
     [Test]
     public async Task Should_Find_The_Diagnostics_Of_Both_Assemblies()
@@ -56,7 +56,7 @@ public partial class DiagnosticDocsTests
     public async Task Should_Find_Every_Id_The_Source_Has()
     {
         var known = Descriptors.Select(static z => z.Id).ToHashSet();
-        var ids = Analyzers.SelectMany(static z => Sources(z.Folder)).SelectMany(static z => IdLiteral().Matches(File.ReadAllText(z)).Select(static m => m.Groups[1].Value));
+        var ids = Analyzers.Select(static z => z.Folder).Append("foundation/src/Shared").SelectMany(Sources).SelectMany(static z => IdLiteral().Matches(File.ReadAllText(z)).Select(static m => m.Groups[1].Value));
 
         await ids.Distinct().Where(z => !known.Contains(z)).Should().BeEmpty();
     }
@@ -82,6 +82,36 @@ public partial class DiagnosticDocsTests
         await Entries.Select(static z => z.Key).Where(z => !known.Contains(z)).Should().BeEmpty();
     }
 
+    // Someone who picks the next free ID looks here first.
+    [Test]
+    public async Task Should_Not_Use_A_Retired_Id_Again()
+    {
+        var retired = Id().Matches(Retired().Match(File.ReadAllText(Path.Combine(Pages, "diagnostics/index.md"))).Value).Select(static z => z.Value).ToHashSet();
+
+        await retired.Should().Contain("LPAD0003").And.Contain("LPAD1016");
+        await Descriptors.Select(static z => z.Id).Where(retired.Contains).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_List_The_Validation_Diagnostics_With_Their_Severity()
+    {
+        var rows = TableRow().Matches(File.ReadAllText(Path.Combine(Pages, "diagnostics/validation.md"))).Select(static z => $"{z.Groups[1].Value} {z.Groups[2].Value}");
+
+        await rows.Should().BeEquivalentTo(Descriptors.Where(static z => z.Id.StartsWith("LPAD3", StringComparison.Ordinal)).Select(static z => $"{z.Id} {z.DefaultSeverity}").Distinct());
+    }
+
+    // The docs build doesn't check relative links, which these are: the site has more than one address.
+    [Test]
+    public async Task Should_Link_To_Headings_There_Are()
+    {
+        var links = Directory.EnumerateFiles(Path.Combine(Pages, "diagnostics"), "*.md")
+                             .SelectMany(static file => Link().Matches(File.ReadAllText(file)).Select(z => (File: file, Path: z.Groups["path"].Value, Anchor: z.Groups["anchor"].Value)))
+                             .ToArray();
+
+        await links.Length.Should().BeGreaterThan(20);
+        await links.Where(static z => !HasHeading(z.File, z.Path, z.Anchor)).Select(static z => $"{Path.GetFileName(z.File)}: {z.Path}#{z.Anchor}").Should().BeEmpty();
+    }
+
     // What a package's targets report has no descriptor: the ID and the link are attributes of the Error or Warning.
     [Test]
     public async Task Should_Describe_What_The_Targets_Of_A_Package_Report()
@@ -94,6 +124,7 @@ public partial class DiagnosticDocsTests
             await Entries[id].Count().Should().BeEqualTo(1).Because($"docs/src/content/docs/diagnostics needs one heading '## {id}'");
             var entry = Entries[id].Single();
             await entry.Severity.Should().BeEqualTo(task);
+            await entry.Text.Should().Contain("**To fix it:** ");
             await link.Should().BeEqualTo(entry.Url);
         }
     }
@@ -103,7 +134,7 @@ public partial class DiagnosticDocsTests
     [MethodDataSource(nameof(Folders))]
     public async Task Should_Track_Every_Diagnostic_In_The_Releases_Of_Its_Assembly(string folder)
     {
-        var tracked = sourceArray.SelectMany(z => ReleaseRow().Matches(File.ReadAllText(Path.Combine(Repository.Root, folder, z))))
+        var tracked = ReleaseFiles.SelectMany(z => ReleaseRow().Matches(File.ReadAllText(Path.Combine(Repository.Root, folder, z))))
                      .Select(static z => $"{z.Groups["id"].Value} {z.Groups["category"].Value} {z.Groups["severity"].Value}");
         var expected = DescriptorsOf(Analyzers.Single(z => z.Folder == folder).Assembly).Select(static z => $"{z.Id} {z.Category} {z.DefaultSeverity}").Distinct();
 
@@ -140,6 +171,15 @@ public partial class DiagnosticDocsTests
         where element.Name.LocalName is "Error" or "Warning" && element.Attribute("Code")?.Value.StartsWith("LPAD", StringComparison.Ordinal) == true
         select (element.Attribute("Code")!.Value, element.Name.LocalName, element.Attribute("HelpLink")?.Value);
 
+    // A page is served as a folder, so a link from it starts there; the index is served as the folder it is in.
+    private static bool HasHeading(string file, string path, string anchor)
+    {
+        var from = Path.GetFileName(file) == "index.md" ? Path.GetDirectoryName(file)! : Path.ChangeExtension(file, null);
+        var target = path.Length == 0 ? file : Path.GetFullPath(Path.Combine(from, path)).TrimEnd(Path.DirectorySeparatorChar) + ".md";
+        return File.Exists(target)
+         && ( anchor.Length == 0 || AnyHeading().Matches(File.ReadAllText(target)).Any(z => NoSlug().Replace(z.Groups[1].Value.ToLowerInvariant(), "").Replace(' ', '-') == anchor) );
+    }
+
     private static IEnumerable<Entry> ReadEntries(string file)
     {
         var page = Path.GetFileNameWithoutExtension(file);
@@ -151,6 +191,24 @@ public partial class DiagnosticDocsTests
 
     [GeneratedRegex(@"\A\s*\*\*(\w+)\.\*\* ")]
     private static partial Regex Severity();
+
+    [GeneratedRegex(@"\]\((?<path>[^):#]*)(#(?<anchor>[^)]*))?\)")]
+    private static partial Regex Link();
+
+    [GeneratedRegex("^#+ (.+)$", RegexOptions.Multiline)]
+    private static partial Regex AnyHeading();
+
+    [GeneratedRegex(@"[^\w\- ]")]
+    private static partial Regex NoSlug();
+
+    [GeneratedRegex("LPAD[0-9]+")]
+    private static partial Regex Id();
+
+    [GeneratedRegex(@"^(LPAD\d+(,| and)\s)+.*?are retired", RegexOptions.Multiline | RegexOptions.Singleline)]
+    private static partial Regex Retired();
+
+    [GeneratedRegex(@"^\| \[(LPAD\d+)\]\(#\w+\)\s*\| (\w+)", RegexOptions.Multiline)]
+    private static partial Regex TableRow();
 
     [GeneratedRegex("\"(LPAD[0-9]+)\"")]
     private static partial Regex IdLiteral();

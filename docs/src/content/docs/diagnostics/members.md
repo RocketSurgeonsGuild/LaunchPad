@@ -8,8 +8,7 @@ The generators that write members into your types report these: `[InheritFrom]`,
 
 ## LPAD0001
 
-**Error.** A generator has members to write into a type, and the type or one that contains it isn't `partial`. The message names the one
-to change. Nothing is written for the type.
+**Error.** A generator has members to write into a type, and the type or one that contains it isn't `partial`. The message names the one to change.
 
 **To fix it:** add `partial` to the type the message names.
 
@@ -18,7 +17,7 @@ to change. Nothing is written for the type.
 **Warning.** `[InheritFrom]` can't copy a member from a type in another assembly. Only the members a reference shows can be copied: public
 properties with a `set` or `init` accessor, and public fields that aren't read only. The other members are copied.
 
-**To fix it:** declare the member yourself, or leave it out with `Exclude`. In a type of the same project every member is copied.
+**To fix it:** leave the member out with `Exclude`, and declare it yourself if the type needs it.
 
 ## LPAD0005
 
