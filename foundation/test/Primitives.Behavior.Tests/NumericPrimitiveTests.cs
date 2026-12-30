@@ -46,6 +46,35 @@ public class NumericPrimitiveTests
     }
 
     [Test]
+    public async Task Should_Check_Negative_Bounds_Of_The_Numbers_Without_A_Keyword()
+    {
+        await Accepts<Tilt, Half>((Half)( -1.5 ));
+        await Accepts<Tilt, Half>((Half)( -0.5 ));
+        await Rejects<Tilt, Half>((Half)( -1.75 ), "RANGE");
+        await Rejects<Tilt, Half>((Half)0, "RANGE");
+
+        var lowest = -Int128.Parse("100000000000000000000", System.Globalization.CultureInfo.InvariantCulture);
+        await Accepts<Debt, Int128>(lowest);
+        await Accepts<Debt, Int128>(-10);
+        await Rejects<Debt, Int128>(lowest - 1, "RANGE");
+        await Rejects<Debt, Int128>(-9, "RANGE");
+    }
+
+    [Test]
+    public async Task Should_Ignore_A_Negative_Minimum_On_An_Unsigned_128_Bit_Number()
+    {
+        var highest = UInt128.Parse("100000000000000000000", System.Globalization.CultureInfo.InvariantCulture);
+        await Accepts<Particles, UInt128>(0);
+        await Accepts<Particles, UInt128>(highest);
+        await Rejects<Particles, UInt128>(highest + 1, "RANGE");
+        await Particles.Description.Minimum.Should().BeNull();
+
+        // a maximum past the limit checks nothing either
+        await Accepts<Atoms, UInt128>(UInt128.MaxValue);
+        await Atoms.Description.Maximum.Should().BeNull();
+    }
+
+    [Test]
     public async Task Should_Reject_A_Number_That_Is_Not_Finite()
     {
         await Rejects<Distance, double>(double.NaN, "RANGE");

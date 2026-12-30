@@ -30,6 +30,8 @@ public class JsonContextManifestTaskTests
         "DictionaryOfStringAndRocketModel"
     )]
     [Arguments("Sample.Core.Outer`1+Inner`1[[System.Int32],[System.String]]", "global::Sample.Core.Outer<global::System.Int32>.Inner<global::System.String>", "OuterInnerOfInt32AndString")]
+    [Arguments("Sample.event.CreateRocket+class, Sample.Core", "global::Sample.@event.CreateRocket.@class", "CreateRocketclass")]
+    [Arguments("Sample.Core.lock`1[[Sample.Core.object, Sample.Core]][], Sample.Core", "global::Sample.Core.@lock<global::Sample.Core.@object>[]", "lockOfobjectArray")]
     public async Task Should_Read_Serialized_Type_Names(string serialized, string typeName, string propertyName) =>
         await SerializedTypeName.Parse(serialized).Should().BeEqualTo((typeName, propertyName));
 
@@ -74,6 +76,52 @@ public class JsonContextManifestTaskTests
 
             await Verify(JsonContextManifest.Write(entries, "Sample.App", "LaunchPadJsonContext"), "cs")
                .UseFileName($"{nameof(JsonContextManifestTaskTests)}.{nameof(Should_Write_The_Context_From_The_Manifests_Of_The_References)}");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    // A project's root namespace is its name unless it says otherwise, whatever the name is.
+    [Test]
+    [Arguments("rocket-api", "rocket_api")]
+    [Arguments("2fast", "_2fast")]
+    [Arguments("Sample.Rocket Api.2nd", "Sample.Rocket_Api._2nd")]
+    [Arguments("event.Sample", "@event.Sample")]
+    [Arguments("Räket.Api", "Räket.Api")]
+    [Arguments("Sample..Api.", "Sample.Api")]
+    public async Task Should_Write_A_Namespace_CSharp_Can_Read(string rootNamespace, string expected)
+    {
+        var source = JsonContextManifest.Write([new("global::Sample.RocketModel", "RocketModel")], rootNamespace, "LaunchPadJsonContext");
+
+        await source.Should().Contain($"namespace {expected}{Environment.NewLine}");
+        await CSharpSyntaxTree.ParseText(source).GetDiagnostics().Should().BeEmpty();
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("...")]
+    public async Task Should_Write_No_Namespace_Without_A_Name(string rootNamespace) =>
+        await JsonContextManifest.Write([new("global::Sample.RocketModel", "RocketModel")], rootNamespace, "LaunchPadJsonContext").Should().NotContain("namespace");
+
+    // System.Text.Json writes the property name as it is given.
+    [Test]
+    public async Task Should_Name_No_Property_As_A_Keyword()
+    {
+        var directory = Directory.CreateTempSubdirectory("launchpad-json-context-");
+        try
+        {
+            var contracts = await Emit(
+                directory,
+                "Keywords",
+                """
+                [assembly: Rocket.Surgery.LaunchPad.Foundation.JsonContextType(typeof(Sample.@namespace.@class))]
+                namespace Sample.@namespace { public record @class(string Name); }
+                """
+            );
+
+            await JsonContextManifest.Read([contracts]).Should().BeEquivalentTo([new JsonContextEntry("global::Sample.@namespace.@class", "class2")]);
         }
         finally
         {

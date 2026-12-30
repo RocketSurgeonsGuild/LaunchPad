@@ -15,6 +15,8 @@
         <LaunchPadJsonContextName Condition="'$(LaunchPadJsonContextName)' == ''">LaunchPadJsonContext</LaunchPadJsonContextName>
         <LaunchPadJsonContextNamespace Condition="'$(LaunchPadJsonContextNamespace)' == ''">$(RootNamespace)</LaunchPadJsonContextNamespace>
         <LaunchPadJsonContextFile>$(IntermediateOutputPath)$(LaunchPadJsonContextName).g.cs</LaunchPadJsonContextFile>
+        <_LaunchPadJsonContextInputs>$(IntermediateOutputPath)$(LaunchPadJsonContextName).inputs.cache</_LaunchPadJsonContextInputs>
+        <_LaunchPadJsonContextStamp>$(IntermediateOutputPath)$(LaunchPadJsonContextName).stamp</_LaunchPadJsonContextStamp>
         <LaunchPadFoundationTasksAssembly Condition="'$(LaunchPadFoundationTasksAssembly)' == ''">$(MSBuildThisFileDirectory)../tasks/netstandard2.0/Rocket.Surgery.LaunchPad.Foundation.Tasks.dll</LaunchPadFoundationTasksAssembly>
     </PropertyGroup>
     <!-- In its own task host, so a rebuild of the task (in this repository) never finds the assembly locked by a build node. -->
@@ -23,13 +25,33 @@
         AssemblyFile="$(LaunchPadFoundationTasksAssembly)"
         TaskFactory="TaskHostFactory"
     />
+    <!--
+        What the context is written from besides the files: the namespace, the name and which assemblies are referenced. The file changes only
+        when one of them does.
+    -->
+    <Target
+        Name="_LaunchPadWriteJsonContextInputs"
+        DependsOnTargets="ResolveAssemblyReferences"
+        Condition="'$(LaunchPadGenerateJsonContext)' == 'true'"
+    >
+        <WriteLinesToFile
+            File="$(_LaunchPadJsonContextInputs)"
+            Lines="$(LaunchPadJsonContextNamespace);$(LaunchPadJsonContextName);@(ReferencePath)"
+            Overwrite="true"
+            WriteOnlyWhenDifferent="true"
+        />
+    </Target>
+    <!--
+        The output is a file that says when the task ran, not the context: that keeps its time when its text stays the same, so that the compiler
+        has nothing to do, and there is none when no reference lists a type.
+    -->
     <Target
         Name="LaunchPadGenerateJsonContext"
         BeforeTargets="CoreCompile"
-        DependsOnTargets="ResolveAssemblyReferences"
+        DependsOnTargets="ResolveAssemblyReferences;_LaunchPadWriteJsonContextInputs"
         Condition="'$(LaunchPadGenerateJsonContext)' == 'true'"
-        Inputs="@(ReferencePath);$(MSBuildThisFileFullPath);$(LaunchPadFoundationTasksAssembly)"
-        Outputs="$(LaunchPadJsonContextFile)"
+        Inputs="@(ReferencePath);$(_LaunchPadJsonContextInputs);$(MSBuildThisFileFullPath);$(LaunchPadFoundationTasksAssembly)"
+        Outputs="$(_LaunchPadJsonContextStamp)"
     >
         <GenerateLaunchPadJsonContext
             References="@(ReferencePath)"
@@ -37,9 +59,13 @@
             Namespace="$(LaunchPadJsonContextNamespace)"
             ContextName="$(LaunchPadJsonContextName)"
         />
+        <Touch Files="$(_LaunchPadJsonContextStamp)" AlwaysCreate="true" />
     </Target>
     <!-- Separate from the generation, so the file is compiled when the generation is skipped as up to date. -->
     <Target Name="LaunchPadIncludeJsonContext" AfterTargets="LaunchPadGenerateJsonContext" BeforeTargets="CoreCompile" Condition="'$(LaunchPadGenerateJsonContext)' == 'true'">
+        <ItemGroup>
+            <FileWrites Include="$(_LaunchPadJsonContextInputs);$(_LaunchPadJsonContextStamp)" />
+        </ItemGroup>
         <ItemGroup Condition="Exists('$(LaunchPadJsonContextFile)')">
             <Compile Include="$(LaunchPadJsonContextFile)" />
             <FileWrites Include="$(LaunchPadJsonContextFile)" />

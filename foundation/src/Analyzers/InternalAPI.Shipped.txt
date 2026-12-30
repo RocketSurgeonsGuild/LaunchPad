@@ -602,6 +602,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel.Names.get -> Rocket.
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel.Names.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AttributeSettings
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.BindingSource
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.BindingSource.Body = 3 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.BindingSource
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.BindingSource.Header = 2 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.BindingSource
@@ -2272,6 +2273,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax.VoidType.get -> Roc
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax.With(Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! target, System.Collections.Generic.IEnumerable<(string! Name, Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! Value)>! assignments) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax.Xml(string! text) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax.YieldReturn(Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! value) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeStatement!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AttributeSettings.Of(Microsoft.CodeAnalysis.AttributeData! attribute) -> System.Collections.Generic.Dictionary<string!, Microsoft.CodeAnalysis.TypedConstant>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.CreatedLocations.ResolveCreatedLocations(this Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading![]! readings) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading![]!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DeprecatedDates.Day(string? text) -> System.DateTime?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DeprecatedDates.Find(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> (Microsoft.CodeAnalysis.AttributeData! Attribute, Microsoft.CodeAnalysis.INamedTypeSymbol! Type)?

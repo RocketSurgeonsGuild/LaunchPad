@@ -591,7 +591,7 @@ internal static class PrimitiveReader
             case "Double": return text + "d";
             case "Single": return bound is > float.MaxValue or < float.MinValue ? null : text + "f";
             case "Decimal": return Math.Abs(bound) >= 7.9e28 ? null : text + "m";
-            case "Half": return $"(global::System.Half){text}";
+            case "Half": return bound is > MaximumHalf or < -MaximumHalf ? null : Cast(text);
             default:
                 break;
         }
@@ -607,13 +607,22 @@ internal static class PrimitiveReader
             "UInt32" => (uint.MinValue, uint.MaxValue),
             "Int64" => (long.MinValue, long.MaxValue),
             "UInt64" => (ulong.MinValue, ulong.MaxValue),
+            "Int128" => (-MaximumInt128, MaximumInt128),
+            "UInt128" => (0, 2 * MaximumInt128),
             _ => (double.MinValue, double.MaxValue),
         };
         // A bound at or past the type's own limit checks nothing.
         if (isMin ? bound <= low : bound >= high) return null;
         var integral = isMin ? Math.Ceiling(bound) : Math.Floor(bound);
-        return $"({value.Display}){integral.ToString("R", CultureInfo.InvariantCulture)}";
+        return Cast(integral.ToString("R", CultureInfo.InvariantCulture));
+
+        // C# reads (sbyte)-1 as a cast, and (global::System.Half)-1 as a subtraction from something named Half.
+        string Cast(string number) => number[0] == '-' && value.Display.Contains("::") ? $"({value.Display})({number})" : $"({value.Display}){number}";
     }
+
+    // The limits of the numbers netstandard2.0 doesn't have, 2^127 for Int128: no double is nearer to it.
+    private const double MaximumHalf = 65504;
+    private const double MaximumInt128 = 170141183460469231731687303715884105728d;
 
     private static DateRules ReadDateRules(string kind, AttributeData primitive, Check? kindError)
     {

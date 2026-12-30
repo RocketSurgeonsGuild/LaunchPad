@@ -29,6 +29,18 @@ public readonly partial record struct Ratio;
 [NumericPrimitive<byte>, PrimitiveRange(1, 300)]
 public readonly partial record struct Level;
 
+[NumericPrimitive<Half>, PrimitiveRange(-1.5, -0.5)]
+public readonly partial record struct Tilt;
+
+[NumericPrimitive<Int128>, PrimitiveRange(-1e20, -10)]
+public readonly partial record struct Debt;
+
+[NumericPrimitive<UInt128>, PrimitiveRange(-5, 1e20)]
+public readonly partial record struct Particles;
+
+[NumericPrimitive<UInt128>, PrimitiveRange(-5, 1e39)]
+public readonly partial record struct Atoms;
+
 // The numeric kinds.
 
 [Percentage]

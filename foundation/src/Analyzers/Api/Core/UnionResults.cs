@@ -160,11 +160,11 @@ internal static class UnionResults
         if (attribute is null) return byName;
 
         var status = attribute.ConstructorArguments.FirstOrDefault().Value as int? ?? byName?.Status ?? 500;
-        var named = attribute.NamedArguments.ToDictionary(kv => kv.Key, kv => kv.Value.Value);
-        var grpc = named.TryGetValue("GrpcStatus", out var g) && g is int grpcStatus && GrpcStatusNames.TryGetValue(grpcStatus, out var grpcName)
+        var named = AttributeSettings.Of(attribute);
+        var grpc = named.TryGetValue("GrpcStatus", out var g) && g.Value is int grpcStatus && GrpcStatusNames.TryGetValue(grpcStatus, out var grpcName)
             ? grpcName
             : byName is { } n && n.Status == status ? n.Grpc : GrpcFromHttp(status);
-        var graphQL = named.TryGetValue("GraphQLCode", out var c) && c is string { Length: > 0 } code
+        var graphQL = named.TryGetValue("GraphQLCode", out var c) && c.Value is string { Length: > 0 } code
             ? code
             : byName is { } m && m.Status == status ? m.GraphQL : GraphQLFromHttp(status);
         return (status, grpc, graphQL);
