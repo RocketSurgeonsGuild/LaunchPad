@@ -72,3 +72,4 @@ public interface IInboxCleaner
 ## Exceptions
 
 - `NotSupportedException` -- The application is set up with a database the inbox doesn't support.
+- `InvalidOperationException` -- The database lacks a setting it needs.

@@ -15,7 +15,7 @@ An event in an inbox: a subscription's delivery of it was handled. It is saved w
 - Name: `Create(string, string, string?, string)`
 - Modifiers: `static`
 - Returns: [InboxMessage](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/inboxmessage.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3608-merge.Sha.94f1814e814a1d24dbab4419d90802ef78db43f3/src/Foundation.Events/InboxMessage.cs#L65-L77)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3608-merge.Sha.e3305b4d43be722c62956a911bc3a58804179c6a/src/Foundation.Events/InboxMessage.cs#L65-L77)
 
 Makes the message of an event.
 

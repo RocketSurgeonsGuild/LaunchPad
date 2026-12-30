@@ -42,7 +42,7 @@ public interface IInboxStore
 
 ## Returns
 
-`Task<int>` -- How many were deleted. Fewer than `count` means there are no others.
+`Task<int>` -- How many were deleted. Fewer than `count` means there are no others, or that another instance is deleting them.
 
 <a id="verifyasync"></a>
 <a id="verifyasync-cancellationtoken"></a>
@@ -78,3 +78,4 @@ public interface IInboxStore
 ## Exceptions
 
 - `NotSupportedException` -- The application is set up with a database the store doesn't support.
+- `InvalidOperationException` -- The database lacks a setting it needs.

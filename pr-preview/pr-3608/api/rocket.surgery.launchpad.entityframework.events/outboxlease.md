@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.EntityFramework.Events](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.entityframework.events.md)
-- Version: `2.0.1-pr.1489`
+- Version: `2.0.1-pr.1496`
 - Namespace: `Rocket.Surgery.LaunchPad.EntityFramework.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3608-merge.Sha.94f1814e814a1d24dbab4419d90802ef78db43f3/src/EntityFramework.Events/OutboxLease.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3608-merge.Sha.e3305b4d43be722c62956a911bc3a58804179c6a/src/EntityFramework.Events/OutboxLease.cs)
 
 The one row that says which instance of the application sends the outbox, and until when. The sender inserts it when it is missing: a row seeded by the model would be in every migration.
 
@@ -26,6 +26,6 @@ public sealed class OutboxLease
 
 ## Properties
 
-- [ExpiresAt](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.entityframework.events/outboxlease/properties.md#expiresat) : `DateTimeOffset` `get; init` -- When the lease ends unless its holder renews it, by the database's clock.
+- [ExpiresAt](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.entityframework.events/outboxlease/properties.md#expiresat) : `DateTime` `get; init` -- When the lease ends unless its holder renews it, in UTC, by the database's clock.
 - [Holder](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.entityframework.events/outboxlease/properties.md#holder) : `Guid` `get; init` -- The instance that holds the lease. Every sender has an ID of its own, which it makes when it starts.
 - [Id](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.entityframework.events/outboxlease/properties.md#id) : `int` `get; init` -- The row's key.

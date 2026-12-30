@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation.Events](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events.md)
-- Version: `2.0.1-pr.1489`
+- Version: `2.0.1-pr.1496`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3608-merge.Sha.94f1814e814a1d24dbab4419d90802ef78db43f3/src/Foundation.Events/OutboxMessage.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3608-merge.Sha.e3305b4d43be722c62956a911bc3a58804179c6a/src/Foundation.Events/OutboxMessage.cs)
 
 An event in an outbox: it is saved with the application's changes, and deleted once the event is sent.
 
@@ -34,10 +34,10 @@ It says nothing about where it is saved. An [IOutboxStore](/LaunchPad/pr-preview
 - [EventHost](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#eventhost) : `string` `get; init` -- The full name of the event host that lists the event.
 - [EventId](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#eventid) : `string` `get; init` -- The ID of the publish, which every receiver of the event gets. Two event hosts that list the same event have a message each, with the same ID.
 - [EventName](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#eventname) : `string` `get; init` -- The event's name on the wire.
-- [RefusedAt](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#refusedat) : `DateTimeOffset?` `get; init` -- When the broker refused the event itself, by the store's clock, or null. A refused event stays in the outbox and is not sent again until this is set back to null.
+- [RefusedAt](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#refusedat) : `DateTime?` `get; init` -- When the broker refused the event itself, by the store's clock, or null. A refused event stays in the outbox and is not sent again until this is set back to null. In UTC.
 - [RefusedReason](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#refusedreason) : `string?` `get; init` -- Why the broker refused the event, or null.
 - [Sequence](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#sequence) : `long` `get; init` -- The message's place in its outbox, where the store gives it one. Events are sent in this order, which is not a promise: a transaction that commits late has a lower number than one that was sent already.
-- [Time](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#time) : `DateTimeOffset` `get; init` -- When the event was published, in UTC, by the clock of the instance that published it. Nothing is decided by it.
+- [Time](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#time) : `DateTime` `get; init` -- When the event was published, in UTC, by the clock of the instance that published it. Nothing is decided by it.
 - [TraceParent](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#traceparent) : `string?` `get; init` -- The W3C `traceparent` of the publish, or null when it was part of no trace.
 - [TraceState](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#tracestate) : `string?` `get; init` -- The W3C `tracestate` that goes with [OutboxMessage.TraceParent](/LaunchPad/pr-preview/pr-3608/api/rocket.surgery.launchpad.foundation.events/outboxmessage/properties.md#traceparent), or null.
 

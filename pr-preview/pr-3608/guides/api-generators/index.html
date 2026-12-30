@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-afeyvcpd><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>API Generators | LaunchPad</title><link rel="canonical" href="https://rocketsurgeonsguild.github.io/LaunchPad/pr-preview/pr-3608/guides/api-generators/"/><link rel="sitemap" href="/LaunchPad/pr-preview/pr-3608/sitemap-index.xml"/><link rel="shortcut icon" href="/LaunchPad/pr-preview/pr-3608/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.5.4"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="API Generators"/><meta property="og:type" content="article"/><meta property="og:url" content="https://rocketsurgeonsguild.github.io/LaunchPad/pr-preview/pr-3608/guides/api-generators/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Expose Keryx requests as Minimal API, MVC, gRPC and GraphQL endpoints, and generate clients from their specs."/><meta property="og:site_name" content="LaunchPad"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Expose Keryx requests as Minimal API, MVC, gRPC and GraphQL endpoints, and generate clients from their specs."/><script>
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-afeyvcpd><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>API Generators | LaunchPad</title><link rel="canonical" href="https://rocketsurgeonsguild.github.io/LaunchPad/pr-preview/pr-3608/guides/api-generators/"/><link rel="sitemap" href="/LaunchPad/pr-preview/pr-3608/sitemap-index.xml"/><link rel="shortcut icon" href="/LaunchPad/pr-preview/pr-3608/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.5.5"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="API Generators"/><meta property="og:type" content="article"/><meta property="og:url" content="https://rocketsurgeonsguild.github.io/LaunchPad/pr-preview/pr-3608/guides/api-generators/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Expose Keryx requests as Minimal API, MVC, gRPC and GraphQL endpoints, and generate clients from their specs."/><meta property="og:site_name" content="LaunchPad"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Expose Keryx requests as Minimal API, MVC, gRPC and GraphQL endpoints, and generate clients from their specs."/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -367,12 +367,15 @@ is asked about the caller the operation’s schemes know, so schemes it names it
 One that can’t be read is LPAD1059, and so is an empty list, a blank name (ASP.NET Core would take it for its default policy or scheme) and
 a role or scheme with a comma in it (ASP.NET Core would split it).</li>
 <li>The same goes for the settings that decide where an operation is served: <code dir="auto">Group</code>, <code dir="auto">RoutePrefix</code>, <code dir="auto">Version</code> and <code dir="auto">VersionInQueryString</code> of
-<code dir="auto">[OperationHost]</code>, the template of a controller’s own <code dir="auto">[Route]</code>, and <code dir="auto">Route</code>, <code dir="auto">Verb</code> and <code dir="auto">Version</code> of an operation (or <code dir="auto">Path</code> and <code dir="auto">Verb</code> of
+<code dir="auto">[OperationHost]</code>, the template of a controller’s <code dir="auto">[Route]</code>, and <code dir="auto">Route</code>, <code dir="auto">Verb</code> and <code dir="auto">Version</code> of an operation (or <code dir="auto">Path</code> and <code dir="auto">Verb</code> of
 <code dir="auto">[ApiOperation]</code> on its request). One that can’t be read is LPAD1059 instead of another address than the one you wrote. On gRPC it is the
 <code dir="auto">Group</code> of a code-first service and the <code dir="auto">Name</code> of a proto-first operation, and on GraphQL the <code dir="auto">Name</code> of the field.</li>
+<li>Over HTTP it also goes for the <code dir="auto">Audience</code> of an operation, which would otherwise be described in the <code dir="auto">internal</code> document, and for the
+<code dir="auto">Name</code> of <code dir="auto">[ApiHeader]</code> or <code dir="auto">[ApiQuery]</code> (or ASP.NET Core’s <code dir="auto">[FromHeader]</code> and <code dir="auto">[FromQuery]</code>) on a member. Bound by the member’s own name
+instead, a header that only your gateway sets could be sent by any caller.</li>
 </ul>
-<p>Attributes you write on a host’s class apply to all of its operations, if its transport reads them. One that says who may call and that the
-transport never reads is LPAD1058:</p>
+<p>Attributes you write on a host’s class apply to all of its operations, if its transport reads them. One that says who may call, from where or
+how often and that the transport never reads is LPAD1058:</p>
 <table>
 <thead>
 <tr>
@@ -414,6 +417,24 @@ transport never reads is LPAD1058:</p>
 <td>LPAD1058</td>
 </tr>
 <tr>
+<td><code dir="auto">[EnableCors]</code>, <code dir="auto">[DisableCors]</code></td>
+<td>Applies</td>
+<td>Applies</td>
+<td>LPAD1058</td>
+</tr>
+<tr>
+<td><code dir="auto">[EnableRateLimiting]</code>, <code dir="auto">[DisableRateLimiting]</code></td>
+<td>Applies</td>
+<td>Applies</td>
+<td>LPAD1058</td>
+</tr>
+<tr>
+<td><code dir="auto">[RequireAntiforgeryToken]</code></td>
+<td>Enforced</td>
+<td>LPAD1058</td>
+<td>LPAD1058</td>
+</tr>
+<tr>
 <td>HotChocolate’s <code dir="auto">[Authorize]</code></td>
 <td>LPAD1058</td>
 <td>LPAD1058</td>
@@ -428,8 +449,8 @@ transport never reads is LPAD1058:</p>
 </tbody>
 </table>
 <ul>
-<li>A controller and a gRPC service have the attributes of the class they derive from, except one that isn’t inherited, such as <code dir="auto">[Host]</code>. That
-is LPAD1058 on the base class; put it on the host itself.</li>
+<li>A controller and a gRPC service have the attributes of the class they derive from, except one that isn’t inherited, such as <code dir="auto">[Host]</code> or
+<code dir="auto">[DisableCors]</code>. That is LPAD1058 on the base class; put it on the host itself.</li>
 <li>An <code dir="auto">[Authorize]</code> without a policy or roles asks for the default policy, which ASP.NET Core leaves out where the endpoint or its group has a
 policy of your own (<code dir="auto">RequireAuthorization(policy => ...)</code>). Name a policy or a role on the class, or require the user in that policy too.</li>
 <li>HotChocolate’s attributes for composite schemas only put a directive in the GraphQL schema, which a gateway enforces and the server itself
@@ -438,6 +459,13 @@ doesn’t.</li>
 <code dir="auto">[Authorize]</code> on one mutation host applies to the whole <code dir="auto">Mutation</code> type, the fields of other hosts included.</li>
 <li>For a Minimal API, call <code dir="auto">RequireAuthorization(...)</code> or <code dir="auto">RequireHost(...)</code> on the group <code dir="auto">Map{Host}()</code> returns. An attribute on a
 <code dir="auto">Configure{Operation}</code> hook is LPAD1058 too, as only the generated code calls the hook.</li>
+<li>CORS and rate limiting go on the same group, or on what <code dir="auto">MapGraphQL()</code> returns: <code dir="auto">RequireCors(...)</code>, <code dir="auto">RequireRateLimiting(...)</code>,
+<code dir="auto">DisableRateLimiting()</code>, and <code dir="auto">WithMetadata(new DisableCorsAttribute())</code> to turn CORS off.</li>
+<li>Only MVC turns a request with a wrong antiforgery token away, and a controller needs <code dir="auto">AddControllersWithViews()</code> for it. Everywhere else
+ASP.NET Core’s middleware checks the token and leaves the rest to the endpoint, so <code dir="auto">[RequireAntiforgeryToken]</code> does nothing, not even as
+metadata of the group. Call <code dir="auto">IAntiforgery.IsRequestValidAsync(...)</code> yourself: for a Minimal API in an endpoint filter on the group, for
+GraphQL in a middleware that runs before <code dir="auto">MapGraphQL()</code>. A gRPC service needs no token, as another site can only make a browser call it
+where CORS allows that. <code dir="auto">[RequireAntiforgeryToken(false)]</code> asks for nothing and is not reported.</li>
 <li><code dir="auto">[RequiredScope]</code> is checked by the default policy, once <code dir="auto">AddRequiredScopeAuthorization()</code> has added it there. Without <code dir="auto">[Authorize]</code> beside it
 on the class nothing checks the scope, and no build can tell.</li>
 <li>MVC’s filters that are about the request or the response and not the caller, such as <code dir="auto">[RequestSizeLimit]</code>, <code dir="auto">[ResponseCache]</code> and
@@ -448,6 +476,7 @@ An analyzer reports LPAD1058 for it, but the host is still generated, so don’t
 </ul>
 <p>LPAD1056 to LPAD1059 are errors, and what they are about is also left out of the generated server, so turning one of them off
 never opens an operation or moves it: the operation is not served, or none of the host’s where it is the host’s own attribute or setting.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#3B61B0">app</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">MapRocketsEndpoints</span><span style="--0:#D6DEEB;--1:#403F53">()</span></div></div><div class="ec-line"><div class="code"><span class="indent">   </span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">RequireCors</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">front-end</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span class="indent">   </span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">RequireRateLimiting</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">slow</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span class="indent">   </span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">AddEndpointFilter</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#C792EA;--1:#8844AE">async</span><span style="--0:#D6DEEB;--1:#403F53"> (context, next) </span><span style="--0:#7FDBCA;--1:#096E72">=></span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">        </span></span><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">            </span><span style="--0:#C792EA;--1:#8844AE">var</span><span style="--0:#D6DEEB;--1:#403F53"> antiforgery </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">context</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">HttpContext</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">RequestServices</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">GetRequiredService</span><span style="--0:#D6DEEB;--1:#403F53">&#x3C;IAntiforgery>();</span></div></div><div class="ec-line"><div class="code"><span class="indent">            </span><span style="--0:#C792EA;--1:#8844AE">return</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">await</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">antiforgery</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">IsRequestValidAsync</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#B2CCD6;--1:#3B61B0">context</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">HttpContext</span><span style="--0:#D6DEEB;--1:#403F53">) </span><span style="--0:#7FDBCA;--1:#096E72">?</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">await</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">next</span><span style="--0:#D6DEEB;--1:#403F53">(context) </span><span style="--0:#7FDBCA;--1:#096E72">:</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">TypedResults</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">BadRequest</span><span style="--0:#D6DEEB;--1:#403F53">();</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">        </span></span><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">);</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="app.MapRocketsEndpoints()   .RequireCors(&#x22;front-end&#x22;)   .RequireRateLimiting(&#x22;slow&#x22;)   .AddEndpointFilter(        async (context, next) =>        {            var antiforgery = context.HttpContext.RequestServices.GetRequiredService<IAntiforgery>();            return await antiforgery.IsRequestValidAsync(context.HttpContext) ? await next(context) : TypedResults.BadRequest();        }    );"><div></div></button></div></figure></div>
 <div class="sl-heading-wrapper level-h3"><h3 id="api-versions">API versions</h3><a class="sl-anchor-link" href="#api-versions"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “API versions”</span></a></div>
 <p><code dir="auto">[OperationHost(Version = "1.0")]</code> gives every operation of the host an API version, and <code dir="auto">[Operation&#x3C;T>(Version = "2.0")]</code> overrides it for
 one operation. A versioned operation is mapped under its version, between the prefix and the group: <code dir="auto">{RoutePrefix}/v{version}/{group}</code>
@@ -493,6 +522,9 @@ host would:</p>
 <li>The generator adds <code dir="auto">[ApiController]</code>, <code dir="auto">[Route("{RoutePrefix}/{Group}")]</code> and the <code dir="auto">ControllerBase</code> base only when the host doesn’t declare
 them. A host’s own <code dir="auto">[Route]</code> replaces prefix and group (<code dir="auto">[controller]</code> is the host’s noun), and its hand-written actions, filters and
 attributes stay as they are.</li>
+<li>The <code dir="auto">[Route]</code> of a class the host derives from replaces them as well, as for any controller, unless the host’s <code dir="auto">[OperationHost]</code> sets a
+<code dir="auto">Group</code> or <code dir="auto">RoutePrefix</code>. An attribute of your own that derives from <code dir="auto">[Route]</code> has its template in its code, where the generator can’t read
+it, and is LPAD1059: write <code dir="auto">[Route("...")]</code> instead.</li>
 <li>Actions return MVC results, so responses use MVC’s formatters and <code dir="auto">AddJsonOptions</code> settings, and carry <code dir="auto">[ProducesResponseType]</code> for
 ApiExplorer. Binding failures answer 400 through <code dir="auto">[ApiController]</code>.</li>
 <li>Keryx’s <code dir="auto">ISender</code> is resolved inside the action, so the host’s constructor is yours.</li>
@@ -583,7 +615,8 @@ request as the JSON body, and route values are applied on top (<code dir="auto">
 static <code dir="auto">TryParse</code> (LPAD1007). <a href="../../concepts/domain-primitives/">Domain primitives</a> of one value, strong IDs among them, and smart
 enums implement <code dir="auto">IParsable&#x3C;T></code>, so they bind. A type may implement the interface explicitly, as <code dir="auto">bool</code> and <code dir="auto">char</code> do.</li>
 <li><code dir="auto">[ApiQuery]</code>, <code dir="auto">[ApiHeader]</code>, <code dir="auto">[IfMatch]</code> (see <a href="#optimistic-concurrency">optimistic concurrency</a>), <code dir="auto">[ApiBody]</code>, <code dir="auto">[ApiService]</code> and <code dir="auto">[ApiIgnore]</code> on a member override the defaults; ASP.NET Core’s <code dir="auto">[FromRoute]</code>
-and friends are honoured too.</li>
+and friends are honoured too. The <code dir="auto">Name</code> of the attribute that binds a member is its name on the wire, whatever name another attribute, such
+as <code dir="auto">[Display]</code>, gives it.</li>
 </ul>
 <table>
 <thead>
@@ -1685,12 +1718,12 @@ filters don’t apply. <code dir="auto">test/Api/Aot</code> publishes such a ser
 <tr>
 <td>LPAD1058</td>
 <td>Error</td>
-<td>An attribute on a host’s class says who may call, but its transport never reads it.</td>
+<td>An attribute on a host’s class limits who may call it, but its transport never reads it.</td>
 </tr>
 <tr>
 <td>LPAD1059</td>
 <td>Error</td>
-<td>An authorization setting is empty or blank, or it or a route can’t be read by the generator.</td>
+<td>An authorization setting is blank, or it, a route, an audience or a header’s name can’t be read.</td>
 </tr>
 </tbody>
 </table>

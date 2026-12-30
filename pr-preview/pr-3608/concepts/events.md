@@ -123,6 +123,7 @@ published in.
 - **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
 - **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an
   error. So before a transaction with waiting events is committed, LaunchPad runs a `SELECT 1` in it, which fails in such a transaction.
+  [SQL Server](#sql-server) and [SQLite](#sqlite) commit what the other statements did, so clients do get those events.
 - **Don't change an event after publishing it.** Clients get the object as it is at the commit; Service Bus gets it as it was published.
 
 Some cases need care with transactions of your own. Where LaunchPad can't tell whether an event was committed, clients don't get it, and a
@@ -141,10 +142,11 @@ warning is logged except where noted:
 
 ## Azure Service Bus
 
-In an ASP.NET Core application, reference Azure's client library and the PostgreSQL provider of Entity Framework Core:
+In an ASP.NET Core application, reference Azure's client library and the provider of Entity Framework Core for PostgreSQL, SQL Server or SQLite:
 
 ```xml
 <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+<!-- or Microsoft.EntityFrameworkCore.SqlServer, or Microsoft.EntityFrameworkCore.Sqlite -->
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
@@ -244,7 +246,8 @@ public sealed class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchCon
 - **Only an application has it.** It is a [template](../templates/#the-foundation-templates) written into a project on the generic host or
   ASP.NET Core that references Entity Framework Core. A class library can't know the Joints of the applications that use it. A factory there needs
   `modelBuilder.AddLaunchPadEvents()` in the context's `OnModelCreating`; with the event host's registration as well, the tables are still
-  added once.
+  added once. If you have a loop there that changes how every `DateTime` is stored, make the call after it, or the migrations have other
+  columns than the application expects.
 
 **LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox and the inbox of an event host, the domain primitives of
 its entities, or a Joint of the project that calls `ConfigureDbContext`. It has two fixes:
@@ -254,8 +257,78 @@ its entities, or a Joint of the project that calls `ConfigureDbContext`. It has 
   `dotnet ef database update` then changes the application's. `dotnet format` never removes a factory.
 - **Apply the Joints**, as above.
 
-The outbox and the inbox need PostgreSQL. With another provider the application stops when it starts.
-SQL Server comes with a later release ([#3504](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504)).
+### The database
+
+The outbox and the inbox use Entity Framework Core alone, so they need a relational database and no particular one. They are tested on
+**PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the package beside the providers of these three; beside
+another one, reference `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself.
+
+When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait
+for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this,
+the application stops with a message that says what is wrong. When the database can't be reached at that moment, the application starts, and
+nothing is sent or received until the check has passed.
+
+That check is all LaunchPad knows of a database it isn't tested on. Try out there what your application counts on, above all that two copies of
+an event that arrive at once are handled once. `EventsDatabaseOptions.CheckIsolation = false` turns the check off, for a database that is
+known to pass and can't be checked this way, for example because the application may have only one connection.
+
+It can't tell what a database does when a statement fails. Some end the transaction and tell nobody, as MySQL does for a deadlock. The inbox
+notices, and the event is delivered again. In a transaction of your own, let the exception through: if you go on and commit, clients can get an
+event that was rolled back.
+
+A few more rules hold on every database:
+
+- **Each `DbContext` with an outbox needs tables of its own.** Two of them in the same tables would share one lease, and only one of them would
+  be sent, so the application doesn't start. Give one of them another schema or other table names in its `OnModelCreating`. Where the
+  connection string decides about the schema, as PostgreSQL's `Search Path` does, the tables have one name and are different ones: set
+  `EventsDatabaseOptions.CheckTables` to `false`.
+- **Times are stored as UTC**, in columns that your own conventions for `DateTime` don't change: no converter, column type or precision.
+
+### SQL Server
+
+The outbox and the inbox work on SQL Server and Azure SQL Database, with tables of the same names. The database needs one setting,
+**read committed snapshot isolation**. Without it queries wait for every open transaction that wrote to what they read, so the sender would wait
+for the application and the application for the sender, and the check above stops the application. Azure SQL Database has it on. On SQL Server a database that Entity Framework Core creates
+has it too, and one that was made in another way does not. Turn it on once:
+
+```sql
+ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON;
+```
+
+The statement waits until nothing else is connected to the database. `WITH ROLLBACK IMMEDIATE` at its end disconnects the others instead, and
+their open transactions are lost.
+
+What differs from PostgreSQL:
+
+- **A statement that fails doesn't end the transaction.** A handler that catches the exception can go on, and what its other statements did is
+  committed. Some errors do end it, such as a failed conversion, a deadlock, or any error under `SET XACT_ABORT ON`. After one of those the
+  inbox refuses everything the handler does with its `DbContext`, and the event is delivered again. Without an inbox, stop and let the exception
+  through: the commit or the `TransactionScope` fails, but what is saved after the error can already be committed by itself, events included.
+- **A stored procedure that times out can leave its own transaction open** inside yours, unless it sets `XACT_ABORT ON`. SQL Server then reports
+  that your transaction is committed, and rolls all of it back when the connection is closed. The inbox notices, and the event is delivered
+  again. In a transaction of your own, let the exception through.
+- **`SaveChangesAsync` has no savepoint with `MultipleActiveResultSets=True`** in the connection string. Rows it wrote before it failed, an
+  event's among them, are then still in the transaction. Roll the transaction back after a save that failed, or leave the setting out.
+- **For `IsolationLevel.Snapshot`** in `InboxOptions`, the database also has to allow it: `ALTER DATABASE CURRENT SET ALLOW_SNAPSHOT_ISOLATION ON`.
+
+### SQLite
+
+SQLite is good for one instance with little to write, such as a small application, a tool, or development and tests. It has **one writer at a
+time**, and the inbox's transaction is that writer for as long as a handler runs:
+
+- **Every other write waits while a handler runs**: requests that save, the outbox, and the handler of the next event. They wait as long as
+  `Default Timeout` in the connection string says, 30 seconds by default, and then fail with _database is locked_. Keep handlers short, and set
+  `MaxConcurrentEvents` to 1, as more handlers only wait for each other. Reading
+  doesn't wait in WAL mode, which Entity Framework Core turns on in a file it creates; for any other, run `PRAGMA journal_mode = WAL` once.
+- **A handler that saves through a second `DbContext` fails**, unless that one uses the inbox's connection and transaction. It waits for the
+  handler that waits for it, until the timeout. The event is then delivered again, and fails the same way.
+- **All instances have to be on one machine**, as they share the file.
+- **Give the `DbContext` a connection string**, not an open connection. With one connection for all, as tests with a database in memory have,
+  the outbox would send events before they are committed, so the application doesn't start. Use a file in tests too.
+- **Clear the change tracker after a rollback** when you go on with the same `DbContext`: `ChangeTracker.Clear()`. SQLite gives the key of a
+  row that was rolled back to the next one, and Entity Framework Core refuses two entities with one key.
+- **There is no `TransactionScope`** and no `IsolationLevel.Snapshot`; every transaction is serializable.
+- **A statement that fails doesn't end the transaction**, as on SQL Server.
 
 ### Who sends
 
@@ -450,7 +523,7 @@ both are committed or neither is.
 - **A transaction of the handler's own** on another connection, for the same reason.
 - **Repeats after seven days**, or whatever `Retention` says. Make it longer than an event can wait in the subscription or its dead-letter queue and still be sent again.
 
-**A handler that catches a failed SQL statement** can't go on as if nothing happened. PostgreSQL gives up the whole transaction with the first
+**A handler that catches a failed SQL statement** on PostgreSQL can't go on as if nothing happened ([SQL Server](#sql-server) and [SQLite](#sqlite) differ). PostgreSQL gives up the whole transaction with the first
 statement that fails, and commits nothing of it. The inbox notices: the event isn't recorded, and the delivery fails with a message that says
 so, in the log and in the dead-letter queue. A `DbUpdateException` from `SaveChangesAsync` is the exception, as Entity Framework Core goes back to
 a savepoint of its own. Around raw SQL, or a query, make one:
@@ -480,7 +553,7 @@ where it finds the inbox's transaction open. One without a phase runs before it,
 | `InboxOptions`      | Default        | Meaning                                                                                                                                                                              |
 | ------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Retention`         | 7 days         | How long an event is remembered                                                                                                                                                      |
-| `IsolationLevel`    | the database's | How isolated the transaction is. In a stricter one PostgreSQL can refuse the commit because of another transaction, and the event is delivered again.                                |
+| `IsolationLevel`    | read committed | How isolated the transaction is. In a stricter one the database can refuse a statement or the commit because of another transaction, and the event is delivered again.               |
 | `CleanInBackground` | on             | Whether this application's background service deletes the events it no longer has to remember. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions). |
 | `CleaningInterval`  | 1 hour         | How often it does                                                                                                                                                                    |
 
@@ -669,12 +742,19 @@ Each setting is enforced or is an error:
   the hub LaunchPad generates. So `[Authorize]`, `[AllowAnonymous]`, `[Host]`, an MVC filter such as a `[TypeFilter]`, and
   Microsoft.Identity.Web's `[RequiredScope]` are LPAD4011 on the class of a host and on its `ConfigureEndpoint`, whatever the transport. An
   attribute with an interface only your application knows isn't recognised. Use the settings instead.
+- **Nor do those of CORS, rate limiting and antiforgery**, which are LPAD4011 as well. Say it in `ConfigureEndpoint`: `RequireCors(...)`,
+  `RequireRateLimiting(...)`, `DisableRateLimiting()` or `WithMetadata(new DisableCorsAttribute())`. A client only receives events, so there is
+  no request to protect with an antiforgery token.
 - **A setting has to name something.** An empty list, a blank name and a role or scheme with a comma in it (ASP.NET Core would split it)
   are LPAD4012. So is a value that can't be read while the host is generated: use a literal, or a constant that no other source generator
   writes. That goes for `Group` and `RoutePrefix` too, as a host on another path than you wrote may be out of reach of a rule in front of
   the application.
 
 A host with one of these errors gets no `Add{Host}()` and no `Map{Host}()`, so turning the error off never opens it.
+
+What you set for one event has to be readable too: the `Name` of its `[Event]`, and the `Version` and `Audience` in the host's list. One that
+isn't is LPAD4012, over every transport, and only that event is left out. It would otherwise be sent under its type's name, or be described in
+another document. The `Subscription` of a host over Azure Service Bus is LPAD4012 as well, and leaves out the host.
 
 Authorization is checked when a client connects. A client whose token expires, or who loses a role, keeps the stream it has until it
 disconnects.
@@ -1056,8 +1136,8 @@ has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStruc
 | LPAD4008 | two hosts have the same route                                                                             |
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
 | LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
-| LPAD4011 | a host has an attribute that says who may connect, such as `[Authorize]`, which has no effect there       |
-| LPAD4012 | a setting of a host is empty, blank or can't be read when the host is generated                           |
+| LPAD4011 | a host has an attribute that limits who may connect, such as `[Authorize]`, which has no effect there     |
+| LPAD4012 | a setting of a host or an event is empty, blank or can't be read when the host is generated               |
 | LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
 | LPAD4030 | a Service Bus host that sends names no `DbContext`, and the application has none or several               |
 | LPAD4031 | the type a host names as its `DbContext` isn't one the application can have                               |
