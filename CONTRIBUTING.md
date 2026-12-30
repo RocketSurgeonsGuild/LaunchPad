@@ -77,6 +77,33 @@ dotnet pack LaunchPad.slnx --configuration Release --output /tmp/packages-before
 build/evaluation/list-packages.sh /tmp/packages-before /tmp/listed-before
 ```
 
+## Coverage
+
+CI measures what the tests of the `pipeline` job cover of each package and compares it with that package's floor in
+[`build/coverage-floors.json`](build/coverage-floors.json): the least percentage of its lines and of its branches. The job fails and names the package
+when
+
+- it covers less than its floor. Add a test for what is no longer covered.
+- it has no floor, as a new package doesn't.
+- its floor is out of date, as more is covered now. Only a pull request fails for this: two that each cover a little more can bring it about together,
+  and then `main` only warns and the next pull request raises the floor.
+- a floor belongs to no package, as after a rename. Rename the floor with the package. `test/Repository.Tests` finds this one as well.
+- it isn't in the report at all, as no test project references it.
+
+Where a floor is missing or out of date the error ends with what the file has to say, and the `coverage` artifact of the run has it as
+`coverage-floors.json`. It never lowers a floor. Lowering one, or removing that of a package that is gone, is an edit of the file by hand, which a
+reviewer sees; say in the pull request why. Take the numbers from CI: a run on a dev machine may leave out the tests that need Docker, so
+`mise run build` only warns there.
+
+A floor leaves room for half a percent, and for at least two lines or branches, as what depends on timing differs a little between runs. It is out of
+date when it is 2 percent below one with twice that room. So up to about 4 percent can be lost unnoticed, and more in a package of less than 400
+lines.
+
+[`test/coverage.runsettings`](test/coverage.runsettings) says what is measured: every assembly named `Rocket.Surgery.LaunchPad.*`, async methods,
+iterators, local functions and lambdas included, and nothing a generator writes. The suites that build applications of their own (`Sdk.Tests`,
+`Hosting.Tests` and `Sample.AppHost.Tests`) add nothing to it, and neither do the native AOT tests. What LaunchPad writes into a project from a
+template isn't measured either, as an application's own report leaves it out: keep logic in a package's compiled code and have the template call it.
+
 ## Target frameworks
 
 LaunchPad targets .NET 11 and later. The frameworks are declared once, in [`Directory.Build.props`](Directory.Build.props):
