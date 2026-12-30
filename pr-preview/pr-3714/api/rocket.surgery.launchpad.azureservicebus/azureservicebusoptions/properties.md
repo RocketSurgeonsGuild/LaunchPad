@@ -14,7 +14,7 @@ Where the event hosts over Azure Service Bus send and receive their events, and 
 - Name: `AdministrationConnectionString`
 - Modifiers: `nullable` `get; set`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 The connection string [AzureServiceBusOptions.CreateTopics](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.azureservicebus/azureservicebusoptions/properties.md#createtopics) uses, where it is another one: the emulator manages its topics on another port.
 
@@ -29,7 +29,7 @@ public string? AdministrationConnectionString { get; set; }
 - Name: `ConfigureClient`
 - Modifiers: `nullable` `get; set`
 - Returns: `Action<ServiceBusClientOptions>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 Changes the client's other options, such as `ServiceBusClientOptions.TransportType` or a proxy. An application that sends and receives has a client for each, and this is called for both. The retry options are for receiving only: those for sending follow from [AzureServiceBusOptions.SendTimeout](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.azureservicebus/azureservicebusoptions/properties.md#sendtimeout).
 
@@ -44,7 +44,7 @@ public Action<ServiceBusClientOptions>? ConfigureClient { get; set; }
 - Name: `ConnectionString`
 - Modifiers: `nullable` `get; set`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 A connection string of the namespace, in place of [AzureServiceBusOptions.FullyQualifiedNamespace](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.azureservicebus/azureservicebusoptions/properties.md#fullyqualifiednamespace) and [AzureServiceBusOptions.Credential](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.azureservicebus/azureservicebusoptions/properties.md#credential). The emulator has one.
 
@@ -59,7 +59,7 @@ public string? ConnectionString { get; set; }
 - Name: `CreateTopics`
 - Modifiers: `get; set`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 Whether the application creates the topics of its event hosts and the subscriptions they receive from when it starts, unless they exist. It is off by default, and meant for local development and tests: what it creates has the namespace's defaults, and deploying the namespace is where a production topic or subscription gets its settings.
 
@@ -74,7 +74,7 @@ public bool CreateTopics { get; set; }
 - Name: `Credential`
 - Modifiers: `nullable` `get; set`
 - Returns: `TokenCredential?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 Who the application is to the namespace, such as a `ManagedIdentityCredential` of Azure.Identity. It needs the role `Azure Service Bus Data Sender` to send and `Azure Service Bus Data Receiver` to receive, and `Azure Service Bus Data Owner` when [AzureServiceBusOptions.CreateTopics](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.azureservicebus/azureservicebusoptions/properties.md#createtopics) is on.
 
@@ -89,7 +89,7 @@ public TokenCredential? Credential { get; set; }
 - Name: `FullyQualifiedNamespace`
 - Modifiers: `nullable` `get; set`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 The host name of the namespace, such as `launches.servicebus.windows.net`.
 
@@ -104,7 +104,7 @@ public string? FullyQualifiedNamespace { get; set; }
 - Name: `MaxConcurrentEvents`
 - Modifiers: `get; set`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 How many events of one subscription this instance handles at a time, ten by default. An event that waits to be delivered again counts until its delay is over, so an instance whose handlers all fail stops taking more.
 
@@ -119,7 +119,7 @@ public int MaxConcurrentEvents { get; set; }
 - Name: `MaxHandlingTime`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 How long a handler may take, five minutes by default. The event stays locked to this instance for as long. After that the handler's cancellation token is cancelled, and the event is delivered again.
 
@@ -134,7 +134,7 @@ public TimeSpan MaxHandlingTime { get; set; }
 - Name: `MaxRetryDelay`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 The longest an event waits before it is delivered again, five minutes by default, whoever decides the delay. The event stays locked to this instance until then, as Azure Service Bus itself has no delay between deliveries.
 
@@ -149,7 +149,7 @@ public TimeSpan MaxRetryDelay { get; set; }
 - Name: `Receive`
 - Modifiers: `get; set`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 Whether the application receives the events its event hosts list with `[Receives<TEvent>]`, as it does by default. Turn it off for an instance that should leave them to the others.
 
@@ -164,7 +164,7 @@ public bool Receive { get; set; }
 - Name: `RetryDelay`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 How long an event that could not be handled waits before it is delivered the second time, two seconds by default. The wait doubles with each delivery, up to [AzureServiceBusOptions.MaxRetryDelay](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.azureservicebus/azureservicebusoptions/properties.md#maxretrydelay). A handler that answers a `Retry` with a delay decides it itself.
 
@@ -183,7 +183,7 @@ With the defaults, the ten deliveries a subscription allows by default take more
 - Name: `SendTimeout`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 How long one send may take, ten seconds by default. The outbox is leased to one instance while it sends, so this can't be long: a send that failed is tried again by the outbox and not by the client.
 
@@ -198,7 +198,7 @@ public TimeSpan SendTimeout { get; set; }
 - Name: `Source`
 - Modifiers: `nullable` `get; set`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.2c2f48de87432074434a9589b1f2c44f0fc87234/eventing/src/AzureServiceBus/AzureServiceBusOptions.cs)
 
 The CloudEvents `source` of every event, a URI reference that says which application it is from. It is `/{ApplicationName}` by default, from the host's environment.
 
