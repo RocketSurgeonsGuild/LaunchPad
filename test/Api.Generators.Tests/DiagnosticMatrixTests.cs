@@ -1,4 +1,4 @@
-using Rocket.Surgery.Extensions.Testing.SourceGenerators;
+using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
 
 namespace Api.Generators.Tests;
@@ -77,7 +77,7 @@ public class DiagnosticMatrixTests() : GeneratorTest()
     private sealed record Case(
         string Host,
         bool DataContracts = true,
-        Func<GeneratorTestContextBuilder, GeneratorTestContextBuilder>? Configure = null,
+        Func<TestProjectBuilder, TestProjectBuilder>? Configure = null,
         HostCase? Builder = null
     );
 
@@ -162,7 +162,7 @@ public class DiagnosticMatrixTests() : GeneratorTest()
         }
         """;
 
-    private GeneratorTestContextBuilder Builder(HostCase host, Mediator mediator, GeneratorTestResults contracts) => host switch
+    private TestProjectBuilder Builder(HostCase host, Mediator mediator, MetadataReference contracts) => host switch
     {
         HostCase.MinimalApi => Server(mediator, contracts),
         HostCase.Controller => Controllers(mediator, contracts),
