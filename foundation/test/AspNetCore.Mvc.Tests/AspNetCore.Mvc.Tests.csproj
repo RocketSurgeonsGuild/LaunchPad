@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- What the controllers of an application wired by its joints answer for a request they can't read and for one that breaks a rule. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+        <!-- An application's build writes its JSON context from the manifests of its references; a test project has to ask for it. -->
+        <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
+        <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Keryx" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
+        <DovetailHost
+            Include="WebApplication"
+            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+    </ItemGroup>
+    <!-- What Foundation's package adds through NuGet for the operation host generators; a project reference doesn't import it. -->
+    <Import Project="..\..\src\Foundation\build\Rocket.Surgery.LaunchPad.Operations.targets" />
+    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
+    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+        </ItemGroup>
+    </Target>
+</Project>

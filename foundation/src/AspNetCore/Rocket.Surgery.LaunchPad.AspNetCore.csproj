@@ -2,14 +2,18 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <IsAotCompatible>true</IsAotCompatible>
-        <PackageDescription>Dovetail joints for ASP.NET Core: MVC with application parts found by Specular, OpenAPI documents with LaunchPad's transformers, problem details, Serilog request logging, health check endpoints on a port of their own, idempotency keys scoped to the authenticated user and the application's System.Text.Json options.</PackageDescription>
-        <PackageTags>$(PackageTags);dovetail;aspnetcore;web-api;openapi;problem-details;serilog;request-logging;health-checks;idempotency;opentelemetry;system-text-json</PackageTags>
+        <PackageDescription>Dovetail joints for ASP.NET Core: MVC with application parts found by Specular, problem details, Serilog request logging, health check endpoints on a port of their own, idempotency keys scoped to the authenticated user and the application's System.Text.Json options.</PackageDescription>
+        <PackageTags>$(PackageTags);dovetail;aspnetcore;web-api;problem-details;serilog;request-logging;health-checks;idempotency;opentelemetry;system-text-json</PackageTags>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <!-- FileTypes, the JSON metadata of uploads and files, which its transformers describe. -->
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.OpenApi" />
+        <InternalsVisibleTo Include="OpenApi.Tests" />
+        <!-- IScopeChallengeMetadata, which tells the documents what the package's refusals answer. -->
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
         <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <ProjectReference Include="..\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj" />
         <PackageReference Include="Joinery.Dovetail" />

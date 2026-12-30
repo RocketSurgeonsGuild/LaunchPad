@@ -6,15 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
-using Rocket.Surgery.LaunchPad.AspNetCore.Validation;
+using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 using Rocket.Surgery.LaunchPad.Foundation;
-using Rocket.Surgery.LaunchPad.Validation;
 
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
+namespace Rocket.Surgery.LaunchPad.Validation.AspNetCore.Joints;
 
 /// <summary>
 ///     Turns a <see cref="ValidationFailedException" /> into a 422 with <see cref="ValidationFailedProblemDetails" />, for controllers and
-///     for the exception handler alike (which is what answers one thrown while a result is written, as by a stream), and sends the warnings of a request that was accepted (<see cref="ValidationNotices" />) in a
+///     for the exception handler alike (which is what answers one thrown while a result is written, as by a stream), and sends the warnings of a request, accepted or rejected, (<see cref="ValidationNotices" />) in a
 ///     header of its response.
 ///     Implements the <see cref="IServiceJoint" />
 /// </summary>
@@ -27,7 +26,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 [DovetailExport]
 [AfterJoint<ProblemDetailsJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class ValidationProblemDetailsJoint : IServiceJoint
+public sealed class ValidationProblemDetailsJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)
@@ -60,6 +59,7 @@ public class ValidationProblemDetailsJoint : IServiceJoint
         {
             if (context.Exception is not ValidationFailedException exception) return;
             context.ExceptionHandled = true;
+            ValidationNotices.Current?.Add(exception.Result);
             context.Result = new UnprocessableEntityObjectResult(ValidationFailedProblemDetails.From(exception));
         }
     }
@@ -70,7 +70,9 @@ public class ValidationProblemDetailsJoint : IServiceJoint
 
         public ValueTask WriteAsync(ProblemDetailsContext context)
         {
-            var details = ValidationFailedProblemDetails.From((ValidationFailedException)context.Exception!);
+            var exception = (ValidationFailedException)context.Exception!;
+            ValidationNotices.Current?.Add(exception.Result);
+            var details = ValidationFailedProblemDetails.From(exception);
             details.Instance = context.ProblemDetails.Instance;
             details.Extensions = context.ProblemDetails.Extensions;
             context.HttpContext.Response.StatusCode = StatusCodes.Status422UnprocessableEntity;

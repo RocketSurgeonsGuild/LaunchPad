@@ -108,7 +108,8 @@ public class OutboxSenderTests
         outbox.Add("Held", "held 1", "held 2", "held 3", "held 4");
         using var host = OutboxHost.Build(outbox, broker, logs, options => (options.BatchSize, options.MaxRetryDelay) = (3, TimeSpan.FromHours(1)));
 
-        await host.Sender().SendAllAsync(Cancellation).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        // On another thread, as nothing here ever waits: a sender that doesn't end would hold up the test.
+        await Task.Run(() => host.Sender().SendAllAsync(Cancellation), Cancellation).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
 
         await outbox.Waiting.Should().BeEquivalentTo(["1", "2", "3", "4", "5", "6", "7"], CollectionOrdering.Matching);
         await broker.Sent.Should().BeEquivalentTo(["held 1", "held 2", "held 3", "held 4"], CollectionOrdering.Matching);

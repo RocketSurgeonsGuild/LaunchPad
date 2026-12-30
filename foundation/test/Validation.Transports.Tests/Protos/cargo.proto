@@ -1,0 +1,21 @@
+// The operations of CargoService once more, on a service whose .proto the application writes itself.
+syntax = "proto3";
+
+package cargo;
+
+option csharp_namespace = "Validation.Transports.Tests.Protos";
+
+import "google/protobuf/empty.proto";
+
+service Cargo {
+  rpc LoadCargo (LoadCargoRequest) returns (CraftReply);
+  rpc BookCargo (BookCargoRequest) returns (CraftReply);
+  rpc TrackCargo (TrackCargoRequest) returns (stream CraftReply);
+  rpc DropCargo (DropCargoRequest) returns (google.protobuf.Empty);
+}
+
+message LoadCargoRequest { string name = 1; int32 crew = 2; }
+message BookCargoRequest { string name = 1; string key = 2; }
+message TrackCargoRequest { string name = 1; int32 crew = 2; }
+message DropCargoRequest { string name = 1; int32 crew = 2; }
+message CraftReply { string name = 1; }

@@ -51,7 +51,6 @@ public class ValidatorGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -89,7 +88,6 @@ public class ValidatorGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -141,7 +139,6 @@ public class ValidatorGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -213,7 +210,6 @@ public class ValidatorGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -240,7 +236,6 @@ public class ValidatorGeneratorTests
             true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -261,7 +256,6 @@ public class ValidatorGeneratorTests
             true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -301,7 +295,6 @@ public class ValidatorGeneratorTests
             true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 

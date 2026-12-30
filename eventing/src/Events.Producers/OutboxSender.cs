@@ -298,8 +298,8 @@ internal sealed partial class OutboxSender(
     [LoggerMessage(LogLevel.Warning, "The old refused events in the outbox of {Outbox} could not be deleted; it is tried again in {Interval}")]
     private partial void LogNotCleaned(Exception exception, string outbox, TimeSpan interval);
 
-    [LoggerMessage(LogLevel.Error, "{EventName} ({EventId}) of {EventHost} was refused and is not sent again by itself; it stays in the outbox with the reason, and IRefusedEvents can send it again")]
-    private partial void LogRefused(Exception exception, string eventName, string eventId, string eventHost);
+    [LoggerMessage(LogLevel.Error, "{EventName} ({CloudEventId}) of {EventHost} was refused and is not sent again by itself; it stays in the outbox with the reason, and IRefusedEvents can send it again")]
+    private partial void LogRefused(Exception exception, string eventName, string cloudEventId, string eventHost);
 
     [LoggerMessage(LogLevel.Warning, "The outbox has {EventName} of {EventHost}, which this instance has no event host for; it looks again in {Delay}")]
     private partial void LogUnknown(string eventName, string eventHost, TimeSpan delay);

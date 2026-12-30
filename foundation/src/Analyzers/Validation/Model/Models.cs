@@ -27,11 +27,14 @@ internal sealed record TargetModel(
     public string ValidatorFullName => Namespace.Length == 0 ? "global::" + ValidatorName : "global::" + Namespace + "." + ValidatorName;
 }
 
-/// <summary>A type whose members carry rule attributes. It holds no symbols, so the generator can cache it.</summary>
+/// <summary>A type whose members carry rule attributes. It holds no symbol and no position, and compares by its value.</summary>
 internal sealed record ValidatedTypeModel(TargetModel Target, EquatableArray<MemberModel> Members, LinkModel? Links);
 
 /// <summary>What the syntax provider makes of a type declaration: the model, if the type has rules the generator can write, and what it reports.</summary>
-internal sealed record ValidatedTypeResult(ValidatedTypeModel? Model, EquatableArray<DiagnosticModel> Diagnostics);
+/// <param name="Model">The model, which holds no position: files are written from it.</param>
+/// <param name="Diagnostics">What is wrong with the type's rules.</param>
+/// <param name="InheritLocations">Where each <c>[InheritFrom]</c> of the model's links is, in their order.</param>
+internal sealed record ValidatedTypeResult(ValidatedTypeModel? Model, EquatableArray<DiagnosticModel> Diagnostics, EquatableArray<LocationModel> InheritLocations);
 
 /// <summary>A member with rules, or one validated with a validator of its own.</summary>
 internal sealed record MemberModel(
@@ -81,7 +84,6 @@ internal sealed record NestedModel(string Target, string? Validator, bool IsPubl
 /// <param name="IsClass">Whether it is a class validator, whose methods are called on an instance of it.</param>
 /// <param name="IsPublic">Whether the container, and so its rule methods, can be seen from other assemblies.</param>
 /// <param name="HintName">The name of the file the methods are written to.</param>
-/// <param name="Order">Where the declaration is, which orders the contributors of one type.</param>
 /// <param name="Usings">The using directives of the file, which the copied lambdas are read with.</param>
 /// <param name="Namespace">The namespace of the container.</param>
 /// <param name="NamespaceUsings">The using directives inside the namespace.</param>
@@ -91,14 +93,12 @@ internal sealed record NestedModel(string Target, string? Validator, bool IsPubl
 /// <param name="Fields">The fields the methods use: the regular expressions of patterns.</param>
 /// <param name="Links">For a type of another assembly: where else its rules come from.</param>
 /// <param name="Includes">The types whose rules <c>Include</c> applies.</param>
-/// <param name="Location">Where the function is.</param>
 internal sealed record ContributorModel(
     TargetModel Target,
     string Container,
     bool IsClass,
     bool IsPublic,
     string HintName,
-    string Order,
     EquatableArray<string> Usings,
     string Namespace,
     EquatableArray<string> NamespaceUsings,
@@ -107,12 +107,15 @@ internal sealed record ContributorModel(
     EquatableArray<ContributedMemberModel> Members,
     EquatableArray<string> Fields,
     LinkModel? Links,
-    EquatableArray<InheritLinkModel> Includes,
-    LocationModel Location
+    EquatableArray<InheritLinkModel> Includes
 );
 
 /// <summary>What the syntax provider makes of a <c>Validate</c> method.</summary>
-internal sealed record ContributorResult(ContributorModel? Model, EquatableArray<DiagnosticModel> Diagnostics);
+/// <param name="Model">The model, which holds no position: files are written from it.</param>
+/// <param name="Diagnostics">What is wrong with the method.</param>
+/// <param name="Order">Where the method is, as text that sorts: the rules of a type's functions run in the order they are written in.</param>
+/// <param name="IncludeLocations">Where each <c>Include</c> of the model is, in their order.</param>
+internal sealed record ContributorResult(ContributorModel? Model, EquatableArray<DiagnosticModel> Diagnostics, string Order, EquatableArray<LocationModel> IncludeLocations);
 
 /// <summary>A parameter of a <c>Validate</c> function after the builder: a service, or the cancellation token.</summary>
 internal sealed record DependencyModel(string Type, string Name, bool IsCancellationToken, bool IsPublic);
@@ -126,6 +129,7 @@ internal sealed record DependencyModel(string Type, string Name, bool IsCancella
 /// <param name="Body">The method's body, indented from its braces.</param>
 /// <param name="Manifest">The rules as the manifest states them.</param>
 /// <param name="Nested">How the member is validated with a validator of its own, if the rules say so.</param>
+/// <param name="Finds">The statements that find the collections in an item of the member that have rules for each of their items.</param>
 internal sealed record ContributedMemberModel(
     string Member,
     string Type,
@@ -134,7 +138,8 @@ internal sealed record ContributedMemberModel(
     bool ReadsValue,
     string Body,
     EquatableArray<string> Manifest,
-    NestedModel? Nested
+    NestedModel? Nested,
+    string Finds
 );
 
 /// <summary>Where something is declared, without its syntax tree: what a diagnostic reported after the models are merged points at.</summary>
@@ -153,13 +158,11 @@ internal sealed record LocationModel(string? Path, TextSpan Span, LinePositionSp
 ///     <c>[InheritFrom]</c> copies onto it, and the type a <c>[Mutable]</c> view model is of. Which of them have rules is decided when the
 ///     models are merged: a function in another file may declare some.
 /// </summary>
-/// <param name="Location">Where the type is declared.</param>
 /// <param name="IsA">The base classes, the farthest first, then the interfaces. For a type of another assembly, the type itself first.</param>
 /// <param name="Inherits">One for each <c>[InheritFrom]</c>.</param>
 /// <param name="Mutable">The type the view model is of.</param>
 /// <param name="Declared">The members the type declares itself, which a carried rule may compare with.</param>
 internal sealed record LinkModel(
-    LocationModel Location,
     EquatableArray<SourceLinkModel> IsA,
     EquatableArray<InheritLinkModel> Inherits,
     MutableLinkModel? Mutable,
@@ -178,8 +181,7 @@ internal sealed record SourceLinkModel(string Type, EquatableArray<SourceModel> 
 /// <param name="Source">The type the members come from.</param>
 /// <param name="Name">That type, as a message names it.</param>
 /// <param name="Members">The members the type has from it.</param>
-/// <param name="Location">Where the attribute, or the call, is.</param>
-internal sealed record InheritLinkModel(SourceLinkModel Source, string Name, EquatableArray<CopiedMemberModel> Members, LocationModel Location);
+internal sealed record InheritLinkModel(SourceLinkModel Source, string Name, EquatableArray<CopiedMemberModel> Members);
 
 /// <summary>A member a type has from another: its name, and its type as generated code names it.</summary>
 internal sealed record CopiedMemberModel(string Name, string Type);
@@ -239,6 +241,21 @@ internal sealed record SourceMemberModel(
     EquatableArray<string> Reads,
     EquatableArray<string> Rules
 );
+
+/// <summary>
+///     A rule the validator of a type can't take from another type (LPAD3112), found once the models are together. They hold no position, so it
+///     says which <c>[InheritFrom]</c> or <c>Include</c> it is about and the report looks up where that is.
+/// </summary>
+/// <param name="Owner">The type with the <c>[InheritFrom]</c>, or the hint name of the function or class with the <c>Include</c>.</param>
+/// <param name="Index">Which of the owner's it is.</param>
+/// <param name="Arguments">The arguments of the message.</param>
+internal sealed record UncarriedRule(string Owner, int Index, EquatableArray<string> Arguments);
+
+/// <summary>What the models of a compilation come to: the files, and the rules that can't be carried.</summary>
+internal sealed record ValidatorFiles(EquatableArray<GeneratedFile> Files, EquatableArray<UncarriedRule> Uncarried)
+{
+    public static ValidatorFiles None { get; } = new(EquatableArray<GeneratedFile>.Empty, EquatableArray<UncarriedRule>.Empty);
+}
 
 /// <summary>A diagnostic without its symbols: the descriptor's id, where it is, and its arguments.</summary>
 internal sealed record DiagnosticModel(string Id, string? Path, TextSpan Span, LinePositionSpan LineSpan, EquatableArray<string> Arguments)

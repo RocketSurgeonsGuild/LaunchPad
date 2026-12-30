@@ -228,17 +228,17 @@ internal sealed partial class EventPushQueue : IHostedLifecycleService, IDisposa
         }
     }
 
-    [LoggerMessage(LogLevel.Error, "{EventType} ({EventId}) was committed, but an event host could not push it to its clients")]
-    private partial void LogNotPushed(Exception exception, Type eventType, string eventId);
+    [LoggerMessage(LogLevel.Error, "{EventType} ({CloudEventId}) was committed, but an event host could not push it to its clients")]
+    private partial void LogNotPushed(Exception exception, Type eventType, string cloudEventId);
 
-    [LoggerMessage("{Pusher} was given up while it pushed {EventType} ({EventId}), and failed later")]
-    private partial void LogFailedLate(LogLevel level, Exception exception, Type pusher, Type eventType, string eventId);
+    [LoggerMessage("{Pusher} was given up while it pushed {EventType} ({CloudEventId}), and failed later")]
+    private partial void LogFailedLate(LogLevel level, Exception exception, Type pusher, Type eventType, string cloudEventId);
 
-    [LoggerMessage(LogLevel.Warning, "{EventType} ({EventId}) was committed, but not pushed to the clients of {EventHost}, as {QueueSize} events wait for that already")]
-    private partial void LogFull(Type eventType, string eventId, Type eventHost, int queueSize);
+    [LoggerMessage(LogLevel.Warning, "{EventType} ({CloudEventId}) was committed, but not pushed to the clients of {EventHost}, as {QueueSize} events wait for that already")]
+    private partial void LogFull(Type eventType, string cloudEventId, Type eventHost, int queueSize);
 
-    [LoggerMessage(LogLevel.Warning, "{EventType} ({EventId}) was committed, but not pushed to the clients of {EventHost}, as the application has stopped")]
-    private partial void LogStopped(Type eventType, string eventId, Type eventHost);
+    [LoggerMessage(LogLevel.Warning, "{EventType} ({CloudEventId}) was committed, but not pushed to the clients of {EventHost}, as the application has stopped")]
+    private partial void LogStopped(Type eventType, string cloudEventId, Type eventHost);
 
     [LoggerMessage(LogLevel.Warning, "The application stopped before {Count} committed events were pushed to clients")]
     private partial void LogLeft(int count);

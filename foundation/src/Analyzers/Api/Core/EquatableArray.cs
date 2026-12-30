@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 /// <summary>
-///     An immutable array with value equality, so that incremental generator models compare by content and cache correctly.
+///     An immutable array with value equality, so that the models of the generators compare by their content.
 /// </summary>
 internal readonly struct EquatableArray<T>(ImmutableArray<T> array) : IEquatable<EquatableArray<T>>, IEnumerable<T>
     where T : IEquatable<T>

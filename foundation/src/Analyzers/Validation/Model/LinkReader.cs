@@ -11,14 +11,15 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 /// </summary>
 internal static class LinkReader
 {
-    /// <summary>The links of a type this compilation declares.</summary>
-    public static LinkModel Read(INamedTypeSymbol type, Compilation compilation)
+    /// <summary>The links of a type this compilation declares, and where each of its <c>[InheritFrom]</c> is.</summary>
+    public static (LinkModel Links, EquatableArray<LocationModel> InheritLocations) Read(INamedTypeSymbol type, Compilation compilation)
     {
         var validators = ReferencedValidators.For(compilation);
         var isA = ImmutableArray.CreateBuilder<SourceLinkModel>();
         AddIsA(isA, type, validators);
 
         var inherits = ImmutableArray.CreateBuilder<InheritLinkModel>();
+        var locations = ImmutableArray.CreateBuilder<LocationModel>();
         MutableLinkModel? mutable = null;
         foreach (var attribute in type.GetAttributes())
         {
@@ -30,10 +31,10 @@ internal static class LinkReader
                     new(
                         validators.Link(source),
                         source.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
-                        copied,
-                        LocationModel.Create(attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation())
+                        copied
                     )
                 );
+                locations.Add(LocationModel.Create(attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation()));
             }
             else if (mutable is null && MutableMembers.IsMutable(attribute) && MutableMembers.Target(attribute) is { } target)
             {
@@ -52,30 +53,30 @@ internal static class LinkReader
             }
         }
 
-        return new(
-            LocationModel.Create(type.Locations.FirstOrDefault()),
+        var links = new LinkModel(
             isA.ToImmutable(),
             inherits.ToImmutable(),
             mutable,
             type.GetMembers().Where(static z => z is IPropertySymbol { IsStatic: false, IsIndexer: false } or IFieldSymbol { IsStatic: false, IsImplicitlyDeclared: false }).Select(Copied).ToEquatableArray()
         );
+        return (links, locations.ToImmutable());
     }
 
     /// <summary>
     ///     The links of a type another assembly declares, which this one adds rules to: the validators that assembly, and the others
     ///     referenced, wrote for it, and its base classes and interfaces.
     /// </summary>
-    public static LinkModel ReadForeign(INamedTypeSymbol type, Compilation compilation, Location? location)
+    public static LinkModel ReadForeign(INamedTypeSymbol type, Compilation compilation)
     {
         var validators = ReferencedValidators.For(compilation);
         var isA = ImmutableArray.CreateBuilder<SourceLinkModel>();
         isA.Add(validators.Link(type));
         AddIsA(isA, type, validators);
-        return new(LocationModel.Create(location), isA.ToImmutable(), EquatableArray<InheritLinkModel>.Empty, null, EquatableArray<CopiedMemberModel>.Empty);
+        return new(isA.ToImmutable(), EquatableArray<InheritLinkModel>.Empty, null, EquatableArray<CopiedMemberModel>.Empty);
     }
 
     /// <summary>What <c>Include</c> takes the rules of: the members the two types share by name and type.</summary>
-    public static InheritLinkModel ReadInclude(INamedTypeSymbol target, INamedTypeSymbol other, Compilation compilation, Location? location)
+    public static InheritLinkModel ReadInclude(INamedTypeSymbol target, INamedTypeSymbol other, Compilation compilation)
     {
         var shared = new List<CopiedMemberModel>();
         var members = ValidationSymbols.Members(target).ToDictionary(static z => z.Name, StringComparer.Ordinal);
@@ -91,8 +92,7 @@ internal static class LinkReader
         return new(
             ReferencedValidators.For(compilation).Link(other),
             other.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
-            shared.ToEquatableArray(),
-            LocationModel.Create(location)
+            shared.ToEquatableArray()
         );
     }
 
@@ -170,8 +170,7 @@ internal sealed class ReferencedValidators
     {
         if (_validating.Contains(type.ContainingAssembly) && !TargetReader.IsGeneric(type))
         {
-            var @namespace = TargetReader.NamespaceOf(type);
-            var name = ( @namespace.Length == 0 ? "" : @namespace + "." ) + TargetReader.ValidatorName(type);
+            var name = ( type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.MetadataName() + "." : "" ) + TargetReader.ValidatorName(type);
             if (type.ContainingAssembly.GetTypeByMetadataName(name) is { } own) yield return own;
         }
 

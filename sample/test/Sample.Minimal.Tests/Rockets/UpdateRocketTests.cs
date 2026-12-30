@@ -64,9 +64,8 @@ public class UpdateRocketTests : WebAppFixtureTest
 
         // an explicit null assigns null, which the rocket's serial number can't be: the patched request fails validation
         var (status, problem) = await PatchJson($"/v1/rockets/{rocket.Id.Value}", """{"serialNumber":null}""");
-        // the Minimal API sample answers a validation failure with 422 problem details that don't name the properties (the Restful sample's do)
         await status.Should().BeEqualTo(System.Net.HttpStatusCode.UnprocessableEntity);
-        await problem!["status"]!.GetValue<int>().Should().BeEqualTo(422);
+        await problem!["errors"]!.AsObject().Select(static error => error.Key).Should().BeEquivalentTo(["SerialNumber"]);
     }
 
     [Test]
@@ -109,11 +108,21 @@ public class UpdateRocketTests : WebAppFixtureTest
     public async Task Should_Validate_Required_Fields(EditRocketRequest request, string propertyName)
     {
         var client = Client;
-        // the Minimal API sample answers a validation failure with 422 problem details that don't name the properties (the Restful sample's
-        // do), so only the status says the request was rejected; propertyName is the property it is rejected for
-        _ = propertyName;
-        var (status, _) = await Failure<System.Text.Json.Nodes.JsonObject>(() => client.EditRocket(Guid.NewGuid(), request, if_Match: NoHeader));
+        var (status, problem) = await Failure<System.Text.Json.Nodes.JsonObject>(() => client.EditRocket(Guid.NewGuid(), request, if_Match: NoHeader));
         await status.Should().BeEqualTo(System.Net.HttpStatusCode.UnprocessableEntity);
+        await problem!["errors"]!.AsObject().Select(static error => error.Key).Should().BeEquivalentTo([propertyName]);
+    }
+
+    // The document names the type of a failure, so the client has a class for it.
+    [Test]
+    public async Task Should_Give_A_Generated_Client_The_Code_Of_A_Failure()
+    {
+        var (_, problem) = await Failure<UnprocessableEntityProblem>(() => Client.EditRocket(Guid.NewGuid(), new EditRocketRequest { SerialNumber = "short" }, if_Match: NoHeader));
+
+        var failure = problem!.Errors[nameof(EditRocketRequest.SerialNumber)].Single();
+        await failure.Should().BeOfType(typeof(ValidationError));
+        await failure.Code.Should().BeEqualTo("MinLength");
+        await failure.Arguments["Min"].Should().BeEqualTo("10");
     }
 
     public static IEnumerable<Func<(EditRocketRequest Request, string PropertyName)>> RequiredFieldData()
