@@ -210,6 +210,7 @@ public class SdkEventTests(string targetFramework)
         var assemblies = Directory.GetFiles(Path.Combine(tree.Directory, "app", "bin"), "*.dll", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension).ToArray();
         await assemblies.Should().Contain("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework").And.Contain("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus");
         await assemblies.Where(z => z!.Contains("Consumers", StringComparison.Ordinal) || z.StartsWith("Keryx", StringComparison.Ordinal)).Should().BeEmpty();
+        await ( await tree.Property("app", "KeryxHost", Cancellation) ).Should().BeEmpty();
     }
 
     // LPAD5001's fixes, with the tools a developer uses. A design-time factory is without the joints, dotnet format applies them, and the
@@ -269,7 +270,7 @@ public class SdkEventTests(string targetFramework)
     }
 
     // The functions Azure Functions would run are those the worker's own generator finds, here in a package. The host itself (`func`) isn't
-    // run: it needs a storage account. The application references the transport as well, as one does whose event hosts are those of another,
+    // run: it needs a storage account. The application has no mediator, as cleaning an inbox needs none. The application references the transport as well, as one does whose event hosts are those of another,
     // and so gets the AsyncAPI package.
     [Test]
     public async Task Should_Send_The_Outbox_From_An_Azure_Functions_Timer()
@@ -295,8 +296,14 @@ public class SdkEventTests(string targetFramework)
             LaunchPadOutbox timerTrigger %LaunchPadOutboxSchedule%
             in the background: False
             sent
+            cleaned
             """
         );
+        await Directory.GetFiles(Path.Combine(tree.Directory, "app", "bin"), "*.dll", SearchOption.AllDirectories)
+                       .Select(Path.GetFileName)
+                       .Where(z => z!.Contains("Consumers", StringComparison.Ordinal) || z.StartsWith("Keryx", StringComparison.Ordinal))
+                       .Should()
+                       .BeEmpty();
     }
 
     // The library brings the event host, and the SDK the package that describes it; the application says nothing of either but the mapping. The build
@@ -552,6 +559,7 @@ public class SdkEventTests(string targetFramework)
         var builder = FunctionsApplication.CreateBuilder(args);
         builder.Logging.ClearProviders();
         builder.Services.AddSingleton<IOutboxSender, Outbox>();
+        builder.Services.AddSingleton<IInboxCleaner, Inbox>();
         using var host = await builder.ConfigureDovetail();
         foreach (var function in await host.Services.GetRequiredService<IFunctionMetadataProvider>().GetFunctionMetadataAsync(AppContext.BaseDirectory))
         {
@@ -577,6 +585,19 @@ public class SdkEventTests(string targetFramework)
             }
 
             public Task ReleaseAsync() => Task.CompletedTask;
+        }
+
+        internal sealed class Inbox : IInboxCleaner
+        {
+            string IInboxCleaner.Inbox => "test";
+
+            public Task VerifyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+            public Task CleanAsync(CancellationToken cancellationToken)
+            {
+                Console.WriteLine("cleaned");
+                return Task.CompletedTask;
+            }
         }
         """;
 

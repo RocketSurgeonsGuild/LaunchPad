@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Events.Tests;
+namespace Events.Consumers.Tests;
 
 /// <summary>
 ///     An inbox has a background service of its own, so an application that only receives events runs nothing that is about sending them.

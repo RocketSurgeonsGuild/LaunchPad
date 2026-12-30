@@ -51,21 +51,23 @@ public partial class EventPackageTests
         await Reached(triggers).Should().Contain($"{Consumers}.AzureServiceBus").And.NotContain(Producers).And.NotContain($"{Producers}.AzureServiceBus");
     }
 
+    // Every event package but those that receive, the ones that are added later included. Keryx makes each executable that gets it a host of its mediator.
     [Test]
-    [Arguments(Events)]
-    [Arguments(Producers)]
-    [Arguments("Rocket.Surgery.LaunchPad.Events.EntityFramework")]
-    [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework")]
-    [Arguments("Rocket.Surgery.LaunchPad.Events.AzureServiceBus")]
-    [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus")]
-    [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents")]
-    [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.SignalR")]
-    public async Task Should_Not_Bring_The_Mediator_With_What_Sends(string package) => await Reached(package).Should().NotContain("Keryx");
+    public async Task Should_Bring_The_Mediator_Only_With_What_Receives()
+    {
+        await EventPackages.Should().Contain(Events).And.Contain(Producers).And.Contain($"{Events}.AzureFunctions").And.Contain($"{Events}.AsyncApi");
+
+        var received = EventPackages.Where(package => Reached(package).Append(package).Any(z => z is "Keryx" or Consumers));
+        await received.Should().BeEquivalentTo(EventPackages.Where(package => package == Consumers || package.StartsWith($"{Consumers}.", StringComparison.Ordinal)));
+    }
 
     // It describes the events of both directions and carries neither.
     [Test]
     public async Task Should_Describe_Events_Without_Either_Direction() =>
         await Reached("Rocket.Surgery.LaunchPad.Events.AsyncApi").Should().Contain(Events).And.NotContain(Producers).And.NotContain(Consumers);
+
+    private static IReadOnlyCollection<string> EventPackages { get; } =
+        [.. RepositoryFiles.SolutionProjects.Where(z => z.StartsWith("eventing/src/", StringComparison.Ordinal)).Select(z => Path.GetFileNameWithoutExtension(z))];
 
     /// <summary>
     ///     The packages of the repository and of others that an application gets with <paramref name="package" />.

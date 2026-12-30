@@ -8,6 +8,7 @@
     <ItemGroup>
         <!-- It uses that package's internals. -->
         <ProjectReference Include="..\Events.EntityFramework\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" ExactVersion="true" />
+        <ProjectReference Include="..\Events.Consumers\Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="Events.EntityFramework.Tests" />

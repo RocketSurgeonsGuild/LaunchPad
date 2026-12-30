@@ -3,7 +3,8 @@
         Events, imported by Rocket.Surgery.LaunchPad.Detection.targets. A project gets:
           - Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus, when it is an ASP.NET Core application that references Azure.Messaging.ServiceBus.
           - Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus, for the same, and only beside Keryx, which handles what is received, or beside
-            Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions, as other applications only send.
+            Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions, as other applications only send. It brings
+            Rocket.Surgery.LaunchPad.Events.Consumers.
           - Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework, the outbox an event host over Azure Service Bus needs to send, when it has
             Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus, added or referenced itself, and references one of the providers the outbox and
             the inbox are tested with: Npgsql.EntityFrameworkCore.PostgreSQL, Microsoft.EntityFrameworkCore.SqlServer or
@@ -11,8 +12,6 @@
           - Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework, the inbox with which such a host handles what it receives once, when it has
             Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus, added or referenced itself, and references one of the same providers. A
             reference to Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions counts too, which is there to receive and nothing else.
-          - Rocket.Surgery.LaunchPad.Events.Consumers, with which an event host over Azure Service Bus receives, for either of the same two, when it
-            references Keryx. It has no joints: without an event host that receives it does nothing.
           - Rocket.Surgery.LaunchPad.Events.AsyncApi, which describes the events, when it references a transport package itself
             (Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents, Rocket.Surgery.LaunchPad.Events.Producers.SignalR,
             Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus or Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus), be it an
@@ -109,11 +108,6 @@
                    and (@(PackageReference->AnyHaveMetadataValue('Identity', 'Npgsql.EntityFrameworkCore.PostgreSQL')) == 'true'
                      or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.SqlServer')) == 'true'
                      or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.Sqlite')) == 'true')"
-        />
-        <DovetailSdkImplicitPackageReference
-            Include="Rocket.Surgery.LaunchPad.Events.Consumers"
-            Version="$(LaunchPadVersion)"
-            Condition="@(_LaunchPadEventDirection->AnyHaveMetadataValue('Identity', 'Receives')) == 'true' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Keryx')) == 'true'"
         />
         <!-- never in the browser, for which there is no ASP.NET Core shared framework -->
         <DovetailSdkImplicitPackageReference

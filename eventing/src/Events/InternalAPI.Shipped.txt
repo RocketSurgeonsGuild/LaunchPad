@@ -1,27 +1,7 @@
 #nullable enable
-override Rocket.Surgery.LaunchPad.Events.InboxBackgroundService.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-override Rocket.Surgery.LaunchPad.Events.InboxName.Equals(object? obj) -> bool
-override Rocket.Surgery.LaunchPad.Events.InboxName.GetHashCode() -> int
-override Rocket.Surgery.LaunchPad.Events.InboxName.ToString() -> string!
 Rocket.Surgery.LaunchPad.Durations.DurationRange
 Rocket.Surgery.LaunchPad.Events.AssemblyInfo
 Rocket.Surgery.LaunchPad.Events.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Events.AssemblyInfo.Strings
-Rocket.Surgery.LaunchPad.Events.InboxBackgroundService
-Rocket.Surgery.LaunchPad.Events.InboxBackgroundService.InboxBackgroundService(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.IInboxCleaner!>! cleaners, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.InboxOptions!>! options, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.InboxBackgroundService!>! logger) -> void
-Rocket.Surgery.LaunchPad.Events.InboxCleaner
-Rocket.Surgery.LaunchPad.Events.InboxCleaner.CleanAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.Events.InboxCleaner.Inbox.get -> string!
-Rocket.Surgery.LaunchPad.Events.InboxCleaner.InboxCleaner(string! inbox, Rocket.Surgery.LaunchPad.Events.IInboxStore! store, Rocket.Surgery.LaunchPad.Events.InboxOptions! options) -> void
-Rocket.Surgery.LaunchPad.Events.InboxCleaner.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.Events.InboxName
-Rocket.Surgery.LaunchPad.Events.InboxName.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.InboxName!
-Rocket.Surgery.LaunchPad.Events.InboxName.Deconstruct(out string! Name) -> void
-Rocket.Surgery.LaunchPad.Events.InboxName.Equals(Rocket.Surgery.LaunchPad.Events.InboxName? other) -> bool
-Rocket.Surgery.LaunchPad.Events.InboxName.InboxName(string! Name) -> void
-Rocket.Surgery.LaunchPad.Events.InboxName.Name.get -> string!
-Rocket.Surgery.LaunchPad.Events.InboxName.Name.init -> void
 static Rocket.Surgery.LaunchPad.Durations.DurationRange.Check(System.TimeSpan value, System.TimeSpan minimum, System.TimeSpan maximum, string! name) -> System.TimeSpan
 static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsTool(System.Reflection.AssemblyName? program) -> bool
-static Rocket.Surgery.LaunchPad.Events.InboxName.operator !=(Rocket.Surgery.LaunchPad.Events.InboxName? left, Rocket.Surgery.LaunchPad.Events.InboxName? right) -> bool
-static Rocket.Surgery.LaunchPad.Events.InboxName.operator ==(Rocket.Surgery.LaunchPad.Events.InboxName? left, Rocket.Surgery.LaunchPad.Events.InboxName? right) -> bool

@@ -1,6 +1,6 @@
 # The event packages are split by direction, and an application that only sends has no mediator
 
-LaunchPad's events come in packages that say what an application does with events: send them, receive them, or both. Three packages know no technology. `Events.Producers` publishes, `Events.Consumers` receives, and `Events` has what both share, such as the description of an event host and the traces. A technology that works in both directions has a base package and one package for each direction. One that works in a single direction has that direction in its name.
+LaunchPad's events come in packages that say what an application does with events: send them, receive them, or both. Three packages know no technology. `Events.Producers` publishes, `Events.Consumers` receives, and `Events` has what both share, such as the description of an event host and the traces. It also has the little of an inbox that has to be known without receiving: its row, which is in the tables of every application with the outbox, and what a timer cleans it with. A technology that works in both directions has a base package and one package for each direction. One that works in a single direction has that direction in its name.
 
 All names start with `Rocket.Surgery.LaunchPad.`:
 
@@ -17,7 +17,7 @@ All names start with `Rocket.Surgery.LaunchPad.`:
 
 ## Why by direction
 
-Receiving needs Keryx, as a received event is handled by a request handler ([ADR-0019](0019-events-are-declared-on-event-hosts.md)). A reference to Keryx is not free: it makes every executable that has it a mediator's host, with the behaviors LaunchPad writes into one. An application that only sends should have none of that. So Keryx is a dependency of `Events.Consumers`, and **no base package and nothing with `Producers` in its name reaches Keryx**, directly or through another package.
+Receiving needs Keryx, as a received event is handled by a request handler ([ADR-0019](0019-events-are-declared-on-event-hosts.md)). A reference to Keryx is not free: it makes every executable that has it a mediator's host, with the behaviors LaunchPad writes into one. An application that only sends should have none of that. So Keryx is a dependency of `Events.Consumers`, which every other package that receives references, and **no base package and nothing with `Producers` in its name reaches Keryx**, directly or through another package.
 
 A reference also becomes readable. `Events.Producers.AzureServiceBus` in a project file says that the application sends and doesn't receive.
 
@@ -41,4 +41,3 @@ A reference also becomes readable. `Events.Producers.AzureServiceBus` in a proje
 - There are more packages, and an application that sends and receives over Azure Service Bus with an outbox and an inbox has nine of them. It names few itself, as the LaunchPad SDK adds most.
 - An application that only sends still has the inbox's table in its database, as both directions share one model. A later release can then start to receive without a migration.
 - The packages of events were never published before 2.0, so no old name is kept.
-- Until `Events.Consumers` has all that receives, the packages that receive need only `Events`.
