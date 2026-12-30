@@ -30,4 +30,4 @@ Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.Log
 static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.operator !=(Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? left, Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.operator ==(Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? left, Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxScope<TContext>.ThrowIfTransient(TContext! context, System.IServiceProvider! services) -> void
-static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.Log.LogRepeated(this Microsoft.Extensions.Logging.ILogger! logger, string! eventName, string! eventId, string? source, string! subscription) -> void
+static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.Log.LogRepeated(this Microsoft.Extensions.Logging.ILogger! logger, string! eventName, string! cloudEventId, string? source, string! subscription) -> void

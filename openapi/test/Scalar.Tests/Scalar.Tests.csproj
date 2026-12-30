@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
+        <LaunchPadDovetailHosts>WebApplication;HostApplication</LaunchPadDovetailHosts>
         <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>

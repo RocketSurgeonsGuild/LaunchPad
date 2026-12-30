@@ -402,7 +402,13 @@ app.MapControllers();
   `Group` or `RoutePrefix`. An attribute of your own that derives from `[Route]` has its template in its code, where the generator can't read
   it, and is LPAD1059: write `[Route("...")]` instead.
 - Actions return MVC results, so responses use MVC's formatters and `AddJsonOptions` settings, and carry `[ProducesResponseType]` for
-  ApiExplorer. Binding failures answer 400 through `[ApiController]`.
+  ApiExplorer.
+- What MVC can't read is answered 400, before the request is sent: a missing or malformed body, and a route, query or header value that isn't
+  of its member's type. MVC doesn't validate the body it read. The [mediator](#validation) does, so a request that breaks a rule answers 422,
+  the `System.ComponentModel.DataAnnotations` attributes of a `[Validate]` type included, as on a Minimal API.
+- A query or header value that isn't there follows MVC's rules, which differ from those of a Minimal API: a string that isn't nullable is a 400,
+  and an empty or blank one too, and any other member gets the default of its type. Make the member nullable where the difference matters.
+- Your own actions keep all of ASP.NET Core's behavior, which answers 400 for an invalid model too.
 - Keryx's `ISender` is resolved inside the action, so the host's constructor is yours.
 - MVC only discovers `public` controllers.
 
@@ -624,7 +630,8 @@ above. GraphQL hosts skip streams (LPAD1015).
 
 A stream has no response to answer with, so it can also fail by throwing, when its first item is asked for. A request with no response (an
 `IRequest`) has none either, and throws the same exceptions. They are in `Rocket.Surgery.LaunchPad.Foundation`, except
-`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules:
+`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules, one
+whose response has no case for the failures included:
 
 | Exception                   | HTTP | gRPC                 | GraphQL code      | `case`         |
 | --------------------------- | ---- | -------------------- | ----------------- | -------------- |
@@ -639,8 +646,18 @@ answered as the `Unauthorized` and `Forbidden` cases of a union response, so a c
 Over HTTP the exception handler answers an exception as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
 LaunchPad's interceptors answer it.
 
+A GraphQL error has the message of one of these exceptions, and of an exception of your own that implements `IProblemDetailsData`, whose code
+is `UNKNOWN`. For any other exception a field throws it says what HotChocolate says, `Unexpected Execution Error`, without a code. The
+exception's message and stack trace are in its extensions only where HotChocolate's `IncludeExceptionDetails` is on. By default that is while
+a debugger is attached; to have it in development:
+
+```csharp
+builder.Services.AddGraphQLServer().ModifyRequestOptions(options => options.IncludeExceptionDetails = builder.Environment.IsDevelopment());
+```
+
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
-by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP).
+by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP). The one
+exception is a request that breaks its rules and whose response has no case for that, which [validation](#validation) reports when you build.
 
 ### Optimistic concurrency
 
@@ -682,7 +699,8 @@ whatever its type.
 
 - **`[ETag]`** on a response member: the Minimal API and controller servers send it as the `ETag` header of a successful answer, in
   quotes. A string is sent as it is (a value that already is an entity tag, `"abc"` or `W/"abc"`, keeps its quotes), a `byte[]` in base
-  64, and any other type formatted with the invariant culture (a date or time in its round-trip format, `O`, which has no spaces). A null
+  64, and any other type formatted with the invariant culture (a date or time in its round-trip format, `O`, which has no spaces, and a
+  `DateTime` is read back with the kind it was written with, UTC for one, whatever the time zone of the server is). A null
   or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.
 - **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix, and
   parse it as the member's type with the invariant culture (a `byte[]` from base 64). A header that lists several entity tags gives the
@@ -690,8 +708,7 @@ whatever its type.
   and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
   check. A member that isn't nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as
   problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn't run. That holds for a
-  request with a body too: a generated controller keeps the member out of MVC's validation of the body, which would otherwise answer 400
-  for a required string missing from it. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
+  request with a body too. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
   header is optional. gRPC and GraphQL carry the member as an ordinary member of its type.
 - **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
   `PRECONDITION_FAILED`. It is for a stale entity tag; `Conflict` (409) is for a request that clashes with data the caller couldn't have
@@ -920,7 +937,7 @@ Link: </v1/rockets?page=1&pageSize=3>; rel="first", </v1/rockets?page=1&pageSize
 
 - A cursor page links `rel="next"` with the request's `after` set to `Next`, and sends no `Link` on the last page, whose `Next` is null.
   The cursor is whatever the handler can resume from, such as the key of the last item; the caller treats it as opaque.
-- An offset page links `first` and `last`, and `prev` and `next` where there is one.
+- An offset page links `first` and `last`, and `prev` and `next` where there is one. The last page is the one `OffsetPages.Count` gives.
 - A link is the request's own path and query string with the page member set, so it keeps the request's other query parameters and its
   API version. The member is the one that implements `ICursorPageRequest.After` or `IOffsetPageRequest.Page`, or failing that the member
   named `After` or `Page`, by its query string name.
@@ -962,8 +979,13 @@ public static partial class CreateRocket
 }
 ```
 
-A request whose members carry rules and whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which
-can hold one) is LPAD1045, an error: nothing could carry its failures. A stream request has no response to answer with: its stream
+A request with rules whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which can hold one) is
+LPAD1045, an error: nothing could carry its failures. It doesn't matter where the rules are: on the request's members, in a `Validate`
+function or a class validator, or on a class or an interface the request derives from, in another assembly too. Rules you add to a request of
+another assembly are reported at the function. Such a request never reaches its handler either: when it has errors, sending it throws
+`ValidationFailedException`, which every transport answers as a validation failure (over HTTP where the application calls
+`UseExceptionHandler()`). That is also what happens for a validator only the
+running application knows, such as an `IValidator<T>` you register yourself. A stream request has no response to answer with: its stream
 throws `ValidationFailedException` when its first item is asked for, whatever its items are. A request with no response (an
 `IRequest`) has none either, and sending one that has errors throws the same; give it a union response with `NoContent` as its value
 case (`union Result(NoContent, UnprocessableEntity)`) to answer the failures as a case instead. Only errors reject a request: one that only
@@ -975,7 +997,7 @@ Nothing is registered by hand. Foundation writes these into the projects that ne
   LaunchPad's analyzer wrote for the project's types, and those of the assemblies it references.
 - `LaunchPadValidatorBehavior`, a Keryx behavior for every request and stream request, into each Keryx host. In Keryx's validation
   phase it runs the request's `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler,
-  or throws `ValidationFailedException` for a stream. A request without a validator passes through.
+  or throws `ValidationFailedException` for a stream and for a response without such a case. A request without a validator passes through.
 - `LaunchPadNotificationValidatorBehavior`, a Keryx behavior for every notification, into each Keryx host. It runs the notification's
   `IValidator<TNotification>` before any handler. A publish has no response to carry the failures, so one of a notification that has
   errors throws `ValidationFailedException` and reaches no handler. A notification without a validator passes through.
@@ -1142,6 +1164,12 @@ Generated endpoints describe themselves to ApiExplorer, so `AddOpenApi()` docume
 operation id, the XML summary and remarks (or `Summary` and `Description`) the summary and description, and every status the endpoint
 answers is a response. An operation with `Policy`, `Roles` or `AuthenticationSchemes` (and without `AllowAnonymous`) also lists 401 and 403.
 
+`Rocket.Surgery.LaunchPad.OpenApi` is what brings OpenAPI into an application. The LaunchPad SDK adds it to every ASP.NET Core application,
+and to another project, such as a library, that references `Rocket.Surgery.LaunchPad.AspNetCore` or `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` itself, as an operation
+is described only where the project that declares its host references OpenAPI. A library that gets those packages through another one, or that
+doesn't use the SDK, references `Rocket.Surgery.LaunchPad.OpenApi` itself: without it, its operations work and are in no document. Set
+`LaunchPadEnableOpenApi` to `false` to have no OpenAPI, in the application and in each library with hosts. That leaves the viewer out too.
+
 When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets a generated operation transformer for what metadata can't
 say. It is registered on the endpoint itself: `Map{Host}()` calls `AddOpenApiOperationTransformer`, and a controller action carries a
 convention attribute that adds the same metadata to the action. The application registers nothing, and nothing is read by reflection when the
@@ -1193,11 +1221,11 @@ document is built.
     bound that is not a number, and rules a schema can't state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`,
     `[NotEqual]`, `[Null]`, `[Empty]`). A pattern is written as ECMA-262 says it, and left out where it can't
     ([patterns](../../concepts/validation/#patterns)). The rules a `Validate` function declares reach the document through
-    `Rocket.Surgery.LaunchPad.Validation.AspNetCore`. The rules constrain the request type's schema in the
+    `Rocket.Surgery.LaunchPad.OpenApi`. The rules constrain the request type's schema in the
     components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 
 Domain primitives are described by the Primitives package's own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad's
-OpenAPI filters for hand-written endpoints (`OpenApiJoint`: operation ids, parameter names, the 201 header, the 401/403 header, media types)
+OpenAPI filters for hand-written endpoints (`OpenApiJoint` in `Rocket.Surgery.LaunchPad.OpenApi`: operation ids, parameter names, the 201 header, the 401/403 header, media types)
 skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
 
 ### Viewing the documents
@@ -1211,7 +1239,7 @@ Both are served in every environment (ADR-0018): an API's description is no secr
 team needs the private document of the deployed application. An application that calls `app.MapOpenApi()` itself keeps its own mapping,
 since the joint maps its endpoints after the application's.
 
-The LaunchPad SDK adds the package to every ASP.NET Core application, as `Rocket.Surgery.LaunchPad.AspNetCore` gives each one OpenAPI. An
+The LaunchPad SDK adds the package to every ASP.NET Core application that hasn't turned OpenAPI off. An
 application that doesn't want its documents published sets `LaunchPadEnableScalar` to `false` in its project and maps the documents it
 chooses. Without the SDK, reference the package. It is native AOT compatible: it builds with `IsAotCompatible`, as Scalar.AspNetCore does,
 so the trim and AOT analyzers check it, and `Sample.Minimal` references it.
@@ -1287,7 +1315,7 @@ A project without a LaunchPad SDK applies Chirograph itself, with `<Sdk Name="Ch
 Things to know:
 
 - **Nested request types.** Microsoft.AspNetCore.OpenApi names a schema after the type's simple name, so `GetRocket.Request` and
-  `CreateRocket.Request` would both be `Request`. LaunchPad's OpenAPI joint (Rocket.Surgery.LaunchPad.AspNetCore) names them with their
+  `CreateRocket.Request` would both be `Request`. LaunchPad's OpenAPI joint (Rocket.Surgery.LaunchPad.OpenApi) names them with their
   container (`CreateRocketRequest`); an application that calls `AddOpenApi()` itself does the same:
 
     ```csharp
@@ -1514,7 +1542,6 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1010 | Error    | The host isn't `partial` (Minimal API: `static partial`). Has a code fix.                                  |
 | LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                                   |
 | LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                           |
-| LPAD1016 | Info     | An operation is skipped because Keryx can't dispatch it on that host.                                      |
 | LPAD1017 | Error    | The host's transport can't be inferred, or its library isn't referenced.                                   |
 | LPAD1019 | Error    | A query operation is listed on a mutation host.                                                            |
 | LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                     |
@@ -1532,7 +1559,7 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                              |
 | LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.              |
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
-| LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.         |
+| LPAD1045 | Error    | The response of a request with rules isn't a union with an `UnprocessableEntity` (or `Problem`) case.      |
 | LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
 | LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
 | LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
@@ -1549,7 +1576,8 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.           |
 | LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                |
 
-LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
+LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for
+other mediators. The IDs aren't reused.
 
 ## Limitations
 

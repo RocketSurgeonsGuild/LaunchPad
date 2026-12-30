@@ -48,6 +48,8 @@ internal sealed class LaunchPadPrimitivesHotChocolateJoint : IServiceJoint
         }
 
         builder.TryAddTypeInterceptor(static _ => new LaunchPadPrimitivesHotChocolateInterceptor());
+        // HotChocolate says that the value is not in a valid format; the domain primitive says why.
+        builder.AddErrorFilter(static error => error.Exception is LaunchPadPrimitiveInputException invalid ? error.WithMessage(invalid.Message) : error);
     }
 }
 
@@ -125,13 +127,13 @@ internal sealed class LaunchPadPrimitivesHotChocolateVisitor(IRequestExecutorBui
         {
             builder.BindRuntimeType(typeof(TPrimitive), typeof(IdType));
             builder.AddTypeConverter<TPrimitive, string>(static value => value.ToString() ?? string.Empty);
-            builder.AddTypeConverter<string, TPrimitive>(text => TPrimitive.Create((TValue)read(text)));
+            builder.AddTypeConverter<string, TPrimitive>(text => FromInput<TPrimitive, TValue>((TValue)read(text)));
             return true;
         }
 
         builder.BindRuntimeType(typeof(TPrimitive), Scalars[typeof(TValue)]().GetType());
         builder.AddTypeConverter<TPrimitive, TValue>(static value => value.Value);
-        builder.AddTypeConverter<TValue, TPrimitive>(static value => TPrimitive.Create(value));
+        builder.AddTypeConverter<TValue, TPrimitive>(static value => FromInput<TPrimitive, TValue>(value));
         // HotChocolate finds a converter by the value's own type, and a smart enum's member is of its own class, derived from the smart enum.
         if (description.IsSmartEnum)
         {
@@ -148,7 +150,19 @@ internal sealed class LaunchPadPrimitivesHotChocolateVisitor(IRequestExecutorBui
 
         return true;
     }
+
+    private static TPrimitive FromInput<TPrimitive, TValue>(TValue value)
+        where TPrimitive : IDomainPrimitive<TPrimitive, TValue>
+        where TValue : notnull =>
+        TPrimitive.TryCreate(value, out var result, out var error) ? result : throw new LaunchPadPrimitiveInputException(error);
 }
+
+/// <summary>
+///     A value of a client's request that breaks the rules of a domain primitive. A type of its own, so an error only says why a value was
+///     rejected when the client sent it, and not when the application's own code created the domain primitive.
+/// </summary>
+[global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+internal sealed class LaunchPadPrimitiveInputException(PrimitiveError error) : Exception($"[{error.Code}] {error.Message}");
 
 /// <summary>
 ///     A scalar named after a domain primitive, written and read as its value by the value's own scalar.

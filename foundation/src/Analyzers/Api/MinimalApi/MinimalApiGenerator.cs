@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 
 /// <summary>
 ///     Generates a <c>Map{Host}()</c> extension for every Minimal API operation host: a route group under <c>/{RoutePrefix}/{Group}</c> with one
-///     endpoint per listed operation, dispatched through the mediator profile.
+///     endpoint per listed operation, dispatched through Keryx.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -34,9 +34,11 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = HostPipeline.Hosts(context, HostKind.MinimalApi);
+        var readings = HostPipeline.Readings(context, HostKind.MinimalApi);
+        var hosts = HostPipeline.Hosts(readings);
         context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
-        context.RegisterSourceOutput(hosts.Combine(JsonMetadataCoverage.Provider(context)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
+        context.RegisterSourceOutput(readings, static (output, hosts) => HostDiagnostics.ReportHttp(output, hosts));
+        context.RegisterSourceOutput(readings.Combine(JsonMetadataCoverage.Provider(context, hosts)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
     }
 
     private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
@@ -49,26 +51,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
-            foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            if (host.Profile is null) continue;
-            ServerEmit.ReportUnmappedVersions(output, host);
-            ServerEmit.ReportDeprecatedWithoutVersioning(output, host);
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".MinimalApi.g.cs"), Write(host, host.Profile, duplicateNames, groupVersions, output));
-        }
-
-        foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))
-                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + x.Host.Route(x.Operation).ToLowerInvariant()))
-                                       .Where(g => g.Select(x => x.Host.Name).Distinct().Count() > 1)
-                                       .Select(g => (g.Key, Items: g.ToArray())))
-        {
-            var items = Items;
-            output.ReportDiagnostic(
-                DiagnosticInfo.Create(ApiDiagnostics.DuplicateRoute, items[1].Operation.Location, ServerEmit.Verb(Key.Verb), Key.Route, items[0].Host.Name, items[1].Host.Name)
-                              .ToDiagnostic()
-            );
+            if (!host.HasMediator) continue;
+            output.AddSource(HintNames.Of(host.FullyQualifiedName, "MinimalApi"), Write(host, duplicateNames, groupVersions));
         }
     }
 
@@ -81,27 +67,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
     private static string Write(
         HostModel host,
-        ProfileModel profile,
         HashSet<string> duplicateNames,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions,
-        SourceProductionContext output
+        IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions
     )
     {
-        var mapped = new List<(OperationModel Operation, string Service)>();
-        foreach (var operation in host.Operations)
-        {
-            if (ServerDispatch.ServiceType(profile, operation) is not { } service)
-            {
-                output.ReportDiagnostic(
-                    DiagnosticInfo.Create(ApiDiagnostics.FeatureSkipped, operation.Location, operation.Name, host.Name, $"the {profile.Name} profile cannot dispatch {ServerEmit.KindName(operation.Kind)} operations")
-                                  .ToDiagnostic()
-                );
-                continue;
-            }
-
-            mapped.Add((operation, service));
-        }
-
         var map = Method(
                                Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword),
                                Type("global::Microsoft.AspNetCore.Routing.RouteGroupBuilder"),
@@ -114,23 +83,23 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                                        Statement(Invoke(Member(OpenApi, "WithTags"), Id("group"), Literal(Naming.HostNoun(host.Name)))),
                                    }
                                   .Concat(VersionSet(host))
-                                  .Concat(mapped.Select(m => Mapping(host, profile, m.Operation, m.Service, duplicateNames.Contains(m.Operation.EndpointName))))
+                                  .Concat(host.Operations.Select(o => Mapping(host, o, duplicateNames.Contains(o.EndpointName))))
                                   .Append(Return(Id("group")))
                            )
                           .Documented(
-                               $"<summary>\n    Maps the operations of <see cref=\"{host.Name}\" /> under <c>/{Xml(host.HasVersionSegments ? RouteText.Join(host.RoutePrefix, "v{version}", host.Group) : host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
+                               $"<summary>\n    Maps the operations of <see cref=\"{Identifiers.Escape(host.Name)}\" /> under <c>/{Xml(host.HasVersionSegments ? RouteText.Join(host.RoutePrefix, "v{version}", host.Group) : host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
                            );
         var members = new List<CodeMember> { map };
         members.AddRange(ServerEmit.VersionsMember(host, groupVersions));
-        foreach (var (operation, service) in mapped)
+        foreach (var operation in host.Operations)
         {
-            members.Add(Handler(host, profile, operation, service));
-            members.Add(RequestDelegate(host, profile, operation, service, groupVersions));
+            members.Add(Handler(host, operation));
+            members.Add(RequestDelegate(host, operation, groupVersions));
             if (OpenApiEmit.NeedsTransformer(host, operation))
                 members.Add(OpenApiEmit.Transformer(host, operation, $"__{operation.Name}OpenApi", Generated, Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword), true));
             members.Add(
                 PartialHook($"Configure{operation.Name}", true, Parameter(Type("global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder"), "endpoint"))
-                   .Summary($"Customises the generated <c>{operation.Name}</c> endpoint. Implement it in your part of <see cref=\"{host.Name}\" />.")
+                   .Summary($"Customises the generated <c>{operation.Name}</c> endpoint. Implement it in your part of <see cref=\"{Identifiers.Escape(host.Name)}\" />.")
             );
         }
 
@@ -157,9 +126,9 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     }
 
     // One endpoint: MapMethods over the generated request delegate, plus the metadata ApiExplorer and OpenAPI read from a typed handler.
-    private static CodeStatement Mapping(HostModel host, ProfileModel profile, OperationModel operation, string service, bool prefixName)
+    private static CodeStatement Mapping(HostModel host, OperationModel operation, bool prefixName)
     {
-        var (result, _) = ReturnType(profile, operation);
+        var (result, _) = ReturnType(operation);
         var endpoint = Id("endpoint");
         CodeExpression WithMetadata(CodeExpression metadata) => Invoke(Member(Endpoints, "WithMetadata"), endpoint, metadata);
         var statements = new List<CodeStatement>
@@ -195,7 +164,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             Var("parameters", Invoke(Member(Id("method"), "GetParameters"))),
         };
         var index = 0;
-        foreach (var parameter in ServerEmit.Parameters(operation, service, Ct))
+        foreach (var parameter in ServerEmit.Parameters(operation, true, Ct))
         {
             var binding = New(
                 Type($"{Generated}.ApiParameterBindingMetadata"),
@@ -298,16 +267,16 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         );
 
     // The typed handler: bound values in, the mediator call, a typed result out. Its signature is what OpenAPI describes.
-    private static CodeMethod Handler(HostModel host, ProfileModel profile, OperationModel operation, string service)
+    private static CodeMethod Handler(HostModel host, OperationModel operation)
     {
-        var (result, isAsync) = ReturnType(profile, operation);
+        var (result, isAsync) = ReturnType(operation);
         var modifiers = isAsync ? Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword);
         return Method(
                             modifiers,
                             isAsync ? Task(result) : result,
                             $"__{operation.Name}",
-                            Parameters(ServerEmit.Parameters(operation, service, Ct).Select(p => p.Parameter)),
-                            ServerEmit.BuildRequest(operation, Generated).Concat(DispatchAndResult(profile, operation))
+                            Parameters(ServerEmit.Parameters(operation, true, Ct).Select(p => p.Parameter)),
+                            ServerEmit.BuildRequest(operation, Generated).Concat(DispatchAndResult(operation))
                         )
                        .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c>.");
     }
@@ -315,9 +284,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     // What the Request Delegate Generator would have written: bind every parameter from the HttpContext, call the handler, execute the result.
     private static CodeMethod RequestDelegate(
         HostModel host,
-        ProfileModel profile,
         OperationModel operation,
-        string service,
         IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions
     )
     {
@@ -379,9 +346,9 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             body.Add(If(Not(Id("__read")), Return()));
         }
 
-        body.Add(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(service), Member(Id("httpContext"), "RequestServices"))));
-        var (_, isAsync) = ReturnType(profile, operation);
-        var call = Invoke(Id($"__{operation.Name}"), ServerEmit.Parameters(operation, service, Ct).Select(p => (CodeExpression)Id(p.Parameter.Name)));
+        body.Add(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), Member(Id("httpContext"), "RequestServices"))));
+        var (_, isAsync) = ReturnType(operation);
+        var call = Invoke(Id($"__{operation.Name}"), ServerEmit.Parameters(operation, true, Ct).Select(p => (CodeExpression)Id(p.Parameter.Name)));
         body.Add(Var("__result", isAsync ? Await(call) : call));
         // The typed handler has no HttpContext: the ETag, Retry-After and Link of a successful answer are read from the value its result carries.
         var headers = new List<CodeStatement>();
@@ -433,7 +400,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             yield return Local(Type("global::Microsoft.Extensions.Primitives.StringValues"), raw, source);
             var item = member.HasNullableItems ? member.ParseType + "?" : member.ParseType!;
             yield return Var(list, New(Generic("global::System.Collections.Generic.List", Type(item)), Member(Id(raw), "Count")));
-            var add = Statement(Invoke(Member(Id(list), "Add"), Id("__parsed")));
+            var add = Statement(Invoke(Member(Id(list), "Add"), NotNull(member, Id("__parsed"))));
             yield return ForEach(
                 "__item",
                 Id(raw),
@@ -469,13 +436,17 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         }
 
         var parsed = "__parsed_" + member.Name;
-        yield return Local(Type(member.Type), name, Default);
+        // Assigned below, or the request is answered 400.
+        yield return Local(Type(member.Type), name, member.DefaultIsNull ? NullForgiving(Default) : Default);
         yield return If(
             Not(isEmpty),
-            Block(If(Not(TryParse(member, Id(raw), parsed)), badRequest), Statement(Assign(Id(name), Id(parsed)))),
+            Block(If(Not(TryParse(member, Id(raw), parsed)), badRequest), Statement(Assign(Id(name), NotNull(member, Id(parsed))))),
             member.IsNullable ? null : badRequest
         );
     }
+
+    // A TryParse of the application's own need not say that its result isn't null when it returns true.
+    private static CodeExpression NotNull(MemberModel member, CodeExpression parsed) => member.DefaultIsNull && !member.IsNullable ? NullForgiving(parsed) : parsed;
 
     private static CodeExpression TryParse(MemberModel member, CodeExpression value, string result) => member.ParseKind switch
     {
@@ -492,9 +463,9 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         _ => throw new ArgumentOutOfRangeException(nameof(member)),
     };
 
-    private static IEnumerable<CodeStatement> DispatchAndResult(ProfileModel profile, OperationModel operation)
+    private static IEnumerable<CodeStatement> DispatchAndResult(OperationModel operation)
     {
-        var send = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
+        var send = ServerDispatch.Send(operation, Ct);
         var typedResults = Name($"{Http}.TypedResults");
         if (operation is { Union: { }, Kind: RequestKind.Stream })
         {
@@ -519,13 +490,13 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                                             )
                                         )
                                     );
-            yield return Return(New(StreamUnionResult(operation), ServerDispatch.Stream(send), map));
+            yield return Return(New(StreamUnionResult(operation), send, map));
             yield break;
         }
 
         if (operation.Union is { })
         {
-            yield return Var("__response", Await(send.Call));
+            yield return Var("__response", Await(send));
             foreach (var statement in ServerEmit.UnionResult(
                          operation,
                          value => [Return(value is null ? Invoke(Member(typedResults, "NoContent")) : Success(operation, typedResults, value))],
@@ -542,10 +513,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         switch (operation.Kind)
         {
             case RequestKind.Stream:
-                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), ServerDispatch.Stream(send)));
+                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), send));
                 yield break;
             case RequestKind.Void:
-                yield return Statement(Await(send.Call));
+                yield return Statement(Await(send));
                 yield return Return(Invoke(Member(typedResults, "NoContent")));
                 yield break;
             case RequestKind.Unary:
@@ -554,7 +525,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                 break;
         }
 
-        yield return Var("__response", Await(send.Call));
+        yield return Var("__response", Await(send));
         var value = operation.ResponseIsNullableValueType ? Member(Id("__response"), "Value") : Id("__response");
         var success = Success(operation, typedResults, value, Id("__response"));
         yield return Return(operation.ResponseNullable ? Conditional(IsNull(Id("__response")), Invoke(Member(typedResults, "NotFound")), success) : success);
@@ -573,10 +544,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         };
 
     /// <summary>The handler's result type (an <c>IResult</c>) and whether the handler is async (then it returns a Task of it).</summary>
-    private static (CodeType Result, bool IsAsync) ReturnType(ProfileModel profile, OperationModel operation)
+    private static (CodeType Result, bool IsAsync) ReturnType(OperationModel operation)
     {
         // A stream of unions: values as NDJSON, ended by the first error case's problem.
-        if (operation is { Union: { }, Kind: RequestKind.Stream }) return (StreamUnionResult(operation), ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct)).Awaited);
+        if (operation is { Union: { }, Kind: RequestKind.Stream }) return (StreamUnionResult(operation), false);
 
         // A union: its value case's result, 404 for a nullable value case, and ProblemDetails for its error cases.
         if (operation.Union is { })
@@ -590,8 +561,8 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         switch (operation.Kind)
         {
             case RequestKind.Stream:
-                // A stream whose call awaits is produced asynchronously (Keryx's Stream never does).
-                return (Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct)).Awaited);
+                // The stream is returned as it is, so its handler has nothing to await.
+                return (Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), false);
             case RequestKind.Void:
                 return (Type($"{Results}.NoContent"), true);
             case RequestKind.Unary:

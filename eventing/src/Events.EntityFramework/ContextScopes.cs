@@ -67,7 +67,9 @@ internal static class ContextScopes
                         await using (transaction.ConfigureAwait(false))
                         {
                             var result = await action(context, token).ConfigureAwait(false);
-                            await transaction.CommitAsync(token).ConfigureAwait(false);
+                            // Not cancelled when the application stops: nobody would know whether it is committed, and Entity Framework Core reports
+                            // an error of its own for it.
+                            await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
                             return result;
                         }
                     },

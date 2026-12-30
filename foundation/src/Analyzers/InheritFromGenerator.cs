@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Generation;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
@@ -69,8 +70,14 @@ public class InheritFromGenerator : IIncrementalGenerator
         return [.. properties.Where(z => !excludeMembers.Contains(z.Name))];
     }
 
-    private static void GenerateInheritance(
-        GeneratedSources output,
+    // A type can get several parts, and only one of them can have the attributes of a generated type.
+    private static bool IsFirstPart(INamedTypeSymbol targetSymbol, AttributeData[] attributes) =>
+        targetSymbol.GetAttributes().First(InheritFromMembers.IsInheritFrom).ApplicationSyntaxReference is { } first
+     && attributes.Any(z => z.ApplicationSyntaxReference is { } written && written.SyntaxTree == first.SyntaxTree && written.Span == first.Span);
+
+    // The part a declaration gets, or null for one that can't have it.
+    private static GeneratedFile? GenerateInheritance(
+        List<DiagnosticInfo> diagnostics,
         Compilation compilation,
         TypeDeclarationSyntax declaration,
         INamedTypeSymbol targetSymbol,
@@ -79,10 +86,8 @@ public class InheritFromGenerator : IIncrementalGenerator
     {
         if (!declaration.Modifiers.Any(z => z.IsKind(SyntaxKind.PartialKeyword)))
         {
-            output.ReportDiagnostic(
-                Diagnostic.Create(GeneratorDiagnostics.MustBePartial, declaration.Identifier.GetLocation(), declaration.GetFullMetadataName())
-            );
-            return;
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), declaration.GetFullMetadataName()));
+            return null;
         }
 
         var isRecord = declaration is RecordDeclarationSyntax;
@@ -94,7 +99,7 @@ public class InheritFromGenerator : IIncrementalGenerator
            .WithModifiers(TokenList(declaration.Modifiers.Select(z => z.WithoutTrivia())))
            .WithOpenBraceToken(Token(SyntaxKind.OpenBraceToken))
            .WithCloseBraceToken(Token(SyntaxKind.CloseBraceToken))
-           .WithAttributeLists(SingletonList(Helpers.CompilerGenerated));
+           .WithAttributeLists(IsFirstPart(targetSymbol, attributes) ? SingletonList(Helpers.CompilerGenerated) : default);
 
         var namespaces = declaration.SyntaxTree.GetCompilationUnitRoot().Usings;
 
@@ -106,7 +111,7 @@ public class InheritFromGenerator : IIncrementalGenerator
             TypeSyntax inheritFromTypeSyntax;
             if (IsFromOtherAssembly(targetSymbol, inheritFromSymbol))
             {
-                inheritableMembers = GetInheritableMembersFromMetadata(output, compilation, attribute, targetSymbol, inheritFromSymbol);
+                inheritableMembers = GetInheritableMembersFromMetadata(diagnostics, compilation, attribute, targetSymbol, inheritFromSymbol);
                 inheritFromTypeSyntax = ParseTypeName(inheritFromSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
                 classToInherit = AddInheritableMembersFromMetadata(
                     classToInherit,
@@ -123,7 +128,7 @@ public class InheritFromGenerator : IIncrementalGenerator
                 namespaces = namespaces.AddDistinctUsingStatements(inheritFromSyntax.SyntaxTree.GetCompilationUnitRoot().Usings);
 
                 inheritableMembers = GetInheritableMembers(attribute, inheritFromSymbol);
-                inheritFromTypeSyntax = IdentifierName(inheritFromSymbol.Name);
+                inheritFromTypeSyntax = IdentifierName(inheritFromSymbol.Identifier());
                 classToInherit = AddInheritableMembers(
                     classToInherit,
                     inheritableMembers,
@@ -163,14 +168,16 @@ public class InheritFromGenerator : IIncrementalGenerator
                 List<AttributeListSyntax>(),
                 SingletonList<MemberDeclarationSyntax>(
                     targetSymbol.ContainingNamespace.IsGlobalNamespace
-                        ? classToInherit.ReparentDeclaration(output, declaration)
+                        ? classToInherit.ReparentDeclaration(diagnostics, declaration)
                         : NamespaceDeclaration(ParseName(targetSymbol.ContainingNamespace.ToDisplayString()))
-                           .WithMembers(SingletonList<MemberDeclarationSyntax>(classToInherit.ReparentDeclaration(output, declaration)))
+                           .WithMembers(SingletonList<MemberDeclarationSyntax>(classToInherit.ReparentDeclaration(diagnostics, declaration)))
                 )
             )
            .AddSharedTrivia();
 
-        output.AddSource(GeneratedSources.HintNameRelativeTo(declaration, "InheritFrom"), SyntaxLayout.ToText(cu));
+        // A declaration can have both attributes, and each has its own file.
+        var content = attributes is [{ AttributeClass.IsGenericType: true }, ..] ? "GenericInheritFrom" : "InheritFrom";
+        return new(HintNames.Of(targetSymbol, declaration, content), SyntaxLayout.ToText(cu));
     }
 
     private static ImmutableArray<MemberDeclarationSyntax> GetInheritableMembers(
@@ -231,7 +238,7 @@ public class InheritFromGenerator : IIncrementalGenerator
     ///     is not. Any other public member the source type declares is reported with LPAD0002 instead of being copied.
     /// </summary>
     private static ImmutableArray<MemberDeclarationSyntax> GetInheritableMembersFromMetadata(
-        GeneratedSources output,
+        List<DiagnosticInfo> diagnostics,
         Compilation compilation,
         AttributeData attribute,
         INamedTypeSymbol targetSymbol,
@@ -254,10 +261,10 @@ public class InheritFromGenerator : IIncrementalGenerator
                 case IPropertySymbol or IFieldSymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary, }:
                     if (member is not { DeclaredAccessibility: Accessibility.Public, CanBeReferencedByName: true, } || IsCompilerGenerated(member))
                         continue;
-                    output.ReportDiagnostic(
-                        Diagnostic.Create(
+                    diagnostics.Add(
+                        DiagnosticInfo.Create(
                             GeneratorDiagnostics.MemberCannotBeCopiedFromMetadata,
-                            attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation(),
+                            LocationInfo.From(attribute),
                             member.Name,
                             inheritFromSymbol.ToDisplayString(),
                             targetSymbol.ToDisplayString()
@@ -315,7 +322,7 @@ public class InheritFromGenerator : IIncrementalGenerator
     }
 
     private static SyntaxToken EscapedIdentifier(string name) =>
-        Identifier(SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name);
+        Identifier(Identifiers.Escape(name));
 
     private static IEnumerable<SyntaxToken> AccessibilityModifiers(Accessibility accessibility) => accessibility switch
     {
@@ -573,37 +580,37 @@ public class InheritFromGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var outputs = context
-                     .SyntaxProvider.ForAttributeWithMetadataName(
-                          "Rocket.Surgery.LaunchPad.Foundation.InheritFromAttribute",
-                          static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax,
-                          static (syntaxContext, _) => Generate(syntaxContext)
-                      )
-                     .WithTrackingName("InheritFrom");
-        var genericOutputs = context
-                            .SyntaxProvider.ForAttributeWithMetadataName(
-                                 "Rocket.Surgery.LaunchPad.Foundation.InheritFromAttribute`1",
-                                 static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax,
-                                 static (syntaxContext, _) => Generate(syntaxContext)
-                             )
-                            .WithTrackingName("GenericInheritFrom");
+        var readings = context
+                      .SyntaxProvider.ForAttributeWithMetadataName(
+                           "Rocket.Surgery.LaunchPad.Foundation.InheritFromAttribute",
+                           static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax,
+                           static (syntaxContext, _) => Generate(syntaxContext)
+                       )
+                      .WithTrackingName("InheritFrom");
+        var genericReadings = context
+                             .SyntaxProvider.ForAttributeWithMetadataName(
+                                  "Rocket.Surgery.LaunchPad.Foundation.InheritFromAttribute`1",
+                                  static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax,
+                                  static (syntaxContext, _) => Generate(syntaxContext)
+                              )
+                             .WithTrackingName("GenericInheritFrom");
 
-        context.RegisterSourceOutput(outputs, static (productionContext, output) => output.AddTo(productionContext));
-        context.RegisterSourceOutput(genericOutputs, static (productionContext, output) => output.AddTo(productionContext));
+        context.RegisterOutputs(readings, "InheritFromFiles", static (output, file) => file.AddTo(output));
+        context.RegisterOutputs(genericReadings, "GenericInheritFromFiles", static (output, file) => file.AddTo(output));
     }
 
     // Everything is read from the symbols here, in the transform, so the pipeline carries only text and diagnostics.
-    private static GeneratedSources Generate(GeneratorAttributeSyntaxContext syntaxContext)
+    private static Reading<GeneratedFile>? Generate(GeneratorAttributeSyntaxContext syntaxContext)
     {
-        var output = new GeneratedSources();
-        GenerateInheritance(
-            output,
+        var diagnostics = new List<DiagnosticInfo>();
+        var file = GenerateInheritance(
+            diagnostics,
             syntaxContext.SemanticModel.Compilation,
             (TypeDeclarationSyntax)syntaxContext.TargetNode,
             (INamedTypeSymbol)syntaxContext.TargetSymbol,
             [.. syntaxContext.Attributes.Where(InheritFromMembers.IsInheritFrom)]
         );
-        return output;
+        return new(file, diagnostics.ToEquatableArray());
     }
 
     /// <summary>
@@ -619,9 +626,7 @@ public class InheritFromGenerator : IIncrementalGenerator
         foreach (var attributes in declarations)
         {
             if (attributes.Key is not ( ClassDeclarationSyntax or RecordDeclarationSyntax )) continue;
-            var output = new GeneratedSources();
-            GenerateInheritance(output, compilation, attributes.Key, type, [.. attributes]);
-            foreach (var text in output.Texts) yield return text;
+            if (GenerateInheritance([], compilation, attributes.Key, type, [.. attributes]) is { } file) yield return file.Text;
         }
     }
 }

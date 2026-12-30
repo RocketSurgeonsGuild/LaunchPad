@@ -141,7 +141,7 @@ second column.
 | `Web.Hosting`                             | `Rocket.Surgery.LaunchPad.Sdk.Web`, which adds `Hosting` and `AspNetCore`                                                                                               |
 | `WebAssembly.Hosting` (2.0.1-beta only)   | `Hosting`, whose WebAssembly templates a `Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly` application gets                                                              |
 | `AspNetCore.Blazor`                       | `Validation.Blazor` (form validation with [LaunchPad's validation](#launchpad-owns-validation))                                                                         |
-| `AspNetCore.FluentValidation.OpenApi`     | `Validation.AspNetCore`, which writes the rules into the OpenAPI schemas                                                                                                |
+| `AspNetCore.FluentValidation.OpenApi`     | `OpenApi`, which writes the rules into the OpenAPI schemas                                                                                                              |
 | `AspNetCore.Spatial`                      | `Spatial`                                                                                                                                                               |
 | `Spatial.NewtonsoftJson`                  | `Spatial`, with System.Text.Json                                                                                                                                        |
 | `Foundation.NewtonsoftJson`               | None: [System.Text.Json only](#json-without-reflection)                                                                                                                 |
@@ -241,7 +241,7 @@ HTTP, a status with the case in the trailers over gRPC, an error with its code o
 - Return the case where 1.x threw: `throw new NotFoundException()` becomes `return new NotFound("...")`, and a `NotAuthorizedException`
   becomes `Forbidden`.
 - An operation that answers once does not report a failure by throwing: an exception LaunchPad doesn't know is an unexpected error, 500 over
-  HTTP.
+  HTTP. Validation throws for a request with errors whose response has no case for them (see [below](#launchpad-owns-validation)).
 - The OpenAPI document and the `.proto` describe each error case, so generated clients see them.
 
 A **stream** still reports a failure by throwing, because it has no response to answer with
@@ -259,6 +259,11 @@ Refusals change in two ways:
 
 Both now also name the case a union response has for them, `Unauthorized` or `Forbidden`, as `case` in the problem details, the gRPC
 trailers and the GraphQL extensions.
+
+A **GraphQL error** has a message and a code from LaunchPad only for LaunchPad's own exceptions and those that implement
+`IProblemDetailsData`, which have the code `UNKNOWN`. Any other exception a field throws is HotChocolate's to describe: the error says
+`Unexpected Execution Error` and has no code, and `IncludeExceptionDetails` adds the exception's message and stack trace. To tell a client more, answer an error case or throw one of
+LaunchPad's exceptions.
 
 ## Operations are exposed through operation hosts
 
@@ -289,8 +294,18 @@ On ASP.NET Core:
 
 - LaunchPad no longer configures Swashbuckle. The OpenAPI documents come from Microsoft.AspNetCore.OpenApi (`AddOpenApi()` and
   `MapOpenApi()`), and `Rocket.Surgery.LaunchPad.Scalar`, which the SDK adds, serves them with the Scalar viewer at `/scalar`.
+- OpenAPI is a package of its own, `Rocket.Surgery.LaunchPad.OpenApi`
+  ([ADR-0025](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0025-openapi-is-a-package-of-its-own.md)). The SDK adds it, and
+  `LaunchPadEnableOpenApi` set to `false` leaves it out. An application that references `Rocket.Surgery.LaunchPad.AspNetCore` without the SDK
+  no longer gets OpenAPI with it: add the package, or `AddOpenApi()` doesn't compile. Add it to each library that declares HTTP hosts too, or
+  its operations are in no document. Its documents state the rules of the application's validators without
+  `Rocket.Surgery.LaunchPad.Validation.AspNetCore` too.
 - Problem details come from ASP.NET Core's own `IProblemDetailsService`, not Hellang.Middleware.ProblemDetails: replace
   `app.UseProblemDetails()` with `app.UseExceptionHandler()`.
+- A controller with `[ApiController]` answers 400 for what MVC can't read, and for an invalid model of an action you wrote, as in any
+  ASP.NET Core application. For a generated action [LaunchPad's validation](#launchpad-owns-validation) checks the rules, so a request that breaks one is a 422. To have
+  your own actions run with an invalid model, set `ApiBehaviorOptions.SuppressModelStateInvalidFilter`: a generated action still answers 400 for
+  what can't be read.
 - Health checks are mapped with `app.MapLaunchPadHealthChecks()`. See [Health checks](../health-checks/).
 
 ## API versions are in the URL
@@ -366,8 +381,12 @@ longer referenced or supported.
   rules of an `AbstractValidator<T>`: `v.Ensure(x => x.Name).NotEmpty().MaxLength(30);`.
 - Inject `IValidator<T>` and await `ValidateAsync`; there is no synchronous validation.
 - A request is validated before its handler runs, and one with errors is answered with the `UnprocessableEntity` case of its response
-  (422 over HTTP, `InvalidArgument` over gRPC). A request with rules whose response has no such case is LPAD1045. Streams and notifications
-  throw `ValidationFailedException` instead.
+  (422 over HTTP, `InvalidArgument` over gRPC). Streams, notifications and requests with no response throw
+  `ValidationFailedException` instead.
+- **A build can fail with LPAD1045.** It is reported for every request with rules whose response has no case for the failures, whether the
+  rules are attributes, a `Validate` function, a class validator or those of a class or interface the request derives from. Make the response
+  a union with an `UnprocessableEntity` case. Where you turn the error off, a request with errors throws `ValidationFailedException`, which
+  each transport answers as a validation failure (over HTTP where the application calls `UseExceptionHandler()`).
 - The transports are packages the SDK adds: `Validation.AspNetCore`, `Validation.Grpc`, `Validation.HotChocolate` and `Validation.Blazor`.
 - `LaunchPadEnableValidation=false` turns it off in a project.
 

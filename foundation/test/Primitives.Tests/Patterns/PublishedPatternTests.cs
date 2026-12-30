@@ -36,33 +36,73 @@ public class PublishedPatternTests
     [Test]
     public async Task Should_Match_What_The_Published_Pattern_Matches()
     {
-        var published = Patterns.Select(static z => PublishedPattern.Read(z)).ToArray();
-        await published.Where(static z => z.Text is null).Select(static z => $"{z.Checked}: {z.Problem}").Should().BeEmpty();
+        var published = Patterns.Select(static z => (Pattern: z, Published: PublishedPattern.Read(z))).ToArray();
+        await published.Where(static z => z.Published.Text is null).Select(static z => $"{z.Pattern}: {z.Published.Problem}").Should().BeEmpty();
+
+        await Disagreements(published, Values).Should().BeEmpty();
+    }
+
+    // The parts of a pattern with a group and a reference to it, and what is around both.
+    private static readonly string[] Groups = ["(a)", "(a|b)", "(a*)", "(a?)", "(a*?)", "(a)?", "(a)*", "(a|b)+", "(a*)*", "(a*)+", "(?:(a)|b)", "(?:b|(a))", "(?:(a)|b)*", "(?:(a*)b)+", "(?:(a)b?)*", "(?=(a))", "(?!(a))", "(?<=(a))", "(|a)", "((a)|b)"];
+    private static readonly string[] References = [@"\1", @"\1?", @"\1*", @"(?:b\1)", @"(?:b\1)+", @"(?:b\1)*", @"(?:\1|b)", @"(?:b|\1)", @"(?:\1b)?", @"(?=\1)a", @"(?!\1)b", @"b(?<=\1b)", @"b(?<!\1b)", @"(\1b)", @"\1{2}"];
+    private static readonly string[] Around = ["^{0}{1}$", "^(?:{0}{1})+$", "^(?:{0}{1})*b$", "^(?:{0}|{1})$", "^(?:{0}|{1})+$", "^{1}{0}$", "^(?:{1}|{0})+$", "^(?:{1}{0})+$", "(?<={0}{1})b", "^(?:{0}b|b){1}$"];
+
+    /// <summary>Every group with every reference to it, in every place.</summary>
+    private static IEnumerable<string> WithReferences() =>
+        from around in Around
+        from open in Groups
+        from reference in References
+        select string.Format(System.Globalization.CultureInfo.InvariantCulture, around, open, reference);
+
+    // Whether a reference to a group that captured nothing matches, and what a repetition forgets, is where .NET and ECMA-262 differ most. A
+    // pattern is either published, and then both give the same answers, or left out for the reason LPAD2025 and LPAD3113 report.
+    [Test]
+    public async Task Should_Match_The_Same_With_A_Reference_To_A_Group_Or_Leave_The_Pattern_Out()
+    {
+        var read = WithReferences().Append(@"^(a\1)$").Append(@"^(a\1?)+$").Select(static z => (Pattern: z, Published: PublishedPattern.Read(z))).ToArray();
+        var published = read.Where(static z => z.Published.Text is { }).ToArray();
+
+        await Disagreements(published, Texts(5)).Should().BeEmpty();
+        await read.Except(published).Where(static z => z.Published.Problem?.Contains("' refers to a group that ", StringComparison.Ordinal) != true)
+                  .Select(static z => $"{z.Pattern}: {z.Published.Problem}")
+                  .Should()
+                  .BeEmpty();
+        // Enough of them are published to say so.
+        await published.Length.Should().BeGreaterThan(500);
+    }
+
+    // Every text of a and b.
+    private static string[] Texts(int length) =>
+        [.. Enumerable.Range(0, length + 1).SelectMany(static l => Enumerable.Range(0, 1 << l).Select(n => string.Concat(Enumerable.Range(0, l).Select(i => ( n >> i & 1 ) == 0 ? 'a' : 'b'))))];
+
+    private static List<string> Disagreements(IReadOnlyList<(string Pattern, PublishedPattern Published)> patterns, string[] values)
+    {
         // One schema for all of them, as each is compiled.
         var schema = JsonSchema.FromText(
             JsonSerializer.Serialize(
                 new Dictionary<string, object>
                 {
                     ["$schema"] = "https://json-schema.org/draft/2020-12/schema",
-                    ["$id"] = "https://launchpad.test/patterns",
-                    ["properties"] = published.Select(static (z, i) => (z.Text, i)).ToDictionary(static z => $"p{z.i}", static z => new { pattern = z.Text }),
+                    ["$id"] = $"https://launchpad.test/patterns/{Guid.NewGuid()}",
+                    ["properties"] = patterns.Select(static (z, i) => (z.Published.Text, i)).ToDictionary(static z => $"p{z.i}", static z => new { pattern = z.Text }),
                 }
             )
         );
 
         var disagreements = new List<string>();
-        for (var i = 0; i < published.Length; i++)
+        for (var i = 0; i < patterns.Count; i++)
         {
-            var regex = new Regex(published[i].Checked, published[i].Options | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-            foreach (var value in Values)
+            var (pattern, published) = patterns[i];
+            var regex = new Regex(published.Checked, published.Options | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+            foreach (var value in values)
             {
                 var accepted = regex.IsMatch(value);
                 var valid = schema.Validate(JsonSerializer.Serialize(new Dictionary<string, string> { [$"p{i}"] = value }));
-                if (accepted != valid) disagreements.Add($"{Patterns[i]} on {JsonSerializer.Serialize(value)}: LaunchPad {accepted}, the schema {valid}");
+                if (accepted != valid) disagreements.Add($"{pattern} on {JsonSerializer.Serialize(value)}: LaunchPad {accepted}, the schema {valid}");
             }
         }
 
-        await disagreements.Should().BeEmpty();
+        return disagreements;
     }
 
     // An expression that means the same in both is published and built as it was written, but for the $ that .NET matches before a last line feed.

@@ -60,8 +60,8 @@ public class PrimitiveRegistryGeneratorTests
     // The hint names of what the domain primitive generator writes for Application, which the snapshots of the registry leave out.
     private static readonly string[] ApplicationFiles =
     [
-        "Sample.Application.EmailAddress.g.cs", "Sample.Application.OrderId.g.cs", "Sample.Application.Price.g.cs", "Sample.Application.Code.g.cs",
-        "Sample.Application.Channel.g.cs", "Sample.Application.Speed.g.cs",
+        "Sample.Application.EmailAddress.Primitive.83c53b0d.g.cs", "Sample.Application.OrderId.Primitive.57e98234.g.cs", "Sample.Application.Price.Primitive.35f2ddf2.g.cs", "Sample.Application.Code.Primitive.33c38062.g.cs",
+        "Sample.Application.Channel.Primitive.54da1d4c.g.cs", "Sample.Application.Speed.Primitive.7248d558.g.cs",
     ];
 
     private static GeneratorTestContextBuilder Builder(bool nodaTime = false)
@@ -125,16 +125,14 @@ public class PrimitiveRegistryGeneratorTests
                 }
                 """
             )
-           .Build()
-           .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+           .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
     [Test]
     public async Task Should_Write_Nothing_Without_The_Registry_Declaration()
     {
         // A library that references Primitives gets no registry: only an application with Primitives' templates declares it.
-        var result = await Builder().AddSources(Application).Build().GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+        var result = await Builder().AddSources(Application).CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -142,15 +140,12 @@ public class PrimitiveRegistryGeneratorTests
     public async Task Should_Describe_Every_Domain_Primitive_The_Application_Declares_Or_References()
     {
         var core = await CompileReferencedAssembly();
-        await core.ShouldCompileCleanly();
 
         var result = await Builder(nodaTime: true)
                           .AddCompilationReferences(core)
                           .AddSources(Registry, Application)
-                          .Build()
-                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -161,10 +156,8 @@ public class PrimitiveRegistryGeneratorTests
                           .AddGlobalOption("build_property.LaunchPadPrimitivesOpenApiRepresentation", "Inline")
                           .AddGlobalOption("build_property.LaunchPadPrimitivesGraphQLRepresentation", "Named")
                           .AddSources(Registry)
-                          .Build()
-                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -197,10 +190,8 @@ public class PrimitiveRegistryGeneratorTests
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -208,7 +199,6 @@ public class PrimitiveRegistryGeneratorTests
     public async Task Should_Register_A_Dapper_Type_Handler_For_Every_Domain_Primitive()
     {
         var core = await CompileReferencedAssembly();
-        await core.ShouldCompileCleanly();
 
         // Without the registry declaration: an application that references Dapper gets the type handlers either way. A closed smart enum's
         // handler is registered for the class of each of its members too (Channel.Web_, and Sample.Core's Status.Active_ from its metadata), as
@@ -217,10 +207,8 @@ public class PrimitiveRegistryGeneratorTests
                           .AddCompilationReferences(core)
                           .AddReferences(typeof(Dapper.SqlMapper).Assembly)
                           .AddSources(Application)
-                          .Build()
-                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -230,10 +218,8 @@ public class PrimitiveRegistryGeneratorTests
         var result = await Builder()
                           .AddReferences(typeof(OpenTelemetry.Metrics.MeterProviderBuilder).Assembly, typeof(OpenTelemetry.Sdk).Assembly)
                           .AddSources(Application)
-                          .Build()
-                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 }

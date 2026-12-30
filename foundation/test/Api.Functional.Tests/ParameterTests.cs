@@ -11,6 +11,7 @@ using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 using Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Foundation.Joints;
+using Rocket.Surgery.LaunchPad.OpenApi.Joints;
 using Server = keryxserver::Api.Functional.Keryx.Server;
 
 namespace Api.Functional.Tests;
@@ -62,7 +63,7 @@ public class ParameterTests
         await Check(response, values, cancellationToken);
     }
 
-    // What isn't nullable is required. MVC gives a member of a controller the default of its type instead, whatever the type.
+    // What isn't nullable is required. MVC requires a string alone, and gives any other member of a controller the default of its type.
     [Test]
     [Arguments("pad=A&stage=2")]
     [Arguments("crewed=true&stage=2")]

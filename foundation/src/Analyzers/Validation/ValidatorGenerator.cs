@@ -47,64 +47,95 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
 
         var environment = context.CompilationProvider.Select(static (compilation, _) => CompilationModel.Read(compilation));
 
-        context.RegisterSourceOutput(
-            types,
-            static (output, result) =>
-            {
-                foreach (var diagnostic in result.Diagnostics)
-                {
-                    if (diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
-                }
-            }
-        );
+        // Files are written from these, which hold no position: a line typed above a type or a function writes nothing again.
+        var typeModels = types.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).WithTrackingName("ValidatedTypes");
+        var contributorModels = contributors.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).WithTrackingName("ValidationContributors");
 
         // The rule methods of a function or a class validator, written into the type that contains it.
-        context.RegisterSourceOutput(
-            contributors,
-            static (output, result) =>
-            {
-                foreach (var diagnostic in result.Diagnostics)
-                {
-                    if (diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
-                }
+        context.RegisterSourceOutput(contributorModels, static (output, model) => output.AddSource(model.HintName, ValidatorEmitter.Contributor(model)));
 
-                if (result.Model is { } model) output.AddSource(model.HintName, ValidatorEmitter.Contributor(model));
-            }
-        );
+        // One validator for each type, from everything that declares rules for it, and the method that registers them all. A validator depends on
+        // what other types declare, so all of them are made together when one type changes, but each is a file of its own: after an edit to a
+        // type, only those whose text changed are added to the compilation again. Roslyn compares them one by one in their order, so a type that
+        // is added or removed adds those after it again too.
+        var inOrder = contributors.Where(static z => z.Model is not null)
+                                  .Collect()
+                                  .Select(static (all, _) => all.OrderBy(static z => z.Order, StringComparer.Ordinal).Select(static z => z.Model!).ToEquatableArray());
+        var validators = typeModels
+                        .Collect()
+                        .Combine(inOrder)
+                        .Combine(environment)
+                        .Combine(enabled)
+                        .Select(static (all, _) => all.Right ? Files(all.Left.Left.Left, all.Left.Left.Right, all.Left.Right) : ValidatorFiles.None)
+                        .WithTrackingName("Validators");
+        context.RegisterSourceOutput(validators.SelectMany(static (all, _) => all.Files.Items).WithTrackingName("ValidatorFiles"), static (output, file) => file.AddTo(output));
 
-        // One validator for each type, from everything that declares rules for it, and the method that registers them all.
+        context.RegisterSourceOutput(types, static (output, result) => Report(output, result.Diagnostics));
+        context.RegisterSourceOutput(contributors, static (output, result) => Report(output, result.Diagnostics));
+
+        // LPAD1045: a request that has a validator, wherever its rules are declared, and whose response can't carry the failures.
+        var unanswered = context
+                        .SyntaxProvider.CreateSyntaxProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: not null }, static (syntax, _) => ValidatedResponses.Unanswered(syntax))
+                        .Where(static z => z is not null)
+                        .Select(static (z, _) => z!)
+                        .Combine(enabled)
+                        .Where(static z => z.Right)
+                        .Select(static (z, _) => z.Left);
         context.RegisterSourceOutput(
-            types
-               .Where(static z => z.Model is not null)
-               .Select(static (z, _) => z.Model!)
+            unanswered
                .Collect()
-               .Combine(contributors.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).Collect())
-               .Combine(environment)
-               .Combine(enabled),
+               .Combine(typeModels.Collect())
+               .Combine(inOrder),
             static (output, all) =>
             {
-                var (pair, isEnabled) = all;
-                if (!isEnabled) return;
-                var ((attributed, contributed), compilation) = pair;
-                var (merged, diagnostics) = Resolver.Resolve(attributed, contributed);
-                foreach (var diagnostic in diagnostics)
+                var ((requests, attributed), contributed) = all;
+                if (requests.IsEmpty) return;
+                var validated = new HashSet<string>(Resolver.Resolve(attributed, contributed).Models.Select(static z => z.Target.Type), StringComparer.Ordinal);
+                foreach (var request in requests.Where(z => validated.Contains(z.Type)))
                 {
-                    if (diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
+                    if (request.Diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
                 }
-
-                foreach (var model in merged)
-                {
-                    output.AddSource(model.Target.HintName, ValidatorEmitter.Validator(model, compilation));
-                }
-
-                if (!compilation.HasServiceCollection) return;
-                var registers = merged.Count > 0 || compilation.Registrations.Length > 0;
-                if (registers) output.AddSource("LaunchPadValidators.g.cs", ValidatorEmitter.Registration(merged, compilation));
-
-                // What Foundation's LaunchPadValidatorsJoint template calls, written where that joint is.
-                if (compilation.HasJoint) output.AddSource("LaunchPadValidatorsJoint.g.cs", ValidatorEmitter.JointRegistration(compilation, registers));
             }
         );
+
+        // The rules that can't be carried are known once the models are together, and where they are said to be only from what was read.
+        context.RegisterSourceOutput(
+            validators.Select(static (all, _) => all.Uncarried).Combine(types.Collect()).Combine(contributors.Collect()),
+            static (output, all) =>
+            {
+                var ((uncarried, readTypes), readContributors) = all;
+                foreach (var rule in uncarried)
+                {
+                    var locations = readTypes.FirstOrDefault(z => z.Model?.Target.Type == rule.Owner)?.InheritLocations
+                                 ?? readContributors.First(z => z.Model?.HintName == rule.Owner).IncludeLocations;
+                    output.ReportDiagnostic(Diagnostic.Create(Diagnostics.RulesNotCarried, locations[rule.Index].ToLocation(), [.. rule.Arguments.Items]));
+                }
+            }
+        );
+    }
+
+    private static void Report(SourceProductionContext output, EquatableArray<DiagnosticModel> diagnostics)
+    {
+        foreach (var diagnostic in diagnostics)
+        {
+            if (diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
+        }
+    }
+
+    private static ValidatorFiles Files(ImmutableArray<ValidatedTypeModel> attributed, EquatableArray<ContributorModel> contributed, CompilationModel compilation)
+    {
+        var (merged, uncarried) = Resolver.Resolve(attributed, contributed);
+        var files = merged.Select(model => new GeneratedFile(model.Target.HintName, ValidatorEmitter.Validator(model, compilation))).ToList();
+        if (compilation.HasServiceCollection)
+        {
+            var registers = merged.Count > 0 || compilation.Registrations.Length > 0;
+            if (registers) files.Add(new("LaunchPadValidators.g.cs", ValidatorEmitter.Registration(merged, compilation)));
+
+            // What Foundation's LaunchPadValidatorsJoint template calls, written where that joint is.
+            if (compilation.HasJoint) files.Add(new("LaunchPadValidatorsJoint.g.cs", ValidatorEmitter.JointRegistration(compilation, registers)));
+        }
+
+        return new(files.ToEquatableArray(), uncarried.ToEquatableArray());
     }
 
     // A type that may have rules: an attribute on a member, on the type ([InheritFrom], [Mutable]), or something it derives from.
