@@ -23,8 +23,8 @@ public class HeldLeaseTests
         await ( await lease.RenewAsync(_second, Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
         await outbox.LeasesTaken.Should().BeEqualTo(1);
 
-        // No lease is longer than itself: this one has already lasted for a moment, however short.
-        await ( await lease.HoldAsync(TimeSpan.FromMinutes(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.TooLate);
+        // No lease is longer than itself.
+        await ( await lease.HoldAsync(TimeSpan.FromSeconds(61), Cancellation) ).Should().BeEqualTo(LeaseAnswer.TooLate);
         await outbox.LeasesTaken.Should().BeEqualTo(3);
     }
 

@@ -1,5 +1,4 @@
 #nullable enable
-Rocket.Surgery.LaunchPad.AspNetCore.Rivets.AsyncApiExports
 Rocket.Surgery.LaunchPad.Events.AsyncApi.BuildTimeDocuments
 Rocket.Surgery.LaunchPad.Events.AsyncApi.Joints.AsyncApiJoint
 Rocket.Surgery.LaunchPad.Events.AsyncApi.Joints.AsyncApiJoint.AsyncApiJoint() -> void
@@ -11,6 +10,7 @@ Rocket.Surgery.LaunchPad.Events.AsyncApi.Joints.DocumentBuildJoint.DocumentBuild
 Rocket.Surgery.LaunchPad.Events.AsyncApi.Joints.DocumentBuildJoint.Priority.get -> int
 Rocket.Surgery.LaunchPad.Events.AsyncApi.Joints.DocumentBuildJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.Hosting.IHost! host) -> void
 Rocket.Surgery.LaunchPad.Events.AsyncApi.LaunchPadAsyncApiServiceCollectionExtensions
-static Rocket.Surgery.LaunchPad.AspNetCore.Rivets.AsyncApiExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+Rocket.Surgery.LaunchPad.Events.AsyncApi.Rivets.Exports
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.BuildTimeDocuments.Initialize(System.Reflection.Assembly! application) -> void
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.LaunchPadAsyncApiServiceCollectionExtensions.AddLaunchPadAsyncApi(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Events.AsyncApi.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

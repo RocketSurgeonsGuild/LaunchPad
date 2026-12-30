@@ -24,6 +24,7 @@ public class EventReceiverTests
 
         await ( outcome.Value is Done ).Should().BeTrue();
         await deliveries.Handled.Single().Message.Should().BeEqualTo(new OnLaunched.Message(new("39A")) { Id = "1", Source = "control", Subscription = "crew", Time = time, DeliveryCount = 3 });
+        await deliveries.Handled.Single().Token.Should().BeEqualTo(Cancellation);
     }
 
     [Test]
@@ -95,9 +96,8 @@ public class EventReceiverTests
     [Test]
     public async Task Should_Handle_An_Event_Once_Where_Its_Subscription_Has_An_Inbox()
     {
-        await using var services = Services(
-            collection => collection.AddSingleton<IEventInbox<OnLaunched.Message, Outcome>>(new MemoryInbox("control")).AddSingleton<IEventInbox<OnLaunched.Message, Outcome>>(new MemoryInbox("crew"))
-        );
+        var (control, crew) = (new MemoryInbox("control"), new MemoryInbox("crew"));
+        await using var services = Services(collection => collection.AddSingleton<IEventInbox<OnLaunched.Message, Outcome>>(control).AddSingleton<IEventInbox<OnLaunched.Message, Outcome>>(crew));
         var receiver = Receiver(services);
 
         await receiver.ReceiveAsync(Incoming("""{"pad":""}"""), Cancellation);
@@ -105,6 +105,8 @@ public class EventReceiverTests
         await receiver.ReceiveAsync(Incoming("""{"pad":"39A"}""") with { Id = "2" }, Cancellation);
 
         await services.GetRequiredService<Deliveries>().Handled.Select(handled => handled.Message.Id).Should().BeEquivalentTo(["1", "2"], CollectionOrdering.Matching);
+        await control.Asked.Should().BeEmpty();
+        await crew.Asked.Should().BeEquivalentTo(["1", "1", "2"], CollectionOrdering.Matching);
     }
 
     [Test]
