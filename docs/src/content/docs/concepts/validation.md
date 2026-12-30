@@ -120,15 +120,15 @@ warning (`Severity = ValidationSeverity.Warning`) is reported and does not rejec
 ## Transports
 
 Each transport has an integration package, which the [LaunchPad SDK](../launchpad-sdk/) adds to a project that has that transport,
-unless `LaunchPadEnableValidation` is `false`. Each turns a `ValidationFailedException` into the transport's error shape, and sends the warnings of a request
-that was accepted with its response.
+unless `LaunchPadEnableValidation` is `false`. Each turns a `ValidationFailedException` into the answer an `UnprocessableEntity` case gets
+(over HTTP without the `case`), so a client reads one form of failure, and sends the warnings of a request with its answer, whether the request was accepted or rejected.
 
-| Package                                            | A rejected request                                        | Warnings of an accepted request   |
-| -------------------------------------------------- | --------------------------------------------------------- | --------------------------------- |
-| `Rocket.Surgery.LaunchPad.Validation.AspNetCore`   | 422 problem details, with each path's codes and messages  | the `Validation-Notices` header   |
-| `Rocket.Surgery.LaunchPad.Validation.Grpc`         | `InvalidArgument`, with the failures in a trailer         | a trailer                         |
-| `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `VALIDATION` error for each failure                   | the `validationNotices` extension |
-| `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form | shown as messages                 |
+| Package                                            | A rejected request                                                   | Warnings                             |
+| -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------ |
+| `Rocket.Surgery.LaunchPad.Validation.AspNetCore`   | 422 problem details, with the failures of each path in `errors`      | the `Validation-Notices` header      |
+| `Rocket.Surgery.LaunchPad.Validation.Grpc`         | `InvalidArgument`, with the failures in `validation-failures-bin`    | the `validation-notices-bin` trailer |
+| `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `BAD_USER_INPUT` error, with the failures in `extensions.errors` | the `validationNotices` extension    |
+| `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form            | shown as messages                    |
 
 `Rocket.Surgery.LaunchPad.OpenApi` states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail
 addresses and URLs.

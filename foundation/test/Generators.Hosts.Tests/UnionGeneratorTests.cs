@@ -217,6 +217,19 @@ public class UnionGeneratorTests() : GeneratorTest()
             public sealed record Forbidden(string? Detail = null) : Problem(Detail);
             public sealed record Conflict(string? Detail = null) : Problem(Detail);
         }
+
+        namespace Rocket.Surgery.LaunchPad.Validation
+        {
+            using Errors = System.Collections.Generic.IReadOnlyDictionary<string, Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>;
+
+            public static class ValidationErrors
+            {
+                public static byte[]? ToUtf8Json(Errors errors) => null;
+                public static string? Describe(string? detail, Errors errors) => detail;
+                public static System.Collections.Generic.IReadOnlyDictionary<string, object?> ToExtension(Errors errors) =>
+                    new System.Collections.Generic.Dictionary<string, object?>();
+            }
+        }
         """;
 
     public static IEnumerable<HostCase> Hosts() => Enum.GetValues<HostCase>();

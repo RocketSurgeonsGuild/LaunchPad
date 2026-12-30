@@ -23,7 +23,9 @@ internal sealed class ValidationNoticesStartupFilter : IStartupFilter
                     static state =>
                     {
                         var (context, notices) = ((HttpContext, ValidationNotices))state;
-                        if (!notices.IsEmpty) context.Response.Headers[HeaderName] = ValidationJson.ToText(notices.ToList());
+                        // The request can go on for as long as its connection, as a SignalR hub's does.
+                        var sent = notices.Complete();
+                        if (sent.Count > 0) context.Response.Headers[HeaderName] = ValidationJson.ToText(sent);
                         return Task.CompletedTask;
                     },
                     (context, notices)

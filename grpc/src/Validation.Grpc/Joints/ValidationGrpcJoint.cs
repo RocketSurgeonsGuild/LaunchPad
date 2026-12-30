@@ -9,7 +9,7 @@ namespace Rocket.Surgery.LaunchPad.Validation.Grpc.Joints;
 
 /// <summary>
 ///     Turns a <see cref="ValidationFailedException" /> into an <see cref="global::Grpc.Core.StatusCode.InvalidArgument" /> status with the
-///     failures in a trailer, and sends the warnings of a call that succeeded in a trailer too.
+///     failures in a trailer, and sends the warnings of a call in a trailer too, whether it succeeded or not.
 ///     Implements the <see cref="IServiceJoint" />
 /// </summary>
 /// <remarks>

@@ -2220,42 +2220,6 @@
                 $ref: #/components/schemas/ValidationError
               }
             }
-          },
-          notices: {
-            type: array,
-            items: {
-              $ref: #/components/schemas/ValidationFailureDetail
-            }
-          }
-        }
-      },
-      ValidationFailureDetail: {
-        required: [
-          path,
-          code,
-          message,
-          severity,
-          arguments
-        ],
-        type: object,
-        properties: {
-          path: {
-            type: string
-          },
-          code: {
-            type: string
-          },
-          message: {
-            type: string
-          },
-          severity: {
-            type: string
-          },
-          arguments: {
-            type: object,
-            additionalProperties: {
-              type: string
-            }
           }
         }
       }

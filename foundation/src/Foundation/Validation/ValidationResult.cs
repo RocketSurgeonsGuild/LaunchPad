@@ -74,20 +74,8 @@ public readonly record struct ValidationResult
         new("One or more validation errors occurred.")
         {
             Errors = Errors.GroupBy(static failure => failure.Path, StringComparer.Ordinal)
-                           .ToDictionary(static errors => errors.Key, static errors => errors.Select(Error).ToArray(), StringComparer.Ordinal),
+                           .ToDictionary(static errors => errors.Key, static errors => errors.Select(static failure => failure.ToValidationError()).ToArray(), StringComparer.Ordinal),
         };
-
-    // Without the value: the client sent it, it may be a password, and that of a rule about the whole request is everything the server knows of it.
-    private static ValidationError Error(ValidationFailure failure)
-    {
-        var arguments = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (name, value) in failure.Arguments)
-        {
-            if (name != "Value" && ValidationJson.Format(value) is { } text) arguments[name] = text;
-        }
-
-        return new(failure.Code, failure.Message) { Arguments = arguments };
-    }
 
     /// <inheritdoc />
     public bool Equals(ValidationResult other) => Failures.SequenceEqual(other.Failures);

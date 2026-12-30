@@ -391,6 +391,13 @@ longer referenced or supported.
   with a `code`, a `message` and `arguments`, in every 422 and in the 400 of an `Invalid` case. The `Errors` of both cases is an
   `IReadOnlyDictionary<string, ValidationError[]>`, so a handler that returns one writes `new ValidationError("Taken", "The pad is taken")`
   where it had the message alone.
+- **gRPC and GraphQL have one form of failure each.** A gRPC client reads the `validation-failures-bin` trailer, which a union response has
+  now too, with `case` beside it; it holds errors only, without a `severity`. A GraphQL client reads one `BAD_USER_INPUT` error with
+  `extensions.errors`, the object HTTP has, where a request without a response had a `VALIDATION` error for each failure, with
+  `propertyName` and `errorCode`. The constant `ValidationErrorFilter.ValidationCode` is now `ErrorCode`, and its value is `BAD_USER_INPUT`.
+  The gRPC status message of an `Invalid` or `UnprocessableEntity` a handler returns has a line for each of its errors after its detail.
+- **Warnings are notices everywhere.** The `notices` of a 422 are gone from its body: they are in the `Validation-Notices` header, as for an
+  accepted request, and the requests LaunchPad's mediator validates have them there without code of yours.
 - **A build can fail with LPAD1045.** It is reported for every request with rules whose response has no case for the failures, whether the
   rules are attributes, a `Validate` function, a class validator or those of a class or interface the request derives from. Make the response
   a union with an `UnprocessableEntity` case. Where you turn the error off, a request with errors throws `ValidationFailedException`, which

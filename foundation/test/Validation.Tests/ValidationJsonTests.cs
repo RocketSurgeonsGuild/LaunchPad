@@ -30,7 +30,7 @@ public class ValidationJsonTests
 
         await JsonNode.DeepEquals(
                            written,
-                           JsonNode.Parse("""[{"path":"Stages[2].Name","code":"MaxLength","message":"Too long","severity":"Warning","arguments":{"Max":"30","Value":null}}]""")
+                           JsonNode.Parse("""[{"path":"Stages[2].Name","code":"MaxLength","message":"Too long","severity":"Warning","arguments":{"Max":"30"}}]""")
                        )
                       .Should()
                       .BeTrue();

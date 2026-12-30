@@ -215,12 +215,6 @@
               string
             ]
           },
-          notices: {
-            items: {
-              $ref: #/components/schemas/ValidationFailureDetail
-            },
-            type: array
-          },
           status: {
             format: int32,
             pattern: ^-?(?:0|[1-9]\d*)$,
@@ -247,36 +241,6 @@
           type,
           title,
           errors
-        ],
-        type: object
-      },
-      ValidationFailureDetail: {
-        properties: {
-          arguments: {
-            additionalProperties: {
-              type: string
-            },
-            type: object
-          },
-          code: {
-            type: string
-          },
-          message: {
-            type: string
-          },
-          path: {
-            type: string
-          },
-          severity: {
-            type: string
-          }
-        },
-        required: [
-          path,
-          code,
-          message,
-          severity,
-          arguments
         ],
         type: object
       },

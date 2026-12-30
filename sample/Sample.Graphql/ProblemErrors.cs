@@ -1,6 +1,7 @@
 using HotChocolate;
 
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation;
 
 using Sample.Core.Operations;
 
@@ -30,17 +31,9 @@ public static class ProblemErrors
             Invalid { Errors.Count: > 0 } invalid => invalid.Errors,
             _ => null,
         };
-        if (failures is { }) error.SetExtension("errors", failures.ToDictionary(z => z.Key, object? (z) => z.Value.Select(Failure).ToArray(), StringComparer.Ordinal));
+        if (failures is { }) error.SetExtension("errors", ValidationErrors.ToExtension(failures));
         return new(error.Build());
     }
-
-    // Hot Chocolate writes dictionaries of objects.
-    private static object Failure(ValidationError error) => new Dictionary<string, object?>(StringComparer.Ordinal)
-    {
-        ["code"] = error.Code,
-        ["message"] = error.Message,
-        ["arguments"] = error.Arguments.ToDictionary(z => z.Key, object? (z) => z.Value, StringComparer.Ordinal),
-    };
 
     private static string Code(Problem problem) => problem switch
     {

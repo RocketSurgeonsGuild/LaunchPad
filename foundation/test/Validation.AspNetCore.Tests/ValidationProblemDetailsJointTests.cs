@@ -1,3 +1,4 @@
+using System.Net.WebSockets;
 using System.Reflection;
 using System.Text.Json;
 
@@ -128,10 +129,11 @@ public class ValidationProblemDetailsJointTests
         }
     }
 
-    // The errors by the path of their member, each with its code and the values of its message's placeholders; the warning apart.
+    // The errors by the path of their member, each with its code and the values of its message's placeholders; the warning is among the notices.
     [Test]
     public async Task Answers_A_Controller_With_The_Failures_Grouped_By_Path()
     {
+        var notices = ValidationNotices.Begin();
         var context = new ExceptionContext(new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()), [])
         {
             Exception = await Failures.Exception(new Probe { Name = "x", Stages = [new(0), new(5),], Crew = 12, }),
@@ -148,7 +150,7 @@ public class ValidationProblemDetailsJointTests
         await details.Errors["Name"][0].Arguments["Min"].Should().BeEqualTo("3");
         // what the client sent is not sent back
         await details.Errors["Name"][0].Arguments.Keys.Should().BeEquivalentTo(["Name", "Min"]);
-        await details.Notices.Select(x => x.Path + ":" + x.Code + ":" + x.Severity).Should().BeEquivalentTo(["Crew:LessThanOrEqualTo:Warning"]);
+        await notices.ToList().Select(x => x.Path + ":" + x.Code + ":" + x.Severity).Should().BeEquivalentTo(["Crew:LessThanOrEqualTo:Warning"]);
     }
 
     // The writer serializes through the HTTP JSON options' JSON contexts: LaunchPad takes ASP.NET Core's reflection resolver out of them.
@@ -222,6 +224,33 @@ public class ValidationProblemDetailsJointTests
         await notices.RootElement[0].GetProperty("code").GetString().Should().BeEqualTo("LessThanOrEqualTo");
         await notices.RootElement[0].GetProperty("severity").GetString().Should().BeEqualTo("Warning");
         await notices.RootElement[0].GetProperty("arguments").GetProperty("Other").GetString().Should().BeEqualTo("7");
+    }
+
+    // A hub's calls all run in the request that opened the connection, whose header went out before the first of them.
+    [Test]
+    public async Task Gathers_No_Warnings_Once_The_Response_Has_Begun()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        new ValidationProblemDetailsJoint().Register(await Context(), builder.Services);
+        await using var app = builder.Build();
+        app.UseWebSockets();
+        var gathered = new TaskCompletionSource<int>();
+        app.Map(
+            "/socket",
+            async context =>
+            {
+                using var socket = await context.WebSockets.AcceptWebSocketAsync();
+                ValidationNotices.Current!.Add(new([new("Crew", "Many", "", ValidationSeverity.Warning)]));
+                gathered.SetResult(ValidationNotices.Current.ToList().Count);
+            }
+        );
+        app.Urls.Add("http://127.0.0.1:0");
+        await app.StartAsync();
+        using var client = new ClientWebSocket();
+
+        await client.ConnectAsync(new UriBuilder(app.Urls.Single()) { Scheme = "ws", Path = "/socket" }.Uri, TestContext.Current!.Execution.CancellationToken);
+
+        await ( await gathered.Task ).Should().BeEqualTo(0);
     }
 
     private static async Task<IDovetailContext> Context() =>

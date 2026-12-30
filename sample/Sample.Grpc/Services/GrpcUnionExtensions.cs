@@ -1,6 +1,9 @@
+using System.Collections.ObjectModel;
+
 using Grpc.Core;
 
 using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Validation;
 
 using Sample.Core.Operations;
 
@@ -8,7 +11,7 @@ namespace Sample.Grpc.Services;
 
 /// <summary>
 ///     Answers a union response in a proto-first gRPC service: its value case is returned, and its error case is answered with the gRPC status of
-///     the case, the same status the generated gRPC servers answer it with.
+///     the case and the trailers the generated gRPC servers answer it with.
 /// </summary>
 internal static class GrpcUnionExtensions
 {
@@ -18,23 +21,18 @@ internal static class GrpcUnionExtensions
     public static T ValueOrStatus<T>(this object? value) =>
         value.TryGetValue<T>(out var result, out var problem) ? result : throw ToRpcException(problem);
 
-    // A validation failure lists each failure in the detail, and carries one trailer per failure, keyed by the lower-cased property name.
+    // As the generated services answer: the name of the case in a trailer, and the failures of a request in the trailer Validation.Grpc uses too.
     private static RpcException ToRpcException(Problem problem)
     {
-        if (problem is not UnprocessableEntity { Errors.Count: > 0 } rejected) return new(new(StatusCodeOf(problem), problem.Message()));
-
-        var trailers = new Metadata();
-        var failures = new List<string>();
-        foreach (var (property, errors) in rejected.Errors)
+        var errors = problem switch
         {
-            foreach (var error in errors)
-            {
-                trailers.Add(property.ToLowerInvariant(), error.Message);
-                failures.Add($"Property {property} failed validation. {error.Message}");
-            }
-        }
-
-        return new(new(StatusCode.InvalidArgument, string.Join(Environment.NewLine, failures)), trailers);
+            UnprocessableEntity rejected => rejected.Errors,
+            Invalid invalid => invalid.Errors,
+            _ => ReadOnlyDictionary<string, ValidationError[]>.Empty,
+        };
+        var trailers = new Metadata { { "case", problem.GetType().Name } };
+        if (ValidationErrors.ToUtf8Json(errors) is { } failures) trailers.Add("validation-failures-bin", failures);
+        return new(new(StatusCodeOf(problem), ValidationErrors.Describe(problem.Message(), errors) ?? ""), trailers);
     }
 
     private static StatusCode StatusCodeOf(Problem problem) => problem switch

@@ -27,7 +27,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         var readings = HostPipeline.Readings(context, HostKind.GraphQLMutation);
         // HotChocolate has the directives since 16.
         var hasDirectives = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName($"{Directives}.RequiresScopesAttribute") is { });
-        var hasFailures = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName(ValidationErrorName) is { });
+        var hasFailures = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName(ValidationErrorsName) is { });
         context.RegisterSourceOutput(
             HostPipeline.Hosts(readings).Combine(hasDirectives.Combine(hasFailures)),
             static (output, models) => Emit(output, models.Left, models.Right.Left, models.Right.Right)
@@ -35,7 +35,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(readings, static (output, hosts) => Report(output, hosts));
     }
 
-    private const string ValidationErrorName = "Rocket.Surgery.LaunchPad.Foundation.ValidationError";
+    private const string ValidationErrorsName = "Rocket.Surgery.LaunchPad.Validation.ValidationErrors";
     private const string Directives = "HotChocolate.Types.Composite";
     private const string Generated = "global::Rocket.Surgery.LaunchPad.Api.Generated.GraphQL";
 
@@ -46,7 +46,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         {
             output.AddSource(
                 "Rocket.Surgery.LaunchPad.Api.Generated.GraphQLHelpers.g.cs",
-                GraphQLHelpers.Replace("__FAILURES__", hasFailures ? FailuresCase : "").Replace("__FAILURE__", hasFailures ? FailureHelper : "")
+                GraphQLHelpers.Replace("__FAILURES__", hasFailures ? FailuresCase : "")
             );
         }
 
@@ -296,31 +296,14 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.GraphQL
 __FAILURES__                default: return value;
             }
         }
-__FAILURE__    }
+    }
 }
 """;
 
     // Only where the project has Foundation, whose cases they are.
     private const string FailuresCase = """
-                case global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, global::Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>> errors:
-                    foreach (var error in errors) extension[error.Key] = global::System.Array.ConvertAll(error.Value, Failure);
-                    return extension;
-
-""";
-
-    private const string FailureHelper = """
-
-        private static object? Failure(global::Rocket.Surgery.LaunchPad.Foundation.ValidationError error)
-        {
-            var arguments = new global::System.Collections.Generic.Dictionary<string, object?>(global::System.StringComparer.Ordinal);
-            foreach (var argument in error.Arguments) arguments[argument.Key] = argument.Value;
-            return new global::System.Collections.Generic.Dictionary<string, object?>(global::System.StringComparer.Ordinal)
-            {
-                ["code"] = error.Code,
-                ["message"] = error.Message,
-                ["arguments"] = arguments,
-            };
-        }
+                case global::System.Collections.Generic.IReadOnlyDictionary<string, global::Rocket.Surgery.LaunchPad.Foundation.ValidationError[]> errors:
+                    return global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors.ToExtension(errors);
 
 """;
 }

@@ -518,7 +518,7 @@ app.MapRocketsService();
   own tools: a nested `[Map]`, `[MapProperty]`, `[MapValue]` or an `[AfterMap]` hook that sets what the property matching can't.
 - Void operations answer an empty response message (`google.protobuf.Empty`), and a `null` response `NotFound`.
 - A union response answers its value case; an error case throws its status with its name in the `case` trailer, as on code-first hosts. The
-  `case-bin` trailer carries the case only when you map it to a proto message (`[Map<NotReady, NotReadyError>]`, filled in place), so a
+  `Errors` of an `Invalid` or `UnprocessableEntity` are in the `validation-failures-bin` trailer, as there. The `case-bin` trailer carries the case only when you map it to a proto message (`[Map<NotReady, NotReadyError>]`, filled in place), so a
   client can decode it with its own copy of the `.proto`.
 - `[OperationHost(Group)]` doesn't apply: the `.proto` names the service (LPAD1021).
 
@@ -618,7 +618,9 @@ matches no name and has no `[ApiError]` is LPAD1028. Each transport carries the 
   camel-cased extensions; a problem's detail, title, link (as `type`) and instance fill those fields and its properties are extensions.
   In OpenAPI each status has a schema per case, keyed on `case` (see [OpenAPI documents](#openapi-documents)).
 - **gRPC**: an `RpcException` with the status, the case name in the `case` trailer and the case, serialized by protobuf-net, in the
-  `case-bin` trailer (left out for a case without members). A problem's detail is the status message and it has no `case-bin`. A case with members needs `[DataContract]` or `[ProtoContract]` (LPAD1014), and
+  `case-bin` trailer (left out for a case without members). A problem's detail is the status message and it has no `case-bin`; the `Errors` of
+  an `Invalid` or `UnprocessableEntity`, or of a case of your own whose member is a dictionary of `ValidationError[]` by path, are in the
+  `validation-failures-bin` trailer, and follow the detail in the status message, one on each line (see [Validation](#validation)). A case with members needs `[DataContract]` or `[ProtoContract]` (LPAD1014), and
   `GetProto()` declares its message.
 - **GraphQL**: an error whose `extensions.code` is the code from the table (or `[ApiError(GraphQLCode)]`), with the case name in
   `extensions.case` and the case's members as extensions. A problem's detail is the error message and its properties are extensions. The
@@ -633,13 +635,13 @@ A stream has no response to answer with, so it can also fail by throwing, when i
 `ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules, one
 whose response has no case for the failures included:
 
-| Exception                   | HTTP | gRPC                 | GraphQL code      | `case`         |
-| --------------------------- | ---- | -------------------- | ----------------- | -------------- |
-| `NotFoundException`         | 404  | `NotFound`           | `NOTFOUND`        |                |
-| `NotAuthenticatedException` | 401  | `Unauthenticated`    | `UNAUTHENTICATED` | `Unauthorized` |
-| `NotAuthorizedException`    | 403  | `PermissionDenied`   | `FORBIDDEN`       | `Forbidden`    |
-| `RequestFailedException`    | 400  | `FailedPrecondition` | `FAILED`          |                |
-| `ValidationFailedException` | 422  | `InvalidArgument`    | `VALIDATION`      |                |
+| Exception                   | HTTP | gRPC                 | GraphQL code      | `case`                                       |
+| --------------------------- | ---- | -------------------- | ----------------- | -------------------------------------------- |
+| `NotFoundException`         | 404  | `NotFound`           | `NOTFOUND`        |                                              |
+| `NotAuthenticatedException` | 401  | `Unauthenticated`    | `UNAUTHENTICATED` | `Unauthorized`                               |
+| `NotAuthorizedException`    | 403  | `PermissionDenied`   | `FORBIDDEN`       | `Forbidden`                                  |
+| `RequestFailedException`    | 400  | `FailedPrecondition` | `FAILED`          |                                              |
+| `ValidationFailedException` | 422  | `InvalidArgument`    | `BAD_USER_INPUT`  | `UnprocessableEntity`, over gRPC and GraphQL |
 
 `NotAuthenticatedException` is for a caller who isn't signed in and `NotAuthorizedException` for one who is and may not do this. Both are
 answered as the `Unauthorized` and `Forbidden` cases of a union response, so a client handles a refusal the same way wherever it comes from.
@@ -1011,11 +1013,11 @@ The case's `Errors` holds the failures by the path of the member (`Stages[2].Thr
 each a `ValidationError` with its code, its message and the values the message was made with, in the order the rules ran. What the client sent
 is not among those values: a rule that compares two members has the name of the other one. Every transport answers it like any other `UnprocessableEntity` case:
 
-| Transport | A request that fails validation answers                                                                            |
-| --------- | ------------------------------------------------------------------------------------------------------------------ |
-| HTTP      | 422 problem details with `case: UnprocessableEntity` and `errors`, an object of path to an array of failures       |
-| gRPC      | `InvalidArgument`, with `UnprocessableEntity` in the `case` trailer                                                |
-| GraphQL   | one error with `extensions.code` `BAD_USER_INPUT`, `extensions.case` `UnprocessableEntity` and `extensions.errors` |
+| Transport | A request that fails validation answers                                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP      | 422 problem details with `case: UnprocessableEntity` and `errors`, an object of path to an array of failures                                  |
+| gRPC      | `InvalidArgument`, with `UnprocessableEntity` in the `case` trailer and the failures in `validation-failures-bin`                             |
+| GraphQL   | one error with `extensions.code` `BAD_USER_INPUT`, `extensions.case` `UnprocessableEntity` and `extensions.errors`, the same object as HTTP's |
 
 Over HTTP `errors` has this form for every request that is rejected as invalid: for a union response, for a stream or a request without a
 response, whose `ValidationFailedException` the exception handler answers, and for the 400 of an `Invalid` case:
@@ -1034,6 +1036,16 @@ response, whose `ValidationFailedException` the exception handler answers, and f
 A failure that was thrown has no `case`. The OpenAPI document describes each of these answers, so a generated client reads the code of a
 failure. Only a 400 that ASP.NET Core answers itself has ASP.NET Core's own form: for a value it can't read, such as a body that isn't JSON or
 a route value that isn't a number, and in a hand-written `[ApiController]`.
+
+Over gRPC `validation-failures-bin` is UTF-8 JSON, an array with an object for each failure of its `path`, `code`, `message` and `arguments`,
+and the status detail lists the messages for a person to read. In GraphQL a rejected field is one error, however many failures it has. Both
+answer a request whose failures are thrown (a stream, or a request without a response) in the same way as the case, and an `Invalid` or
+`UnprocessableEntity` that a handler returns with `Errors` as well; `case` tells which of the two it is.
+
+A rule that only warns is never among the failures. Its warning goes with the answer whether the request was accepted or rejected, for every
+operation: in the `Validation-Notices` header over HTTP, the `validation-notices-bin` trailer over gRPC, and the `validationNotices` extension
+of a GraphQL result. A GraphQL batch of variables has those of all its sets in its first result, and a deferred result or an event of a
+subscription has none.
 
 A handler that finds a problem validation can't state as a rule returns the same case itself:
 

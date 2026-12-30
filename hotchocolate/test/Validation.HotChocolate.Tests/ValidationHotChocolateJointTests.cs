@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 
 using HotChocolate;
 using HotChocolate.Execution;
@@ -34,7 +35,7 @@ public class ValidationHotChocolateJointTests
     }
 
     [Test]
-    public async Task Reports_Each_Failure_As_A_Validation_Error()
+    public async Task Reports_A_Rejected_Request_As_One_Error_With_Every_Failure()
     {
         var executor = await Executor();
 
@@ -42,13 +43,16 @@ public class ValidationHotChocolateJointTests
 
         await result.Errors.Should().NotBeNull();
         var errors = result.Errors!;
-        await errors.Select(x => x.Message).Should().BeEquivalentTo(["Name must not be empty", "Name must be at least 3 characters long"], CollectionOrdering.Matching);
-        await errors.Should().All(x => x.Code == ValidationErrorFilter.ValidationCode);
-        await errors[0].Extensions!["propertyName"].Should().BeEqualTo("Name");
-        await errors[0].Extensions!["errorCode"].Should().BeEqualTo("NotEmpty");
-        await errors[0].Extensions!["severity"].Should().BeEqualTo("Error");
-        var arguments = await Assert.That(errors[1].Extensions!["arguments"]).IsTypeOf<Dictionary<string, object?>>();
-        await arguments!["Min"].Should().BeEqualTo("3");
+        var error = await errors.Should().HaveSingleItem();
+        await error.Message.Should().BeEqualTo("One or more validation errors occurred.");
+        await error.Code.Should().BeEqualTo(ValidationErrorFilter.ErrorCode);
+        await error.Extensions!["case"].Should().BeEqualTo("UnprocessableEntity");
+        await JsonSerializer
+             .Serialize(error.Extensions!["errors"])
+             .Should()
+             .BeEqualTo(
+                  """{"Name":[{"code":"NotEmpty","message":"Name must not be empty","arguments":{}},{"code":"MinLength","message":"Name must be at least 3 characters long","arguments":{"Min":"3"}}]}"""
+              );
     }
 
     [Test]
@@ -58,7 +62,7 @@ public class ValidationHotChocolateJointTests
 
         var result = ( await executor.ExecuteAsync("""{ echo(name: "boom") }""") ).ExpectOperationResult();
 
-        await ( await ( await result.Errors.Should().NotBeNull() )!.Should().HaveSingleItem() ).Code.Should().NotBeEqualTo(ValidationErrorFilter.ValidationCode);
+        await ( await ( await result.Errors.Should().NotBeNull() )!.Should().HaveSingleItem() ).Code.Should().NotBeEqualTo(ValidationErrorFilter.ErrorCode);
     }
 
     // Thrown with a message and no failures: there is no failure to make an error of.
@@ -88,6 +92,37 @@ public class ValidationHotChocolateJointTests
         await notice["path"].Should().BeEqualTo("Name");
         await notice["code"].Should().BeEqualTo("Lowercase");
         await notice["severity"].Should().BeEqualTo("Warning");
+    }
+
+    [Test]
+    public async Task Sends_The_Warnings_Of_A_Batch_With_Its_First_Result()
+    {
+        var executor = await Executor();
+        var request = OperationRequestBuilder.New().SetDocument("query($name: String!) { echo(name: $name) }").SetVariableValues("""[{ "name": "Falcon" }, { "name": "warn" }]""").Build();
+
+        var batch = ( await executor.ExecuteAsync(request) ).ExpectOperationResultBatch();
+
+        await batch.Results.Count.Should().BeEqualTo(2);
+        var notices = await Assert.That(batch.Results[0].ExpectOperationResult().Extensions![ValidationNoticesMiddleware.ExtensionName]).IsTypeOf<List<Dictionary<string, object?>>>();
+        await notices!.Should().HaveSingleItem();
+        await ( batch.Results[1].ExpectOperationResult().Extensions?.ContainsKey(ValidationNoticesMiddleware.ExtensionName) ?? false ).Should().BeFalse();
+    }
+
+    // The operations of a WebSocket all run in the HTTP request that opened it.
+    [Test]
+    public async Task Sends_The_Warnings_Of_One_Operation_Only()
+    {
+        var executor = await Executor();
+        var connection = ValidationNotices.Begin();
+
+        foreach (var _ in new[] { 1, 2 })
+        {
+            var warned = ( await executor.ExecuteAsync("""{ echo(name: "warn") }""") ).ExpectOperationResult();
+            var notices = await Assert.That(warned.Extensions![ValidationNoticesMiddleware.ExtensionName]).IsTypeOf<List<Dictionary<string, object?>>>();
+            await notices!.Should().HaveSingleItem();
+        }
+
+        await connection.IsEmpty.Should().BeTrue();
     }
 
     private static async Task<IRequestExecutor> Executor()
