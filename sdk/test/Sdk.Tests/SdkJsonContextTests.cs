@@ -80,9 +80,32 @@ public class SdkJsonContextTests(string targetFramework)
         await tree.Build("app", Cancellation);
         await ( await File.ReadAllTextAsync(Context(tree), Cancellation) ).Should().Contain("namespace app");
 
-        await Build(tree, $"-p:{property}=Renamed");
+        // in the project and not on the command line, which would build the reference again too
+        var project = Path.Combine(tree.Directory, "app", "app.csproj");
+        var text = await File.ReadAllTextAsync(project, Cancellation);
+        await File.WriteAllTextAsync(project, text.Replace("</Project>", $"<PropertyGroup><{property}>Renamed</{property}></PropertyGroup></Project>"), Cancellation);
+        await Build(tree);
 
         await ( await File.ReadAllTextAsync(Context(tree), Cancellation) ).Should().Contain("namespace Renamed");
+    }
+
+    /// <summary>
+    ///     The application would compile without it, and fail at run time.
+    /// </summary>
+    [Test]
+    public async Task Should_Write_A_Context_Again_That_Was_Deleted()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        await AddContracts(tree, packed, Contracts);
+        await AddApplication(tree, packed, "app", """System.Console.WriteLine("started");""");
+        await tree.Build("app", Cancellation);
+
+        File.Delete(Context(tree));
+        await Build(tree);
+
+        await File.Exists(Context(tree)).Should().BeTrue();
+        await ( await Build(tree) ).Should().Contain(Skipped);
     }
 
     private const string Contracts = """
@@ -111,8 +134,8 @@ public class SdkJsonContextTests(string targetFramework)
     private string Context(SdkTree tree) => Path.Combine(tree.Directory, "app", "obj", "Debug", targetFramework, "LaunchPadJsonContext.g.cs");
 
     // Says which targets were skipped. The restore of the first build is still good.
-    private static Task<string> Build(SdkTree tree, string arguments = "") =>
-        DotnetCli.Run($"build \"{Path.Combine(tree.Directory, "app", "app.csproj")}\" --nologo -nodeReuse:false --no-restore -v:detailed {arguments}".TrimEnd(), tree.Directory, null, Cancellation);
+    private static Task<string> Build(SdkTree tree) =>
+        DotnetCli.Run($"build \"{Path.Combine(tree.Directory, "app", "app.csproj")}\" --nologo -nodeReuse:false --no-restore -v:detailed", tree.Directory, null, Cancellation);
 
     private async Task AddContracts(SdkTree tree, PackedSdk packed, string source)
     {

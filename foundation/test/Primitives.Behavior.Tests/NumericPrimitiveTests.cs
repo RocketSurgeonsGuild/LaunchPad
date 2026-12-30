@@ -74,6 +74,31 @@ public class NumericPrimitiveTests
         await Atoms.Description.Maximum.Should().BeNull();
     }
 
+    // An exclusive bound at the limit of the number leaves the limit itself out, so it isn't one that checks nothing.
+    [Test]
+    public async Task Should_Leave_Out_The_Limit_Of_A_Number()
+    {
+        await Rejects<Fuel, UInt128>(0, "RANGE");
+        await Accepts<Fuel, UInt128>(1);
+        await Fuel.Description.Minimum.Should().BeEqualTo("0");
+        await Fuel.Description.MinimumIsExclusive.Should().BeTrue();
+
+        await Rejects<Channel, byte>(0, "RANGE");
+        await Accepts<Channel, byte>(1);
+        await Accepts<Channel, byte>(254);
+        await Rejects<Channel, byte>(255, "RANGE");
+    }
+
+    // More than -1.5 is -1 and up, and less than 3.5 is 3 and down.
+    [Test]
+    public async Task Should_Accept_The_Whole_Numbers_Between_Two_Exclusive_Fractions()
+    {
+        await Rejects<Drift, int>(-2, "RANGE");
+        await Accepts<Drift, int>(-1);
+        await Accepts<Drift, int>(3);
+        await Rejects<Drift, int>(4, "RANGE");
+    }
+
     [Test]
     public async Task Should_Reject_A_Number_That_Is_Not_Finite()
     {

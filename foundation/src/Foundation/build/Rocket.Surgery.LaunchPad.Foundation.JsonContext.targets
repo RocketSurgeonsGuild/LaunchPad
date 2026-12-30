@@ -40,9 +40,17 @@
             Overwrite="true"
             WriteOnlyWhenDifferent="true"
         />
+        <!-- A context somebody deleted is written again: the stamp says whether there was one. -->
+        <ReadLinesFromFile File="$(_LaunchPadJsonContextStamp)" Condition="Exists('$(_LaunchPadJsonContextStamp)')">
+            <Output TaskParameter="Lines" PropertyName="_LaunchPadJsonContextGenerated" />
+        </ReadLinesFromFile>
+        <Delete
+            Files="$(_LaunchPadJsonContextStamp)"
+            Condition="'$(_LaunchPadJsonContextGenerated)' == 'True' and !Exists('$(LaunchPadJsonContextFile)')"
+        />
     </Target>
     <!--
-        The output is a file that says when the task ran, not the context: that keeps its time when its text stays the same, so that the compiler
+        The output is a file that says when the task ran and whether it wrote a context, not the context: that keeps its time when its text stays the same, so that the compiler
         has nothing to do, and there is none when no reference lists a type.
     -->
     <Target
@@ -58,8 +66,10 @@
             OutputFile="$(LaunchPadJsonContextFile)"
             Namespace="$(LaunchPadJsonContextNamespace)"
             ContextName="$(LaunchPadJsonContextName)"
-        />
-        <Touch Files="$(_LaunchPadJsonContextStamp)" AlwaysCreate="true" />
+        >
+            <Output TaskParameter="Generated" PropertyName="_LaunchPadJsonContextGenerated" />
+        </GenerateLaunchPadJsonContext>
+        <WriteLinesToFile File="$(_LaunchPadJsonContextStamp)" Lines="$(_LaunchPadJsonContextGenerated)" Overwrite="true" WriteOnlyWhenDifferent="false" />
     </Target>
     <!-- Separate from the generation, so the file is compiled when the generation is skipped as up to date. -->
     <Target Name="LaunchPadIncludeJsonContext" AfterTargets="LaunchPadGenerateJsonContext" BeforeTargets="CoreCompile" Condition="'$(LaunchPadGenerateJsonContext)' == 'true'">

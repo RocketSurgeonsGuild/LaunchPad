@@ -89,6 +89,7 @@ public class JsonContextManifestTaskTests
     [Arguments("2fast", "_2fast")]
     [Arguments("Sample.Rocket Api.2nd", "Sample.Rocket_Api._2nd")]
     [Arguments("event.Sample", "@event.Sample")]
+    [Arguments("Sample.@event.Api", "Sample.@event.Api")]
     [Arguments("Räket.Api", "Räket.Api")]
     [Arguments("Sample..Api.", "Sample.Api")]
     public async Task Should_Write_A_Namespace_CSharp_Can_Read(string rootNamespace, string expected)

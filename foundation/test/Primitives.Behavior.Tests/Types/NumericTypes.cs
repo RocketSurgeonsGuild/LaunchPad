@@ -38,6 +38,15 @@ public readonly partial record struct Debt;
 [NumericPrimitive<UInt128>, PrimitiveRange(-5, 1e20)]
 public readonly partial record struct Particles;
 
+[NumericPrimitive<UInt128>, PrimitiveRange(0, 100, MinExclusive = true)]
+public readonly partial record struct Fuel;
+
+[NumericPrimitive<byte>, PrimitiveRange(0, 255, MinExclusive = true, MaxExclusive = true)]
+public readonly partial record struct Channel;
+
+[NumericPrimitive<int>, PrimitiveRange(-1.5, 3.5, MinExclusive = true, MaxExclusive = true)]
+public readonly partial record struct Drift;
+
 [NumericPrimitive<UInt128>, PrimitiveRange(-5, 1e39)]
 public readonly partial record struct Atoms;
 
