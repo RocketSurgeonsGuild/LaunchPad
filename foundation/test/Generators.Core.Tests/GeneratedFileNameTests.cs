@@ -323,14 +323,12 @@ public class GeneratedFileNameTests
         if (place.Container is { } container) declaration = $"public static partial class {container} {{ {declaration} }}";
         var library = Compile([Parse("Usings.cs", RuleUsings), Parse("Library.cs", place.Namespace.Length == 0 ? declaration : $"namespace {place.Namespace} {{ {declaration} }}")])
            .WithAssemblyName("Library");
-        var x = Driver([typeof(ValidatorGenerator)]).RunGeneratorsAndUpdateCompilation(library, out var built, out _, cancellationToken);
-        using var assembly = new MemoryStream();
-        await built.Emit(assembly, cancellationToken: cancellationToken).Success.Should().BeTrue();
+        _ = Driver([typeof(ValidatorGenerator)]).RunGeneratorsAndUpdateCompilation(library, out var built, out _, cancellationToken);
 
         var application = CSharpCompilation.Create(
             "Application",
             [Parse("Usings.cs", RuleUsings), Parse("Derived.cs", $"namespace App {{ [Validate] public record Derived(string Name) : global::{place.FullName}(Name); }}")],
-            [.. GeneratorCachingTests.References, MetadataReference.CreateFromImage(assembly.ToArray())],
+            [.. GeneratorCachingTests.References, built.ToAssemblyReference(cancellationToken)],
             library.Options
         );
         var validator = Driver([typeof(ValidatorGenerator)]).RunGeneratorsAndUpdateCompilation(application, out var output, out _, cancellationToken).GetRunResult().GeneratedTrees.Single(static z => z.FilePath.Contains("App.Derived.", StringComparison.Ordinal));
