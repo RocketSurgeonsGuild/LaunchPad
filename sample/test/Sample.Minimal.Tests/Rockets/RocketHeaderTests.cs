@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Sample.Core.Domain;
-using Sample.Minimal.Tests.Helpers;
+using Sample.Scenarios;
 
 using RocketType = Sample.Core.Domain.RocketType;
 

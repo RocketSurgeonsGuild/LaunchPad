@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.HotChocolate;
 namespace Api.Functional.Keryx.Server;
 
 public static class ServerApp
@@ -53,6 +54,7 @@ public static class ServerApp
         // handler, and what makes the UnprocessableEntity case a request that fails them is answered with.
         Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorsRegistration.AddLaunchPadValidators(builder.Services);
         Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationResults.AddLaunchPadValidationResults(builder.Services);
+        ContractsServices.AddValidationResults(builder.Services);
         // ScheduleLaunch requires the "launch" policy.
         if (unions) builder.Services.AddAuthorization(options => options.AddPolicy("launch", policy => policy.RequireAuthenticatedUser()));
         if (controllers)
@@ -242,10 +244,24 @@ public partial class LaunchesService;
 [Operation<LaunchRocket.Request>]
 [Operation<RecoverRocket.Request>]
 [Operation<PageRockets.Request>]
+[Operation<PatchRocketName.Request>(Input = typeof(PatchRocketNameInput))]
+[Operation<PatchRocketStage.Request>(Input = typeof(PatchRocketStageInput))]
 #pragma warning disable CS0618
 [Operation<ScrubLaunch.Request>]
 #pragma warning restore CS0618
 public partial class LaunchesMutations;
+
+/// <summary>What a GraphQL client patches a rocket with: a field it leaves out is left alone.</summary>
+public partial record PatchRocketNameInput : IOptionalTracking<PatchRocketName.Request>
+{
+    public Guid Id { get; init; }
+}
+
+/// <inheritdoc cref="PatchRocketNameInput" />
+public partial record PatchRocketStageInput : IOptionalTracking<PatchRocketStage.Request>
+{
+    public Guid Id { get; init; }
+}
 
 // Versions in the path: GetRocket is only in 2.0 (api/v2/versioned-rockets), CreateRocket in the host's 1.0 (api/v1/versioned-rockets). Their
 // own names keep the main hosts' endpoint names (and so the OpenAPI operation ids) free of a host prefix. ScrubLaunch, in 1.0, is [Deprecated]

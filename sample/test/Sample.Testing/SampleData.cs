@@ -57,7 +57,7 @@ public static class SampleData
         await using (var scope = services.CreateAsyncScope())
         {
             var dbContext = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
-            dbContext.AddRange(new RocketFaker().Generate(count));
+            dbContext.AddRange(new RocketFaker().UseSeed(1701).Generate(count));
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
