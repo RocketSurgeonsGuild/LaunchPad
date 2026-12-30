@@ -9,7 +9,7 @@ namespace Analyzers.Tests;
 /// <summary>
 ///     The generators' <c>SyntaxLayout</c> must write exactly what <c>NormalizeWhitespace</c> writes. The generators' snapshots cover the trees they
 ///     build; these cover everything else C# can hold (comments, directives, documentation, patterns, queries), using the repository's own
-///     sources as the corpus.
+///     sources as the corpus, a case for each folder that has some.
 /// </summary>
 public class SyntaxLayoutTests
 {
@@ -21,33 +21,50 @@ public class SyntaxLayoutTests
                                                                       .GetMethod("ToText", [typeof(SyntaxNode), typeof(string)])!
                                                                       .CreateDelegate<Func<SyntaxNode, string, string>>();
 
-    // Just below what the repository has (1,524), and above what is left without any one of its folders. Raise it as the repository grows.
-    private const int FewestSources = 1500;
+    // Just below what the repository has (1,166 without the snapshots), and above what is left without any one of its folders. Raise it as the
+    // repository grows.
+    private const int FewestSources = 1150;
 
     private static readonly string[] SourceFolders = ["src", "sample", "test"];
 
     private static readonly string RepositoryRoot = FindRepositoryRoot();
 
-    public static IEnumerable<Func<string>> Sources() => SourceFiles().Select(path => (Func<string>)( () => path ));
+    // git runs once for all cases.
+    private static readonly Lazy<string[]> _sources = new(SourceFiles);
+
+    public static IEnumerable<Func<string>> Folders() => _sources.Value.Select(Folder).Distinct(StringComparer.Ordinal).Select(folder => (Func<string>)( () => folder ));
 
     [Test]
     public async Task Should_Read_The_Sources_Of_The_Whole_Repository()
     {
-        var sources = SourceFiles();
-
-        await sources.Count.Should().BeGreaterThanOrEqualTo(FewestSources);
-        foreach (var folder in SourceFolders) await sources.Any(path => path.Split('/').Contains(folder)).Should().BeTrue();
+        await _sources.Value.Length.Should().BeGreaterThanOrEqualTo(FewestSources);
+        foreach (var folder in SourceFolders) await _sources.Value.Any(path => path.Split('/').Contains(folder)).Should().BeTrue();
     }
 
     [Test]
-    [MethodDataSource(nameof(Sources))]
-    public async Task Should_Lay_Out_A_Tree_As_NormalizeWhitespace_Does(string path)
+    [MethodDataSource(nameof(Folders))]
+    public async Task Should_Lay_Out_The_Trees_Of_A_Folder_As_NormalizeWhitespace_Does(string folder)
     {
-        var tree = CSharpSyntaxTree.ParseText(await File.ReadAllTextAsync(Path.Combine(RepositoryRoot, path)), ParseOptions);
-        var root = await tree.GetRootAsync();
+        // each file whose layout differs, with the first line that does
+        var differences = new List<string>();
+        foreach (var path in _sources.Value.Where(path => Folder(path) == folder))
+        {
+            var root = await CSharpSyntaxTree.ParseText(await File.ReadAllTextAsync(Path.Combine(RepositoryRoot, path)), ParseOptions).GetRootAsync();
+            foreach (var newLine in (string[])["\r\n", "\n"])
+            {
+                try
+                {
+                    if (Difference(ToText(root, newLine), root.NormalizeWhitespace(eol: newLine).ToFullString(), newLine) is { } difference) differences.Add($"{path}: {difference}");
+                }
+                catch (Exception exception)
+                {
+                    // the other files of the folder are still read
+                    differences.Add($"{path}: {exception}");
+                }
+            }
+        }
 
-        await ToText(root, "\r\n").Should().BeEqualTo(root.NormalizeWhitespace().ToFullString());
-        await ToText(root, "\n").Should().BeEqualTo(root.NormalizeWhitespace(eol: "\n").ToFullString());
+        await differences.Should().BeEmpty();
     }
 
     [Test]
@@ -67,8 +84,18 @@ public class SyntaxLayoutTests
         await ToText(stripped, "\r\n").Should().BeEqualTo(stripped.NormalizeWhitespace().ToFullString());
     }
 
-    // Every tracked C# file below a folder with one of these names, wherever that folder is.
-    private static List<string> SourceFiles()
+    private static string? Difference(string written, string expected, string newLine)
+    {
+        if (written == expected) return null;
+        var (lines, others) = (written.Split(newLine), expected.Split(newLine));
+        var line = lines.Zip(others).TakeWhile(pair => pair.First == pair.Second).Count();
+        return $"line {line + 1} is '{lines.ElementAtOrDefault(line)}' and not '{others.ElementAtOrDefault(line)}'";
+    }
+
+    private static string Folder(string path) => path[..path.LastIndexOf('/')];
+
+    // Every tracked C# file below a folder with one of these names, wherever that folder is, but for the snapshots.
+    private static string[] SourceFiles()
     {
         using var git = Process.Start(new ProcessStartInfo("git", ["ls-files", "-z", "--", "*.cs"]) { WorkingDirectory = RepositoryRoot, RedirectStandardOutput = true, UseShellExecute = false })!;
         var files = git.StandardOutput.ReadToEnd().Split('\0', StringSplitOptions.RemoveEmptyEntries);
@@ -76,7 +103,10 @@ public class SyntaxLayoutTests
         // A file that is deleted and not staged yet is still listed.
         return
         [
-            .. files.Where(path => path.Split('/')[..^1].Intersect(SourceFolders).Any() && File.Exists(Path.Combine(RepositoryRoot, path))).Order(StringComparer.Ordinal),
+            .. files
+              .Where(path => Folder("/" + path).Split('/').Intersect(SourceFolders).Any() && !path.EndsWith(".verified.cs", StringComparison.Ordinal))
+              .Where(path => File.Exists(Path.Combine(RepositoryRoot, path)))
+              .Order(StringComparer.Ordinal),
         ];
     }
 
