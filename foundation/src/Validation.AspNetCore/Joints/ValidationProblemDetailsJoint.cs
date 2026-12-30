@@ -6,11 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
-using Rocket.Surgery.LaunchPad.AspNetCore.Validation;
+using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 using Rocket.Surgery.LaunchPad.Foundation;
-using Rocket.Surgery.LaunchPad.Validation;
 
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
+namespace Rocket.Surgery.LaunchPad.Validation.AspNetCore.Joints;
 
 /// <summary>
 ///     Turns a <see cref="ValidationFailedException" /> into a 422 with <see cref="ValidationFailedProblemDetails" />, for controllers and

@@ -1,9 +1,7 @@
 using HotChocolate;
 using HotChocolate.Execution;
 
-using Rocket.Surgery.LaunchPad.Validation;
-
-namespace Rocket.Surgery.LaunchPad.HotChocolate.Validation;
+namespace Rocket.Surgery.LaunchPad.Validation.HotChocolate;
 
 /// <summary>
 ///     Reports each failure of a request LaunchPad's validators rejected as a <c>VALIDATION</c> error, with the path of the member, the

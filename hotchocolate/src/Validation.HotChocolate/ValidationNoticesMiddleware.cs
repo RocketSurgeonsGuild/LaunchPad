@@ -3,9 +3,7 @@ using HotChocolate.Execution.Configuration;
 
 using Microsoft.Extensions.DependencyInjection;
 
-using Rocket.Surgery.LaunchPad.Validation;
-
-namespace Rocket.Surgery.LaunchPad.HotChocolate.Validation;
+namespace Rocket.Surgery.LaunchPad.Validation.HotChocolate;
 
 /// <summary>
 ///     Sends the warnings and information the validators of a request gathered (<see cref="ValidationNotices" />) with its result, as the

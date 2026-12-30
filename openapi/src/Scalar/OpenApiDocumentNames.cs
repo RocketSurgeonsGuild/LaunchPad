@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
+namespace Rocket.Surgery.LaunchPad.Scalar;
 
 /// <summary>
 ///     The names of the application's OpenAPI documents, in the order they were registered.

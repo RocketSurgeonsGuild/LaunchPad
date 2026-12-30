@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
-using Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
+using Rocket.Surgery.LaunchPad.AspNetCore;
 using Rocket.Surgery.LaunchPad.OpenApi.Joints;
 
 using Scalar.AspNetCore;
 
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
+namespace Rocket.Surgery.LaunchPad.Scalar.Joints;
 
 /// <summary>
 ///     Serves the application's OpenAPI documents at <c>/openapi/{documentName}.json</c> and the Scalar viewer at <c>/scalar</c>, in every

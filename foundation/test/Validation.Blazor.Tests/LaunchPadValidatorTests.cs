@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-using Rocket.Surgery.LaunchPad.AspNetCore.Blazor;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.Validation.Blazor;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Validation.Blazor.Tests;

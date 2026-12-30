@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Validation;
+namespace Rocket.Surgery.LaunchPad.Validation.AspNetCore;
 
 /// <summary>
 ///     The metadata of the problem details this package writes, so they serialize without reflection. The
