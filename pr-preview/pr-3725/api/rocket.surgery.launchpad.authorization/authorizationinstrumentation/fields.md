@@ -1,0 +1,23 @@
+# AuthorizationInstrumentation Fields
+
+- Package: [Rocket.Surgery.LaunchPad.Authorization](/LaunchPad/pr-preview/pr-3725/api/rocket.surgery.launchpad.authorization.md)
+- Type: [AuthorizationInstrumentation](/LaunchPad/pr-preview/pr-3725/api/rocket.surgery.launchpad.authorization/authorizationinstrumentation.md)
+- Kind: `Fields`
+- Members: `1`
+
+The metrics of access rules. The counter `launchpad.authorization.refusals` counts the refused requests by request, rule and reason. It doesn't say who was refused, which would make a time series for each caller; the log does. A refusal is also an event on the current span.
+
+<a id="name"></a>
+
+## Name
+
+- Name: `Name`
+- Modifiers: `static` `const`
+- Returns: `string`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3725-merge.Sha.7d439f35d1e8e492acbd7a6226b8143fc1418c43/foundation/src/Authorization/AuthorizationInstrumentation.cs)
+
+The name of the meter.
+
+```csharp
+public const static string Name
+```
