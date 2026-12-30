@@ -170,15 +170,15 @@ internal static partial class GeneratorNames
             ConditionalAccessExpressionSyntax access => access.Expression,
             _ => null,
         };
-        return  other is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AssemblyName" } 
-            ?  NameUse.Assembly 
-            :  receiver is null ? NameUse.Unknown : model.GetTypeInfo(receiver).Type?.Name switch
-        {
-            nameof(IAssemblySymbol) or nameof(AssemblyIdentity) => NameUse.Assembly,
-            nameof(INamespaceSymbol) or nameof(INamespaceOrTypeSymbol) => NameUse.Namespace,
-            nameof(ITypeSymbol) or nameof(INamedTypeSymbol) => NameUse.Type,
-            _ => NameUse.Unknown,
-        };
+        return other is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AssemblyName" }
+            ? NameUse.Assembly
+            : receiver is null ? NameUse.Unknown : model.GetTypeInfo(receiver).Type?.Name switch
+            {
+                nameof(IAssemblySymbol) or nameof(AssemblyIdentity) => NameUse.Assembly,
+                nameof(INamespaceSymbol) or nameof(INamespaceOrTypeSymbol) => NameUse.Namespace,
+                nameof(ITypeSymbol) or nameof(INamedTypeSymbol) => NameUse.Type,
+                _ => NameUse.Unknown,
+            };
     }
 
     // What the name of a constant, a parameter or a member says it holds.
@@ -205,9 +205,9 @@ internal static partial class GeneratorNames
 
         if (expression.Parent is ArgumentSyntax { Parent: ArgumentListSyntax list } own)
         {
-            return  Use(model, expression) != NameUse.Namespace 
-                ?   []  
-                :  list.Arguments.Where(z => z != own && Parameter(model.GetSymbolInfo(list.Parent!).Symbol, z) is { Name: "name" })
+            return Use(model, expression) != NameUse.Namespace
+                ? []
+                : list.Arguments.Where(z => z != own && Parameter(model.GetSymbolInfo(list.Parent!).Symbol, z) is { Name: "name" })
                        .Select(z => Compute(model, z.Expression))
                        .OfType<string>()
                        .Where(z => !z.Contains(Hole, StringComparison.Ordinal));

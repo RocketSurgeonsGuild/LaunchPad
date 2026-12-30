@@ -97,9 +97,9 @@ internal sealed partial class KnownNames
     private string? MissingType(NameLookup lookup)
     {
         var assemblies = _types.Where(z => IsNamed(z.Type, lookup)).Select(z => z.Assembly).ToArray();
-        return  assemblies.Length == 0 
-            ?  lookup is { In: { } ns, InUse: NameUse.Namespace } ? $"no project of the solution has that type in the namespace {ns}" : "no project of the solution has that type" 
-            :  lookup is not { In: { } container, InUse: NameUse.Package or NameUse.Assembly } || assemblies.Contains(container)
+        return assemblies.Length == 0
+            ? lookup is { In: { } ns, InUse: NameUse.Namespace } ? $"no project of the solution has that type in the namespace {ns}" : "no project of the solution has that type"
+            : lookup is not { In: { } container, InUse: NameUse.Package or NameUse.Assembly } || assemblies.Contains(container)
             ? null
             : $"it is in {string.Join(" and ", assemblies.Distinct())}, not in {container}";
     }
