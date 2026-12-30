@@ -13,11 +13,11 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
-        <ProjectReference Include="..\..\src\Grpc\Rocket.Surgery.LaunchPad.Grpc.csproj" IncludeAssets="all" />
-        <ProjectReference Include="..\..\src\HotChocolate\Rocket.Surgery.LaunchPad.HotChocolate.csproj" IncludeAssets="all" />
+        <ProjectReference Include="$(GrpcSource)Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" IncludeAssets="all" />
+        <ProjectReference Include="$(HotChocolateSource)HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" IncludeAssets="all" />
         <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
-        <ProjectReference Include="..\..\src\Validation.Grpc\Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" IncludeAssets="all" />
-        <ProjectReference Include="..\..\src\Validation.HotChocolate\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" IncludeAssets="all" />
+        <ProjectReference Include="$(GrpcSource)Validation.Grpc/Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" IncludeAssets="all" />
+        <ProjectReference Include="$(HotChocolateSource)Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" IncludeAssets="all" />
         <PackageReference Include="Grpc.Net.ClientFactory" />
         <PackageReference Include="HotChocolate.AspNetCore" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />

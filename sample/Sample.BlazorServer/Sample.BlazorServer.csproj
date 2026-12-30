@@ -6,10 +6,10 @@
 
   <ItemGroup>
     <!-- validates the forms with the validators of the operations -->
-    <ProjectReference Include="..\..\src\Validation.Blazor\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
+    <ProjectReference Include="$(FoundationSource)Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
     <ProjectReference Include="..\Sample.Core\Sample.Core.csproj" />
     <!-- a direct reference, so the Primitives joints (the strong IDs in Entity Framework and OpenAPI, and the domain primitive metrics) are written into the application -->
-    <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />
+    <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
   </ItemGroup>
 
   <ItemGroup>

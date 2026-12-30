@@ -9,7 +9,7 @@
         <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+        <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="EntityFramework.Events.Tests" />

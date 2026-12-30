@@ -20,13 +20,13 @@
         <PackageReference Include="Azure.Messaging.ServiceBus" />
         <PackageReference Include="Floci.Testcontainers.Az" />
         <PackageReference Include="Testcontainers.PostgreSql" />
-        <Compile Include="../AzureServiceBus.Tests/ServiceBusEmulator.cs" Link="Scaffolding/ServiceBusEmulator.cs" />
-        <ProjectReference Include="../AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
+        <Compile Include="$(EventingTests)AzureServiceBus.Tests/ServiceBusEmulator.cs" Link="Scaffolding/ServiceBusEmulator.cs" />
+        <ProjectReference Include="$(EventingTests)AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
     </ItemGroup>
     <ItemGroup>
         <!-- running dotnet is what the Hosting tests do as well -->
-        <Compile Include="../Hosting.Tests/Scaffolding/DotnetCli.cs" Link="Scaffolding/DotnetCli.cs" />
+        <Compile Include="$(FoundationTests)Hosting.Tests/Scaffolding/DotnetCli.cs" Link="Scaffolding/DotnetCli.cs" />
         <!-- the pinned package versions and the target frameworks, read as the Hosting tests read them -->
-        <Compile Include="../Hosting.Tests/Scaffolding/PinnedPackages.cs" Link="Scaffolding/PinnedPackages.cs" />
+        <Compile Include="$(FoundationTests)Hosting.Tests/Scaffolding/PinnedPackages.cs" Link="Scaffolding/PinnedPackages.cs" />
     </ItemGroup>
 </Project>

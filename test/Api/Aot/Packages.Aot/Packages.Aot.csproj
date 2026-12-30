@@ -16,15 +16,15 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../../../../src/AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
-        <ProjectReference Include="../../../../src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
+        <ProjectReference Include="$(EventingSource)AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
         <ProjectReference Include="../../../../src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
         <ProjectReference Include="../../../../src/Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
-        <ProjectReference Include="../../../../src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
-        <ProjectReference Include="../../../../src/Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
-        <ProjectReference Include="../../../../src/Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
-        <ProjectReference Include="../../../../src/ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
-        <ProjectReference Include="../../../../src/SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
-        <ProjectReference Include="../../../../src/StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
+        <ProjectReference Include="$(EventingSource)AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
+        <ProjectReference Include="$(GrpcSource)Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
+        <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+        <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
+        <ProjectReference Include="$(HotChocolateSource)StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
         <ProjectReference Include="../../../../src/NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
         <ProjectReference Include="../../../../src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
     </ItemGroup>

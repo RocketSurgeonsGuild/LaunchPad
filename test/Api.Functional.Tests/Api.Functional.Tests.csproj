@@ -3,7 +3,7 @@
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
     </PropertyGroup>
     <!-- the official schemas its OpenAPI documents are checked against -->
-    <Import Project="../Shared/OpenApi/OpenApiSchema.props" />
+    <Import Project="$(SharedTests)OpenApi/OpenApiSchema.props" />
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
@@ -11,8 +11,8 @@
     <ItemGroup>
         <!-- The joints that answer a thrown exception, which RefusalTests adds to the server. -->
         <ProjectReference Include="../../src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
-        <ProjectReference Include="../../src/Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
-        <ProjectReference Include="../../src/HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
+        <ProjectReference Include="$(GrpcSource)Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
+        <ProjectReference Include="$(HotChocolateSource)HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
     </ItemGroup>
     <ItemGroup>
         <!--

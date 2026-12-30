@@ -1,0 +1,56 @@
+<Project>
+    <!--
+        The packages packed for the applications that use LaunchPad as published packages: sample/Sample.Sdk (build/pack.proj) and the throwaway
+        applications of test/Sdk.Tests (PackedSdk). They are the SDKs, every package an SDK can add to an application, and the LaunchPad packages
+        those depend on. PackedPackageTests in test/Repository.Tests fails when one is missing.
+
+        Only="Tests" is for a package Sample.Sdk has no use for, so that it isn't packed there.
+    -->
+    <ItemGroup>
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Sdk" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Sdk.Console" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Sdk.Web" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Sdk.Worker" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Sdk.Razor" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Sdk.WebAssembly" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Sdk.WindowsDesktop" Only="Tests" />
+    </ItemGroup>
+    <ItemGroup>
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Analyzers" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AspNetCore" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AspNetCore.Mvc" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AsyncApi" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureServiceBus" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.EntityFramework.Events" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Foundation" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Foundation.Events" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Foundation.Events.Receiving" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Grpc" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Hosting" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.HotChocolate" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.NodaTime" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.NodaTime.HotChocolate" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Scalar" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Spatial" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.StrawberryShake" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.StrawberryShake.Spatial" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.AspNetCore" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.Blazor" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.Grpc" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.HotChocolate" />
+    </ItemGroup>
+    <!-- Not ones an SDK adds: the applications of the tests reference them themselves, as an application does. -->
+    <ItemGroup>
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureFunctions.Events" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives.Analyzers" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.SignalR" Only="Tests" />
+    </ItemGroup>
+</Project>

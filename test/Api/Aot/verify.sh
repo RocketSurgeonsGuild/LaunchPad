@@ -3,7 +3,7 @@
 # Packages.Aot/dependency-warnings.txt doesn't list. Then publishes Authorization.Aot, a console application with access rules, without any
 # such warning, and runs it: it fails unless each request is answered as its rules say. Then publishes the AOT server, fails on any trimming/AOT warning, and runs a round trip
 # against the native binary with curl, as any client generated from its OpenAPI document would, while other curls listen to its event hosts
-# and a process that speaks as much AMQP as an Azure Service Bus namespace (test/AzureServiceBus.Tests.Broker) takes what it sends to a topic,
+# and a process that speaks as much AMQP as an Azure Service Bus namespace (AzureServiceBus.Tests.Broker) takes what it sends to a topic,
 # and delivers it to the server's own subscription.
 # Last, builds the application, whose joints wire it, checks the OpenAPI and AsyncAPI files its build writes, and asks its JIT binary and its
 # native one for each document: both answer, and alike.
@@ -49,7 +49,11 @@ log="$out/publish.log"
 dotnet publish Api.Aot.Server -c Release -r "$rid" -o "$out/server" > "$log" 2>&1 || { cat "$log"; exit 1; }
 if grep -E 'warning (IL[0-9]+|SYSLIB1[0-9]+)|analysis warning IL' "$log"; then echo "::error::Api.Aot.Server published with trimming/AOT warnings"; exit 1; fi
 broker_log="$out/broker.log"
-dotnet build ../../AzureServiceBus.Tests.Broker -c Release -o "$out/broker" > "$broker_log" 2>&1 || { cat "$broker_log"; exit 1; }
+# in another area, so found by its name
+broker="$(git ls-files --full-name ':(top,glob)**/AzureServiceBus.Tests.Broker.csproj')"
+[[ -n "$broker" ]] || { echo "::error::no project is named AzureServiceBus.Tests.Broker"; exit 1; }
+broker="$(git rev-parse --show-toplevel)/$broker"
+dotnet build "$broker" -c Release -o "$out/broker" > "$broker_log" 2>&1 || { cat "$broker_log"; exit 1; }
 dotnet "$out/broker/AzureServiceBus.Tests.Broker.dll" > "$broker_log" 2>&1 &
 broker_pid=$!
 # Its first two lines are where it listens.

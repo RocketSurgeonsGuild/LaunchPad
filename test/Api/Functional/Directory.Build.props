@@ -4,7 +4,7 @@
         Clients/ the HTTP, gRPC and GraphQL clients generated from the servers' OpenAPI document, .proto and GraphQL schema. They are libraries, not test projects, so they import the repository's props directly instead of
         test/Directory.Build.props, which would add the test framework.
     -->
-    <Import Project="$(MSBuildThisFileDirectory)../../../Directory.Build.props" />
+    <Import Project="$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)', 'LaunchPad.slnx'))/Directory.Build.props" />
     <PropertyGroup>
         <!--
             One framework, the oldest, which every framework of test/Api.Functional.Tests can reference.
@@ -18,7 +18,7 @@
         <NoWarn>$(NoWarn);CA1812;CA1822;CA2007;CA1062;CA1034;CA1724</NoWarn>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
     <ItemGroup Condition="'$(ApiFunctionalRole)' == 'Server'">
         <FrameworkReference Include="Microsoft.AspNetCore.App" />

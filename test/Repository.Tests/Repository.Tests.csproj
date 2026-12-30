@@ -16,6 +16,6 @@
         <!-- running dotnet is what the Hosting tests do as well -->
         <Compile Include="../Hosting.Tests/Scaffolding/DotnetCli.cs" Link="Scaffolding/DotnetCli.cs" />
         <!-- the pipeline is a file-based app, which no project can reference -->
-        <Compile Include="../../build/CoverageFloors.cs" Link="Build/CoverageFloors.cs" />
+        <Compile Include="$(LaunchPadRoot)build/CoverageFloors.cs" Link="Build/CoverageFloors.cs" />
     </ItemGroup>
 </Project>

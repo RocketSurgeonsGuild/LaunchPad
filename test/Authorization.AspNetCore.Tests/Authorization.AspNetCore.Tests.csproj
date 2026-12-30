@@ -19,7 +19,7 @@
         <ProjectReference Include="..\..\src\Authorization.AspNetCore\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" IncludeAssets="all" />
         <!-- Its joints answer an action and a gRPC method that throw, as those of an application do. -->
         <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
-        <ProjectReference Include="..\..\src\Grpc\Rocket.Surgery.LaunchPad.Grpc.csproj" IncludeAssets="all" />
+        <ProjectReference Include="$(GrpcSource)Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" IncludeAssets="all" />
         <PackageReference Include="Grpc.Net.ClientFactory" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Keryx" />

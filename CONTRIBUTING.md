@@ -42,6 +42,35 @@ still be the old one.
 
 A pull request that moves a folder adds a line for it to [`build/scripts/retired-folders.txt`](build/scripts/retired-folders.txt).
 
+## Moving a project or changing the shared build files
+
+A project belongs to an area, and [`eng/Paths.props`](eng/Paths.props) says where the areas are. Moving an area takes its two properties there,
+the project's entries in `LaunchPad.slnx` and a line in `build/scripts/retired-folders.txt`; nothing else names its folder. A folder outside `src`
+and `test` also needs the settings of those two, which are in their `Directory.Build` and `.editorconfig` files.
+
+A move, or a change to a `Directory.Build` file, should leave what is built and packed alone. Compare both before and after. Each command writes
+one text file for each project or package into a new folder, and `diff` shows what changed.
+
+What MSBuild evaluates, every property and item of every project. Restore first, as the packages bring properties too:
+
+```bash
+dotnet restore LaunchPad.slnx
+dotnet run build/evaluation/evaluate-projects.cs -- /tmp/evaluated-before
+# make the change, restore again
+dotnet run build/evaluation/evaluate-projects.cs -- /tmp/evaluated-after
+diff -r /tmp/evaluated-before /tmp/evaluated-after
+```
+
+Paths are written from the root of the repository, so a move shows as the changed paths and nothing else. Build both or neither: some projects
+include files their build writes.
+
+What the packages hold, their files, dependencies and the text of what isn't compiled:
+
+```bash
+dotnet pack LaunchPad.slnx --configuration Release --output /tmp/packages-before -p:PackageIcon= -p:GenerateSBOM=false
+build/evaluation/list-packages.sh /tmp/packages-before /tmp/listed-before
+```
+
 ## Coverage
 
 CI measures what the tests of the `pipeline` job cover of each package and compares it with that package's floor in

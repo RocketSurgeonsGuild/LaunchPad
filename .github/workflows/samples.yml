@@ -63,6 +63,7 @@ jobs:
                           - 'Directory.*.props'
                           - 'Directory.*.targets'
                           - 'Dovetail.Packages.props'
+                          - 'eng/**'
                           - '.editorconfig'
                           - '.config/mise.toml'
                           - 'global.json'
@@ -99,6 +100,7 @@ jobs:
                           - 'Directory.*.props'
                           - 'Directory.*.targets'
                           - 'Dovetail.Packages.props'
+                          - 'eng/**'
                           - '.editorconfig'
                           - '.config/mise.toml'
                           - 'global.json'
@@ -190,7 +192,9 @@ jobs:
                   experimental: true
                   github_token: ${{ secrets.GITHUB_TOKEN }}
             - name: 🚀 Publish the packages and run the native AOT round trip
-              run: test/Api/Aot/verify.sh
+              run: |
+                  script="$(git ls-files ':(glob)**/test/Api/Aot/verify.sh')"
+                  "./$script"
 
     # The ruleset requires a check named `samples`. The jobs above report under their own names, so this job stands in for them and passes
     # when each one that had to run succeeded.

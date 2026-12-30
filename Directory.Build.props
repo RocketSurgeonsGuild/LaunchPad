@@ -1,5 +1,7 @@
 <Project>
     <Sdk Name="Rocket.Surgery.Sdk" />
+    <!-- where the areas of the repository are: $(FoundationSource), $(EventingTests), ... -->
+    <Import Project="$(MSBuildThisFileDirectory)eng/Paths.props" />
     <PropertyGroup>
         <Company>Rocket Surgeons Guild</Company>
         <!-- The year of the first publication, as in LICENSE: not the current one, so that a commit builds the same packages in every year. -->

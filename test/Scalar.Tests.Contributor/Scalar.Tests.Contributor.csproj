@@ -15,7 +15,7 @@
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
+        <ProjectReference Include="$(FoundationSource)AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
         <PackageReference Include="Joinery.Dovetail" />
         <!-- the joint maps its documents once the WebApplication is built (IHostCreatedJoint) -->
         <PackageReference Include="Joinery.Dovetail.Hosting" />

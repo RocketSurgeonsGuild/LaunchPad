@@ -24,6 +24,12 @@
     <File Path="package.json" />
     <File Path="Readme.md" />
   </Folder>
+  <Folder Name="/config/eng/">
+    <File Path="eng/Pack.targets" />
+    <File Path="eng/PackedPackages.props" />
+    <File Path="eng/Paths.props" />
+    <File Path="eng/SourceProjects.props" />
+  </Folder>
   <Folder Name="/config/.github/">
     <File Path=".github/labels.yml" />
     <File Path=".github/release.yml" />

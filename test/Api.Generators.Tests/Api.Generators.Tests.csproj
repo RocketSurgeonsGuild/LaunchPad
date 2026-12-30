@@ -5,7 +5,7 @@
     </PropertyGroup>
     <ItemGroup>
         <!-- The explicit generator benchmarks share their harness. -->
-        <Compile Include="../Shared/GeneratorBenchmark.cs" Link="Shared/GeneratorBenchmark.cs" />
+        <Compile Include="$(SharedTests)GeneratorBenchmark.cs" Link="Shared/GeneratorBenchmark.cs" />
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Common" PrivateAssets="all" />
@@ -35,11 +35,11 @@
         <!-- The access rules of a request, and what puts them on an endpoint. -->
         <ProjectReference Include="..\..\src\Authorization.AspNetCore\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
         <!-- What the generated event hosts derive from and register. -->
-        <ProjectReference Include="..\..\src\ServerSentEvents\Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
-        <ProjectReference Include="..\..\src\AzureServiceBus\Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
-        <ProjectReference Include="..\..\src\Foundation.Events.Receiving\Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
-        <ProjectReference Include="..\..\src\EntityFramework.Events\Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
-        <ProjectReference Include="..\..\src\SignalR\Rocket.Surgery.LaunchPad.SignalR.csproj" />
+        <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+        <ProjectReference Include="$(EventingSource)AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
+        <ProjectReference Include="$(EventingSource)EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
+        <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
         <ProjectReference Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />
     </ItemGroup>
 </Project>

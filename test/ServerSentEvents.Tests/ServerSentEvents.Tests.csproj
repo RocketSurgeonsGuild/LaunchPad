@@ -24,7 +24,7 @@
         />
     </ItemGroup>
     <!-- Hands the documentation of the referenced projects to the generators, as Foundation's package does. -->
-    <Import Project="..\..\src\Foundation\build\Rocket.Surgery.LaunchPad.Operations.targets" />
+    <Import Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets" />
     <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
     <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
         <ItemGroup>

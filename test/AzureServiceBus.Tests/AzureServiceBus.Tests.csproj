@@ -33,8 +33,8 @@
         <ProjectReference Include="..\..\src\SignalR\Rocket.Surgery.LaunchPad.SignalR.csproj" />
         <!-- The official schema of an AsyncAPI 3.1 document. -->
         <Compile Include="..\AsyncApi.Tests\AsyncApiSchema.cs" Link="AsyncApiSchema.cs" />
-        <Compile Include="..\Shared\SqlServerContainer.cs" Link="Shared\SqlServerContainer.cs" />
-        <Compile Include="..\Shared\JsonSchemaExtensions.cs" Link="Shared\JsonSchemaExtensions.cs" />
+        <Compile Include="$(SharedTests)SqlServerContainer.cs" Link="Shared\SqlServerContainer.cs" />
+        <Compile Include="$(SharedTests)JsonSchemaExtensions.cs" Link="Shared\JsonSchemaExtensions.cs" />
         <EmbeddedResource Include="..\AsyncApi.Tests\Schema\asyncapi-3.1.0.json" LogicalName="asyncapi-3.1.0.json" />
     </ItemGroup>
     <ItemGroup>

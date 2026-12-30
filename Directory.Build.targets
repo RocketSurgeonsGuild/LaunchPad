@@ -26,13 +26,13 @@
         imported into every project here. They write a template into a project that has a direct reference to Hosting and meets the
         template's other gates, and into no other (src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets).
     -->
-    <Import Project="$(MSBuildThisFileDirectory)src/Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets" />
+    <Import Project="$(FoundationSource)Hosting/build/Rocket.Surgery.LaunchPad.Hosting.targets" />
     <!--
         The same for LaunchPad.AspNetCore's props, which lift the compiler's limit on string literals that Optionary's reference documentation
         makes OpenAPI's generator exceed (RocketSurgeonsGuild/Optionary#78). Optionary reaches the samples and tests through their project
         references; LaunchPad.AspNetCore's own props don't.
     -->
-    <Import Project="$(MSBuildThisFileDirectory)src/AspNetCore/build/Rocket.Surgery.LaunchPad.AspNetCore.props" />
+    <Import Project="$(FoundationSource)AspNetCore/build/Rocket.Surgery.LaunchPad.AspNetCore.props" />
     <!--
         The targets of LaunchPad.Primitives, for the same reason: the generator settings (CompilerVisibleProperty), the NodaTime members of
         DatePrimitiveKind, and the templates, written into a project with a direct reference to Primitives that meets the template's other gates
@@ -40,7 +40,7 @@
         they change nothing in a project that doesn't reference Primitives.
     -->
     <Import
-        Project="$(MSBuildThisFileDirectory)src/Primitives/build/Rocket.Surgery.LaunchPad.Primitives.targets"
+        Project="$(FoundationSource)Primitives/build/Rocket.Surgery.LaunchPad.Primitives.targets"
         Condition="'$(_LaunchPadPrimitivesTargetsImported)' != 'true'"
     />
     <!--
@@ -48,12 +48,12 @@
         other gates (src/Foundation/build/Rocket.Surgery.LaunchPad.Foundation.Templates.targets).
     -->
     <Import
-        Project="$(MSBuildThisFileDirectory)src/Foundation/build/Rocket.Surgery.LaunchPad.Foundation.Templates.targets"
+        Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Foundation.Templates.targets"
         Condition="'$(_LaunchPadFoundationTemplatesImported)' != 'true'"
     />
     <!-- The module initializer of LaunchPad.AsyncApi, for the same reason (src/AsyncApi/build/Rocket.Surgery.LaunchPad.AsyncApi.targets). -->
     <Import
-        Project="$(MSBuildThisFileDirectory)src/AsyncApi/build/Rocket.Surgery.LaunchPad.AsyncApi.targets"
+        Project="$(EventingSource)AsyncApi/build/Rocket.Surgery.LaunchPad.AsyncApi.targets"
         Condition="'$(_LaunchPadAsyncApiTargetsImported)' != 'true'"
     />
     <!-- The switch of LaunchPad's validation, which Foundation's targets make visible to its generator (LaunchPadEnableValidation). -->
@@ -65,13 +65,13 @@
         comes from that project's output instead of the package's tasks folder; every project that writes a context builds it first.
     -->
     <PropertyGroup>
-        <LaunchPadFoundationTasksAssembly>$(MSBuildThisFileDirectory)src/Foundation.Tasks/bin/$(Configuration)/netstandard2.0/Rocket.Surgery.LaunchPad.Foundation.Tasks.dll</LaunchPadFoundationTasksAssembly>
+        <LaunchPadFoundationTasksAssembly>$(FoundationSource)Foundation.Tasks/bin/$(Configuration)/netstandard2.0/Rocket.Surgery.LaunchPad.Foundation.Tasks.dll</LaunchPadFoundationTasksAssembly>
     </PropertyGroup>
-    <Import Project="$(MSBuildThisFileDirectory)src/Foundation/build/Rocket.Surgery.LaunchPad.Foundation.JsonContext.targets" />
+    <Import Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Foundation.JsonContext.targets" />
     <!-- Every project that writes a JSON context builds the task first, whatever order the solution builds in. -->
     <ItemGroup Condition="'$(LaunchPadGenerateJsonContext)' == 'true'">
         <ProjectReference
-            Include="$(MSBuildThisFileDirectory)src/Foundation.Tasks/Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj"
+            Include="$(FoundationSource)Foundation.Tasks/Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj"
             PrivateAssets="all"
             ReferenceOutputAssembly="false"
         />

@@ -11,7 +11,7 @@ namespace Repository.Tests;
 /// </summary>
 public partial class NativeAotInputTests
 {
-    private const string Script = "test/Api/Aot/verify.sh";
+    private static readonly string Script = RepositoryFiles.Tracked.Single(z => $"/{z}".EndsWith("/test/Api/Aot/verify.sh", StringComparison.Ordinal));
 
     // What compiles, and what decides how: files with one of these are inputs wherever they are.
     private const string Items = "-getItem:ProjectReference -getItem:Compile -getItem:Content -getItem:EmbeddedResource -getItem:AdditionalFiles -getItem:EditorConfigFiles -getItem:Protobuf";
@@ -26,8 +26,8 @@ public partial class NativeAotInputTests
         var inputs = await Inputs(BuiltByScript(RepositoryFiles.Read(Script)), cancellationToken);
 
         // Of every kind the filter once left out.
-        await inputs.Keys.Should().Contain("src/Shared/MediatorLibraries.cs");
-        await inputs.Keys.Should().Contain("src/Directory.Build.props");
+        await inputs.Keys.Where(z => z.EndsWith("/Shared/MediatorLibraries.cs", StringComparison.Ordinal)).Should().NotBeEmpty();
+        await inputs.Keys.Where(z => z.EndsWith("src/Directory.Build.props", StringComparison.Ordinal)).Should().NotBeEmpty();
         await inputs.Keys.Should().Contain("Dovetail.Packages.props");
         await inputs.Keys.Where(z => z.EndsWith("/Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj", StringComparison.Ordinal)).Should().NotBeEmpty();
 
@@ -38,7 +38,7 @@ public partial class NativeAotInputTests
     public async Task Should_Name_A_Project_The_Filter_Leaves_Out(CancellationToken cancellationToken)
     {
         var filter = PathPatterns.All.Where(z => z is { File: ".github/workflows/samples.yml", Setting: "api-aot" } && z.Text != "**/src/Foundation.Tasks/**").ToArray();
-        var inputs = await Inputs(["test/Api/Aot/Authorization.Aot/Authorization.Aot.csproj"], cancellationToken);
+        var inputs = await Inputs(RepositoryFiles.SolutionProjects.Where(z => z.EndsWith("/Authorization.Aot.csproj", StringComparison.Ordinal)), cancellationToken);
 
         var missed = Missed(filter, inputs).ToArray();
 
@@ -58,12 +58,11 @@ public partial class NativeAotInputTests
     private static IEnumerable<string> Missed(IReadOnlyCollection<PathPattern> filter, IReadOnlyDictionary<string, string> inputs) =>
         inputs.Where(z => !PathPatterns.Counts(filter, z.Key)).OrderBy(z => z.Key, StringComparer.Ordinal).Select(z => $"no pattern of api-aot matches {z.Key}, an input of {z.Value}");
 
-    // The projects by their names: dotnet publish Packages.Aot, dotnet build ../../AzureServiceBus.Tests.Broker.
     private static string[] BuiltByScript(string script) =>
     [
         .. DotnetBuild()
           .Matches(script)
-          .Select(z => z.Groups[1].Value.Split('/')[^1])
+          .Select(z => z.Groups["name"].Value)
           .Distinct()
           .Select(name => RepositoryFiles.SolutionProjects.Single(z => z.EndsWith($"/{name}.csproj", StringComparison.Ordinal))),
     ];
@@ -130,6 +129,7 @@ public partial class NativeAotInputTests
     private static string? Relative(string path) =>
         Path.GetRelativePath(RepositoryFiles.Root, path).Replace('\\', '/') is var relative && !relative.StartsWith("..", StringComparison.Ordinal) ? relative : null;
 
-    [GeneratedRegex(@"^\s*dotnet (?:build|publish) (\S+)", RegexOptions.Multiline)]
+    // dotnet publish Packages.Aot, and git ls-files ':(glob)**/AzureServiceBus.Tests.Broker.csproj' of one it builds from a variable
+    [GeneratedRegex(@"^\s*dotnet (?:build|publish) (?<name>[\w.]+)|\*\*/(?<name>[\w.]+)\.csproj", RegexOptions.Multiline)]
     private static partial Regex DotnetBuild();
 }

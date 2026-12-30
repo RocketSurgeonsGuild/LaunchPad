@@ -53,7 +53,7 @@ internal sealed record PackedHosting(
         // pipeline puts in .temp, which a checkout does not have, and packing fails without it: nothing here looks at the icon.
         var version = $"0.0.0-hostingtests.{Guid.NewGuid().ToString("N")[..8]}";
         await DotnetCli.Run(
-            $"pack \"{Path.Combine(Repository.Root, "src", "Hosting", "Rocket.Surgery.LaunchPad.Hosting.csproj")}\" --nologo --artifacts-path \"{Path.Combine(root, "artifacts")}\" -o \"{feed}\" -p:Version={version} -p:PackageVersion={version} -p:PackageIcon=",
+            $"pack \"{ThrowawayTree.HostingProject}\" --nologo --artifacts-path \"{Path.Combine(root, "artifacts")}\" -o \"{feed}\" -p:Version={version} -p:PackageVersion={version} -p:PackageIcon=",
             Repository.Root
         );
 

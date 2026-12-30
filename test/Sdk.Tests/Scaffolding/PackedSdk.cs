@@ -53,51 +53,6 @@ internal sealed record PackedSdk(
     public static string MirrorPackageId(string name) => $"{SdkPackageId}.{name}";
 
     /// <summary>
-    ///     The projects packed into the feed: the SDK, every package it can add to an application, and the LaunchPad packages
-    ///     those depend on, so an application that restores them finds each in the feed.
-    /// </summary>
-    private static readonly string[] Projects =
-    [
-        Path.Combine("src", "Sdks", "LaunchPad", "Rocket.Surgery.LaunchPad.Sdk.csproj"),
-        Path.Combine("src", "Sdks", "Console", "Rocket.Surgery.LaunchPad.Sdk.Console.csproj"),
-        .. MirrorNames.Select(name => Path.Combine("src", "Sdks", name, $"{MirrorPackageId(name)}.csproj")),
-        Path.Combine("src", "Hosting", "Rocket.Surgery.LaunchPad.Hosting.csproj"),
-        Path.Combine("src", "Analyzers", "Rocket.Surgery.LaunchPad.Analyzers.csproj"),
-        Path.Combine("src", "Primitives", "Rocket.Surgery.LaunchPad.Primitives.csproj"),
-        Path.Combine("src", "Primitives.Analyzers", "Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"),
-        Path.Combine("src", "Foundation", "Rocket.Surgery.LaunchPad.Foundation.csproj"),
-        Path.Combine("src", "Foundation.Events", "Rocket.Surgery.LaunchPad.Foundation.Events.csproj"),
-        Path.Combine("src", "AspNetCore", "Rocket.Surgery.LaunchPad.AspNetCore.csproj"),
-        Path.Combine("src", "AspNetCore.Mvc", "Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj"),
-        Path.Combine("src", "Scalar", "Rocket.Surgery.LaunchPad.Scalar.csproj"),
-        Path.Combine("src", "AsyncApi", "Rocket.Surgery.LaunchPad.AsyncApi.csproj"),
-        Path.Combine("src", "Authorization.AspNetCore", "Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj"),
-        Path.Combine("src", "Authorization.HotChocolate", "Rocket.Surgery.LaunchPad.Authorization.HotChocolate.csproj"),
-        Path.Combine("src", "Authorization", "Rocket.Surgery.LaunchPad.Authorization.csproj"),
-        Path.Combine("src", "AzureServiceBus", "Rocket.Surgery.LaunchPad.AzureServiceBus.csproj"),
-        Path.Combine("src", "Foundation.Events.Receiving", "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj"),
-        Path.Combine("src", "EntityFramework.Events", "Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj"),
-        // Not ones the SDK adds: SdkAccessRuleTests references the first and SdkEventTests the others, as an application does.
-        Path.Combine("src", "Authorization", "Rocket.Surgery.LaunchPad.Authorization.csproj"),
-        Path.Combine("src", "ServerSentEvents", "Rocket.Surgery.LaunchPad.ServerSentEvents.csproj"),
-        Path.Combine("src", "AzureFunctions.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events.csproj"),
-        Path.Combine("src", "AzureServiceBus.AzureFunctions", "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj"),
-        Path.Combine("src", "SignalR", "Rocket.Surgery.LaunchPad.SignalR.csproj"),
-        Path.Combine("src", "NodaTime", "Rocket.Surgery.LaunchPad.NodaTime.csproj"),
-        Path.Combine("src", "NodaTime.HotChocolate", "Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj"),
-        Path.Combine("src", "NodaTime.StrawberryShake", "Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj"),
-        Path.Combine("src", "Spatial", "Rocket.Surgery.LaunchPad.Spatial.csproj"),
-        Path.Combine("src", "StrawberryShake", "Rocket.Surgery.LaunchPad.StrawberryShake.csproj"),
-        Path.Combine("src", "StrawberryShake.Spatial", "Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj"),
-        Path.Combine("src", "HotChocolate", "Rocket.Surgery.LaunchPad.HotChocolate.csproj"),
-        Path.Combine("src", "Grpc", "Rocket.Surgery.LaunchPad.Grpc.csproj"),
-        Path.Combine("src", "Validation.AspNetCore", "Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj"),
-        Path.Combine("src", "Validation.Blazor", "Rocket.Surgery.LaunchPad.Validation.Blazor.csproj"),
-        Path.Combine("src", "Validation.Grpc", "Rocket.Surgery.LaunchPad.Validation.Grpc.csproj"),
-        Path.Combine("src", "Validation.HotChocolate", "Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj"),
-    ];
-
-    /// <summary>
     ///     Packs the packages, or returns the pack of this run.
     /// </summary>
     /// <returns>The packages.</returns>
@@ -231,41 +186,26 @@ internal sealed record PackedSdk(
     }
 
     /// <summary>
-    ///     A traversal project that packs <see cref="Projects" /> in one parallel build, the way <c>sample/Sample.Sdk/build/pack.proj</c>
-    ///     does: restore first, with a global property of its own so the pack evaluates the projects again and sees what the restore wrote.
+    ///     A project that packs the packages of <c>eng/PackedPackages.props</c> in one parallel build, the way
+    ///     <c>sample/Sample.Sdk/build/pack.proj</c> does: the SDKs, every package they can add to an application, and the LaunchPad packages those
+    ///     depend on, so an application that restores them finds each in the feed.
     /// </summary>
     /// <param name="artifacts">The artifacts folder of the build.</param>
     /// <param name="feed">The folder the packages are written to.</param>
     /// <param name="version">The version of the packages.</param>
     /// <returns>The text of the project.</returns>
-    private static string PackProject(string artifacts, string feed, string version)
-    {
-        var properties = $"Configuration=Release;ArtifactsPath={artifacts};PackageOutputPath={feed};Version={version};PackageVersion={version};PackageIcon=";
-        return new XDocument(
+    private static string PackProject(string artifacts, string feed, string version) =>
+        new XDocument(
             new XElement(
                 "Project",
-                new XAttribute("DefaultTargets", "Pack"),
-                new XElement("ItemGroup", Projects.Select(z => new XElement("PackProject", new XAttribute("Include", Path.Combine(Repository.Root, z))))),
+                new XAttribute("DefaultTargets", "PackLaunchPadPackages"),
                 new XElement(
-                    "Target",
-                    new XAttribute("Name", "Pack"),
-                    new XElement(
-                        "MSBuild",
-                        new XAttribute("Projects", "@(PackProject)"),
-                        new XAttribute("Targets", "Restore"),
-                        new XAttribute("Properties", $"{properties};_SdkTestsRestore=true")
-                    ),
-                    new XElement(
-                        "MSBuild",
-                        new XAttribute("Projects", "@(PackProject)"),
-                        new XAttribute("Targets", "Pack"),
-                        new XAttribute("Properties", properties),
-                        new XAttribute("BuildInParallel", "true")
-                    )
-                )
+                    "PropertyGroup",
+                    new XElement("LaunchPadPackProperties", $"Configuration=Release;ArtifactsPath={artifacts};PackageOutputPath={feed};Version={version};PackageVersion={version};PackageIcon=")
+                ),
+                new XElement("Import", new XAttribute("Project", Path.Combine(Repository.Root, "eng", "Pack.targets")))
             )
         ).ToString();
-    }
 
     private static readonly Lazy<Task<PackedSdk>> _packed = new(PackCore);
 }

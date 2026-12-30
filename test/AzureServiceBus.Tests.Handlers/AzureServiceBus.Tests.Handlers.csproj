@@ -14,7 +14,7 @@
         <ProjectReference Include="..\ServerSentEvents.Tests.Contracts\ServerSentEvents.Tests.Contracts.csproj" />
         <ProjectReference Include="..\..\src\Foundation.Events.Receiving\Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
         <ProjectReference
-            Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj"
+            Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj"
             OutputItemType="Analyzer"
             ReferenceOutputAssembly="false"
         />

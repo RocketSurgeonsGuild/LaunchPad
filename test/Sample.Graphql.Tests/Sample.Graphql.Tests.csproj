@@ -8,22 +8,22 @@
         <GraphQLRazorComponents>enable</GraphQLRazorComponents>
     </PropertyGroup>
     <!-- the official schemas its OpenAPI documents are checked against -->
-    <Import Project="../Shared/OpenApi/OpenApiSchema.props" />
+    <Import Project="$(SharedTests)OpenApi/OpenApiSchema.props" />
     <ItemGroup>
 
         <PackageReference Include="StrawberryShake.Transport.Http" />
         <PackageReference Include="StrawberryShake.Server" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\sample\Sample.Graphql\Sample.Graphql.csproj" />
+        <ProjectReference Include="$(SampleSource)Sample.Graphql/Sample.Graphql.csproj" />
         <ProjectReference
-            Include="..\TestSupport\TestSupport.csproj" />
+            Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
         <ProjectReference
-            Include="..\..\src\StrawberryShake.Spatial\Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
+            Include="$(HotChocolateSource)StrawberryShake.Spatial/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
         <ProjectReference
-            Include="..\..\src\StrawberryShake\Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
+            Include="$(HotChocolateSource)StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
         <ProjectReference
-            Include="..\..\src\NodaTime.StrawberryShake\Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj" />
+            Include="$(HotChocolateSource)NodaTime.StrawberryShake/Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj" />
         <Using Include="StrawberryShake" />
     </ItemGroup>
     <!--
