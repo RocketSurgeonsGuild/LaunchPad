@@ -54,20 +54,20 @@ internal static class PrimitiveEmitter
     /// <summary>
     ///     The declaration of the domain primitive: <c>readonly partial record struct X</c> or <c>sealed partial record X</c>.
     /// </summary>
-    public static string Declaration(PrimitiveModel model) => model.IsStruct ? $"readonly partial record struct {model.Name}" : $"sealed partial record {model.Name}";
+    public static string Declaration(PrimitiveModel model) => model.IsStruct ? $"readonly partial record struct {model.Identifier}" : $"sealed partial record {model.Identifier}";
 
     /// <summary>
     ///     The type of an out parameter that holds the domain primitive when the method returns true.
     /// </summary>
-    public static string OutResult(PrimitiveModel model) => model.IsStruct ? model.Name : model.Name + "?";
+    public static string OutResult(PrimitiveModel model) => model.IsStruct ? model.Identifier : model.Identifier + "?";
 
     public static void TypeAttributes(SourceWriter writer, PrimitiveModel model, bool typeConverter = true)
     {
         writer.Line($"[{Names.GeneratedCode}]");
         writer.Line("[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]");
         writer.Line("[global::System.Diagnostics.DebuggerDisplay(\"{ToString(),nq}\")]");
-        writer.Line($"[global::System.Text.Json.Serialization.JsonConverter(typeof({model.Name}.{model.Name}JsonConverter))]");
-        if (typeConverter) writer.Line($"[global::System.ComponentModel.TypeConverter(typeof({model.Name}.{model.Name}TypeConverter))]");
+        writer.Line($"[global::System.Text.Json.Serialization.JsonConverter(typeof({model.Identifier}.{model.Identifier}JsonConverter))]");
+        if (typeConverter) writer.Line($"[global::System.ComponentModel.TypeConverter(typeof({model.Identifier}.{model.Identifier}TypeConverter))]");
     }
 
     /// <summary>

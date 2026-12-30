@@ -61,9 +61,6 @@ internal static class KnownNames
     public const string ReverseMapAttribute = "ZeroAlloc.Mapping.ReverseMapAttribute`2";
     public const string ProtobufMessage = "Google.Protobuf.IMessage";
 
-    // Without the @ of a namespace that is a keyword (My.@event), which is not part of its name in metadata.
-    private static readonly SymbolDisplayFormat NamespaceMetadataName = new(typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces);
-
     /// <summary>The name <c>GetTypeByMetadataName</c> finds a type by.</summary>
     public static string MetadataName(this ITypeSymbol symbol)
     {
@@ -71,7 +68,7 @@ internal static class KnownNames
         return type.ContainingType is { } containing
             ? containing.MetadataName() + "+" + type.MetadataName
             : type.ContainingNamespace is { IsGlobalNamespace: false } ns
-                ? ns.ToDisplayString(NamespaceMetadataName) + "." + type.MetadataName
+                ? ns.MetadataName() + "." + type.MetadataName
                 : type.MetadataName;
     }
 

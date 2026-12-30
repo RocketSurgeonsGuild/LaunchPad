@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
@@ -68,7 +69,7 @@ internal static class SyntaxExtensions
 
     public static TypeDeclarationSyntax ReparentDeclaration(
         this TypeDeclarationSyntax classToNest,
-        GeneratedSources output,
+        List<DiagnosticInfo> diagnostics,
         TypeDeclarationSyntax source
     )
     {
@@ -85,9 +86,7 @@ internal static class SyntaxExtensions
 
             if (!parentSyntax.Modifiers.Any(SyntaxKind.PartialKeyword))
             {
-                output.ReportDiagnostic(
-                    Diagnostic.Create(GeneratorDiagnostics.MustBePartial, parentSyntax.Identifier.GetLocation(), parentSyntax.GetFullMetadataName())
-                );
+                diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(parentSyntax.Identifier.GetLocation()), parentSyntax.GetFullMetadataName()));
             }
 
             parent = parentSyntax.Parent;
@@ -253,7 +252,10 @@ internal static class SyntaxExtensions
         "CA1034",
         "CA1822",
         "CS0105",
+        "CS0612",
+        "CS0618",
         "CS1573",
+        "CS1591",
         "CS8602",
         "CS8603",
         "CS8618",

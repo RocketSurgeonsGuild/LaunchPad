@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="Asp.Versioning.Http" />
+        <!-- The database providers of the design-time factories. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <!-- The OpenAPI transformers are emitted when the server references Microsoft.AspNetCore.OpenApi -->
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <ProjectReference Include="$(EventingSource)Events.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.EntityFramework/Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
+        <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
+        <ProjectReference Include="$(FoundationSource)Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
+        <ProjectReference Include="../Generators.TestSupport/Generators.TestSupport.csproj" />
+        <Using Include="Generators.TestSupport" />
+    </ItemGroup>
+</Project>

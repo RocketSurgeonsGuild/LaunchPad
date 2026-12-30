@@ -17,8 +17,7 @@ internal enum EventTransportKind
 /// <param name="Name">The event's name on the wire.</param>
 /// <param name="DocumentName">The document of its audience and version on this host: <c>internal</c>, <c>public-v2</c>.</param>
 /// <param name="IsObsolete">Whether the type, or the request it is received with, is <c>[Obsolete]</c>, so naming it warns.</param>
-/// <param name="Location">Where the host lists it.</param>
-internal sealed record EventListingModel(string Type, string Name, string DocumentName, bool IsObsolete, LocationInfo? Location)
+internal sealed record EventListingModel(string Type, string Name, string DocumentName, bool IsObsolete)
 {
     /// <summary>The summary of the type's documentation, when the compilation has it.</summary>
     public string? Description { get; init; }
@@ -51,8 +50,7 @@ internal sealed record EventHostModel(
     EquatableArray<string> Roles,
     EquatableArray<string> AuthenticationSchemes,
     bool AllowAnonymous,
-    EquatableArray<EventListingModel> Events,
-    LocationInfo? Location
+    EquatableArray<EventListingModel> Events
 )
 {
     /// <summary>The DbContext with the host's outbox, its inbox or both, fully qualified; null for a host that has neither.</summary>
@@ -69,6 +67,19 @@ internal sealed record EventHostModel(
 
     /// <summary>The host's name as C# writes it: with an <c>@</c> when it is a keyword. A host is never nested or generic.</summary>
     public string Identifier => FullyQualifiedName[( FullyQualifiedName.LastIndexOfAny(['.', ':']) + 1 )..];
+}
+
+/// <summary>
+///     An event host as it was read: the model its code is written from, and where things are, which only its diagnostics need
+///     (<see cref="HostReading" /> says why they are apart).
+/// </summary>
+/// <param name="Host">The model, without a position.</param>
+/// <param name="Location">Where its <c>[EventHost]</c> is.</param>
+/// <param name="EventLocations">Where each of its events is listed, in the order of the model's.</param>
+internal sealed record EventHostReading(EventHostModel Host, LocationInfo Location, EquatableArray<LocationInfo> EventLocations)
+{
+    /// <summary>The host's events, each with the place it is listed at.</summary>
+    public IEnumerable<(EventListingModel Listing, LocationInfo Location)> Events => Host.Events.Zip(EventLocations, static (listing, location) => (listing, location));
 }
 
 internal static class EventNames

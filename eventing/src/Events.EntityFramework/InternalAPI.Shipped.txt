@@ -134,11 +134,11 @@ static Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsModel.Remove(Micros
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.InboxRoute.operator !=(Rocket.Surgery.LaunchPad.Events.EntityFramework.InboxRoute? left, Rocket.Surgery.LaunchPad.Events.EntityFramework.InboxRoute? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.InboxRoute.operator ==(Rocket.Surgery.LaunchPad.Events.EntityFramework.InboxRoute? left, Rocket.Surgery.LaunchPad.Events.EntityFramework.InboxRoute? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.InboxScope<TContext>.ThrowIfTransient(TContext! context, System.IServiceProvider! services) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitNotSeen(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! eventId) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitUnknown(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! eventId) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogInDoubt(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! eventId) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogNothingCommitted(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! eventId) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogRepeated(this Microsoft.Extensions.Logging.ILogger! logger, string! eventName, string! eventId, string? source, string! subscription) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitNotSeen(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! cloudEventId) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitUnknown(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! cloudEventId) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogInDoubt(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! cloudEventId) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogNothingCommitted(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! cloudEventId) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogRepeated(this Microsoft.Extensions.Logging.ILogger! logger, string! eventName, string! cloudEventId, string? source, string! subscription) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogUntested(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! dbContext, string? provider) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxServiceCollectionExtensions.AddEventsTo<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.TestedProviders.Contains(string? provider) -> bool
