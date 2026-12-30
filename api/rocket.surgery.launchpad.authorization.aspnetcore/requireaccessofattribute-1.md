@@ -2,12 +2,12 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Authorization.AspNetCore](/LaunchPad/api/rocket.surgery.launchpad.authorization.aspnetcore.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Authorization.AspNetCore/RequireAccessOfAttribute.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Authorization.AspNetCore/RequireAccessOfAttribute.cs)
 - Inherits: `Attribute`
-- Implements: `IAuthorizationRequirementData`
+- Implements: `IAuthorizationRequirementData`, `IScopeChallengeMetadata`
 
 Lets a caller use an endpoint only when they may send a request of this type: the access rules of the request are checked at the endpoint, before anything of the call is read. Put it on a controller's action, a method of a gRPC service or of a SignalR hub, or a Minimal API handler; [AccessEndpointConventionBuilderExtensions](/LaunchPad/api/rocket.surgery.launchpad.authorization.aspnetcore/accessendpointconventionbuilderextensions.md) does the same for an endpoint that is mapped.
 
@@ -18,7 +18,8 @@ namespace Rocket.Surgery.LaunchPad.Authorization.AspNetCore;
 
 public sealed class RequireAccessOfAttribute<TRequest>
     : System.Attribute,
-      Microsoft.AspNetCore.Authorization.IAuthorizationRequirementData
+      Microsoft.AspNetCore.Authorization.IAuthorizationRequirementData,
+      Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.IScopeChallengeMetadata
 {
     // ...
 }

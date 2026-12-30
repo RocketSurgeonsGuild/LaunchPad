@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore.Mvc](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore.mvc.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/AspNetCore.Mvc/Joints/MvcSerilogRequestLoggingJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/AspNetCore.Mvc/Joints/MvcSerilogRequestLoggingJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Adds the MVC and Razor Pages filters that add the action and the page handler to the request's log event, in the diagnostic context `Joints.SerilogRequestLoggingJoint` registers. Implements the `Joints.IServiceJoint`
@@ -15,7 +15,7 @@ Adds the MVC and Razor Pages filters that add the action and the page handler to
 ```csharp
 namespace Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 
-public class MvcSerilogRequestLoggingJoint
+public sealed class MvcSerilogRequestLoggingJoint
     : Joinery.Dovetail.Infrastructure.IDovetailJoint,
       Joinery.Dovetail.Joints.IServiceJoint
 {

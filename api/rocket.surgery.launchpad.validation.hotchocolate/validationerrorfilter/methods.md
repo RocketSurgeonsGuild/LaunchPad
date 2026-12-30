@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `1`
 
-Reports each failure of a request LaunchPad's validators rejected as a `VALIDATION` error, with the path of the member, the rule's code, its severity and the values of the message's placeholders as extensions. The warnings and information that came with the errors are reported the same way, with their own severity.
+Reports a request LaunchPad's validators rejected as the generated fields report the `Foundation.UnprocessableEntity` case of a union: one `BAD_USER_INPUT` error with the name of the case in `extensions.case` and every failure in `extensions.errors`, by the path of its member. The warnings and information that came with the errors go to the `Validation.ValidationNotices`.
 
 <a id="onerror"></a>
 <a id="onerror-ierror"></a>
@@ -14,7 +14,7 @@ Reports each failure of a request LaunchPad's validators rejected as a `VALIDATI
 
 - Name: `OnError(IError)`
 - Returns: `IError`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/hotchocolate/src/Validation.HotChocolate/Validation/ValidationErrorFilter.cs#L22-L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/hotchocolate/src/Validation.HotChocolate/ValidationErrorFilter.cs#L22-L33)
 
 OnError is called whenever an error occurred during execution of a query.
 

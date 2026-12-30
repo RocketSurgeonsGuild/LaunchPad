@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.NodaTime](/LaunchPad/api/rocket.surgery.launchpad.nodatime.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.NodaTime.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/NodaTime/Joints/TimeJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/NodaTime/Joints/TimeJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`, `ISetupJoint`
 
 A joint that registers the clock, time provider and time zone provider. Implements the `Joints.IServiceJoint`
@@ -15,7 +15,7 @@ A joint that registers the clock, time provider and time zone provider. Implemen
 ```csharp
 namespace Rocket.Surgery.LaunchPad.NodaTime.Joints;
 
-public class TimeJoint
+public sealed class TimeJoint
     : Joinery.Dovetail.Infrastructure.IDovetailJoint,
       Joinery.Dovetail.Joints.IServiceJoint,
       Joinery.Dovetail.Joints.ISetupJoint

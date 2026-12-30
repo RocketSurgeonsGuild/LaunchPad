@@ -14,7 +14,7 @@ Lets the build write the AsyncAPI documents beside the OpenAPI ones ( `Microsoft
 
 - Name: `Initialize(Assembly)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/eventing/src/AsyncApi/BuildTimeDocuments.cs#L39-L47)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/eventing/src/AsyncApi/BuildTimeDocuments.cs#L39-L47)
 
 Called by the module initializer this package writes into an application, before anything else runs. While the build writes the documents, it loads the assembly whose document provider knows both kinds; in every other run it does nothing.
 

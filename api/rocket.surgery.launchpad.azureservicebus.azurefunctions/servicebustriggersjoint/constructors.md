@@ -14,7 +14,7 @@ Receives the events of the application's event hosts with Service Bus triggers, 
 - Name: `Constructor`
 
 ```csharp
-public class ServiceBusTriggersJoint
+public sealed class ServiceBusTriggersJoint
 {
     public ServiceBusTriggersJoint()
     {

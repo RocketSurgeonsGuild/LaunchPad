@@ -2,18 +2,18 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Validation.HotChocolate](/LaunchPad/api/rocket.surgery.launchpad.validation.hotchocolate.md)
-- Version: `2.0.1-beta.684`
-- Namespace: `Rocket.Surgery.LaunchPad.HotChocolate.Validation`
+- Version: `2.0.1-beta.685`
+- Namespace: `Rocket.Surgery.LaunchPad.Validation.HotChocolate`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/hotchocolate/src/Validation.HotChocolate/Validation/ValidationErrorFilter.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/hotchocolate/src/Validation.HotChocolate/ValidationErrorFilter.cs)
 - Implements: `IErrorFilter`
 
-Reports each failure of a request LaunchPad's validators rejected as a `VALIDATION` error, with the path of the member, the rule's code, its severity and the values of the message's placeholders as extensions. The warnings and information that came with the errors are reported the same way, with their own severity.
+Reports a request LaunchPad's validators rejected as the generated fields report the `Foundation.UnprocessableEntity` case of a union: one `BAD_USER_INPUT` error with the name of the case in `extensions.case` and every failure in `extensions.errors`, by the path of its member. The warnings and information that came with the errors go to the `Validation.ValidationNotices`.
 
 ## Definition
 
 ```csharp
-namespace Rocket.Surgery.LaunchPad.HotChocolate.Validation;
+namespace Rocket.Surgery.LaunchPad.Validation.HotChocolate;
 
 public sealed class ValidationErrorFilter
     : HotChocolate.Execution.IErrorFilter
@@ -32,4 +32,4 @@ public sealed class ValidationErrorFilter
 
 ## Fields
 
-- [ValidationCode](/LaunchPad/api/rocket.surgery.launchpad.validation.hotchocolate/validationerrorfilter/fields.md#validationcode) : `string` `static` -- The error code of a validation failure.
+- [ErrorCode](/LaunchPad/api/rocket.surgery.launchpad.validation.hotchocolate/validationerrorfilter/fields.md#errorcode) : `string` `static` -- The error code of a rejected request.

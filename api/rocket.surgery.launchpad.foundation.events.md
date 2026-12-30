@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Foundation.Events
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation.Events`
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/eventing/src/Foundation.Events)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/eventing/src/Foundation.Events)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation.Events](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation.Events)
 
 ## Namespaces
@@ -29,7 +29,7 @@
 - [IEventTransaction](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/ieventtransaction.md) -- `interface` -- Knows whether the scope an event is published in has a transaction open, so that an event no outbox keeps, because only hosts over a client transport list it, still waits for the commit. A package for a database can register one, as a scoped service.
 - [IInboxCleaner](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/iinboxcleaner.md) -- `interface` -- Deletes from one inbox the events that were handled longer ago than [InboxOptions.Retention](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#retention). LaunchPad registers one for each inbox, which the background service calls unless [InboxOptions.CleanInBackground](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#cleaninbackground) is off.
 - [IInboxStore](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/iinboxstore.md) -- `interface` -- Where an inbox is kept, as the one that cleans it sees it. A package for a database implements it, and registers it with [InboxRegistrationExtensions.TryAddInbox(IServiceCollection, string, Func<IServiceProvider, IInboxStore>)](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxregistrationextensions/methods.md#tryaddinbox-iservicecollection-string-func-iserviceprovider-iinboxstore).
-- [InboxMessage](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage.md) -- `class` -- An event in an inbox: a subscription's delivery of it was handled. It is saved with the changes of the handler, and deleted when it is older than [InboxOptions.Retention](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#retention).
+- [InboxMessage](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxmessage.md) -- `class` `sealed` -- An event in an inbox: a subscription's delivery of it was handled. It is saved with the changes of the handler, and deleted when it is older than [InboxOptions.Retention](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions/properties.md#retention).
 - [InboxOptions](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxoptions.md) -- `class` `sealed` -- How the inboxes of an application record the events they handle, and for how long.
 - [InboxRegistrationExtensions](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/inboxregistrationextensions.md) -- `class` `static` -- Registers an inbox and what cleans it. A package that keeps inboxes in a database calls it; an application calls that package.
 - [IncomingEvent](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/incomingevent.md) -- `record` `sealed` -- One delivery of an event by a broker: its JSON, and what the message says about its publish.
@@ -49,4 +49,4 @@
 
 ### Rocket.Surgery.LaunchPad.Events.Joints
 
-- [EventsJoint](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/eventsjoint.md) -- `class` -- A joint that registers the [IEventPublisher](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/ieventpublisher.md), so any code can publish an event whether or not an event host lists it. Implements the `Joints.IServiceJoint`
+- [EventsJoint](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/eventsjoint.md) -- `class` `sealed` -- A joint that registers the [IEventPublisher](/LaunchPad/api/rocket.surgery.launchpad.foundation.events/ieventpublisher.md), so any code can publish an event whether or not an event host lists it. Implements the `Joints.IServiceJoint`

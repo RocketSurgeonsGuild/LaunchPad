@@ -14,7 +14,7 @@ A joint that registers service discovery and adds it to every `Http.HttpClient` 
 - Name: `Constructor`
 
 ```csharp
-public class ServiceDiscoveryCoreJoint
+public sealed class ServiceDiscoveryCoreJoint
 {
     public ServiceDiscoveryCoreJoint()
     {

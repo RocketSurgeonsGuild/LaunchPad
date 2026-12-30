@@ -2,10 +2,10 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/ValidationFailure.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationFailure.cs)
 - Implements: `IEquatable<ValidationFailure>`
 
 One rule a value did not meet.
@@ -39,9 +39,10 @@ public sealed record ValidationFailure
 
 - [<Clone>$](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#clone) : [ValidationFailure](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure.md)
 - [Deconstruct(string, string, string, ValidationSeverity, ImmutableArray<KeyValuePair<string, object?>>)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#deconstruct-string-string-string-validationseverity-immutablearray-keyvaluepair-string-object)
-- [Equals(object?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#equals-object) : `bool` -- Determines whether the specified object is equal to the current object.
 - [Equals(ValidationFailure?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#equals-validationfailure) : `bool` -- Indicates whether the current object is equal to another object of the same type.
+- [Equals(object?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#equals-object) : `bool` -- Determines whether the specified object is equal to the current object.
 - [GetHashCode](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#gethashcode) : `int` -- Serves as the default hash function.
 - [op_Equality(ValidationFailure?, ValidationFailure?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#op-equality-validationfailure-validationfailure) : `bool` `static`
 - [op_Inequality(ValidationFailure?, ValidationFailure?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#op-inequality-validationfailure-validationfailure) : `bool` `static`
 - [ToString](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#tostring) : `string` -- Returns a string that represents the current object.
+- [ToValidationError](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure/methods.md#tovalidationerror) : [ValidationError](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationerror.md) -- The failure as every transport tells its client: without the value, which the client sent, may be a password, and for a rule about the whole request is everything in it.

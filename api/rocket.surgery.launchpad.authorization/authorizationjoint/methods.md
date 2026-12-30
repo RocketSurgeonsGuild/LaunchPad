@@ -13,12 +13,12 @@ Registers what [AuthorizationCheck](/LaunchPad/api/rocket.surgery.launchpad.auth
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Authorization/Joints/AuthorizationJoint.cs#L29-L47)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Authorization/Joints/AuthorizationJoint.cs#L29-L47)
 
 Register the Service part.
 
 ```csharp
-public class AuthorizationJoint
+public sealed class AuthorizationJoint
 {
     public void Register(
         IDovetailContext context,

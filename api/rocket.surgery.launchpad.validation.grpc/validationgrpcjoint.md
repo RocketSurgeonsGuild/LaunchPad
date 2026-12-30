@@ -2,20 +2,20 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Validation.Grpc](/LaunchPad/api/rocket.surgery.launchpad.validation.grpc.md)
-- Version: `2.0.1-beta.684`
-- Namespace: `Rocket.Surgery.LaunchPad.Grpc.Joints`
+- Version: `2.0.1-beta.685`
+- Namespace: `Rocket.Surgery.LaunchPad.Validation.Grpc.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/grpc/src/Validation.Grpc/Joints/ValidationGrpcJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/grpc/src/Validation.Grpc/Joints/ValidationGrpcJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
-Turns a `Validation.ValidationFailedException` into an `StatusCode.InvalidArgument` status with the failures in a trailer, and sends the warnings of a call that succeeded in a trailer too. Implements the `Joints.IServiceJoint`
+Turns a `Validation.ValidationFailedException` into an `StatusCode.InvalidArgument` status with the failures in a trailer, and sends the warnings of a call in a trailer too, whether it succeeded or not. Implements the `Joints.IServiceJoint`
 
 ## Definition
 
 ```csharp
-namespace Rocket.Surgery.LaunchPad.Grpc.Joints;
+namespace Rocket.Surgery.LaunchPad.Validation.Grpc.Joints;
 
-public class ValidationGrpcJoint
+public sealed class ValidationGrpcJoint
     : Joinery.Dovetail.Infrastructure.IDovetailJoint,
       Joinery.Dovetail.Joints.IServiceJoint
 {

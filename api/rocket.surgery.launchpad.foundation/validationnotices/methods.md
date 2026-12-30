@@ -3,7 +3,7 @@
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
 - Type: [ValidationNotices](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationnotices.md)
 - Kind: `Methods`
-- Members: `3`
+- Members: `4`
 
 What the validations of one request had to say that did not reject it: the warnings and the information. Whatever validates a request adds them here, and the transport sends them with the response: a header over HTTP, a trailer over gRPC, an extension of a GraphQL result.
 
@@ -13,9 +13,9 @@ What the validations of one request had to say that did not reject it: the warni
 ## Add(ValidationResult)
 
 - Name: `Add(ValidationResult)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/ValidationNotices.cs#L67-L74)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationNotices.cs#L92-L118)
 
-Adds what a result holds that is not an error.
+Adds what a result holds that is not an error, unless the notices are complete.
 
 ```csharp
 public sealed class ValidationNotices
@@ -34,20 +34,51 @@ public sealed class ValidationNotices
   The result of a validation.
 
 <a id="begin"></a>
+<a id="begin-validationlimits"></a>
 
-## Begin
+## Begin(ValidationLimits?)
 
-- Name: `Begin`
+- Name: `Begin(ValidationLimits?)`
 - Modifiers: `static`
 - Returns: [ValidationNotices](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationnotices.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/ValidationNotices.cs#L30-L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationNotices.cs#L38-L40)
 
 Begins the notices of a request: they are [ValidationNotices.Current](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationnotices/properties.md#current) for everything the caller awaits from here on.
 
 ```csharp
 public sealed class ValidationNotices
 {
-    public static ValidationNotices Begin()
+    public static ValidationNotices Begin(
+        ValidationLimits? limits = null)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `limits` ([ValidationLimits?](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits.md)) `optional`
+  The application's limits: the defaults when null.
+
+## Returns
+
+[ValidationNotices](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationnotices.md) -- The notices, which the caller sends with the response.
+
+<a id="complete"></a>
+
+## Complete
+
+- Name: `Complete`
+- Returns: [IReadOnlyList<ValidationFailure>](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure.md)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationNotices.cs#L79-L84)
+
+Ends the notices: what is added from here on is dropped, as the response is on its way. A connection that stays open after its response has begun, as a WebSocket does, would otherwise gather what nobody will read.
+
+```csharp
+public sealed class ValidationNotices
+{
+    public IReadOnlyList<ValidationFailure> Complete()
     {
         // ...
     }
@@ -56,7 +87,7 @@ public sealed class ValidationNotices
 
 ## Returns
 
-[ValidationNotices](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationnotices.md) -- The notices, which the caller sends with the response.
+[IReadOnlyList<ValidationFailure>](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure.md) -- The warnings and information, for the response.
 
 <a id="tolist"></a>
 
@@ -64,7 +95,7 @@ public sealed class ValidationNotices
 
 - Name: `ToList`
 - Returns: [IReadOnlyList<ValidationFailure>](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/ValidationNotices.cs#L55-L59)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationNotices.cs#L66-L70)
 
 The warnings and information so far.
 
@@ -80,4 +111,4 @@ public sealed class ValidationNotices
 
 ## Returns
 
-[IReadOnlyList<ValidationFailure>](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure.md) -- A copy: more may be added while the request runs.
+[IReadOnlyList<ValidationFailure>](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure.md) -- A copy: more may be added while the request runs. Where there are more than [ValidationLimits.MaxFailures](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits/properties.md#maxfailures) it ends with an entry that says so ( [ValidationLimits.MoreFailures](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits/fields.md#morefailures)).

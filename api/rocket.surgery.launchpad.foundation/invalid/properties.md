@@ -13,11 +13,11 @@ The request is malformed or can never succeed as sent. HTTP 400, gRPC `InvalidAr
 
 - Name: `Errors`
 - Modifiers: `get; init`
-- Returns: `IReadOnlyDictionary<string, string[]>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Problems.cs)
+- Returns: `IReadOnlyDictionary<string, ValidationError[]>`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Problems.cs)
 
-The errors, by property name.
+The errors, by the path of the member each is about: `Stages[2].Thrust`, or empty for the request as a whole.
 
 ```csharp
-public IReadOnlyDictionary<string, string[]> Errors { get; init; }
+public IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; }
 ```

@@ -2,10 +2,10 @@
 
 - Kind: `struct`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/ValidationSink.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationSink.cs)
 
 Collects the failures of one validation. The generated validators and their rule methods write to it; an application has no use for it unless it writes a validator by hand.
 
@@ -30,14 +30,16 @@ A mutable struct: pass it by `ref`.
 
 ## Properties
 
-- [Count](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/properties.md#count) : `int` `get` -- The number of failures added so far, of any severity. A chain that stops at its first failure compares it before and after a rule.
+- [Count](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/properties.md#count) : `int` `get` -- The number of failures added so far, of any severity, those included that didn't fit in the result. A chain that stops at its first failure compares it before and after a rule.
 - [HasErrors](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/properties.md#haserrors) : `bool` `get` -- Whether an error has been added.
+- [IsCut](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/properties.md#iscut) : `bool` `get` -- Whether there were more failures than [ValidationLimits.MaxFailures](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits/properties.md#maxfailures), so the result ends with an entry that says so.
+- [IsDone](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/properties.md#isdone) : `bool` `get` -- Whether nothing that is still to be checked can change the answer: the value is rejected, and no more failures fit in the result. The generated validators ask before each member and each item of a collection.
 - [Path](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/properties.md#path) : `string` `get` -- The path of the value being validated, which every failure's path starts with. Empty at the root.
 
 ## Methods
 
 - [Add(string, string, string, ValidationSeverity, ReadOnlySpan<KeyValuePair<string, object?>>)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/methods.md#add-string-string-string-validationseverity-readonlyspan-keyvaluepair-string-object) -- Adds a failure.
-- [Add(ValidationFailure)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/methods.md#add-validationfailure) -- Adds a failure that is already made. Its path is taken as it is.
+- [Add(ValidationFailure)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/methods.md#add-validationfailure) -- Adds a failure that is already made. Its path is taken as it is. Where the result is full it is left out, unless it is the first error: that one takes the place of a warning.
 - [Add(ValidationResult)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/methods.md#add-validationresult) -- Adds the failures of another validation, each under the current path.
 - [Argument(string, object?)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/methods.md#argument-string-object) : `KeyValuePair<string, object?>` `static` -- The value of a message's placeholder.
 - [Enter(string)](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationsink/methods.md#enter-string) : `string` -- Moves into a member of the value being validated, so the failures added from here on are under it.

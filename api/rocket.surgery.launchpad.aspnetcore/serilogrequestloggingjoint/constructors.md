@@ -14,7 +14,7 @@ Wires Serilog's request logging into ASP.NET Core: the `IDiagnosticContext` that
 - Name: `Constructor`
 
 ```csharp
-public class SerilogRequestLoggingJoint
+public sealed class SerilogRequestLoggingJoint
 {
     public SerilogRequestLoggingJoint()
     {

@@ -14,7 +14,7 @@ The graph ql Joint
 - Name: `Constructor`
 
 ```csharp
-public class GraphqlJoint
+public sealed class GraphqlJoint
 {
     public GraphqlJoint()
     {

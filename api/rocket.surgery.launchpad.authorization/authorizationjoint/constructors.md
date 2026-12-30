@@ -14,7 +14,7 @@ Registers what [AuthorizationCheck](/LaunchPad/api/rocket.surgery.launchpad.auth
 - Name: `Constructor`
 
 ```csharp
-public class AuthorizationJoint
+public sealed class AuthorizationJoint
 {
     public AuthorizationJoint()
     {

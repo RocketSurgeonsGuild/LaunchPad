@@ -3,9 +3,39 @@
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
 - Type: [IValidateMembers<T>](/LaunchPad/api/rocket.surgery.launchpad.foundation/ivalidatemembers-1.md)
 - Kind: `Methods`
-- Members: `2`
+- Members: `3`
 
 Validates one member of a `T` at a time: what a form does when a field changes. Every generated validator is one.
+
+<a id="findnested"></a>
+<a id="findnested-t-validatedfields"></a>
+
+## FindNested(T, ValidatedFields)
+
+- Name: `FindNested(T, ValidatedFields)`
+- Modifiers: `virtual`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/IValidateMembers.cs#L39)
+
+Adds the objects in a value that are validated with it, so that a form can tell which input a failure is about. A validator that validates none adds nothing.
+
+```csharp
+public interface IValidateMembers<T>
+{
+    public virtual void FindNested(
+        T value,
+        ValidatedFields fields)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `value` (`T`)
+  The value.
+- `fields` ([ValidatedFields](/LaunchPad/api/rocket.surgery.launchpad.foundation/validatedfields.md))
+  Where to add them.
 
 <a id="tryvalidatemember"></a>
 <a id="tryvalidatemember-t-string-validationresult"></a>

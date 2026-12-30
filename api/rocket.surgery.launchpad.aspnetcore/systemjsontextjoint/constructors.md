@@ -14,7 +14,7 @@ Applies the existing System.Text.Json options to the HTTP JSON options, which Mi
 - Name: `Constructor`
 
 ```csharp
-public class SystemJsonTextJoint
+public sealed class SystemJsonTextJoint
 {
     public SystemJsonTextJoint()
     {

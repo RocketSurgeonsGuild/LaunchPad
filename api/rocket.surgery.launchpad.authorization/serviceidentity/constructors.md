@@ -13,7 +13,7 @@ Who background work is: a name and the scopes it has. Open a service scope with 
 ## ServiceIdentity(string, string[])
 
 - Name: `Constructor(string, string[])`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Authorization/ServiceIdentity.cs#L33-L65)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Authorization/ServiceIdentity.cs#L33-L65)
 
 A service identity.
 

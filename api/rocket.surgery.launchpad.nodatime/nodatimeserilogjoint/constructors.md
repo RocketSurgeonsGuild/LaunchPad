@@ -14,7 +14,7 @@ A joint that destructures the NodaTime types in the logger Dovetail creates, the
 - Name: `Constructor`
 
 ```csharp
-public class NodaTimeSerilogJoint
+public sealed class NodaTimeSerilogJoint
 {
     public NodaTimeSerilogJoint()
     {

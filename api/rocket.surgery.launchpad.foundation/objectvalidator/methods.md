@@ -3,9 +3,43 @@
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
 - Type: [ObjectValidator](/LaunchPad/api/rocket.surgery.launchpad.foundation/objectvalidator.md)
 - Kind: `Methods`
-- Members: `3`
+- Members: `4`
 
 Validates a value whose type is known only at run time, with the validator registered for that type: what a form component has when all it is given is the model. The registration the generator writes adds one for every validated type, so finding it takes no reflection.
+
+<a id="fields"></a>
+<a id="fields-iserviceprovider-object"></a>
+
+## Fields(IServiceProvider, object)
+
+- Name: `Fields(IServiceProvider, object)`
+- Returns: [ValidatedFields](/LaunchPad/api/rocket.surgery.launchpad.foundation/validatedfields.md)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ObjectValidator.cs#L53-L55)
+
+The fields of a value and of the objects in it.
+
+```csharp
+public abstract class ObjectValidator
+{
+    public ValidatedFields Fields(
+        IServiceProvider services,
+        object value)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `services` (`IServiceProvider`)
+  Where the type's validator is found.
+- `value` (`object`)
+  The value, of [ObjectValidator.Type](/LaunchPad/api/rocket.surgery.launchpad.foundation/objectvalidator/properties.md#type).
+
+## Returns
+
+[ValidatedFields](/LaunchPad/api/rocket.surgery.launchpad.foundation/validatedfields.md) -- The fields, which find the objects in the value when one is first asked for.
 
 <a id="tryvalidatemember"></a>
 <a id="tryvalidatemember-iserviceprovider-object-string-validationresult"></a>

@@ -14,7 +14,7 @@ Adds the NodaTime types to the HotChocolate schema
 - Name: `Constructor`
 
 ```csharp
-public class NodaTimeHotChocolateJoint
+public sealed class NodaTimeHotChocolateJoint
 {
     public NodaTimeHotChocolateJoint()
     {

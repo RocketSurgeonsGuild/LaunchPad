@@ -14,7 +14,7 @@ Registers problem details, and answers the LaunchPad exceptions the exception ha
 - Name: `Constructor`
 
 ```csharp
-public class ProblemDetailsJoint
+public sealed class ProblemDetailsJoint
 {
     public ProblemDetailsJoint()
     {

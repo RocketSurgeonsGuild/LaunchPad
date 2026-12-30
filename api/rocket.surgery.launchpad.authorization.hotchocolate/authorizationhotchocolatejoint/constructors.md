@@ -14,7 +14,7 @@ Gives the service scopes Hot Chocolate opens the caller of their GraphQL operati
 - Name: `Constructor`
 
 ```csharp
-public class AuthorizationHotChocolateJoint
+public sealed class AuthorizationHotChocolateJoint
 {
     public AuthorizationHotChocolateJoint()
     {

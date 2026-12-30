@@ -14,7 +14,7 @@ Leaves sending the outbox and cleaning the inbox to the [OutboxTimer](/LaunchPad
 - Name: `Constructor`
 
 ```csharp
-public class OutboxTimerJoint
+public sealed class OutboxTimerJoint
 {
     public OutboxTimerJoint()
     {

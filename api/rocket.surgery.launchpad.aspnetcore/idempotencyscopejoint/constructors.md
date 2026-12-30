@@ -14,7 +14,7 @@ Scopes idempotency keys to the authenticated user who sends them: registers [Use
 - Name: `Constructor`
 
 ```csharp
-public class IdempotencyScopeJoint
+public sealed class IdempotencyScopeJoint
 {
     public IdempotencyScopeJoint()
     {

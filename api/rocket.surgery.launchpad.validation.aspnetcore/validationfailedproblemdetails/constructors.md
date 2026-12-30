@@ -5,17 +5,17 @@
 - Kind: `Constructors`
 - Members: `1`
 
-The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about, and the warnings and information that came with them.
+The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about. The warnings and information that came with them are `Validation.ValidationNotices`, which travel in a header of the response.
 
 <a id="constructor"></a>
 
 ## ValidationFailedProblemDetails
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Validation.AspNetCore/Validation/ValidationFailedProblemDetails.cs#L44-L49)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Validation.AspNetCore/ValidationFailedProblemDetails.cs#L42)
 
 ```csharp
-public class ValidationFailedProblemDetails
+public sealed class ValidationFailedProblemDetails
 {
     public ValidationFailedProblemDetails()
     {

@@ -14,7 +14,7 @@ An event in an inbox: a subscription's delivery of it was handled. It is saved w
 - Name: `Constructor`
 
 ```csharp
-public class InboxMessage
+public sealed class InboxMessage
 {
     public InboxMessage()
     {

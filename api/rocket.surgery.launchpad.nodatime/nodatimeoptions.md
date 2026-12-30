@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.NodaTime](/LaunchPad/api/rocket.surgery.launchpad.nodatime.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.NodaTime`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/NodaTime/NodaTimeOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/NodaTime/NodaTimeOptions.cs)
 
 The options of the NodaTime support, set on the joint context to change how it behaves.
 
@@ -14,7 +14,7 @@ The options of the NodaTime support, set on the joint context to change how it b
 ```csharp
 namespace Rocket.Surgery.LaunchPad.NodaTime;
 
-public class NodaTimeOptions
+public sealed class NodaTimeOptions
 {
     // ...
 }

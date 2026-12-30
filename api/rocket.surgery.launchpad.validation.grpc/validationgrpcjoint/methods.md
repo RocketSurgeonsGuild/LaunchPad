@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `1`
 
-Turns a `Validation.ValidationFailedException` into an `StatusCode.InvalidArgument` status with the failures in a trailer, and sends the warnings of a call that succeeded in a trailer too. Implements the `Joints.IServiceJoint`
+Turns a `Validation.ValidationFailedException` into an `StatusCode.InvalidArgument` status with the failures in a trailer, and sends the warnings of a call in a trailer too, whether it succeeded or not. Implements the `Joints.IServiceJoint`
 
 <a id="register"></a>
 <a id="register-idovetailcontext-iservicecollection"></a>
@@ -13,12 +13,12 @@ Turns a `Validation.ValidationFailedException` into an `StatusCode.InvalidArgume
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/grpc/src/Validation.Grpc/Joints/ValidationGrpcJoint.cs#L31-L33)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/grpc/src/Validation.Grpc/Joints/ValidationGrpcJoint.cs#L30-L32)
 
 Register the Service part.
 
 ```csharp
-public class ValidationGrpcJoint
+public sealed class ValidationGrpcJoint
 {
     public void Register(
         IDovetailContext context,

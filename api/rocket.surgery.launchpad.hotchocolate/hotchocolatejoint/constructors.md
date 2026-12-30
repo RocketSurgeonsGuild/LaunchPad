@@ -14,7 +14,7 @@ Hot Chocolate Joint
 - Name: `Constructor`
 
 ```csharp
-public class HotChocolateJoint
+public sealed class HotChocolateJoint
 {
     public HotChocolateJoint()
     {

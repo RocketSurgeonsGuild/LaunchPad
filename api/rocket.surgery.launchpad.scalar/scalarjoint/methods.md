@@ -13,12 +13,12 @@ Serves the application's OpenAPI documents at `/openapi/{documentName}.json` and
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/openapi/src/Scalar/Joints/ScalarJoint.cs#L44-L46)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/openapi/src/Scalar/Joints/ScalarJoint.cs#L46-L48)
 
 Register the Service part.
 
 ```csharp
-public class ScalarJoint
+public sealed class ScalarJoint
 {
     public void Register(
         IDovetailContext context,
@@ -39,12 +39,12 @@ public class ScalarJoint
 ## Register(IDovetailContext, WebApplication)
 
 - Name: `Register(IDovetailContext, WebApplication)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/openapi/src/Scalar/Joints/ScalarJoint.cs#L51-L64)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/openapi/src/Scalar/Joints/ScalarJoint.cs#L53-L66)
 
 Register the HostCreated part.
 
 ```csharp
-public class ScalarJoint
+public sealed class ScalarJoint
 {
     public void Register(
         IDovetailContext context,

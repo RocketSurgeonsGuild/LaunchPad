@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation.Rules`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/Rules/Rule.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/Rules/Rule.cs)
 
 The checks of the built-in rules. The generated validators call them; each returns whether the value meets the rule.
 
@@ -47,6 +47,7 @@ Except for [Rule.NotNull(T)](/LaunchPad/api/rocket.surgery.launchpad.foundation/
 - [LessThanOrEqualTo(T, T)](/LaunchPad/api/rocket.surgery.launchpad.foundation/rule/methods.md#lessthanorequalto-t-t-1jf4yuw) : `bool` `static` -- The value is less than or equal to `other`.
 - [LessThanOrEqualTo(T?, T)](/LaunchPad/api/rocket.surgery.launchpad.foundation/rule/methods.md#lessthanorequalto-t-t-iau59h) : `bool` `static`
 - [Matches(string?, Regex)](/LaunchPad/api/rocket.surgery.launchpad.foundation/rule/methods.md#matches-string-regex) : `bool` `static` -- The string matches a regular expression.
+- [MatchesInTime(string?, Regex)](/LaunchPad/api/rocket.surgery.launchpad.foundation/rule/methods.md#matchesintime-string-regex) : `bool` `static` -- The check of the `Matches` rule: a pattern that takes longer than it may ( [ValidationLimits.MaxPatternTime](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits/properties.md#maxpatterntime)) has failed. An answer of `false` can so mean that nothing is known. In your own code use [Rule.Matches(string?, Regex)](/LaunchPad/api/rocket.surgery.launchpad.foundation/rule/methods.md#matches-string-regex), which throws then.
 - [MaxLength(string?, int)](/LaunchPad/api/rocket.surgery.launchpad.foundation/rule/methods.md#maxlength-string-int) : `bool` `static` -- The string has at most `max` characters.
 - [MaxLength(T, int)](/LaunchPad/api/rocket.surgery.launchpad.foundation/rule/methods.md#maxlength-t-int) : `bool` `static` -- The collection has at most `max` items.
 - [MinLength(string?, int)](/LaunchPad/api/rocket.surgery.launchpad.foundation/rule/methods.md#minlength-string-int) : `bool` `static` -- The string has at least `min` characters.

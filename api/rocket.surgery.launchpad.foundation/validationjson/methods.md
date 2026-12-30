@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `4`
 
-Failures as JSON, written without a serializer: what a transport sends where it has no shape of its own for them (an HTTP header, a gRPC trailer). Each failure is an object of its `path`, `code`, `message`, `severity` and `arguments`, the values of the message's placeholders as text.
+Failures as JSON, written without a serializer: what a transport sends where it has no shape of its own for them (an HTTP header, a gRPC trailer). Each failure is an object of its `path`, `code`, `message`, `severity` and `arguments`, the values of the message's placeholders as text, without the value the client sent.
 
 <a id="format"></a>
 <a id="format-object"></a>
@@ -15,7 +15,7 @@ Failures as JSON, written without a serializer: what a transport sends where it 
 - Name: `Format(object?)`
 - Modifiers: `static` `nullable`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/ValidationJson.cs#L20-L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationJson.cs#L20-L28)
 
 The value of a message's placeholder as text a client can read back: a number or a date in its invariant form.
 
@@ -40,22 +40,23 @@ public static class ValidationJson
 `string?` -- The text, or `null` for no value.
 
 <a id="totext"></a>
-<a id="totext-ienumerable-validationfailure"></a>
+<a id="totext-ienumerable-validationfailure-validationlimits"></a>
 
-## ToText(IEnumerable<ValidationFailure>)
+## ToText(IEnumerable<ValidationFailure>, ValidationLimits?)
 
-- Name: `ToText(IEnumerable<ValidationFailure>)`
+- Name: `ToText(IEnumerable<ValidationFailure>, ValidationLimits?)`
 - Modifiers: `static`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/ValidationJson.cs#L81)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationJson.cs#L66)
 
-Failures as a JSON array in ASCII: every other character is escaped, so the text can be an HTTP header.
+Failures as a JSON array in ASCII, for the `Validation-Notices` header: every other character is escaped.
 
 ```csharp
 public static class ValidationJson
 {
     public static string ToText(
-        IEnumerable<ValidationFailure> failures)
+        IEnumerable<ValidationFailure> failures,
+        ValidationLimits? limits = null)
     {
         // ...
     }
@@ -66,28 +67,31 @@ public static class ValidationJson
 
 - `failures` ([IEnumerable<ValidationFailure>](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure.md))
   The failures.
+- `limits` ([ValidationLimits?](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits.md)) `optional`
+  With them, there are no more than fit in [ValidationLimits.MaxNoticesSize](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits/properties.md#maxnoticessize).
 
 ## Returns
 
 `string` -- The text.
 
 <a id="toutf8bytes"></a>
-<a id="toutf8bytes-ienumerable-validationfailure"></a>
+<a id="toutf8bytes-ienumerable-validationfailure-validationlimits"></a>
 
-## ToUtf8Bytes(IEnumerable<ValidationFailure>)
+## ToUtf8Bytes(IEnumerable<ValidationFailure>, ValidationLimits?)
 
-- Name: `ToUtf8Bytes(IEnumerable<ValidationFailure>)`
+- Name: `ToUtf8Bytes(IEnumerable<ValidationFailure>, ValidationLimits?)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/ValidationJson.cs#L67-L74)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationJson.cs#L57)
 
-Failures as the UTF-8 bytes of a JSON array.
+Failures as the UTF-8 bytes of a JSON array, for gRPC's `validation-notices-bin` trailer.
 
 ```csharp
 public static class ValidationJson
 {
     public static byte[] ToUtf8Bytes(
-        IEnumerable<ValidationFailure> failures)
+        IEnumerable<ValidationFailure> failures,
+        ValidationLimits? limits = null)
     {
         // ...
     }
@@ -98,6 +102,8 @@ public static class ValidationJson
 
 - `failures` ([IEnumerable<ValidationFailure>](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationfailure.md))
   The failures.
+- `limits` ([ValidationLimits?](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits.md)) `optional`
+  With them, there are no more than fit in [ValidationLimits.MaxNoticesSize](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits/properties.md#maxnoticessize) once gRPC has written the bytes in base 64.
 
 ## Returns
 
@@ -110,7 +116,7 @@ public static class ValidationJson
 
 - Name: `Write(Utf8JsonWriter, IEnumerable<ValidationFailure>)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Validation/ValidationJson.cs#L37-L58)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Validation/ValidationJson.cs#L37-L46)
 
 Writes failures as a JSON array.
 

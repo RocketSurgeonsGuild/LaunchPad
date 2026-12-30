@@ -229,7 +229,7 @@ brings (the maximum length of <code dir="auto">[Email]</code>, say), the <code d
 <tr>
 <td><code dir="auto">[PrimitiveRange(min, max)]</code></td>
 <td>numbers and dates</td>
-<td>From <code dir="auto">min</code> to <code dir="auto">max</code>: numbers for a number, ISO 8601 text for a date or a time. <code dir="auto">MinExclusive</code> and <code dir="auto">MaxExclusive</code> leave out the bounds.</td>
+<td>From <code dir="auto">min</code> to <code dir="auto">max</code>: numbers for a number, ISO 8601 text for a date or a time. <code dir="auto">MinExclusive</code> and <code dir="auto">MaxExclusive</code> leave out the bounds. A minimum below the lowest value of the number checks nothing, such as a negative one of an unsigned number, and neither does a maximum above the highest.</td>
 </tr>
 <tr>
 <td><code dir="auto">[CustomValidator&#x3C;TValidator>]</code></td>

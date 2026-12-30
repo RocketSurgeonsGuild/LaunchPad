@@ -13,12 +13,12 @@ Implementation of `Options.IOptionsFactory`1`.
 ## ExistingValueOptionsFactory(TOptions, IEnumerable<IConfigureOptions<TOptions>>, IEnumerable<IPostConfigureOptions<TOptions>>, IEnumerable<IValidateOptions<TOptions>>)
 
 - Name: `Constructor(TOptions, IEnumerable<IConfigureOptions<TOptions>>, IEnumerable<IPostConfigureOptions<TOptions>>, IEnumerable<IValidateOptions<TOptions>>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/ExistingValueOptionsFactory.cs#L45-L51)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/ExistingValueOptionsFactory.cs#L45-L51)
 
 Implementation of `Options.IOptionsFactory`1`.
 
 ```csharp
-public class ExistingValueOptionsFactory<TOptions>
+public sealed class ExistingValueOptionsFactory<TOptions>
 {
     public ExistingValueOptionsFactory(
         TOptions instance,

@@ -14,7 +14,7 @@ Registers gRPC with the LaunchPad exception interceptors. Implements the `Joints
 - Name: `Constructor`
 
 ```csharp
-public class GrpcJoint
+public sealed class GrpcJoint
 {
     public GrpcJoint()
     {

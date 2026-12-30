@@ -66,6 +66,19 @@ a package is tested, versioned and found like any other. The alternative, one pa
 as templates, was rejected for that reason (see
 <a href="https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0002-package-per-integration.md">ADR 0002</a>). The cost is many
 small packages, which the <a href="../launchpad-sdk/">LaunchPad SDK</a> chooses for you.</p>
+<p>The types of a package are in the namespace of its ID, or one below it, its joints included. The <code dir="auto">LaunchPadValidator</code> component of
+<code dir="auto">Rocket.Surgery.LaunchPad.Validation.Blazor</code> is in the namespace <code dir="auto">Rocket.Surgery.LaunchPad.Validation.Blazor</code>, so a <code dir="auto">using</code> says which
+package a type comes from. There are two exceptions:</p>
+<ul>
+<li><code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events</code> and <code dir="auto">Rocket.Surgery.LaunchPad.Foundation.Events.Receiving</code> share the namespace
+<code dir="auto">Rocket.Surgery.LaunchPad.Events</code>, as an application uses their types together.</li>
+<li><code dir="auto">Rocket.Surgery.LaunchPad.Foundation</code> holds what several packages build on in the namespace of its feature:
+<code dir="auto">Rocket.Surgery.LaunchPad.Validation</code> for validation, and <code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework</code> for the options of a <code dir="auto">DbContext</code> in its
+migrations.</li>
+</ul>
+<p>The packages of events don’t follow the rule yet: <code dir="auto">ServerSentEvents</code>, <code dir="auto">SignalR</code> and <code dir="auto">AsyncApi</code> have their types below
+<code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code>, <code dir="auto">AzureFunctions.Events</code> below <code dir="auto">Rocket.Surgery.LaunchPad.AzureFunctions</code>, and the joints of
+<code dir="auto">AzureServiceBus.AzureFunctions</code> are below <code dir="auto">Rocket.Surgery.LaunchPad.AzureServiceBus</code>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-packages-the-sdk-chooses">The packages the SDK chooses</h2><a class="sl-anchor-link" href="#the-packages-the-sdk-chooses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The packages the SDK chooses”</span></a></div>
 <table>
 <thead>
@@ -81,7 +94,11 @@ small packages, which the <a href="../launchpad-sdk/">LaunchPad SDK</a> chooses 
 </tr>
 <tr>
 <td>the <code dir="auto">WebApplication</code> host model</td>
-<td><code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code>, <code dir="auto">.Scalar</code>, and <code dir="auto">.AspNetCore.Mvc</code> unless <code dir="auto">PublishAot</code> or <code dir="auto">IsAotCompatible</code></td>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code>, <code dir="auto">.OpenApi</code>, <code dir="auto">.Scalar</code>, and <code dir="auto">.AspNetCore.Mvc</code> unless <code dir="auto">PublishAot</code> or <code dir="auto">IsAotCompatible</code></td>
+</tr>
+<tr>
+<td><code dir="auto">.AspNetCore</code> or <code dir="auto">.AspNetCore.Mvc</code> of LaunchPad, elsewhere</td>
+<td><code dir="auto">.OpenApi</code>, so that the operations of its hosts are in the <a href="../../guides/api-generators/#openapi-documents">OpenAPI documents</a></td>
 </tr>
 <tr>
 <td><code dir="auto">NodaTime</code></td>
@@ -127,8 +144,7 @@ behavior checks each request that has rules before the handler runs and answers 
 its response (see <a href="../../guides/api-generators/#validation">validation</a>). Each transport answers that case in its own error shape, as it
 does any error case, so no transport needs a package to report those failures. For a response without that case, which LPAD1045 reports, the
 behavior throws <code dir="auto">ValidationFailedException</code>. The Validation packages do the rest:
-<code dir="auto">Rocket.Surgery.LaunchPad.Validation.AspNetCore</code> writes the rules into the OpenAPI schemas, <code dir="auto">Rocket.Surgery.LaunchPad.Validation.Blazor</code>
-validates forms, and each of the four answers a <code dir="auto">ValidationFailedException</code>, that of the behavior or one of your own (<code dir="auto">ThrowIfInvalid()</code>), in its
+<code dir="auto">Rocket.Surgery.LaunchPad.Validation.Blazor</code> validates forms, and each of the four answers a <code dir="auto">ValidationFailedException</code>, that of the behavior or one of your own (<code dir="auto">ThrowIfInvalid()</code>), in its
 transport’s error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references
 <code dir="auto">Microsoft.AspNetCore.Components.Web</code>. A Blazor Server application references it itself: it gets Blazor from the shared framework,
 which is no package reference for the SDK to detect.</p>
@@ -314,7 +330,7 @@ it: a continuous integration build fails with <code dir="auto">DT0020</code> whe
 integration package it is part of:</p>
 <div class="expressive-code"><link rel="stylesheet" href="/LaunchPad/_astro/ec.w36nc.css"><script type="module" src="/LaunchPad/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="xml"><code><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;</span><span style="--0:#CAECE6">PropertyGroup</span><span style="--0:#7FDBCA">></span></span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;</span><span style="--0:#CAECE6">LaunchPadEnableNodaTime</span><span style="--0:#7FDBCA">></span></span><span style="--0:#D6DEEB;--1:#403F53">false</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;/</span><span style="--0:#CAECE6">LaunchPadEnableNodaTime</span><span style="--0:#7FDBCA">></span></span></div></div><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;/</span><span style="--0:#CAECE6">PropertyGroup</span><span style="--0:#7FDBCA">></span></span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="<PropertyGroup>  <LaunchPadEnableNodaTime>false</LaunchPadEnableNodaTime></PropertyGroup>"><div></div></button></div></figure></div>
 <p>The properties are <code dir="auto">LaunchPadEnableHosting</code>, <code dir="auto">LaunchPadEnableFoundation</code>, <code dir="auto">LaunchPadEnableAspNetCore</code>, <code dir="auto">LaunchPadEnableAspNetCoreMvc</code> (MVC only; it defaults to
-<code dir="auto">false</code> when the project sets <code dir="auto">PublishAot</code> or <code dir="auto">IsAotCompatible</code>), <code dir="auto">LaunchPadEnableScalar</code> (the OpenAPI documents and their viewer), <code dir="auto">LaunchPadEnableNodaTime</code>,
+<code dir="auto">false</code> when the project sets <code dir="auto">PublishAot</code> or <code dir="auto">IsAotCompatible</code>), <code dir="auto">LaunchPadEnableOpenApi</code> (OpenAPI, and Scalar with it), <code dir="auto">LaunchPadEnableScalar</code> (serving the OpenAPI documents and their viewer), <code dir="auto">LaunchPadEnableNodaTime</code>,
 <code dir="auto">LaunchPadEnableNetTopologySuite</code>, <code dir="auto">LaunchPadEnableValidation</code>, <code dir="auto">LaunchPadEnableAuthorization</code> (the package for ASP.NET Core only), <code dir="auto">LaunchPadEnableGrpc</code>, <code dir="auto">LaunchPadEnableHotChocolate</code>,
 <code dir="auto">LaunchPadEnableStrawberryShake</code>, <code dir="auto">LaunchPadEnableOpenTelemetry</code> and <code dir="auto">LaunchPadEnableOtlpExporter</code> (the exporter only).</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="direct-references">Direct references</h2><a class="sl-anchor-link" href="#direct-references"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Direct references”</span></a></div>

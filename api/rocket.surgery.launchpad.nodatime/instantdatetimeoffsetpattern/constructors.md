@@ -14,7 +14,7 @@ A pattern used to create an instant from a serialized DateTimeOffset value
 - Name: `Constructor`
 
 ```csharp
-public class InstantDateTimeOffsetPattern
+public sealed class InstantDateTimeOffsetPattern
 {
     public InstantDateTimeOffsetPattern()
     {

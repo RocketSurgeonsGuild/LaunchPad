@@ -14,7 +14,7 @@ Serves an AsyncAPI document for each audience and version of the events the appl
 - Name: `Constructor`
 
 ```csharp
-public class AsyncApiJoint
+public sealed class AsyncApiJoint
 {
     public AsyncApiJoint()
     {

@@ -2,10 +2,10 @@
 
 - Kind: `struct`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Idempotency/IdempotentResponse.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Idempotency/IdempotentResponse.cs)
 
 A stored response: the name of its case and the case's value, written and read through the metadata of the application's JSON options, never by reflection. The `Foundation.IIdempotentRequest`2` s LaunchPad's analyzer writes use it.
 
@@ -29,4 +29,4 @@ public sealed readonly struct IdempotentResponse
 - [Open(ReadOnlyMemory<byte>)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotentresponse/methods.md#open-readonlymemory-byte) : [IdempotentResponse](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotentresponse.md) `static` -- Opens a stored entry.
 - [Read(JsonSerializerOptions)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotentresponse/methods.md#read-jsonserializeroptions) : `T` -- Reads the case's value.
 - [Write(string, T, JsonSerializerOptions)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotentresponse/methods.md#write-string-t-jsonserializeroptions) : `byte[]` `static` -- Writes a response of a case.
-- [Write(string)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotentresponse/methods.md#write-string) : `byte[]` `static` -- Writes a response of a case that has no value: the mediator's unit, or a null response.
+- [Write(string)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotentresponse/methods.md#write-string) : `byte[]` `static` -- Writes a response of a case that has no value: `NoContent`, or a null response.

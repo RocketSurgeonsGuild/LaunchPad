@@ -14,7 +14,7 @@ A joint that configures `Json.JsonSerializerOptions` the LaunchPad way: camel ca
 - Name: `Constructor`
 
 ```csharp
-public class SystemTextJsonJoint
+public sealed class SystemTextJsonJoint
 {
     public SystemTextJsonJoint()
     {

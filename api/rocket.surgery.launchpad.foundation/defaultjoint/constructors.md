@@ -14,7 +14,7 @@ The joint every LaunchPad application starts from. Implements the `Joints.IServi
 - Name: `Constructor`
 
 ```csharp
-public class DefaultJoint
+public sealed class DefaultJoint
 {
     public DefaultJoint()
     {

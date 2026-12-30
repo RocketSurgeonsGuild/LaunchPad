@@ -2,10 +2,10 @@
 
 - Kind: `struct`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs)
 
 What the idempotency behavior keeps in the [IIdempotencyStore](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotencystore.md) for a key: the hash of the request that first sent it, and either that the request is still running or the response it was answered with (an [IdempotentResponse](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotentresponse.md)).
 
@@ -30,4 +30,4 @@ public sealed readonly struct IdempotencyEntry
 - [Answered(string, ReadOnlyMemory<byte>)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyentry/methods.md#answered-string-readonlymemory-byte) : `byte[]` `static` -- The entry of a key whose first request was answered.
 - [HashOf(T, string, JsonSerializerOptions)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyentry/methods.md#hashof-t-string-jsonserializeroptions) : `string` `static` -- A hash of a request's JSON, written through the application's JSON options, without the property of its key: SHA-256 of the remaining JSON, as base 64.
 - [Open(ReadOnlyMemory<byte>)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyentry/methods.md#open-readonlymemory-byte) : [IdempotencyEntry](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyentry.md) `static` -- Opens a stored entry.
-- [Running(string)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyentry/methods.md#running-string) : `byte[]` `static` -- The entry of a key whose first request is still running.
+- [Running(string)](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyentry/methods.md#running-string) : `byte[]` `static` -- The entry of a key whose request is still running. No two are the same, so that a request knows its own entry from that of the same request sent again.

@@ -13,12 +13,12 @@ Registers problem details, and answers the LaunchPad exceptions the exception ha
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/AspNetCore/Joints/ProblemDetailsJoint.cs#L29-L57)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/AspNetCore/Joints/ProblemDetailsJoint.cs#L29-L57)
 
 Register the Service part.
 
 ```csharp
-public class ProblemDetailsJoint
+public sealed class ProblemDetailsJoint
 {
     public void Register(
         IDovetailContext context,

@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `4`
 
-The default [IIdempotencyStore](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotencystore.md): keeps the responses the idempotency behavior stores in HybridCache, for [IdempotencyOptions.Expiration](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration). An entry can be evicted, or lost when the process restarts, and a retry after that runs the handler again: the store narrows the window for a double run and does not close it. An application that needs it closed registers its own store, which replaces this one.
+The default [IIdempotencyStore](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotencystore.md): keeps the entries of the idempotency behavior in HybridCache, a response for [IdempotencyOptions.Expiration](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration) and a key in use for [IdempotencyOptions.InUseExpiration](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#inuseexpiration). An entry can be evicted, or lost when the process restarts, and a retry after that runs the handler again: the store narrows the window for a double run and does not close it. An application that needs it closed registers its own store, which replaces this one.
 
 <a id="getasync"></a>
 <a id="getasync-string-cancellationtoken"></a>
@@ -14,9 +14,9 @@ The default [IIdempotencyStore](/LaunchPad/api/rocket.surgery.launchpad.foundati
 
 - Name: `GetAsync(string, CancellationToken)`
 - Returns: `ValueTask<ReadOnlyMemory<byte>>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L25-L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L57-L60)
 
-The entry stored for a key, or null when there is none.
+The entry stored for a key, or null when there is none or its time is over.
 
 ```csharp
 public sealed class HybridCacheIdempotencyStore
@@ -41,80 +41,6 @@ public sealed class HybridCacheIdempotencyStore
 
 `ValueTask<ReadOnlyMemory<byte>>` -- The entry, or null.
 
-<a id="removeasync"></a>
-<a id="removeasync-string-cancellationtoken"></a>
-
-## RemoveAsync(string, CancellationToken)
-
-- Name: `RemoveAsync(string, CancellationToken)`
-- Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L67)
-
-Removes the entry of a key, if it has one.
-
-```csharp
-public sealed class HybridCacheIdempotencyStore
-{
-    public ValueTask RemoveAsync(
-        string key,
-        CancellationToken cancellationToken = default(CancellationToken))
-    {
-        // ...
-    }
-}
-```
-
-## Parameters
-
-- `key` (`string`)
-  The key, the operation's name in front of the caller's.
-- `cancellationToken` (`CancellationToken`) `optional`
-  The cancellation token.
-
-## Returns
-
-`ValueTask` -- A task that completes when the entry is removed.
-
-<a id="setasync"></a>
-<a id="setasync-string-readonlymemory-byte-timespan-cancellationtoken"></a>
-
-## SetAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)
-
-- Name: `SetAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)`
-- Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L34)
-
-Stores the entry of a key, for as long as `expiration` says.
-
-```csharp
-public sealed class HybridCacheIdempotencyStore
-{
-    public ValueTask SetAsync(
-        string key,
-        ReadOnlyMemory<byte> entry,
-        TimeSpan expiration,
-        CancellationToken cancellationToken = default(CancellationToken))
-    {
-        // ...
-    }
-}
-```
-
-## Parameters
-
-- `key` (`string`)
-  The key: the operation's name, then the caller's scope when there is one, then the key the caller sent.
-- `entry` (`ReadOnlyMemory<byte>`)
-  The entry.
-- `expiration` (`TimeSpan`)
-  How long to keep it: [IdempotencyOptions.Expiration](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration).
-- `cancellationToken` (`CancellationToken`) `optional`
-  The cancellation token.
-
-## Returns
-
-`ValueTask` -- A task that completes when the entry is stored.
-
 <a id="tryaddasync"></a>
 <a id="tryaddasync-string-readonlymemory-byte-timespan-cancellationtoken"></a>
 
@@ -122,7 +48,7 @@ public sealed class HybridCacheIdempotencyStore
 
 - Name: `TryAddAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)`
 - Returns: `ValueTask<bool>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L43-L64)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L66-L76)
 
 Stores the entry of a key only when the key has none, so of two requests that begin at once with a key, one runs.
 
@@ -147,14 +73,106 @@ public sealed class HybridCacheIdempotencyStore
 - `entry` (`ReadOnlyMemory<byte>`)
   The entry.
 - `expiration` (`TimeSpan`)
-  How long to keep it: [IdempotencyOptions.Expiration](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration).
+  How long to keep it: [IdempotencyOptions.InUseExpiration](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#inuseexpiration) for a request that begins, [IdempotencyOptions.Expiration](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration) for a response.
 - `cancellationToken` (`CancellationToken`) `optional`
   The cancellation token.
 
 ## Returns
 
-`ValueTask<bool>` -- Whether the entry was stored: false when the key already had one.
+`ValueTask<bool>` -- Whether the entry was stored: false when the key already had one whose time isn't over.
 
 ## Remarks
 
-HybridCache has no add-if-absent: the entry is created through GetOrCreateAsync, whose factory runs once for concurrent callers of a key in this process, and only when the cache has no entry. Across processes two requests can still both begin.
+Across processes two requests can still both begin: HybridCache has no way to add an entry only where there is none.
+
+<a id="tryremoveasync"></a>
+<a id="tryremoveasync-string-readonlymemory-byte-cancellationtoken"></a>
+
+## TryRemoveAsync(string, ReadOnlyMemory<byte>, CancellationToken)
+
+- Name: `TryRemoveAsync(string, ReadOnlyMemory<byte>, CancellationToken)`
+- Returns: `ValueTask<bool>`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L101-L106)
+
+Removes the entry of a key only while it is still the one given: another one is that of the same request sent again.
+
+```csharp
+public sealed class HybridCacheIdempotencyStore
+{
+    public ValueTask<bool> TryRemoveAsync(
+        string key,
+        ReadOnlyMemory<byte> current,
+        CancellationToken cancellationToken = default(CancellationToken))
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `key` (`string`)
+  The key, the operation's name in front of the caller's.
+- `current` (`ReadOnlyMemory<byte>`)
+  The entry to remove: another one is left alone.
+- `cancellationToken` (`CancellationToken`) `optional`
+  The cancellation token.
+
+## Returns
+
+`ValueTask<bool>` -- Whether the entry was removed: false when the key has another one by now, or none.
+
+## Remarks
+
+Across processes the entry can still be another one by the time it is removed, when it is replaced at the same moment.
+
+<a id="tryreplaceasync"></a>
+<a id="tryreplaceasync-string-readonlymemory-byte-readonlymemory-byte-timespan-cancellationtoken"></a>
+
+## TryReplaceAsync(string, ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)
+
+- Name: `TryReplaceAsync(string, ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)`
+- Returns: `ValueTask<bool>`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L89-L95)
+
+Replaces the entry of a key only while it is still the one given, so of two requests that find the same entry they can't read, one runs, and the response of one never takes the place of another's.
+
+```csharp
+public sealed class HybridCacheIdempotencyStore
+{
+    public ValueTask<bool> TryReplaceAsync(
+        string key,
+        ReadOnlyMemory<byte> current,
+        ReadOnlyMemory<byte> entry,
+        TimeSpan expiration,
+        CancellationToken cancellationToken = default(CancellationToken))
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `key` (`string`)
+  The key, the operation's name in front of the caller's.
+- `current` (`ReadOnlyMemory<byte>`)
+  The entry to replace: another one is left alone.
+- `entry` (`ReadOnlyMemory<byte>`)
+  The entry to put in its place.
+- `expiration` (`TimeSpan`)
+  How long to keep it, from now on, as for [IIdempotencyStore.TryAddAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotencystore/methods.md#tryaddasync-string-readonlymemory-byte-timespan-cancellationtoken).
+- `cancellationToken` (`CancellationToken`) `optional`
+  The cancellation token.
+
+## Returns
+
+`ValueTask<bool>` -- Whether the entry was replaced: false when the key has another one by now, or none.
+
+## Exceptions
+
+- `InvalidOperationException` -- The entry is larger than the cache allows. What was stored for the key stays.
+
+## Remarks
+
+Across processes two requests can still both replace it, when they do so at the same moment.

@@ -602,7 +602,7 @@ message through it (LPAD1044 without it).</li>
 own tools: a nested <code dir="auto">[Map]</code>, <code dir="auto">[MapProperty]</code>, <code dir="auto">[MapValue]</code> or an <code dir="auto">[AfterMap]</code> hook that sets what the property matching can’t.</li>
 <li>Void operations answer an empty response message (<code dir="auto">google.protobuf.Empty</code>), and a <code dir="auto">null</code> response <code dir="auto">NotFound</code>.</li>
 <li>A union response answers its value case; an error case throws its status with its name in the <code dir="auto">case</code> trailer, as on code-first hosts. The
-<code dir="auto">case-bin</code> trailer carries the case only when you map it to a proto message (<code dir="auto">[Map&#x3C;NotReady, NotReadyError>]</code>, filled in place), so a
+<code dir="auto">Errors</code> of an <code dir="auto">Invalid</code> or <code dir="auto">UnprocessableEntity</code> are in the <code dir="auto">validation-failures-bin</code> trailer, as there. The <code dir="auto">case-bin</code> trailer carries the case only when you map it to a proto message (<code dir="auto">[Map&#x3C;NotReady, NotReadyError>]</code>, filled in place), so a
 client can decode it with its own copy of the <code dir="auto">.proto</code>.</li>
 <li><code dir="auto">[OperationHost(Group)]</code> doesn’t apply: the <code dir="auto">.proto</code> names the service (LPAD1021).</li>
 </ul>
@@ -746,7 +746,9 @@ matches no name and has no <code dir="auto">[ApiError]</code> is LPAD1028. Each 
 camel-cased extensions; a problem’s detail, title, link (as <code dir="auto">type</code>) and instance fill those fields and its properties are extensions.
 In OpenAPI each status has a schema per case, keyed on <code dir="auto">case</code> (see <a href="#openapi-documents">OpenAPI documents</a>).</li>
 <li><strong>gRPC</strong>: an <code dir="auto">RpcException</code> with the status, the case name in the <code dir="auto">case</code> trailer and the case, serialized by protobuf-net, in the
-<code dir="auto">case-bin</code> trailer (left out for a case without members). A problem’s detail is the status message and it has no <code dir="auto">case-bin</code>. A case with members needs <code dir="auto">[DataContract]</code> or <code dir="auto">[ProtoContract]</code> (LPAD1014), and
+<code dir="auto">case-bin</code> trailer (left out for a case without members). A problem’s detail is the status message and it has no <code dir="auto">case-bin</code>; the <code dir="auto">Errors</code> of
+an <code dir="auto">Invalid</code> or <code dir="auto">UnprocessableEntity</code>, or of a case of your own whose member is a dictionary of <code dir="auto">ValidationError[]</code> by path, are in the
+<code dir="auto">validation-failures-bin</code> trailer, and follow the detail in the status message, one on each line (see <a href="#validation">Validation</a>). A case with members needs <code dir="auto">[DataContract]</code> or <code dir="auto">[ProtoContract]</code> (LPAD1014), and
 <code dir="auto">GetProto()</code> declares its message.</li>
 <li><strong>GraphQL</strong>: an error whose <code dir="auto">extensions.code</code> is the code from the table (or <code dir="auto">[ApiError(GraphQLCode)]</code>), with the case name in
 <code dir="auto">extensions.case</code> and the case’s members as extensions. A problem’s detail is the error message and its properties are extensions. The
@@ -802,8 +804,8 @@ whose response has no case for the failures included:</p>
 <td><code dir="auto">ValidationFailedException</code></td>
 <td>422</td>
 <td><code dir="auto">InvalidArgument</code></td>
-<td><code dir="auto">VALIDATION</code></td>
-<td></td>
+<td><code dir="auto">BAD_USER_INPUT</code></td>
+<td><code dir="auto">UnprocessableEntity</code>, over gRPC and GraphQL</td>
 </tr>
 </tbody>
 </table>
@@ -834,7 +836,8 @@ whatever its type.</p>
 <ul>
 <li><strong><code dir="auto">[ETag]</code></strong> on a response member: the Minimal API and controller servers send it as the <code dir="auto">ETag</code> header of a successful answer, in
 quotes. A string is sent as it is (a value that already is an entity tag, <code dir="auto">"abc"</code> or <code dir="auto">W/"abc"</code>, keeps its quotes), a <code dir="auto">byte[]</code> in base
-64, and any other type formatted with the invariant culture (a date or time in its round-trip format, <code dir="auto">O</code>, which has no spaces). A null
+64, and any other type formatted with the invariant culture (a date or time in its round-trip format, <code dir="auto">O</code>, which has no spaces, and a
+<code dir="auto">DateTime</code> is read back with the kind it was written with, UTC for one, whatever the time zone of the server is). A null
 or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.</li>
 <li><strong><code dir="auto">[IfMatch]</code></strong> on a request member: the HTTP servers read it from the <code dir="auto">If-Match</code> header, without the quotes and the weak prefix, and
 parse it as the member’s type with the invariant culture (a <code dir="auto">byte[]</code> from base 64). A header that lists several entity tags gives the
@@ -910,23 +913,45 @@ GraphQL carry the member as any other.</p>
 looks the key up in the <code dir="auto">IIdempotencyStore</code>: a key it has seen is answered with the response stored for it, and the handler does not run.
 The first request with a key runs, and what its handler returned is stored, a value case or an error case alike, unless it refuses the caller.</p>
 <ul>
-<li>A request without a key (a null member) runs as usual and stores nothing.</li>
+<li>A request without a key (a null member, or an empty text as a gRPC client sends for a member that isn’t set) runs as usual and stores
+nothing.</li>
+<li>A key has 255 characters at most, no control character, and is valid Unicode. One that breaks this rule is answered with the <code dir="auto">UnprocessableEntity</code> case (or <code dir="auto">Problem</code>, 422),
+and the handler does not run.</li>
+<li>Two requests that arrive at once with one key run the handler once. The other is answered with the <code dir="auto">Conflict</code> case, or with the stored
+response where the first is done by then.</li>
 <li>Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
 throws stores nothing either, and releases the key, so a retry runs.</li>
 <li>An <code dir="auto">Unauthorized</code> or <code dir="auto">Forbidden</code> case, any other case that answers 401 or 403, and a <code dir="auto">Problem</code> that is one of them are not stored. A
 caller who signs in or is given the right can send the request again with the same key.</li>
 <li>A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
 callers. See the next section.</li>
-<li>Entries are kept 24 hours. Change that with <code dir="auto">services.Configure&#x3C;IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))</code>.</li>
+<li>A response is kept 24 hours (<code dir="auto">IdempotencyOptions.Expiration</code>), and a key without one is in use for 5 minutes at most
+(<code dir="auto">IdempotencyOptions.InUseExpiration</code>). Change either with
+<code dir="auto">services.Configure&#x3C;IdempotencyOptions>(o => o.InUseExpiration = TimeSpan.FromMinutes(15))</code>. A time that isn’t positive, or is longer than
+3650 days, stops the application when it starts.</li>
 <li>The response is stored as JSON through the application’s JSON options, with no reflection. Its value case must be in a JSON context,
 as it is for the HTTP servers, and LaunchPad’s standard problems are in Foundation’s. A problem of a kind LaunchPad doesn’t know is not
 stored.</li>
 </ul>
 <p>A Keryx host that references <code dir="auto">Microsoft.Extensions.Caching.Hybrid</code> gets the default store, which keeps the entries in HybridCache. It
 narrows the window for a double run and does not close it: an entry can be evicted, or lost when the process restarts, and a retry after
-that runs the handler again. An application that needs the window closed registers its own <code dir="auto">IIdempotencyStore</code>, for example one that
+that runs the handler again. An application that has no distributed cache keeps its entries in memory, where only the process that ran a
+request knows its key. An application that needs the window closed registers its own <code dir="auto">IIdempotencyStore</code>, for example one that
 writes the key in the same transaction as its data, and it replaces the default. Without HybridCache and without a store of its own, a
 host runs every request.</p>
+<p>The default store needs version 10 or later of <code dir="auto">Microsoft.Extensions.Caching.Hybrid</code>. Two things can keep it from doing its work, and neither
+fails the request:</p>
+<ul>
+<li><strong>The distributed cache can’t be reached.</strong> The request runs, and a warning says that its key wasn’t checked. Its response is known only in
+the memory of the process that ran it, also once the cache is back. Where the cache goes away while a handler runs, other processes answer a
+retry with the <code dir="auto">Conflict</code> case until the key is no longer in use. A process that starts during such a time takes nothing the cache had
+before, and warns when it runs a request the cache has an entry for.</li>
+<li><strong>The response is larger than HybridCache takes</strong> (<code dir="auto">HybridCacheOptions.MaximumPayloadBytes</code>, 1 MB, the key included). The caller gets it, and a warning
+names the operation. A retry is answered with the <code dir="auto">Conflict</code> case while the key is in use, and runs the handler again after that.</li>
+</ul>
+<p>A store that fails when a response is stored or a key is released doesn’t change what the caller gets either: the response, or the
+handler’s own exception. The log names the operation, and a retry gets the same as for a response that is too large. A store of your own
+that fails when a key is looked up or marked in use does fail the request, before its handler runs.</p>
 <p>Two misuses of a key are answered through the response’s cases, as the IETF draft for the header says, and the handler does not run:</p>
 <ul>
 <li>A key sent again with a different request is answered with the <code dir="auto">UnprocessableEntity</code> case (422). Requests are compared by a hash of
@@ -936,9 +961,24 @@ be in a JSON context even where only gRPC carries it.</li>
 replays its response.</li>
 </ul>
 <p>The response needs both cases, or a <code dir="auto">Problem</code> case, which carries either: a request with an <code dir="auto">[IdempotencyKey]</code> member whose response
-has neither is LPAD1051. A key is marked in use when its first request begins, and the mark is kept as long as a stored response. A
-request whose process stops before it is answered leaves the key in use until then. The default store marks a key in use once in each
-process; a store of an application’s own that adds an entry only where there is none (<code dir="auto">TryAddAsync</code>) does it across processes.</p>
+has neither is LPAD1051. A key is marked in use when its first request begins, for <code dir="auto">IdempotencyOptions.InUseExpiration</code>. Where the
+process is killed before the request is answered, a retry gets <code dir="auto">Conflict</code> until that time is over and then runs. The time is not renewed, so
+make it longer than your slowest handler takes: a retry that comes after it runs the handler a second time beside the first. The caller of
+the first still gets its answer, and a warning says how long it took. Each of the two gets the answer of its own run, and later retries get the
+one that was stored first: a run that fails, or is refused, never takes back the answer of the other. A different request that comes with the
+key after that time runs as well, and the key is its own from then on: the response of the first is not stored, which a warning says, and a retry of the
+first is answered with the <code dir="auto">UnprocessableEntity</code> case.</p>
+<p>The default store marks a key in use once in each process, and reads the distributed cache before its own memory, so what another process
+stored counts. Only two processes that change a key at the same moment can miss each other. A store of an application’s own does it across processes when its methods are
+atomic: <code dir="auto">TryAddAsync</code> adds an entry only where there is none, and <code dir="auto">TryReplaceAsync</code> and <code dir="auto">TryRemoveAsync</code> change one only while it is the one
+they are given, as an update of a row with the old value in its condition does. An entry whose expiration is over must not count for any of
+them, even when its row is still there: check the time in each query, and have <code dir="auto">TryAddAsync</code> take over such a row. Otherwise a key that a killed process
+left in use stays so until something deletes the row. An entry
+that can’t be read any more, because an older version of the application wrote it, is replaced by the first request that comes
+(<code dir="auto">TryReplaceAsync</code>), which then runs. The keys a store is given have 450 characters at most, however long the name of the operation or the
+ID of the caller is: a longer one is hashed.</p>
+<p>The log says at the level Information when an operation was answered with a stored response, and when it wasn’t run because its key is in
+use. Neither these entries nor the warnings name the key or the caller. A warning has the exception of the store with it, whose own text may.</p>
 <p>A key that is not a string is LPAD1049.</p>
 <div class="sl-heading-wrapper level-h4"><h4 id="whose-key-it-is">Whose key it is</h4><a class="sl-anchor-link" href="#whose-key-it-is"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Whose key it is”</span></a></div>
 <p>A key is scoped to the caller that sent it, so two callers who happen to choose the same key don’t see each other’s responses. The
@@ -992,7 +1032,7 @@ response, and two interfaces that name the request members which pick the page:<
 <ul>
 <li>A cursor page links <code dir="auto">rel="next"</code> with the request’s <code dir="auto">after</code> set to <code dir="auto">Next</code>, and sends no <code dir="auto">Link</code> on the last page, whose <code dir="auto">Next</code> is null.
 The cursor is whatever the handler can resume from, such as the key of the last item; the caller treats it as opaque.</li>
-<li>An offset page links <code dir="auto">first</code> and <code dir="auto">last</code>, and <code dir="auto">prev</code> and <code dir="auto">next</code> where there is one.</li>
+<li>An offset page links <code dir="auto">first</code> and <code dir="auto">last</code>, and <code dir="auto">prev</code> and <code dir="auto">next</code> where there is one. The last page is the one <code dir="auto">OffsetPages.Count</code> gives.</li>
 <li>A link is the request’s own path and query string with the page member set, so it keeps the request’s other query parameters and its
 API version. The member is the one that implements <code dir="auto">ICursorPageRequest.After</code> or <code dir="auto">IOffsetPageRequest.Page</code>, or failing that the member
 named <code dir="auto">After</code> or <code dir="auto">Page</code>, by its query string name.</li>
@@ -1044,7 +1084,9 @@ it doesn’t know, so LaunchPad’s analyzer writes an <code dir="auto">IUnproce
 registers them in <code dir="auto">AddLaunchPadValidationResults()</code>, which this Joint calls.</li>
 </ul>
 <p><code dir="auto">LaunchPadEnableValidation</code> set to <code dir="auto">false</code> in a project leaves all of it out.</p>
-<p>The case’s <code dir="auto">Errors</code> holds the failure messages by the path of the member (<code dir="auto">Stages[2].Thrust</code> for a nested one). Every transport answers it like any other <code dir="auto">UnprocessableEntity</code> case:</p>
+<p>The case’s <code dir="auto">Errors</code> holds the failures by the path of the member (<code dir="auto">Stages[2].Thrust</code> for a nested one, an empty path for the whole request),
+each a <code dir="auto">ValidationError</code> with its code, its message and the values the message was made with, in the order the rules ran. What the client sent
+is not among those values: a rule that compares two members has the name of the other one. Every transport answers it like any other <code dir="auto">UnprocessableEntity</code> case:</p>
 <table>
 <thead>
 <tr>
@@ -1055,20 +1097,36 @@ registers them in <code dir="auto">AddLaunchPadValidationResults()</code>, which
 <tbody>
 <tr>
 <td>HTTP</td>
-<td>422 problem details with <code dir="auto">case: UnprocessableEntity</code> and <code dir="auto">errors</code>, an object of property name to an array of messages</td>
+<td>422 problem details with <code dir="auto">case: UnprocessableEntity</code> and <code dir="auto">errors</code>, an object of path to an array of failures</td>
 </tr>
 <tr>
 <td>gRPC</td>
-<td><code dir="auto">InvalidArgument</code>, with <code dir="auto">UnprocessableEntity</code> in the <code dir="auto">case</code> trailer</td>
+<td><code dir="auto">InvalidArgument</code>, with <code dir="auto">UnprocessableEntity</code> in the <code dir="auto">case</code> trailer and the failures in <code dir="auto">validation-failures-bin</code></td>
 </tr>
 <tr>
 <td>GraphQL</td>
-<td>one error with <code dir="auto">extensions.code</code> <code dir="auto">BAD_USER_INPUT</code>, <code dir="auto">extensions.case</code> <code dir="auto">UnprocessableEntity</code> and <code dir="auto">extensions.errors</code></td>
+<td>one error with <code dir="auto">extensions.code</code> <code dir="auto">BAD_USER_INPUT</code>, <code dir="auto">extensions.case</code> <code dir="auto">UnprocessableEntity</code> and <code dir="auto">extensions.errors</code>, the same object as HTTP’s</td>
 </tr>
 </tbody>
 </table>
-<p>The OpenAPI document describes <code dir="auto">errors</code> in the 422 response. A handler that finds a problem validation can’t state as a rule returns the
-same case itself.</p>
+<p>Over HTTP <code dir="auto">errors</code> has this form for every request that is rejected as invalid: for a union response, for a stream or a request without a
+response, whose <code dir="auto">ValidationFailedException</code> the exception handler answers, and for the 400 of an <code dir="auto">Invalid</code> case:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="json"><code><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"status"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#F78C6C;--1:#AA0982">422</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"case"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">UnprocessableEntity</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"errors"</span><span style="--0:#D6DEEB;--1:#403F53">: {</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#7FDBCA;--1:#096E72">"Name"</span><span style="--0:#D6DEEB;--1:#403F53">: [{ </span><span style="--0:#7FDBCA;--1:#096E72">"code"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">MinLength</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"message"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">Name must be at least 3 characters long</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"arguments"</span><span style="--0:#D6DEEB;--1:#403F53">: { </span><span style="--0:#7FDBCA;--1:#096E72">"Name"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">Name</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"Min"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">3</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> } }],</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#7FDBCA;--1:#096E72">"Stages[2].Thrust"</span><span style="--0:#D6DEEB;--1:#403F53">: [{ </span><span style="--0:#7FDBCA;--1:#096E72">"code"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">GreaterThan</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"message"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">Thrust must be greater than 0</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"arguments"</span><span style="--0:#D6DEEB;--1:#403F53">: { </span><span style="--0:#7FDBCA;--1:#096E72">"Name"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">Thrust</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"Other"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">0</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> } }]</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="{    &#x22;status&#x22;: 422,    &#x22;case&#x22;: &#x22;UnprocessableEntity&#x22;,    &#x22;errors&#x22;: {        &#x22;Name&#x22;: [{ &#x22;code&#x22;: &#x22;MinLength&#x22;, &#x22;message&#x22;: &#x22;Name must be at least 3 characters long&#x22;, &#x22;arguments&#x22;: { &#x22;Name&#x22;: &#x22;Name&#x22;, &#x22;Min&#x22;: &#x22;3&#x22; } }],        &#x22;Stages[2].Thrust&#x22;: [{ &#x22;code&#x22;: &#x22;GreaterThan&#x22;, &#x22;message&#x22;: &#x22;Thrust must be greater than 0&#x22;, &#x22;arguments&#x22;: { &#x22;Name&#x22;: &#x22;Thrust&#x22;, &#x22;Other&#x22;: &#x22;0&#x22; } }]    }}"><div></div></button></div></figure></div>
+<p>A failure that was thrown has no <code dir="auto">case</code>. The OpenAPI document describes each of these answers, so a generated client reads the code of a
+failure. Only a 400 that ASP.NET Core answers itself has ASP.NET Core’s own form: for a value it can’t read, such as a body that isn’t JSON or
+a route value that isn’t a number, and in a hand-written <code dir="auto">[ApiController]</code>.</p>
+<p>Over gRPC <code dir="auto">validation-failures-bin</code> is UTF-8 JSON, an array with an object for each failure of its <code dir="auto">path</code>, <code dir="auto">code</code>, <code dir="auto">message</code> and <code dir="auto">arguments</code>,
+and the status detail lists the messages for a person to read. In GraphQL a rejected field is one error, however many failures it has. Both
+answer a request whose failures are thrown (a stream, or a request without a response) in the same way as the case, and an <code dir="auto">Invalid</code> or
+<code dir="auto">UnprocessableEntity</code> that a handler returns with <code dir="auto">Errors</code> as well; <code dir="auto">case</code> tells which of the two it is.</p>
+<p>A rule that only warns is never among the failures. Its warning goes with the answer whether the request was accepted or rejected, for every
+operation: in the <code dir="auto">Validation-Notices</code> header over HTTP, the <code dir="auto">validation-notices-bin</code> trailer over gRPC, and the <code dir="auto">validationNotices</code> extension
+of a GraphQL result. A GraphQL batch of variables has those of all its sets in its first result, and a deferred result or an event of a
+subscription has none.</p>
+<p>An answer lists 100 failures at most, and fewer where a header or a trailer has no room for them. A list that was cut ends with an entry of the
+code <code dir="auto">MoreFailures</code>. <a href="../../concepts/validation/#limits">Limits</a> has the numbers and how to change them.</p>
+<p>A handler that finds a problem validation can’t state as a rule returns the same case itself:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">return</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">new</span><span style="--0:#D6DEEB;--1:#403F53"> UnprocessableEntity(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">The rocket can't launch.</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">) { Errors </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">new</span><span style="--0:#D6DEEB;--1:#403F53"> Dictionary&#x3C;</span><span style="--0:#C792EA;--1:#8844AE">string</span><span style="--0:#D6DEEB;--1:#403F53">, ValidationError[]> { [</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Pad</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">] </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> [</span><span style="--0:#7FDBCA;--1:#096E72">new</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Taken</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">The pad is taken</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)] } };</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="return new UnprocessableEntity(&#x22;The rocket can&#x27;t launch.&#x22;) { Errors = new Dictionary<string, ValidationError[]> { [&#x22;Pad&#x22;] = [new(&#x22;Taken&#x22;, &#x22;The pad is taken&#x22;)] } };"><div></div></button></div></figure></div>
 <div class="sl-heading-wrapper level-h3"><h3 id="deprecating-an-operation">Deprecating an operation</h3><a class="sl-anchor-link" href="#deprecating-an-operation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Deprecating an operation”</span></a></div>
 <p>Mark the request <code dir="auto">[Obsolete]</code> to deprecate its operation on every transport that exposes it. C# callers that name the request get the
 compiler’s warning, and callers over the wire are told too:</p>
@@ -1183,6 +1241,12 @@ gRPC or GraphQL host does nothing.</p>
 <p>Generated endpoints describe themselves to ApiExplorer, so <code dir="auto">AddOpenApi()</code> documents them like hand-written ones: the endpoint name is the
 operation id, the XML summary and remarks (or <code dir="auto">Summary</code> and <code dir="auto">Description</code>) the summary and description, and every status the endpoint
 answers is a response. An operation with <code dir="auto">Policy</code>, <code dir="auto">Roles</code> or <code dir="auto">AuthenticationSchemes</code> (and without <code dir="auto">AllowAnonymous</code>) also lists 401 and 403.</p>
+<p><code dir="auto">Rocket.Surgery.LaunchPad.OpenApi</code> is what brings OpenAPI into an application. The LaunchPad SDK adds it to every ASP.NET Core application,
+and to another project, such as a library, that references <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code> or <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore.Mvc</code> itself, as an operation
+is described only where the project that declares its host references OpenAPI. A library that gets those packages through another one, or that
+doesn’t use the SDK, references <code dir="auto">Rocket.Surgery.LaunchPad.OpenApi</code> itself: without it, its operations work and no document describes them, which
+LPAD1061 warns about on each Minimal API and controller host. (A document of the same name that another project registers lists them, with only what ASP.NET Core finds by itself.) Set <code dir="auto">LaunchPadEnableOpenApi</code> to <code dir="auto">false</code> to have no OpenAPI, in the application
+and in each library with hosts. That leaves the viewer out too, and in a library it turns the warning off, with or without the SDK.</p>
 <p>When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets a generated operation transformer for what metadata can’t
 say. It is registered on the endpoint itself: <code dir="auto">Map{Host}()</code> calls <code dir="auto">AddOpenApiOperationTransformer</code>, and a controller action carries a
 convention attribute that adds the same metadata to the action. The application registers nothing, and nothing is read by reflection when the
@@ -1192,7 +1256,7 @@ document is built.</p>
 <p><strong>Union cases.</strong> Each error status of a union response is a <code dir="auto">oneOf</code> of one schema per case, with a discriminator on <code dir="auto">case</code>. A case’s
 schema, <code dir="auto">{Case}Problem</code> in the components, is the ProblemDetails with <code dir="auto">case</code> (an enum of the case name) and the case’s members:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="yaml"><code><div class="ec-line"><div class="code"><span style="--0:#7FDBCA;--1:#111111">RocketNotFoundProblem</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#111111">allOf</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">        </span></span><span style="--0:#D6DEEB;--1:#403F53">- </span><span style="--0:#7FDBCA;--1:#111111">$ref</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#ECC48D;--1:#984E4D">#/components/schemas/ProblemDetails</span><span style="--0:#D9F5DD;--1:#111111">'</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">        </span></span><span style="--0:#D6DEEB;--1:#403F53">- </span><span style="--0:#7FDBCA;--1:#111111">type</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#ECC48D;--1:#3B61B0">object</span></div></div><div class="ec-line"><div class="code"><span class="indent">          </span><span style="--0:#7FDBCA;--1:#111111">required</span><span style="--0:#D6DEEB;--1:#403F53">: [</span><span style="--0:#ECC48D;--1:#3B61B0">case</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span class="indent">          </span><span style="--0:#7FDBCA;--1:#111111">properties</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">              </span><span style="--0:#7FDBCA;--1:#111111">case</span><span style="--0:#D6DEEB;--1:#403F53">: { </span><span style="--0:#7FDBCA;--1:#111111">type</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#ECC48D;--1:#3B61B0">string</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#111111">enum</span><span style="--0:#D6DEEB;--1:#403F53">: [</span><span style="--0:#ECC48D;--1:#3B61B0">RocketNotFound</span><span style="--0:#D6DEEB;--1:#403F53">] }</span></div></div><div class="ec-line"><div class="code"><span class="indent">              </span><span style="--0:#7FDBCA;--1:#111111">id</span><span style="--0:#D6DEEB;--1:#403F53">: { </span><span style="--0:#7FDBCA;--1:#111111">type</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#ECC48D;--1:#3B61B0">string</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#111111">format</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#ECC48D;--1:#3B61B0">uuid</span><span style="--0:#D6DEEB;--1:#403F53"> }</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="RocketNotFoundProblem:    allOf:        - $ref: &#x27;#/components/schemas/ProblemDetails&#x27;        - type: object          required: [case]          properties:              case: { type: string, enum: [RocketNotFound] }              id: { type: string, format: uuid }"><div></div></button></div></figure></div>
-<p>A 400 that the endpoint also answers for a value it can’t bind keeps its plain ProblemDetails schema, since that problem has no case.</p>
+<p>A 400 that the endpoint also answers for a value it can’t bind is an <code dir="auto">anyOf</code> of the cases and that problem, which has no case.</p>
 </li>
 <li>
 <p><strong>Created.</strong> A <code dir="auto">[Creates]</code> response’s 201 has a <code dir="auto">Location</code> header.</p>
@@ -1205,7 +1269,8 @@ header.</p>
 <p><strong>Deprecated.</strong> The operation of an <code dir="auto">[Obsolete]</code> request is <code dir="auto">deprecated: true</code> (see <a href="#deprecating-an-operation">deprecating an operation</a>).</p>
 </li>
 <li>
-<p><strong>Authorization.</strong> The 401 has a <code dir="auto">WWW-Authenticate</code> header.</p>
+<p><strong>Authorization.</strong> The 401 has a <code dir="auto">WWW-Authenticate</code> header, and the scopes of the request are
+<a href="../../concepts/authorization/#what-the-openapi-documents-say">security requirements</a>.</p>
 </li>
 <li>
 <p><strong>XML documentation.</strong> The summaries of the request type, its response type and each union error case describe their schemas, and
@@ -1229,11 +1294,11 @@ schema or the route, query and header parameters:</p>
 <tbody>
 <tr>
 <td><code dir="auto">[NotNull]</code></td>
-<td>required</td>
+<td>required, and not <code dir="auto">null</code></td>
 </tr>
 <tr>
 <td><code dir="auto">[NotEmpty]</code></td>
-<td>required, <code dir="auto">minLength: 1</code> (<code dir="auto">minItems: 1</code>)</td>
+<td>the same, and <code dir="auto">minLength: 1</code> (<code dir="auto">minItems: 1</code>)</td>
 </tr>
 <tr>
 <td><code dir="auto">[MinLength]</code>, <code dir="auto">[MaxLength]</code>, <code dir="auto">[Length]</code></td>
@@ -1265,22 +1330,39 @@ schema or the route, query and header parameters:</p>
 bound that is not a number, and rules a schema can’t state (<code dir="auto">[Must]</code>, <code dir="auto">[ValidateWith]</code>, <code dir="auto">[IsEnumName]</code>, <code dir="auto">[PrecisionScale]</code>, <code dir="auto">[Equal]</code>,
 <code dir="auto">[NotEqual]</code>, <code dir="auto">[Null]</code>, <code dir="auto">[Empty]</code>). A pattern is written as ECMA-262 says it, and left out where it can’t
 (<a href="../../concepts/validation/#patterns">patterns</a>). The rules a <code dir="auto">Validate</code> function declares reach the document through
-<code dir="auto">Rocket.Surgery.LaunchPad.Validation.AspNetCore</code>. The rules constrain the request type’s schema in the
+<code dir="auto">Rocket.Surgery.LaunchPad.OpenApi</code>. The rules constrain the request type’s schema in the
 components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.</p>
+<p>A document accepts a little more than the rule in three places, which a schema can’t say or says otherwise: <code dir="auto">[NotEmpty]</code> refuses text of
+white space only, <code dir="auto">[Url]</code> takes <code dir="auto">http</code> and <code dir="auto">https</code> addresses only, and a length counts UTF-16 characters, where a schema counts one for an emoji.</p>
 </li>
 </ul>
-<p>Domain primitives are described by the Primitives package’s own transformer (see <a href="../../concepts/domain-primitives/">domain primitives</a>). LaunchPad’s
-OpenAPI filters for hand-written endpoints (<code dir="auto">OpenApiJoint</code>: operation ids, parameter names, the 201 header, the 401/403 header, media types)
-skip generated endpoints, which carry <code dir="auto">GeneratedCodeAttribute</code> metadata with the tool <code dir="auto">Rocket.Surgery.LaunchPad.Api</code>.</p>
+<p>Domain primitives are described by the Primitives package’s own transformer (see <a href="../../concepts/domain-primitives/">domain primitives</a>). Generated endpoints
+carry <code dir="auto">GeneratedCodeAttribute</code> metadata with the tool <code dir="auto">Rocket.Surgery.LaunchPad.Api</code>, and the rest of LaunchPad’s transformers leave them alone.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="hand-written-endpoints">Hand-written endpoints</h4><a class="sl-anchor-link" href="#hand-written-endpoints"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Hand-written endpoints”</span></a></div>
+<p><code dir="auto">OpenApiJoint</code> in <code dir="auto">Rocket.Surgery.LaunchPad.OpenApi</code> completes what ASP.NET Core says of a hand-written endpoint, and changes nothing the
+server binds or answers with:</p>
+<ul>
+<li><strong>Parameters</strong> keep the names the server binds, so <code dir="auto">user_id</code> is <code dir="auto">user_id</code>. A path parameter has the name its path has, also where the
+action’s parameter differs in case, and one that no parameter of the endpoint binds is described as text.</li>
+<li><strong>Operation IDs</strong>: a controller action without one gets the name of its action (<code dir="auto">List</code>). Where a document has several of that name, the
+controller’s name comes first (<code dir="auto">RocketsList</code>, <code dir="auto">CrewList</code>). An endpoint name or an ID of your own stays. An endpoint with several verbs has
+one name for all of them, so the first keeps it and the others get their verb after it (<code dir="auto">Launch</code>, <code dir="auto">LaunchPut</code>).</li>
+<li><strong>Media types</strong>: MVC adds <code dir="auto">text/plain</code> and the patch types to every action. They are left out where the endpoint has another media type,
+and stay where they are all it has.</li>
+<li><strong>Headers</strong>: a declared 201 has the <code dir="auto">Location</code> header and a declared 401 has <code dir="auto">WWW-Authenticate</code>. A declared 403 has <code dir="auto">WWW-Authenticate</code>
+only where the server sends it, which is where the endpoint has <code dir="auto">RequireAccessOf</code> for a request whose rules name a scope. A header the
+application describes itself stays as it is.</li>
+</ul>
 <div class="sl-heading-wrapper level-h3"><h3 id="viewing-the-documents">Viewing the documents</h3><a class="sl-anchor-link" href="#viewing-the-documents"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Viewing the documents”</span></a></div>
 <p><code dir="auto">Rocket.Surgery.LaunchPad.Scalar</code> serves the documents and the <a href="https://scalar.com">Scalar</a> viewer for them, with no code of your own. Its
 <code dir="auto">ScalarJoint</code> runs after LaunchPad’s <code dir="auto">OpenApiJoint</code> and, once <code dir="auto">ConfigureDovetail()</code> has built the <code dir="auto">WebApplication</code>, maps
 <code dir="auto">/openapi/{documentName}.json</code> and the viewer at <code dir="auto">/scalar</code>. The viewer offers every document the application registered: <code dir="auto">v1</code>, and one for
-each audience and version of its operations (<code dir="auto">private</code>, <code dir="auto">internal-v2</code>, <code dir="auto">public-v2</code>, …), whoever registered it.</p>
+each audience and version of its operations (<code dir="auto">private</code>, <code dir="auto">internal-v2</code>, <code dir="auto">public-v2</code>, …), whoever registered it. A document that lists no
+endpoint comes last, so the viewer doesn’t open on an empty <code dir="auto">v1</code> where every operation is a generated one.</p>
 <p>Both are served in every environment (ADR-0018): an API’s description is no secret, its authorization is what protects it, and a front end
 team needs the private document of the deployed application. An application that calls <code dir="auto">app.MapOpenApi()</code> itself keeps its own mapping,
 since the joint maps its endpoints after the application’s.</p>
-<p>The LaunchPad SDK adds the package to every ASP.NET Core application, as <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code> gives each one OpenAPI. An
+<p>The LaunchPad SDK adds the package to every ASP.NET Core application that hasn’t turned OpenAPI off. An
 application that doesn’t want its documents published sets <code dir="auto">LaunchPadEnableScalar</code> to <code dir="auto">false</code> in its project and maps the documents it
 chooses. Without the SDK, reference the package. It is native AOT compatible: it builds with <code dir="auto">IsAotCompatible</code>, as Scalar.AspNetCore does,
 so the trim and AOT analyzers check it, and <code dir="auto">Sample.Minimal</code> references it.</p>
@@ -1359,7 +1441,7 @@ the client is generated from.</p>
 <ul>
 <li>
 <p><strong>Nested request types.</strong> Microsoft.AspNetCore.OpenApi names a schema after the type’s simple name, so <code dir="auto">GetRocket.Request</code> and
-<code dir="auto">CreateRocket.Request</code> would both be <code dir="auto">Request</code>. LaunchPad’s OpenAPI joint (Rocket.Surgery.LaunchPad.AspNetCore) names them with their
+<code dir="auto">CreateRocket.Request</code> would both be <code dir="auto">Request</code>. LaunchPad’s OpenAPI joint (Rocket.Surgery.LaunchPad.OpenApi) names them with their
 container (<code dir="auto">CreateRocketRequest</code>); an application that calls <code dir="auto">AddOpenApi()</code> itself does the same:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="csharp"><code><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#3B61B0">builder</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Services</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">AddOpenApi</span><span style="--0:#D6DEEB;--1:#403F53">(options </span><span style="--0:#7FDBCA;--1:#096E72">=></span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">options</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">CreateSchemaReferenceId</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> type </span><span style="--0:#7FDBCA;--1:#096E72">=></span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#B2CCD6;--1:#3B61B0">type</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Type</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">DeclaringType</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#7FDBCA;--1:#096E72">is</span><span style="--0:#D6DEEB;--1:#403F53"> { } outer </span><span style="--0:#C792EA;--1:#8844AE">&#x26;&#x26;</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">!</span><span style="--0:#B2CCD6;--1:#3B61B0">type</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Type</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">IsGenericType</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#7FDBCA;--1:#096E72">?</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">outer</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Name</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">+</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">type</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Type</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#FAF39F;--1:#111111">Name</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#7FDBCA;--1:#096E72">:</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#3B61B0">OpenApiOptions</span><span style="--0:#C792EA;--1:#8844AE">.</span><span style="--0:#82AAFF;--1:#3B61B0">CreateDefaultSchemaReferenceId</span><span style="--0:#D6DEEB;--1:#403F53">(type));</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="builder.Services.AddOpenApi(options => options.CreateSchemaReferenceId = type =>    type.Type.DeclaringType is { } outer &#x26;&#x26; !type.Type.IsGenericType        ? outer.Name + type.Type.Name        : OpenApiOptions.CreateDefaultSchemaReferenceId(type));"><div></div></button></div></figure></div>
 </li>
@@ -1598,11 +1680,6 @@ filters don’t apply. <code dir="auto">foundation/test/Api/Aot</code> publishes
 <td>A stream operation on a GraphQL host is skipped.</td>
 </tr>
 <tr>
-<td>LPAD1016</td>
-<td>Info</td>
-<td>An operation is skipped because Keryx can’t dispatch it on that host.</td>
-</tr>
-<tr>
 <td>LPAD1017</td>
 <td>Error</td>
 <td>The host’s transport can’t be inferred, or its library isn’t referenced.</td>
@@ -1767,9 +1844,15 @@ filters don’t apply. <code dir="auto">foundation/test/Api/Aot</code> publishes
 <td>Error</td>
 <td>An operation or its host allows anyone, but its request has an access rule.</td>
 </tr>
+<tr>
+<td>LPAD1061</td>
+<td>Warning</td>
+<td>A library with a Minimal API or controller host doesn’t reference OpenAPI, so no document describes it.</td>
+</tr>
 </tbody>
 </table>
-<p>LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren’t reused.</p>
+<p>LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for
+other mediators. The IDs aren’t reused.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="limitations">Limitations</h2><a class="sl-anchor-link" href="#limitations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Limitations”</span></a></div>
 <ul>
 <li>The generators don’t configure Asp.Versioning’s reader: a host with <code dir="auto">VersionInQueryString</code> is read from the <code dir="auto">api-version</code> query string

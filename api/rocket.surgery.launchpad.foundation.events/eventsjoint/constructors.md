@@ -14,7 +14,7 @@ A joint that registers the [IEventPublisher](/LaunchPad/api/rocket.surgery.launc
 - Name: `Constructor`
 
 ```csharp
-public class EventsJoint
+public sealed class EventsJoint
 {
     public EventsJoint()
     {

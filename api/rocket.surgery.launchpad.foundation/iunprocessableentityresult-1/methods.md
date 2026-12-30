@@ -32,7 +32,7 @@ public interface IUnprocessableEntityResult<TResult>
 ## Parameters
 
 - `problem` ([UnprocessableEntity](/LaunchPad/api/rocket.surgery.launchpad.foundation/unprocessableentity.md))
-  The failures, by property name.
+  The failures, by the path of the member each is about.
 
 ## Returns
 

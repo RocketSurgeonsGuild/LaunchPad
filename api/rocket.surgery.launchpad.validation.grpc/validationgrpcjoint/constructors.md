@@ -5,7 +5,7 @@
 - Kind: `Constructors`
 - Members: `1`
 
-Turns a `Validation.ValidationFailedException` into an `StatusCode.InvalidArgument` status with the failures in a trailer, and sends the warnings of a call that succeeded in a trailer too. Implements the `Joints.IServiceJoint`
+Turns a `Validation.ValidationFailedException` into an `StatusCode.InvalidArgument` status with the failures in a trailer, and sends the warnings of a call in a trailer too, whether it succeeded or not. Implements the `Joints.IServiceJoint`
 
 <a id="constructor"></a>
 
@@ -14,7 +14,7 @@ Turns a `Validation.ValidationFailedException` into an `StatusCode.InvalidArgume
 - Name: `Constructor`
 
 ```csharp
-public class ValidationGrpcJoint
+public sealed class ValidationGrpcJoint
 {
     public ValidationGrpcJoint()
     {

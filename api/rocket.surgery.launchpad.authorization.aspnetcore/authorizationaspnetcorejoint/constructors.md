@@ -14,7 +14,7 @@ Registers who the caller is in an HTTP request, a Blazor Server session and a ca
 - Name: `Constructor`
 
 ```csharp
-public class AuthorizationAspNetCoreJoint
+public sealed class AuthorizationAspNetCoreJoint
 {
     public AuthorizationAspNetCoreJoint()
     {

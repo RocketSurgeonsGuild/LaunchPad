@@ -15,12 +15,12 @@ The Assigned type is used to differentiate between not set and set input values.
 - Name: `Empty(T?)`
 - Modifiers: `static`
 - Returns: [Assigned<T>](/LaunchPad/api/rocket.surgery.launchpad.foundation/assigned-1.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Assigned.cs#L47)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Assigned.cs#L47)
 
 Creates an empty Assigned that provides a default value.
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public static Assigned<T> Empty(
         T? defaultValue = default(T?))
@@ -43,12 +43,12 @@ public class Assigned<T>
 - Name: `Equals(object?)`
 - Modifiers: `override`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Assigned.cs#L91)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Assigned.cs#L91)
 
 Compares this `Foundation.Assigned`1` value to another value.
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public override bool Equals(
         object? obj)
@@ -73,12 +73,12 @@ public class Assigned<T>
 
 - Name: `Equals(Assigned<T>)`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Assigned.cs#L113)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Assigned.cs#L113)
 
 Compares this `Foundation.Assigned`1` value to another value.
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public bool Equals(
         Assigned<T>? other)
@@ -104,12 +104,12 @@ public class Assigned<T>
 - Name: `GetHashCode`
 - Modifiers: `override`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Assigned.cs#L100)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Assigned.cs#L100)
 
 Serves as a hash function for a `Foundation.Assigned`1` object.
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public override int GetHashCode()
     {
@@ -130,12 +130,12 @@ public class Assigned<T>
 - Name: `op_Equality(Assigned<T>, Assigned<T>)`
 - Modifiers: `static`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Assigned.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Assigned.cs#L18)
 
 Operator call through to Equals
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public static bool operator ==(
         Assigned<T> left,
@@ -165,12 +165,12 @@ public class Assigned<T>
 - Name: `op_Implicit(T)`
 - Modifiers: `static`
 - Returns: [Assigned<T>](/LaunchPad/api/rocket.surgery.launchpad.foundation/assigned-1.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Assigned.cs#L35)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Assigned.cs#L35)
 
 Implicitly creates a new `Foundation.Assigned`1` from the given value.
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public static implicit operator Assigned<T>(
         T value)
@@ -192,12 +192,12 @@ public class Assigned<T>
 - Name: `op_Implicit(Assigned<T>)`
 - Modifiers: `static` `nullable`
 - Returns: `T?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Assigned.cs#L40)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Assigned.cs#L40)
 
 Implicitly gets the Assigned value.
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public static implicit operator T?(
         Assigned<T> assigned)
@@ -219,12 +219,12 @@ public class Assigned<T>
 - Name: `op_Inequality(Assigned<T>, Assigned<T>)`
 - Modifiers: `static`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Assigned.cs#L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Assigned.cs#L28)
 
 Operator call through to Equals
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public static bool operator !=(
         Assigned<T> left,
@@ -253,12 +253,12 @@ public class Assigned<T>
 - Name: `ToString`
 - Modifiers: `override`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Assigned.cs#L80)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Assigned.cs#L80)
 
 Provides the name string.
 
 ```csharp
-public class Assigned<T>
+public sealed class Assigned<T>
 {
     public override string ToString()
     {

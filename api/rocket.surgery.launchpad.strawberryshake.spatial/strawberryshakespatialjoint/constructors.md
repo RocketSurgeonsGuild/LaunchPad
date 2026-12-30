@@ -14,7 +14,7 @@ Adds the spatial serializers to StrawberryShake
 - Name: `Constructor`
 
 ```csharp
-public class StrawberryShakeSpatialJoint
+public sealed class StrawberryShakeSpatialJoint
 {
     public StrawberryShakeSpatialJoint()
     {

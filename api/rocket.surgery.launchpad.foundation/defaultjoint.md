@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.684`
+- Version: `2.0.1-beta.685`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.be8e9a7878d5fc35aa35b2f6d7f202854aa8975b/foundation/src/Foundation/Joints/DefaultJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Foundation/Joints/DefaultJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 The joint every LaunchPad application starts from. Implements the `Joints.IServiceJoint`
@@ -15,7 +15,7 @@ The joint every LaunchPad application starts from. Implements the `Joints.IServi
 ```csharp
 namespace Rocket.Surgery.LaunchPad.Foundation.Joints;
 
-public class DefaultJoint
+public sealed class DefaultJoint
     : Joinery.Dovetail.Infrastructure.IDovetailJoint,
       Joinery.Dovetail.Joints.IServiceJoint
 {

@@ -14,7 +14,7 @@ A joint that adds the standard resilience handler to every `Http.HttpClient` the
 - Name: `Constructor`
 
 ```csharp
-public class StandardResilienceJoint
+public sealed class StandardResilienceJoint
 {
     public StandardResilienceJoint()
     {
