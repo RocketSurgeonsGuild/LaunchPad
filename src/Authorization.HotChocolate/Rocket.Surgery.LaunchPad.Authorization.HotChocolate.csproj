@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- Not IsAotCompatible, as Rocket.Surgery.LaunchPad.HotChocolate isn't: Hot Chocolate's server isn't usable under native AOT yet. -->
+        <PackageDescription>LaunchPad's access rules in a Hot Chocolate GraphQL server: a query, a mutation, a subscription and its events send their requests as the user of the GraphQL request, over HTTP and over a WebSocket.</PackageDescription>
+        <PackageTags>$(PackageTags);dovetail;hotchocolate;graphql;authorization;scopes;policies;security</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="HotChocolate" />
+        <PackageReference Include="HotChocolate.Execution.Abstractions" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Its error filter gives a refusal that is thrown its code. -->
+        <ProjectReference Include="..\HotChocolate\Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
+        <ProjectReference Include="..\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
+    </ItemGroup>
+</Project>

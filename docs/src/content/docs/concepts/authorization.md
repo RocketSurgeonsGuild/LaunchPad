@@ -9,9 +9,8 @@ from another handler. A request that states nothing is a build error, and is ref
 
 :::caution[In progress]
 The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324)). This page describes what works: the rules,
-the check in the mediator, and [ASP.NET Core](#aspnet-core). These parts are not there yet:
+the check in the mediator, [ASP.NET Core](#aspnet-core) and [GraphQL](#graphql). These parts are not there yet:
 
-- the caller of a GraphQL field;
 - service identities for background work;
 - a caller's own stored answers: until then [idempotency keys](../../guides/api-generators/) belong to an operation and not to a caller, unless
   the application registers an `IIdempotencyScope`, so a caller who may send a request can get the answer another one got for the same key;
@@ -237,6 +236,60 @@ A caller who is refused at an endpoint gets the same answer as one the mediator 
 The authentication scheme answers first. If it redirects to a sign-in page or writes a page of its own, that is the answer over HTTP, and its own
 challenge stays. A gRPC client always gets the status. An application that registers its own `IAuthorizationMiddlewareResultHandler` keeps it, and
 answers refusals itself.
+
+## GraphQL
+
+HotChocolate opens service scopes of its own: one for each query field, for each operation over a WebSocket and for each event of a subscription.
+A caller belongs to one scope, so without help nobody is the caller there. `Rocket.Surgery.LaunchPad.Authorization.HotChocolate` hands the caller of
+the operation to all of them. Reference it in the application, beside the package for ASP.NET Core:
+
+```xml
+<PackageReference Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" Version="1.0.0" />
+```
+
+| The request is sent                                   | The caller                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
+| in a query or mutation over HTTP                      | the user of the HTTP request                                                    |
+| in an operation over a WebSocket                      | the user who opened the connection                                              |
+| when a subscription begins, and in each of its events | the user who began it, whoever caused the event                                 |
+| in an operation your code executes                    | the caller of the service scope it was given with `SetServices(...)`, or nobody |
+
+- **The mediator checks each field that sends a request.** A refusal is an error on that field with the code `UNAUTHENTICATED` or `FORBIDDEN`, whether
+  it was a case of the response or an exception. As with any GraphQL error, a field that can't be null takes the whole result with it.
+- **The user of a WebSocket is the `HttpContext.User` of its connection.** HotChocolate's `DefaultSocketSessionInterceptor` reads it for each
+  operation. Derive yours from it, and set that user in `OnConnectAsync` if your clients send their token in the first message. One
+  that overrides `OnRequestAsync` and doesn't call its base has no caller, and guarded requests are refused.
+- **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it.
+- **A data loader with a service scope of its own has no caller**, and HotChocolate's `[DataLoader]` methods have one unless they say
+  `ServiceScope = DataLoaderServiceScope.OriginalScope`. Set that on one that sends guarded requests.
+- **Take `ISender` as a parameter of the field's method, not in the constructor of its class.** HotChocolate makes a resolver class once, with the
+  services of the operation that needs it first, and keeps it for everyone. The caller answers only while their own operation runs, so such a
+  class is refused for everyone else. Register the class as a scoped service if it needs the constructor.
+- **For a schema with a name**, call `AddGraphQLServer("name").UseOperationCaller()`, from the namespace
+  `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`. The Joint does it for the application's default schema. Without it, operations over a
+  WebSocket and events have no caller there.
+- **A field that reads the database itself sends no request**, so no rule is asked. That is how most queries are written: guard those with
+  HotChocolate's `[Authorize]`.
+
+### What the schema says
+
+A [generated mutation](../../guides/api-generators/#graphql-mutations) shows the rules of its request in HotChocolate's own directives:
+
+```graphql
+type Mutation {
+    launchRocket(request: LaunchRocketRequest!): RocketModel! @requiresScopes(scopes: [["rockets:write"]])
+    abortLaunch(request: AbortLaunchRequest!): RocketModel! @authenticated
+}
+```
+
+`@requiresScopes` lists sets of scopes, and a caller needs every scope of one set. `[RequireScope("a")]` beside `[RequireAnyScope("b", "c")]` is
+`[["a", "b"], ["a", "c"]]`. Rules that make more than 16 sets show the first 16. `[RequireSignedIn]` and `[RequirePolicy]` name no scopes and show
+`@authenticated`, and an `[AllowAnonymousRequest]` shows nothing.
+
+The directives describe the rules, for clients and for a gateway in front of the server. HotChocolate's server doesn't enforce them, the mediator does. A
+policy beside a scope isn't shown, so a caller with the scopes can still be refused. A role that [stands for scopes](#scopes-and-roles) isn't shown either, so a gateway
+would refuse a caller who has only the role. On a field you write yourself, add `[RequiresScopes("a")]` or
+`[Authenticated]` from `HotChocolate.Types.Composite`.
 
 ## What a refused caller gets
 

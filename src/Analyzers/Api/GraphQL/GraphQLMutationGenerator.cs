@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
@@ -24,12 +25,15 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var hosts = HostPipeline.Hosts(context, HostKind.GraphQLMutation);
-        context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
+        // HotChocolate has the directives since 16.
+        var hasDirectives = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName($"{Directives}.RequiresScopesAttribute") is { });
+        context.RegisterSourceOutput(hosts.Combine(hasDirectives), static (output, models) => Emit(output, models.Left, models.Right));
     }
 
+    private const string Directives = "HotChocolate.Types.Composite";
     private const string Generated = "global::Rocket.Surgery.LaunchPad.Api.Generated.GraphQL";
 
-    private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
+    private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts, bool hasDirectives)
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GraphQLHelpers.g.cs", GraphQLHelpers);
@@ -75,17 +79,17 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
                 operations.Add((operation, service));
             }
 
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GraphQL.g.cs"), Write(host, profile, operations));
+            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GraphQL.g.cs"), Write(host, profile, operations, hasDirectives));
         }
     }
 
-    private static string Write(HostModel host, ProfileModel profile, List<(OperationModel Operation, string Service)> operations)
+    private static string Write(HostModel host, ProfileModel profile, List<(OperationModel Operation, string Service)> operations, bool hasDirectives)
     {
         var version = typeof(GraphQLMutationGenerator).Assembly.GetName().Version;
         var mutations = Class(
                             host.Name,
                             Modifiers(Accessibility(host.Accessibility), SyntaxKind.PartialKeyword),
-                            operations.Select(o => Resolver(host, profile, o.Operation, o.Service))
+                            operations.Select(o => Resolver(host, profile, o.Operation, o.Service, hasDirectives))
                         )
                        .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.GraphQL", version));
         if (!host.DeclaresGraphQLType) mutations = mutations.AddAttributeLists(Attribute("global::HotChocolate.Types.ExtendObjectType", Arg(Literal("Mutation"))));
@@ -131,7 +135,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
             Lambda("descriptor", Invoke(Member(Id("descriptor"), "Name"), Literal(name)))
         );
 
-    private static CodeMethod Resolver(HostModel host, ProfileModel profile, OperationModel operation, string service)
+    private static CodeMethod Resolver(HostModel host, ProfileModel profile, OperationModel operation, string service, bool hasDirectives)
     {
         var (Call, Awaited) = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
         var body = new List<CodeStatement>
@@ -186,6 +190,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         foreach (var policy in operation.Policies) attributes.Add(Attribute("global::HotChocolate.Authorization.Authorize", Arg("Policy", Literal(policy))));
         if (!operation.Roles.IsEmpty) attributes.Add(Attribute("global::HotChocolate.Authorization.Authorize", Arg("Roles", NewArray(Type("string"), operation.Roles.Select(r => (CodeExpression)Literal(r))))));
         if (operation.AllowAnonymous) attributes.Add(Attribute("global::HotChocolate.Authorization.AllowAnonymous"));
+        if (hasDirectives) attributes.AddRange(Published(operation));
 
         return Method(
                             Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword),
@@ -200,6 +205,17 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
                         )
                        .WithAttributeLists(attributes);
         // No doc comment: HotChocolate would describe the field with it when the operation has no summary of its own.
+    }
+
+    // What the request's access rules ask, for the clients and gateways that read the schema: @requiresScopes with a list for each set of scopes
+    // that is enough, or @authenticated where the rules name none. HotChocolate asks neither, and the mediator all of the rules.
+    private static IEnumerable<CodeAttribute> Published(OperationModel operation)
+    {
+        if (!operation.HasAccessRules) return [];
+        var published = ScopeAlternatives.Of(operation.AccessRules).Alternatives;
+        return published.IsEmpty
+            ? [Attribute($"global::{Directives}.Authenticated")]
+            : published.Select(scopes => Attribute($"global::{Directives}.RequiresScopes", [.. scopes.Select(scope => Arg(Literal(scope)))]));
     }
 
     private const string GraphQLHelpers = """

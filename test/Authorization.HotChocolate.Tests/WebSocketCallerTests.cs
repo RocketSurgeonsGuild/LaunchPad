@@ -1,0 +1,186 @@
+using HotChocolate.AspNetCore;
+using HotChocolate.AspNetCore.Subscriptions;
+using HotChocolate.AspNetCore.Subscriptions.Protocols;
+using HotChocolate.Execution;
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+
+using Rocket.Surgery.LaunchPad.Authorization.HotChocolate;
+
+namespace Authorization.HotChocolate.Tests;
+
+/// <summary>The caller of an operation over a WebSocket, and of a subscription: the user who opened it, whoever else is around.</summary>
+public class WebSocketCallerTests
+{
+    private const string News = "subscription { news { text subscribedBy whoAmI whoAmIInItsScope whoAreWe whoAreWeInItsScope whoLoads } }";
+
+    private static string Of(System.Text.Json.Nodes.JsonNode result)
+    {
+        var news = result["data"]!["news"]!;
+        // Whoever asked for the news, and as whom each of its fields sends: once when they all agree.
+        var everyone = news.AsObject().Where(it => it.Key != "text").Select(it => it.Value!.ToString()).ToArray();
+        return $"{news["text"]}: {( everyone.Distinct().Count() == 1 ? everyone[0] : news.ToJsonString() )}";
+    }
+
+    [Test]
+    public async Task Should_Have_The_User_Who_Opened_The_Connection()
+    {
+        await using var app = await Application.Start();
+        await using var alice = await Connection.Open(app, Application.Alice);
+        await using var bob = await Connection.Open(app, Application.Bob);
+        await using var nobody = await Connection.Open(app, null);
+
+        foreach (var (connection, name, launched) in ((Connection, string, string)[])[(alice, "alice", "alice"), (bob, "bob", "FORBIDDEN"), (nobody, "Unauthorized", "UNAUTHENTICATED")])
+        {
+            var data = ( await connection.Execute("{ whoAmI whoAmIInItsScope pads { whoAmI } }") )["data"]!;
+            await data["whoAmI"]!.ToString().Should().BeEqualTo(name);
+            await data["whoAmIInItsScope"]!.ToString().Should().BeEqualTo(name);
+            await data["pads"]![0]!["whoAmI"]!.ToString().Should().BeEqualTo(name);
+            var launch = await connection.Execute("mutation { launchRocket(request: { rocket: \"Falcon\" }) { by } }");
+            await ( launch["errors"] is { } ? launch.Answer("launchRocket") : launch["data"]!["launchRocket"]!["by"]!.ToString() ).Should().BeEqualTo(launched);
+        }
+    }
+
+    /// <summary>Bob's request raises the event, and runs the code that hands it to alice's subscription.</summary>
+    [Test]
+    public async Task Should_Have_The_Subscriber_In_An_Event_That_Another_User_Raised()
+    {
+        await using var app = await Application.Start();
+        await using var alice = await Connection.Open(app, Application.Alice);
+        await using var bob = await Connection.Open(app, Application.Bob);
+        await using var nobody = await Connection.Open(app, null);
+        await alice.Subscribe(News);
+        await bob.Subscribe(News);
+        await nobody.Subscribe(News);
+        await app.Services.GetRequiredService<Listeners>().Wait(3);
+
+        foreach (var (user, name) in ((string?, string)[])[(Application.Bob, "bob"), (Application.Dana, "dana"), (null, "nobody"), (Application.Alice, "alice")])
+        {
+            var announced = await app.Post(user, $"mutation {{ announce(request: {{ text: \"from {name}\" }}) {{ by }} }}");
+            await announced["data"]!["announce"]!["by"]!.ToString().Should().BeEqualTo(name);
+            await Of(await alice.Next()).Should().BeEqualTo($"from {name}: alice");
+            await Of(await bob.Next()).Should().BeEqualTo($"from {name}: bob");
+            await Of(await nobody.Next()).Should().BeEqualTo($"from {name}: Unauthorized");
+        }
+    }
+
+    /// <summary>Nothing but the scope of the event, where an application resolves queries in the scope of their operation.</summary>
+    [Test]
+    public async Task Should_Have_The_Subscriber_Where_No_Field_Has_A_Scope_Of_Its_Own()
+    {
+        await using var app = await Application.Start(schema => schema.ModifyOptions(options => options.DefaultQueryDependencyInjectionScope = DependencyInjectionScope.Request));
+        await using var alice = await Connection.Open(app, Application.Alice);
+        await ( await alice.Execute("{ whoAmI }") ).Answer("whoAmI").Should().BeEqualTo("alice");
+        await alice.Subscribe(News);
+        await app.Services.GetRequiredService<Listeners>().Wait(1);
+        await app.Post(Application.Bob, "mutation { announce(request: { text: \"one\" }) { by } }");
+        await Of(await alice.Next()).Should().BeEqualTo("one: alice");
+    }
+
+    /// <summary>One field alone, which nothing before it gave the caller to the scope Hot Chocolate opened for the event.</summary>
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Have_The_Subscriber_In_The_First_Field_Of_An_Event(
+        [Matrix("headline", "headlineInItsScope")] string root,
+        [Matrix("whoAmI", "whoAmIInItsScope", "whoAreWe", "whoAreWeInItsScope", "whoLoads")] string field
+    )
+    {
+        await using var app = await Application.Start();
+        await using var alice = await Connection.Open(app, Application.Alice);
+        await alice.Subscribe($"subscription {{ news: {root} {{ text {field} }} }}");
+        await app.Services.GetRequiredService<Listeners>().Wait(1);
+        await app.Post(Application.Bob, "mutation { announce(request: { text: \"one\" }) { by } }");
+        await Of(await alice.Next()).Should().BeEqualTo("one: alice");
+    }
+
+    [Test]
+    public async Task Should_Have_The_Subscriber_Over_Server_Sent_Events()
+    {
+        await using var app = await Application.Start();
+        using var alice = await app.Listen(Application.Alice, News);
+        using var nobody = await app.Listen(null, News);
+        await app.Services.GetRequiredService<Listeners>().Wait(2);
+        await app.Post(Application.Bob, "mutation { announce(request: { text: \"one\" }) { by } }");
+        await Of(await alice.NextEvent()).Should().BeEqualTo("one: alice");
+        await Of(await nobody.NextEvent()).Should().BeEqualTo("one: Unauthorized");
+    }
+
+    [Test]
+    public async Task Should_End_The_Caller_With_The_Event()
+    {
+        await using var app = await Application.Start();
+        await using var alice = await Connection.Open(app, Application.Alice);
+        await alice.Subscribe(News);
+        await app.Services.GetRequiredService<Listeners>().Wait(1);
+        await app.Post(Application.Bob, "mutation { announce(request: { text: \"one\" }) { by } }");
+        await Of(await alice.Next()).Should().BeEqualTo("one: alice");
+        // The connection and its subscription are still open.
+        var kept = app.Services.GetRequiredService<KeptSenders>()["alice"];
+        var until = DateTimeOffset.UtcNow.AddSeconds(20);
+        string who;
+        while (( who = await Sends.Who(kept, Application.Cancellation) ) != "Unauthorized" && DateTimeOffset.UtcNow < until) await Task.Delay(20, Application.Cancellation);
+        await who.Should().BeEqualTo("Unauthorized");
+    }
+
+    /// <summary>The ambient <c>HttpContext</c> is alice's own, and still nobody said whose the operation is.</summary>
+    [Test]
+    public async Task Should_Have_No_Caller_With_An_Interceptor_That_Does_Not_Call_Its_Base()
+    {
+        await using var app = await Application.Start(schema => schema.AddSocketSessionInterceptor<SaysNothing>());
+        await using var alice = await Connection.Open(app, Application.Alice);
+        await ( await alice.Execute("{ whoAmI }") ).Answer("whoAmI").Should().BeEqualTo("Unauthorized");
+        await ( await alice.Execute("{ whoAmIInItsScope }") ).Answer("whoAmIInItsScope").Should().BeEqualTo("Unauthorized");
+        await ( await alice.Execute("mutation { launchRocket(request: { rocket: \"Falcon\" }) { by } }") ).Answer("launchRocket").Should().BeEqualTo("UNAUTHENTICATED");
+        await alice.Subscribe(News);
+        await app.Services.GetRequiredService<Listeners>().Wait(1);
+        await app.Post(Application.Alice, "mutation { announce(request: { text: \"one\" }) { by } }");
+        await Of(await alice.Next()).Should().BeEqualTo("one: Unauthorized");
+        // Over HTTP nothing changed.
+        await ( await app.Post(Application.Alice, "{ whoAmI }") ).Answer("whoAmI").Should().BeEqualTo("alice");
+    }
+
+    /// <summary>A browser can't send a header with a WebSocket, so applications sign the user in from its first message.</summary>
+    [Test]
+    public async Task Should_Have_The_User_Whom_The_First_Message_Signs_In()
+    {
+        await using var app = await Application.Start(schema => schema.AddSocketSessionInterceptor<SignsInFromTheFirstMessage>());
+        await using var alice = await Connection.Open(app, null, payload: new() { ["user"] = Application.Alice });
+        await using var bob = await Connection.Open(app, null, payload: new() { ["user"] = Application.Bob });
+        await ( await alice.Execute("{ whoAmI }") ).Answer("whoAmI").Should().BeEqualTo("alice");
+        await ( await bob.Execute("{ whoAmI }") ).Answer("whoAmI").Should().BeEqualTo("bob");
+    }
+
+    /// <summary>The joint knows the default schema only. In another one nobody is the caller until it says so too.</summary>
+    [Test]
+    [Arguments(false, "Unauthorized")]
+    [Arguments(true, "alice")]
+    public async Task Should_Have_The_User_In_Another_Schema_That_Asks_For_It(bool asks, string expected)
+    {
+        await using var app = await Application.Start(
+            configure: builder =>
+            {
+                var other = builder.Services.AddGraphQLServer("other").AddLaunches();
+                if (asks) other.UseOperationCaller();
+            },
+            map: app => app.MapGraphQL("/other", "other")
+        );
+        await using var alice = await Connection.Open(app, Application.Alice, "/other");
+        await ( await alice.Execute("{ whoAmI }") ).Answer("whoAmI").Should().BeEqualTo(expected);
+        await ( await app.Post(Application.Alice, "{ whoAmI }", "/other") ).Answer("whoAmI").Should().BeEqualTo("alice");
+    }
+
+    private sealed class SaysNothing : DefaultSocketSessionInterceptor
+    {
+        public override ValueTask OnRequestAsync(ISocketSession session, string operationSessionId, OperationRequestBuilder requestBuilder, CancellationToken cancellationToken = default) => default;
+    }
+
+    private sealed class SignsInFromTheFirstMessage : DefaultSocketSessionInterceptor
+    {
+        public override ValueTask<ConnectionStatus> OnConnectAsync(ISocketSession session, IOperationMessagePayload connectionInitMessage, CancellationToken cancellationToken = default)
+        {
+            session.Connection.HttpContext.User = HeaderAuthenticationHandler.User(connectionInitMessage.Payload!.Value.GetProperty("user").GetString()!);
+            return new(ConnectionStatus.Accept());
+        }
+    }
+}
