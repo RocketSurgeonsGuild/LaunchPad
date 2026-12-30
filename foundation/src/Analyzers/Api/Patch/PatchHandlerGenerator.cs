@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Mediators;
@@ -34,7 +35,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
         var candidates = context.SyntaxProvider
                                 .CreateSyntaxProvider(
                                      static (node, _) => node is ClassDeclarationSyntax declaration
-                                      && declaration.Modifiers.Any(m => m.Text == "partial")
+                                      && declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
                                       && declaration.Members.Any(IsGetRequest),
                                      static (syntax, cancellationToken) =>
                                          syntax.SemanticModel.GetDeclaredSymbol(syntax.Node, cancellationToken) is INamedTypeSymbol type
@@ -207,7 +208,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
     private const string HandlePatchMethod = "HandlePatch";
 
     private static bool IsGetRequest(MemberDeclarationSyntax member) =>
-        member is MethodDeclarationSyntax { Identifier.Text: GetRequestMethod } method && method.Modifiers.Any(m => m.Text == "partial");
+        member is MethodDeclarationSyntax { Identifier.Text: GetRequestMethod } method && method.Modifiers.Any(SyntaxKind.PartialKeyword);
 
     // The response of a unary request: the type argument of the request interface it implements.
     private static ITypeSymbol? Response(INamedTypeSymbol request)

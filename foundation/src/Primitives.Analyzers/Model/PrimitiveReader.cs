@@ -1058,7 +1058,7 @@ internal static class PrimitiveReader
         {
             if (declaredIn is null) return false;
             var insidePrivate = false;
-            for (var current = smartEnum; current is not null; current = current.ContainingType)
+            foreach (var current in ContainingTypes.SelfAndAround(smartEnum))
             {
                 if (SymbolEqualityComparer.Default.Equals(current, declaredIn)) return insidePrivate;
                 if (current.DeclaredAccessibility == Accessibility.Private) insidePrivate = true;
@@ -1080,10 +1080,7 @@ internal static class PrimitiveReader
                     foreach (var part in Restricted(pointer.PointedAtType)) yield return part;
                     break;
                 case INamedTypeSymbol named:
-                    for (var current = named; current is not null; current = current.ContainingType)
-                    {
-                        if (IsRestricted(current)) yield return current;
-                    }
+                    foreach (var part in ContainingTypes.SelfAndAround(named).Where(IsRestricted)) yield return part;
 
                     foreach (var argument in named.TypeArguments)
                     {

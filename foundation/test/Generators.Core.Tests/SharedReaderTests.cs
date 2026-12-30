@@ -15,6 +15,8 @@ public class SharedReaderTests : TestRecord
     [Arguments("internal abstract partial record Launches { public partial class Target; }", "partial record Launches")]
     [Arguments("public partial interface Launches { public partial class Target; }", "partial interface Launches")]
     [Arguments("public partial class Launches<T, @class> where T : class { public partial class Target; }", "partial class Launches<T, @class>")]
+    // it counts for the part it is on only, so a part that names a pointer needs it too
+    [Arguments("public static unsafe partial class Launches { public partial class Target; }", "static unsafe partial class Launches")]
     [Arguments("public partial class @struct { public partial class Target; }", "partial class @struct")]
     [Arguments("public partial class @required { public partial class Target; }", "partial class @required")]
     public async Task Should_Declare_A_Containing_Type_As_What_It_Is(string source, string expected)
@@ -54,11 +56,36 @@ public class SharedReaderTests : TestRecord
     }
 
     [Test]
-    public async Task Should_Read_Every_Type_Of_An_Assembly_Once()
+    public async Task Should_Read_Every_Type_Of_An_Assembly_Once_And_A_Nested_One_After_The_Type_Around_It()
     {
         var compilation = Compile("class A { class B<T> { struct C; } } namespace N { interface D; namespace M { enum E { One } } delegate void F(); }");
+        var types = AssemblyTypes.Of(compilation.Assembly, CancellationToken.None).Select(z => z.Name).ToArray();
 
-        await string.Join(" ", AssemblyTypes.Of(compilation.Assembly, CancellationToken.None).Select(z => z.Name).Order(StringComparer.Ordinal)).Should().BeEqualTo("A B C D E F");
+        await string.Join(" ", types.Order(StringComparer.Ordinal)).Should().BeEqualTo("A B C D E F");
+        await string.Join(" ", types.Where(z => z is "A" or "B" or "C")).Should().BeEqualTo("A B C");
+    }
+
+    [Test]
+    public async Task Should_Know_What_An_Assembly_References()
+    {
+        var assembly = Compile("class A;").AddReferences(ReferenceAssemblies.Of(typeof(Keryx.IRequest).Assembly.Location)).Assembly;
+
+        await assembly.References(typeof(Keryx.IRequest).Assembly.GetName().Name!).Should().BeTrue();
+        await assembly.References("Keryx.Missing").Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Should_Keep_Where_A_Diagnostic_Is_Without_The_Syntax_Tree()
+    {
+        var descriptor = new DiagnosticDescriptor("TEST0001", "Title", "Type {0} is wrong", "Test", DiagnosticSeverity.Warning, true);
+        var location = CSharpSyntaxTree.ParseText("class A;\nclass B;", path: "Types.cs").GetRoot().DescendantNodes().Last().GetLocation();
+        var info = DiagnosticInfo.Create(descriptor, LocationInfo.From(location), "B");
+        var diagnostic = info.ToDiagnostic();
+
+        await diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Should().BeEqualTo("Type B is wrong");
+        await diagnostic.Location.GetLineSpan().Should().BeEqualTo(location.GetLineSpan());
+        await diagnostic.Location.SourceTree.Should().BeNull();
+        await info.Should().BeEqualTo(DiagnosticInfo.Create(descriptor, LocationInfo.From(location), "B"));
     }
 
     [Test]
@@ -115,7 +142,7 @@ public class SharedReaderTests : TestRecord
             "Sample",
             sources.Select(static z => CSharpSyntaxTree.ParseText(z)),
             ReferenceAssemblies.Net,
-            new(OutputKind.DynamicallyLinkedLibrary)
+            new(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true)
         );
 
     private static INamedTypeSymbol Target(string source) => AssemblyTypes.Of(Compile(source).Assembly, CancellationToken.None).Single(static z => z.Name == "Target");

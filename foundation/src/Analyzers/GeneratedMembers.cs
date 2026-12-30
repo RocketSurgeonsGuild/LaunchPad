@@ -155,7 +155,8 @@ internal static class InheritFromMembers
             var excluded = Excluded(source, attribute);
             properties.AddRange(
                 compilation.HasImplicitConversion(target, source)
-                    ? source.SettableProperties().Where(z => !excluded.Contains(z.Name))
+                    // of another assembly's type, only what the type itself can read and write
+                    ? source.SettableProperties().Where(z => !excluded.Contains(z.Name) && ( !IsFromOtherAssembly(target, source) || IsCopiedFromMetadata(z) ))
                     : Copied(compilation, target, attribute).OfType<IPropertySymbol>().Where(static z => !z.IsReadOnly)
             );
         }

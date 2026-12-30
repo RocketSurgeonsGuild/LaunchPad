@@ -542,7 +542,6 @@ static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnosti
 static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnostics.SmartEnumMemberClass -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnostics.SmartEnumSharedValue -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnostics.UnsupportedValueType -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Generation.AssemblyTypes.In(Microsoft.CodeAnalysis.INamespaceOrTypeSymbol! container, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
 static Rocket.Surgery.LaunchPad.Generation.AssemblyTypes.Of(Microsoft.CodeAnalysis.IAssemblySymbol! assembly, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
 static Rocket.Surgery.LaunchPad.Generation.AssemblyTypes.References(this Microsoft.CodeAnalysis.IAssemblySymbol! assembly, string! name) -> bool
 static Rocket.Surgery.LaunchPad.Generation.ContainingTypes.Around(Microsoft.CodeAnalysis.ISymbol! symbol) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
