@@ -16,7 +16,7 @@ namespace Rocket.Surgery.LaunchPad.Spatial.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class SpatialJoint : IServiceJoint
+public sealed class SpatialJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

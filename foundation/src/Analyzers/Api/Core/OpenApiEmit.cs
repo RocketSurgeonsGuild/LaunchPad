@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
+using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
@@ -13,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 ///         What ASP.NET Core can't learn from endpoint metadata is written into the operation when the document is built: each union error
 ///         case's schema (a <c>oneOf</c> per status, keyed on the <c>case</c> member, ADR-0006), the <c>Location</c> header of a 201 or of the 202 of a <c>[Starts&lt;T&gt;]</c> response, the <c>Retry-After</c> header of a
 ///         response with a <c>[RetryAfter]</c> member, the <c>Link</c> header of a page, the <c>ETag</c> header of a response with an <c>[ETag]</c> member, <c>deprecated</c> for an <c>[Obsolete]</c> request and the dates of a <c>[Deprecated]</c> one, the
-///         <c>WWW-Authenticate</c> header of a 401, and the validation rules of the request, read at compile time. Everything else
+///         <c>WWW-Authenticate</c> header of a 401, the scopes of the request's access rules, and the validation rules of the request, read at compile time. Everything else
 ///         (operation id, summary, remarks, tags, statuses) is endpoint metadata the generators already add.
 ///     </para>
 ///     <para>
@@ -30,6 +31,10 @@ internal static class OpenApiEmit
     /// <summary>The tool name every generated HTTP endpoint carries as <c>GeneratedCodeAttribute</c> metadata, so hand-written OpenAPI filters skip it.</summary>
     public const string MarkerTool = "Rocket.Surgery.LaunchPad.Api";
 
+    /// <summary>What a request that breaks its rules is answered with, where its response has no case for that.</summary>
+    public const string ThrownFailures = "Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailedProblemDetails";
+
+    private const string Manifest = "Rocket.Surgery.LaunchPad.Validation.ValidationManifest";
     private const string Operation = "operation";
     private const string Context = "context";
     private const string Ct = "cancellationToken";
@@ -48,6 +53,15 @@ internal static class OpenApiEmit
     // A 401 of the endpoint names the schemes in WWW-Authenticate; one of the mediator alone doesn't.
     private static bool Challenges(HostModel host, OperationModel operation) => operation.RequiresAuthorization || host.GuardsEndpoint(operation);
 
+    // The sets of scopes of which a caller needs one, an empty one where being signed in is all the rules publish, and none where the endpoint is open
+    // to anyone. Null where nothing here says so: [AllowAnonymousRequest] doesn't open the endpoint, for which the application may ask for a sign-in.
+    private static IReadOnlyList<IReadOnlyList<string>>? Access(OperationModel operation)
+    {
+        if (!operation.HasAccessRules) return operation.AllowAnonymous ? [] : null;
+        var alternatives = ScopeAlternatives.Of(operation.AccessRules).Alternatives;
+        return alternatives.IsEmpty ? [[]] : [.. alternatives];
+    }
+
     /// <summary>Whether the operation's document needs anything the metadata can't say.</summary>
     public static bool NeedsTransformer(HostModel host, OperationModel operation) =>
         host.HasOpenApi
@@ -58,11 +72,17 @@ internal static class OpenApiEmit
          || ServerEmit.RequiresEntityTag(operation)
          || operation.Paging != PageKind.None
          || Challenges(host, operation)
+         || Access(operation) is { }
          || CaseStatuses(operation).Any()
          || operation.Members.Any(m => !m.Rules.IsEmpty)
          || EnumParameters(operation).Any()
+         || MayThrowFailures(host, operation)
          || DescribesRequest(operation)
          || DescribesResponse(operation) );
+
+    // The failures of the request's rules are thrown: a stream has no response yet, and another response may have no case for them.
+    private static bool MayThrowFailures(HostModel host, OperationModel operation) =>
+        host.AnswersThrownFailures && ( operation.Kind is RequestKind.Stream || operation.Union?.Errors.Any(e => e.Name is "UnprocessableEntity" or "Problem") is not true );
 
     // The route, query and header members that parse to an enum: their parameters reference the enum's schema.
     private static IEnumerable<MemberModel> EnumParameters(OperationModel operation) =>
@@ -115,6 +135,13 @@ internal static class OpenApiEmit
         if (operation.RetryAfterMember is { }) statements.Add(Statement(Invoke(Member(openApi, "RetryAfter"), Id(Operation), success)));
         if (operation.Paging != PageKind.None) statements.Add(Statement(Invoke(Member(openApi, operation.Paging == PageKind.Cursor ? "CursorPageLinks" : "OffsetPageLinks"), Id(Operation), success)));
         if (Challenges(host, operation)) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
+        if (Access(operation) is { } access)
+        {
+            statements.Add(
+                Statement(Invoke(Member(openApi, "Access"), [Id(Operation), NewArray(Type("string"), operation.AuthenticationSchemes.Select(scheme => (CodeExpression)Literal(scheme))), .. access.Select(scopes => NewArray(Type("string"), scopes.Select(scope => (CodeExpression)Literal(scope))))]))
+            );
+        }
+
         // A required entity tag's header is bound as optional text (the server answers 428 without it), so the document is told it's required.
         foreach (var member in operation.Members.Where(m => m.IsRequiredEntityTag))
         {
@@ -126,7 +153,35 @@ internal static class OpenApiEmit
             var cases = Cases(operation, status, helpers);
             statements.Add(
                 Statement(
-                    Await(Invoke(Member(openApi, "Cases"), Id(Operation), Id(Context), Literal(status), NewArray(Type($"{helpers}.ApiOpenApiCase"), cases), Id(Ct)))
+                    Await(
+                        Invoke(
+                            Member(openApi, "Cases"),
+                            Id(Operation),
+                            Id(Context),
+                            Literal(status),
+                            NewArray(Type($"{helpers}.ApiOpenApiCase"), cases),
+                            status == 400 && Binds(operation) ? True : False,
+                            Id(Ct)
+                        )
+                    )
+                )
+            );
+        }
+
+        // Only the running application knows every request that has rules: they may be in another assembly.
+        if (MayThrowFailures(host, operation))
+        {
+            statements.Add(
+                Statement(
+                    Await(
+                        Invoke(
+                            GenericMember(Name(openApi), "ThrownFailures", Type("global::" + ThrownFailures), Type("global::" + Manifest)),
+                            Id(Operation),
+                            Id(Context),
+                            Lambda("manifest", Equal(Member(Id("manifest"), "Type"), TypeOf(Type(operation.RequestType)))),
+                            Id(Ct)
+                        )
+                    )
                 )
             );
         }
@@ -192,19 +247,19 @@ internal static class OpenApiEmit
             statements.Add(Statement(member.Rules.Aggregate((CodeExpression)target, (chain, rule) => Invoke(Member(chain, rule.Method), rule.Arguments.Select(a => RuleArgument(rule, a))))));
         }
 
-        var isAsync = CaseStatuses(operation).Any() || EnumParameters(operation).Any();
+        var isAsync = CaseStatuses(operation).Any() || EnumParameters(operation).Any() || MayThrowFailures(host, operation);
         if (!isAsync) statements.Add(Return(Member("global::System.Threading.Tasks.Task", "CompletedTask")));
         return Method(isAsync ? modifiers.Add(SyntaxKind.AsyncKeyword) : modifiers, Task(), name, TransformerParameters, statements)
            .Summary($"Describes <c>{operation.Name}</c> in the OpenAPI document: what its endpoint metadata can't say.");
     }
 
-    // The statuses whose union cases get a schema each. 400 stays as it is when the endpoint also answers it for a value it can't bind: that
-    // problem has no case, so a oneOf keyed on the case wouldn't describe it.
-    private static IEnumerable<int> CaseStatuses(OperationModel operation)
-    {
-        var binds = operation.HasBody || operation.Members.Any(m => m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
-        return operation.Union?.Errors.Select(e => e.StatusCode).Distinct().Where(s => s != 400 || !binds).OrderBy(s => s) ?? Enumerable.Empty<int>();
-    }
+    // The statuses whose union cases get a schema each.
+    private static IEnumerable<int> CaseStatuses(OperationModel operation) =>
+        operation.Union?.Errors.Select(e => e.StatusCode).Distinct().OrderBy(s => s) ?? Enumerable.Empty<int>();
+
+    // The endpoint answers 400 itself for a value it can't bind, with a problem that has no case.
+    private static bool Binds(OperationModel operation) =>
+        operation.HasBody || operation.Members.Any(m => m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
 
     private static IEnumerable<CodeExpression> Cases(OperationModel operation, int status, string helpers) =>
         operation.Union!.Errors.Where(e => e.StatusCode == status).Select(c => (CodeExpression)Case(c, helpers));
@@ -416,14 +471,29 @@ namespace __NAMESPACE__
             Header(operation, "401", "WWW-Authenticate", "The authentication schemes the server accepts.", null);
 
         /// <summary>
+        ///     Keeps the sets of scopes of which a caller needs one, for the document transformer that knows the security schemes of the whole document
+        ///     (Rocket.Surgery.LaunchPad.OpenApi). An empty set is a caller who is signed in, and no set an operation anyone may call. The schemes are
+        ///     the authentication schemes the operation names.
+        /// </summary>
+        public static void Access(global::Microsoft.OpenApi.OpenApiOperation operation, string[] schemes, params string[][] alternatives)
+        {
+            operation.Metadata ??= new global::System.Collections.Generic.Dictionary<string, object>();
+            operation.Metadata["x-launchpad-access"] = alternatives;
+            operation.Metadata["x-launchpad-schemes"] = schemes;
+        }
+
+        /// <summary>
         ///     Describes the problem details a status answers as one of its union error cases (ADR-0006): a <c>oneOf</c> of a schema per case,
-        ///     each the problem details with the case's name in <c>case</c> and its members, with a discriminator on <c>case</c>.
+        ///     each the problem details with the case's name in <c>case</c> and its members, with a discriminator on <c>case</c>. Where the
+        ///     endpoint answers the status itself too (<paramref name="binds" />), with a problem that has no case, it is an <c>anyOf</c> with
+        ///     that problem as the last one.
         /// </summary>
         public static async global::System.Threading.Tasks.Task Cases(
             global::Microsoft.OpenApi.OpenApiOperation operation,
             global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context,
             int status,
             ApiOpenApiCase[] cases,
+            bool binds,
             global::System.Threading.CancellationToken cancellationToken
         )
         {
@@ -434,7 +504,11 @@ namespace __NAMESPACE__
 
             foreach (var media in content.Values)
             {
-                if (media is not global::Microsoft.OpenApi.OpenApiMediaType mediaType || mediaType.Schema is not { } problem) continue;
+                if (media is not global::Microsoft.OpenApi.OpenApiMediaType mediaType || mediaType.Schema is not { } answered) continue;
+                // What the endpoint answers itself may have errors of another form, which are not those of a case.
+                var problem = binds
+                    ? Component(document, await context.GetOrCreateSchemaAsync(typeof(global::Microsoft.AspNetCore.Mvc.ProblemDetails), null, cancellationToken).ConfigureAwait(false))
+                    : answered;
                 var oneOf = new global::System.Collections.Generic.List<global::Microsoft.OpenApi.IOpenApiSchema>();
                 var mapping = new global::System.Collections.Generic.Dictionary<string, global::Microsoft.OpenApi.OpenApiSchemaReference>(global::System.StringComparer.Ordinal);
                 foreach (var errorCase in cases)
@@ -444,12 +518,65 @@ namespace __NAMESPACE__
                     mapping[errorCase.Name] = reference;
                 }
 
+                if (binds)
+                {
+                    oneOf.Add(Component(document, answered));
+                    mediaType.Schema = new global::Microsoft.OpenApi.OpenApiSchema { AnyOf = oneOf };
+                    continue;
+                }
+
                 mediaType.Schema = new global::Microsoft.OpenApi.OpenApiSchema
                 {
                     OneOf = oneOf,
                     Discriminator = new global::Microsoft.OpenApi.OpenApiDiscriminator { PropertyName = "case", Mapping = mapping },
                 };
             }
+        }
+
+        /// <summary>
+        ///     Describes the 422 of a request that breaks a rule and whose response has no case for that, if it has rules:
+        ///     <typeparamref name="TProblem" />, beside what a 422 is already described as.
+        /// </summary>
+        public static async global::System.Threading.Tasks.Task ThrownFailures<TProblem, TManifest>(
+            global::Microsoft.OpenApi.OpenApiOperation operation,
+            global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context,
+            global::System.Func<TManifest, bool> isOfRequest,
+            global::System.Threading.CancellationToken cancellationToken
+        )
+        {
+            var manifests = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetServices<TManifest>(context.ApplicationServices);
+            if (context.Document is not { } document || !global::System.Linq.Enumerable.Any(manifests, isOfRequest)) return;
+
+            var problem = await context.GetOrCreateSchemaAsync(typeof(TProblem), null, cancellationToken).ConfigureAwait(false);
+            foreach (var property in problem.Properties?.Values ?? [])
+            {
+                Elements(document, property);
+            }
+
+            var thrown = Component(document, problem);
+            operation.Responses ??= new global::Microsoft.OpenApi.OpenApiResponses();
+            if (operation.Responses.TryGetValue("422", out var value) && value is global::Microsoft.OpenApi.OpenApiResponse { Content: { } content })
+            {
+                foreach (var media in content.Values)
+                {
+                    if (media is not global::Microsoft.OpenApi.OpenApiMediaType { Schema: { } schema } described) continue;
+                    described.Schema = new global::Microsoft.OpenApi.OpenApiSchema
+                    {
+                        AnyOf = new global::System.Collections.Generic.List<global::Microsoft.OpenApi.IOpenApiSchema> { schema, thrown },
+                    };
+                }
+
+                return;
+            }
+
+            operation.Responses["422"] = new global::Microsoft.OpenApi.OpenApiResponse
+            {
+                Description = "Unprocessable Entity",
+                Content = new global::System.Collections.Generic.Dictionary<string, global::Microsoft.OpenApi.IOpenApiMediaType>(global::System.StringComparer.Ordinal)
+                {
+                    ["application/problem+json"] = new global::Microsoft.OpenApi.OpenApiMediaType { Schema = thrown },
+                },
+            };
         }
 
         // The case's schema, added to the document's components once: the problem details, its case name and its members.
@@ -475,6 +602,7 @@ namespace __NAMESPACE__
                 {
                     var schema = await context.GetOrCreateSchemaAsync(member.Type, null, cancellationToken).ConfigureAwait(false);
                     if (member.Description is { } memberDescription) schema.Description ??= memberDescription;
+                    Elements(document, schema);
                     properties[member.Name] = schema;
                 }
 
@@ -527,6 +655,23 @@ namespace __NAMESPACE__
             var schema = await context.GetOrCreateSchemaAsync(schemaType, null, cancellationToken).ConfigureAwait(false);
             if (schema is global::Microsoft.OpenApi.OpenApiSchema { Items: { } items } array) array.Items = Component(context.Document, items);
             parameter.Schema = Component(context.Document, schema);
+        }
+
+        // What a list or a dictionary holds has a schema of its own, so a generated client has a name for it: a failure in the errors is a ValidationError.
+        private static void Elements(global::Microsoft.OpenApi.OpenApiDocument document, global::Microsoft.OpenApi.IOpenApiSchema schema)
+        {
+            if (schema is not global::Microsoft.OpenApi.OpenApiSchema collection) return;
+            if (collection.Items is { } items)
+            {
+                Elements(document, items);
+                collection.Items = Component(document, items);
+            }
+
+            if (collection.AdditionalProperties is { } values)
+            {
+                Elements(document, values);
+                collection.AdditionalProperties = Component(document, values);
+            }
         }
 
         // The reference to the component a schema with a schema id is (the document's references are made after the operation
@@ -716,6 +861,15 @@ namespace __NAMESPACE__
                 _owner.Required.Add(_name);
             }
 
+            // A member that may be null in C# has a schema that lets it be null, or one with null beside a reference.
+            if (_schema is null) return this;
+            if (_schema.Type is { } type && type != global::Microsoft.OpenApi.JsonSchemaType.Null) _schema.Type = type & ~global::Microsoft.OpenApi.JsonSchemaType.Null;
+            if (_schema.OneOf is not { Count: > 1 } alternatives) return this;
+            for (var i = alternatives.Count - 1; i >= 0; i--)
+            {
+                if (alternatives[i].Type is global::Microsoft.OpenApi.JsonSchemaType.Null) alternatives.RemoveAt(i);
+            }
+
             return this;
         }
 
@@ -737,7 +891,7 @@ namespace __NAMESPACE__
 
         public ApiSchemaRule MaxLength(int value)
         {
-            if (_schema is null || value is <= 0 or int.MaxValue) return this;
+            if (_schema is null || value is < 0 or int.MaxValue) return this;
             if (IsArray) _schema.MaxItems = value;
             else _schema.MaxLength = value;
             return this;

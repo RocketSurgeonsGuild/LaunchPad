@@ -315,7 +315,10 @@ internal sealed record HostModel(
     bool WritesVersionHeaders = false,
     // The project references Rocket.Surgery.LaunchPad.Authorization.AspNetCore, whose [RequireAccessOf<TRequest>] asks a request's rules at the
     // endpoint. Without it the mediator alone refuses.
-    bool HasEndpointAccess = false
+    bool HasEndpointAccess = false,
+    // The project references Rocket.Surgery.LaunchPad.Validation.AspNetCore: a request whose response has no case for the failures of its rules is
+    // answered with that package's problem details.
+    bool AnswersThrownFailures = false
 )
 {
     /// <summary>

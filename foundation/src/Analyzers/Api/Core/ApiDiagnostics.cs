@@ -306,6 +306,12 @@ internal static class ApiDiagnostics
         "{0} {1}, but its request has the access rule [{2}]; remove what allows anonymous callers, or replace the rules of the request with [AllowAnonymousRequest]"
     );
 
+    public static DiagnosticDescriptor LibraryWithoutOpenApi { get; } = Warning(
+        "LPAD1061",
+        "Operations of a library are in no OpenAPI document",
+        "No OpenAPI document will describe the operations of {0}, as {1} doesn't reference OpenAPI; add a PackageReference to Rocket.Surgery.LaunchPad.OpenApi, or set LaunchPadEnableOpenApi to false in {1} if that is intended"
+    );
+
     private static DiagnosticDescriptor Error(string id, string title, string message) => new(id, title, message, Category, DiagnosticSeverity.Error, true);
 
     private static DiagnosticDescriptor Warning(string id, string title, string message) => new(id, title, message, Category, DiagnosticSeverity.Warning, true);

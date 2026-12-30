@@ -6,7 +6,7 @@ namespace Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake;
 /// <summary>
 /// General purpose LocalTime Serializer
 /// </summary>
-public class LocalTimeSerializer : NodaTimeStringScalarSerializer<LocalTime>
+public sealed class LocalTimeSerializer : NodaTimeStringScalarSerializer<LocalTime>
 {
     /// <summary>
     /// Create a new LocalTimeSerializer

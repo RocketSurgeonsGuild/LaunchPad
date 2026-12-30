@@ -147,6 +147,8 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureUserName(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(value))
         {
             sink.Add("UserName", "NotEmpty", "{Name} must not be empty", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "UserName"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));
@@ -165,6 +167,8 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureNotes(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotNull(value))
         {
             sink.Add("Notes", "NotNull", "{Name} is required", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Notes"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));
@@ -183,6 +187,8 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureAge(int? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotNull(value))
         {
             sink.Add("Age", "NotNull", "{Name} is required", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Age"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));
@@ -196,6 +202,8 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureContact(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.EmailAddress(value))
         {
             sink.Add("Contact", "EmailAddress", "{Name} is not a valid email address", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Contact"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));
@@ -214,6 +222,8 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureYears(int value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.InclusiveBetween(value, (int)(18), (int)(120)))
         {
             sink.Add("Years", "InclusiveBetween", "{Name} must be between {Min} and {Max}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Years"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Min", (int)(18)), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Max", (int)(120)));
@@ -227,6 +237,8 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureShare(double value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.GreaterThan(value, (double)(0)))
         {
             sink.Add("Share", "GreaterThan", "{Name} must be greater than {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Share"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", (double)(0)));
@@ -245,6 +257,8 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureScore(decimal value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.ExclusiveBetween(value, (decimal)(0), (decimal)(10)))
         {
             sink.Add("Score", "ExclusiveBetween", "{Name} must be greater than {Min} and less than {Max}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Score"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Min", (decimal)(0)), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Max", (decimal)(10)));
@@ -258,7 +272,9 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsurePin(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
-        if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.Matches(value, PinPattern))
+        if (sink.IsDone) return;
+
+        if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MatchesInTime(value, PinPattern))
         {
             sink.Add("Pin", "Matches", "{Name} is not in the expected format", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Pin"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));
         }
@@ -271,6 +287,8 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureRoles(string[]? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MinLength(value, 1))
         {
             sink.Add("Roles", "MinLength", "{Name} must have at least {Min} items", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Roles"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Min", 1));
@@ -294,9 +312,11 @@ public sealed class AccountGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureConfirmation(string? value, string? otherPassword, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.Equal(value, otherPassword))
         {
-            sink.Add("Confirmation", "Equal", "{Name} must be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Confirmation"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", otherPassword));
+            sink.Add("Confirmation", "Equal", "{Name} must be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Confirmation"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", "Password"));
         }
     }
 }

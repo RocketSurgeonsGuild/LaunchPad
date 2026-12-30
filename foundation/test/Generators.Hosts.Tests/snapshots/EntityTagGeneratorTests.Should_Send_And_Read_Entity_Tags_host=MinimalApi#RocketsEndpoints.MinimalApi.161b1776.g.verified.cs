@@ -303,8 +303,8 @@ public static partial class RocketsEndpoints
     private static async Task __EditRocketOpenApi(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         ApiOpenApi.ETag(operation, "200");
-        await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), null) }) }, cancellationToken).ConfigureAwait(false);
-        await ApiOpenApi.Cases(operation, context, 412, new ApiOpenApiCase[] { new ApiOpenApiCase("PreconditionFailed", "PreconditionFailedProblem", null, new ApiOpenApiMember[] { }) }, cancellationToken).ConfigureAwait(false);
+        await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), null) }) }, false, cancellationToken).ConfigureAwait(false);
+        await ApiOpenApi.Cases(operation, context, 412, new ApiOpenApiCase[] { new ApiOpenApiCase("PreconditionFailed", "PreconditionFailedProblem", null, new ApiOpenApiMember[] { }) }, false, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Customises the generated <c>EditRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>

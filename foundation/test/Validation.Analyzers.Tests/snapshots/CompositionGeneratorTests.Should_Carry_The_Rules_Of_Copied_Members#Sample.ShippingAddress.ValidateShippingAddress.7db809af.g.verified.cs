@@ -19,6 +19,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> ValidateShippingAddress_PostCode(string? __value, global::Sample.IPostCodes postCodes, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink, global::System.Threading.CancellationToken __cancellationToken)
         {
+            if (__sink.IsDone) return __sink;
             {
                 async global::System.Threading.Tasks.ValueTask<bool> __rule0(string? code, global::System.Threading.CancellationToken cancellationToken) => code is null || await postCodes.IsServed(code);
                 if (!( await __rule0(__value, __cancellationToken).ConfigureAwait(false) ))

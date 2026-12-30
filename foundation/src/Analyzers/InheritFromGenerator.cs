@@ -12,7 +12,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers;
 ///     A generator that is used to copy properties, fields and methods from one type onto another.
 /// </summary>
 [Generator]
-public class InheritFromGenerator : IIncrementalGenerator
+public sealed class InheritFromGenerator : IIncrementalGenerator
 {
     internal static ImmutableHashSet<string> GetExcludedMembers(INamedTypeSymbol targetSymbol, AttributeData attribute) =>
         InheritFromMembers.Excluded(targetSymbol, attribute);
@@ -343,7 +343,7 @@ public class InheritFromGenerator : IIncrementalGenerator
                          z => z.AttributeClass is { TypeKind: not TypeKind.Error, } attributeClass
                           // the compiler's own attributes (nullable, required member, ...) are written again by the compiler from the declaration
                           && attributeClass.ContainingNamespace.ToDisplayString() != "System.Runtime.CompilerServices"
-                          && attributeClass.Name is not ( "ExcludeFromGenerationAttribute" or "GenerationIgnoreAttribute" )
+                          && attributeClass.Name != "ExcludeFromGenerationAttribute"
                           && compilation.IsSymbolAccessibleWithin(attributeClass, compilation.Assembly)
                           && z.ConstructorArguments.All(a => a.Kind != TypedConstantKind.Error)
                           && z.NamedArguments.All(a => a.Value.Kind != TypedConstantKind.Error)

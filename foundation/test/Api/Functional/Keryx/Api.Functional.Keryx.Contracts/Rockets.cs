@@ -329,6 +329,25 @@ public static partial class ScrubLaunch
 #pragma warning restore CS0618
 }
 
+// An error case whose [ApiError] names only an HTTP status, served only by the Launches* hosts: gRPC's status and GraphQL's code follow from it.
+/// <summary>The rocket was scrapped and won't be back.</summary>
+/// <param name="Id">The id of the rocket.</param>
+[ApiError(410)]
+[DataContract] public sealed record Scrapped([property: DataMember(Order = 1)] Guid Id);
+
+public readonly union RecoverRocketResult(RocketModel, Scrapped);
+
+public static partial class RecoverRocket
+{
+    [DataContract] public readonly record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<RecoverRocketResult>;
+
+    public sealed partial class Handler(RocketStore store)
+    {
+        private ValueTask<RecoverRocketResult> Handle(Request request, CancellationToken cancellationToken) =>
+            new(store.Find(request.Id) is { } name ? new RocketModel(request.Id, name) : new Scrapped(request.Id));
+    }
+}
+
 // Paged lists, served only by the Launches* hosts: PageRockets reads the rockets whose name starts with a prefix by cursor, NumberRockets by
 // page number, both in name order. The HTTP servers send the Link header of each page. GraphQL serves PageRockets as a mutation, since the
 // generators write no queries.

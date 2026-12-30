@@ -46,6 +46,40 @@ public class UnionTests
         await notReady.GetProperty("reason").GetString().Should().BeEqualTo("grounded");
     }
 
+    // [ApiError(410)] and no more: the other transports' answers follow from the HTTP status.
+    [Test]
+    public async Task Should_Answer_A_Case_With_Only_An_Http_Status_Over_Every_Transport(CancellationToken cancellationToken)
+    {
+        var unknown = Guid.NewGuid();
+        foreach (var controllers in new[] { false, true })
+        {
+            await using var server = await Start(controllers);
+            using var http = server.GetTestClient();
+            var problem = await Problem(http, $"api/launches/{unknown}/recover", HttpStatusCode.Gone, cancellationToken);
+            await problem.GetProperty("case").GetString().Should().BeEqualTo("Scrapped");
+            await problem.GetProperty("id").GetGuid().Should().BeEqualTo(unknown);
+        }
+
+        await using (var server = await Start(grpc: true))
+        {
+            using var channel = GrpcChannel.ForAddress(server.GetTestServer().BaseAddress, new() { HttpHandler = server.GetTestServer().CreateHandler() });
+            var launches = channel.CreateGrpcService<Launches.ILaunchesServiceContract>();
+            var error = await ( (Func<Task>)( async () => await launches.RecoverRocket(new RecoverRocket.Request(unknown), new(new CallOptions(cancellationToken: cancellationToken))) ) ).Should().Throw<RpcException>();
+            await error.StatusCode.Should().BeEqualTo(StatusCode.NotFound);
+            await error.Trailers.GetValue("case").Should().BeEqualTo("Scrapped");
+        }
+
+        await using (var server = await Start(graphql: true))
+        {
+            using var http = server.GetTestClient();
+            var body = JsonSerializer.Serialize(new { query = "mutation($request: RecoverRocketRequest!) { recoverRocket(request: $request) { id } }", variables = new { request = new { id = unknown } } });
+            using var response = await http.PostAsync("graphql", new StringContent(body, Encoding.UTF8, "application/json"), cancellationToken);
+            var error = ( await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken) ).GetProperty("errors")[0].GetProperty("extensions");
+            await error.GetProperty("code").GetString().Should().BeEqualTo("NOT_FOUND");
+            await error.GetProperty("case").GetString().Should().BeEqualTo("Scrapped");
+        }
+    }
+
     // A stream of unions streams its value cases and ends with the first error case: as the response's problem before anything was written,
     // as the last line after.
     [Test]

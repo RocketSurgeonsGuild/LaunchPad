@@ -26,7 +26,7 @@ namespace Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Joints;
 [DovetailExport]
 [AfterJoint<AuthorizationJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class AuthorizationAspNetCoreJoint : IServiceJoint
+public sealed class AuthorizationAspNetCoreJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)
