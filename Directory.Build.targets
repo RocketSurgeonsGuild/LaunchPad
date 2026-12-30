@@ -63,7 +63,7 @@
         Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Foundation.Templates.targets"
         Condition="'$(_LaunchPadFoundationTemplatesImported)' != 'true'"
     />
-    <!-- The module initializer of LaunchPad.AsyncApi, for the same reason (src/AsyncApi/build/Rocket.Surgery.LaunchPad.AsyncApi.targets). -->
+    <!-- The module initializer of LaunchPad.AsyncApi, for the same reason (eventing/src/AsyncApi/build/Rocket.Surgery.LaunchPad.AsyncApi.targets). -->
     <Import
         Project="$(EventingSource)AsyncApi/build/Rocket.Surgery.LaunchPad.AsyncApi.targets"
         Condition="'$(_LaunchPadAsyncApiTargetsImported)' != 'true'"

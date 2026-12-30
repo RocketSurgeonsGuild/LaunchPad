@@ -14,8 +14,8 @@
         <FoundationSource>$(LaunchPadRoot)src/</FoundationSource>
         <FoundationTests>$(LaunchPadRoot)test/</FoundationTests>
         <!-- events: publishing, the outbox and the inbox, the transports and AsyncAPI -->
-        <EventingSource>$(LaunchPadRoot)src/</EventingSource>
-        <EventingTests>$(LaunchPadRoot)test/</EventingTests>
+        <EventingSource>$(LaunchPadRoot)eventing/src/</EventingSource>
+        <EventingTests>$(LaunchPadRoot)eventing/test/</EventingTests>
         <GrpcSource>$(LaunchPadRoot)grpc/src/</GrpcSource>
         <GrpcTests>$(LaunchPadRoot)grpc/test/</GrpcTests>
         <!-- GraphQL: the HotChocolate server and the StrawberryShake client -->
