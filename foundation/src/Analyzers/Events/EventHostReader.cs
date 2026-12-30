@@ -172,7 +172,7 @@ internal static class EventHostReader
         var receives = listings.Any(EventNames.IsReceived);
         // Who may connect and where to do nothing at all over a broker (LPAD4034).
         var settings = isBroker
-            ? Unreadable(attribute, "Subscription").Where(_ => receives).Select(setting => (setting, HostReader.ValueNotReadable))
+            ? Unreadable(attribute, "Subscription").Where(_ => receives).Select(setting => (setting, AttributeSettings.ValueNotReadable))
             : Unreadable(attribute);
         var location = LocationInfo.From(Location(attribute, cancellationToken));
         return settings.Select(s => new UnreadableSetting(host.Name, s.Item1, s.Item2, location))
@@ -186,12 +186,12 @@ internal static class EventHostReader
         var attribute = $"[{( EventNames.IsReceived(listing) ? "Receives" : "Sends" )}<{type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}>]";
         foreach (var setting in Unreadable(listing, "Version", "Audience"))
         {
-            yield return new UnreadableSetting(host.Name, $"the {setting} of its {attribute}", HostReader.ValueNotReadable, LocationInfo.From(Location(listing, cancellationToken)));
+            yield return new UnreadableSetting(host.Name, $"the {setting} of its {attribute}", AttributeSettings.ValueNotReadable, LocationInfo.From(Location(listing, cancellationToken)));
         }
 
         if (EventAttribute(type) is { } named && Unreadable(named, "Name").Any())
         {
-            yield return new UnreadableSetting(type.Name, "the Name of its [Event]", HostReader.ValueNotReadable, LocationInfo.From(Location(named, cancellationToken)));
+            yield return new UnreadableSetting(type.Name, "the Name of its [Event]", AttributeSettings.ValueNotReadable, LocationInfo.From(Location(named, cancellationToken)));
         }
     }
 
@@ -203,8 +203,8 @@ internal static class EventHostReader
     // Something in front of the application can decide by its path who reaches an endpoint, so a host isn't mapped to another one either.
     private static IEnumerable<(string Setting, string Problem)> Unreadable(AttributeData attribute) =>
     [
-        .. HostReader.UnreadableAuthorization(attribute.NamedArguments),
-        .. Unreadable(attribute, "Group", "RoutePrefix").Select(setting => (setting, HostReader.ValueNotReadable)),
+        .. AuthorizationReader.UnreadableAuthorization(attribute.NamedArguments),
+        .. Unreadable(attribute, "Group", "RoutePrefix").Select(setting => (setting, AttributeSettings.ValueNotReadable)),
     ];
 
     // The hooks of the generated class, which the application implements.
@@ -237,7 +237,7 @@ internal static class EventHostReader
         foreach (var attribute in host.GetAttributes().Concat(hooks))
         {
             if (Instead(attribute, transport) is not { } instead) continue;
-            report(EventDiagnostics.HostAuthorizationIgnored, Location(attribute, cancellationToken) ?? host.Locations.FirstOrDefault(), [HostReader.AttributeName(attribute.AttributeClass!), host.Name, instead]);
+            report(EventDiagnostics.HostAuthorizationIgnored, Location(attribute, cancellationToken) ?? host.Locations.FirstOrDefault(), [AttributeSettings.NameOf(attribute.AttributeClass!), host.Name, instead]);
             canAuthorize = false;
         }
 
@@ -519,7 +519,7 @@ internal static class EventHostReader
     // DeprecatedAnalyzer reports a [Deprecated] that doesn't count: one without [Obsolete] (LPAD1052), or with dates that aren't valid (LPAD1053).
     private static EventDeprecationModel? Deprecation(INamedTypeSymbol type)
     {
-        if (HostReader.Obsolete(type) is not { } obsolete) return null;
+        if (ObsoleteTypes.Find(type) is not { } obsolete) return null;
         var (date, sunset, link) = DeprecatedDates.Find(type) is var (deprecated, _)
                                 && DeprecatedDates.Values(deprecated) is var dates
                                 && DeprecatedDates.Problem(dates.Date, dates.Sunset) is null

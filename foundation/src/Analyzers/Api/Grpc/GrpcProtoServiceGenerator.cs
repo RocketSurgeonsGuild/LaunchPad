@@ -29,7 +29,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var readings = HostPipeline.Readings(context, HostKind.GrpcProtoService);
+        var readings = HostPipeline.Readings(context, GrpcProtoTransport.Instance);
         var maps = context.SyntaxProvider.ForAttributeWithMetadataName(KnownNames.MapAttribute, IsClass, static (c, _) => Mappings(c, reverse: false)).Collect();
         var reverseMaps = context.SyntaxProvider.ForAttributeWithMetadataName(KnownNames.ReverseMapAttribute, IsClass, static (c, _) => Mappings(c, reverse: true)).Collect();
         var referenced = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName(KnownNames.MapAttribute) is { });
@@ -100,7 +100,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
         return false;
     }
 
-    private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts, EquatableArray<MappingModel> mappings, bool mappingReferenced)
+    private static void Emit(SourceProductionContext output, EquatableArray<GrpcProtoHost> hosts, EquatableArray<MappingModel> mappings, bool mappingReferenced)
     {
         if (hosts.IsEmpty) return;
         if (mappingReferenced) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcProtoHelpers.g.cs", GrpcProtoHelpers);
@@ -112,7 +112,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
         }
     }
 
-    private static void Report(SourceProductionContext output, EquatableArray<HostReading> hosts, EquatableArray<MappingModel> mappings, bool mappingReferenced)
+    private static void Report(SourceProductionContext output, EquatableArray<HostReading<GrpcProtoHost>> hosts, EquatableArray<MappingModel> mappings, bool mappingReferenced)
     {
         var mappers = ByTypes(mappings);
         foreach (var reading in hosts)
@@ -125,7 +125,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
                 continue;
             }
 
-            foreach (var (operation, location) in reading.Operations)
+            foreach (var (operation, location) in reading.Locate(reading.Host.Operations))
             {
                 foreach (var (problem, arguments) in MissingMappings(reading.Host, operation, mappers)) output.ReportDiagnostic(DiagnosticInfo.Create(problem, location, arguments).ToDiagnostic());
             }
@@ -148,12 +148,12 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
     // response (the union's value case) to the proto response. A void operation answers an empty proto response. An error case mapped to a
     // proto message travels in the case-bin trailer, so its mapping is checked the same way.
     private static IEnumerable<(DiagnosticDescriptor Problem, string[] Arguments)> MissingMappings(
-        HostModel host,
-        OperationModel operation,
+        GrpcProtoHost host,
+        GrpcProtoOperation operation,
         Dictionary<(string Source, string Destination), MappingModel> mappers
     )
     {
-        var rpc = operation.Rpc!;
+        var rpc = operation.Rpc;
         var needed = new List<(string Source, string Destination)> { (rpc.RequestMessage, operation.WireType) };
         if (operation.Kind != MediatorRequestShape.Void) needed.Add((operation.ResponseTypeNotNull!, rpc.ResponseMessage));
         foreach (var (source, destination) in needed)
@@ -182,13 +182,13 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
         static string Display(string type) => type.Replace("global::", "");
     }
 
-    private static string Write(HostModel host, Dictionary<(string Source, string Destination), MappingModel> mappers)
+    private static string Write(GrpcProtoHost host, Dictionary<(string Source, string Destination), MappingModel> mappers)
     {
         var methods = new List<CodeMember>();
         foreach (var operation in host.Operations)
         {
             // Grpc.AspNetCore puts the attributes of the rpc's override on its endpoint.
-            if (!MissingMappings(host, operation, mappers).Any()) methods.Add(Operation(operation, mappers).WithAttributeLists(ServerEmit.AuthorizationAttributes(host, operation, GeneratedDefaultPolicy)));
+            if (!MissingMappings(host, operation, mappers).Any()) methods.Add(Operation(operation, mappers).WithAttributeLists(ServerEmit.AuthorizationAttributes(operation, GeneratedDefaultPolicy)));
         }
 
         var version = typeof(GrpcProtoServiceGenerator).Assembly.GetName().Version;
@@ -208,9 +208,9 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
     }
 
     // One whose mappings are all there.
-    private static CodeMethod Operation(OperationModel operation, Dictionary<(string Source, string Destination), MappingModel> mappers)
+    private static CodeMethod Operation(GrpcProtoOperation operation, Dictionary<(string Source, string Destination), MappingModel> mappers)
     {
-        var rpc = operation.Rpc!;
+        var rpc = operation.Rpc;
         CodeExpression Call(MappingModel mapping, CodeExpression value) => mapping.InPlace
             ? Invoke(Member($"{Generated}.ApiGrpcProtoMapping", "Into"), value, New(Type(mapping.Destination)), Member(mapping.Mapper, "Map"))
             : Invoke(Member(mapping.Mapper, "Map"), value);

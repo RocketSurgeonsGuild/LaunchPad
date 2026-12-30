@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Http;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
@@ -32,19 +33,19 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var readings = HostPipeline.Readings(context, HostKind.Controller);
+        var readings = HostPipeline.Readings(context, HttpTransport.Controllers);
         context.RegisterSourceOutput(HostPipeline.Hosts(readings), static (output, models) => Emit(output, models));
-        context.RegisterSourceOutput(readings, static (output, hosts) => HostDiagnostics.ReportHttp(output, hosts));
+        context.RegisterSourceOutput(readings, static (output, hosts) => HttpDiagnostics.Report(output, hosts));
     }
 
-    private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
+    private static void Emit(SourceProductionContext output, EquatableArray<HttpHost> hosts)
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
-        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerHelpers.g.cs", ControllerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.ResponseHeaderHelpers));
+        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerHelpers.g.cs", ControllerHelpers.Replace("/*EntityTagHelpers*/", HttpEmit.ResponseHeaderHelpers));
         if (hosts.Any(h => h.HasOpenApi)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerOpenApi.g.cs", OpenApiEmit.Helpers(Generated.Replace("global::", ""), true));
-        if (ServerEmit.WritesVersionHeaders(hosts)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerVersionHeaders.g.cs", ServerEmit.VersionHeaderHelpers(Generated));
+        if (HttpEmit.WritesVersionHeaders(hosts)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerVersionHeaders.g.cs", HttpEmit.VersionHeaderHelpers(Generated));
         if (hosts.Any(h => h.Operations.Any(ServerEmit.NeedsDefaultPolicy))) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ControllerDefaultPolicy.g.cs", ServerEmit.DefaultPolicyHelper(Generated));
-        var groupVersions = ServerEmit.GroupVersions(hosts);
+        var groupVersions = HttpEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         foreach (var host in hosts)
@@ -55,13 +56,13 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     }
 
     private static string Write(
-        HostModel host,
+        HttpHost host,
         HashSet<string> duplicateNames,
         IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions,
         SourceProductionContext output
     )
     {
-        var actions = new List<CodeMember>(ServerEmit.VersionsMember(host, groupVersions));
+        var actions = new List<CodeMember>(HttpEmit.VersionsMember(host, groupVersions));
         foreach (var operation in host.Operations)
         {
             actions.Add(Action(host, operation, duplicateNames.Contains(operation.EndpointName), groupVersions));
@@ -85,7 +86,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         if (host.DeclaredRoute is null) attributes.Add(Attribute($"{Mvc}.Route", Arg(Literal(host.BaseRoute))));
         attributes.Add(Attribute("global::Microsoft.AspNetCore.Http.Tags", Arg(Literal(Naming.HostNoun(host.Name)))));
         // Every version the actions are served under; an action with one of its own maps to it (Asp.Versioning.Mvc).
-        if (host.UsesAspVersioning) attributes.AddRange(ServerEmit.Versions(host).Select(v => Attribute("global::Asp.Versioning.ApiVersion", Arg(Literal(v)))));
+        if (host.UsesAspVersioning) attributes.AddRange(HttpEmit.Versions(host).Select(v => Attribute("global::Asp.Versioning.ApiVersion", Arg(Literal(v)))));
         // Asp.Versioning.Mvc gives every controller without a version its default one; a host whose versions are in the path is left to routing.
         else if (host.HasApiVersioning && host.HasVersionSegments) attributes.Add(Attribute("global::Asp.Versioning.ApiVersionNeutral"));
         attributes.Add(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Controllers", typeof(ControllerGenerator).Assembly.GetName().Version));
@@ -95,8 +96,8 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     }
 
     private static CodeMethod Action(
-        HostModel host,
-        OperationModel operation,
+        HttpHost host,
+        HttpOperation operation,
         bool prefixName,
         IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions
     )
@@ -108,25 +109,25 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var modifiers = isAsync ? Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PublicKeyword);
 
         // The version headers go first, so every answer of the action carries them: an error case and a stream as well.
-        var body = ServerEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("HttpContext"))
-                  .Concat(ServerEmit.KeepPrivate(operation, Generated, Id("HttpContext")))
+        var body = HttpEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("HttpContext"))
+                  .Concat(HttpEmit.KeepPrivate(operation, Generated, Id("HttpContext")))
                   .Concat(EntityTagChecks(operation))
-                  .Concat(ServerEmit.BuildRequest(operation, Generated))
+                  .Concat(HttpEmit.BuildRequest(operation, Generated))
                              .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), Member(Id("HttpContext"), "RequestServices"))))
                              .Concat(DispatchAndResult(operation, send));
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
-        return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, false, Ct).Select(p => p.Parameter)), body)
+        return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(HttpEmit.Parameters(operation, false, Ct).Select(p => p.Parameter)), body)
               .WithAttributeLists(ActionAttributes(host, operation, name))
-              .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
+              .Summary($"Handles <c>{HttpEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
     }
 
     // A required entity tag that isn't there (no header, or *) is a 428 Precondition Required, as problem details. An entity tag that doesn't
     // convert to its member's type is a 400 with ValidationProblemDetails, as MVC answers a value it can't bind.
-    private static IEnumerable<CodeStatement> EntityTagChecks(OperationModel operation)
+    private static IEnumerable<CodeStatement> EntityTagChecks(HttpOperation operation)
     {
         foreach (var member in operation.Members)
         {
-            if (ServerEmit.EntityTagMissing(member, Generated) is { } missing)
+            if (HttpEmit.EntityTagMissing(member, Generated) is { } missing)
             {
                 yield return If(
                     missing,
@@ -134,10 +135,10 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                         Return(
                             Invoke(
                                 Id("Problem"),
-                                Literal(ServerEmit.EntityTagMissingDetail(member)),
+                                Literal(HttpEmit.EntityTagMissingDetail(member)),
                                 Null,
-                                Literal(ServerEmit.PreconditionRequired),
-                                Literal(ServerEmit.PreconditionRequiredTitle),
+                                Literal(HttpEmit.PreconditionRequired),
+                                Literal(HttpEmit.PreconditionRequiredTitle),
                                 Null
                             )
                         )
@@ -145,7 +146,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                 );
             }
 
-            if (ServerEmit.EntityTagConverts(member, Generated) is not { } converts) continue;
+            if (HttpEmit.EntityTagConverts(member, Generated) is not { } converts) continue;
             yield return If(
                 Not(converts),
                 Block(
@@ -162,7 +163,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         }
     }
 
-    private static IEnumerable<CodeAttribute> ActionAttributes(HostModel host, OperationModel operation, string name)
+    private static IEnumerable<CodeAttribute> ActionAttributes(HttpHost host, HttpOperation operation, string name)
     {
         // A version in the path makes the action's route absolute (/api/v2/rockets/{id}), which MVC doesn't combine with the controller's.
         yield return Attribute($"{Mvc}.Http{operation.Verb}", Arg(Literal(host.VersionSegment(operation) is { } ? "/" + host.Route(operation) : operation.Route.Trim('/'))));
@@ -172,7 +173,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         if (operation.Summary is { } summary) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointSummary", Arg(Literal(summary)));
         if (operation.HttpDescription is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
         if (operation.Tags.Length > 0) yield return Attribute("global::Microsoft.AspNetCore.Http.Tags", [.. operation.Tags.Select(t => Arg(Literal(t)))]);
-        foreach (var attribute in ServerEmit.AuthorizationAttributes(host, operation, Generated)) yield return attribute;
+        foreach (var attribute in ServerEmit.AuthorizationAttributes(operation, Generated)) yield return attribute;
         // A required entity tag of a request with a body is a non-nullable member MVC would validate as missing from the body: its key is the
         // member's name, or its JSON name when the application validates with System.Text.Json's names.
         if (operation.HasBody && operation.Members.Where(m => m.IsRequiredEntityTag).ToArray() is { Length: > 0 } required)
@@ -183,7 +184,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
             );
         }
 
-        if (host.UsesAspVersioning && ServerEmit.Version(host, operation) is { } version) yield return Attribute("global::Asp.Versioning.MapToApiVersion", Arg(Literal(version)));
+        if (host.UsesAspVersioning && HttpEmit.Version(host, operation) is { } version) yield return Attribute("global::Asp.Versioning.MapToApiVersion", Arg(Literal(version)));
         foreach (var produces in Produces(operation)) yield return produces;
         if (!host.HasOpenApi) yield break;
         // Marks the action as generated, so LaunchPad's OpenAPI filters for hand-written endpoints leave it to its own transformer.
@@ -192,7 +193,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     }
 
     // [ProducesResponseType] for every status the action can answer, so ApiExplorer describes it without reading the body.
-    private static IEnumerable<CodeAttribute> Produces(OperationModel operation)
+    private static IEnumerable<CodeAttribute> Produces(HttpOperation operation)
     {
         switch (operation.Kind)
         {
@@ -215,7 +216,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         if (binds) yield return ProducesResponseType(Type($"{Mvc}.ValidationProblemDetails"), 400, "application/problem+json");
 
         // A required entity tag that isn't there answers 428.
-        if (ServerEmit.RequiresEntityTag(operation)) yield return ProducesResponseType(Type($"{Mvc}.ProblemDetails"), ServerEmit.PreconditionRequired, "application/problem+json");
+        if (HttpEmit.RequiresEntityTag(operation)) yield return ProducesResponseType(Type($"{Mvc}.ProblemDetails"), HttpEmit.PreconditionRequired, "application/problem+json");
 
         // A union's error cases answer ProblemDetails.
         foreach (var status in operation.Union?.Errors.Select(e => e.StatusCode).Distinct().Where(s => s != 400 || !binds) ?? [])
@@ -240,7 +241,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         return Attribute($"{Mvc}.ProducesResponseType", [.. arguments]);
     }
 
-    private static IEnumerable<CodeStatement> DispatchAndResult(OperationModel operation, CodeExpression send)
+    private static IEnumerable<CodeStatement> DispatchAndResult(HttpOperation operation, CodeExpression send)
     {
         if (operation is { Union: { }, Kind: MediatorRequestShape.Stream })
         {
@@ -319,7 +320,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     }
 
     // A successful answer: the response's headers, a 304 for a conditional GET whose If-None-Match is current, else the success result.
-    private static IEnumerable<CodeStatement> Answer(OperationModel operation, CodeExpression value, CodeExpression success)
+    private static IEnumerable<CodeStatement> Answer(HttpOperation operation, CodeExpression value, CodeExpression success)
     {
         foreach (var statement in SetHeaders(operation, value)) yield return statement;
         if (operation.IsConditionalGet)
@@ -336,18 +337,18 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     }
 
     // Sends the response's [ETag] member as the ETag header, its [RetryAfter] member as the Retry-After header and a page's Link header.
-    private static IEnumerable<CodeStatement> SetHeaders(OperationModel operation, CodeExpression value)
+    private static IEnumerable<CodeStatement> SetHeaders(HttpOperation operation, CodeExpression value)
     {
         if (operation.ETagMember is { } etag) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("HttpContext"), "Response"), Member(value, etag)));
         if (operation.RetryAfterMember is { } retryAfter) yield return Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("HttpContext"), "Response"), Member(value, retryAfter)));
-        foreach (var link in ServerEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("HttpContext"), value)) yield return link;
+        foreach (var link in HttpEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("HttpContext"), value)) yield return link;
     }
 
-    private static CodeExpression Success(OperationModel operation, CodeExpression value, CodeExpression response) => operation.SuccessStatusCode switch
+    private static CodeExpression Success(HttpOperation operation, CodeExpression value, CodeExpression response) => operation.SuccessStatusCode switch
     {
-        201 when operation.CreatedLocationRoute is { } route => New(Type($"{Mvc}.CreatedResult"), ServerEmit.LocationSyntax(route, operation, Generated, response), value),
+        201 when operation.CreatedLocationRoute is { } route => New(Type($"{Mvc}.CreatedResult"), HttpEmit.LocationSyntax(route, operation, Generated, response), value),
         201 => New(Type($"{Mvc}.ObjectResult"), [value], [("StatusCode", Literal(201))]),
-        202 when operation.CreatedLocationRoute is { } route => New(Type($"{Mvc}.AcceptedResult"), ServerEmit.LocationSyntax(route, operation, Generated, response), value),
+        202 when operation.CreatedLocationRoute is { } route => New(Type($"{Mvc}.AcceptedResult"), HttpEmit.LocationSyntax(route, operation, Generated, response), value),
         202 => New(Type($"{Mvc}.AcceptedResult"), Cast(Type("string?"), Null), value),
         _ => New(Type($"{Mvc}.OkObjectResult"), value),
     };

@@ -1,0 +1,104 @@
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+
+namespace Generators.Hosts.Tests.Readers;
+
+/// <summary>Where the value of each member of a request comes from.</summary>
+public class BindingReaderTests : ReaderTest
+{
+    private static RequestBinding? Read(OperationContext operation, bool isHttp = true)
+    {
+        var members = TypeMember.Of(operation.Request);
+        return BindingReader.Read(operation, operation.Request, members, isHttp ? AddressReader.Read(operation, members) : null);
+    }
+
+    private static OperationContext Edit(string members, string settings = "Verb = \"PUT\"", params string[] expectedErrors) =>
+        Operation(HostKind.MinimalApi, $"public sealed record EditRocket({members}) : IRequest<RocketModel>; [Operation<EditRocket>({settings})] public static partial class Host;", expectedErrors);
+
+    // An attribute wins, then a value of the route; then the verb decides between the body and the query string.
+    [Test]
+    [Arguments("PUT", "Id:Route:id Name:Body:name Page:Query:page Tenant:Header:X-Tenant Tag:Header:If-Match Key:Header:Idempotency-Key Clock:Service:clock Note:Ignored:note")]
+    [Arguments("GET", "Id:Route:id Name:Query:name Page:Query:page Tenant:Header:X-Tenant Tag:Header:If-Match Key:Header:Idempotency-Key Clock:Service:clock Note:Ignored:note")]
+    public async Task Should_Say_Where_Each_Member_Comes_From(string verb, string expected)
+    {
+        var operation = Edit(
+            """
+            int Id, string Name, [property: ApiQuery] int Page, [property: ApiHeader(Name = "X-Tenant")] string Tenant, [property: IfMatch] string? Tag,
+            [property: IdempotencyKey] string Key, [property: ApiService] System.TimeProvider Clock, [property: ApiIgnore] string? Note
+            """,
+            $"Verb = \"{verb}\", Route = \"{{id}}\""
+        );
+
+        var binding = await Read(operation).Should().NotBeNull();
+
+        await string.Join(' ', binding!.Members.Select(m => $"{m.Name}:{m.Source}:{m.WireName}")).Should().BeEqualTo(expected);
+        await Reported(operation).Should().BeEmpty();
+    }
+
+    [Test]
+    [Arguments("string", ParseKind.String)]
+    [Arguments("System.DayOfWeek", ParseKind.Enum)]
+    [Arguments("System.Uri", ParseKind.Uri)]
+    [Arguments("int?", ParseKind.Parsable)]
+    [Arguments("System.Guid", ParseKind.Parsable)]
+    [Arguments("bool", ParseKind.ParsableExplicitly)]
+    [Arguments("System.DateOnly[]", ParseKind.Parsable)]
+    public async Task Should_Say_How_A_Value_Is_Parsed(string type, object expected)
+    {
+        var binding = await Read(Edit($"[property: ApiQuery] {type} Value")).Should().NotBeNull();
+
+        await binding!.Members.Single().ParseKind.Should().BeEqualTo((ParseKind)expected);
+    }
+
+    [Test]
+    [Arguments("[property: IfMatch] string Tag", EntityTagKind.String, true)]
+    [Arguments("[property: IfMatch] byte[]? Tag", EntityTagKind.Bytes, false)]
+    [Arguments("[property: IfMatch] int Tag", EntityTagKind.Value, true)]
+    [Arguments("[property: IfMatch] System.Net.IPAddress? Tag", EntityTagKind.Object, false)]
+    public async Task Should_Read_An_Entity_Tag(string member, object kind, bool isRequired)
+    {
+        var binding = await Read(Edit(member)).Should().NotBeNull();
+
+        var tag = binding!.Members.Single();
+        await tag.EntityTag.Should().BeEqualTo((EntityTagKind)kind);
+        await tag.IsRequiredEntityTag.Should().BeEqualTo(isRequired);
+        // Always bound as optional text, or the binder would answer before the server does.
+        await tag.Type.Should().BeEqualTo("string?");
+    }
+
+    [Test]
+    [Arguments("string Name", "Route = \"{id}\"", "LPAD1003")]
+    [Arguments("[property: ApiRoute] string Name", "Route = \"names\"", "LPAD1004")]
+    [Arguments("[property: ApiQuery] RocketModel Rocket", "Verb = \"PUT\"", "LPAD1005")]
+    [Arguments("[property: IfMatch] object Tag", "Verb = \"PUT\"", "LPAD1046")]
+    public async Task Should_Report_A_Member_That_Can_Not_Be_Bound(string members, string settings, string id)
+    {
+        var operation = Edit(members, settings);
+
+        await Read(operation).Should().BeNull();
+        await Reported(operation).Should().BeEqualTo(id);
+    }
+
+    // From a header of another name the value would be the caller's to say. gRPC and GraphQL have no headers, so there the name doesn't matter.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Report_A_Header_Without_A_Readable_Name_Over_Http(bool isHttp)
+    {
+        var operation = Edit("[property: ApiHeader(Name = Missing.Header)] string Tenant", expectedErrors: "CS0103");
+
+        await ( Read(operation, isHttp) is null ).Should().BeEqualTo(isHttp);
+        await Reported(operation).Should().BeEqualTo(isHttp ? "LPAD1059" : "");
+    }
+
+    [Test]
+    public async Task Should_Report_A_Request_That_Can_Not_Be_Made()
+    {
+        var operation = Operation(
+            HostKind.MinimalApi,
+            "public sealed class GetRocket : IRequest<RocketModel> { public string? Name { get; } } [Operation<GetRocket>] public static partial class Host;"
+        );
+
+        await Read(operation).Should().BeNull();
+        await Reported(operation).Should().BeEqualTo("LPAD1006");
+    }
+}

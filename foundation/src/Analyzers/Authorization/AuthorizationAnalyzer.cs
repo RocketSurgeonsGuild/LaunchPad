@@ -190,7 +190,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                     var isRule = AccessStatements.IsRule(attribute);
                     // ASP.NET Core reads what the base of a page or a controller around the handler has.
                     if (!isRule && ( !AccessStatements.IsForeign(attribute) || !AccessStatements.SelfAndBases(type).Concat(ContainingTypes.Around(type)).Contains(current, SymbolEqualityComparer.Default) )) continue;
-                    var name = HostReader.AttributeName(attribute.AttributeClass!);
+                    var name = AttributeSettings.NameOf(attribute.AttributeClass!);
                     var on = $"{current.ToDisplayString()} of {current.ContainingAssembly.Name}";
                     if (!reported.Add((name, on))) continue;
                     context.ReportDiagnostic(
@@ -219,7 +219,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             {
                 var isRule = AccessStatements.IsRule(attribute);
                 if (!isRule && !AccessStatements.IsOpen(attribute)) continue;
-                var name = HostReader.AttributeName(attribute.AttributeClass!);
+                var name = AttributeSettings.NameOf(attribute.AttributeClass!);
                 if (isRule && AccessStatements.NameProblem(attribute) is { } problem)
                 {
                     report(Diagnostic.Create(AuthorizationDiagnostics.NameNotValid, At(attribute, type, cancellationToken), name, Name(type), problem));
@@ -267,7 +267,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                 : !isRequest && AccessStatements.IsNotification(type) ? "nobody sends a notification, a handler publishes it"
                 : null;
             if (reason is null || AccessStatements.Rules(type).FirstOrDefault(rule => !SymbolEqualityComparer.Default.Equals(rule.On, type)) is not { Attribute: { } inherited, On: { } on }) return;
-            report(Diagnostic.Create(AuthorizationDiagnostics.RuleNotAsked, At(type), HostReader.AttributeName(inherited.AttributeClass!), Name(type), $"it comes from {Name(on)}, but {reason}"));
+            report(Diagnostic.Create(AuthorizationDiagnostics.RuleNotAsked, At(type), AttributeSettings.NameOf(inherited.AttributeClass!), Name(type), $"it comes from {Name(on)}, but {reason}"));
         }
 
         private void ReadRequest(INamedTypeSymbol request, Action<Diagnostic> report)
@@ -398,7 +398,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         {
             foreach (var rule in on.GetAttributes().Where(AccessStatements.IsRule).Where(rule => !IsReportedOnHost(found, rule)).Where(IsFirst))
             {
-                report(Diagnostic.Create(AuthorizationDiagnostics.RuleNotAsked, At(rule, found, cancellationToken), HostReader.AttributeName(rule.AttributeClass!), Name(on), reason));
+                report(Diagnostic.Create(AuthorizationDiagnostics.RuleNotAsked, At(rule, found, cancellationToken), AttributeSettings.NameOf(rule.AttributeClass!), Name(on), reason));
             }
         }
 
@@ -418,7 +418,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
 
         private void ReportForeign(AttributeData attribute, string on, INamedTypeSymbol found, Action<Diagnostic> report, CancellationToken cancellationToken, string advice = AuthorizationDiagnostics.ForeignOnRequest)
         {
-            if (IsFirst(attribute)) report(Diagnostic.Create(AuthorizationDiagnostics.ForeignAttribute, At(attribute, found, cancellationToken), HostReader.AttributeName(attribute.AttributeClass!), on, advice));
+            if (IsFirst(attribute)) report(Diagnostic.Create(AuthorizationDiagnostics.ForeignAttribute, At(attribute, found, cancellationToken), AttributeSettings.NameOf(attribute.AttributeClass!), on, advice));
         }
 
         // An attribute of a referenced assembly is reported on each type of the project it concerns.
@@ -442,7 +442,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         {
             if (EventNames.EventHost(host) is { }) return host.GetAttributes().Where(a => HostAttributes.Ignored(a, HostKind.MinimalApi) is not IgnoredAttribute.None);
             var operations = host.GetAttributes().Where(a => a.AttributeClass.Is(KnownNames.OperationAttribute)).ToArray();
-            return operations is [] ? [] : HostReader.IgnoredAttributes(host, HostInference.Infer(host, compilation).Kind, operations).Select(ignored => ignored.Attribute);
+            return operations is [] ? [] : AuthorizationReader.IgnoredAttributes(host, HostInference.Infer(host, compilation).Kind, operations).Select(ignored => ignored.Attribute);
         }
 
         // With the classes around it: most requests are called Request.

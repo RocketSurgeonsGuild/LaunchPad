@@ -30,7 +30,7 @@ public sealed class DeprecatedAnalyzer : DiagnosticAnalyzer
         if (context.Symbol is not INamedTypeSymbol type) return;
         if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(DeprecatedDates.Attribute)) is not { } deprecated) return;
         var location = deprecated.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation() ?? type.Locations.FirstOrDefault() ?? Location.None;
-        if (HostReader.Obsolete(type) is null) context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.DeprecatedWithoutObsolete, location, type.ToDisplayString()));
+        if (ObsoleteTypes.Find(type) is null) context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.DeprecatedWithoutObsolete, location, type.ToDisplayString()));
         var (date, sunset, _) = DeprecatedDates.Values(deprecated);
         if (DeprecatedDates.Problem(date, sunset) is { } problem)
             context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.DeprecatedDatesInvalid, location, type.ToDisplayString(), problem));

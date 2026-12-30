@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- The analyzer assembly's internals (InternalsVisibleTo) include Polyfill's NotNullAttribute, which the global alias would make ambiguous. -->
+        <LaunchPadNotNullUsing>false</LaunchPadNotNullUsing>
+        <!-- What it writes is ambiguous here, as the analyzer assembly shows its internals to these tests. -->
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Http;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 using Rocket.Surgery.LaunchPad.Mediators;
@@ -82,7 +83,7 @@ internal static class JsonMetadataCoverage
         }
     }
 
-    public static void Report(SourceProductionContext output, EquatableArray<HostReading> hosts, JsonCoverage coverage)
+    public static void Report(SourceProductionContext output, EquatableArray<HostReading<HttpHost>> hosts, JsonCoverage coverage)
     {
         if (!coverage.Required) return;
         var covered = new HashSet<string>(coverage.Types, StringComparer.Ordinal);
@@ -90,7 +91,7 @@ internal static class JsonMetadataCoverage
         foreach (var host in hosts)
         {
             if (!host.Host.HasMediator) continue;
-            foreach (var (operation, location) in host.Operations)
+            foreach (var (operation, location) in host.Locate(host.Host.Operations))
             {
                 foreach (var type in JsonTypes(operation))
                 {
@@ -113,11 +114,10 @@ internal static class JsonMetadataCoverage
         );
 
     // The body the request delegate reads and the response it writes: the item type of a stream, nothing for a void operation.
-    private static IEnumerable<string> JsonTypes(OperationModel operation)
+    private static IEnumerable<string> JsonTypes(HttpOperation operation)
     {
         if (operation.HasBody) yield return operation.WireType;
-        if (operation.ResponseJsonType is not { } response) yield break;
-        if (operation.Kind == MediatorRequestShape.Stream || ( operation.Kind != MediatorRequestShape.Void && !operation.ResponseIsUnit )) yield return response;
+        if (operation is { Kind: not MediatorRequestShape.Void, ResponseJsonType: { } response }) yield return response;
     }
 
     /// <summary>On unless the project sets <c>LaunchPadApiRequireJsonContext=false</c>.</summary>

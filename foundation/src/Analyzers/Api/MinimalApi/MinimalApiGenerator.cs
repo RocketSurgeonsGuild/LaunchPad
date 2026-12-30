@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Http;
 using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
@@ -35,21 +36,21 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var readings = HostPipeline.Readings(context, HostKind.MinimalApi);
+        var readings = HostPipeline.Readings(context, HttpTransport.MinimalApi);
         var hosts = HostPipeline.Hosts(readings);
         context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
-        context.RegisterSourceOutput(readings, static (output, hosts) => HostDiagnostics.ReportHttp(output, hosts));
+        context.RegisterSourceOutput(readings, static (output, hosts) => HttpDiagnostics.Report(output, hosts));
         context.RegisterSourceOutput(readings.Combine(JsonMetadataCoverage.Provider(context, hosts)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
     }
 
-    private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
+    private static void Emit(SourceProductionContext output, EquatableArray<HttpHost> hosts)
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
-        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ServerHelpers.g.cs", ServerHelpers.Replace("/*EntityTagHelpers*/", ServerEmit.ResponseHeaderHelpers));
+        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.ServerHelpers.g.cs", ServerHelpers.Replace("/*EntityTagHelpers*/", HttpEmit.ResponseHeaderHelpers));
         if (hosts.Any(h => h.HasOpenApi)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiOpenApi.g.cs", OpenApiEmit.Helpers(Generated.Replace("global::", ""), false));
-        if (ServerEmit.WritesVersionHeaders(hosts)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiVersionHeaders.g.cs", ServerEmit.VersionHeaderHelpers(Generated));
+        if (HttpEmit.WritesVersionHeaders(hosts)) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiVersionHeaders.g.cs", HttpEmit.VersionHeaderHelpers(Generated));
         if (hosts.Any(h => h.Operations.Any(ServerEmit.NeedsDefaultPolicy))) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.MinimalApiDefaultPolicy.g.cs", ServerEmit.DefaultPolicyHelper(Generated));
-        var groupVersions = ServerEmit.GroupVersions(hosts);
+        var groupVersions = HttpEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         foreach (var host in hosts)
@@ -67,7 +68,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     private const string CookieRedirect = "global::Microsoft.AspNetCore.Builder.CookieRedirectEndpointConventionBuilderExtensions";
 
     private static string Write(
-        HostModel host,
+        HttpHost host,
         HashSet<string> duplicateNames,
         IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions
     )
@@ -91,7 +92,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                                $"<summary>\n    Maps the operations of <see cref=\"{Identifiers.Escape(host.Name)}\" /> under <c>/{Xml(host.HasVersionSegments ? RouteText.Join(host.RoutePrefix, "v{version}", host.Group) : host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
                            );
         var members = new List<CodeMember> { map };
-        members.AddRange(ServerEmit.VersionsMember(host, groupVersions));
+        members.AddRange(HttpEmit.VersionsMember(host, groupVersions));
         foreach (var operation in host.Operations)
         {
             members.Add(Handler(host, operation));
@@ -111,23 +112,23 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     }
 
     // The route group: the host's base route, or only its prefix when an operation is mapped under a version segment (api/v2/rockets).
-    private static string GroupRoute(HostModel host) => host.HasVersionSegments ? host.RoutePrefix.Trim('/') : host.BaseRoute;
+    private static string GroupRoute(HttpHost host) => host.HasVersionSegments ? host.RoutePrefix.Trim('/') : host.BaseRoute;
 
     // An operation's route within the group.
-    private static string RelativeRoute(HostModel host, OperationModel operation) =>
+    private static string RelativeRoute(HttpHost host, HttpOperation operation) =>
         host.HasVersionSegments ? RouteText.Join(host.VersionSegment(operation), host.Group, operation.Route) : operation.Route.Trim('/');
 
     // var __versionSet = endpoints.NewApiVersionSet().HasApiVersion(…)….Build(); for a host with versions, when Asp.Versioning is referenced.
-    private static IEnumerable<CodeStatement> VersionSet(HostModel host)
+    private static IEnumerable<CodeStatement> VersionSet(HttpHost host)
     {
-        var versions = ServerEmit.Versions(host);
+        var versions = HttpEmit.Versions(host);
         if (!host.UsesAspVersioning || versions.Count == 0) yield break;
-        var set = versions.Aggregate((CodeExpression)Invoke(Member(Id("endpoints"), "NewApiVersionSet")), (builder, v) => Invoke(Member(builder, "HasApiVersion"), ServerEmit.ApiVersion(v)));
+        var set = versions.Aggregate((CodeExpression)Invoke(Member(Id("endpoints"), "NewApiVersionSet")), (builder, v) => Invoke(Member(builder, "HasApiVersion"), HttpEmit.ApiVersion(v)));
         yield return Var("__versionSet", Invoke(Member(set, "Build")));
     }
 
     // One endpoint: MapMethods over the generated request delegate, plus the metadata ApiExplorer and OpenAPI read from a typed handler.
-    private static CodeStatement Mapping(HostModel host, OperationModel operation, bool prefixName)
+    private static CodeStatement Mapping(HttpHost host, HttpOperation operation, bool prefixName)
     {
         var (result, _) = ReturnType(operation);
         var endpoint = Id("endpoint");
@@ -139,7 +140,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                 Invoke(
                     Member(Id("group"), "MapMethods"),
                     Literal(RelativeRoute(host, operation) is { Length: > 0 } route ? "/" + route : ""),
-                    NewArray(Type("string"), [Literal(ServerEmit.Verb(operation.Verb))]),
+                    NewArray(Type("string"), [Literal(HttpEmit.Verb(operation.Verb))]),
                     New(Type($"{Http}.RequestDelegate"), Id($"__{operation.Name}RequestDelegate"))
                 )
             ),
@@ -165,7 +166,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             Var("parameters", Invoke(Member(Id("method"), "GetParameters"))),
         };
         var index = 0;
-        foreach (var parameter in ServerEmit.Parameters(operation, true, Ct))
+        foreach (var parameter in HttpEmit.Parameters(operation, true, Ct))
         {
             var binding = New(
                 Type($"{Generated}.ApiParameterBindingMetadata"),
@@ -184,7 +185,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         if (binds) statements.Add(Statement(WithMetadata(ProblemMetadata(400))));
 
         // The request delegate answers 428 when a required entity tag isn't there.
-        if (ServerEmit.RequiresEntityTag(operation)) statements.Add(Statement(WithMetadata(ProblemMetadata(ServerEmit.PreconditionRequired))));
+        if (HttpEmit.RequiresEntityTag(operation)) statements.Add(Statement(WithMetadata(ProblemMetadata(HttpEmit.PreconditionRequired))));
 
         // A union's error cases answer ProblemDetails; ProblemHttpResult describes no status of its own.
         foreach (var status in operation.Union?.Errors.Select(e => e.StatusCode).Distinct().Where(s => s != 400 || !binds) ?? [])
@@ -222,15 +223,15 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
         if (ServerEmit.NeedsDefaultPolicy(operation)) statements.Add(Statement(WithMetadata(New(Type($"{Generated}.ApiDefaultPolicyAttribute")))));
         // The access rules of the request, asked before the request delegate reads anything.
-        if (host.GuardsEndpoint(operation)) statements.Add(Statement(Invoke(GenericMember(Name(AccessOf), "RequireAccessOf", Type(operation.RequestType)), endpoint)));
+        if (operation.GuardsEndpoint) statements.Add(Statement(Invoke(GenericMember(Name(AccessOf), "RequireAccessOf", Type(operation.RequestType)), endpoint)));
         // A client of an API can't follow a redirect to a sign-in page: cookie sign-in answers 401 or 403, as it does for an [ApiController].
         statements.Add(Statement(Invoke(Member(CookieRedirect, "DisableCookieRedirect"), endpoint)));
         if (operation.AllowAnonymous) statements.Add(Statement(Invoke(Member(Authorization, "AllowAnonymous"), endpoint)));
-        if (host.UsesAspVersioning && ServerEmit.Versions(host).Count > 0)
+        if (host.UsesAspVersioning && HttpEmit.Versions(host).Count > 0)
         {
             // Every endpoint of the host belongs to its version set; one without a version of its own serves all of them.
             statements.Add(Statement(Invoke(Member(endpoint, "WithApiVersionSet"), Id("__versionSet"))));
-            if (ServerEmit.Version(host, operation) is { } version) statements.Add(Statement(Invoke(Member(endpoint, "MapToApiVersion"), ServerEmit.ApiVersion(version))));
+            if (HttpEmit.Version(host, operation) is { } version) statements.Add(Statement(Invoke(Member(endpoint, "MapToApiVersion"), HttpEmit.ApiVersion(version))));
         }
 
         if (host.HasOpenApi)
@@ -268,7 +269,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         );
 
     // The typed handler: bound values in, the mediator call, a typed result out. Its signature is what OpenAPI describes.
-    private static CodeMethod Handler(HostModel host, OperationModel operation)
+    private static CodeMethod Handler(HttpHost host, HttpOperation operation)
     {
         var (result, isAsync) = ReturnType(operation);
         var modifiers = isAsync ? Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword);
@@ -276,24 +277,24 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                             modifiers,
                             isAsync ? Task(result) : result,
                             $"__{operation.Name}",
-                            Parameters(ServerEmit.Parameters(operation, true, Ct).Select(p => p.Parameter)),
-                            ServerEmit.BuildRequest(operation, Generated).Concat(DispatchAndResult(operation))
+                            Parameters(HttpEmit.Parameters(operation, true, Ct).Select(p => p.Parameter)),
+                            HttpEmit.BuildRequest(operation, Generated).Concat(DispatchAndResult(operation))
                         )
-                       .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c>.");
+                       .Summary($"Handles <c>{HttpEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c>.");
     }
 
     // What the Request Delegate Generator would have written: bind every parameter from the HttpContext, call the handler, execute the result.
     private static CodeMethod RequestDelegate(
-        HostModel host,
-        OperationModel operation,
+        HttpHost host,
+        HttpOperation operation,
         IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions
     )
     {
         var request = Member(Id("httpContext"), "Request");
         var body = new List<CodeStatement> { Var(Ct, Member(Id("httpContext"), "RequestAborted")) };
         // The version headers go first, so every answer carries them: a value that can't be bound, an error case and a stream as well.
-        body.AddRange(ServerEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("httpContext")));
-        body.AddRange(ServerEmit.KeepPrivate(operation, Generated, Id("httpContext")));
+        body.AddRange(HttpEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("httpContext")));
+        body.AddRange(HttpEmit.KeepPrivate(operation, Generated, Id("httpContext")));
         foreach (var member in operation.Members)
         {
             switch (member.Source)
@@ -307,15 +308,15 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                 case BindingSource.Header:
                     body.AddRange(Parse(member, Index(Member(request, "Headers"), Literal(member.WireName)), "header"));
                     // A required entity tag that isn't there (no header, or *) is a 428 Precondition Required, before the handler runs.
-                    if (ServerEmit.EntityTagMissing(member, Generated) is { } missing)
+                    if (HttpEmit.EntityTagMissing(member, Generated) is { } missing)
                     {
                         var problem = New(
                             Type("global::Microsoft.AspNetCore.Mvc.ProblemDetails"),
                             [],
                             [
-                                ("Status", Literal(ServerEmit.PreconditionRequired)),
-                                ("Title", Literal(ServerEmit.PreconditionRequiredTitle)),
-                                ("Detail", Literal(ServerEmit.EntityTagMissingDetail(member))),
+                                ("Status", Literal(HttpEmit.PreconditionRequired)),
+                                ("Title", Literal(HttpEmit.PreconditionRequiredTitle)),
+                                ("Detail", Literal(HttpEmit.EntityTagMissingDetail(member))),
                             ]
                         );
                         var answer = Invoke(Member(Invoke(Member($"{Http}.TypedResults", "Problem"), problem), "ExecuteAsync"), Id("httpContext"));
@@ -323,14 +324,14 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                     }
 
                     // An entity tag that doesn't convert to its member's type is a 400, before the handler runs.
-                    if (ServerEmit.EntityTagConverts(member, Generated) is { } converts)
+                    if (HttpEmit.EntityTagConverts(member, Generated) is { } converts)
                     {
                         body.Add(If(Not(converts), Block(Statement(Await(Invoke(Member($"{Generated}.ApiBinding", "BadRequestAsync"), Id("httpContext"), Literal(member.WireName), Literal("header")))), Return())));
                     }
 
                     break;
                 case BindingSource.Service:
-                    body.Add(Var(ServerEmit.Parameter(member), GetRequiredService(Type(member.TypeWithoutNullable), Member(Id("httpContext"), "RequestServices"))));
+                    body.Add(Var(HttpEmit.Parameter(member), GetRequiredService(Type(member.TypeWithoutNullable), Member(Id("httpContext"), "RequestServices"))));
                     break;
                 case BindingSource.Query:
                 case BindingSource.Body:
@@ -349,13 +350,13 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
         body.Add(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), Member(Id("httpContext"), "RequestServices"))));
         var (_, isAsync) = ReturnType(operation);
-        var call = Invoke(Id($"__{operation.Name}"), ServerEmit.Parameters(operation, true, Ct).Select(p => (CodeExpression)Id(p.Parameter.Name)));
+        var call = Invoke(Id($"__{operation.Name}"), HttpEmit.Parameters(operation, true, Ct).Select(p => (CodeExpression)Id(p.Parameter.Name)));
         body.Add(Var("__result", isAsync ? Await(call) : call));
         // The typed handler has no HttpContext: the ETag, Retry-After and Link of a successful answer are read from the value its result carries.
         var headers = new List<CodeStatement>();
         if (operation.ETagMember is { } etag) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetETag"), Member(Id("httpContext"), "Response"), Member(Id("__value"), etag))));
         if (operation.RetryAfterMember is { } retryAfter) headers.Add(Statement(Invoke(Member($"{Generated}.ApiFormat", "SetRetryAfter"), Member(Id("httpContext"), "Response"), Member(Id("__value"), retryAfter))));
-        headers.AddRange(ServerEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("httpContext"), Id("__value")));
+        headers.AddRange(HttpEmit.SetPageLinks(operation, $"{Generated}.ApiFormat", Id("httpContext"), Id("__value")));
         // A conditional GET: the client may keep the answer, and gets a 304 without the body when its If-None-Match is current. An error case
         // carries no value of the response, so it never answers 304.
         if (operation.IsConditionalGet)
@@ -392,7 +393,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     // Parses one route, query or header value into a local named after the member. A missing required value or an unparsable one is a 400.
     private static IEnumerable<CodeStatement> Parse(MemberModel member, CodeExpression source, string what)
     {
-        var name = ServerEmit.Parameter(member);
+        var name = HttpEmit.Parameter(member);
         var raw = "__raw_" + member.Name;
         var badRequest = Block(Statement(Await(Invoke(Member($"{Generated}.ApiBinding", "BadRequestAsync"), Id("httpContext"), Literal(member.WireName), Literal(what)))), Return());
         if (member.IsCollection)
@@ -464,7 +465,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         _ => throw new ArgumentOutOfRangeException(nameof(member)),
     };
 
-    private static IEnumerable<CodeStatement> DispatchAndResult(OperationModel operation)
+    private static IEnumerable<CodeStatement> DispatchAndResult(HttpOperation operation)
     {
         var send = ServerDispatch.Send(operation, Ct);
         var typedResults = Name($"{Http}.TypedResults");
@@ -533,18 +534,18 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
     // The success result: 200, 201 (with a Location when the created resource's GET is known) or 202 (with a Location when the operation that
     // reports the work's progress is known), carrying the value.
-    private static CodeExpression Success(OperationModel operation, CodeName typedResults, CodeExpression value, CodeExpression? response = null) =>
+    private static CodeExpression Success(HttpOperation operation, CodeName typedResults, CodeExpression value, CodeExpression? response = null) =>
         operation.SuccessStatusCode switch
         {
-            201 when operation.CreatedLocationRoute is { } route => Invoke(Member(typedResults, "Created"), ServerEmit.LocationSyntax(route, operation, Generated, response ?? value), value),
+            201 when operation.CreatedLocationRoute is { } route => Invoke(Member(typedResults, "Created"), HttpEmit.LocationSyntax(route, operation, Generated, response ?? value), value),
             201 => Invoke(Member(typedResults, "Created"), Cast(Type("string?"), Null), value),
-            202 when operation.CreatedLocationRoute is { } route => Invoke(Member(typedResults, "Accepted"), ServerEmit.LocationSyntax(route, operation, Generated, response ?? value), value),
+            202 when operation.CreatedLocationRoute is { } route => Invoke(Member(typedResults, "Accepted"), HttpEmit.LocationSyntax(route, operation, Generated, response ?? value), value),
             202 => Invoke(Member(typedResults, "Accepted"), Cast(Type("string?"), Null), value),
             _ => Invoke(Member(typedResults, "Ok"), value),
         };
 
     /// <summary>The handler's result type (an <c>IResult</c>) and whether the handler is async (then it returns a Task of it).</summary>
-    private static (CodeType Result, bool IsAsync) ReturnType(OperationModel operation)
+    private static (CodeType Result, bool IsAsync) ReturnType(HttpOperation operation)
     {
         // A stream of unions: values as NDJSON, ended by the first error case's problem.
         if (operation is { Union: { }, Kind: MediatorRequestShape.Stream }) return (StreamUnionResult(operation), false);
@@ -574,10 +575,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         return (operation.ResponseNullable ? Generic($"{Results}.Results", success, Type($"{Results}.NotFound")) : success, true);
     }
 
-    private static CodeType StreamUnionResult(OperationModel operation) =>
+    private static CodeType StreamUnionResult(HttpOperation operation) =>
         Generic($"{Generated}.NdjsonUnionResult", Type(operation.StreamItemType!), Type(operation.ResponseTypeNotNull!));
 
-    private static CodeType SuccessType(OperationModel operation) =>
+    private static CodeType SuccessType(HttpOperation operation) =>
         Generic(
             operation.SuccessStatusCode switch
             {

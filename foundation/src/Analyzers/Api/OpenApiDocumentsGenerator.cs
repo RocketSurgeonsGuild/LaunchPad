@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Http;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api;
 
@@ -8,7 +9,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api;
 ///     Writes <c>AddLaunchPadOpenApiDocuments</c>, which Foundation's <c>LaunchPadOpenApiDocumentsJoint</c> template calls, where that joint is: it
 ///     registers one OpenAPI document for each audience and version the operations of the assembly's HTTP hosts have (<c>internal</c>,
 ///     <c>public-v2</c>), each listing only the endpoints whose group name is its own name. The Minimal API and controller generators give every
-///     operation that group name (<see cref="HostModel.DocumentName" />).
+///     operation that group name (<see cref="HttpHost.DocumentName" />).
 /// </summary>
 /// <remarks>
 ///     A document the application registered itself, or another assembly's joint registered first, is left as it is. Every assembly whose
@@ -23,7 +24,7 @@ public sealed class OpenApiDocumentsGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var documents = HostPipeline.Hosts(context, HostKind.MinimalApi, HostKind.Controller)
+        var documents = HostPipeline.Hosts(context, HttpTransport.All)
                                     .Select(
                                          static (hosts, _) => hosts.Where(host => host.HasMediator)
                                                                    .SelectMany(host => host.Operations.Select(host.DocumentName))

@@ -1,11 +1,12 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Http;
 
 /// <summary>
 ///     The OpenAPI operation transformers the HTTP generators emit for each operation, when the server references Microsoft.AspNetCore.OpenApi.
@@ -42,24 +43,24 @@ internal static class OpenApiEmit
     ///     The statuses an operation that requires authorization, or whose request has an access rule, answers besides its own: 401 and 403,
     ///     unless a union case already does. An access rule answers them with problem details, and ASP.NET Core's authorization without a body.
     /// </summary>
-    public static IEnumerable<int> AuthorizationStatuses(OperationModel operation) =>
+    public static IEnumerable<int> AuthorizationStatuses(HttpOperation operation) =>
         operation.RequiresAuthorization || operation.HasAccessRules
             ? ChallengeStatuses.Where(s => operation.Union?.Errors.All(e => e.StatusCode != s) ?? true)
             : [];
 
     // A 401 of the endpoint names the schemes in WWW-Authenticate; one of the mediator alone doesn't.
-    private static bool Challenges(HostModel host, OperationModel operation) => operation.RequiresAuthorization || host.GuardsEndpoint(operation);
+    private static bool Challenges(HttpOperation operation) => operation.RequiresAuthorization || operation.GuardsEndpoint;
 
     /// <summary>Whether the operation's document needs anything the metadata can't say.</summary>
-    public static bool NeedsTransformer(HostModel host, OperationModel operation) =>
+    public static bool NeedsTransformer(HttpHost host, HttpOperation operation) =>
         host.HasOpenApi
      && ( operation.CreatedLocationRoute is { }
          || operation.ETagMember is { }
          || operation.IsDeprecated
          || operation.RetryAfterMember is { }
-         || ServerEmit.RequiresEntityTag(operation)
+         || HttpEmit.RequiresEntityTag(operation)
          || operation.Paging != PageKind.None
-         || Challenges(host, operation)
+         || Challenges(operation)
          || CaseStatuses(operation).Any()
          || operation.Members.Any(m => !m.Rules.IsEmpty)
          || EnumParameters(operation).Any()
@@ -67,14 +68,14 @@ internal static class OpenApiEmit
          || DescribesResponse(operation) );
 
     // The route, query and header members that parse to an enum: their parameters reference the enum's schema.
-    private static IEnumerable<MemberModel> EnumParameters(OperationModel operation) =>
+    private static IEnumerable<MemberModel> EnumParameters(HttpOperation operation) =>
         operation.Members.Where(m => m.ParseKind == ParseKind.Enum && m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
 
-    private static bool DescribesRequest(OperationModel operation) =>
+    private static bool DescribesRequest(HttpOperation operation) =>
         operation.WireSummary is { } || operation.Members.Any(m => m.Summary is { } && m.Source is not ( BindingSource.Service or BindingSource.Ignored ));
 
     // A plain response's schema: a stream is described by its items' schema elsewhere, and a void operation has none.
-    private static bool DescribesResponse(OperationModel operation) =>
+    private static bool DescribesResponse(HttpOperation operation) =>
         operation.Kind is MediatorRequestShape.Unary && ( operation.ResponseSummary is { } || !operation.ResponseDescriptions.IsEmpty );
 
     /// <summary>
@@ -93,7 +94,7 @@ internal static class OpenApiEmit
     ///     from its JSON name as well as its C# name (the Minimal API request delegates do; MVC's model binding only takes the C# names,
     ///     ignoring case).
     /// </summary>
-    public static CodeMethod Transformer(HostModel host, OperationModel operation, string name, string helpers, CodeModifiers modifiers, bool bindsEnumJsonNames)
+    public static CodeMethod Transformer(HttpHost host, HttpOperation operation, string name, string helpers, CodeModifiers modifiers, bool bindsEnumJsonNames)
     {
         var statements = new List<CodeStatement>();
         var openApi = $"{helpers}.ApiOpenApi";
@@ -110,7 +111,7 @@ internal static class OpenApiEmit
         if (operation.IsConditionalGet) statements.Add(Statement(Invoke(Member(openApi, "NotModified"), Id(Operation), success)));
         if (operation.RetryAfterMember is { }) statements.Add(Statement(Invoke(Member(openApi, "RetryAfter"), Id(Operation), success)));
         if (operation.Paging != PageKind.None) statements.Add(Statement(Invoke(Member(openApi, operation.Paging == PageKind.Cursor ? "CursorPageLinks" : "OffsetPageLinks"), Id(Operation), success)));
-        if (Challenges(host, operation)) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
+        if (Challenges(operation)) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
         // A required entity tag's header is bound as optional text (the server answers 428 without it), so the document is told it's required.
         foreach (var member in operation.Members.Where(m => m.IsRequiredEntityTag))
         {
@@ -196,13 +197,13 @@ internal static class OpenApiEmit
 
     // The statuses whose union cases get a schema each. 400 stays as it is when the endpoint also answers it for a value it can't bind: that
     // problem has no case, so a oneOf keyed on the case wouldn't describe it.
-    private static IEnumerable<int> CaseStatuses(OperationModel operation)
+    private static IEnumerable<int> CaseStatuses(HttpOperation operation)
     {
         var binds = operation.HasBody || operation.Members.Any(m => m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
         return operation.Union?.Errors.Select(e => e.StatusCode).Distinct().Where(s => s != 400 || !binds).OrderBy(s => s) ?? Enumerable.Empty<int>();
     }
 
-    private static IEnumerable<CodeExpression> Cases(OperationModel operation, int status, string helpers) =>
+    private static IEnumerable<CodeExpression> Cases(HttpOperation operation, int status, string helpers) =>
         operation.Union!.Errors.Where(e => e.StatusCode == status).Select(c => (CodeExpression)Case(c, helpers));
 
     // new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid)) })

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Http;
 
 /// <summary>
 ///     Points each operation whose response carries <c>[Creates]</c> at the operation that loads what it created, so the server can answer 201
@@ -9,13 +10,13 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// </summary>
 internal static class CreatedLocations
 {
-    public static HostReading[] ResolveCreatedLocations(this HostReading[] readings)
+    public static HostReading<HttpHost>[] ResolveCreatedLocations(this HostReading<HttpHost>[] readings)
     {
         var hosts = readings.Select(static reading => reading.Host).ToArray();
         for (var index = 0; index < hosts.Length; index++)
         {
             var host = hosts[index];
-            if (host.Kind is not ( HostKind.MinimalApi or HostKind.Controller ) || !CreatesAnything(host.Operations))
+            if (!CreatesAnything(host.Operations))
             {
                 continue;
             }
@@ -71,9 +72,9 @@ internal static class CreatedLocations
         return readings;
     }
 
-    private static string Answer(OperationModel operation) => operation.StartsWork ? "202 Accepted" : "201 Created";
+    private static string Answer(HttpOperation operation) => operation.StartsWork ? "202 Accepted" : "201 Created";
 
-    private static bool CreatesAnything(EquatableArray<OperationModel> operations)
+    private static bool CreatesAnything(EquatableArray<HttpOperation> operations)
     {
         foreach (var operation in operations)
         {
@@ -87,9 +88,9 @@ internal static class CreatedLocations
     }
 
     // The host itself first, then every other host of the same transport, in order.
-    private static List<HostModel> Candidates(HostModel[] hosts, HostModel host)
+    private static List<HttpHost> Candidates(HttpHost[] hosts, HttpHost host)
     {
-        var candidates = new List<HostModel> { host };
+        var candidates = new List<HttpHost> { host };
         foreach (var other in hosts)
         {
             if (other != host && other.Kind == host.Kind)
@@ -101,7 +102,7 @@ internal static class CreatedLocations
         return candidates;
     }
 
-    private static (HostModel? Host, OperationModel? Operation) FindGet(List<HostModel> candidates, string request)
+    private static (HttpHost? Host, HttpOperation? Operation) FindGet(List<HttpHost> candidates, string request)
     {
         foreach (var candidate in candidates)
         {

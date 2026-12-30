@@ -1,10 +1,11 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
 
 /// <summary>
 ///     The code-first gRPC contract a gRPC service host gets: the service name (the group), the operation names and the message shapes, which is
@@ -18,32 +19,32 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// </remarks>
 internal static class GrpcEmit
 {
-    public static string ContractName(HostModel host) => $"I{host.Name}Contract";
+    public static string ContractName(GrpcServiceHost host) => $"I{host.Name}Contract";
 
     /// <summary>
     ///     The <c>.proto</c> package the service lives in: the group, with what a package can't hold as underscores (launch-records →
     ///     launch_records). Part of the route (<c>/rockets.Rockets/GetRocket</c>), so clients generated from the <c>.proto</c> reach the server
     ///     whatever the server's C# namespace; protobuf-net would otherwise name the package after the namespace but route without it.
     /// </summary>
-    public static string PackageName(HostModel host) => string.Join(".", host.Group.Split(['/', '.'], StringSplitOptions.RemoveEmptyEntries).Select(part => part.Replace('-', '_')));
+    public static string PackageName(GrpcServiceHost host) => string.Join(".", host.Group.Split(['/', '.'], StringSplitOptions.RemoveEmptyEntries).Select(part => part.Replace('-', '_')));
 
     /// <summary>The gRPC service name: the group in PascalCase, e.g. launch-records → LaunchRecords.</summary>
-    public static string ServiceName(HostModel host) =>
+    public static string ServiceName(GrpcServiceHost host) =>
         string.Concat(host.Group.Split(['-', '/', '.'], StringSplitOptions.RemoveEmptyEntries).Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
 
-    public static CodeType Message(HostModel host, string type) => Qualified(Id(ContractName(host)), GenericName("Message", Type(type)));
+    public static CodeType Message(GrpcServiceHost host, string type) => Qualified(Id(ContractName(host)), GenericName("Message", Type(type)));
 
-    public static CodeType WireRequest(HostModel host, OperationModel operation) => operation.RequestIsMessage ? Type(operation.WireType) : Message(host, operation.WireType);
+    public static CodeType WireRequest(GrpcServiceHost host, GrpcServiceOperation operation) => operation.RequestIsMessage ? Type(operation.WireType) : Message(host, operation.WireType);
 
     /// <summary>What carries a response, or one item of a stream, which is null where the request says it can be.</summary>
-    public static CodeType WireResponse(HostModel host, OperationModel operation)
+    public static CodeType WireResponse(GrpcServiceHost host, GrpcServiceOperation operation)
     {
         var type = operation is { Kind: MediatorRequestShape.Stream, Union: null } ? operation.StreamItemType! : operation.ResponseTypeNotNull!;
         return operation.ResponseIsMessage ? Type(type) : Message(host, type);
     }
 
     /// <summary>A contract method's return type and parameters (<c>request</c>, <c>context</c>).</summary>
-    public static (CodeType ReturnType, IReadOnlyList<CodeParameter> Parameters) Signature(HostModel host, OperationModel operation, bool withDefault)
+    public static (CodeType ReturnType, IReadOnlyList<CodeParameter> Parameters) Signature(GrpcServiceHost host, GrpcServiceOperation operation, bool withDefault)
     {
         var parameters = Parameters(
             Parameter(WireRequest(host, operation), "request"),
@@ -59,7 +60,7 @@ internal static class GrpcEmit
         return (returnType, parameters);
     }
 
-    public static CodeTypeDeclaration Contract(HostModel host, IEnumerable<OperationModel> operations, Version? version)
+    public static CodeTypeDeclaration Contract(GrpcServiceHost host, IEnumerable<GrpcServiceOperation> operations, Version? version)
     {
         var members = operations.Select(
                                      operation =>
@@ -99,7 +100,7 @@ internal static class GrpcEmit
         ImplicitConversion(Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword), to, Parameter(from, "value"), body);
 
     /// <summary>The union error cases the operations send as messages in the <c>case-bin</c> trailer: classes with members, once each.</summary>
-    public static IEnumerable<UnionCaseModel> ErrorCaseMessages(IEnumerable<OperationModel> operations) =>
+    public static IEnumerable<UnionCaseModel> ErrorCaseMessages(IEnumerable<GrpcServiceOperation> operations) =>
         operations.SelectMany(o => o.Union?.Errors.Where(e => e.IsMessage && !e.Members.IsEmpty) ?? []).GroupBy(e => e.Type, StringComparer.Ordinal).Select(g => g.First());
 
     /// <summary>
@@ -115,13 +116,13 @@ internal static class GrpcEmit
     ///         is marked configured once its types are in, so a second caller waits rather than building serializers from a half-configured model.
     ///     </para>
     /// </summary>
-    public static IEnumerable<CodeMember> ModelConfiguration(HostModel host, IReadOnlyList<OperationModel> operations)
+    public static IEnumerable<CodeMember> ModelConfiguration(GrpcServiceHost host, IReadOnlyList<GrpcServiceOperation> operations)
     {
         var types = operations.SelectMany(
                                    o => new (string? Type, string? Name)[]
                                    {
-                                       (o.RequestIsMessage || o.RequestIsStruct ? o.WireType : null, o.WireNeedsGraphQLName ? o.WireGraphQLName : null),
-                                       (o.ResponseIsMessage || o.ResponseIsStruct ? o.ResponseTypeNotNull : null, o.ResponseGraphQLName),
+                                       (o.RequestIsMessage || o.RequestIsStruct ? o.WireType : null, o.RequestMessageName),
+                                       (o.ResponseIsMessage || o.ResponseIsStruct ? o.ResponseTypeNotNull : null, o.ResponseMessageName),
                                    }
                                )
                               // An error case of a union with members travels in the case-bin trailer.

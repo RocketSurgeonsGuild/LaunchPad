@@ -49,6 +49,7 @@
         </ItemGroup>
     </Target>
     <ItemGroup>
+        <InternalsVisibleTo Include="Generators.Hosts.Tests" />
         <InternalsVisibleTo Include="Validation.Analyzers.Tests" />
     </ItemGroup>
     <ItemGroup>

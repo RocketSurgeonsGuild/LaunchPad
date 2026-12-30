@@ -59,7 +59,7 @@ LaunchPad does not write the OpenAPI document. It annotates endpoints, and ASP.N
 
 ### What already crosses the wire
 
-- **Streams.** A Keryx stream request is answered over HTTP as `application/x-ndjson`, one JSON item per line ([generator](../../foundation/src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L473-L519)), and over gRPC as server streaming ([`GrpcEmit.cs`](../../foundation/src/Analyzers/Api/Core/GrpcEmit.cs#L48)). GraphQL hosts skip it with LPAD1015 ([`GraphQLMutationGenerator.cs`](../../foundation/src/Analyzers/Api/GraphQL/GraphQLMutationGenerator.cs#L45-L49)).
+- **Streams.** A Keryx stream request is answered over HTTP as `application/x-ndjson`, one JSON item per line ([generator](../../foundation/src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L473-L519)), and over gRPC as server streaming ([`GrpcEmit.cs`](../../foundation/src/Analyzers/Api/Grpc/GrpcEmit.cs#L48)). GraphQL hosts skip it with LPAD1015 ([`GraphQLMutationGenerator.cs`](../../foundation/src/Analyzers/Api/GraphQL/GraphQLMutationGenerator.cs#L45-L49)).
 - **These streams are already documented.** The OpenAPI document lists the NDJSON response as an array of its items ([snapshot](../../sample/test/Sample.Minimal.Tests/snapshots/FoundationTests.OpenApiDocument_name=private-v1.DotNet11_0.verified.txt#L1372-L1385)), which [OpenAPI 3.2 defines](https://github.com/OAI/OpenAPI-Specification/blob/3.2.0/versions/3.2.0.md) for sequential media types. One gap: the error line that can end a stream of unions is not in the 200 schema.
 - **GraphQL subscriptions were dropped** in phase 4 of the [API generators plan](api-generators-plan.md). No ADR or design note decides anything about AsyncAPI, events or brokers.
 
@@ -78,7 +78,7 @@ Separately, the draft [Keryx PR #11](https://github.com/RocketSurgeonsGuild/Kery
 ### What a new generator can reuse
 
 - **As it is:** finding hosts, names, groups, versions, audiences, summaries, deprecation, union cases and the reader of validation rule attributes ([`HostPipeline.cs`](../../foundation/src/Analyzers/Api/Core/HostPipeline.cs), [`Models.cs`](../../foundation/src/Analyzers/Api/Core/Models.cs), [`SchemaRules.cs`](../../foundation/src/Analyzers/Api/Core/SchemaRules.cs)). This covers requests and streams; the model has no shape for an event.
-- **Not reusable:** verbs, routes, statuses, headers and all of [`OpenApiEmit.cs`](../../foundation/src/Analyzers/Api/Core/OpenApiEmit.cs), which is written against Microsoft.OpenApi.
+- **Not reusable:** verbs, routes, statuses, headers and all of [`OpenApiEmit.cs`](../../foundation/src/Analyzers/Api/Http/OpenApiEmit.cs), which is written against Microsoft.OpenApi.
 - **Rules from a `Validate` function** exist only at run time, in [`ValidationManifest`](../../foundation/src/Foundation/Validation/ValidationManifest.cs). It is plain data that an AsyncAPI schema step could read. _(Single source)_
 
 The house rules split the work in two: generator code in the one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)) and run-time code in an integration package ([ADR-0002](../adr/0002-package-per-integration.md)). The Scalar package (commit `b87de63825`, [#3449](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3449)) is the closest example of adding one.

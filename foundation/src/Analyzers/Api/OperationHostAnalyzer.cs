@@ -72,7 +72,7 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.HostMustBePartial, location, ImmutableDictionary<string, string?>.Empty.Add("static", needsStatic ? "true" : "false"), host.Name, requirement));
         }
 
-        foreach (var (attribute, arguments) in HostReader.IgnoredAttributes(host, kind, entries))
+        foreach (var (attribute, arguments) in AuthorizationReader.IgnoredAttributes(host, kind, entries))
         {
             var application = attribute.ApplicationSyntaxReference;
             var isInGeneratedCode = application?.SyntaxTree.IsGenerated(context.CancellationToken) == true;

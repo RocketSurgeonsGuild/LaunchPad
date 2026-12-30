@@ -18,22 +18,27 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 ///         value, and what follows it runs only when that changed.
 ///     </para>
 ///     <para>
-///         <see cref="Readings" /> says where things are, for the diagnostics, and so changes when a line is typed above a host.
-///         <see cref="Hosts(IncrementalValueProvider{EquatableArray{HostReading}})" /> has no positions, and is what files are written from.
+///         <see cref="Readings{THost,TOperation}" /> says where things are, for the diagnostics, and so changes when a line is typed above a host.
+///         <see cref="Hosts{THost}(IncrementalValueProvider{EquatableArray{HostReading{THost}}})" /> has no positions, and is what files are written from.
 ///     </para>
 /// </remarks>
 internal static class HostPipeline
 {
     /// <summary>The models of the hosts of a transport, for a generator that reports nothing about them.</summary>
-    public static IncrementalValueProvider<EquatableArray<HostModel>> Hosts(IncrementalGeneratorInitializationContext context, params HostKind[] kinds) =>
-        Hosts(Readings(context, kinds));
+    public static IncrementalValueProvider<EquatableArray<THost>> Hosts<THost, TOperation>(IncrementalGeneratorInitializationContext context, Transport<THost, TOperation> transport)
+        where THost : HostModel<TOperation>, IEquatable<THost>
+        where TOperation : OperationModel, IEquatable<TOperation> =>
+        Hosts(Readings(context, transport));
 
     /// <summary>The models of the hosts that were read, which files are written from.</summary>
-    public static IncrementalValueProvider<EquatableArray<HostModel>> Hosts(IncrementalValueProvider<EquatableArray<HostReading>> readings) =>
+    public static IncrementalValueProvider<EquatableArray<THost>> Hosts<THost>(IncrementalValueProvider<EquatableArray<HostReading<THost>>> readings)
+        where THost : HostModel, IEquatable<THost> =>
         readings.Select(static (hosts, _) => hosts.Select(static reading => reading.Host).ToEquatableArray()).WithTrackingName("HostModels");
 
     /// <summary>The hosts of a transport, with their diagnostics and the positions of what they list.</summary>
-    public static IncrementalValueProvider<EquatableArray<HostReading>> Readings(IncrementalGeneratorInitializationContext context, params HostKind[] kinds)
+    public static IncrementalValueProvider<EquatableArray<HostReading<THost>>> Readings<THost, TOperation>(IncrementalGeneratorInitializationContext context, Transport<THost, TOperation> transport)
+        where THost : HostModel<TOperation>, IEquatable<THost>
+        where TOperation : OperationModel, IEquatable<TOperation>
     {
         var names = context.SyntaxProvider.ForAttributeWithMetadataName(KnownNames.OperationAttribute, IsClass, HostName)
                            .Collect()
@@ -46,17 +51,17 @@ internal static class HostPipeline
                          (pair, cancellationToken) =>
                          {
                              var ((hostNames, compilation), documentation) = pair;
-                             if (hostNames.IsEmpty) return EquatableArray<HostReading>.Empty;
+                             if (hostNames.IsEmpty) return EquatableArray<HostReading<THost>>.Empty;
                              var hasMediator = ServerDispatch.HasMediator(compilation);
                              var referenced = Documentation.ById(documentation);
-                             return hostNames
-                                   .Select(name => compilation.GetTypeByMetadataName(name))
-                                   .OfType<INamedTypeSymbol>()
-                                   .Where(host => kinds.Contains(HostInference.Infer(host, compilation).Kind))
-                                   .Select(host => HostReader.Read(host, compilation, hasMediator, referenced, cancellationToken))
-                                   .ToArray()
-                                   .ResolveCreatedLocations()
-                                   .ToEquatableArray();
+                             var hosts = hostNames
+                                        .Select(name => compilation.GetTypeByMetadataName(name))
+                                        .OfType<INamedTypeSymbol>()
+                                        .Select(host => new HostContext(host, HostInference.Infer(host, compilation).Kind, compilation, referenced))
+                                        .Where(host => transport.Serves(host.Kind))
+                                        .Select(host => HostReader.Read(host, transport, hasMediator, cancellationToken))
+                                        .ToArray();
+                             return transport.Complete(hosts).ToEquatableArray();
                          }
                      )
                     .WithTrackingName("Hosts");

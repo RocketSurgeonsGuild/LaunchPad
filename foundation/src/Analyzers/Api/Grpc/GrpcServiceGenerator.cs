@@ -24,14 +24,14 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var readings = HostPipeline.Readings(context, HostKind.GrpcService);
+        var readings = HostPipeline.Readings(context, GrpcServiceTransport.Instance);
         context.RegisterSourceOutput(HostPipeline.Hosts(readings), static (output, models) => Emit(output, models));
         context.RegisterSourceOutput(readings, static (output, hosts) => HostDiagnostics.Report(output, hosts));
     }
 
     private const string Generated = "global::Rocket.Surgery.LaunchPad.Api.Generated.Grpc";
 
-    private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
+    private static void Emit(SourceProductionContext output, EquatableArray<GrpcServiceHost> hosts)
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcHelpers.g.cs", GrpcHelpers);
@@ -43,7 +43,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
         }
     }
 
-    private static string Write(HostModel host)
+    private static string Write(GrpcServiceHost host)
     {
         var version = typeof(GrpcServiceGenerator).Assembly.GetName().Version;
         var contract = GrpcEmit.Contract(host, host.Operations, version);
@@ -53,7 +53,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
                           GrpcEmit.ModelConfiguration(host, host.Operations.ToArray())
                                   .Concat(host.CanExportProto ? [GetProto(host)] : [])
                                   // protobuf-net.Grpc puts the attributes of the implementation's method on its endpoint.
-                                  .Concat(host.Operations.Select(o => Operation(host, o).WithAttributeLists(ServerEmit.AuthorizationAttributes(host, o, Generated)))),
+                                  .Concat(host.Operations.Select(o => Operation(host, o).WithAttributeLists(ServerEmit.AuthorizationAttributes(o, Generated)))),
                           Id(GrpcEmit.ContractName(host))
                       )
                      .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Grpc", version));
@@ -75,7 +75,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
 
     // The service's .proto, for generating clients in any language: protobuf-net's schema of the generated contract, plus the messages of the
     // union error cases its operations send in the case-bin trailer, so clients can decode them.
-    private static CodeMember GetProto(HostModel host)
+    private static CodeMember GetProto(GrpcServiceHost host)
     {
         var generator = Type("global::ProtoBuf.Grpc.Reflection.SchemaGenerator");
         var contract = Id(GrpcEmit.ContractName(host));
@@ -97,7 +97,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
            .Summary($"The <c>.proto</c> of service <c>{GrpcEmit.PackageName(host)}.{GrpcEmit.ServiceName(host)}</c>, to generate clients from (protobuf-net.Grpc.Reflection).");
     }
 
-    private static CodeMethod Operation(HostModel host, OperationModel operation)
+    private static CodeMethod Operation(GrpcServiceHost host, GrpcServiceOperation operation)
     {
         var send = ServerDispatch.Send(operation, Ct);
         // A stream is relayed item by item when its items have to be wrapped.

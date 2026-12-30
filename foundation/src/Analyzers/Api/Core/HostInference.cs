@@ -142,9 +142,6 @@ internal static class HostInference
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
-    /// <summary>Whether the transport is HTTP with routes and verbs (Minimal API, MVC).</summary>
-    public static bool IsHttp(this HostKind kind) => kind is HostKind.MinimalApi or HostKind.Controller;
-
     /// <summary>The Grpc.Tools service base the host derives (<c>Rockets.RocketsBase</c>), or null for any other host.</summary>
     public static INamedTypeSymbol? ProtoServiceBase(INamedTypeSymbol host)
     {

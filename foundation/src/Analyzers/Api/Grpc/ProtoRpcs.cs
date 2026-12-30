@@ -1,7 +1,8 @@
 using Microsoft.CodeAnalysis;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Mediators;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
 
 /// <summary>
 ///     Matches the operations of a proto-first gRPC host to the rpcs of the service base Grpc.Tools generated from the <c>.proto</c>: by name
@@ -12,33 +13,32 @@ internal static class ProtoRpcs
     private const string AsyncStreamReader = "Grpc.Core.IAsyncStreamReader`1";
     private const string ServerStreamWriter = "Grpc.Core.IServerStreamWriter`1";
 
-    /// <summary>The operation with its rpc, or null (with LPAD1040 or LPAD1042) when it has no rpc it fits.</summary>
-    public static OperationModel? Match(INamedTypeSymbol host, INamedTypeSymbol serviceBase, OperationModel operation, LocationInfo location, List<DiagnosticInfo> diagnostics)
+    /// <summary>The rpc an operation implements, or null, with LPAD1040 or LPAD1042, when there is none it fits.</summary>
+    public static RpcModel? Match(OperationContext operation, MediatorRequestShape kind)
     {
-        var name = operation.EndpointName;
-        var method = FindRpc(serviceBase, name);
-        if (method is null)
+        var name = operation.Settings.Text("Name") ?? operation.OnRequest.Text("Name") ?? operation.Name;
+        var host = operation.Host.Host;
+        var serviceBase = HostInference.ProtoServiceBase(host)!;
+        if (FindRpc(serviceBase, name) is not { } method)
         {
-            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RpcNotFound, location, host.Name, name, serviceBase.ToDisplayString()));
+            operation.Report(ApiDiagnostics.RpcNotFound, host.Name, name, serviceBase.ToDisplayString());
             return null;
         }
 
         var (shape, request, response) = Shape(method);
         var fits = shape switch
         {
-            "unary" => operation.Kind is MediatorRequestShape.Unary or MediatorRequestShape.Void,
-            "server streaming" => operation.Kind == MediatorRequestShape.Stream,
+            "unary" => kind is MediatorRequestShape.Unary or MediatorRequestShape.Void,
+            "server streaming" => kind == MediatorRequestShape.Stream,
             _ => false,
         };
         if (!fits || request is null || response is null)
         {
-            diagnostics.Add(
-                DiagnosticInfo.Create(ApiDiagnostics.RpcKindMismatch, location, operation.RequestDisplayName, ServerEmit.KindName(operation.Kind), name, serviceBase.ToDisplayString(), shape)
-            );
+            operation.Report(ApiDiagnostics.RpcKindMismatch, operation.Request.ToDisplayString(), ServerEmit.KindName(kind), name, serviceBase.ToDisplayString(), shape);
             return null;
         }
 
-        return operation with { Rpc = new RpcModel(method.Name, request.FullyQualified(), response.FullyQualified(), shape == "server streaming") };
+        return new(method.Name, request.FullyQualified(), response.FullyQualified(), shape == "server streaming");
     }
 
     private static IMethodSymbol? FindRpc(INamedTypeSymbol serviceBase, string name)

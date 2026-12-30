@@ -25,7 +25,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var readings = HostPipeline.Readings(context, HostKind.GraphQLMutation);
+        var readings = HostPipeline.Readings(context, GraphQLTransport.Instance);
         // HotChocolate has the directives since 16.
         var hasDirectives = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName($"{Directives}.RequiresScopesAttribute") is { });
         context.RegisterSourceOutput(HostPipeline.Hosts(readings).Combine(hasDirectives), static (output, models) => Emit(output, models.Left, models.Right));
@@ -35,7 +35,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
     private const string Directives = "HotChocolate.Types.Composite";
     private const string Generated = "global::Rocket.Surgery.LaunchPad.Api.Generated.GraphQL";
 
-    private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts, bool hasDirectives)
+    private static void Emit(SourceProductionContext output, EquatableArray<GraphQLHost> hosts, bool hasDirectives)
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GraphQLHelpers.g.cs", GraphQLHelpers);
@@ -49,7 +49,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         }
     }
 
-    private static void Report(SourceProductionContext output, EquatableArray<HostReading> hosts)
+    private static void Report(SourceProductionContext output, EquatableArray<HostReading<GraphQLHost>> hosts)
     {
         var problems = Fields(hosts.Select(static reading => reading.Host).ToEquatableArray()).Where(static field => field.Problem is { }).ToLookup(static field => field.Host);
         for (var i = 0; i < hosts.Length; i++)
@@ -60,11 +60,11 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
     }
 
     // The operations of the hosts, by their index and their host's: each is a field of Mutation, or has a problem that keeps it out of the schema.
-    private static List<(int Host, int Operation, DiagnosticDescriptor? Problem, string[] Arguments)> Fields(EquatableArray<HostModel> hosts)
+    private static List<(int Host, int Operation, DiagnosticDescriptor? Problem, string[] Arguments)> Fields(EquatableArray<GraphQLHost> hosts)
     {
         var result = new List<(int, int, DiagnosticDescriptor?, string[])>();
         // Every mutation host extends the one Mutation type, so a field name is taken once across all of them.
-        var taken = new Dictionary<string, HostModel>(StringComparer.Ordinal);
+        var taken = new Dictionary<string, GraphQLHost>(StringComparer.Ordinal);
         for (var i = 0; i < hosts.Length; i++)
         {
             var host = hosts[i];
@@ -76,17 +76,17 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
                 {
                     result.Add((i, o, ApiDiagnostics.StreamOnGraphQL, [operation.Name, host.Name]));
                 }
-                else if (operation.GraphQLIsQuery)
+                else if (operation.IsQuery)
                 {
                     result.Add((i, o, ApiDiagnostics.WrongGraphQLHostKind, [operation.Name, "query", host.Name, "mutation"]));
                 }
-                else if (taken.TryGetValue(operation.GraphQLField, out var other))
+                else if (taken.TryGetValue(operation.Field, out var other))
                 {
-                    result.Add((i, o, ApiDiagnostics.DuplicateGraphQLField, [operation.GraphQLField, other == host ? host.Name : $"{other.Name} and {host.Name}"]));
+                    result.Add((i, o, ApiDiagnostics.DuplicateGraphQLField, [operation.Field, other == host ? host.Name : $"{other.Name} and {host.Name}"]));
                 }
                 else
                 {
-                    taken.Add(operation.GraphQLField, host);
+                    taken.Add(operation.Field, host);
                     result.Add((i, o, null, []));
                 }
             }
@@ -95,7 +95,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         return result;
     }
 
-    private static string Write(HostModel host, List<OperationModel> operations, bool hasDirectives)
+    private static string Write(GraphQLHost host, List<GraphQLOperation> operations, bool hasDirectives)
     {
         var version = typeof(GraphQLMutationGenerator).Assembly.GetName().Version;
         var mutations = Class(
@@ -113,13 +113,13 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
             Statement(Invoke(GenericMember(Name("global::Microsoft.Extensions.DependencyInjection.SchemaRequestExecutorBuilderExtensions"), "AddTypeExtension", Id(host.Name)), Id("builder"))),
         };
         // Nested inputs (CreateRocket.Request) are named with their container; HotChocolate names the others itself (…Input).
-        foreach (var (wire, name) in operations.Where(o => o.WireNeedsGraphQLName).Select(o => (o.WireType, o.WireGraphQLName)).Distinct())
+        foreach (var (wire, name) in operations.Where(o => o.InputTypeName is { }).Select(o => (o.WireType, o.InputTypeName!)).Distinct())
         {
             registrations.Add(Statement(Named("AddInputObjectType", wire, name)));
         }
 
-        foreach (var (type, name) in operations.Where(o => o.ResponseGraphQLName is { } && o.ResponseIsMessage)
-                                               .Select(o => (o.ResponseTypeNotNull!, o.ResponseGraphQLName!))
+        foreach (var (type, name) in operations.Where(o => o.ObjectTypeName is { })
+                                               .Select(o => (o.ResponseTypeNotNull!, o.ObjectTypeName!))
                                                .Distinct())
         {
             registrations.Add(Statement(Named("AddObjectType", type, name)));
@@ -147,7 +147,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
             Lambda("descriptor", Invoke(Member(Id("descriptor"), "Name"), Literal(name)))
         );
 
-    private static CodeMethod Resolver(HostModel host, OperationModel operation, bool hasDirectives)
+    private static CodeMethod Resolver(GraphQLHost host, GraphQLOperation operation, bool hasDirectives)
     {
         var send = ServerDispatch.Send(operation, Ct);
         var body = new List<CodeStatement>
@@ -196,7 +196,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
             returnType = Type(operation.ResponseType!);
         }
 
-        var attributes = new List<CodeAttribute> { Attribute("global::HotChocolate.GraphQLName", Arg(Literal(operation.GraphQLField))) };
+        var attributes = new List<CodeAttribute> { Attribute("global::HotChocolate.GraphQLName", Arg(Literal(operation.Field))) };
         if (operation.Summary is { } summary) attributes.Add(Attribute("global::HotChocolate.GraphQLDescription", Arg(Literal(operation.Description is { } d ? summary + "\n\n" + d : summary))));
         if (operation.IsDeprecated) attributes.Add(Attribute("global::HotChocolate.GraphQLDeprecated", Arg(Literal(operation.DeprecationReason))));
         foreach (var policy in operation.Policies) attributes.Add(Attribute("global::HotChocolate.Authorization.Authorize", Arg("Policy", Literal(policy))));
@@ -221,7 +221,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
 
     // What the request's access rules ask, for the clients and gateways that read the schema: @requiresScopes with a list for each set of scopes
     // that is enough, or @authenticated where the rules name none. HotChocolate asks neither, and the mediator all of the rules.
-    private static IEnumerable<CodeAttribute> Published(OperationModel operation)
+    private static IEnumerable<CodeAttribute> Published(GraphQLOperation operation)
     {
         if (!operation.HasAccessRules) return [];
         var published = ScopeAlternatives.Of(operation.AccessRules).Alternatives;
