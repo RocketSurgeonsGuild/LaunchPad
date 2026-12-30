@@ -177,7 +177,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         var diagnostics = new List<DiagnosticInfo>();
         var frame = GeneratedFileFrame.Read(declaration, symbol.ContainingNamespace, namespaces, diagnostics);
         var model = new OptionalsModel(
-            GeneratedFile.HintNameRelativeTo(declaration, "Optionals"),
+            HintNames.Of(symbol, declaration, "Optionals"),
             frame,
             SourceWriter.Modifiers(declaration.Modifiers) + ( isRecord ? "record " : "class " ) + declaration.Identifier.Text,
             targetSymbol.ToDisplayString(NullableFlowState.NotNull, SymbolDisplayFormat.FullyQualifiedFormat),

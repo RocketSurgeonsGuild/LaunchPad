@@ -40,8 +40,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
 
     private static void Emit(SourceProductionContext output, EquatableArray<EventHostModel> hosts)
     {
-        var hintNames = new HintNames();
-        foreach (var host in hosts) output.AddSource(hintNames.Add(host.FullyQualifiedName, ".AzureServiceBus.g.cs"), Write(host));
+        foreach (var host in hosts) output.AddSource(HintNames.Of(host.FullyQualifiedName, "AzureServiceBus"), Write(host));
     }
 
     private static void ReportDuplicateTopics(SourceProductionContext output, EquatableArray<EventHostReading> hosts)

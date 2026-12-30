@@ -70,6 +70,11 @@ public class InheritFromGenerator : IIncrementalGenerator
         return [.. properties.Where(z => !excludeMembers.Contains(z.Name))];
     }
 
+    // A type can get several parts, and only one of them can have the attributes of a generated type.
+    private static bool IsFirstPart(INamedTypeSymbol targetSymbol, AttributeData[] attributes) =>
+        targetSymbol.GetAttributes().First(InheritFromMembers.IsInheritFrom).ApplicationSyntaxReference is { } first
+     && attributes.Any(z => z.ApplicationSyntaxReference is { } written && written.SyntaxTree == first.SyntaxTree && written.Span == first.Span);
+
     // The part a declaration gets, or null for one that can't have it.
     private static GeneratedFile? GenerateInheritance(
         List<DiagnosticInfo> diagnostics,
@@ -94,7 +99,7 @@ public class InheritFromGenerator : IIncrementalGenerator
            .WithModifiers(TokenList(declaration.Modifiers.Select(z => z.WithoutTrivia())))
            .WithOpenBraceToken(Token(SyntaxKind.OpenBraceToken))
            .WithCloseBraceToken(Token(SyntaxKind.CloseBraceToken))
-           .WithAttributeLists(SingletonList(Helpers.CompilerGenerated));
+           .WithAttributeLists(IsFirstPart(targetSymbol, attributes) ? SingletonList(Helpers.CompilerGenerated) : default);
 
         var namespaces = declaration.SyntaxTree.GetCompilationUnitRoot().Usings;
 
@@ -123,7 +128,7 @@ public class InheritFromGenerator : IIncrementalGenerator
                 namespaces = namespaces.AddDistinctUsingStatements(inheritFromSyntax.SyntaxTree.GetCompilationUnitRoot().Usings);
 
                 inheritableMembers = GetInheritableMembers(attribute, inheritFromSymbol);
-                inheritFromTypeSyntax = IdentifierName(inheritFromSymbol.Name);
+                inheritFromTypeSyntax = IdentifierName(inheritFromSymbol.Identifier());
                 classToInherit = AddInheritableMembers(
                     classToInherit,
                     inheritableMembers,
@@ -170,7 +175,9 @@ public class InheritFromGenerator : IIncrementalGenerator
             )
            .AddSharedTrivia();
 
-        return new(GeneratedFile.HintNameRelativeTo(declaration, "InheritFrom"), SyntaxLayout.ToText(cu));
+        // A declaration can have both attributes, and each has its own file.
+        var content = attributes is [{ AttributeClass.IsGenericType: true }, ..] ? "GenericInheritFrom" : "InheritFrom";
+        return new(HintNames.Of(targetSymbol, declaration, content), SyntaxLayout.ToText(cu));
     }
 
     private static ImmutableArray<MemberDeclarationSyntax> GetInheritableMembers(
@@ -315,7 +322,7 @@ public class InheritFromGenerator : IIncrementalGenerator
     }
 
     private static SyntaxToken EscapedIdentifier(string name) =>
-        Identifier(SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name);
+        Identifier(Identifiers.Escape(name));
 
     private static IEnumerable<SyntaxToken> AccessibilityModifiers(Accessibility accessibility) => accessibility switch
     {

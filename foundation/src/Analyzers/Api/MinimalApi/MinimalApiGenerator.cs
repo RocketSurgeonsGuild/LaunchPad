@@ -51,11 +51,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
             if (!host.HasMediator) continue;
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".MinimalApi.g.cs"), Write(host, duplicateNames, groupVersions));
+            output.AddSource(HintNames.Of(host.FullyQualifiedName, "MinimalApi"), Write(host, duplicateNames, groupVersions));
         }
     }
 
@@ -88,7 +87,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                                   .Append(Return(Id("group")))
                            )
                           .Documented(
-                               $"<summary>\n    Maps the operations of <see cref=\"{host.Name}\" /> under <c>/{Xml(host.HasVersionSegments ? RouteText.Join(host.RoutePrefix, "v{version}", host.Group) : host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
+                               $"<summary>\n    Maps the operations of <see cref=\"{Identifiers.Escape(host.Name)}\" /> under <c>/{Xml(host.HasVersionSegments ? RouteText.Join(host.RoutePrefix, "v{version}", host.Group) : host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
                            );
         var members = new List<CodeMember> { map };
         members.AddRange(ServerEmit.VersionsMember(host, groupVersions));
@@ -100,7 +99,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                 members.Add(OpenApiEmit.Transformer(host, operation, $"__{operation.Name}OpenApi", Generated, Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword), true));
             members.Add(
                 PartialHook($"Configure{operation.Name}", true, Parameter(Type("global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder"), "endpoint"))
-                   .Summary($"Customises the generated <c>{operation.Name}</c> endpoint. Implement it in your part of <see cref=\"{host.Name}\" />.")
+                   .Summary($"Customises the generated <c>{operation.Name}</c> endpoint. Implement it in your part of <see cref=\"{Identifiers.Escape(host.Name)}\" />.")
             );
         }
 

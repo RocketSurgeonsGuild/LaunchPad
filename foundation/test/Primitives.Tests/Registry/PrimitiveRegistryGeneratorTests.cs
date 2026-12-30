@@ -60,8 +60,8 @@ public class PrimitiveRegistryGeneratorTests
     // The hint names of what the domain primitive generator writes for Application, which the snapshots of the registry leave out.
     private static readonly string[] ApplicationFiles =
     [
-        "Sample.Application.EmailAddress.g.cs", "Sample.Application.OrderId.g.cs", "Sample.Application.Price.g.cs", "Sample.Application.Code.g.cs",
-        "Sample.Application.Channel.g.cs", "Sample.Application.Speed.g.cs",
+        "Sample.Application.EmailAddress.Primitive.83c53b0d.g.cs", "Sample.Application.OrderId.Primitive.57e98234.g.cs", "Sample.Application.Price.Primitive.35f2ddf2.g.cs", "Sample.Application.Code.Primitive.33c38062.g.cs",
+        "Sample.Application.Channel.Primitive.54da1d4c.g.cs", "Sample.Application.Speed.Primitive.7248d558.g.cs",
     ];
 
     private static GeneratorTestContextBuilder Builder(bool nodaTime = false)

@@ -90,7 +90,7 @@ public class EventHostDiagnosticTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        var source = result.FinalCompilation.SyntaxTrees.Single(t => t.FilePath.EndsWith($"LaunchEvents.{transport}.g.cs", StringComparison.Ordinal)).ToString();
+        var source = result.FinalCompilation.SyntaxTrees.Single(t => t.FilePath.Contains($"LaunchEvents.{transport}.", StringComparison.Ordinal)).ToString();
         await source.Should().Contain("RequireAuthorization(\"badge\")");
         await source.Should().NotContain("AllowAnonymous");
     }

@@ -41,8 +41,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
 
     private static void Emit(SourceProductionContext output, EquatableArray<EventHostModel> hosts)
     {
-        var hintNames = new HintNames();
-        foreach (var host in hosts) output.AddSource(hintNames.Add(host.FullyQualifiedName, ".SignalR.g.cs"), Write(host));
+        foreach (var host in hosts) output.AddSource(HintNames.Of(host.FullyQualifiedName, "SignalR"), Write(host));
     }
 
     // Of two hosts of which one at least is over SignalR; ServerSentEventsGenerator reports two that are both over server-sent events.

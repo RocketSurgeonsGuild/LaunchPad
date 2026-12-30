@@ -175,15 +175,18 @@ internal sealed class FunctionReader
             return null;
         }
 
-        // Two Validate functions of one container for the same type: the second one's methods are numbered.
+        // Two Validate functions of one container for the same type, or for types of the same name in two namespaces: the second one's methods
+        // are numbered.
+        var targetIdentifier = TargetReader.Identifier(target);
         var siblings = container
                       .GetMembers("Validate")
                       .OfType<IMethodSymbol>()
-                      .Where(z => z.Parameters.Length > 0 && SymbolEqualityComparer.Default.Equals(z.Parameters[0].Type, _method.Parameters[0].Type))
+                      .Where(z => z.Parameters is [{ Type: INamedTypeSymbol { TypeArguments: [INamedTypeSymbol validated] } builder }, ..]
+                               && SymbolEqualityComparer.Default.Equals(builder.OriginalDefinition, _method.Parameters[0].Type.OriginalDefinition)
+                               && TargetReader.Identifier(validated) == targetIdentifier)
                       .ToList();
         var ordinal = siblings.FindIndex(z => SymbolEqualityComparer.Default.Equals(z, _method));
-        var targetIdentifier = string.Join("_", TargetReader.Containers(target).Select(static z => z.Name));
-        _prefix = "Validate" + targetIdentifier + ( ordinal > 0 ? ordinal.ToString(CultureInfo.InvariantCulture) : "" );
+        _prefix = "Validate" + targetIdentifier + ( ordinal > 0 ? "_" + ( ordinal + 1 ).ToString(CultureInfo.InvariantCulture) : "" );
 
         var scope = new Scope(_method.Parameters[0].Name, "__instance", target, [], null, "");
         if (_syntax.ExpressionBody is { } expressionBody)
@@ -199,14 +202,13 @@ internal sealed class FunctionReader
 
         var tree = _syntax.SyntaxTree;
         var namespaces = _syntax.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().ToList();
-        var containerName = string.Join(".", containers.Select(static z => z.Name));
         var @namespace = TargetReader.NamespaceOf(container);
         return new(
             TargetReader.Read(target, _model.Compilation.Assembly),
             container.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             isClass,
             containers.All(static z => z.DeclaredAccessibility == Accessibility.Public),
-            ( @namespace.Length == 0 ? "" : @namespace + "." ) + containerName + "." + _prefix + ".g.cs",
+            HintNames.Of(container.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), _prefix),
             ( (CompilationUnitSyntax)tree.GetRoot() ).Usings.Where(static z => z.GlobalKeyword.IsKind(SyntaxKind.None)).Select(static z => z.ToString()).ToEquatableArray(),
             @namespace,
             namespaces.SelectMany(static z => z.Usings).Select(static z => z.ToString()).ToEquatableArray(),
@@ -243,7 +245,7 @@ internal sealed class FunctionReader
             { TypeKind: TypeKind.Interface } => "interface",
             _ => "class",
         };
-        return "partial " + keyword + " " + type.Name;
+        return "partial " + keyword + " " + type.Identifier();
     }
 
     private void ReadStatements(IEnumerable<StatementSyntax> statements, Scope scope)

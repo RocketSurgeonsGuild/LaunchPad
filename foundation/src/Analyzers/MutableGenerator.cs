@@ -43,8 +43,8 @@ public class MutableGenerator : IIncrementalGenerator
                             )
                            .WithTrackingName("MutableGeneric");
 
-        context.RegisterOutputs(readings, "MutableModels", static (output, model) => output.AddSource(model.Hint + ".Mutable.g.cs", Write(model)));
-        context.RegisterOutputs(genericReadings, "MutableGenericModels", static (output, model) => output.AddSource(model.Hint + ".Mutable.g.cs", Write(model)));
+        context.RegisterOutputs(readings, "MutableModels", static (output, model) => output.AddSource(model.HintName, Write(model)));
+        context.RegisterOutputs(genericReadings, "MutableGenericModels", static (output, model) => output.AddSource(model.HintName, Write(model)));
     }
 
     // A class or a record class: the view model is a reference type a form can bind to.
@@ -89,7 +89,8 @@ public class MutableGenerator : IIncrementalGenerator
             Declaration(viewModel),
             SelfReference(viewModel),
             type.FullyQualified(),
-            Hint(viewModel),
+            // One type can have both attributes. That doesn't compile, and the compiler says so only if each of them gets its file.
+            HintNames.Of(viewModel.FullyQualified(), attribute.AttributeClass is { IsGenericType: true } ? "GenericMutable" : "Mutable"),
             members,
             arguments
         );
@@ -99,8 +100,8 @@ public class MutableGenerator : IIncrementalGenerator
     // How the view model's own code names it: with its type parameters, if it has any.
     private static string SelfReference(INamedTypeSymbol viewModel) =>
         viewModel.TypeParameters.Length == 0
-            ? viewModel.Name
-            : viewModel.Name + "<" + string.Join(", ", viewModel.TypeParameters.Select(parameter => parameter.Name)) + ">";
+            ? viewModel.Identifier()
+            : viewModel.Identifier() + "<" + string.Join(", ", viewModel.TypeParameters.Select(parameter => parameter.Identifier())) + ">";
 
     // The properties the constructor's parameters set, in its order.
     private static EquatableArray<string> ConstructorArguments(IMethodSymbol? constructor, List<IPropertySymbol> properties)
@@ -213,7 +214,7 @@ public class MutableGenerator : IIncrementalGenerator
         {
             declaration.Append("static ");
         }
-        declaration.Append("partial ").Append(keyword).Append(' ').Append(type.Name);
+        declaration.Append("partial ").Append(keyword).Append(' ').Append(type.Identifier());
         if (type.TypeParameters.Length > 0)
         {
             declaration.Append('<');
@@ -223,28 +224,13 @@ public class MutableGenerator : IIncrementalGenerator
                 {
                     declaration.Append(", ");
                 }
-                declaration.Append(type.TypeParameters[index].Name);
+                declaration.Append(type.TypeParameters[index].Identifier());
             }
 
             declaration.Append('>');
         }
 
         return declaration.ToString();
-    }
-
-    // The file name part for the type: its full name, which two types of the same name in different containers don't share.
-    private static string Hint(INamedTypeSymbol type)
-    {
-        var name = new StringBuilder(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted)));
-        for (var index = 0; index < name.Length; index++)
-        {
-            if (!char.IsLetterOrDigit(name[index]) && name[index] != '.' && name[index] != '_')
-            {
-                name[index] = '_';
-            }
-        }
-
-        return name.ToString();
     }
 
     private static string Write(MutableModel model)
@@ -392,7 +378,7 @@ internal sealed record MutableModel(
     string Declaration,
     string Name,
     string Target,
-    string Hint,
+    string HintName,
     EquatableArray<MutableProperty> Properties,
     EquatableArray<string> ConstructorArguments
 );

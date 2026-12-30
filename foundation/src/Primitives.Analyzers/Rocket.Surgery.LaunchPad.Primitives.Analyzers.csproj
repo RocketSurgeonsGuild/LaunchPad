@@ -33,7 +33,8 @@
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup>
-        <!-- What a regular expression says in a schema, shared with Rocket.Surgery.LaunchPad.Analyzers. -->
+        <!-- The names of generated files and what a regular expression says in a schema, shared with Rocket.Surgery.LaunchPad.Analyzers. -->
+        <Compile Include="../Shared/HintNames.cs" Link="HintNames.cs" />
         <Compile Include="../Shared/Patterns/*.cs" LinkBase="Patterns" />
     </ItemGroup>
     <ItemGroup>

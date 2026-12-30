@@ -10,7 +10,7 @@ internal static class ValueObjectEmitter
 {
     public static void Emit(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var members = model.Members;
         var nullable = model.IsStruct ? "" : "?";
 
@@ -27,7 +27,7 @@ internal static class ValueObjectEmitter
         }
 
         writer.Line("/// <inheritdoc />");
-        writer.Line($"public static string PrimitiveName => {Names.Literal(t)};");
+        writer.Line($"public static string PrimitiveName => {Names.Literal(model.Name)};");
         writer.Line();
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static {Names.ValueObjectDescription} Description {{ get; }} = new(typeof({t}), [{string.Join(", ", members.Select(m => Names.Literal(m.Name)))}])");
@@ -113,7 +113,7 @@ internal static class ValueObjectEmitter
 
     private static void Check(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         writer.Line($"private static {Names.Error} Check({t} value)");
         writer.Open();
         // A domain primitive the value object holds must hold a value itself, unless the member is nullable: a default struct or a null class
@@ -121,7 +121,7 @@ internal static class ValueObjectEmitter
         foreach (var member in model.Members.Where(static z => z is { PrimitiveValue: not null, IsNullable: false }))
         {
             var missing = member.IsValueType ? $"value.{member.Name}.IsDefault" : $"value.{member.Name} is null";
-            writer.Line($"if ({missing}) return {Names.NewError("INVARIANT", $"\"{t}.{member.Name} must have a value.\"")};");
+            writer.Line($"if ({missing}) return {Names.NewError("INVARIANT", $"\"{model.Name}.{member.Name} must have a value.\"")};");
         }
 
 
@@ -129,26 +129,26 @@ internal static class ValueObjectEmitter
         {
             case "Money":
                 writer.Line($"if (!{Names.Primitives}.Registries.Iso4217Currencies.Codes.Contains(value.Currency))");
-                writer.Line($"    return {Names.NewError(model.KindError is { Code.Length: > 0 } k ? k : new Check("CURRENCY", model.KindError?.Message), $"$\"{t} must be in an ISO 4217 currency. Got '{{value.Currency}}'.\"")};");
+                writer.Line($"    return {Names.NewError(model.KindError is { Code.Length: > 0 } k ? k : new Check("CURRENCY", model.KindError?.Message), $"$\"{model.Name} must be in an ISO 4217 currency. Got '{{value.Currency}}'.\"")};");
                 if (model.Currency is { } pinned)
                 {
                     writer.Line($"if (!string.Equals(value.Currency, {Names.Literal(pinned)}, global::System.StringComparison.Ordinal))");
-                    writer.Line($"    return {Names.NewError("CURRENCY", $"$\"{t} must be in {pinned}. Got '{{value.Currency}}'.\"")};");
+                    writer.Line($"    return {Names.NewError("CURRENCY", $"$\"{model.Name} must be in {pinned}. Got '{{value.Currency}}'.\"")};");
                 }
 
                 if (model.Range is { } range)
                 {
                     if (range.Min is { } min)
-                        writer.Line($"if (value.Amount < {min}) return {Names.NewError(range.Error, $"$\"{t} must be at least {range.MinText}. Got {{value.Amount}}.\"")};");
+                        writer.Line($"if (value.Amount < {min}) return {Names.NewError(range.Error, $"$\"{model.Name} must be at least {range.MinText}. Got {{value.Amount}}.\"")};");
                     if (range.Max is { } max)
-                        writer.Line($"if (value.Amount > {max}) return {Names.NewError(range.Error, $"$\"{t} must be at most {range.MaxText}. Got {{value.Amount}}.\"")};");
+                        writer.Line($"if (value.Amount > {max}) return {Names.NewError(range.Error, $"$\"{model.Name} must be at most {range.MaxText}. Got {{value.Amount}}.\"")};");
                 }
 
                 break;
             case "DateRange":
             case "TimeRange":
                 writer.Line("if (value.Start.CompareTo(value.End) > 0)");
-                writer.Line($"    return {Names.NewError(model.KindError is { Code.Length: > 0 } r ? r : new Check("RANGE", model.KindError?.Message), $"$\"{t} must not start after it ends.\"")};");
+                writer.Line($"    return {Names.NewError(model.KindError is { Code.Length: > 0 } r ? r : new Check("RANGE", model.KindError?.Message), $"$\"{model.Name} must not start after it ends.\"")};");
                 break;
             default:
                 break;
@@ -161,7 +161,7 @@ internal static class ValueObjectEmitter
 
     private static void KindMembers(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         const string empty = "";
         switch (model.Kind)
         {
@@ -261,7 +261,7 @@ internal static class ValueObjectEmitter
 
     private static void JsonConverter(SourceWriter writer, PrimitiveModel model)
     {
-        var t = model.Name;
+        var t = model.Identifier;
         var members = model.Members;
         writer.Line("// Written as an object of its values, named by the options' naming policy (camel case when there is none).");
         // Public, so the JSON context of an application (System.Text.Json's source generator) can create it from another assembly.
@@ -274,7 +274,7 @@ internal static class ValueObjectEmitter
         writer.Line($"public override {t} Read(ref {Names.Json}.Utf8JsonReader reader, global::System.Type typeToConvert, {Names.Json}.JsonSerializerOptions options)");
         writer.Open();
         if (model.IsStruct) writer.Line($"if (reader.TokenType == {Names.Json}.JsonTokenType.Null) return default;");
-        writer.Line($"if (reader.TokenType != {Names.Json}.JsonTokenType.StartObject) throw new {Names.Json}.JsonException(\"{t} is written as an object.\");");
+        writer.Line($"if (reader.TokenType != {Names.Json}.JsonTokenType.StartObject) throw new {Names.Json}.JsonException(\"{model.Name} is written as an object.\");");
         foreach (var member in members)
         {
             writer.Line($"{member.Type} {member.Parameter} = default!;");

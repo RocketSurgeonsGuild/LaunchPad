@@ -148,7 +148,7 @@ DataAnnotations: the attributes the generator knows (`[Required]`, `[StringLengt
 
 Where the code so far differs from the text above:
 
-- **The generated validator** is `{Type}GeneratedValidator`, a class of its own beside the type: `{Type}Validator` is the name an application gives its class validator.
+- **The generated validator** is `{Type}GeneratedValidator`, a class of its own beside the type: `{Type}Validator` is the name an application gives its class validator. A nested type's has the names of the types around it, `{Outer}_{Type}GeneratedValidator`, and an underscore in a name is `_0`, so that `A_B` (`A_0BGeneratedValidator`) and `B` in `A` (`A_BGeneratedValidator`) have different ones.
 - **The rules of a function or a class validator** are written into the type that contains it, as `Validate{Type}_{Member}` methods, in a file that repeats the usings of the file they come from. Each lambda is copied as a local function, so it reads the function's dependencies and the type's private members by the names it was written with.
 - **A private `Validate` function is never called**, so the compiler and formatters would take it for unused (`dotnet format` deletes it under IDE0051). The rule methods written from it name it (`DeclaredBy = nameof(Validate)`), which makes it used.
 - **A chain is about one member** (`x => x.Member`) or the whole value (`x => x`); a path through another member (`x => x.Engine.Name`) is an error. Rules for the members of a member go in that member's type, or in `EnsureEach` for a collection.

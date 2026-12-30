@@ -35,7 +35,13 @@ internal static class TargetReader
     ///     The name of a type's validator, without its namespace. Not <c>{Type}Validator</c>: that is what an application calls its class
     ///     validator.
     /// </summary>
-    public static string ValidatorName(INamedTypeSymbol type) => string.Join("_", Containers(type).Select(static z => z.Name)) + "GeneratedValidator";
+    public static string ValidatorName(INamedTypeSymbol type) => Identifier(type) + "GeneratedValidator";
+
+    /// <summary>
+    ///     A type's name after those of the types it is in, as an identifier no other type of its namespace has: <c>A_B</c> for a <c>B</c> in
+    ///     <c>A</c>, and <c>A_0B</c> for a type named <c>A_B</c>. No name starts with a digit, so <c>_0</c> can only be an underscore of a name.
+    /// </summary>
+    public static string Identifier(INamedTypeSymbol type) => string.Join("_", Containers(type).Select(static z => z.Name.Replace("_", "_0")));
 
     /// <summary>
     ///     The name of the validator an assembly writes for a type another assembly declares: it carries the assembly's name, because the
@@ -44,7 +50,7 @@ internal static class TargetReader
     public static string ValidatorName(INamedTypeSymbol type, IAssemblySymbol assembly) =>
         SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, assembly)
             ? ValidatorName(type)
-            : string.Join("_", Containers(type).Select(static z => z.Name)) + "In" + Identifier(assembly.Name) + "GeneratedValidator";
+            : Identifier(type) + "In" + Identifier(assembly.Name) + "GeneratedValidator";
 
     /// <summary>An assembly's name as part of an identifier.</summary>
     public static string Identifier(string assemblyName)
@@ -72,7 +78,7 @@ internal static class TargetReader
             name,
             fullName,
             fullName.Replace("global::", "").Replace('<', '{').Replace('>', '}'),
-            ( @namespace.Length == 0 ? name : @namespace + "." + name ) + ".g.cs",
+            HintNames.Of(fullName, "Validator"),
             Containers(type).All(static z => z.DeclaredAccessibility == Accessibility.Public),
             type.IsReferenceType,
             !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, assembly)

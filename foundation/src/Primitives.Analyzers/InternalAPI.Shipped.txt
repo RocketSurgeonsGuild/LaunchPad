@@ -71,6 +71,7 @@ override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.StringRules.ToStrin
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo.ToString() -> string!
+Rocket.Surgery.LaunchPad.Analyzers.HintNames
 Rocket.Surgery.LaunchPad.Patterns.AlternationNode
 Rocket.Surgery.LaunchPad.Patterns.AlternationNode.AlternationNode(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Patterns.PatternNode!>! branches) -> void
 Rocket.Surgery.LaunchPad.Patterns.CharacterItem
@@ -310,6 +311,7 @@ Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.GuidVersion.g
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.GuidVersion.init -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.HintName.get -> string!
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.HintName.init -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Identifier.get -> string!
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.IsStruct.get -> bool
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.IsStruct.init -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Kind.get -> string!
@@ -333,7 +335,6 @@ Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.RejectEmpty.g
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.RejectEmpty.init -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Scale.get -> int?
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Scale.init -> void
-Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Self.get -> string!
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Shape.get -> Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveShape
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Shape.init -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel.Strings.get -> Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.StringRules?
@@ -524,6 +525,8 @@ static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnosti
 static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnostics.SmartEnumMemberClass -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnostics.SmartEnumSharedValue -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Primitives.Analyzers.GeneratorDiagnostics.UnsupportedValueType -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static Rocket.Surgery.LaunchPad.Analyzers.HintNames.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.SyntaxNode! declaration, string! content) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.HintNames.Of(string! fullyQualifiedName, string! content, int part = 1) -> string!
 static Rocket.Surgery.LaunchPad.Patterns.CharacterItem.OfCategory(string! name, bool isNegated) -> Rocket.Surgery.LaunchPad.Patterns.CharacterItem!
 static Rocket.Surgery.LaunchPad.Patterns.CharacterItem.OfShorthand(char letter) -> Rocket.Surgery.LaunchPad.Patterns.CharacterItem!
 static Rocket.Surgery.LaunchPad.Patterns.CharacterItem.Range(int low, int high, string! published, string! checked, bool isHyphen = false) -> Rocket.Surgery.LaunchPad.Patterns.CharacterItem!
