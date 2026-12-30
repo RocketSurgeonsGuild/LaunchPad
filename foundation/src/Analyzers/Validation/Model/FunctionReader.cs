@@ -36,7 +36,7 @@ internal sealed class FunctionReader
 
         var (target, problem) = FunctionTarget.Read(method, targetType, syntax.Identifier.GetLocation(), completed.Compilation);
         var place = syntax.SyntaxTree.FilePath + ":" + syntax.SpanStart.ToString("D10", CultureInfo.InvariantCulture);
-        if (target is null) return new(null, problem is null ? EquatableArray<DiagnosticInfo>.Empty : new[] { problem }.ToEquatableArray(), place, EquatableArray<LocationInfo>.Empty);
+        if (target is null) return new(null, new[] { problem! }.ToEquatableArray(), place, EquatableArray<LocationInfo>.Empty);
 
         var reader = new FunctionReader(new(completed, syntax.SpanStart), target, RuleMethodName(method, target.Type));
         reader.ReadFunction(syntax, method.Parameters[0].Name);
@@ -66,7 +66,7 @@ internal sealed class FunctionReader
 
     private void ReadFunction(MethodDeclarationSyntax syntax, string builder)
     {
-        var scope = new RuleScope(builder, "__instance", _target.Type, [], null, "");
+        var scope = new RuleScope(builder, "__instance", [], null, "");
         if (syntax.ExpressionBody is { } expressionBody)
         {
             ReadStatement(expressionBody.Expression, scope);
@@ -255,7 +255,7 @@ internal sealed class FunctionReader
     private void ReadEach(ExpressionSyntax selector, ExpressionSyntax rules, RuleScope scope)
     {
         if (ReadSelector(selector) is not var (member, type)) return;
-        if (ValidationSymbols.ItemType(type) is not { } item || rules is not LambdaExpressionSyntax lambda || FunctionContext.ParameterNames(lambda) is not [var builder])
+        if (ValidationSymbols.ItemType(type) is null || rules is not LambdaExpressionSyntax lambda || FunctionContext.ParameterNames(lambda) is not [var builder])
         {
             _context.NotUnderstood(rules, "EnsureEach takes a collection, and the rules of an item in a lambda that takes the item's builder");
             return;
@@ -267,7 +267,7 @@ internal sealed class FunctionReader
         into.StartLoop(scope.Indent, scope.ValueOf(member), member, number);
         into.Line(scope.Indent + "        if (__item" + number + " is { } " + present + ")");
         into.Line(scope.Indent + "        {");
-        ReadBody(lambda, new(builder, present, item, scope.Conditions, into, scope.Indent + "            "));
+        ReadBody(lambda, new(builder, present, scope.Conditions, into, scope.Indent + "            "));
         into.Line(scope.Indent + "        }");
         into.EndLoop(scope.Indent, number);
     }

@@ -2200,7 +2200,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Builder.get -> str
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Builder.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Conditions.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleCondition!>!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Conditions.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Deconstruct(out string! Builder, out string! Instance, out Microsoft.CodeAnalysis.ITypeSymbol! Model, out System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleCondition!>! Conditions, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleMethodBuilder? Into, out string! Indent) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Deconstruct(out string! Builder, out string! Instance, out System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleCondition!>! Conditions, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleMethodBuilder? Into, out string! Indent) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Indent.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Indent.init -> void
@@ -2208,9 +2208,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Instance.get -> st
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Instance.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Into.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleMethodBuilder?
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Into.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Model.get -> Microsoft.CodeAnalysis.ITypeSymbol!
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.Model.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.RuleScope(string! Builder, string! Instance, Microsoft.CodeAnalysis.ITypeSymbol! Model, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleCondition!>! Conditions, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleMethodBuilder? Into, string! Indent) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.RuleScope(string! Builder, string! Instance, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleCondition!>! Conditions, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleMethodBuilder? Into, string! Indent) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleScope.ValueOf(string! member) -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel!

@@ -91,15 +91,28 @@ public class BindingReaderTests : ReaderTest
         await Reported(operation).Should().BeEqualTo(isHttp ? "LPAD1059" : "");
     }
 
+    // Without a body the server makes the request, and the first member it can't set is enough to say so.
     [Test]
-    public async Task Should_Report_A_Request_That_Can_Not_Be_Made()
-    {
-        var operation = Operation(
-            HostKind.MinimalApi,
-            "public sealed class GetRocket : IRequest<RocketModel> { public string? Name { get; } } [Operation<GetRocket>] public static partial class Host;"
-        );
+    [Arguments("class", "public string? Name { get; } public string? Site { get; }", "LPAD1006")]
+    [Arguments("class", "public string? Name { get; init; }", "")]
+    public async Task Should_Report_A_Request_That_Can_Not_Be_Made(string kind, string members, string expected) =>
+        await Made(kind, members, "(Verb = \"GET\")", expected);
 
-        await Read(operation).Should().BeNull();
-        await Reported(operation).Should().BeEqualTo("LPAD1006");
+    // With one it is changed after it was read: a record by `with`, a class by an assignment, which every member from elsewhere needs. What the
+    // body has is the serializer's to set.
+    [Test]
+    [Arguments("class", "public int Id { get; } public string? Name { get; }", "LPAD1006")]
+    [Arguments("class", "public int Id { get; init; } [ApiHeader] public string? Tenant { get; init; }", "LPAD1006 LPAD1006")]
+    [Arguments("class", "public int Id { get; set; } public string? Name { get; }", "")]
+    [Arguments("record", "public int Id { get; init; } [ApiHeader] public string? Tenant { get; init; }", "")]
+    public async Task Should_Report_A_Request_That_Can_Not_Be_Changed(string kind, string members, string expected) =>
+        await Made(kind, members, "(Verb = \"PUT\", Route = \"{id}\")", expected);
+
+    private static async Task Made(string kind, string members, string settings, string expected)
+    {
+        var operation = Operation(HostKind.MinimalApi, $"public sealed {kind} ChangeRocket : IRequest<RocketModel> {{ {members} }} [Operation<ChangeRocket>{settings}] public static partial class Host;");
+
+        await ( Read(operation) is null ).Should().BeEqualTo(expected.Length > 0);
+        await Reported(operation).Should().BeEqualTo(expected);
     }
 }

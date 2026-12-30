@@ -96,7 +96,7 @@ internal static class PrimitiveReader
         var diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
         var location = declaration.Identifier.GetLocation();
         var model = CanComplete(type, declaration, primitive, location, diagnostics, cancellationToken) && PrimitiveKinds.ShapeOf(KindOf(primitive.AttributeClass!)) is { } shape
-            ? Read(new(type, primitive, shape, location, compilation, diagnostics), cancellationToken)
+            ? ReadShape(new(type, primitive, shape, location, compilation, diagnostics), cancellationToken)
             : null;
         return (model, diagnostics.ToImmutable());
     }
@@ -134,7 +134,7 @@ internal static class PrimitiveReader
         return declaration is ClassDeclarationSyntax ? isSmartEnum && SmartEnumSyntax.IsClosed(type, cancellationToken) : !isSmartEnum || type.IsValueType;
     }
 
-    private static PrimitiveModel? Read(DeclaredPrimitive declaration, CancellationToken cancellationToken)
+    private static PrimitiveModel? ReadShape(DeclaredPrimitive declaration, CancellationToken cancellationToken)
     {
         if (PrimitiveValue.Read(declaration) is not { } value || value.GuidVersion(declaration) is not { } guidVersion) return null;
 

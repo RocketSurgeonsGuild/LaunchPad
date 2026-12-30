@@ -77,7 +77,7 @@ public abstract class FunctionReaderTest
         var type = target.GetMembers(member).OfType<IPropertySymbol>().Single().Type;
         var context = new FunctionContext(model, function.SpanStart);
         var into = new RuleMethodBuilder(member, type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), "Validate" + member);
-        var scope = new RuleScope("v", "__instance", target, [], null, "");
+        var scope = new RuleScope("v", "__instance", [], null, "");
         var chain = new RuleChain(member, null, "", scope.ValueOf(member));
         new ChainReader(context, scope, into, type, chain).Read(Calls(function.ExpressionBody!.Expression));
         return (chain, into, context);

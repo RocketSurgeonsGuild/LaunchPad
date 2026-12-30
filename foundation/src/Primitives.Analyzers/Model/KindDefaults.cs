@@ -5,9 +5,9 @@ using Microsoft.CodeAnalysis;
 namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model;
 
 /// <summary>
-///     The bounds a kind sets by itself: its named arguments (<c>[Age(Max = 120)]</c>), or its defaults when they are not set. The generator
-///     reads them when no rule sets the bound (<see cref="PrimitiveReader" />), and LPAD2006 checks them against each other and against the rules,
-///     so the two can't disagree.
+///     What a kind checks by itself: its bounds, which are its named arguments (<c>[Age(Max = 120)]</c>) or its defaults when they are not set,
+///     its normalizations, its pattern and its list of codes. <see cref="RangeReader" /> and <see cref="StringRulesReader" /> read them where no
+///     rule says otherwise, and LPAD2006 checks the bounds against each other and against the rules, so the two can't disagree.
 /// </summary>
 internal static class KindDefaults
 {
@@ -18,7 +18,7 @@ internal static class KindDefaults
     /// </summary>
     public static (double? Min, double? Max) Range(string kind, AttributeData primitive)
     {
-        double? Named(string name, double fallback) => Argument(primitive, name) is { Value: { } v } ? Convert.ToDouble(v, CultureInfo.InvariantCulture) : fallback;
+        double? Named(string name, double fallback) => DeclaredPrimitive.Named(primitive, name) is { Value: { } v } ? Convert.ToDouble(v, CultureInfo.InvariantCulture) : fallback;
 
         return kind switch
         {
@@ -38,7 +38,7 @@ internal static class KindDefaults
             "Money" => (Named("Min", double.MinValue), Named("Max", double.MaxValue)),
             "Month" => (1d, 12d),
             "Quarter" => (1d, 4d),
-            "Week" => (1d, Argument(primitive, "IsoWeekNumbering") is { Value: false } ? 54d : 53d),
+            "Week" => (1d, DeclaredPrimitive.Named(primitive, "IsoWeekNumbering") is { Value: false } ? 54d : 53d),
             "FiscalYear" => (Named("MinYear", 1900), Named("MaxYear", 9999)),
             _ => (null, null),
         };
@@ -50,7 +50,7 @@ internal static class KindDefaults
     /// </summary>
     public static (int? Min, int? Max) Length(string kind, AttributeData primitive)
     {
-        int Named(string name, int fallback) => Argument(primitive, name) is { Value: int v } ? v : fallback;
+        int Named(string name, int fallback) => DeclaredPrimitive.Named(primitive, name) is { Value: int v } ? v : fallback;
 
         return kind switch
         {
@@ -92,14 +92,4 @@ internal static class KindDefaults
 
     /// <summary>Whether a string kind is a code of a fixed length.</summary>
     public static bool IsCode(string kind) => kind is "CountryCode" or "LanguageCode" or "CurrencyCode";
-
-    private static TypedConstant? Argument(AttributeData attribute, string name)
-    {
-        foreach (var pair in attribute.NamedArguments)
-        {
-            if (pair.Key == name) return pair.Value;
-        }
-
-        return null;
-    }
 }
