@@ -88,6 +88,7 @@ jobs:
                           - '**/src/Scalar/**'
                           - '**/src/Events.Producers.ServerSentEvents/**'
                           - '**/src/AzureServiceBus/**'
+                          - '**/src/Validation.AspNetCore/**'
                           - '**/src/Events.Producers.SignalR/**'
                           - '**/src/StrawberryShake/**'
                           - '**/src/NodaTime/**'

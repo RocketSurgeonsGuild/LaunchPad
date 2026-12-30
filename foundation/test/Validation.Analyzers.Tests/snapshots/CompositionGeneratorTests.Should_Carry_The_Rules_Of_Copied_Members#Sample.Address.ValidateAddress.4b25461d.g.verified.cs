@@ -19,6 +19,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateAddress_PostCode(string? __value, global::Sample.IPostCodes postCodes, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(string? code) => code is null || postCodes.Exists(code);
                 if (!__rule0(__value))
@@ -36,6 +37,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateAddress_Street(global::Sample.Address __instance, string? __value, global::Sample.IPostCodes postCodes, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(global::Sample.Address address, string? street) => street != address.City;
                 if (!__rule0(__instance, __value))

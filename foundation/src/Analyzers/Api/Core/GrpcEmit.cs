@@ -19,6 +19,20 @@ internal static class GrpcEmit
     // In milliseconds. After a minute it is no longer a busy server but a deadlock.
     private const int ModelTimeout = 60_000;
 
+    private const string Failures = "global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors";
+
+    /// <summary>
+    ///     What the generated helpers take of an error case after its status, name and message: its detail and, for a case with the failures of a
+    ///     request, those: in the detail for a person, and as the JSON of the trailer <c>Validation.Grpc</c> answers a thrown failure with.
+    /// </summary>
+    public static IEnumerable<CodeExpression> Details(UnionCaseModel error, CodeExpression value)
+    {
+        var detail = error.DetailMember is { } name ? Member(value, name) : null;
+        return error.FailuresMember is not { } failures
+            ? detail is { } ? [detail] : []
+            : [Invoke(Member(Failures, "Describe"), detail ?? Null, Member(value, failures)), Invoke(Member(Failures, "ToUtf8Json"), Member(value, failures))];
+    }
+
     public static string ContractName(HostModel host) => $"I{host.Name}Contract";
 
     /// <summary>

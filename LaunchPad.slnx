@@ -97,7 +97,6 @@
     <Project Path="foundation/src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
     <Project Path="foundation/src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
     <Project Path="foundation/src/Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
-    <Project Path="foundation/src/EntityFramework/Rocket.Surgery.LaunchPad.EntityFramework.csproj" />
     <Project Path="foundation/src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     <Project Path="foundation/src/Hosting/Rocket.Surgery.LaunchPad.Hosting.csproj" />
     <Project Path="foundation/src/NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
@@ -133,7 +132,6 @@
     <Project Path="foundation/test/Authorization.AspNetCore.Tests/Authorization.AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Authorization.Tests.Unchecked/Authorization.Tests.Unchecked.csproj" />
     <Project Path="foundation/test/Authorization.Tests/Authorization.Tests.csproj" />
-    <Project Path="foundation/test/EntityFramework.Tests/EntityFramework.Tests.csproj" />
     <Project Path="foundation/test/NodaTime.Serilog.Tests/NodaTime.Serilog.Tests.csproj" />
     <Project Path="foundation/test/Repository.Tests/Repository.Tests.csproj" />
     <Project Path="foundation/test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />

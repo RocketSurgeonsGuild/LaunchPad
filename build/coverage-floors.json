@@ -8,8 +8,8 @@
     "branches": 88
   },
   "Rocket.Surgery.LaunchPad.AspNetCore.Mvc": {
-    "lines": 88,
-    "branches": 80
+    "lines": 94,
+    "branches": 90
   },
   "Rocket.Surgery.LaunchPad.Authorization": {
     "lines": 98,
@@ -64,8 +64,8 @@
     "branches": 93
   },
   "Rocket.Surgery.LaunchPad.Foundation": {
-    "lines": 82,
-    "branches": 87
+    "lines": 90,
+    "branches": 92
   },
   "Rocket.Surgery.LaunchPad.Foundation.Tasks": {
     "lines": 86,
@@ -80,8 +80,8 @@
     "branches": 0
   },
   "Rocket.Surgery.LaunchPad.HotChocolate": {
-    "lines": 50,
-    "branches": 62
+    "lines": 84,
+    "branches": 78
   },
   "Rocket.Surgery.LaunchPad.NodaTime": {
     "lines": 97,
@@ -128,11 +128,11 @@
     "branches": 89
   },
   "Rocket.Surgery.LaunchPad.Validation.Blazor": {
-    "lines": 95,
-    "branches": 77
+    "lines": 98,
+    "branches": 86
   },
   "Rocket.Surgery.LaunchPad.Validation.Grpc": {
-    "lines": 75,
+    "lines": 92,
     "branches": 85
   },
   "Rocket.Surgery.LaunchPad.Validation.HotChocolate": {

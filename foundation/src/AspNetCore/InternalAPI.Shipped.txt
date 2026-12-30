@@ -12,6 +12,8 @@ Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter.He
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.FileTypes() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.GetTypeInfo(System.Type! type, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.IScopeChallengeMetadata
+Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.IScopeChallengeMetadata.NamesScopes.get -> bool
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.AppendAddress(Microsoft.Extensions.Configuration.IConfiguration! configuration, int port) -> string!

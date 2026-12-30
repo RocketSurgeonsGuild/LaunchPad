@@ -26,7 +26,7 @@ namespace Rocket.Surgery.LaunchPad.Events.AsyncApi.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class AsyncApiJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
+public sealed class AsyncApiJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
 {
     /// <summary>The order of the endpoint the joint maps: after the application's own, which have the order 0.</summary>
     private const int EndpointOrder = 1;
