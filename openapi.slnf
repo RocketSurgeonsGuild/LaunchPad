@@ -1,0 +1,15 @@
+{
+  "solution": {
+    "path": "LaunchPad.slnx",
+    "projects": [
+      "foundation\\src\\Analyzers\\Rocket.Surgery.LaunchPad.Analyzers.csproj",
+      "foundation\\src\\AspNetCore\\Rocket.Surgery.LaunchPad.AspNetCore.csproj",
+      "foundation\\src\\Foundation.Tasks\\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj",
+      "foundation\\src\\Foundation\\Rocket.Surgery.LaunchPad.Foundation.csproj",
+      "foundation\\src\\Hosting\\Rocket.Surgery.LaunchPad.Hosting.csproj",
+      "openapi\\src\\Scalar\\Rocket.Surgery.LaunchPad.Scalar.csproj",
+      "openapi\\test\\Scalar.Tests.Contributor\\Scalar.Tests.Contributor.csproj",
+      "openapi\\test\\Scalar.Tests\\Scalar.Tests.csproj"
+    ]
+  }
+}
