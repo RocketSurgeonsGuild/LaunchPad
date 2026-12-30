@@ -54,6 +54,38 @@ public class PublishedPatternGeneratorTests
         );
     }
 
+    [Test]
+    public async Task Should_Report_A_Reference_To_A_Group_No_Schema_Can_State()
+    {
+        var reported = await Reported(
+            """
+            [Validate]
+            public sealed partial class Launcher
+            {
+                [Matches(@"^(\w)\1{2}$")]
+                public string? Published { get; set; }
+
+                [Matches(@"^(?:(a)|b)*\1$")]
+                public string? Repeated { get; set; }
+
+                [Matches(@"^(?:(a)|b\1)$")]
+                public string? OtherAlternative { get; set; }
+
+                [Matches(@"(?<=(a)\1)b")]
+                public string? Lookbehind { get; set; }
+            }
+            """
+        );
+
+        await reported.Should().BeEquivalentTo(
+            [
+                """The pattern '^(?:(a)|b)*\1$' of 'Repeated' is left out of the OpenAPI and AsyncAPI documents: '\1' refers to a group that ECMA-262 and .NET don't capture in the same way""",
+                """The pattern '^(?:(a)|b\1)$' of 'OtherAlternative' is left out of the OpenAPI and AsyncAPI documents: '\1' refers to a group that ECMA-262 and .NET don't capture in the same way""",
+                """The pattern '(?<=(a)\1)b' of 'Lookbehind' is left out of the OpenAPI and AsyncAPI documents: '\1' refers to a group that ECMA-262 and .NET don't capture in the same way""",
+            ]
+        );
+    }
+
     // What agrees, what is checked the way it is published, and what no schema states anyway.
     [Test]
     public async Task Should_Not_Report_A_Pattern_A_Schema_States_Or_Never_Does()
