@@ -13,6 +13,7 @@ internal sealed class MemoryOutbox : IOutboxStore
     private readonly Lock _lock = new();
     private readonly List<OutboxMessage> _messages = [];
     private long _expires;
+    private long _sequence;
 
     public Guid? Holder { get; private set; }
 
@@ -40,7 +41,7 @@ internal sealed class MemoryOutbox : IOutboxStore
                 _messages.Add(
                     new()
                     {
-                        Sequence = _messages.Count + 1,
+                        Sequence = ++_sequence,
                         EventId = $"{Guid.NewGuid()}",
                         EventHost = OutboxHost.EventHost,
                         EventName = name,

@@ -6,8 +6,8 @@ using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 namespace Events.EntityFramework.Tests;
 
 /// <summary>
-///     An application's migrations name the types behind the tables, which moved to other namespaces since the first applications made
-///     theirs. The tables are the same ones, so there is nothing to migrate.
+///     An application's migrations name the types behind the tables, and one of them, <c>OutboxLease</c>, moved to another namespace since
+///     the first applications made theirs. The tables are the same ones, so there is nothing to migrate.
 /// </summary>
 public class EarlierMigrationTests
 {

@@ -9,7 +9,6 @@ override Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes.Equal
 override Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
-Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.ApplicationJsonOptions
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.ApplicationJsonOptions.ApplicationJsonOptions(Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions!>! http) -> void
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.ApplicationJsonOptions.PostConfigure(string? name, Microsoft.AspNetCore.SignalR.JsonHubProtocolOptions! options) -> void
@@ -56,7 +55,7 @@ Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.EventsJsonCo
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.EventsJsonContext(System.Text.Json.JsonSerializerOptions! options) -> void
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.Log
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.MessagePackJson
-static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.OptionaryConfigurationOptions
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument.operator !=(Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument? left, Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument.operator ==(Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument? left, Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes.operator !=(Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes? left, Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes? right) -> bool
@@ -64,6 +63,7 @@ static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes.operato
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.Default.get -> Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext!
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.Log.FailureAsync(System.Threading.Tasks.Task! sending, Microsoft.Extensions.Logging.ILogger! logger, string! eventHost, string! eventName) -> System.Threading.Tasks.Task!
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.MessagePackJson.Write(System.Text.Json.JsonElement json) -> System.ReadOnlyMemory<byte>
+static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 ~Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.DateTimeOffset.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.DateTimeOffset>
 ~Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.EventArgument.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument>
 ~Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.EventAttributes.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes>

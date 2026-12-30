@@ -66,7 +66,7 @@
     <!-- The module initializer of LaunchPad.Events.AsyncApi, for the same reason (eventing/src/Events.AsyncApi/build/Rocket.Surgery.LaunchPad.Events.AsyncApi.targets). -->
     <Import
         Project="$(EventingSource)Events.AsyncApi/build/Rocket.Surgery.LaunchPad.Events.AsyncApi.targets"
-        Condition="'$(_LaunchPadAsyncApiTargetsImported)' != 'true'"
+        Condition="'$(_LaunchPadEventsAsyncApiTargetsImported)' != 'true'"
     />
     <!-- The switch of LaunchPad's validation, which Foundation's targets make visible to its generator (LaunchPadEnableValidation). -->
     <ItemGroup>

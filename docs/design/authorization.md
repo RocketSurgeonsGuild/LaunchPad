@@ -207,13 +207,13 @@ None of them reads `IHttpContextAccessor`. A query that code runs in process, in
 
 ### Received events
 
-The receiving package sends each delivery as a `Received<TEvent>` request, which no user asked for. The broker's own access control decided who may send it. So it needs no rule, but it must not become a way in for anything else.
+`Events.Consumers` sends each delivery as a `Received<TEvent>` request, which no user asked for. The broker's own access control decided who may send it. So it needs no rule, but it must not become a way in for anything else.
 
-- `Received<TEvent>` implements the marker `IDeliveredRequest`, and `IDeliveries` says which one was delivered (`Delivered`). Both are in Foundation. The receiving package registers `IDeliveries` for the service scope of a delivery, and puts the one request it is about to send in it. Setting it is internal to that package.
+- `Received<TEvent>` implements the marker `IDeliveredRequest`, and `IDeliveries` says which one was delivered (`Delivered`). Both are in Foundation. `Events.Consumers` registers `IDeliveries` for the service scope of a delivery, and puts the one request it is about to send in it. Setting it is internal to that package.
 - The check itself compares it with the request it is asked about, by reference, so no implementation can get that wrong. A request that is only equal, a copy made with `with`, the same request in another service scope, and one that an operation host or other code makes are all refused.
 - Without the registration nothing is delivered, and the event is refused.
 - An access rule or `[AllowAnonymousRequest]` on a type derived from `Received<TEvent>` is a build error, since neither is asked.
-- A test of a handler can't send the request itself any more. It delivers the event without a broker through the receiving package's `EventReceiver.Create(...)` and `ReceiveAsync(...)`, which open the scope and mark the request as a real delivery does.
+- A test of a handler can't send the request itself any more. It delivers the event without a broker through the `EventReceiver.Create(...)` and `ReceiveAsync(...)` of `Events.Consumers`, which open the scope and mark the request as a real delivery does.
 - An exception that says a caller was refused, thrown out of the handler, rejects the message. Any other exception means that it is delivered again, as before.
 
 Neither package depends on the other. The handler has no caller of its own. `[RunAsServiceIdentity]` gives the delivery's scope one, which the check does when it lets the delivered request run. Without it, whatever guarded request the handler sends is refused.
@@ -279,7 +279,7 @@ An event host is an endpoint, and takes the same attributes as a request, checke
 ## The service identity
 
 - It belongs to the service scope that was opened with it, for as long as that lasts. Code can't give one to a scope that exists already. So it can't replace a user, and it can't end up on the application's root provider, where every singleton that sends a request would run as it.
-- `[RunAsServiceIdentity]` is the one exception. The check gives the identity to the delivery's scope, which the receiving package opened before and which has no caller, through something internal.
+- `[RunAsServiceIdentity]` is the one exception. The check gives the identity to the delivery's scope, which `Events.Consumers` opened before and which has no caller, through something internal.
 - It isn't passed on. A scope opened within one that has a service identity has none.
 - Code that has to do more than its user may opens a scope with an identity, which is easy to find in a review.
 - It is a `ClaimsPrincipal` like any other, with a `scope` claim, so policies apply to it. In the log its ID is `service:launch-watcher`. It has the claim also when it has no scope, so a role among its other claims stands for none.

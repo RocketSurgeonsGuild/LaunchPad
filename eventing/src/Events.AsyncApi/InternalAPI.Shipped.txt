@@ -1,5 +1,4 @@
 #nullable enable
-Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
 Rocket.Surgery.LaunchPad.Events.AsyncApi.AssemblyInfo
 Rocket.Surgery.LaunchPad.Events.AsyncApi.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Events.AsyncApi.AssemblyInfo.Strings
@@ -14,14 +13,15 @@ Rocket.Surgery.LaunchPad.Events.AsyncApi.NoAsyncApiMetadata
 Rocket.Surgery.LaunchPad.Events.AsyncApi.NoAsyncApiMetadata.GetMetadata(string! documentName) -> System.Collections.Generic.IEnumerable<Bielu.AspNetCore.AsyncApi.Models.Metadata.AsyncApiTypeMetadata!>!
 Rocket.Surgery.LaunchPad.Events.AsyncApi.NoAsyncApiMetadata.GetPayloadMessageAttributes() -> System.Collections.Generic.IReadOnlyDictionary<System.Type!, Bielu.AspNetCore.AsyncApi.Attributes.MessageAttribute!>!
 Rocket.Surgery.LaunchPad.Events.AsyncApi.NoAsyncApiMetadata.NoAsyncApiMetadata() -> void
+Rocket.Surgery.LaunchPad.Events.AsyncApi.OptionaryConfigurationOptions
 Rocket.Surgery.LaunchPad.Events.AsyncApi.SchemaNames
 Rocket.Surgery.LaunchPad.Events.AsyncApi.SchemaNames.For(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> string?
 Rocket.Surgery.LaunchPad.Events.AsyncApi.SchemaNames.SchemaNames() -> void
 Rocket.Surgery.LaunchPad.Events.AsyncApi.UniqueName
-static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.BuildTimeDocuments.AddProvider(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.BuildTimeDocuments.AreAskedOf(Microsoft.Extensions.Hosting.IHost! host) -> bool
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.JsonText.Bindings<TBinding>(string? json) -> ByteBard.AsyncAPI.Models.AsyncApiBindings<TBinding>!
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.JsonText.Schema(string! json) -> ByteBard.AsyncAPI.Models.AsyncApiMultiFormatSchema!
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.JsonText.Text(string! value) -> ByteBard.AsyncAPI.Models.Interfaces.IAsyncApiExtension!
+static Rocket.Surgery.LaunchPad.Events.AsyncApi.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.UniqueName.Of(string! name, System.Func<string!, bool>! isTaken) -> string!
