@@ -194,7 +194,8 @@ public class FunctionDeliveryTests
 
     private FunctionDelivery Delivery(TimeSpan duration, TimeSpan? maxDuration = null, TimeSpan? maxRenewal = null, CancellationToken stopping = default) =>
         new(
-            ServiceBusModelFactory.ServiceBusReceivedMessage(new("{}"), messageId: "one", lockedUntil: _time.GetUtcNow() + duration),
+            // The ID of an event is the one CloudEvents gives it, whatever the message has.
+            ServiceBusModelFactory.ServiceBusReceivedMessage(new("{}"), messageId: "message", properties: new Dictionary<string, object> { ["cloudEvents_id"] = "one" }, lockedUntil: _time.GetUtcNow() + duration),
             _actions,
             maxDuration,
             maxRenewal ?? TimeSpan.FromHours(1),

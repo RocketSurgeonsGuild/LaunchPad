@@ -1,11 +1,12 @@
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Analyzers.Tests;
 
 /// <summary>What the packages log, read from their sources.</summary>
-public class LogMessageTests
+public partial class LogMessageTests
 {
     private static readonly string[] _sources = ["*.cs", "*.cs.template"];
 
@@ -31,8 +32,12 @@ public class LogMessageTests
            .GetRoot()
            .DescendantTokens()
            .Where(token => token.Kind() is SyntaxKind.StringLiteralToken or SyntaxKind.SingleLineRawStringLiteralToken or SyntaxKind.MultiLineRawStringLiteralToken)
-           .Where(token => token.ValueText.Contains("{EventId}", StringComparison.OrdinalIgnoreCase))
+           .Where(token => Placeholder().IsMatch(token.ValueText))
            .Select(token => $"{path}: {token.ValueText}");
+
+    // With what a placeholder can have around its name: {@EventId}, {EventId,10} and {EventId:D}.
+    [GeneratedRegex(@"\{[@$]?EventId[},:]", RegexOptions.IgnoreCase)]
+    private static partial Regex Placeholder();
 
     private static string RepositoryRoot([CallerFilePath] string path = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", ".."));
 }

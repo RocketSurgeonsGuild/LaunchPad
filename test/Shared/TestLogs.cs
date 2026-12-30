@@ -21,7 +21,7 @@ internal sealed class TestLogs : ILoggerProvider, ILogEventSink
     private readonly ConcurrentQueue<(LogLevel Level, string Message, Exception? Failure)> _entries = [];
     private readonly SerilogLoggerProvider _provider;
 
-    public TestLogs() => _provider = new(new LoggerConfiguration().MinimumLevel.Verbose().WriteTo.Sink(this).CreateLogger(), dispose: true);
+    public TestLogs() => _provider = new(new LoggerConfiguration().MinimumLevel.Verbose().WriteTo.Sink(this).CreateLogger());
 
     public IEnumerable<Exception> Failures => _entries.Select(entry => entry.Failure).OfType<Exception>();
 

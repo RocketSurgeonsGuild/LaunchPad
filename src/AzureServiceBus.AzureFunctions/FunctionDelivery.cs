@@ -148,7 +148,7 @@ internal sealed partial class FunctionDelivery : EventDelivery, IAsyncDisposable
                 // Another instance gets the event when the lock ends.
                 if (end > now) await Task.Delay(end - now, _timeProvider, _done.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                 if (_done.IsCancellationRequested) return;
-                LogTooLong(Message.MessageId);
+                LogTooLong(EventId);
                 await _lost.CancelAsync().ConfigureAwait(false);
                 return;
             }
@@ -171,7 +171,7 @@ internal sealed partial class FunctionDelivery : EventDelivery, IAsyncDisposable
                 left = end - _timeProvider.GetUtcNow();
                 if (left <= TimeSpan.Zero)
                 {
-                    LogLost(e, Message.MessageId);
+                    LogLost(e, EventId);
                     await _lost.CancelAsync().ConfigureAwait(false);
                     return;
                 }

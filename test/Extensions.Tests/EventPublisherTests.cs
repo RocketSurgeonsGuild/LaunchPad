@@ -184,6 +184,7 @@ public class EventPublisherTests
 
         await second.Pushed.Count.Should().BeEqualTo(1);
         await ( logs.Failures.Single() is TimeoutException ).Should().BeTrue();
+        await logs.Of(LogLevel.Error).Should().HaveSingleItem();
     }
 
     // Nothing will say whether what the event is about was saved.
