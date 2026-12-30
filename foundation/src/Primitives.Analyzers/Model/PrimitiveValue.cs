@@ -17,15 +17,11 @@ internal sealed record PrimitiveValue(ITypeSymbol? Type, ValueTypeInfo? Info, st
         return CanBe(declaration, type, info) ? new(type, info, FormatOf(declaration, info)) : null;
     }
 
-    private static ITypeSymbol? TypeOf(DeclaredPrimitive declaration)
-    {
-        if (declaration.Shape == PrimitiveShape.String) return declaration.Compilation.GetSpecialType(SpecialType.System_String);
-        return  declaration.Shape == PrimitiveShape.Date 
-            ?  DateType(declaration) 
-            :  declaration.Attribute.AttributeClass is { IsGenericType: true, TypeArguments: [var argument, ..] }
-            ? argument
-            : PrimitiveKinds.NumericKindValue(declaration.Kind, declaration.Compilation);
-    }
+    private static ITypeSymbol? TypeOf(DeclaredPrimitive declaration) =>
+        declaration.Shape == PrimitiveShape.String ? declaration.Compilation.GetSpecialType(SpecialType.System_String)
+        : declaration.Shape == PrimitiveShape.Date ? DateType(declaration)
+        : declaration.Attribute.AttributeClass is { IsGenericType: true, TypeArguments: [var argument, ..] } ? argument
+        : PrimitiveKinds.NumericKindValue(declaration.Kind, declaration.Compilation);
 
     private static ITypeSymbol? DateType(DeclaredPrimitive declaration)
     {
