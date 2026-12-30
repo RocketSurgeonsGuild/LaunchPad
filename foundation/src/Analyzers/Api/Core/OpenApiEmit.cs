@@ -69,7 +69,13 @@ internal static class OpenApiEmit
         operation.Members.Where(m => m.ParseKind == ParseKind.Enum && m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
 
     private static bool DescribesRequest(OperationModel operation) =>
-        operation.WireSummary is { } || operation.Members.Any(m => m.Summary is { } && m.Source is not ( BindingSource.Service or BindingSource.Ignored ));
+        operation.WireSummary is { } || operation.Members.Any(m => Description(m) is { });
+
+    // The schema of the If-Match header is text whatever its member is, so only the description can say that it takes a list.
+    private static string? Description(MemberModel member) =>
+        member.Source is BindingSource.Service or BindingSource.Ignored ? null
+        : member.EntityTagCount == EntityTagCount.One ? member.Summary
+        : $"{member.Summary ?? "The entity tags of the versions the caller read."} One or more entity tags, separated by commas.";
 
     // A plain response's schema: a stream is described by its items' schema elsewhere, and a void operation has none.
     private static bool DescribesResponse(OperationModel operation) =>
@@ -135,7 +141,7 @@ internal static class OpenApiEmit
                         Id(Operation),
                         Id(Context),
                         Literal(operation.WireSummary),
-                        Descriptions(operation.Members.Where(m => m.Summary is { } && m.Source is not ( BindingSource.Service or BindingSource.Ignored )).Select(m => (m.WireName, m.Summary!)))
+                        Descriptions(operation.Members.Where(m => Description(m) is { }).Select(m => (m.WireName, Description(m)!)))
                     )
                 )
             );

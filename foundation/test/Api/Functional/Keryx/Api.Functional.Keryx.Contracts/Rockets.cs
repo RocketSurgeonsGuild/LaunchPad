@@ -119,7 +119,7 @@ public static partial class LaunchRocket
 }
 
 // Optimistic concurrency, served only by the Launches* Minimal API and controller hosts: the response's [ETag] member is its ETag header, the
-// request's [IfMatch] member is read from If-Match, and a tag that is no longer current answers 412 from the case's name.
+// request's [IfMatch] member has every tag of If-Match, and a request none of whose tags is current answers 412 from the case's name.
 [DataContract]
 public sealed record TaggedRocket(
     [property: DataMember(Order = 1)] Guid Id,
@@ -145,7 +145,7 @@ public static partial class RenameRocket
     public readonly record struct Request(
         [property: DataMember(Order = 1)] Guid Id,
         [property: DataMember(Order = 2), Required] string Name,
-        [property: DataMember(Order = 3), IfMatch] string? IfMatch
+        [property: DataMember(Order = 3), IfMatch] IReadOnlyList<string>? IfMatch
     ) : IRequest<RenameRocketResult>;
 
     public sealed partial class Handler(RocketStore store)
@@ -154,7 +154,7 @@ public static partial class RenameRocket
         private ValueTask<RenameRocketResult> Handle(Request request, CancellationToken cancellationToken)
         {
             if (store.Find(request.Id) is not { } current) return new(new RenameRocketResult(new RocketNotFound(request.Id)));
-            if (request.IfMatch is { } tag && tag != current) return new(new RenameRocketResult(new RocketPreconditionFailed()));
+            if (request.IfMatch is { } tags && !tags.ContainsEntityTag(current)) return new(new RenameRocketResult(new RocketPreconditionFailed()));
             store.Set(request.Id, request.Name);
             return new(new RenameRocketResult(new TaggedRocket(request.Id, request.Name, request.Name)));
         }
@@ -206,7 +206,7 @@ public static partial class PatchRocketName
         [property: DataMember(Order = 1)] Guid Id
     ) : IRequest<RenameRocketResult>, IPropertyTracking<RenameRocket.Request>
     {
-        [DataMember(Order = 3), IfMatch] public string? IfMatch { get; init; }
+        [DataMember(Order = 3), IfMatch] public IReadOnlyList<string>? IfMatch { get; init; }
     }
 
     public sealed partial class Handler(RocketStore store, ISender sender)
@@ -215,7 +215,7 @@ public static partial class PatchRocketName
 
         // The current entity tag is loaded too, so a patch without If-Match proves the copy replaces it with null.
         private partial ValueTask<RenameRocket.Request> GetRequest(Request request, CancellationToken cancellationToken) =>
-            new(new RenameRocket.Request(request.Id, store.Find(request.Id) ?? "", store.Find(request.Id)));
+            new(new RenameRocket.Request(request.Id, store.Find(request.Id) ?? "", store.Find(request.Id) is { } current ? [current] : null));
     }
 }
 

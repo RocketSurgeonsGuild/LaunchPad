@@ -98,6 +98,7 @@ Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.Link.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.Link.set -> void
 Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.Sunset.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute.Sunset.set -> void
+Rocket.Surgery.LaunchPad.Foundation.EntityTags
 Rocket.Surgery.LaunchPad.Foundation.ExcludeFromGenerationAttribute
 Rocket.Surgery.LaunchPad.Foundation.ExcludeFromGenerationAttribute.ExcludeFromGenerationAttribute() -> void
 Rocket.Surgery.LaunchPad.Foundation.ExistingValueOptions
@@ -538,6 +539,9 @@ static Rocket.Surgery.LaunchPad.Foundation.Conflict.operator !=(Rocket.Surgery.L
 static Rocket.Surgery.LaunchPad.Foundation.Conflict.operator ==(Rocket.Surgery.LaunchPad.Foundation.Conflict? left, Rocket.Surgery.LaunchPad.Foundation.Conflict? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.operator !=(Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.operator ==(Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.EntityTags.ContainsEntityTag(this System.Collections.Generic.IEnumerable<byte[]!>? tags, byte[]? current) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.EntityTags.ContainsEntityTag(this System.Collections.Generic.IEnumerable<string!>? tags, string? current) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.EntityTags.ContainsEntityTag<T>(this System.Collections.Generic.IEnumerable<T>? tags, T current) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.ExistingValueOptions.Apply<TOptions>(System.IServiceProvider! serviceProvider, TOptions! options, string! name) -> void
 static Rocket.Surgery.LaunchPad.Foundation.Extensions.UsefulEnumerableExtensions.GetAsyncEnumerator<T>(this System.Collections.Generic.IAsyncEnumerator<T>! enumerator) -> System.Collections.Generic.IAsyncEnumerator<T>!
 static Rocket.Surgery.LaunchPad.Foundation.Extensions.UsefulEnumerableExtensions.GetEnumerator<T>(this System.Collections.Generic.IEnumerator<T>! enumerator) -> System.Collections.Generic.IEnumerator<T>!

@@ -135,6 +135,36 @@ public class UnionTests
         await unconditional.Headers.ETag?.Tag.Should().BeEqualTo("\"Starship\"");
     }
 
+    // A write goes ahead when any entity tag the caller sent is the current one, wherever it is in the list and however weak.
+    [Test]
+    [Arguments(false, "PUT")]
+    [Arguments(false, "PATCH")]
+    [Arguments(true, "PUT")]
+    [Arguments(true, "PATCH")]
+    public async Task Should_Compare_Every_Entity_Tag_Of_If_Match(bool controllers, string verb, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+        var rocket = await Create(http, "Falcon", cancellationToken);
+
+        await ( await Status("Heavy", "\"Atlas\", \"Falcon\"") ).Should().BeEqualTo(HttpStatusCode.OK);
+        await ( await Status("Starship", "\"Atlas\",\"Vega\",W/\"Heavy\"") ).Should().BeEqualTo(HttpStatusCode.OK);
+        await ( await Status("Falcon", "\"Atlas\"", "\"Starship\", \"Vega\"") ).Should().BeEqualTo(HttpStatusCode.OK);
+
+        await ( await Status("Vega", "\"Atlas\", \"Heavy\"") ).Should().BeEqualTo(HttpStatusCode.PreconditionFailed);
+        await ( await Status("Vega", "\"Atlas\"", "\"Heavy\"") ).Should().BeEqualTo(HttpStatusCode.PreconditionFailed);
+        await ( await Status("Vega", "\"Falcon\", *") ).Should().BeEqualTo(HttpStatusCode.BadRequest);
+        await ( await Status("Vega", "*") ).Should().BeEqualTo(HttpStatusCode.OK);
+
+        async Task<HttpStatusCode> Status(string name, params string[] ifMatch)
+        {
+            using var request = new HttpRequestMessage(new(verb), $"api/launches/{rocket}/name") { Content = new StringContent($$"""{"name":"{{name}}"}""", Encoding.UTF8, "application/json") };
+            request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+            using var response = await http.SendAsync(request, cancellationToken);
+            return response.StatusCode;
+        }
+    }
+
     // The OpenAPI document describes the If-Match header, the ETag header of the answer and the 412.
     [Test]
     [Arguments(false)]
@@ -148,6 +178,9 @@ public class UnionTests
         var operation = document.GetProperty("paths").GetProperty("/api/launches/{id}/name").GetProperty("put");
 
         await operation.GetProperty("parameters").EnumerateArray().Where(p => p.GetProperty("in").GetString() == "header").Select(p => p.GetProperty("name").GetString()).Should().BeEquivalentTo(["If-Match"]);
+        var ifMatch = operation.GetProperty("parameters").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "If-Match");
+        await ifMatch.GetProperty("schema").GetProperty("type").ToString().Should().Contain("string");
+        await ifMatch.GetProperty("description").GetString().Should().Contain("separated by commas");
         await operation.GetProperty("responses").EnumerateObject().Select(r => r.Name).Should().BeEquivalentTo(["200", "400", "404", "412"]);
         await operation.GetProperty("responses").GetProperty("200").GetProperty("headers").EnumerateObject().Select(h => h.Name).Should().BeEquivalentTo(["ETag"]);
     }

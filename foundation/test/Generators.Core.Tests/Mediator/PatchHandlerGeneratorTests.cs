@@ -295,6 +295,28 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
         await VerifyDiagnostics(result);
     }
 
+    // PATCH takes what PUT takes: a list goes to a list, and a single entity tag doesn't become one of several, or the other way round.
+    [Test]
+    [Arguments("System.Collections.Generic.IReadOnlyList<string>?", "System.Collections.Generic.IReadOnlyList<string>?", true)]
+    [Arguments("string[]", "string[]", true)]
+    [Arguments("string", "System.Collections.Generic.IReadOnlyList<string>?", false)]
+    [Arguments("System.Collections.Generic.IReadOnlyList<string>?", "string?", false)]
+    [Arguments("System.Collections.Generic.IReadOnlyList<string>?", "System.Collections.Generic.IReadOnlyList<string>", false)]
+    public async Task Should_Copy_A_List_Of_Entity_Tags_To_A_List(string patch, string full, bool isCopied)
+    {
+        var result = await Generate(
+            Mediator.Keryx,
+            TaggedOperations(
+                $"public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] {full} Versions) : IRequest<RocketModel>;",
+                $"[Rocket.Surgery.LaunchPad.Api.IfMatch] public {patch} Versions {{ get; init; }} = default!;"
+            ).Replace("\"current\"", "default!"),
+            IfMatch
+        );
+
+        if (isCopied) AssertCompiles(result);
+        await result.FinalDiagnostics.Any(d => d.Id == "LPAD1050").Should().BeEqualTo(!isCopied);
+    }
+
     [Test]
     public async Task Should_Leave_A_Handler_That_Implements_The_Patch()
     {

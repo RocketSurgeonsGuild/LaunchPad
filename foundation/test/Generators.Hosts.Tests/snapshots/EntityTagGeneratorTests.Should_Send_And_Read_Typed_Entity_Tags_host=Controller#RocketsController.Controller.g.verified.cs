@@ -50,7 +50,7 @@ public partial class RocketsController : ControllerBase
     {
         if (!ApiFormat.IsEntityTagOf<int>(@version))
         {
-            ModelState.AddModelError("If-Match", "The value of the If-Match header is not an entity tag of this resource.");
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
             return ValidationProblem(ModelState);
         }
 
@@ -89,14 +89,14 @@ public partial class RocketsController : ControllerBase
     [ApiOpenApi<__EditStampedOpenApi>]
     public async Task<ActionResult<global::Sample.Contracts.Stamped>> EditStamped([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @version, [FromBody] global::Sample.Contracts.EditStamped.Request __body, CancellationToken __cancellationToken)
     {
-        if (ApiFormat.EntityTag(@version) == null)
+        if (ApiFormat.EntityTags(@version) == null)
         {
             return Problem("The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match.", null, 428, "Precondition required", null);
         }
 
         if (!ApiFormat.IsEntityTagOf<long>(@version))
         {
-            ModelState.AddModelError("If-Match", "The value of the If-Match header is not an entity tag of this resource.");
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
             return ValidationProblem(ModelState);
         }
 
@@ -136,7 +136,7 @@ public partial class RocketsController : ControllerBase
     {
         if (!ApiFormat.IsEntityTagOf<Guid>(@version))
         {
-            ModelState.AddModelError("If-Match", "The value of the If-Match header is not an entity tag of this resource.");
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
             return ValidationProblem(ModelState);
         }
 
@@ -175,7 +175,7 @@ public partial class RocketsController : ControllerBase
     {
         if (!ApiFormat.IsEntityTagOf<DateTimeOffset>(@version))
         {
-            ModelState.AddModelError("If-Match", "The value of the If-Match header is not an entity tag of this resource.");
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
             return ValidationProblem(ModelState);
         }
 
@@ -214,7 +214,7 @@ public partial class RocketsController : ControllerBase
     {
         if (!ApiFormat.IsBase64EntityTag(@version))
         {
-            ModelState.AddModelError("If-Match", "The value of the If-Match header is not an entity tag of this resource.");
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
             return ValidationProblem(ModelState);
         }
 
@@ -253,7 +253,7 @@ public partial class RocketsController : ControllerBase
     {
         if (!ApiFormat.IsEntityTagOf<global::Sample.Contracts.Revision>(@version))
         {
-            ModelState.AddModelError("If-Match", "The value of the If-Match header is not an entity tag of this resource.");
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
             return ValidationProblem(ModelState);
         }
 
@@ -292,14 +292,14 @@ public partial class RocketsController : ControllerBase
     [ApiOpenApi<__EditEditedOpenApi>]
     public async Task<ActionResult<global::Sample.Contracts.Edited>> EditEdited([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @version, [FromBody] global::Sample.Contracts.EditEdited.Request __body, CancellationToken __cancellationToken)
     {
-        if (ApiFormat.EntityTag(@version) == null)
+        if (ApiFormat.EntityTags(@version) == null)
         {
             return Problem("The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match.", null, 428, "Precondition required", null);
         }
 
         if (!ApiFormat.IsEntityTagOf<global::Sample.Contracts.Edition>(@version))
         {
-            ModelState.AddModelError("If-Match", "The value of the If-Match header is not an entity tag of this resource.");
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
             return ValidationProblem(ModelState);
         }
 

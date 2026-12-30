@@ -132,6 +132,12 @@ public partial class RocketsController : ControllerBase
     [ApiOpenApi<__EditRocketOpenApi>]
     public async Task<ActionResult<global::Sample.Contracts.RocketModel>> EditRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @ifMatch, [FromBody] global::Sample.Contracts.EditRocket.Request __body, CancellationToken __cancellationToken)
     {
+        if (!ApiFormat.IsEntityTag(@ifMatch))
+        {
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         __wire = __wire with
         {
@@ -183,9 +189,15 @@ public partial class RocketsController : ControllerBase
     [ApiOpenApi<__DeleteRocketOpenApi>]
     public async Task<IActionResult> DeleteRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "If-Match")] string? @ifMatch, CancellationToken __cancellationToken)
     {
-        if (ApiFormat.EntityTag(@ifMatch) == null)
+        if (ApiFormat.EntityTags(@ifMatch) == null)
         {
             return Problem("The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match.", null, 428, "Precondition required", null);
+        }
+
+        if (!ApiFormat.IsEntityTag(@ifMatch))
+        {
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
+            return ValidationProblem(ModelState);
         }
 
         var __wire = new global::Sample.Contracts.DeleteRocket.Request(@id, ApiFormat.EntityTag(@ifMatch)!);

@@ -645,7 +645,7 @@ by throwing: its failures are cases of its response, and any other exception ans
 ### Optimistic concurrency
 
 To keep one caller from overwriting another's change, a response carries an entity tag of what it describes, and a request that changes
-it sends back the entity tag it read. Over HTTP those travel in the `ETag` and `If-Match` headers, and an entity tag that is no longer current answers 412. Mark a member of the response `[ETag]` and a member of the request `[IfMatch]`, of the type the handler makes its entity tag from, and give the response a
+it sends back the entity tag it read. Over HTTP those travel in the `ETag` and `If-Match` headers, and an entity tag that is no longer current answers 412. Mark a member of the response `[ETag]`, of the type the handler makes its entity tag from, and a member of the request `[IfMatch]`, a list of that type, and give the response a
 `PreconditionFailed` case:
 
 ```csharp
@@ -658,7 +658,7 @@ public static partial class EditRocket
 {
     public sealed record Request(Guid Id, string Name) : IRequest<Result>
     {
-        [IfMatch] public int? IfMatch { get; init; }
+        [IfMatch] public IReadOnlyList<int>? IfMatch { get; init; }
     }
 
     public union Result(RocketModel, NotFound, PreconditionFailed);
@@ -668,7 +668,7 @@ public static partial class EditRocket
         private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound();
-            if (request.IfMatch is { } version && version != rocket.Version) return new PreconditionFailed("The rocket changed since it was read.");
+            if (request.IfMatch is { } tags && !tags.ContainsEntityTag(rocket.Version)) return new PreconditionFailed("The rocket changed since it was read.");
             // ... change the rocket, add one to its version and save it
         }
     }
@@ -677,7 +677,7 @@ public static partial class EditRocket
 
 An entity tag member is a `string`, a `byte[]` or any type that implements both `ISpanParsable<T>` and `ISpanFormattable`: an `int` or
 `long` counter, a `Guid`, a `DateTimeOffset`, or a domain primitive such as a strong ID of a referenced library. Any other type is
-LPAD1046. The handler decides what the entity tag is made from (a counter, a row version, a timestamp); the caller treats it as opaque
+LPAD1046. An `[IfMatch]` member may also be a list of one of these types. The handler decides what the entity tag is made from (a counter, a row version, a timestamp); the caller treats it as opaque
 whatever its type.
 
 - **`[ETag]`** on a response member: the Minimal API and controller servers send it as the `ETag` header of a successful answer, in
@@ -686,21 +686,29 @@ whatever its type.
   `DateTime` is read back with the kind it was written with, UTC for one, whatever the time zone of the server is). A null
   or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.
 - **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix, and
-  parse it as the member's type with the invariant culture (a `byte[]` from base 64). A header that lists several entity tags gives the
-  first. `*` matches any current value, so it reads as no entity tag, and so does an empty header. An entity tag that doesn't parse answers 400 as problem details,
-  and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
+  parse it as the member's type with the invariant culture (a `byte[]` from base 64). `*` matches any current value, so it reads as no
+  entity tag, and so does an empty header. An entity tag that doesn't parse answers 400 as problem details, and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
   check. A member that isn't nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as
   problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn't run. That holds for a
   request with a body too: a generated controller keeps the member out of MVC's validation of the body, which would otherwise answer 400
   for a required string missing from it. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
   header is optional. gRPC and GraphQL carry the member as an ordinary member of its type.
+- **A list of entity tags**: a caller may send every version it holds (`If-Match: "7", "8"`), and the change goes ahead when one of them is
+  current. An `[IfMatch]` member that is an array, a `List<T>` or an interface a list implements (`IReadOnlyList<T>`, `IEnumerable<T>`)
+  gets all of them, several `If-Match` headers included, and `ContainsEntityTag` (in `Rocket.Surgery.LaunchPad.Foundation`) says whether
+  the current one is among them. A `byte[]` is one entity tag, and `IReadOnlyList<byte[]>` a list of them. When one entity tag of the
+  list doesn't parse, or `*` is among others, the whole header answers 400: the handler never sees a part of what the caller sent. A
+  member that is a single value answers 400 for a header that lists several, for the same reason.
+- **Weak entity tags** match as strong ones do. A proxy that compresses an answer often turns its `ETag` into a weak one, `W/"7"`, and
+  the caller can only send back what it got. RFC 9110 asks for a strong comparison of `If-Match`, in which a weak entity tag never
+  matches, so every write through such a proxy would answer 412.
 - **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
   `PRECONDITION_FAILED`. It is for a stale entity tag; `Conflict` (409) is for a request that clashes with data the caller couldn't have
   known about, such as a name that is already taken.
 
 The servers compare nothing on a write: only the handler holds the current entity tag in the same transaction as the change. The OpenAPI
 document lists the `If-Match` header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the
-members' type. For a member that isn't nullable it marks `If-Match` required and lists the 428. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
+members' type; the description of `If-Match` says when it may list several entity tags. For a member that isn't nullable it marks `If-Match` required and lists the 428. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
 
 #### Conditional GET
 
@@ -1417,6 +1425,7 @@ the two follow one rule, for value and reference types alike: a full request who
 patch's member must not be nullable either, so PATCH answers 428 without the header as PUT does. A nullable patch member copied to one
 that isn't is LPAD1050. Where both are nullable, a patch sent without `If-Match` sends the full request with a null entity tag, and its
 handler skips the check. A full request whose member is nullable may take the entity tag from a patch whose member isn't.
+Where the full request takes a list of entity tags, declare the patch's member as a list too, or it is LPAD1050.
 The full request's member is set with `with` on a record or a struct, and assigned on a class, which then needs a setter that isn't `init`
 only.
 
@@ -1501,53 +1510,53 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 
 ## Diagnostics
 
-| ID       | Severity | Meaning                                                                                                    |
-| -------- | -------- | ---------------------------------------------------------------------------------------------------------- |
-| LPAD1001 | Error    | The type isn't a Keryx request: it implements none of `IRequest<T>`, `IRequest`, `IStreamRequest<T>`.      |
-| LPAD1002 | Error    | The host's project doesn't reference Keryx.                                                                |
-| LPAD1003 | Error    | A route token has no matching member.                                                                      |
-| LPAD1004 | Error    | An `[ApiRoute]` member isn't in the route.                                                                 |
-| LPAD1005 | Error    | A complex member is bound from the route or query string.                                                  |
-| LPAD1006 | Error    | The request can't be built from the bound values.                                                          |
-| LPAD1007 | Error    | A route, query or header member isn't parsable.                                                            |
-| LPAD1008 | Error    | Two operations share a verb and route.                                                                     |
-| LPAD1009 | Error    | A GraphQL field is declared on two mutation hosts.                                                         |
-| LPAD1010 | Error    | The host isn't `partial` (Minimal API: `static partial`). Has a code fix.                                  |
-| LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                                   |
-| LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                           |
-| LPAD1017 | Error    | The host's transport can't be inferred, or its library isn't referenced.                                   |
-| LPAD1019 | Error    | A query operation is listed on a mutation host.                                                            |
-| LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                     |
-| LPAD1021 | Warning  | An `[OperationHost]` setting doesn't apply to the host's transport.                                        |
-| LPAD1023 | Warning  | A `[Creates]` or `[Starts<T>]` response has no reachable location target; it answers without a `Location`. |
-| LPAD1024 | Warning  | A host with `VersionInQueryString` lacks the Asp.Versioning package for its transport.                     |
-| LPAD1025 | Error    | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`.                 |
-| LPAD1026 | Error    | A patch handler is nested in a type that isn't `partial`.                                                  |
-| LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.                   |
-| LPAD1028 | Error    | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`.            |
-| LPAD1029 | Error    | A patch handler patches a type that isn't a Keryx request with a response.                                 |
-| LPAD1030 | Warning  | A Minimal API body or response type, or a form mapped to an object, no `JsonSerializerContext` declares.   |
-| LPAD1040 | Error    | A proto-first host lists an operation its service base has no rpc for.                                     |
-| LPAD1041 | Error    | A proto-first host is in a project that doesn't reference ZeroAlloc.Mapping.                               |
-| LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                              |
-| LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.              |
-| LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
-| LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.         |
-| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
-| LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
-| LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
-| LPAD1049 | Error    | An `[IdempotencyKey]` member isn't a string.                                                               |
-| LPAD1050 | Error    | A patch request's `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches.      |
-| LPAD1051 | Error    | An `[IdempotencyKey]` request's response can't carry `UnprocessableEntity` and `Conflict`.                 |
-| LPAD1052 | Error    | A request with `[Deprecated]` isn't `[Obsolete]`.                                                          |
-| LPAD1053 | Error    | A `[Deprecated]` date isn't a day (`yyyy-MM-dd`), or its sunset comes before its deprecation.              |
-| LPAD1054 | Warning  | A `[Deprecated]` request is on an HTTP host whose server doesn't reference `Asp.Versioning.Http`.          |
-| LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller's action.                    |
-| LPAD1056 | Error    | An operation sets `AuthenticationSchemes` on a GraphQL host, which can't enforce it.                       |
-| LPAD1057 | Error    | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone.          |
-| LPAD1058 | Error    | An attribute on a host's class limits who may call it, but its transport never reads it.                   |
-| LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.           |
-| LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                |
+| ID       | Severity | Meaning                                                                                                                               |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| LPAD1001 | Error    | The type isn't a Keryx request: it implements none of `IRequest<T>`, `IRequest`, `IStreamRequest<T>`.                                 |
+| LPAD1002 | Error    | The host's project doesn't reference Keryx.                                                                                           |
+| LPAD1003 | Error    | A route token has no matching member.                                                                                                 |
+| LPAD1004 | Error    | An `[ApiRoute]` member isn't in the route.                                                                                            |
+| LPAD1005 | Error    | A complex member is bound from the route or query string.                                                                             |
+| LPAD1006 | Error    | The request can't be built from the bound values.                                                                                     |
+| LPAD1007 | Error    | A route, query or header member isn't parsable.                                                                                       |
+| LPAD1008 | Error    | Two operations share a verb and route.                                                                                                |
+| LPAD1009 | Error    | A GraphQL field is declared on two mutation hosts.                                                                                    |
+| LPAD1010 | Error    | The host isn't `partial` (Minimal API: `static partial`). Has a code fix.                                                             |
+| LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                                                              |
+| LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                                                      |
+| LPAD1017 | Error    | The host's transport can't be inferred, or its library isn't referenced.                                                              |
+| LPAD1019 | Error    | A query operation is listed on a mutation host.                                                                                       |
+| LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                                                |
+| LPAD1021 | Warning  | An `[OperationHost]` setting doesn't apply to the host's transport.                                                                   |
+| LPAD1023 | Warning  | A `[Creates]` or `[Starts<T>]` response has no reachable location target; it answers without a `Location`.                            |
+| LPAD1024 | Warning  | A host with `VersionInQueryString` lacks the Asp.Versioning package for its transport.                                                |
+| LPAD1025 | Error    | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`.                                            |
+| LPAD1026 | Error    | A patch handler is nested in a type that isn't `partial`.                                                                             |
+| LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.                                              |
+| LPAD1028 | Error    | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`.                                       |
+| LPAD1029 | Error    | A patch handler patches a type that isn't a Keryx request with a response.                                                            |
+| LPAD1030 | Warning  | A Minimal API body or response type, or a form mapped to an object, no `JsonSerializerContext` declares.                              |
+| LPAD1040 | Error    | A proto-first host lists an operation its service base has no rpc for.                                                                |
+| LPAD1041 | Error    | A proto-first host is in a project that doesn't reference ZeroAlloc.Mapping.                                                          |
+| LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                                                         |
+| LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.                                         |
+| LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                                            |
+| LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.                                    |
+| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type, or, for `[IfMatch]`, a list of one. |
+| LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                                              |
+| LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                                                        |
+| LPAD1049 | Error    | An `[IdempotencyKey]` member isn't a string.                                                                                          |
+| LPAD1050 | Error    | A patch request's `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches.                                 |
+| LPAD1051 | Error    | An `[IdempotencyKey]` request's response can't carry `UnprocessableEntity` and `Conflict`.                                            |
+| LPAD1052 | Error    | A request with `[Deprecated]` isn't `[Obsolete]`.                                                                                     |
+| LPAD1053 | Error    | A `[Deprecated]` date isn't a day (`yyyy-MM-dd`), or its sunset comes before its deprecation.                                         |
+| LPAD1054 | Warning  | A `[Deprecated]` request is on an HTTP host whose server doesn't reference `Asp.Versioning.Http`.                                     |
+| LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller's action.                                               |
+| LPAD1056 | Error    | An operation sets `AuthenticationSchemes` on a GraphQL host, which can't enforce it.                                                  |
+| LPAD1057 | Error    | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone.                                     |
+| LPAD1058 | Error    | An attribute on a host's class limits who may call it, but its transport never reads it.                                              |
+| LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.                                      |
+| LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                                           |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for
 other mediators. The IDs aren't reused.

@@ -280,6 +280,12 @@ public static partial class RocketsEndpoints
 
         string? __raw_IfMatch = httpContext.Request.Headers["If-Match"];
         var @ifMatch = string.IsNullOrEmpty(__raw_IfMatch) ? null : __raw_IfMatch;
+        if (!ApiFormat.IsEntityTag(@ifMatch))
+        {
+            await ApiBinding.BadRequestAsync(httpContext, "If-Match", "header").ConfigureAwait(false);
+            return;
+        }
+
         var(__read, __body) = await ApiBinding.ReadBodyAsync<global::Sample.Contracts.EditRocket.Request>(httpContext, __cancellationToken).ConfigureAwait(false);
         if (!__read)
             return;
@@ -335,9 +341,15 @@ public static partial class RocketsEndpoints
 
         string? __raw_IfMatch = httpContext.Request.Headers["If-Match"];
         var @ifMatch = string.IsNullOrEmpty(__raw_IfMatch) ? null : __raw_IfMatch;
-        if (ApiFormat.EntityTag(@ifMatch) == null)
+        if (ApiFormat.EntityTags(@ifMatch) == null)
         {
             await TypedResults.Problem(new ProblemDetails() { Status = 428, Title = "Precondition required", Detail = "The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match." }).ExecuteAsync(httpContext).ConfigureAwait(false);
+            return;
+        }
+
+        if (!ApiFormat.IsEntityTag(@ifMatch))
+        {
+            await ApiBinding.BadRequestAsync(httpContext, "If-Match", "header").ConfigureAwait(false);
             return;
         }
 

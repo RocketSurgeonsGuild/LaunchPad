@@ -8,43 +8,81 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated
     internal static partial class ApiFormat
     {
         /// <summary>
-        ///     The opaque value of an <c>If-Match</c> header: its first entity tag, without its quotes and weak prefix. None for no header, an
-        ///     empty one and <c>*</c>, which matches any current value; a value that isn't quoted is returned as it is.
+        ///     The opaque values of an <c>If-Match</c> header, each without its quotes and weak prefix; a value that isn't quoted is taken as it is.
+        ///     None for no header, an empty one and <c>*</c>, which matches any current value. An empty list for a header that is no list of entity
+        ///     tags: one with text after a closing quote, or with <c>*</c> among others.
         /// </summary>
-        public static string? EntityTag(string? header)
+        public static global::System.Collections.Generic.List<string>? EntityTags(string? header)
         {
-            if (header is null) return null;
-            var value = header.Trim();
-            if (value.Length == 0 || value == "*") return null;
-            if (value.StartsWith("W/", global::System.StringComparison.Ordinal)) value = value.Substring(2);
-            if (value.Length == 0 || value[0] != '"') return value;
-            var end = value.IndexOf('"', 1);
-            return end < 0 ? value.Substring(1) : value.Substring(1, end - 1);
+            // Several If-Match headers are one list, joined with commas.
+            if (header is null || header.Trim() == "*") return null;
+            var tags = new global::System.Collections.Generic.List<string>();
+            var position = 0;
+            while (position < header.Length)
+            {
+                if (header[position] == ',' || char.IsWhiteSpace(header[position]))
+                {
+                    position++;
+                    continue;
+                }
+
+                if (string.CompareOrdinal(header, position, "W/", 0, 2) == 0) position += 2;
+                var quoted = position < header.Length && header[position] == '"';
+                // A quoted entity tag ends at the next quote; it can hold a comma.
+                var end = quoted ? header.IndexOf('"', position + 1) : header.IndexOf(',', position);
+                if (end < 0) end = header.Length;
+                var tag = quoted ? header.Substring(position + 1, end - position - 1) : header.Substring(position, end - position).Trim();
+                if (!quoted && (tag.Length == 0 || tag == "*" || tag.IndexOf('"') >= 0)) return new global::System.Collections.Generic.List<string>();
+                tags.Add(tag);
+                position = quoted ? end + 1 : end;
+                while (position < header.Length && char.IsWhiteSpace(header[position])) position++;
+                if (position < header.Length && header[position] != ',') return new global::System.Collections.Generic.List<string>();
+            }
+
+            return tags.Count == 0 ? null : tags;
         }
 
-        /// <summary>The entity tag of an <c>If-Match</c> header read as base 64; none for no header, <c>*</c> or a value that isn't base 64.</summary>
-        public static byte[]? EntityTagBytes(string? header)
-        {
-            var tag = EntityTag(header);
-            if (tag is null) return null;
-            var bytes = new byte[(tag.Length + 3) / 4 * 3];
-            return global::System.Convert.TryFromBase64String(tag, bytes, out var written) ? global::System.MemoryExtensions.AsSpan(bytes, 0, written).ToArray() : null;
-        }
+        /// <summary>The one opaque value of an <c>If-Match</c> header; none where it has none or several, or is no list of entity tags.</summary>
+        public static string? EntityTag(string? header) => EntityTags(header) is { Count: 1 } tags ? tags[0] : null;
 
-        /// <summary>The entity tag of an <c>If-Match</c> header parsed with the invariant culture; none for no header, <c>*</c> or a value that doesn't parse.</summary>
+        /// <summary>The one entity tag of an <c>If-Match</c> header read as base 64; none where <see cref="EntityTag" /> has none or it isn't base 64.</summary>
+        public static byte[]? EntityTagBytes(string? header) => EntityTag(header) is { } tag ? Bytes(tag) : null;
+
+        /// <summary>The one entity tag of an <c>If-Match</c> header parsed with the invariant culture; none where <see cref="EntityTag" /> has none or it doesn't parse.</summary>
         public static T? EntityTagValue<T>(string? header) where T : struct, global::System.ISpanParsable<T> =>
             EntityTag(header) is { } tag && TryParse<T>(tag, out var value) ? value : null;
 
-        /// <summary>The entity tag of an <c>If-Match</c> header parsed with the invariant culture; none for no header, <c>*</c> or a value that doesn't parse.</summary>
+        /// <summary>The one entity tag of an <c>If-Match</c> header parsed with the invariant culture; none where <see cref="EntityTag" /> has none or it doesn't parse.</summary>
         public static T? EntityTagObject<T>(string? header) where T : class, global::System.ISpanParsable<T> =>
             EntityTag(header) is { } tag && TryParse<T>(tag, out var value) ? value : null;
 
-        /// <summary>Whether an <c>If-Match</c> header has no entity tag, or one that parses as <typeparamref name="T" /> with the invariant culture.</summary>
-        public static bool IsEntityTagOf<T>(string? header) where T : global::System.ISpanParsable<T> =>
-            EntityTag(header) is not { } tag || TryParse<T>(tag, out _);
+        /// <summary>The entity tags of an <c>If-Match</c> header read as base 64; none where <see cref="EntityTags" /> has none.</summary>
+        public static global::System.Collections.Generic.List<byte[]>? EntityTagsBytes(string? header) =>
+            EntityTags(header)?.ConvertAll(static tag => Bytes(tag) ?? global::System.Array.Empty<byte>());
 
-        /// <summary>Whether an <c>If-Match</c> header has no entity tag, or one that is base 64.</summary>
-        public static bool IsBase64EntityTag(string? header) => EntityTag(header) is null || EntityTagBytes(header) is { };
+        /// <summary>The entity tags of an <c>If-Match</c> header parsed with the invariant culture; none where <see cref="EntityTags" /> has none.</summary>
+        public static global::System.Collections.Generic.List<T>? EntityTagsOf<T>(string? header) where T : global::System.ISpanParsable<T> =>
+            EntityTags(header)?.ConvertAll(static tag => TryParse<T>(tag, out var value) ? value : default!);
+
+        /// <summary>
+        ///     Whether an <c>If-Match</c> header has no entity tag, or as many as the member it is for takes: one, or <paramref name="several" />.
+        ///     A header that lists more than the request takes is refused, since the request would see a part of it only.
+        /// </summary>
+        public static bool IsEntityTag(string? header, bool several = false) => EntityTags(header) is not { } tags || tags.Count == 1 || several && tags.Count > 1;
+
+        /// <summary>The same, and whether each of them parses as <typeparamref name="T" /> with the invariant culture.</summary>
+        public static bool IsEntityTagOf<T>(string? header, bool several = false) where T : global::System.ISpanParsable<T> =>
+            IsEntityTag(header, several) && EntityTags(header)?.TrueForAll(static tag => TryParse<T>(tag, out _)) != false;
+
+        /// <summary>The same, and whether each of them is base 64.</summary>
+        public static bool IsBase64EntityTag(string? header, bool several = false) =>
+            IsEntityTag(header, several) && EntityTags(header)?.TrueForAll(static tag => Bytes(tag) is not null) != false;
+
+        private static byte[]? Bytes(string tag)
+        {
+            var bytes = new byte[(tag.Length + 3) / 4 * 3];
+            return global::System.Convert.TryFromBase64String(tag, bytes, out var written) ? global::System.MemoryExtensions.AsSpan(bytes, 0, written).ToArray() : null;
+        }
 
         /// <summary>Sends an opaque value as the <c>ETag</c> header, quoted unless it already is an entity tag; none for null or empty.</summary>
         public static void SetETag(global::Microsoft.AspNetCore.Http.HttpResponse response, string? value)

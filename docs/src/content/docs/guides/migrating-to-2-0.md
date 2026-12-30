@@ -339,7 +339,8 @@ tells a gRPC caller to retry from a fresh read, which is what a stale entity tag
 - To keep the old status for a case, give it one: `[ApiError(412, GrpcStatus = 9)]`, 9 being `FailedPrecondition`.
 
 Entity tags themselves are explicit: a response's `[ETag]` member is sent as the `ETag` header, a request's `[IfMatch]` member is read
-from `If-Match`, and the handler answers `PreconditionFailed` for a stale one. See
+from `If-Match`, and the handler answers `PreconditionFailed` for a stale one. A caller may list several entity tags in `If-Match`: declare the member as a
+list to accept them, as a single value answers 400 for a list. See
 [Optimistic concurrency](../api-generators/#optimistic-concurrency).
 
 ## List operations answer pages

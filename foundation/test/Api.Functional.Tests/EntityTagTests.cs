@@ -212,6 +212,45 @@ public class EntityTagTests
         await optional.GetProperty("responses").TryGetProperty("428", out _).Should().BeFalse();
     }
 
+    public static IEnumerable<Func<(bool Controllers, string Route, string IfMatch, HttpStatusCode Status, string[] Versions)>> ListedTags()
+    {
+        foreach (var controllers in new[] { false, true })
+        {
+            yield return () => (controllers, "listed", "\"7\", W/\"8\",9", HttpStatusCode.OK, ["7", "8", "9"]);
+            yield return () => (controllers, "listed", "\"7\"", HttpStatusCode.OK, ["7"]);
+            yield return () => (controllers, "listed", "*", HttpStatusCode.OK, []);
+            yield return () => (controllers, "required/listed", "\"AQI=\", \"Aw==\"", HttpStatusCode.OK, ["AQI=", "Aw=="]);
+            yield return () => (controllers, "required/listed", "*", (HttpStatusCode)428, []);
+            // One that doesn't parse refuses the header: the handler would see a part of it only.
+            yield return () => (controllers, "listed", "\"7\", \"eight\"", HttpStatusCode.BadRequest, []);
+            yield return () => (controllers, "required/listed", "\"AQI=\", \"not base 64\"", HttpStatusCode.BadRequest, []);
+            // So does a list where the request takes one entity tag, whether or not it parses.
+            yield return () => (controllers, "counted", "\"7\", \"8\"", HttpStatusCode.BadRequest, []);
+            yield return () => (controllers, "row", "\"AQI=\", \"Aw==\"", HttpStatusCode.BadRequest, []);
+            yield return () => (controllers, "required/text", "\"v7\", \"v8\"", HttpStatusCode.BadRequest, []);
+        }
+    }
+
+    [Test]
+    [MethodDataSource(nameof(ListedTags))]
+    public async Task Should_Read_Every_Entity_Tag_Or_Refuse_The_Header(bool controllers, string route, string ifMatch, HttpStatusCode status, string[] versions, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(controllers);
+        using var http = server.GetTestClient();
+
+        using var response = await Echo(http, route, ifMatch, cancellationToken);
+
+        await response.StatusCode.Should().BeEqualTo(status);
+        if (status != HttpStatusCode.OK)
+        {
+            await response.Content.Headers.ContentType?.MediaType.Should().BeEqualTo("application/problem+json");
+            return;
+        }
+
+        var answer = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        await answer.GetProperty("versions").EnumerateArray().Select(z => z.GetString()!).Should().BeEquivalentTo(versions, CollectionOrdering.Matching);
+    }
+
     private static async Task<HttpResponseMessage> Echo(System.Net.Http.HttpClient http, string route, string? ifMatch, CancellationToken cancellationToken)
     {
         // The required entity tags are DELETE operations, without a body, except required/edit, a PUT whose body has a required string.

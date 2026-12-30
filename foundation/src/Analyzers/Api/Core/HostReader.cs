@@ -821,7 +821,8 @@ internal static class HostReader
             var token = RouteToken(tokens, member.Name);
             // [IfMatch] is the If-Match header, read as an entity tag: its text is bound as a string, then converted to the member's type.
             var isEntityTag = Has(attribute, KnownNames.IfMatchAttribute);
-            var entityTag = isEntityTag ? EntityTagKindOf(member.Type) : EntityTagKind.None;
+            var (entityTagType, entityTagCount) = EntityTagsOf(member.Type);
+            var entityTag = isEntityTag ? EntityTagKindOf(entityTagType) : EntityTagKind.None;
             if (isEntityTag && entityTag == EntityTagKind.None)
             {
                 diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.EntityTagTypeNotSupported, location, wireType.Name, member.Name, "IfMatch", member.Type.ToDisplayString()));
@@ -894,7 +895,8 @@ internal static class HostReader
                     source is BindingSource.Service or BindingSource.Ignored ? EquatableArray<SchemaRuleModel>.Empty : SchemaRules.Read(member.Attributes),
                     source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation),
                     entityTag,
-                    isEntityTag ? EntityTagType(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
+                    isEntityTag ? EntityTagType(entityTagType).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
+                    entityTagCount,
                     isCollection && HasNullableItems(member.Type)
                 )
             );
@@ -960,6 +962,24 @@ internal static class HostReader
     {
         if (type is IArrayTypeSymbol array) type = array.ElementType;
         return type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable ? nullable.TypeArguments[0] : type;
+    }
+
+    // A list of entity tags takes every one of If-Match: an array, or a type a List<T> can be assigned to. A byte[] is one entity tag, and a list
+    // of a Nullable<T> has a value that is none, so it stays a type that can't be an entity tag.
+    private static (ITypeSymbol Type, EntityTagCount Count) EntityTagsOf(ITypeSymbol type)
+    {
+        var (item, count) = type switch
+        {
+            IArrayTypeSymbol { Rank: 1, ElementType: { SpecialType: not SpecialType.System_Byte } element } => (element, EntityTagCount.Array),
+            INamedTypeSymbol { TypeArguments: [var argument] } named when named.OriginalDefinition.Is("System.Collections.Generic.List`1")
+                                                                      || named.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_IEnumerable_T
+                                                                             or SpecialType.System_Collections_Generic_ICollection_T
+                                                                             or SpecialType.System_Collections_Generic_IList_T
+                                                                             or SpecialType.System_Collections_Generic_IReadOnlyCollection_T
+                                                                             or SpecialType.System_Collections_Generic_IReadOnlyList_T => (argument, EntityTagCount.List),
+            _ => (type, EntityTagCount.One),
+        };
+        return count != EntityTagCount.One && item.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T ? (type, EntityTagCount.One) : (item, count);
     }
 
     // The type an entity tag member converts to: the underlying type of a Nullable<T>, a byte[] as it is.

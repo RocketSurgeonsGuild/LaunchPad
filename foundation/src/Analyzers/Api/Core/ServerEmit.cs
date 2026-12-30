@@ -179,6 +179,20 @@ namespace /*Namespace*/
     {
         var format = generatedNamespace + ".ApiFormat";
         var header = Id(Parameter(member));
+        if (member.EntityTagCount != EntityTagCount.One)
+        {
+            // The server has checked that a required one is there, so only an optional one can be null.
+            CodeExpression tags = member.EntityTag switch
+            {
+                EntityTagKind.Bytes => Invoke(Member(format, "EntityTagsBytes"), header),
+                EntityTagKind.Value or EntityTagKind.Object => Invoke(GenericMember(Name(format), "EntityTagsOf", Type(member.EntityTagType!)), header),
+                EntityTagKind.String or EntityTagKind.None => Invoke(Member(format, "EntityTags"), header),
+                _ => Invoke(Member(format, "EntityTags"), header),
+            };
+            if (member.EntityTagCount == EntityTagCount.Array) tags = ConditionalInvoke(tags, "ToArray");
+            return member.IsNullable ? tags : NullForgiving(tags);
+        }
+
         var value = member.EntityTag switch
         {
             EntityTagKind.Bytes => Invoke(Member(format, "EntityTagBytes"), header),
@@ -206,25 +220,26 @@ namespace /*Namespace*/
     ///     version. Null for a member that may go without one. A server answers 428 when it is true, before the handler runs.
     /// </summary>
     public static CodeExpression? EntityTagMissing(MemberModel member, string generatedNamespace) =>
-        member.IsRequiredEntityTag ? IsNull(Invoke(Member(generatedNamespace + ".ApiFormat", "EntityTag"), Id(Parameter(member)))) : null;
+        member.IsRequiredEntityTag ? IsNull(Invoke(Member(generatedNamespace + ".ApiFormat", "EntityTags"), Id(Parameter(member)))) : null;
 
     /// <summary>The detail of the problem a server answers when a required <c>[IfMatch]</c> member's header carries no entity tag.</summary>
     public static string EntityTagMissingDetail(MemberModel member) =>
         $"The {member.WireName} header must carry the entity tag of the version this request changes: read the resource and send its ETag as {member.WireName}.";
 
     /// <summary>
-    ///     Whether an <c>[IfMatch]</c> member's header converts to its type, for a type that isn't a string; null for a string, which always
-    ///     does. A server answers 400 when it doesn't, before the handler runs.
+    ///     Whether an <c>[IfMatch]</c> member's header converts to its type: it lists one entity tag, or any number for a member that is a list, and
+    ///     each is a value of the type. Null for a member that isn't an entity tag. A server answers 400 when it doesn't, before the handler runs.
     /// </summary>
     public static CodeExpression? EntityTagConverts(MemberModel member, string generatedNamespace)
     {
         var format = generatedNamespace + ".ApiFormat";
-        var header = Id(Parameter(member));
+        CodeExpression[] arguments = member.EntityTagCount == EntityTagCount.One ? [Id(Parameter(member))] : [Id(Parameter(member)), True];
         return member.EntityTag switch
         {
-            EntityTagKind.Bytes => Invoke(Member(format, "IsBase64EntityTag"), header),
-            EntityTagKind.Value or EntityTagKind.Object => Invoke(GenericMember(Name(format), "IsEntityTagOf", Type(member.EntityTagType!)), header),
-            EntityTagKind.String or EntityTagKind.None => null,
+            EntityTagKind.Bytes => Invoke(Member(format, "IsBase64EntityTag"), arguments),
+            EntityTagKind.Value or EntityTagKind.Object => Invoke(GenericMember(Name(format), "IsEntityTagOf", Type(member.EntityTagType!)), arguments),
+            EntityTagKind.String => Invoke(Member(format, "IsEntityTag"), arguments),
+            EntityTagKind.None => null,
             _ => null,
         };
     }
