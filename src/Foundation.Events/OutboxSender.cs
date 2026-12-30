@@ -230,8 +230,8 @@ internal sealed partial class OutboxSender(
     [LoggerMessage(LogLevel.Warning, "{EventName} of {EventHost} could not be sent; its events stay in the outbox and are tried again in {Delay}")]
     private partial void LogNotSent(Exception exception, string eventName, string eventHost, TimeSpan delay);
 
-    [LoggerMessage(LogLevel.Error, "{EventName} ({EventId}) of {EventHost} was refused and is not sent again; it stays in the outbox with the reason")]
-    private partial void LogRefused(Exception exception, string eventName, string eventId, string eventHost);
+    [LoggerMessage(LogLevel.Error, "{EventName} ({CloudEventId}) of {EventHost} was refused and is not sent again; it stays in the outbox with the reason")]
+    private partial void LogRefused(Exception exception, string eventName, string cloudEventId, string eventHost);
 
     [LoggerMessage(LogLevel.Warning, "The outbox has {EventName} of {EventHost}, which this instance has no event host for; it looks again in {Delay}")]
     private partial void LogUnknown(string eventName, string eventHost, TimeSpan delay);
