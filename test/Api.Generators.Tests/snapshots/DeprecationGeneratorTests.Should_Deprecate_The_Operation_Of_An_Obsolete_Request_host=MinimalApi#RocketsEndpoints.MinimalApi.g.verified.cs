@@ -56,6 +56,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("GetRocket");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             ConfigureGetRocket(endpoint);
         }
@@ -75,6 +76,7 @@ public static partial class RocketsEndpoints
             endpoint.WithName("RenameRocket");
             endpoint.WithGroupName("internal");
             endpoint.WithDescription("The new name must be unique.\n\nDeprecated: Use EditRocket instead.");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__RenameRocketOpenApi);
             ConfigureRenameRocket(endpoint);
@@ -92,6 +94,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("RetireRocket");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__RetireRocketOpenApi);
             ConfigureRetireRocket(endpoint);

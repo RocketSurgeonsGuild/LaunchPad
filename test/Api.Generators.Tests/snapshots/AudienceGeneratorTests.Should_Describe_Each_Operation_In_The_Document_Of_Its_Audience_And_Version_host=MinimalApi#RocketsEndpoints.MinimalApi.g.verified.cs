@@ -61,6 +61,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("ListRockets");
             endpoint.WithGroupName("public-v2");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             ConfigureListRockets(endpoint);
         }
@@ -78,6 +79,7 @@ public static partial class RocketsEndpoints
             endpoint.WithName("GetRocket");
             endpoint.WithGroupName("public-v1");
             endpoint.WithSummary("Load a rocket");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             ConfigureGetRocket(endpoint);
         }
@@ -95,6 +97,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("CreateRocket");
             endpoint.WithGroupName("internal-v2");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__CreateRocketOpenApi);
             ConfigureCreateRocket(endpoint);
@@ -114,6 +117,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("EditRocket");
             endpoint.WithGroupName("private-v2");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             ConfigureEditRocket(endpoint);
         }

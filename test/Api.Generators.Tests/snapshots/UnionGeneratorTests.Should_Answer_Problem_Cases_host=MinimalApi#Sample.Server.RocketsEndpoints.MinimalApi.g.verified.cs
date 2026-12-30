@@ -66,6 +66,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(500, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("UpdateRocket");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureUpdateRocket(endpoint);
             }
 

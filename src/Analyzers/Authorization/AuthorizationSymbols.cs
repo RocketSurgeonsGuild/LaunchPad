@@ -44,6 +44,8 @@ internal static class AccessStatements
 {
     public const string Package = "Rocket.Surgery.LaunchPad.Authorization";
     public const string Check = Package + ".AuthorizationCheck";
+    /// <summary>The attribute that puts the rules of a request on an endpoint, in the package for ASP.NET Core.</summary>
+    public const string RequireAccessOf = Package + ".AspNetCore.RequireAccessOfAttribute`1";
     public const string RequireScope = Package + ".RequireScopeAttribute";
     public const string Unauthorized = "Rocket.Surgery.LaunchPad.Foundation.Unauthorized";
     public const string Forbidden = "Rocket.Surgery.LaunchPad.Foundation.Forbidden";
@@ -81,6 +83,21 @@ internal static class AccessStatements
     /// <summary>The rules of a request: its own and those of its base classes.</summary>
     public static ImmutableArray<Stated> Rules(INamedTypeSymbol request) =>
         [.. SelfAndBases(request).SelectMany(type => type.GetAttributes().Where(IsRule).Select(attribute => new Stated(attribute, type)))];
+
+    /// <summary>A rule as the generators carry it.</summary>
+    public static AccessRuleModel Model(AttributeData rule)
+    {
+        if (rule.AttributeClass.Is(RequireSignedIn)) return new(AccessRuleKind.SignedIn, EquatableArray<string>.Empty, true);
+        if (rule.AttributeClass.Is(RequirePolicy))
+        {
+            var isNamed = rule.ConstructorArguments is [{ Kind: TypedConstantKind.Primitive, Value: string }];
+            return new(AccessRuleKind.Policy, isNamed ? new[] { (string)rule.ConstructorArguments[0].Value! }.ToEquatableArray() : EquatableArray<string>.Empty, isNamed);
+        }
+
+        if (!rule.AttributeClass.Is(RequireScope) && !rule.AttributeClass.Is(RequireAnyScope)) return new(AccessRuleKind.Other, EquatableArray<string>.Empty, true);
+        var isReadable = rule.ConstructorArguments is [{ Kind: TypedConstantKind.Array, IsNull: false } scopes] && scopes.Values.All(scope => scope.Kind != TypedConstantKind.Error);
+        return new(rule.AttributeClass.Is(RequireScope) ? AccessRuleKind.AllScopes : AccessRuleKind.AnyScope, Scopes(rule).ToEquatableArray(), isReadable);
+    }
 
     /// <summary>The request's own <c>[AllowAnonymousRequest]</c>, which isn't inherited.</summary>
     public static AttributeData? OpenOf(INamedTypeSymbol request) => request.GetAttributes().FirstOrDefault(IsOpen);

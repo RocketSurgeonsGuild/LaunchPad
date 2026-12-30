@@ -101,4 +101,7 @@ public static partial class SendsFromItsOwnScope
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Launch))]
 [JsonSerializable(typeof(LaunchRocket.Request), TypeInfoPropertyName = "LaunchRocketRequest")]
+[JsonSerializable(typeof(Craft))]
+[JsonSerializable(typeof(TaggedCraft))]
+[JsonSerializable(typeof(RenameCraft.Request), TypeInfoPropertyName = "RenameCraftRequest")]
 internal sealed partial class RequestsJsonContext : JsonSerializerContext;
