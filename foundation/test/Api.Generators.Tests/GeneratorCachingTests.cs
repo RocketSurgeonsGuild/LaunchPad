@@ -472,6 +472,38 @@ public class GeneratorCachingTests
         }
     }
 
+    // LPAD1030 needs every type the JSON contexts of the project and its references declare, which takes far longer to find than all else a
+    // generator does. A project without a host has nothing to check.
+    [Test]
+    [Arguments(typeof(MinimalApiGenerator), "[Operation<GetRocket>] public static partial class RocketsEndpoints;")]
+    [Arguments(typeof(MinimalApiGenerator), "[Operation<GetRocket>] public static partial class RocketsEndpoints;", "[Operation<GetRocket>] public partial class RocketsController;")]
+    [Arguments(typeof(ServerSentEventsGenerator), "[EventHost(EventTransport.ServerSentEvents)] [Sends<CountdownHeld>] public static partial class LaunchEvents;")]
+    [Arguments(typeof(SignalRGenerator), "[EventHost(EventTransport.SignalR)] [Sends<CountdownHeld>] public static partial class LaunchEvents;")]
+    [Arguments(typeof(AzureServiceBusGenerator), "[EventHost(EventTransport.AzureServiceBus)] [Sends<CountdownHeld>] public static partial class LaunchEvents;")]
+    public async Task Should_Look_For_Json_Contexts_Only_Where_There_Is_A_Host(Type generator, string host, string otherHost = "")
+    {
+        const string context = """
+            namespace Sample
+            {
+                public sealed record Declared;
+                [System.Text.Json.Serialization.JsonSerializable(typeof(Declared))]
+                public abstract class RocketsJsonContext() : System.Text.Json.Serialization.JsonSerializerContext(null);
+            }
+            """;
+        var (driver, compilation) = Run(generator, Wrong(otherHost), [context]);
+        await Found().Should().BeEmpty();
+
+        driver = driver.RunGenerators(Edit(compilation, "Declaration.cs", Wrong(host)), TestContext.Current!.Execution.CancellationToken);
+        await Found().Should().Contain("global::Sample.Declared");
+        await Result(driver, generator).Diagnostics.Select(z => z.Id).Should().Contain("LPAD1030");
+
+        driver = driver.RunGenerators(compilation, TestContext.Current!.Execution.CancellationToken);
+        await Found().Should().BeEmpty();
+        await Result(driver, generator).Diagnostics.Should().BeEmpty();
+
+        string[] Found() => [.. Result(driver, generator).TrackedSteps["JsonCoverage"].SelectMany(z => z.Outputs).SelectMany(z => ( (IEnumerable)z.Value.GetType().GetProperty("Types")!.GetValue(z.Value)! ).Cast<string>())];
+    }
+
     // What an output that writes files is given. A model without a position can still have a member for one, which is filled in when a
     // declaration is wrong, so the members are looked at and not only what this source puts in them.
     [Test]

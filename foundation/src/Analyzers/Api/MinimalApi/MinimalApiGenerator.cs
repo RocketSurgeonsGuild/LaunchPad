@@ -35,9 +35,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var readings = HostPipeline.Readings(context, HostKind.MinimalApi);
-        context.RegisterSourceOutput(HostPipeline.Hosts(readings), static (output, models) => Emit(output, models));
+        var hosts = HostPipeline.Hosts(readings);
+        context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
         context.RegisterSourceOutput(readings, static (output, hosts) => HostDiagnostics.ReportHttp(output, hosts));
-        context.RegisterSourceOutput(readings.Combine(JsonMetadataCoverage.Provider(context)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
+        context.RegisterSourceOutput(readings.Combine(JsonMetadataCoverage.Provider(context, hosts)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
     }
 
     private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
