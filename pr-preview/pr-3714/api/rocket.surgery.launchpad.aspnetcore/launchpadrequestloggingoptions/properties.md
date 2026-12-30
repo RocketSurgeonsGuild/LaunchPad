@@ -14,7 +14,7 @@ What LaunchPad's request logging ( `UseLaunchPadRequestLogging`) adds to the eve
 - Name: `IncludeQueryString`
 - Modifiers: `get; set`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.f38d105e57c5ef4cb5b4f8eec76f97ddd0625c76/foundation/src/AspNetCore/LaunchPadRequestLoggingOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/foundation/src/AspNetCore/LaunchPadRequestLoggingOptions.cs)
 
 Whether the event has the whole query string, as its `QueryString` property. The default is `false`.
 

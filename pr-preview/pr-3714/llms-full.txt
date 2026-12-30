@@ -2111,21 +2111,22 @@ Each package exports the [Joints](../joints/) for its pair of technologies and d
 
 [Section titled “The packages the SDK chooses”](#the-packages-the-sdk-chooses)
 
-| The project references          | The SDK adds                                                                                                     |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| a [host model](../host-models/) | `Rocket.Surgery.LaunchPad.Hosting`                                                                               |
-| the `WebApplication` host model | `Rocket.Surgery.LaunchPad.AspNetCore`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible` |
-| `NodaTime`                      | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                     |
-| `NetTopologySuite`              | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                                  |
-| LaunchPad’s validation (always) | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                   |
-| `HotChocolate`                  | `.HotChocolate`                                                                                                  |
-| `StrawberryShake`               | `.StrawberryShake`                                                                                               |
-| `Grpc.AspNetCore`               | `.Grpc`                                                                                                          |
-| `Azure.Messaging.ServiceBus`    | `.AzureServiceBus`, its outbox, inbox and what receives, in an ASP.NET Core application (see [Events](#events))  |
-| an event transport of LaunchPad | `.AsyncApi` (see [Events](#events))                                                                              |
-| `.Authorization` of LaunchPad   | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))      |
+| The project references                                     | The SDK adds                                                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| a [host model](../host-models/)                            | `Rocket.Surgery.LaunchPad.Hosting`                                                                                             |
+| the `WebApplication` host model                            | `Rocket.Surgery.LaunchPad.AspNetCore`, `.OpenApi`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible`   |
+| `.AspNetCore` or `.AspNetCore.Mvc` of LaunchPad, elsewhere | `.OpenApi`, so that the operations of its hosts are in the [OpenAPI documents](../../guides/api-generators/#openapi-documents) |
+| `NodaTime`                                                 | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                                   |
+| `NetTopologySuite`                                         | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                                                |
+| LaunchPad’s validation (always)                            | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                                 |
+| `HotChocolate`                                             | `.HotChocolate`                                                                                                                |
+| `StrawberryShake`                                          | `.StrawberryShake`                                                                                                             |
+| `Grpc.AspNetCore`                                          | `.Grpc`                                                                                                                        |
+| `Azure.Messaging.ServiceBus`                               | `.AzureServiceBus`, its outbox, inbox and what receives, in an ASP.NET Core application (see [Events](#events))                |
+| an event transport of LaunchPad                            | `.AsyncApi` (see [Events](#events))                                                                                            |
+| `.Authorization` of LaunchPad                              | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))                    |
 
-LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report those failures. The Validation packages do the rest: `Rocket.Surgery.LaunchPad.Validation.AspNetCore` writes the rules into the OpenAPI schemas, `Rocket.Surgery.LaunchPad.Validation.Blazor` validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its transport’s error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
+LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report those failures. The Validation packages do the rest: `Rocket.Surgery.LaunchPad.Validation.Blazor` validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its transport’s error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
 
 ### Events
 
@@ -2207,7 +2208,7 @@ Each technology can be turned off with its `LaunchPadEnable<Technology>` propert
 </PropertyGroup>
 ```
 
-The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableScalar` (the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`, `LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableAuthorization` (the package for ASP.NET Core only), `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`, `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
+The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableOpenApi` (OpenAPI, and Scalar with it), `LaunchPadEnableScalar` (serving the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`, `LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableAuthorization` (the package for ASP.NET Core only), `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`, `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 
 ## Direct references
 
@@ -2710,7 +2711,7 @@ Each transport has an integration package, which the [LaunchPad SDK](../launchpa
 | `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `VALIDATION` error for each failure                   | the `validationNotices` extension |
 | `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form | shown as messages                 |
 
-The ASP.NET Core package also states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail addresses and URLs.
+`Rocket.Surgery.LaunchPad.OpenApi` states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail addresses and URLs.
 
 ### Patterns
 
@@ -3818,6 +3819,8 @@ Every document is served in every environment. An audience is documentation: it 
 
 Generated endpoints describe themselves to ApiExplorer, so `AddOpenApi()` documents them like hand-written ones: the endpoint name is the operation id, the XML summary and remarks (or `Summary` and `Description`) the summary and description, and every status the endpoint answers is a response. An operation with `Policy`, `Roles` or `AuthenticationSchemes` (and without `AllowAnonymous`) also lists 401 and 403.
 
+`Rocket.Surgery.LaunchPad.OpenApi` is what brings OpenAPI into an application. The LaunchPad SDK adds it to every ASP.NET Core application, and to another project, such as a library, that references `Rocket.Surgery.LaunchPad.AspNetCore` or `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` itself, as an operation is described only where the project that declares its host references OpenAPI. A library that gets those packages through another one, or that doesn’t use the SDK, references `Rocket.Surgery.LaunchPad.OpenApi` itself: without it, its operations work and are in no document. Set `LaunchPadEnableOpenApi` to `false` to have no OpenAPI, in the application and in each library with hosts. That leaves the viewer out too.
+
 When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets a generated operation transformer for what metadata can’t say. It is registered on the endpoint itself: `Map{Host}()` calls `AddOpenApiOperationTransformer`, and a controller action carries a convention attribute that adds the same metadata to the action. The application registers nothing, and nothing is read by reflection when the document is built.
 
 * **Union cases.** Each error status of a union response is a `oneOf` of one schema per case, with a discriminator on `case`. A case’s schema, `{Case}Problem` in the components, is the ProblemDetails with `case` (an enum of the case name) and the case’s members:
@@ -3858,9 +3861,9 @@ When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets
   | `[EmailAddress]`                                                      | `format: email`                            |
   | `[Url]`                                                               | `format: uri`                              |
 
-  A warning or information (`Severity`) doesn’t reject the value and is left out, as are a comparison with another member (`Member`), a bound that is not a number, and rules a schema can’t state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`, `[NotEqual]`, `[Null]`, `[Empty]`). A pattern is written as ECMA-262 says it, and left out where it can’t ([patterns](../../concepts/validation/#patterns)). The rules a `Validate` function declares reach the document through `Rocket.Surgery.LaunchPad.Validation.AspNetCore`. The rules constrain the request type’s schema in the components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
+  A warning or information (`Severity`) doesn’t reject the value and is left out, as are a comparison with another member (`Member`), a bound that is not a number, and rules a schema can’t state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`, `[NotEqual]`, `[Null]`, `[Empty]`). A pattern is written as ECMA-262 says it, and left out where it can’t ([patterns](../../concepts/validation/#patterns)). The rules a `Validate` function declares reach the document through `Rocket.Surgery.LaunchPad.OpenApi`. The rules constrain the request type’s schema in the components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 
-Domain primitives are described by the Primitives package’s own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad’s OpenAPI filters for hand-written endpoints (`OpenApiJoint`: operation ids, parameter names, the 201 header, the 401/403 header, media types) skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
+Domain primitives are described by the Primitives package’s own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad’s OpenAPI filters for hand-written endpoints (`OpenApiJoint` in `Rocket.Surgery.LaunchPad.OpenApi`: operation ids, parameter names, the 201 header, the 401/403 header, media types) skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
 
 ### Viewing the documents
 
@@ -3870,7 +3873,7 @@ Domain primitives are described by the Primitives package’s own transformer (s
 
 Both are served in every environment (ADR-0018): an API’s description is no secret, its authorization is what protects it, and a front end team needs the private document of the deployed application. An application that calls `app.MapOpenApi()` itself keeps its own mapping, since the joint maps its endpoints after the application’s.
 
-The LaunchPad SDK adds the package to every ASP.NET Core application, as `Rocket.Surgery.LaunchPad.AspNetCore` gives each one OpenAPI. An application that doesn’t want its documents published sets `LaunchPadEnableScalar` to `false` in its project and maps the documents it chooses. Without the SDK, reference the package. It is native AOT compatible: it builds with `IsAotCompatible`, as Scalar.AspNetCore does, so the trim and AOT analyzers check it, and `Sample.Minimal` references it.
+The LaunchPad SDK adds the package to every ASP.NET Core application that hasn’t turned OpenAPI off. An application that doesn’t want its documents published sets `LaunchPadEnableScalar` to `false` in its project and maps the documents it chooses. Without the SDK, reference the package. It is native AOT compatible: it builds with `IsAotCompatible`, as Scalar.AspNetCore does, so the trim and AOT analyzers check it, and `Sample.Minimal` references it.
 
 #### Adding a document of another kind
 
@@ -3928,7 +3931,7 @@ A project without a LaunchPad SDK applies Chirograph itself, with `<Sdk Name="Ch
 
 Things to know:
 
-* **Nested request types.** Microsoft.AspNetCore.OpenApi names a schema after the type’s simple name, so `GetRocket.Request` and `CreateRocket.Request` would both be `Request`. LaunchPad’s OpenAPI joint (Rocket.Surgery.LaunchPad.AspNetCore) names them with their container (`CreateRocketRequest`); an application that calls `AddOpenApi()` itself does the same:
+* **Nested request types.** Microsoft.AspNetCore.OpenApi names a schema after the type’s simple name, so `GetRocket.Request` and `CreateRocket.Request` would both be `Request`. LaunchPad’s OpenAPI joint (Rocket.Surgery.LaunchPad.OpenApi) names them with their container (`CreateRocketRequest`); an application that calls `AddOpenApi()` itself does the same:
 
   ```csharp
   builder.Services.AddOpenApi(options => options.CreateSchemaReferenceId = type =>
@@ -5502,7 +5505,8 @@ What works under native AOT lives in its own packages. A package that sets `IsAo
 | --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Rocket.Surgery.LaunchPad.Foundation`                     | yes        |                                                                                                                                                                                              |
 | `Rocket.Surgery.LaunchPad.Primitives`                     | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.AspNetCore`                     | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
+| `Rocket.Surgery.LaunchPad.AspNetCore`                     | yes        | Minimal APIs, problem details, the HTTP JSON options and Serilog request logging.                                                                                                            |
+| `Rocket.Surgery.LaunchPad.OpenApi`                        | yes        | The OpenAPI documents.                                                                                                                                                                       |
 | `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`                 | **no**     | MVC Core with application parts, the MVC API explorer, MVC’s JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn’t support MVC with native AOT. |
 | `Rocket.Surgery.LaunchPad.Grpc`                           | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t.                                              |
 | `Rocket.Surgery.LaunchPad.Authorization`                  | yes        | Access rules of requests.                                                                                                                                                                    |
@@ -5528,7 +5532,7 @@ What works under native AOT lives in its own packages. A package that sets `IsAo
 
 [Section titled “What isn’t supported under native AOT”](#what-isnt-supported-under-native-aot)
 
-**MVC.** ASP.NET Core doesn’t support controllers, Razor Pages or views with native AOT. Reference `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` only in an application that uses them; `Rocket.Surgery.LaunchPad.AspNetCore` alone gives Minimal APIs, problem details and OpenAPI.
+**MVC.** ASP.NET Core doesn’t support controllers, Razor Pages or views with native AOT. Reference `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` only in an application that uses them; `Rocket.Surgery.LaunchPad.AspNetCore` alone gives Minimal APIs and problem details.
 
 **Entity Framework Core.** Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from the application’s types at run time. `Rocket.Surgery.LaunchPad.EntityFramework.Events` is built on it, so an application with an event host over Azure Service Bus can’t be published with `PublishAot`, unless the host only receives and turns its [inbox](../../concepts/events/#handled-once) off.
 
@@ -5678,7 +5682,7 @@ Every 1.x package that is gone, and what takes its place. nuget.org marks each o
 | `Web.Hosting`                             | `Rocket.Surgery.LaunchPad.Sdk.Web`, which adds `Hosting` and `AspNetCore`                                                                                               |
 | `WebAssembly.Hosting` (2.0.1-beta only)   | `Hosting`, whose WebAssembly templates a `Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly` application gets                                                              |
 | `AspNetCore.Blazor`                       | `Validation.Blazor` (form validation with [LaunchPad’s validation](#launchpad-owns-validation))                                                                         |
-| `AspNetCore.FluentValidation.OpenApi`     | `Validation.AspNetCore`, which writes the rules into the OpenAPI schemas                                                                                                |
+| `AspNetCore.FluentValidation.OpenApi`     | `OpenApi`, which writes the rules into the OpenAPI schemas                                                                                                              |
 | `AspNetCore.Spatial`                      | `Spatial`                                                                                                                                                               |
 | `Spatial.NewtonsoftJson`                  | `Spatial`, with System.Text.Json                                                                                                                                        |
 | `Foundation.NewtonsoftJson`               | None: [System.Text.Json only](#json-without-reflection)                                                                                                                 |
@@ -5808,6 +5812,7 @@ The same host shape serves Minimal APIs, MVC controllers, gRPC services and Grap
 On ASP.NET Core:
 
 * LaunchPad no longer configures Swashbuckle. The OpenAPI documents come from Microsoft.AspNetCore.OpenApi (`AddOpenApi()` and `MapOpenApi()`), and `Rocket.Surgery.LaunchPad.Scalar`, which the SDK adds, serves them with the Scalar viewer at `/scalar`.
+* OpenAPI is a package of its own, `Rocket.Surgery.LaunchPad.OpenApi` ([ADR-0025](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0025-openapi-is-a-package-of-its-own.md)). The SDK adds it, and `LaunchPadEnableOpenApi` set to `false` leaves it out. An application that references `Rocket.Surgery.LaunchPad.AspNetCore` without the SDK no longer gets OpenAPI with it: add the package, or `AddOpenApi()` doesn’t compile. Add it to each library that declares HTTP hosts too, or its operations are in no document. Its documents state the rules of the application’s validators without `Rocket.Surgery.LaunchPad.Validation.AspNetCore` too.
 * Problem details come from ASP.NET Core’s own `IProblemDetailsService`, not Hellang.Middleware.ProblemDetails: replace `app.UseProblemDetails()` with `app.UseExceptionHandler()`.
 * Health checks are mapped with `app.MapLaunchPadHealthChecks()`. See [Health checks](../health-checks/).
 

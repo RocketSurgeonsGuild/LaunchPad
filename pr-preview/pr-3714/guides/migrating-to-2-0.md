@@ -138,7 +138,7 @@ second column.
 | `Web.Hosting`                             | `Rocket.Surgery.LaunchPad.Sdk.Web`, which adds `Hosting` and `AspNetCore`                                                                                               |
 | `WebAssembly.Hosting` (2.0.1-beta only)   | `Hosting`, whose WebAssembly templates a `Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly` application gets                                                              |
 | `AspNetCore.Blazor`                       | `Validation.Blazor` (form validation with [LaunchPad's validation](#launchpad-owns-validation))                                                                         |
-| `AspNetCore.FluentValidation.OpenApi`     | `Validation.AspNetCore`, which writes the rules into the OpenAPI schemas                                                                                                |
+| `AspNetCore.FluentValidation.OpenApi`     | `OpenApi`, which writes the rules into the OpenAPI schemas                                                                                                              |
 | `AspNetCore.Spatial`                      | `Spatial`                                                                                                                                                               |
 | `Spatial.NewtonsoftJson`                  | `Spatial`, with System.Text.Json                                                                                                                                        |
 | `Foundation.NewtonsoftJson`               | None: [System.Text.Json only](#json-without-reflection)                                                                                                                 |
@@ -286,6 +286,12 @@ On ASP.NET Core:
 
 - LaunchPad no longer configures Swashbuckle. The OpenAPI documents come from Microsoft.AspNetCore.OpenApi (`AddOpenApi()` and
   `MapOpenApi()`), and `Rocket.Surgery.LaunchPad.Scalar`, which the SDK adds, serves them with the Scalar viewer at `/scalar`.
+- OpenAPI is a package of its own, `Rocket.Surgery.LaunchPad.OpenApi`
+  ([ADR-0025](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0025-openapi-is-a-package-of-its-own.md)). The SDK adds it, and
+  `LaunchPadEnableOpenApi` set to `false` leaves it out. An application that references `Rocket.Surgery.LaunchPad.AspNetCore` without the SDK
+  no longer gets OpenAPI with it: add the package, or `AddOpenApi()` doesn't compile. Add it to each library that declares HTTP hosts too, or
+  its operations are in no document. Its documents state the rules of the application's validators without
+  `Rocket.Surgery.LaunchPad.Validation.AspNetCore` too.
 - Problem details come from ASP.NET Core's own `IProblemDetailsService`, not Hellang.Middleware.ProblemDetails: replace
   `app.UseProblemDetails()` with `app.UseExceptionHandler()`.
 - Health checks are mapped with `app.MapLaunchPadHealthChecks()`. See [Health checks](../health-checks/).

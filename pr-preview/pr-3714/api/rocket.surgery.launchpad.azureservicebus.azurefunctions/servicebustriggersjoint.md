@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.azureservicebus.azurefunctions.md)
-- Version: `2.0.1-pr.1585`
+- Version: `2.0.1-pr.1591`
 - Namespace: `Rocket.Surgery.LaunchPad.AzureServiceBus.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.f38d105e57c5ef4cb5b4f8eec76f97ddd0625c76/eventing/src/AzureServiceBus.AzureFunctions/Joints/ServiceBusTriggersJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/eventing/src/AzureServiceBus.AzureFunctions/Joints/ServiceBusTriggersJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Receives the events of the application's event hosts with Service Bus triggers, one function for each event, in place of the receiver of an application that is always running: Azure Functions stops an application while no function runs, and starts it for a message. Implements the `Joints.IServiceJoint`

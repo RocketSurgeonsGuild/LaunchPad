@@ -127,7 +127,7 @@ that was accepted with its response.
 | `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `VALIDATION` error for each failure                   | the `validationNotices` extension |
 | `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form | shown as messages                 |
 
-The ASP.NET Core package also states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail
+`Rocket.Surgery.LaunchPad.OpenApi` states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail
 addresses and URLs.
 
 ### Patterns

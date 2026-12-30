@@ -13,7 +13,7 @@ Registers what [AuthorizationCheck](/LaunchPad/pr-preview/pr-3714/api/rocket.sur
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.f38d105e57c5ef4cb5b4f8eec76f97ddd0625c76/foundation/src/Authorization/Joints/AuthorizationJoint.cs#L29-L47)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/foundation/src/Authorization/Joints/AuthorizationJoint.cs#L29-L47)
 
 Register the Service part.
 

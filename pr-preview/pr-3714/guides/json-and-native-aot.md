@@ -254,7 +254,8 @@ the AOT compatible one. A package whose dependencies aren't usable under native 
 | --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Rocket.Surgery.LaunchPad.Foundation`                     | yes        |                                                                                                                                                                                              |
 | `Rocket.Surgery.LaunchPad.Primitives`                     | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.AspNetCore`                     | yes        | Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.                                                                                                   |
+| `Rocket.Surgery.LaunchPad.AspNetCore`                     | yes        | Minimal APIs, problem details, the HTTP JSON options and Serilog request logging.                                                                                                            |
+| `Rocket.Surgery.LaunchPad.OpenApi`                        | yes        | The OpenAPI documents.                                                                                                                                                                       |
 | `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`                 | **no**     | MVC Core with application parts, the MVC API explorer, MVC's JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn't support MVC with native AOT. |
 | `Rocket.Surgery.LaunchPad.Grpc`                           | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net's runtime model, which doesn't.                                              |
 | `Rocket.Surgery.LaunchPad.Authorization`                  | yes        | Access rules of requests.                                                                                                                                                                    |
@@ -283,7 +284,7 @@ native AOT as under JIT.
 ### What isn't supported under native AOT
 
 **MVC.** ASP.NET Core doesn't support controllers, Razor Pages or views with native AOT. Reference `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`
-only in an application that uses them; `Rocket.Surgery.LaunchPad.AspNetCore` alone gives Minimal APIs, problem details and OpenAPI.
+only in an application that uses them; `Rocket.Surgery.LaunchPad.AspNetCore` alone gives Minimal APIs and problem details.
 
 **Entity Framework Core.** Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from
 the application's types at run time. `Rocket.Surgery.LaunchPad.EntityFramework.Events` is built on it, so an application with an event host over

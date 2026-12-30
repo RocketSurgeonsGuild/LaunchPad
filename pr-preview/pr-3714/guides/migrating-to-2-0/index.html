@@ -193,7 +193,7 @@ second column.</p>
 </tr>
 <tr>
 <td><code dir="auto">AspNetCore.FluentValidation.OpenApi</code></td>
-<td><code dir="auto">Validation.AspNetCore</code>, which writes the rules into the OpenAPI schemas</td>
+<td><code dir="auto">OpenApi</code>, which writes the rules into the OpenAPI schemas</td>
 </tr>
 <tr>
 <td><code dir="auto">AspNetCore.Spatial</code></td>
@@ -354,6 +354,12 @@ operations over gRPC or GraphQL by hand can let the generator write those too. S
 <ul>
 <li>LaunchPad no longer configures Swashbuckle. The OpenAPI documents come from Microsoft.AspNetCore.OpenApi (<code dir="auto">AddOpenApi()</code> and
 <code dir="auto">MapOpenApi()</code>), and <code dir="auto">Rocket.Surgery.LaunchPad.Scalar</code>, which the SDK adds, serves them with the Scalar viewer at <code dir="auto">/scalar</code>.</li>
+<li>OpenAPI is a package of its own, <code dir="auto">Rocket.Surgery.LaunchPad.OpenApi</code>
+(<a href="https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0025-openapi-is-a-package-of-its-own.md">ADR-0025</a>). The SDK adds it, and
+<code dir="auto">LaunchPadEnableOpenApi</code> set to <code dir="auto">false</code> leaves it out. An application that references <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code> without the SDK
+no longer gets OpenAPI with it: add the package, or <code dir="auto">AddOpenApi()</code> doesn’t compile. Add it to each library that declares HTTP hosts too, or
+its operations are in no document. Its documents state the rules of the application’s validators without
+<code dir="auto">Rocket.Surgery.LaunchPad.Validation.AspNetCore</code> too.</li>
 <li>Problem details come from ASP.NET Core’s own <code dir="auto">IProblemDetailsService</code>, not Hellang.Middleware.ProblemDetails: replace
 <code dir="auto">app.UseProblemDetails()</code> with <code dir="auto">app.UseExceptionHandler()</code>.</li>
 <li>Health checks are mapped with <code dir="auto">app.MapLaunchPadHealthChecks()</code>. See <a href="../health-checks/">Health checks</a>.</li>

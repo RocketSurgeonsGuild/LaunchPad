@@ -318,7 +318,12 @@ the AOT compatible one. A package whose dependencies aren’t usable under nativ
 <tr>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code></td>
 <td>yes</td>
-<td>Minimal APIs, problem details, OpenAPI, the HTTP JSON options and Serilog request logging.</td>
+<td>Minimal APIs, problem details, the HTTP JSON options and Serilog request logging.</td>
+</tr>
+<tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.OpenApi</code></td>
+<td>yes</td>
+<td>The OpenAPI documents.</td>
 </tr>
 <tr>
 <td><code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore.Mvc</code></td>
@@ -419,7 +424,7 @@ It fails on any warning except the dependency warnings <code dir="auto">foundati
 native AOT as under JIT.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="what-isnt-supported-under-native-aot">What isn’t supported under native AOT</h3><a class="sl-anchor-link" href="#what-isnt-supported-under-native-aot"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What isn’t supported under native AOT”</span></a></div>
 <p><strong>MVC.</strong> ASP.NET Core doesn’t support controllers, Razor Pages or views with native AOT. Reference <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore.Mvc</code>
-only in an application that uses them; <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code> alone gives Minimal APIs, problem details and OpenAPI.</p>
+only in an application that uses them; <code dir="auto">Rocket.Surgery.LaunchPad.AspNetCore</code> alone gives Minimal APIs and problem details.</p>
 <p><strong>Entity Framework Core.</strong> Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from
 the application’s types at run time. <code dir="auto">Rocket.Surgery.LaunchPad.EntityFramework.Events</code> is built on it, so an application with an event host over
 Azure Service Bus can’t be published with <code dir="auto">PublishAot</code>, unless the host only receives and turns its

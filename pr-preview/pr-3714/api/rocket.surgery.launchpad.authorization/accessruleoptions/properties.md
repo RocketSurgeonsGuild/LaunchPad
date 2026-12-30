@@ -14,7 +14,7 @@ How access rules are checked.
 - Name: `RoleScopes`
 - Modifiers: `get`
 - Returns: [RoleScopes](/LaunchPad/pr-preview/pr-3714/api/rocket.surgery.launchpad.authorization/rolescopes.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.f38d105e57c5ef4cb5b4f8eec76f97ddd0625c76/foundation/src/Authorization/AccessRuleOptions.cs#L20)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3714-merge.Sha.a1110c9f309fbc5b75fd0906530607ab80faab9c/foundation/src/Authorization/AccessRuleOptions.cs#L20)
 
 What roles stand for. It is empty by default.
 
