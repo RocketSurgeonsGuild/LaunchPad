@@ -283,6 +283,6 @@ other mediators. Their IDs aren't used again.
 
 ## LPAD1061
 
-**Warning.** A library has a Minimal API or controller host and doesn't reference OpenAPI, so no document describes the operations of that host. LaunchPad writes the descriptions into the project of the host.
+**Warning.** A library has a Minimal API or controller host and doesn't reference OpenAPI, so no document describes the operations of that host. LaunchPad writes the descriptions into the project of the host. A test project is not reported.
 
 **To fix it:** reference `Rocket.Surgery.LaunchPad.OpenApi` in the library. If no document should have them, set `LaunchPadEnableOpenApi` to `false` there. See [OpenAPI documents](../../guides/api-generators/#openapi-documents).
