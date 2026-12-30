@@ -18,7 +18,7 @@
     </ItemGroup>
     <!--
         The samples are LaunchPad applications, so they apply the LaunchPad SDK (docs: the LaunchPad SDK applied once, in a
-        Directory.Build.props), from its source in src/Sdks/LaunchPad/Sdk instead of the packed package: the same files, in the order
+        Directory.Build.props), from its source in sdk/src/LaunchPad/Sdk instead of the packed package: the same files, in the order
         Sdk/Sdk.props imports them. Dovetail's SDK finds each project's host model, and LaunchPad's detection adds LaunchPad.Hosting,
         the ASP.NET Core, validation, gRPC and GraphQL packages and OpenTelemetry for what the project is and references. No sample
         names any of that itself.
@@ -49,7 +49,7 @@
     </PropertyGroup>
     <!--
         Sample.Command is a console application, so it chains Joinery.Dovetail.Sdk.Console, as Rocket.Surgery.LaunchPad.Sdk.Console does
-        (src/Sdks/Console/Sdk/Sdk.props): that SDK sets DovetailConsoleApp, adds ConsoleAppFramework and Microsoft.Extensions.Hosting and
+        (sdk/src/Console/Sdk/Sdk.props): that SDK sets DovetailConsoleApp, adds ConsoleAppFramework and Microsoft.Extensions.Hosting and
         chains Joinery.Dovetail.Sdk itself.
     -->
     <PropertyGroup Condition="'$(_SampleLaunchPadSdk)' == 'true'">

@@ -166,7 +166,7 @@ The generators go in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-o
 ## Testing
 
 - Integration tests run on PostgreSQL, SQL Server, SQLite and [Floci's Service Bus emulator](https://floci.io/floci-az/services/service-bus/), all but SQLite in containers, in CI. Unlike Microsoft's emulator, Floci's needs no licence to be accepted and no SQL Server. It proves nothing about authentication, roles, TLS or throttling. SQL Server is Floci's Azure SQL, which starts Microsoft's image, whose licence the tests accept.
-- Applications built from the packed packages receive in the real Azure Functions host (`func`), in `test/Sdk.Tests`. CI installs it for that job alone. It is the host of Azure without what is around it: scaling, and stopping an instance for good.
+- Applications built from the packed packages receive in the real Azure Functions host (`func`), in `sdk/test/Sdk.Tests`. CI installs it for that job alone. It is the host of Azure without what is around it: scaling, and stopping an instance for good.
 - One sample shows events on PostgreSQL through Aspire: `sample/Sample.LaunchControl` publishes, `sample/Sample.Tracking` receives and pushes to a browser. `test/Sample.AppHost.Tests` runs it in CI.
 - The AOT tests list the known warnings of Bielu and its object model.
 

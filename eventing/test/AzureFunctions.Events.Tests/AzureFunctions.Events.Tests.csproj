@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <!-- That Azure Functions finds the function in the package is proven by test/Sdk.Tests (SdkEventTests), in an application of its own. -->
+    <!-- That Azure Functions finds the function in the package is proven by sdk/test/Sdk.Tests (SdkEventTests), in an application of its own. -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <LaunchPadDovetailHosts>GenericHost</LaunchPadDovetailHosts>

@@ -128,8 +128,8 @@
         <!-- binds and describes the configuration a project declares ([Optionary]); Dovetail 0.7.1 leaves the reference to the project -->
         <PackageVersion Include="Optionary" Version="0.2.3" />
         <!--
-            No project references these: each LaunchPad SDK (src/Sdks) chains the Dovetail SDK of the same name at this version, which
-            src/Sdks/Directory.Build.targets writes into its Sdk/Packages.props. Dovetail ships every package at one version.
+            No project references these: each LaunchPad SDK (sdk/src) chains the Dovetail SDK of the same name at this version, which
+            sdk/src/Directory.Build.targets writes into its Sdk/Packages.props. Dovetail ships every package at one version.
         -->
         <PackageVersion Include="Joinery.Dovetail.Sdk" Version="0.10.0" />
         <PackageVersion Include="Joinery.Dovetail.Sdk.Console" Version="0.10.0" />
@@ -141,9 +141,9 @@
         <PackageVersion Include="Joinery.Dovetail.Sdk.WindowsDesktop" Version="0.10.0" />
         <!--
             No project references it as a package either: every LaunchPad SDK chains the Chirograph SDK at this version
-            (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Chirograph.targets), which src/Sdks/Directory.Build.targets writes into its
+            (sdk/src/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Chirograph.targets), which sdk/src/Directory.Build.targets writes into its
             Sdk/Packages.props as LaunchPadChirographVersion. The test projects that apply <Sdk Name="Chirograph" /> themselves resolve it
-            from msbuild-sdks in global.json, which pins the same version (test/Sdk.Tests checks they agree).
+            from msbuild-sdks in global.json, which pins the same version (sdk/test/Sdk.Tests checks they agree).
         -->
         <PackageVersion Include="Chirograph" Version="0.2.0" />
 
@@ -191,7 +191,7 @@
         <!-- The event hosts over Azure Service Bus, and what their tests run on: containers, and a listener that speaks AMQP. -->
         <PackageVersion Include="AMQPNetLite" Version="2.5.5" />
         <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
-        <!-- The timer that sends the outbox from Azure Functions, the triggers that receive, and the worker of the application test/Sdk.Tests runs it in. -->
+        <!-- The timer that sends the outbox from Azure Functions, the triggers that receive, and the worker of the application sdk/test/Sdk.Tests runs it in. -->
         <PackageVersion Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
         <PackageVersion Include="Microsoft.Azure.Functions.Worker.Core" Version="2.52.0" />
         <PackageVersion Include="Microsoft.Azure.Functions.Worker.Extensions.ServiceBus" Version="5.24.0" />
@@ -207,7 +207,7 @@
         <!-- the Should syntax ships as a beta beside each TUnit release -->
         <PackageVersion Include="TUnit.Assertions.Should" Version="1.84.0-beta" />
         <PackageVersion Include="Verify.TUnit" Version="33.9.4" />
-        <!-- test/Sdk.Tests writes its throwaway projects with it, as Dovetail's SDK tests do -->
+        <!-- sdk/test/Sdk.Tests writes its throwaway projects with it, as Dovetail's SDK tests do -->
         <PackageVersion Include="MSBuild.ProjectCreation" Version="20.0.1" />
         <PackageVersion Include="Verify.NodaTime" Version="2.3.0" />
         <PackageVersion Include="Verify.SystemJson" Version="2.1.0" />

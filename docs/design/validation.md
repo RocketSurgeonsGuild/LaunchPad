@@ -218,7 +218,7 @@ docs/adr/0013-launchpad-owns-validation.md
 - **Generator snapshots** (Verify) for each rule source alone and merged: attributes, DataAnnotations, function, class, base class, interface, `[InheritFrom]` (same assembly and referenced), `[Mutable]`.
 - **Behaviour tests** that run the generated validators: every built-in rule's pass and fail cases, paths for nested values and collections, conditions, messages and placeholders, severity, sync and async entry points.
 - **Diagnostics tests** for each `LPAD3xxx`, with the code fix where there is one.
-- **End to end** in `test/Sdk.Tests`: a packed package, a throwaway application, and a referenced library whose rules are inherited across the assembly boundary.
+- **End to end** in `sdk/test/Sdk.Tests`: a packed package, a throwaway application, and a referenced library whose rules are inherited across the assembly boundary.
 - **AOT**: one of the samples `build/Samples.cs` publishes with native AOT validates a request, with no trim or AOT warnings from the package.
 - The existing `test/ZeroAlloc.*.Tests` and sample tests are ported, not rewritten: they are the regression suite for the integrations.
 

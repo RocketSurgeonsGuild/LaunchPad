@@ -20,7 +20,7 @@
              referenced assembly wrote for itself), [DovetailExport] and the DovetailCategory it needs. Do not use backslashes.
           2. Add one line to _LaunchPadPrimitivesTemplate below: Include is the name (and the file name), References the assemblies it compiles
              against (file names without extension), Hosts the host models it is for.
-          3. Cover it in test/Sdk.Tests (SdkPrimitivesTests), which builds throwaway applications against the packed packages.
+          3. Cover it in sdk/test/Sdk.Tests (SdkPrimitivesTests), which builds throwaway applications against the packed packages.
 
         Rocket.Surgery.LaunchPad.Primitives.targets imports this file into every project that gets the package. The repository's
         Directory.Build.targets imports it into every project in the repository instead, since a ProjectReference imports no package assets.
