@@ -160,7 +160,7 @@ public class DeprecationGeneratorTests() : GeneratorTest()
         var foundation = typeof(Rocket.Surgery.LaunchPad.Foundation.DeprecatedAttribute).Assembly;
         var contracts = await CompileContracts("namespace Sample.Contracts { public sealed record RocketModel(System.Guid Id); }");
         var result = await Server(contracts)
-                          .WithAnalyzer<Rocket.Surgery.LaunchPad.Analyzers.Api.DeprecatedAnalyzer>()
+                          .WithAnalyzer<Rocket.Surgery.LaunchPad.Analyzers.Hosts.DeprecatedAnalyzer>()
                           .AddReferences(foundation)
                           .AddSources(
                                """

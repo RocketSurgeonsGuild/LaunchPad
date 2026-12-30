@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Rocket.Surgery.LaunchPad.Analyzers;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 
 namespace Analyzers.Tests;
 

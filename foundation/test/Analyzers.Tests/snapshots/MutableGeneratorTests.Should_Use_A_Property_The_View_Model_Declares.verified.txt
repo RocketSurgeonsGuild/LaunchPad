@@ -1,6 +1,6 @@
 ﻿{
   FinalDiagnostics: [],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.MutableGenerator: []
+    Rocket.Surgery.LaunchPad.Analyzers.Members.MutableGenerator: []
   }
 }

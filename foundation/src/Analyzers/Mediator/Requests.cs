@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Mediator;
@@ -11,6 +11,9 @@ internal readonly record struct Request(MediatorRequestShape Shape, ITypeSymbol?
 /// <summary>The one place that knows whether a type is a request of the mediator, and what it answers.</summary>
 internal static class Requests
 {
+    /// <summary>Whether a project references Keryx. Without it a host serves nothing (LPAD1002), and no patch handler is written.</summary>
+    public static bool HasMediator(Compilation compilation) => compilation.GetTypeByMetadataName(KeryxMediator.SenderType) is { };
+
     /// <summary>
     ///     Every request interface of a type. One that is answered once comes first and a stream last, whatever the order they are written in.
     /// </summary>

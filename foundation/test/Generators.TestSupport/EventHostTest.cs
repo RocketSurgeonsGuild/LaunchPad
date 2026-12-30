@@ -1,4 +1,4 @@
-using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Eventing;
 using Rocket.Surgery.LaunchPad.AspNetCore;
 using Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents;
 using Rocket.Surgery.LaunchPad.AspNetCore.SignalR;

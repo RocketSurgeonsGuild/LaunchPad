@@ -1,6 +1,6 @@
 ﻿{
   AnalyzerDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer: []
+    Rocket.Surgery.LaunchPad.Analyzers.Hosts.OperationHostAnalyzer: []
   },
   FinalDiagnostics: [
     {
@@ -35,6 +35,6 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc.GrpcServiceGenerator: []
+    Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceGenerator: []
   }
 }

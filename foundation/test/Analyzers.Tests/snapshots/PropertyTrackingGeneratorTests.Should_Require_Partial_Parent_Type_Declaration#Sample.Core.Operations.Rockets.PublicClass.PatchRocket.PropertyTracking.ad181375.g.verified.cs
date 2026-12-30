@@ -1,4 +1,4 @@
-﻿//HintName: Rocket.Surgery.LaunchPad.Analyzers/Rocket.Surgery.LaunchPad.Analyzers.PropertyTrackingGenerator/Sample.Core.Operations.Rockets.PublicClass.PatchRocket.PropertyTracking.ad181375.g.cs
+﻿//HintName: Rocket.Surgery.LaunchPad.Analyzers/Rocket.Surgery.LaunchPad.Analyzers.Members.PropertyTrackingGenerator/Sample.Core.Operations.Rockets.PublicClass.PatchRocket.PropertyTracking.ad181375.g.cs
 #nullable enable
 #pragma warning disable CA1002, CA1034, CA1822, CS0105, CS0612, CS0618, CS1573, CS1591, CS8602, CS8603, CS8618, CS8669
 namespace Sample.Core.Operations.Rockets

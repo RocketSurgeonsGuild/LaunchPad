@@ -7,12 +7,12 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
-using Rocket.Surgery.LaunchPad.Analyzers.Api;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
-using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Eventing;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Controllers;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.MinimalApi;
+using Rocket.Surgery.LaunchPad.Analyzers.HotChocolate;
 
 namespace Analyzers.Tests;
 
