@@ -4,9 +4,6 @@
         <IsAotCompatible>true</IsAotCompatible>
         <PackageDescription>An AsyncAPI document for each audience and version of the events an application sends, served beside its OpenAPI documents, listed in the Scalar viewer and written by the build.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;aspnetcore;asyncapi;events</PackageTags>
-        <!-- The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, as Scalar's do. -->
-        <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore</RootNamespace>
-        <DovetailExportClassName>AsyncApiExports</DovetailExportClassName>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />

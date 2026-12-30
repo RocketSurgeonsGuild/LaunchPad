@@ -95,6 +95,23 @@ public class OutboxSenderTests
         await broker.Sent.Should().BeEquivalentTo(["held", "launched"], CollectionOrdering.Matching);
     }
 
+    // Whoever sends everything doesn't wait for the broker. The events it could not send fill a batch, so asking for more has to leave them out.
+    [Test]
+    public async Task Should_End_While_The_Broker_Is_Away()
+    {
+        var (outbox, logs) = (new MemoryOutbox(), new MemoryLogs());
+        var broker = new MemoryBroker(events => events[0].StartsWith("held", StringComparison.Ordinal) ? new(events.Count) : throw new TimeoutException("the broker is away"));
+        outbox.Add("Launched", "1", "2", "3", "4", "5", "6", "7");
+        outbox.Add("Held", "held 1", "held 2", "held 3", "held 4");
+        using var host = OutboxHost.Build(outbox, broker, logs, options => (options.BatchSize, options.MaxRetryDelay) = (3, TimeSpan.FromHours(1)));
+
+        await host.Sender().SendAllAsync(Cancellation).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+
+        await outbox.Waiting.Should().BeEquivalentTo(["1", "2", "3", "4", "5", "6", "7"], CollectionOrdering.Matching);
+        await broker.Sent.Should().BeEquivalentTo(["held 1", "held 2", "held 3", "held 4"], CollectionOrdering.Matching);
+        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(1);
+    }
+
     // A sender that says it sent more than it was given, or nothing at all, would lose events or never end.
     [Test]
     [Arguments(0)]

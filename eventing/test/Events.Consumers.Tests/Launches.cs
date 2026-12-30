@@ -56,8 +56,14 @@ internal sealed class MemoryInbox(string subscription) : IEventInbox<OnLaunched.
 
     public string Subscription => subscription;
 
-    public async ValueTask<Outcome> HandleAsync(string eventId, string? source, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken) =>
-        _handled.Add(Convert.ToHexString(InboxMessage.Create(subscription, nameof(Launched), source, eventId).Key)) ? await handler(cancellationToken) : new Done();
+    /// <summary>The ID of each event the inbox was asked about.</summary>
+    public ConcurrentQueue<string> Asked { get; } = [];
+
+    public async ValueTask<Outcome> HandleAsync(string eventId, string? source, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
+    {
+        Asked.Enqueue(eventId);
+        return _handled.Add(Convert.ToHexString(InboxMessage.Create(subscription, nameof(Launched), source, eventId).Key)) ? await handler(cancellationToken) : new Done();
+    }
 }
 
 [JsonSerializable(typeof(Launched))]

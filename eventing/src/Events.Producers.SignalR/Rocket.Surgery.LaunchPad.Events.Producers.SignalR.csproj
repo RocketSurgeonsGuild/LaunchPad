@@ -4,8 +4,6 @@
         <IsAotCompatible>true</IsAotCompatible>
         <PackageDescription>Event hosts over SignalR for ASP.NET Core: a published event calls the method named after it on every connected client that passes the host's authorization, with no JSON reflection and no typed hub.</PackageDescription>
         <PackageTags>$(PackageTags);aspnetcore;events;signalr;websockets</PackageTags>
-        <!-- The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, as those of the server-sent events package do. -->
-        <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore</RootNamespace>
     </PropertyGroup>
     <ItemGroup>
         <!-- SignalR's server is part of it, so the package brings no other dependency. -->

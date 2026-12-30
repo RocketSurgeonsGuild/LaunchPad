@@ -12,7 +12,7 @@
         being declared twice in a project that gets both.
     -->
     <PropertyGroup>
-        <_LaunchPadAsyncApiTargetsImported>true</_LaunchPadAsyncApiTargetsImported>
+        <_LaunchPadEventsAsyncApiTargetsImported>true</_LaunchPadEventsAsyncApiTargetsImported>
     </PropertyGroup>
     <ItemGroup>
         <DovetailTemplate
