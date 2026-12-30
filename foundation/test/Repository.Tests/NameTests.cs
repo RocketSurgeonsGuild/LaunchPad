@@ -40,7 +40,7 @@ public class NameTests
     [Arguments(NameUse.ShortType, "JsonContextTypeAttribute", "JsonContextManifest.cs")]
     [Arguments(NameUse.ShortType, "SystemJsonTextJoint", "JsonOptionsUsage.cs")]
     [Arguments(NameUse.ShortType, "NotEmptyAttribute", "SchemaRules.cs")]
-    [Arguments(NameUse.ShortType, "GenerationIgnoreAttribute", "SymbolExtensions.cs")]
+    [Arguments(NameUse.ShortType, "GenerationIgnoreAttribute", "GeneratedMembers.cs")]
     [Arguments(NameUse.ShortType, "IOptionalTracking", "HostReader.cs")]
     [Arguments(NameUse.ShortType, "IDomainPrimitive", "PrimitiveSymbols.cs")]
     [Arguments(NameUse.ShortType, "CurrencyCodeAttribute", "PrimitiveSymbols.cs")]
