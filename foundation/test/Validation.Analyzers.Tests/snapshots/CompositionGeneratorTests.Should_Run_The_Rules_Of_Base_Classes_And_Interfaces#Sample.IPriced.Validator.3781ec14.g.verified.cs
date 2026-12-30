@@ -107,6 +107,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsurePrice(decimal value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Rules.ValidateIPriced_Price(value, _time, ref sink);
         }
     }

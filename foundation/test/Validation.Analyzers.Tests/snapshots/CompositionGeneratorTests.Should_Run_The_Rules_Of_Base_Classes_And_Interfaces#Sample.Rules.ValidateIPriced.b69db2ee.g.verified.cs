@@ -17,6 +17,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateIPriced_Price(decimal __value, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(decimal price) => time.GetUtcNow().Year > 2000 || price < 10m;
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.GreaterThan(__value, 0m))

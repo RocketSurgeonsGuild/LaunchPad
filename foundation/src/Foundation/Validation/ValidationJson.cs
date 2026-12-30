@@ -39,44 +39,60 @@ public static class ValidationJson
         writer.WriteStartArray();
         foreach (var failure in failures)
         {
-            writer.WriteStartObject();
-            writer.WriteString("path", failure.Path);
-            writer.WriteString("code", failure.Code);
-            writer.WriteString("message", failure.Message);
-            writer.WriteString("severity", failure.Severity.ToString());
-            writer.WriteStartObject("arguments");
-            foreach (var argument in failure.ToValidationError().Arguments)
-            {
-                writer.WriteString(argument.Key, argument.Value);
-            }
-
-            writer.WriteEndObject();
-            writer.WriteEndObject();
+            Write(writer, failure);
         }
 
         writer.WriteEndArray();
     }
 
     /// <summary>
-    ///     Failures as the UTF-8 bytes of a JSON array.
+    ///     Failures as the UTF-8 bytes of a JSON array, for gRPC's <c>validation-notices-bin</c> trailer.
     /// </summary>
     /// <param name="failures">The failures.</param>
+    /// <param name="limits">
+    ///     With them, there are no more than fit in <see cref="ValidationLimits.MaxNoticesSize" /> once gRPC has written the bytes in base 64.
+    /// </param>
     /// <returns>The bytes.</returns>
-    public static byte[] ToUtf8Bytes(IEnumerable<ValidationFailure> failures)
-    {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
-        {
-            Write(writer, failures);
-        }
-
-        return stream.ToArray();
-    }
+    public static byte[] ToUtf8Bytes(IEnumerable<ValidationFailure> failures, ValidationLimits? limits = null) =>
+        ToJson(failures, limits is null ? int.MaxValue : BeforeBase64(limits.MaxNoticesSize));
 
     /// <summary>
-    ///     Failures as a JSON array in ASCII: every other character is escaped, so the text can be an HTTP header.
+    ///     Failures as a JSON array in ASCII, for the <c>Validation-Notices</c> header: every other character is escaped.
     /// </summary>
     /// <param name="failures">The failures.</param>
+    /// <param name="limits">With them, there are no more than fit in <see cref="ValidationLimits.MaxNoticesSize" />.</param>
     /// <returns>The text.</returns>
-    public static string ToText(IEnumerable<ValidationFailure> failures) => Encoding.ASCII.GetString(ToUtf8Bytes(failures));
+    public static string ToText(IEnumerable<ValidationFailure> failures, ValidationLimits? limits = null) =>
+        Encoding.ASCII.GetString(ToJson(failures, limits?.MaxNoticesSize ?? int.MaxValue));
+
+    /// <summary>How many bytes there can be for a size in base 64.</summary>
+    internal static int BeforeBase64(int size) => size / 4 * 3;
+
+    private static byte[] ToJson(IEnumerable<ValidationFailure> failures, int maxSize)
+    {
+        ArgumentNullException.ThrowIfNull(failures);
+        return LimitedText.Json(
+            failures.Select(static failure => (failure, failure.Code == ValidationLimits.MoreFailures)),
+            Write,
+            ValidationLimits.More(ValidationSeverity.Warning),
+            maxSize
+        );
+    }
+
+    private static void Write(Utf8JsonWriter writer, ValidationFailure failure)
+    {
+        writer.WriteStartObject();
+        writer.WriteString("path", failure.Path);
+        writer.WriteString("code", failure.Code);
+        writer.WriteString("message", failure.Message);
+        writer.WriteString("severity", failure.Severity.ToString());
+        writer.WriteStartObject("arguments");
+        foreach (var argument in failure.ToValidationError().Arguments)
+        {
+            writer.WriteString(argument.Key, argument.Value);
+        }
+
+        writer.WriteEndObject();
+        writer.WriteEndObject();
+    }
 }

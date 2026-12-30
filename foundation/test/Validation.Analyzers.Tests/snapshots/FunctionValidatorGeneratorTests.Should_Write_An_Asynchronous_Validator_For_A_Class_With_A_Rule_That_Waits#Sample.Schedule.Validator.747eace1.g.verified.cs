@@ -99,6 +99,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureManifest(global::Sample.Manifest? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
+            if (sink.IsDone) return sink;
+
             global::Sample.Scheduling.ValidateSchedule_Manifest(value, ref sink);
 
             if (value is { } present)
@@ -117,6 +119,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void Ensure_Value(global::Sample.Schedule instance, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Scheduling.ValidateSchedule_2(instance, default, ref sink);
         }
     }

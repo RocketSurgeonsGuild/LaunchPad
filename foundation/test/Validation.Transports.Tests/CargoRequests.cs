@@ -21,7 +21,8 @@ namespace Validation.Transports.Tests;
 public interface ICargo
 {
     [MinLength(3)]
-    [Matches("^[A-Z]")]
+    // Takes twice as long for each letter of a name it doesn't match.
+    [Matches("^[A-Z]([a-z]+)*$")]
     string Name { get; }
 
     [LessThanOrEqualTo(7, Severity = ValidationSeverity.Warning)]

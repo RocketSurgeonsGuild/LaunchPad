@@ -23,13 +23,14 @@ namespace Sample.Operations
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Name(string __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 var __start = __sink.Count;
                 if (__sink.Count == __start && !global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MaxLength(__value, 10))
                 {
                     __sink.Add("Name", "TooLong", "{Name} is over {Max}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Name"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", __value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Max", 10));
                 }
-                if (__sink.Count == __start && !global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.Matches(__value, ValidateBuildLauncher_Request_NamePattern0))
+                if (__sink.Count == __start && !global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MatchesInTime(__value, ValidateBuildLauncher_Request_NamePattern0))
                 {
                     __sink.Add("Name", "Matches", "{Name} is not in the expected format", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Name"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", __value));
                 }
@@ -44,12 +45,13 @@ namespace Sample.Operations
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Serial(string? __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotNull(__value))
                 {
                     __sink.Add("Serial", "NotNull", "{Name} is required", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Serial"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", __value));
                 }
-                if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.Matches(__value, SerialPattern))
+                if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MatchesInTime(__value, SerialPattern))
                 {
                     __sink.Add("Serial", "Matches", "{Name} is not in the expected format", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Warning, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Serial"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", __value));
                 }
@@ -64,6 +66,7 @@ namespace Sample.Operations
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Seats(global::Sample.Operations.BuildLauncher.Request __instance, int? __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(global::Sample.Operations.BuildLauncher.Request x) => x.Kind == Kind.Crewed;
                 if (__rule0(__instance) && !global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotNull(__value))
@@ -93,6 +96,7 @@ namespace Sample.Operations
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Built(global::Sample.Operations.BuildLauncher.Request __instance, global::System.DateOnly __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 global::System.DateOnly __rule0(global::Sample.Operations.BuildLauncher.Request __discard0) => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.LessThanOrEqualTo(__value, __rule0(__instance)))
@@ -110,6 +114,7 @@ namespace Sample.Operations
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Launched(global::Sample.Operations.BuildLauncher.Request __instance, global::System.DateOnly? __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 global::System.DateOnly __rule0(global::Sample.Operations.BuildLauncher.Request x) => x.Built;
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.GreaterThanOrEqualTo(__value, __rule0(__instance)))
@@ -127,6 +132,7 @@ namespace Sample.Operations
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Budget(global::Sample.Operations.BuildLauncher.Request __instance, int __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(global::Sample.Operations.BuildLauncher.Request request, int budget) => budget >= request.Spent;
                 if (!IsRound(__value))
@@ -148,12 +154,14 @@ namespace Sample.Operations
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Tags(string[] __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             if (__value is { } __items1)
             {
                 var __path1 = __sink.Enter("Tags");
                 var __index1 = 0;
                 foreach (var __item1 in __items1)
                 {
+                    if (__sink.IsDone) break;
                     var __itemPath1 = __sink.Enter(__index1);
                     {
                         if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(__item1))
@@ -181,12 +189,14 @@ namespace Sample.Operations
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Engines(global::Sample.Operations.BuildLauncher.Request __instance, global::System.Collections.Generic.IReadOnlyList<global::Sample.Operations.Engine> __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             if (__value is { } __items2)
             {
                 var __path2 = __sink.Enter("Engines");
                 var __index2 = 0;
                 foreach (var __item2 in __items2)
                 {
+                    if (__sink.IsDone) break;
                     var __itemPath2 = __sink.Enter(__index2);
                     if (__item2 is { } __present2)
                     {
@@ -233,6 +243,7 @@ namespace Sample.Operations
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request(global::Sample.Operations.BuildLauncher.Request __instance, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(global::Sample.Operations.BuildLauncher.Request x) => x.Spent <= x.Budget * 2;
                 bool __rule1(global::Sample.Operations.BuildLauncher.Request x) => x.Kind == Kind.Cargo;

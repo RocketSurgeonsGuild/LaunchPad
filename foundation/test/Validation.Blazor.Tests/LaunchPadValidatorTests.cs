@@ -131,6 +131,21 @@ public partial class LaunchPadValidatorTests
         await editContext.GetValidationMessages().Should().BeEquivalentTo(["UserName is taken"], CollectionOrdering.Matching);
     }
 
+    // The messages of a form that has more to say than fits: the last one is the form's own, which its summary shows.
+    [Test]
+    public async Task Says_That_There_Are_More_Failures_Than_It_Shows()
+    {
+        var editContext = new EditContext(new Person { Name = "", Nickname = "", });
+        await using var renderer = await Render(editContext, static services => services.Configure<ValidationLimits>(static limits => limits.MaxFailures = 1));
+
+        await ( await editContext.ValidateAsync() ).Should().BeFalse();
+
+        await editContext.GetValidationMessages()
+                         .Should()
+                         .BeEquivalentTo(["Name is required", "There are more failures than are listed here"], CollectionOrdering.Matching);
+        await editContext.GetValidationMessages(editContext.Field("")).Should().BeEquivalentTo(["There are more failures than are listed here"], CollectionOrdering.Matching);
+    }
+
     private static async Task WaitFor(Func<bool> condition)
     {
         for (var i = 0; i < 200 && !condition(); i++)

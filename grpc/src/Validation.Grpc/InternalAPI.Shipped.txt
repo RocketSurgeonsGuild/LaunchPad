@@ -8,6 +8,6 @@ Rocket.Surgery.LaunchPad.Validation.Grpc.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Validation.Grpc.AssemblyInfo.Strings
 Rocket.Surgery.LaunchPad.Validation.Grpc.OptionaryConfigurationOptions
 Rocket.Surgery.LaunchPad.Validation.Grpc.ValidationInterceptor
-Rocket.Surgery.LaunchPad.Validation.Grpc.ValidationInterceptor.ValidationInterceptor() -> void
+Rocket.Surgery.LaunchPad.Validation.Grpc.ValidationInterceptor.ValidationInterceptor(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Validation.ValidationLimits!>? limits = null) -> void
 static Rocket.Surgery.LaunchPad.Validation.Grpc.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Validation.Grpc.ValidationInterceptor.ToRpcException(Rocket.Surgery.LaunchPad.Validation.ValidationFailedException! exception) -> Grpc.Core.RpcException!

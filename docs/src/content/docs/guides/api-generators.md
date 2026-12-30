@@ -1047,6 +1047,9 @@ operation: in the `Validation-Notices` header over HTTP, the `validation-notices
 of a GraphQL result. A GraphQL batch of variables has those of all its sets in its first result, and a deferred result or an event of a
 subscription has none.
 
+An answer lists 100 failures at most, and fewer where a header or a trailer has no room for them. A list that was cut ends with an entry of the
+code `MoreFailures`. [Limits](../../concepts/validation/#limits) has the numbers and how to change them.
+
 A handler that finds a problem validation can't state as a rule returns the same case itself:
 
 ```csharp

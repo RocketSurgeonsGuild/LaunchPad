@@ -130,6 +130,44 @@ unless `LaunchPadEnableValidation` is `false`. Each turns a `ValidationFailedExc
 | `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `BAD_USER_INPUT` error, with the failures in `extensions.errors` | the `validationNotices` extension    |
 | `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form            | shown as messages                    |
 
+### Limits
+
+`ValidationLimits` bounds what validating a request costs and how much an answer says of what is wrong with it. The defaults suit most
+applications; change them with `services.Configure<ValidationLimits>(limits => limits.MaxFailures = 20)`.
+
+| Limit             | Default    | What it limits                                                                            |
+| ----------------- | ---------- | ----------------------------------------------------------------------------------------- |
+| `MaxFailures`     | 100        | the failures of a result, warnings and information included, and the notices of an answer |
+| `MaxPatternTime`  | 2 seconds  | the time of all the patterns of one request together                                      |
+| `MaxNoticesSize`  | 1024 bytes | the `Validation-Notices` header, and the `validation-notices-bin` trailer                 |
+| `MaxFailuresSize` | 4096 bytes | gRPC's `validation-failures-bin` trailer                                                  |
+| `MaxDetailSize`   | 1024 bytes | the detail of gRPC's status                                                               |
+
+The application doesn't start with a value that makes no sense: a limit of zero or less, or a size that is not between 256 bytes and 64 KiB.
+The sizes are of what is sent, so after base 64 or percent-encoding. With the defaults the three of gRPC stay together below the 8 KB many clients
+and proxies take.
+
+- **A list that is cut says so.** Its last entry has the code `MoreFailures`, no path, and the message "There are more failures than are
+  listed here". It is there over HTTP (in `errors`, under the empty path), gRPC and GraphQL, among the notices, and in the summary of a Blazor
+  form. An `IValidationMessageProvider` can replace the message where a result was cut for the number of its failures. A header or trailer that is
+  cut for its size has it in English, so a client goes by the code.
+- **An entry is never cut in half.** One that doesn't fit is left out, and those after it that do fit are there. Only the text of gRPC's detail is
+  shortened, and ends with `...` then.
+- **No limit lets an invalid request through.** Validation stops at the first failure that doesn't fit, but only once there is an error. With
+  warnings alone it goes on to the last rule, and an error it finds then takes the place of a warning.
+- **A pattern that takes too long has failed**: the value gets the failure of its rule, and so does each pattern that comes after it in the
+  request. The time is looked at before each pattern, so the last one can take as long again. A pattern written as text (`[Matches("...")]`,
+  `Matches("...")`) never has more than 2 seconds for itself, also where `MaxPatternTime` is longer.
+- **A `Regex` you pass to `Matches`** with no time limit, or a longer one, runs as a copy with this limit, which a `[GeneratedRegex]` pays for with
+  its generated code. One that ignores case and is not `CultureInvariant` then runs itself too, as only it knows the letters of its culture. Give it
+  a `matchTimeoutMilliseconds` of its own, or `RegexOptions.NonBacktracking`, and it runs as it is.
+- **A pattern your own code runs**, as in a `Must`, has only the limit you give it. `Rule.Matches` has these limits, and throws a
+  `RegexMatchTimeoutException` where the time is up: an answer of `false` would let a value through that must not match.
+
+The mediator, the transports and the form apply the limits. Code that calls an `IValidator<T>` itself uses
+`limits.ValidateAsync(validator, value)` with the `IOptions<ValidationLimits>` of the application. Without it each pattern has a time limit but all
+of them together have none, and outside a request a result has the default number of failures.
+
 `Rocket.Surgery.LaunchPad.OpenApi` states the rules in the OpenAPI document: required members, lengths, ranges, patterns, e-mail
 addresses and URLs.
 

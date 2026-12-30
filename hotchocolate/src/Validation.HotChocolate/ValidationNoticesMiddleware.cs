@@ -2,6 +2,7 @@ using HotChocolate.Execution;
 using HotChocolate.Execution.Configuration;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Rocket.Surgery.LaunchPad.Validation.HotChocolate;
 
@@ -30,7 +31,11 @@ public static class ValidationNoticesMiddleware
             {
                 // A resolver has a scope of its own: the notices reach it as the ones of the request being handled. They are of this operation
                 // alone, and not of the HTTP request around it, which for a WebSocket is that of every operation of the connection.
-                var notices = ValidationNotices.Begin();
+                var limits = context.RequestServices.GetService<IOptions<ValidationLimits>>()?.Value ?? new();
+                var notices = ValidationNotices.Begin(limits);
+
+                // One operation can send many requests, and the patterns of all of them share the time.
+                using var scope = limits.Begin();
                 await next(context).ConfigureAwait(false);
 
                 // The sets of variables of a batch run side by side and share the notices, so all of them go with the first result.

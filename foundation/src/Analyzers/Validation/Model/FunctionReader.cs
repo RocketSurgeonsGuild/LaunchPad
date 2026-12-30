@@ -476,6 +476,7 @@ internal sealed class FunctionReader
         Line(into, indent + "    var __index" + n + " = 0;");
         Line(into, indent + "    foreach (var __item" + n + " in __items" + n + ")");
         Line(into, indent + "    {");
+        Line(into, indent + "        if (" + Sink + ".IsDone) break;");
         Line(into, indent + "        var __itemPath" + n + " = " + Sink + ".Enter(__index" + n + ");");
     }
 
@@ -717,7 +718,7 @@ internal sealed class FunctionReader
 
         // A pattern written as a string is held as a Regex by the type the rules are written into: one that matches what the published pattern
         // matches. A Regex the application passes is its own, and no schema states it.
-        var isPattern = method == "Matches"
+        var isPattern = method == "MatchesInTime"
          && container == "global::" + ValidationSymbols.RulesNamespace + ".Rule"
          && symbol.Parameters is [{ Type.SpecialType: SpecialType.System_String }, ..];
         if (isPattern)
