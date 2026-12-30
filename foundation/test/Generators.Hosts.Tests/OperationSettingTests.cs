@@ -29,9 +29,7 @@ public class OperationSettingTests() : GeneratorTest()
     /// <summary>The attributes a setting can be on.</summary>
     public enum On { Operation, Host, Request }
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>A setting, a value to write, and what each transport does with it.</summary>
     /// <param name="Value">A value that isn't the default of the host in <see cref="Source" />.</param>
     /// <param name="Http">What a Minimal API and a controller do, which is always the same.</param>
     private sealed record Setting(On On, string Name, string Value, Does Http, Does CodeFirstGrpc, Does ProtoFirstGrpc, Does GraphQL);
