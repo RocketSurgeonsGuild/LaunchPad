@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
-using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
@@ -20,16 +19,16 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 ///         Foundation's <c>LaunchPadValidationResultsJoint</c> template calls. The registrations are written only where that joint is.
 ///     </para>
 ///     <para>
-///         A request whose members carry rules and whose response can't carry the failure (it isn't a union, or the union has neither an
-///         <c>UnprocessableEntity</c> nor a <c>Problem</c> case) is LPAD1045: it would reach its handler unvalidated. The <c>Outcome</c> of a
-///         received event carries it as its <c>Reject</c>, which <c>ReceivedEventRejection</c> of Foundation.Events makes.
+///         For a response that can't carry the failures (it isn't a union, or the union has neither an <c>UnprocessableEntity</c> nor a
+///         <c>Problem</c> case) nothing is written, and the behavior throws. Where the request has rules, <see cref="ValidatorGenerator" />,
+///         which knows them all, reports it as LPAD1045. The <c>Outcome</c> of a received event carries them as its <c>Reject</c>, which
+///         <c>ReceivedEventRejection</c> of Foundation.Events makes.
 ///     </para>
 /// </remarks>
 [Generator]
 public sealed class ValidationResultGenerator : IIncrementalGenerator
 {
     private const string UnprocessableEntity = "Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity";
-    private const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
     private const string ResultInterface = "global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult";
     private const string Outcome = "global::" + EventNames.Outcome;
     private const string RegistrationNamespace = "Rocket.Surgery.LaunchPad.Foundation.Generated";
@@ -38,7 +37,7 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // Any mediator request may have a validator (its attributes, a Validate function, the rules of what it derives from), so the response of each can answer a failure. Only one whose members carry rules is LPAD1045.
+        // Any mediator request may have a validator (its attributes, a Validate function, the rules of what it derives from), so the response of each can answer a failure.
         var enabled = context
                      .AnalyzerConfigOptionsProvider.Select(static (options, _) => Model.ValidationSymbols.IsEnabled(options.GlobalOptions))
                      .Combine(context.CompilationProvider.Select(static (compilation, _) => Model.ValidationSymbols.HasRuntime(compilation)))
@@ -48,20 +47,13 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
                            static (node, _) => node is TypeDeclarationSyntax { BaseList: { } },
                            static (syntaxContext, _) => Read(syntaxContext)
                        )
-                      .Where(static model => model is { })
-                      .Select(static (model, _) => model!)
+                      .Where(static union => union is { })
+                      .Select(static (union, _) => union!)
                       .Combine(enabled)
                       .Where(static pair => pair.Right)
                       .Select(static (pair, _) => pair.Left)
                       .WithTrackingName("ValidatedRequests");
 
-        context.RegisterSourceOutput(
-            requests,
-            static (output, model) =>
-            {
-                if (model.Diagnostic is { } diagnostic) output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            }
-        );
         // The registrations, where the template's joint that calls them is: a template is the project's own source, so this generator sees it.
         var hasRegistrationJoint = context.CompilationProvider.Select(static (compilation, _) => compilation.Assembly.GetTypeByMetadataName(RegistrationJoint) is { });
         var registrations = requests
@@ -69,47 +61,24 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
                            .Combine(hasRegistrationJoint)
                            .Select(
                                 static (pair, _) => pair.Right
-                                    ? pair.Left.Select(model => model.Result).OfType<string>().Distinct(StringComparer.Ordinal).OrderBy(result => result, StringComparer.Ordinal).ToEquatableArray()
+                                    ? pair.Left.Distinct(StringComparer.Ordinal).OrderBy(result => result, StringComparer.Ordinal).ToEquatableArray()
                                     : (EquatableArray<string>?)null
                             )
                            .WithTrackingName("ValidationResults");
         context.RegisterSourceOutput(registrations, static (output, results) => Emit(output, results));
     }
 
-    // A mediator request: what LaunchPad's validation may validate.
-    private static ValidatedRequestModel? Read(GeneratorSyntaxContext context)
+    // The union that makes the failures of a mediator request its response, as generated code names it.
+    private static string? Read(GeneratorSyntaxContext context)
     {
         var declaration = (TypeDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol request) return null;
-        if (request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration) return null;
-        ITypeSymbol? response = null;
-        foreach (var implemented in request.AllInterfaces)
-        {
-            foreach (var kind in MediatorLibraries.Keryx.Requests)
-            {
-                if (kind.Shape != MediatorRequestShape.Unary) continue;
-                if (implemented.Is(kind.MetadataName) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
-                {
-                    response = implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
-                }
-            }
-        }
-
-        if (response is null) return null;
-        var model = Read(request, response);
-
-        // A response that can't carry the failures is only a mistake where the request's members carry rules.
-        return model.Result is null && !Model.ValidationSymbols.HasRules(request) ? null : model;
+        return  request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration 
+            ?   null  
+            :  ValidatedResponses.Of(request) is { } response && ValidatedResponses.Carrier(response) is { } union
+            ? union.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified()
+            : null;
     }
-
-    // The union that carries the failures, or LPAD1045 for a response that can't.
-    private static ValidatedRequestModel Read(INamedTypeSymbol request, ITypeSymbol response) =>
-        UnionResults.TryRead(response, out var union, out var cases, out _) && ( union.Is(EventNames.Outcome) || cases.Any(c => c.Is(UnprocessableEntity) || c.Is(Problem)) )
-            ? new(union.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(), null)
-            : new(
-                null,
-                DiagnosticInfo.Create(ApiDiagnostics.ValidatedRequestWithoutCase, LocationInfo.From(request), request.ToDisplayString(), response.ToDisplayString())
-            );
 
     // AddLaunchPadValidationResults, which Foundation's LaunchPadValidationResultsJoint template calls: [Embedded] like the joint, so an
     // assembly never sees the copy a referenced assembly wrote for itself.
@@ -171,6 +140,4 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
         sb.AppendLine("}");
         output.AddSource("LaunchPadValidationResults.g.cs", sb.ToString());
     }
-
-    private sealed record ValidatedRequestModel(string? Result, DiagnosticInfo? Diagnostic);
 }

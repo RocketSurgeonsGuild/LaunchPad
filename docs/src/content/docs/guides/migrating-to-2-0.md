@@ -366,8 +366,12 @@ longer referenced or supported.
   rules of an `AbstractValidator<T>`: `v.Ensure(x => x.Name).NotEmpty().MaxLength(30);`.
 - Inject `IValidator<T>` and await `ValidateAsync`; there is no synchronous validation.
 - A request is validated before its handler runs, and one with errors is answered with the `UnprocessableEntity` case of its response
-  (422 over HTTP, `InvalidArgument` over gRPC). A request with rules whose response has no such case is LPAD1045. Streams and notifications
-  throw `ValidationFailedException` instead.
+  (422 over HTTP, `InvalidArgument` over gRPC). Streams, notifications and requests with no response throw
+  `ValidationFailedException` instead.
+- **A build can fail with LPAD1045.** It is reported for every request with rules whose response has no case for the failures, whether the
+  rules are attributes, a `Validate` function, a class validator or those of a class or interface the request derives from. Make the response
+  a union with an `UnprocessableEntity` case. Where you turn the error off, a request with errors throws `ValidationFailedException`, which
+  each transport answers as a validation failure.
 - The transports are packages the SDK adds: `Validation.AspNetCore`, `Validation.Grpc`, `Validation.HotChocolate` and `Validation.Blazor`.
 - `LaunchPadEnableValidation=false` turns it off in a project.
 
