@@ -1,105 +1,95 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Text;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 /// <summary>
-///     What the start of a generated file takes from the declaration it completes, as text, so a generator can read it in its transform and
-///     compare it by value.
+///     What a file with a part of a type opens around it, as text, so a generator can read it in its transform and compare it by value. The file
+///     imports nothing: what is in it names every type from the global namespace on, which no namespace or type of the application can hide.
 /// </summary>
-/// <param name="Usings">The declaring file's using directives as written, or null for none.</param>
-/// <param name="AddedUsings">The namespaces to import that the declaring file doesn't.</param>
-/// <param name="Namespace">The declaration's namespace, or null for the global one.</param>
-/// <param name="ContainingTypes">The types the declaration is nested in, outermost first, as their declaration lines.</param>
-internal sealed record GeneratedFileFrame(string? Usings, EquatableArray<string> AddedUsings, string? Namespace, EquatableArray<string> ContainingTypes)
+/// <param name="Namespace">The namespace of the type, or null for the global one.</param>
+/// <param name="ContainingTypes">The types the type is nested in, outermost first, as their declaration lines.</param>
+/// <param name="HasAttributes">Whether this part has the attributes of a generated type, which only one part can have.</param>
+/// <param name="Declaration">The declaration line of the part.</param>
+internal sealed record GeneratedFileFrame(string? Namespace, EquatableArray<string> ContainingTypes, bool HasAttributes, string Declaration)
 {
-    /// <summary>The line ending of these files: what <c>NormalizeWhitespace</c> writes.</summary>
-    public const string EndOfLine = SyntaxLayout.DefaultEndOfLine;
-
-    /// <summary>Reports each type around <paramref name="type" /> that isn't partial (LPAD0001), innermost first.</summary>
-    public static void ReportNotPartial(INamedTypeSymbol type, ICollection<DiagnosticInfo> diagnostics)
-    {
-        if (type.ContainingType is not { } containing) return;
-        foreach (var notPartial in Generation.ContainingTypes.NotPartial(containing))
-        {
-            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(notPartial), notPartial.MetadataName()));
-        }
-    }
-
-    /// <summary>The modifiers of a declaration as written, each followed by a space.</summary>
-    public static string Modifiers(SyntaxTokenList modifiers) => string.Concat(modifiers.Select(static modifier => modifier.Text + " "));
+    /// <summary>The line ending of these files.</summary>
+    public const string EndOfLine = "\r\n";
 
     /// <summary>
-    ///     Reads the frame of <paramref name="declaration" />, importing <paramref name="namespaces" /> the file doesn't, and reports each
-    ///     containing type that isn't partial (LPAD0001), innermost first.
+    ///     Reads the frame of a part of <paramref name="type" />, and reports each type around it that isn't partial (LPAD0001), innermost first.
     /// </summary>
-    public static GeneratedFileFrame Read(
-        TypeDeclarationSyntax declaration,
-        INamedTypeSymbol symbol,
-        IEnumerable<string> namespaces,
-        ICollection<DiagnosticInfo> diagnostics
-    )
+    /// <param name="type">The type that gets a part.</param>
+    /// <param name="declaration">The declaration whose modifiers the part repeats.</param>
+    /// <param name="hasAttributes">Whether no other generator gives the type a part with attributes.</param>
+    /// <param name="diagnostics">Gets what is reported.</param>
+    /// <param name="bases">What the part adds to the base list.</param>
+    public static GeneratedFileFrame Read(INamedTypeSymbol type, TypeDeclarationSyntax declaration, bool hasAttributes, ICollection<DiagnosticInfo> diagnostics, params string[] bases)
     {
-        var usings = declaration.SyntaxTree.GetCompilationUnitRoot().Usings;
-        var written = usings.Count == 0 ? null : declaration.SyntaxTree.GetText().ToString(TextSpan.FromBounds(usings[0].FullSpan.Start, usings[^1].FullSpan.End));
-
-        // A namespace the file already imports isn't imported again. An alias of one doesn't import it.
-        var imported = new HashSet<string?>(StringComparer.Ordinal);
-        foreach (var directive in usings)
+        if (type.ContainingType is { } containing)
         {
-            if (directive.Alias is null && directive.StaticKeyword.IsKind(SyntaxKind.None)) imported.Add(directive.Name?.ToString());
+            foreach (var notPartial in Generation.ContainingTypes.NotPartial(containing))
+            {
+                diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(notPartial), notPartial.MetadataName()));
+            }
         }
 
-        var added = new List<string>();
-        foreach (var name in namespaces)
-        {
-            if (!string.IsNullOrWhiteSpace(name) && imported.Add(name)) added.Add(name);
-        }
-
-        ReportNotPartial(symbol, diagnostics);
+        var isStruct = declaration is RecordDeclarationSyntax record && record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword);
         return new(
-            written,
-            added.ToEquatableArray(),
-            symbol.ContainingNamespace.IsGlobalNamespace ? null : symbol.ContainingNamespace.ToDisplayString(),
-            Generation.ContainingTypes.Declarations(symbol)
+            type.ContainingNamespace.IsGlobalNamespace ? null : type.ContainingNamespace.ToDisplayString(),
+            Generation.ContainingTypes.Declarations(type),
+            hasAttributes,
+            string.Concat(declaration.Modifiers.Select(static modifier => modifier.Text + " "))
+          + ( isStruct ? "record struct " : declaration is RecordDeclarationSyntax ? "record " : "class " )
+          + Generation.ContainingTypes.SelfReference(type)
+          + ( bases.Length == 0 ? "" : " : " + string.Join(", ", bases) )
         );
     }
+
+    /// <summary>
+    ///     Whether <c>[InheritFrom]</c> or <c>[Mutable]</c> writes a part of the type. It has the attributes of a generated type, which can't be on
+    ///     a second part.
+    /// </summary>
+    public static bool HasPartOfAttribute(INamedTypeSymbol type) =>
+        type.GetAttributes().Any(static attribute => InheritFromMembers.IsInheritFrom(attribute) || MutableMembers.IsMutable(attribute));
 }
 
 internal static class GeneratedFileFrames
 {
     /// <summary>
-    ///     The start of a file for a partial part of a declaration: <c>#nullable enable</c>, the disabled warnings, the usings, the namespace
-    ///     and the types the declaration is nested in, each opened, all from <paramref name="frame" />. <see cref="CloseFile" /> closes them.
+    ///     The start of a file with a part of a type: <c>#nullable enable</c>, the disabled warnings, the namespace, the types it is nested in and
+    ///     the part itself, each opened. <see cref="CloseFile" /> closes them.
     /// </summary>
-    /// <remarks>
-    ///     The declaring file's usings are copied as the user wrote them, so they are laid out from their syntax, read again from the text the
-    ///     frame keeps; this runs only when the frame or what follows it changed.
-    /// </remarks>
-    public static void OpenFile(this SourceWriter writer, GeneratedFileFrame frame)
+    /// <param name="writer">The writer.</param>
+    /// <param name="frame">What to open.</param>
+    /// <param name="imports">Using directives, for code of the application that is copied into the part.</param>
+    /// <param name="attributes">Attributes of the part, beside those of a generated type.</param>
+    public static void OpenFile(this SourceWriter writer, GeneratedFileFrame frame, IReadOnlyCollection<string>? imports = null, string? attributes = null)
     {
         writer.Line("#nullable enable");
-        writer.Line("#pragma warning disable " + SyntaxExtensions.DisabledWarningsText);
-        var usings = frame.Usings is { } written ? SyntaxFactory.ParseCompilationUnit(written).Usings : default;
-        foreach (var added in frame.AddedUsings) usings = usings.Add(SyntaxFactory.UsingDirective(SyntaxFactory.ParseName(added)));
-        if (usings.Count > 0)
+        writer.Line("#pragma warning disable " + DisabledWarnings);
+        if (imports is { Count: > 0 })
         {
-            // The shared header replaces what led the first using, as it did when it was the file's leading trivia.
-            var first = usings[0].WithLeadingTrivia();
-            writer.Raw(SyntaxLayout.ToText(SyntaxFactory.CompilationUnit().WithUsings(usings.Replace(usings[0], first)), GeneratedFileFrame.EndOfLine)).Line().Line();
+            foreach (var import in imports) writer.Line(import);
+            writer.Line();
         }
 
         if (frame.Namespace is { } @namespace) writer.Open("namespace " + @namespace);
         foreach (var containingType in frame.ContainingTypes) writer.Open(containingType);
+        if (frame.HasAttributes) writer.Line(Helpers.CompilerGeneratedText);
+        if (attributes is { }) writer.Line(attributes);
+        writer.Open(frame.Declaration);
     }
 
     /// <summary>Closes what <see cref="OpenFile" /> opened and restores the warnings and nullable context.</summary>
     public static void CloseFile(this SourceWriter writer, GeneratedFileFrame frame)
     {
-        for (var i = frame.Namespace is null ? 0 : -1; i < frame.ContainingTypes.Length; i++) writer.Close();
-        writer.Line("#pragma warning restore " + SyntaxExtensions.DisabledWarningsText);
+        var opened = frame.ContainingTypes.Length + ( frame.Namespace is null ? 1 : 2 );
+        for (var i = 0; i < opened; i++) writer.Close();
+        writer.Line("#pragma warning restore " + DisabledWarnings);
         writer.Line("#nullable restore");
     }
+
+    private const string DisabledWarnings = "CA1002, CA1034, CA1822, CS0105, CS0612, CS0618, CS1573, CS1591, CS8602, CS8603, CS8618, CS8669";
 }

@@ -290,7 +290,7 @@ internal static class InheritFromMembers
                 compilation.HasImplicitConversion(target, source)
                     // of another assembly's type, only what the type itself can read and write
                     ? source.SettableProperties().Where(z => !excluded.Contains(z.Name) && ( !IsFromOtherAssembly(target, source) || IsCopiedFromMetadata(z) ))
-                    : Copied(compilation, target, attribute).OfType<IPropertySymbol>().Where(static z => !z.IsReadOnly)
+                    : Copied(compilation, target, attribute).OfType<IPropertySymbol>().Where(static z => z is { IsReadOnly: false, CanBeReferencedByName: true })
             );
         }
 

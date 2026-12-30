@@ -5,16 +5,16 @@
 namespace Sample.Core.Operations.Rockets;
 
 /// <summary>
-///     A mutable copy of <see cref="Sample.Core.Operations.Rockets.Rocket" />, for a form to bind to.
+///     A mutable copy of <see cref="global::Sample.Core.Operations.Rockets.Rocket" />, for a form to bind to.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Analyzers", "version")]
 partial class RocketViewModel
 {
-    /// <inheritdoc cref="Sample.Core.Operations.Rockets.Rocket.Id" />
+    /// <inheritdoc cref="global::Sample.Core.Operations.Rockets.Rocket.Id" />
     public global::System.Guid Id { get; set; }
 
     /// <summary>
-    ///     Copies a <see cref="Sample.Core.Operations.Rockets.Rocket" /> into a new view model.
+    ///     Copies a <see cref="global::Sample.Core.Operations.Rockets.Rocket" /> into a new view model.
     /// </summary>
     /// <param name="value">The value to copy.</param>
     /// <returns>The view model.</returns>
@@ -25,19 +25,19 @@ partial class RocketViewModel
     };
 
     /// <summary>
-    ///     Makes the <see cref="Sample.Core.Operations.Rockets.Rocket" /> from the current values.
+    ///     Makes the <see cref="global::Sample.Core.Operations.Rockets.Rocket" /> from the current values.
     /// </summary>
     /// <returns>The immutable value.</returns>
     public global::Sample.Core.Operations.Rockets.Rocket ToImmutable() => new global::Sample.Core.Operations.Rockets.Rocket(Id, SerialNumber);
 
     /// <summary>
-    ///     Copies a <see cref="Sample.Core.Operations.Rockets.Rocket" /> into a new view model.
+    ///     Copies a <see cref="global::Sample.Core.Operations.Rockets.Rocket" /> into a new view model.
     /// </summary>
     /// <param name="value">The value to copy.</param>
     public static implicit operator RocketViewModel(global::Sample.Core.Operations.Rockets.Rocket value) => From(value);
 
     /// <summary>
-    ///     Makes the <see cref="Sample.Core.Operations.Rockets.Rocket" /> from the view model's current values.
+    ///     Makes the <see cref="global::Sample.Core.Operations.Rockets.Rocket" /> from the view model's current values.
     /// </summary>
     /// <param name="viewModel">The view model.</param>
     public static implicit operator global::Sample.Core.Operations.Rockets.Rocket(RocketViewModel viewModel) => viewModel.ToImmutable();

@@ -2,8 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
-
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 /// <summary>
@@ -84,11 +82,14 @@ public class MutableGenerator : IIncrementalGenerator
             ContainingTypes.Declaration(viewModel),
             ContainingTypes.SelfReference(viewModel),
             type.FullyQualified(),
+            type.Cref(),
+            // [InheritFrom] on the same class gives it a part with these attributes, which can't be there twice.
+            !viewModel.GetAttributes().Any(InheritFromMembers.IsInheritFrom),
             // One type can have both attributes, or one on each of two parts. That doesn't compile, and the compiler says so only if each of them
             // gets its file.
             HintNames.Of(viewModel, declaration, attribute.AttributeClass is { IsGenericType: true } ? "GenericMutable" : "Mutable"),
-            target.Properties.Select(z => new MutableProperty(z.Property.Name, z.Property.Type.FullyQualifiedNullable(), z.InConstructor, viewModel.GetMembers(z.Property.Name).Length > 0)).ToEquatableArray(),
-            target.ConstructorArguments.Select(static z => z.Name).ToEquatableArray()
+            target.Properties.Select(z => new MutableProperty(z.Property.Identifier(), z.Property.Type.FullyQualifiedNullable(), z.InConstructor, viewModel.GetMembers(z.Property.Name).Length > 0)).ToEquatableArray(),
+            target.ConstructorArguments.Select(static z => z.Identifier()).ToEquatableArray()
         );
         return new(model, EquatableArray<DiagnosticInfo>.Empty);
     }
@@ -104,9 +105,9 @@ public class MutableGenerator : IIncrementalGenerator
         writer.Line();
         foreach (var container in model.Containers) writer.Open(container);
 
-        var cref = model.Target.Replace("global::", "").Replace('<', '{').Replace('>', '}');
+        var cref = model.Cref;
         Summary(writer, $"A mutable copy of <see cref=\"{cref}\" />, for a form to bind to.");
-        writer.Line($"[global::System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\")]");
+        if (model.HasAttributes) writer.Line($"[global::System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\")]");
         writer.Open(model.Declaration);
         WriteMembers(writer, model, cref);
         writer.Close();
@@ -178,6 +179,8 @@ internal sealed record MutableModel(
     string Declaration,
     string Name,
     string Target,
+    string Cref,
+    bool HasAttributes,
     string HintName,
     EquatableArray<MutableProperty> Properties,
     EquatableArray<string> ConstructorArguments

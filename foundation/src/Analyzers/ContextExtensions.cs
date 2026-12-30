@@ -99,5 +99,5 @@ internal static class Helpers
 
     /// <summary>The attribute list of a generated member as text.</summary>
     internal static readonly string CompilerAttributesText =
-        $"[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage, System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\"), System.Runtime.CompilerServices.CompilerGenerated]";
+        $"[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage, global::System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\"), global::System.Runtime.CompilerServices.CompilerGenerated]";
 }

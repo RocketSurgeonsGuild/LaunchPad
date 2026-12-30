@@ -7,7 +7,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 /// <summary>
-///     A generator that is used to copy properties, fields and methods from one type onto another.
+///     Fills in each partial class or record that implements <c>IPropertyTracking&lt;T&gt;</c>: an <c>Assigned&lt;T&gt;</c> property for each
+///     property of the request that can be changed, <c>ApplyChanges</c>, <c>ResetChanges</c>, <c>GetChangedState</c> and <c>TrackChanges</c>.
 /// </summary>
 [Generator]
 public class PropertyTrackingGenerator : IIncrementalGenerator
@@ -16,22 +17,23 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
     private sealed record TrackingModel(
         string HintName,
         GeneratedFileFrame Frame,
-        string Declaration,
         bool IsStruct,
         bool IsReadOnly,
         bool IsRecord,
         string Target,
         string Name,
         string TrackedType,
-        string CreatedType,
         EquatableArray<string> CreateParameters,
         EquatableArray<string> ConstructorArguments,
         EquatableArray<string> CreateInitializer,
         EquatableArray<TrackedProperty> Tracked
     );
 
-    /// <summary>A tracking property: its name, its <c>Assigned&lt;T&gt;</c> type and the type its JSON converter is closed over.</summary>
-    private sealed record TrackedProperty(string Name, string Assigned, string Converter);
+    /// <summary>
+    ///     A tracking property: its name, how a method that has a parameter <c>state</c> reads it, its <c>Assigned&lt;T&gt;</c> type and the type
+    ///     its JSON converter is closed over.
+    /// </summary>
+    private sealed record TrackedProperty(string Name, string Read, string Assigned, string Converter);
 
     private static Reading<TrackingModel> Read(TypeDeclarationSyntax declaration, INamedTypeSymbol symbol, INamedTypeSymbol targetSymbol, Compilation compilation)
     {
@@ -61,7 +63,8 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         var targetMembers = targetSymbol.SettableProperties().ToImmutableArray();
         var excludedProperties = InheritFromMembers.Excluded(targetSymbol).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var inheritedMembers = InheritFromMembers.SettableProperties(compilation, targetSymbol);
-        var symbolMemberNames = symbol.MemberNames.Except(excludedProperties).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
+        var ownInheritedMembers = InheritFromMembers.SettableProperties(compilation, symbol);
+        var symbolMemberNames = symbol.MemberNames.Concat(ownInheritedMembers.Select(static z => z.Name)).Except(excludedProperties).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var targetSymbolMemberNames =
             targetSymbol.MemberNames.Except(excludedProperties).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var targetSymbolInheritedMemberNames =
@@ -76,6 +79,8 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
                                  // only works for `set`able properties not init only
                                  .Where(z => !symbolMemberNames.Contains(z.Name))
                                  .Where(z => targetSymbol.IsRecord || z is { SetMethod.IsInitOnly: false, GetMethod.IsReadOnly: false, })
+                                 // nor for one the type can't read or set
+                                 .Where(z => CanCall(z.GetMethod) && CanCall(z.SetMethod))
                                  .ToArray();
 
         var constructor = symbol
@@ -92,57 +97,54 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
                              .ToArray();
         var missingMembers = symbol
                             .SettableProperties()
+                            .Concat(ownInheritedMembers)
                             .Where(z => !targetSymbolMemberNames.Contains(z.Name))
                             .Except(writeableProperties)
                             .ToArray();
 
         var constructorParams = constructor?.Parameters.Select(z => z.Name).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
-        var target = targetSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var target = targetSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualifiedNullable();
 
-        // TrackChanges(value, …): the constructor's arguments come from the value where it has the member, and are parameters otherwise.
-        var constructorArguments = constructor?.Parameters.Select(
-                                       param => targetSymbolInheritedMemberNames.TryGetValue(param.Name, out var name) ? "value." + name : Helpers.Camelize(param.Name)
-                                   )
-         ?? [];
-        var createParameters = new List<string> { target + " value" };
-        createParameters.AddRange(
-            constructor?.Parameters
+        // TrackChanges(value, …): what the value doesn't have is a parameter, of the constructor's or of a member the type declares itself.
+        var parameters = ( constructor?.Parameters ?? [] )
                         .Where(param => !missingMembers.Any(z => z.Name.Equals(param.Name, StringComparison.OrdinalIgnoreCase)))
                         .Where(param => !targetSymbolInheritedMemberNames.Contains(param.Name))
-                        .Select(param => param.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + " " + Helpers.Camelize(param.Name))
-         ?? []
+                        .Select(static param => (param.Type, Name: Parameter(param.Name)))
+                        .Concat(missingMembers.Select(static z => (z.Type, Name: Parameter(z.Name))))
+                        .ToArray();
+        var value = "value";
+        while (parameters.Any(z => z.Name == value)) value = "_" + value;
+        string[] createParameters = [target + " " + value, .. parameters.Select(static z => z.Type.FullyQualifiedNullable() + " " + z.Name)];
+        var constructorArguments = ( constructor?.Parameters ?? [] ).Select(
+            param => targetSymbolInheritedMemberNames.TryGetValue(param.Name, out var name) ? value + "." + Identifiers.Escape(name) : Parameter(param.Name)
         );
-        createParameters.AddRange(missingMembers.Select(z => z.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + " " + Helpers.Camelize(z.Name)));
 
         var createInitializer = new List<string>();
-        createInitializer.AddRange(existingMembers.Where(z => !constructorParams.Contains(z.Name)).Select(z => z.Name + " = value." + z.Name));
-        createInitializer.AddRange(missingMembers.Where(z => !constructorParams.Contains(z.Name)).Select(z => z.Name + " = " + Helpers.Camelize(z.Name)));
+        createInitializer.AddRange(existingMembers.Where(z => !constructorParams.Contains(z.Name)).Select(z => z.Identifier() + " = " + value + "." + z.Identifier()));
+        createInitializer.AddRange(missingMembers.Where(z => !constructorParams.Contains(z.Name)).Select(static z => z.Identifier() + " = " + Parameter(z.Name)));
 
-        var namespaces = new HashSet<string>();
         var tracked = new List<TrackedProperty>(writeableProperties.Length);
-        foreach (var propertySymbol in writeableProperties)
+        foreach (var property in writeableProperties)
         {
-            addNamespacesFromPropertyType(namespaces, propertySymbol.Type);
-            var assigned = "Rocket.Surgery.LaunchPad.Foundation.Assigned<" + propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) + ">";
-            // typeof can't name a nullable reference type, so the converter is closed over the type without its annotation
-            var converter = propertySymbol.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            tracked.Add(new(propertySymbol.Name, assigned, converter));
-            createInitializer.Add(propertySymbol.Name + " = " + assigned + ".Empty(value." + propertySymbol.Name + ")");
+            var name = property.Identifier();
+            var assigned = "global::Rocket.Surgery.LaunchPad.Foundation.Assigned<" + property.Type.FullyQualifiedNullable() + ">";
+            // typeof can't name a nullable reference type, so the converter is closed over the type without its annotation. An attribute can't name a
+            // type parameter either: System.Text.Json closes the converter over the type argument of the property then.
+            var converter = HasTypeParameter(property.Type) ? "" : property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified();
+            tracked.Add(new(name, name == "state" ? "this." + name : name, assigned, converter));
+            createInitializer.Add(name + " = " + assigned + ".Empty(" + value + "." + name + ")");
         }
 
         var diagnostics = new List<DiagnosticInfo>();
-        var frame = GeneratedFileFrame.Read(declaration, symbol, namespaces, diagnostics);
         var model = new TrackingModel(
             HintNames.Of(symbol, declaration, "PropertyTracking"),
-            frame,
-            GeneratedFileFrame.Modifiers(declaration.Modifiers) + ( isStruct ? "record struct " : isRecord ? "record " : "class " ) + declaration.Identifier.Text,
+            GeneratedFileFrame.Read(symbol, declaration, !GeneratedFileFrame.HasPartOfAttribute(symbol), diagnostics),
             isStruct,
             isReadOnly,
             isRecord,
             target,
-            symbol.Identifier(),
-            symbol.ToDisplayString(NullableFlowState.NotNull, SymbolDisplayFormat.FullyQualifiedFormat),
-            symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            ContainingTypes.SelfReference(symbol),
+            symbol.FullyQualified(),
             createParameters.ToEquatableArray(),
             constructorArguments.ToEquatableArray(),
             createInitializer.ToEquatableArray(),
@@ -150,32 +152,29 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         );
         return new(model, diagnostics.ToEquatableArray());
 
-        static void addNamespacesFromPropertyType(HashSet<string> namespaces, ITypeSymbol symbol)
-        {
-            if (symbol.ContainingNamespace is { IsGlobalNamespace: false } @namespace) namespaces.Add(@namespace.ToDisplayString());
-            if (symbol is not INamedTypeSymbol { IsGenericType: true, } namedTypeSymbol) return;
-            foreach (var genericType in namedTypeSymbol.TypeArguments)
-            {
-                addNamespacesFromPropertyType(namespaces, genericType);
-            }
-        }
+        bool CanCall(IMethodSymbol? accessor) => accessor is null || compilation.IsSymbolAccessibleWithin(accessor, symbol);
     }
+
+    private static string Parameter(string name) => Identifiers.Escape(Helpers.Camelize(name));
+
+    private static bool HasTypeParameter(ITypeSymbol type) => type switch
+    {
+        ITypeParameterSymbol => true,
+        IArrayTypeSymbol array => HasTypeParameter(array.ElementType),
+        INamedTypeSymbol named => named.TypeArguments.Any(HasTypeParameter) || named.ContainingType is { } containing && HasTypeParameter(containing),
+        _ => false,
+    };
 
     // The text of the part: written only when the model changed, in the output step.
     private static string Render(TrackingModel model)
     {
         var (isStruct, isReadOnly, isRecord, target) = (model.IsStruct, model.IsReadOnly, model.IsRecord, model.Target);
         var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
-        writer.OpenFile(model.Frame);
-
-        writer.Line(Helpers.CompilerGeneratedText);
         // the tracking properties' fields are in this part and the type's own in the other: no field order between them (CS0282)
-        if (isStruct) writer.Line("[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]");
-        writer.Line(model.Declaration);
-        writer.Open();
+        writer.OpenFile(model.Frame, attributes: isStruct ? "[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]" : null);
 
         // the compiler attributes go first, before an attribute a member already has (the JSON converter of a tracking property)
-        foreach (var (name, assigned, converter) in model.Tracked)
+        foreach (var (name, _, assigned, converter) in model.Tracked)
         {
             writer.Line(Helpers.CompilerAttributesText);
             writer.Line("[global::System.Text.Json.Serialization.JsonConverter(typeof(global::Rocket.Surgery.LaunchPad.Foundation.AssignedJsonConverter<" + converter + ">))]");
@@ -208,16 +207,16 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         writer.Open();
         foreach (var property in model.Tracked)
         {
-            writer.Line("if (" + property.Name + ".HasValue)");
+            writer.Line("if (" + property.Read + ".HasValue)");
             writer.Open();
             if (isRecord)
             {
                 writer.Line("state = state with");
-                writer.Initializer([property.Name + " = " + property.Name + "!"], ";");
+                writer.Initializer([property.Name + " = " + property.Read + "!"], ";");
             }
             else
             {
-                writer.Line("state." + property.Name + " = " + property.Name + "!;");
+                writer.Line("state." + property.Name + " = " + property.Read + "!;");
             }
 
             writer.Close();
@@ -239,7 +238,7 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         }
         else
         {
-            foreach (var (name, assigned, _) in model.Tracked) writer.Line(name + " = " + assigned + ".Empty(" + name + ");");
+            foreach (var (name, _, assigned, _) in model.Tracked) writer.Line(name + " = " + assigned + ".Empty(" + name + ");");
             writer.Line("return this;");
         }
 
@@ -256,11 +255,9 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
 
         writer.Line(Helpers.CompilerAttributesText);
         writer.Line(
-            "public static " + model.TrackedType + " TrackChanges(" + string.Join(", ", model.CreateParameters) + ") => new " + model.CreatedType + "(" + string.Join(", ", model.ConstructorArguments) + ")"
+            "public static " + model.TrackedType + " TrackChanges(" + string.Join(", ", model.CreateParameters) + ") => new " + model.TrackedType + "(" + string.Join(", ", model.ConstructorArguments) + ")"
         );
         writer.Initializer([.. model.CreateInitializer], ";");
-        writer.Close();
-
         writer.CloseFile(model.Frame);
         return writer.ToString();
     }

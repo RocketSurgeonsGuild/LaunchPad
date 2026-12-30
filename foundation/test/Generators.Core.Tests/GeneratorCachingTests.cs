@@ -568,8 +568,7 @@ public class GeneratorCachingTests
         }
     }
 
-    // Below the using directives: the tracking generators copy those with the comments above them, so a line there is a real change to them.
-    private static string LineAbove(string source) => source.Insert(source.IndexOf("namespace", StringComparison.Ordinal), "// A line above.\n");
+    private static string LineAbove(string source) => "// A line above.\n" + source;
 
     private static GeneratorRunResult Result(GeneratorDriver driver, Case test) => Result(driver, test.Generator);
 

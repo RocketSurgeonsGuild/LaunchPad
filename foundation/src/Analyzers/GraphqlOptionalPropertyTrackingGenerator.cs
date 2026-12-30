@@ -6,7 +6,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 /// <summary>
-///     A generator that is used to copy properties, fields and methods from one type onto another.
+///     Fills in each partial class or record that implements <c>IOptionalTracking&lt;T&gt;</c>, the GraphQL input of a type that tracks changes: an
+///     <c>Optional&lt;T&gt;</c> property for each tracked one, and <c>Create</c>, which makes the tracking type with the values that were sent.
 /// </summary>
 [Generator]
 public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
@@ -15,7 +16,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
     private sealed record OptionalsModel(
         string HintName,
         GeneratedFileFrame Frame,
-        string Declaration,
+        bool IsStruct,
         string CreatedType,
         string Construction,
         EquatableArray<string> Members,
@@ -24,8 +25,8 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         bool TargetIsRecord
     );
 
-    /// <summary>An optional value applied in <c>Create()</c>: its name and the value it sets.</summary>
-    private sealed record OptionalChange(string Name, string Value);
+    /// <summary>An optional value applied in <c>Create()</c>: its name, how that method, which has a variable <c>value</c>, reads it, and what it sets.</summary>
+    private sealed record OptionalChange(string Name, string Read, string Value);
 
     private static Reading<OptionalsModel>? Read(TypeDeclarationSyntax declaration, INamedTypeSymbol symbol, INamedTypeSymbol targetSymbol, Compilation compilation)
     {
@@ -54,7 +55,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         if (TrackingInterfaces.PropertyTrackingTarget(targetSymbol) is not { } propertyTrackingSymbol) return null;
 
         var excludedProperties = InheritFromMembers.Excluded(targetSymbol).Concat(InheritFromMembers.Excluded(propertyTrackingSymbol)).ToImmutableHashSet();
-        var symbolMemberNames = symbol.MemberNames.ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
+        var symbolMemberNames = symbol.MemberNames.Concat(InheritFromMembers.SettableProperties(compilation, symbol).Select(static z => z.Name)).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var targetSymbolInheritedMembers = InheritFromMembers.SettableProperties(compilation, targetSymbol);
         var propertyTrackingSymbolInheritedMembers = InheritFromMembers.SettableProperties(compilation, propertyTrackingSymbol);
         var memberNamesSet = targetSymbol
@@ -79,17 +80,13 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         var missingProperties = targetSymbol
                                .SettableProperties()
                                .Where(z => !symbolMemberNames.Contains(z.Name))
-                               .Where(
-                                    z => z.Type is not INamedTypeSymbol
-                                    {
-                                        Name: "Assigned",
-                                        ContainingAssembly.Name: "Rocket.Surgery.LaunchPad.Foundation",
-                                    }
-                                );
+                               .Where(static z => !TryGetAssigned(z.Type, out _));
 
         var writeableProperties = targetMembers
                                  .Where(z => !symbolMemberNames.Contains(z.Name))
                                  .Where(z => targetIsRecord || z is { SetMethod.IsInitOnly: false, GetMethod.IsReadOnly: false, })
+                                 // the tracking type leaves out what it can't read or set, so there is nothing to set here
+                                 .Where(z => CanCall(z.GetMethod) && CanCall(z.SetMethod))
                                  .ToImmutableArray();
 
         var constructor = targetSymbol
@@ -130,90 +127,67 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
 
         var arguments = constructor is null
             ? ""
-            : string.Join(", ", constructor.Parameters.Select(z => memberNamesSet.TryGetValue(z.Name, out var name) ? name : z.Name));
+            : string.Join(", ", constructor.Parameters.Select(z => Identifiers.Escape(memberNamesSet.TryGetValue(z.Name, out var name) ? name : z.Name)));
 
-        var namespaces = new HashSet<string>();
+        var isStruct = isRecord && symbol.IsValueType;
+        var accessors = symbol is { IsValueType: true, IsReadOnly: true } ? " { get; init; }" : " { get; set; }";
         var members = new List<string>();
-        foreach (var propertySymbol in missingProperties)
+        foreach (var property in missingProperties)
         {
-            var propertyType = propertySymbol.Type is INamedTypeSymbol
-            {
-                Name: "Assigned", ContainingAssembly.Name: "Rocket.Surgery.LaunchPad.Foundation",
-            } namedTypeSymbol
-                ? namedTypeSymbol.TypeArguments[0]
-                : propertySymbol.Type;
-            var isOwnType = SymbolEqualityComparer.Default.Equals(propertyType, propertySymbol.Type);
-            var typeName = OptionalType(propertyType, nullableValue: !isOwnType);
-
-            addNamespacesFromPropertyType(namespaces, propertyType);
-            members.Add("public " + ( isOwnType ? typeName : "HotChocolate.Optional<" + typeName + ">" ) + " " + propertySymbol.Name + " { get; set; }");
+            members.Add("public " + OptionalType(property.Type, nullableValue: false) + " " + property.Identifier() + accessors);
         }
 
         var changes = new List<OptionalChange>();
-        foreach (var propertySymbol in writeableProperties)
+        foreach (var property in writeableProperties)
         {
-            if (excludedProperties.Contains(propertySymbol.Name)) continue;
-            var propertyType = propertySymbol.Type is INamedTypeSymbol
-            {
-                Name: "Assigned", ContainingAssembly.Name: "Rocket.Surgery.LaunchPad.Foundation",
-            } namedTypeSymbol
-                ? namedTypeSymbol.TypeArguments[0]
-                : propertySymbol.Type;
-            var type = OptionalType(propertyType, nullableValue: true);
-
-            addNamespacesFromPropertyType(namespaces, propertyType);
-            members.Add("public HotChocolate.Optional<" + type + "> " + propertySymbol.Name + " { get; set; }");
-            changes.Add(
-                new(
-                    propertySymbol.Name,
-                    propertySymbol.NullableAnnotation == NullableAnnotation.NotAnnotated && propertySymbol.Type.TypeKind == TypeKind.Struct
-                        ? propertySymbol.Name + ".Value ?? default"
-                        : propertySymbol.Name + ".Value"
-                )
-            );
+            if (excludedProperties.Contains(property.Name)) continue;
+            var type = TryGetAssigned(property.Type, out var assigned) ? assigned : property.Type;
+            var name = property.Identifier();
+            members.Add("public global::HotChocolate.Optional<" + OptionalType(type, nullableValue: true) + "> " + name + accessors);
+            var read = name == "value" ? "this." + name : name;
+            // The optional value of a struct or enum is nullable, and a client can send null: assigning that would leave no Assigned<T> at all.
+            changes.Add(new(name, read, read + ( type.IsValueWithoutNull() ? ".Value ?? default" : ".Value" )));
         }
 
         var diagnostics = new List<DiagnosticInfo>();
-        var frame = GeneratedFileFrame.Read(declaration, symbol, namespaces, diagnostics);
+        var hasAttributes = !GeneratedFileFrame.HasPartOfAttribute(symbol) && TrackingInterfaces.PropertyTrackingTarget(symbol) is null;
+        var target = targetSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualifiedNullable();
         var model = new OptionalsModel(
             HintNames.Of(symbol, declaration, "Optionals"),
-            frame,
-            GeneratedFileFrame.Modifiers(declaration.Modifiers) + ( isRecord ? "record " : "class " ) + declaration.Identifier.Text,
-            targetSymbol.ToDisplayString(NullableFlowState.NotNull, SymbolDisplayFormat.FullyQualifiedFormat),
-            "new " + targetSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "(" + arguments + ")",
+            GeneratedFileFrame.Read(symbol, declaration, hasAttributes, diagnostics),
+            isStruct,
+            target,
+            "new " + target + "(" + arguments + ")",
             members.ToEquatableArray(),
-            existingMembers.Select(z => z.Name + " = " + z.Name).ToEquatableArray(),
+            existingMembers.Select(static z => z.Identifier() + " = " + z.Identifier()).ToEquatableArray(),
             changes.ToEquatableArray(),
             targetIsRecord
         );
         return new(model, diagnostics.ToEquatableArray());
 
-        // A struct or enum is made nullable where an optional value may be absent, unless it already is.
-        static string OptionalType(ITypeSymbol type, bool nullableValue)
-        {
-            var name = type.ToDisplayString(NullableFlowState.MaybeNull, SymbolDisplayFormat.MinimallyQualifiedFormat);
-            return nullableValue && type is { TypeKind: TypeKind.Struct or TypeKind.Enum, } && !name.EndsWith("?", StringComparison.Ordinal) ? name + "?" : name;
-        }
+        bool CanCall(IMethodSymbol? accessor) => accessor is null || compilation.IsSymbolAccessibleWithin(accessor, targetSymbol);
+    }
 
-        static void addNamespacesFromPropertyType(HashSet<string> namespaces, ITypeSymbol symbol)
-        {
-            if (symbol.ContainingNamespace is { IsGlobalNamespace: false } @namespace) namespaces.Add(@namespace.ToDisplayString());
-            if (symbol is not INamedTypeSymbol { IsGenericType: true, } namedTypeSymbol) return;
-            foreach (var genericType in namedTypeSymbol.TypeArguments)
-            {
-                addNamespacesFromPropertyType(namespaces, genericType);
-            }
-        }
+    // Assigned<T>, which a tracking type can also declare by hand.
+    private static bool TryGetAssigned(ITypeSymbol type, [NotNullWhen(true)] out ITypeSymbol? value)
+    {
+        value = type is INamedTypeSymbol { Name: "Assigned", ContainingAssembly.Name: "Rocket.Surgery.LaunchPad.Foundation", TypeArguments: [var argument] } ? argument : null;
+        return value is { };
+    }
+
+    // A struct or enum is made nullable where an optional value may be absent, unless it already is.
+    private static string OptionalType(ITypeSymbol type, bool nullableValue)
+    {
+        var name = type.ToDisplayString(NullableFlowState.MaybeNull, SymbolExtensions.NullableFormat);
+        return nullableValue && type.IsValueWithoutNull() ? name + "?" : name;
     }
 
     // The text of the part: written only when the model changed, in the output step.
     private static string Render(OptionalsModel model)
     {
         var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
-        writer.OpenFile(model.Frame);
-        writer.Line(Helpers.CompilerGeneratedText);
-        writer.Line(model.Declaration);
-        writer.Open();
+        // the properties' fields are in this part and the type's own in the other: no field order between them (CS0282)
+        writer.OpenFile(model.Frame, attributes: model.IsStruct ? "[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]" : null);
         foreach (var member in model.Members)
         {
             writer.Line(Helpers.CompilerAttributesText);
@@ -226,9 +200,9 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         writer.Open();
         writer.Line("var value = " + model.Construction);
         writer.Initializer([.. model.Existing], ";");
-        foreach (var (name, value) in model.Changes)
+        foreach (var (name, read, value) in model.Changes)
         {
-            writer.Line("if (" + name + ".HasValue)");
+            writer.Line("if (" + read + ".HasValue)");
             writer.Open();
             if (model.TargetIsRecord)
             {
@@ -245,7 +219,6 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         }
 
         writer.Line("return value;");
-        writer.Close();
         writer.Close();
         writer.CloseFile(model.Frame);
         return writer.ToString();

@@ -91,24 +91,13 @@ public class InheritFromGenerator : IIncrementalGenerator
             }
         }
 
-        GeneratedFileFrame.ReportNotPartial(target, diagnostics);
         var bases = sources.SelectMany(z => BaseTypes(compilation, target, z.Attribute, z.Source)).Distinct(StringComparer.Ordinal).ToArray();
 
-        var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
-        writer.Line("#nullable enable");
-        writer.Line("#pragma warning disable " + SyntaxExtensions.DisabledWarningsText);
-        var imports = sources.SelectMany(z => Imports(compilation, target, z.Attribute, z.Source)).Distinct(StringComparer.Ordinal).ToArray();
-        foreach (var import in imports) writer.Line(import);
-        if (imports.Length > 0) writer.Line();
-        if (!target.ContainingNamespace.IsGlobalNamespace) writer.Open("namespace " + target.ContainingNamespace.ToDisplayString());
-        var containers = ContainingTypes.Declarations(target);
-        foreach (var container in containers) writer.Open(container);
-
         // A type can get several parts, and only one of them can have the attributes of a generated type.
-        if (target.GetAttributes().FirstOrDefault(InheritFromMembers.IsInheritFrom) is { } first && attributes.Any(z => IsSame(z, first))) writer.Line(Helpers.CompilerGeneratedText);
-        writer.Open(
-            GeneratedFileFrame.Modifiers(declaration.Modifiers) + ( target.IsRecord ? "record " : "class " ) + ContainingTypes.SelfReference(target) + ( bases.Length == 0 ? "" : " : " + string.Join(", ", bases) )
-        );
+        var hasAttributes = target.GetAttributes().FirstOrDefault(InheritFromMembers.IsInheritFrom) is { } first && attributes.Any(z => IsSame(z, first));
+        var frame = GeneratedFileFrame.Read(target, declaration, hasAttributes, diagnostics, bases);
+        var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
+        writer.OpenFile(frame, [.. sources.SelectMany(z => Imports(compilation, target, z.Attribute, z.Source)).Distinct(StringComparer.Ordinal)]);
         var isFirst = true;
         foreach (var (attribute, source) in sources)
         {
@@ -118,11 +107,7 @@ public class InheritFromGenerator : IIncrementalGenerator
             WriteWith(writer, compilation, target, attribute, source);
         }
 
-        writer.Close();
-        for (var i = 0; i < containers.Length; i++) writer.Close();
-        if (!target.ContainingNamespace.IsGlobalNamespace) writer.Close();
-        writer.Line("#pragma warning restore " + SyntaxExtensions.DisabledWarningsText);
-        writer.Line("#nullable restore");
+        writer.CloseFile(frame);
 
         // A declaration can have both attributes, and each has its own file.
         var content = attributes is [{ AttributeClass.IsGenericType: true }, ..] ? "GenericInheritFrom" : "InheritFrom";

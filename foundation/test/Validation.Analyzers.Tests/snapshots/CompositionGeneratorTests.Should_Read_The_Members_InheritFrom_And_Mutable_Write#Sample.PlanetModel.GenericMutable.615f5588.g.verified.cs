@@ -5,19 +5,19 @@
 namespace Sample;
 
 /// <summary>
-///     A mutable copy of <see cref="Sample.Planet" />, for a form to bind to.
+///     A mutable copy of <see cref="global::Sample.Planet" />, for a form to bind to.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Analyzers", "version")]
 partial class PlanetModel
 {
-    /// <inheritdoc cref="Sample.Planet.Name" />
+    /// <inheritdoc cref="global::Sample.Planet.Name" />
     public string Name { get; set; }
 
-    /// <inheritdoc cref="Sample.Planet.Moons" />
+    /// <inheritdoc cref="global::Sample.Planet.Moons" />
     public int Moons { get; set; }
 
     /// <summary>
-    ///     Copies a <see cref="Sample.Planet" /> into a new view model.
+    ///     Copies a <see cref="global::Sample.Planet" /> into a new view model.
     /// </summary>
     /// <param name="value">The value to copy.</param>
     /// <returns>The view model.</returns>
@@ -28,19 +28,19 @@ partial class PlanetModel
     };
 
     /// <summary>
-    ///     Makes the <see cref="Sample.Planet" /> from the current values.
+    ///     Makes the <see cref="global::Sample.Planet" /> from the current values.
     /// </summary>
     /// <returns>The immutable value.</returns>
     public global::Sample.Planet ToImmutable() => new global::Sample.Planet(Name, Moons);
 
     /// <summary>
-    ///     Copies a <see cref="Sample.Planet" /> into a new view model.
+    ///     Copies a <see cref="global::Sample.Planet" /> into a new view model.
     /// </summary>
     /// <param name="value">The value to copy.</param>
     public static implicit operator PlanetModel(global::Sample.Planet value) => From(value);
 
     /// <summary>
-    ///     Makes the <see cref="Sample.Planet" /> from the view model's current values.
+    ///     Makes the <see cref="global::Sample.Planet" /> from the view model's current values.
     /// </summary>
     /// <param name="viewModel">The view model.</param>
     public static implicit operator global::Sample.Planet(PlanetModel viewModel) => viewModel.ToImmutable();
