@@ -99,6 +99,8 @@ public sealed class INamedGeneratedValidator
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void EnsureName(string value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
     {
+        if (sink.IsDone) return;
+
         global::Targets.ValidateINamed_Name(value, ref sink);
     }
 }

@@ -19,6 +19,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateShippingAddress_City(global::Sample.ShippingAddress __instance, string? __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(global::Sample.ShippingAddress address, string? city) => city != address.Country;
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(__value))
@@ -44,6 +45,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateShippingAddress_Country(global::Sample.ShippingAddress __instance, string? __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(global::Sample.ShippingAddress x) => x.City?.Length > 0;
                 bool __rule1(global::Sample.ShippingAddress x) => x.Express && x.Country is not null;
@@ -62,6 +64,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateShippingAddress_Express(global::Sample.ShippingAddress __instance, bool __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(bool express) => !express;
                 bool __rule1(global::Sample.ShippingAddress x) => x is { Country: "NZ" };
@@ -80,12 +83,14 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateShippingAddress_Lines(global::System.Collections.Generic.List<global::Sample.LineCopy> __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             if (__value is { } __items1)
             {
                 var __path1 = __sink.Enter("Lines");
                 var __index1 = 0;
                 foreach (var __item1 in __items1)
                 {
+                    if (__sink.IsDone) break;
                     var __itemPath1 = __sink.Enter(__index1);
                     if (__item1 is { } __present1)
                     {

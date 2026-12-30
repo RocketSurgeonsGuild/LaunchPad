@@ -23,7 +23,7 @@ namespace Rocket.Surgery.LaunchPad.Events.AsyncApi.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class DocumentBuildJoint : IHostCreatedJoint<IHost>
+public sealed class DocumentBuildJoint : IHostCreatedJoint<IHost>
 {
     /// <summary>Runs before every joint that doesn't say when it runs: those may use what the build doesn't have.</summary>
     public int Priority => int.MinValue;

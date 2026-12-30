@@ -59,7 +59,7 @@ public class NotificationBehaviorTests
         var (deliveries, failure) = await Publish(new LaunchScheduled("", 9));
 
         await failure.Should().NotBeNull();
-        await failure!.Result.Failures.Select(z => z.Path).Should().BeEquivalentTo([nameof(LaunchScheduled.Name),]);
+        await failure!.Result.Failures.Select(z => z.Path).Should().BeEquivalentTo([nameof(LaunchScheduled.Name),], CollectionOrdering.Matching);
         await deliveries.Count.Should().BeEqualTo(0);
     }
 
@@ -87,7 +87,7 @@ public class NotificationBehaviorTests
         var (deliveries, failure) = await Publish(new PadBooked("TAKEN"));
 
         await failure.Should().NotBeNull();
-        await failure!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",]);
+        await failure!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",], CollectionOrdering.Matching);
         await deliveries.Count.Should().BeEqualTo(0);
     }
 
@@ -139,7 +139,7 @@ public class StreamBehaviorTests
         var stream = scope.ServiceProvider.GetRequiredService<ISender>().Stream(new ListEngines.Request("", 3));
         var exception = await Assert.That(async () => await stream.ToListAsync()).Throws<ValidationFailedException>();
 
-        await exception!.Result.Failures.Select(z => z.Path).Should().BeEquivalentTo([nameof(ListEngines.Request.Name),]);
+        await exception!.Result.Failures.Select(z => z.Path).Should().BeEquivalentTo([nameof(ListEngines.Request.Name),], CollectionOrdering.Matching);
         await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
     }
 
@@ -152,7 +152,7 @@ public class StreamBehaviorTests
         var stream = scope.ServiceProvider.GetRequiredService<ISender>().Stream(new ListPads.Request("TAKEN"));
         var exception = await Assert.That(async () => await stream.ToListAsync()).Throws<ValidationFailedException>();
 
-        await exception!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",]);
+        await exception!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",], CollectionOrdering.Matching);
         await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
     }
 }
@@ -193,7 +193,7 @@ public class RequestWithoutResponseBehaviorTests
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         var exception = await Assert.That(async () => await sender.Send(new RetireEngine.Request(""))).Throws<ValidationFailedException>();
 
-        await exception!.Result.Failures.Select(z => z.Path).Should().BeEquivalentTo([nameof(RetireEngine.Request.Name),]);
+        await exception!.Result.Failures.Select(z => z.Path).Should().BeEquivalentTo([nameof(RetireEngine.Request.Name),], CollectionOrdering.Matching);
         await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
     }
 
@@ -206,7 +206,7 @@ public class RequestWithoutResponseBehaviorTests
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         var exception = await Assert.That(async () => await sender.Send(new ReleasePad.Request("TAKEN"))).Throws<ValidationFailedException>();
 
-        await exception!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",]);
+        await exception!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",], CollectionOrdering.Matching);
         await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
     }
 }

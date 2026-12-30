@@ -1,30 +1,40 @@
 #nullable enable
+const Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter.Access = "x-launchpad-access" -> string!
+const Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter.AuthenticationSchemes = "x-launchpad-schemes" -> string!
 Rocket.Surgery.LaunchPad.OpenApi.AssemblyInfo
 Rocket.Surgery.LaunchPad.OpenApi.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.OpenApi.AssemblyInfo.Strings
 Rocket.Surgery.LaunchPad.OpenApi.AssignedSchemaFilter
 Rocket.Surgery.LaunchPad.OpenApi.AssignedSchemaFilter.AssignedSchemaFilter() -> void
 Rocket.Surgery.LaunchPad.OpenApi.AssignedSchemaFilter.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.OpenApi.AuthorizeFilter
-Rocket.Surgery.LaunchPad.OpenApi.AuthorizeFilter.AuthorizeFilter() -> void
-Rocket.Surgery.LaunchPad.OpenApi.AuthorizeFilter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.OpenApi.ChallengeHeaderFilter
+Rocket.Surgery.LaunchPad.OpenApi.ChallengeHeaderFilter.ChallengeHeaderFilter() -> void
+Rocket.Surgery.LaunchPad.OpenApi.ChallengeHeaderFilter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.FileSchemaFilter
 Rocket.Surgery.LaunchPad.OpenApi.FileSchemaFilter.FileSchemaFilter() -> void
 Rocket.Surgery.LaunchPad.OpenApi.FileSchemaFilter.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.GeneratedEndpoints
+Rocket.Surgery.LaunchPad.OpenApi.LocationHeaderFilter
+Rocket.Surgery.LaunchPad.OpenApi.LocationHeaderFilter.LocationHeaderFilter() -> void
+Rocket.Surgery.LaunchPad.OpenApi.LocationHeaderFilter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.OperationIdFilter
 Rocket.Surgery.LaunchPad.OpenApi.OperationIdFilter.OperationIdFilter() -> void
+Rocket.Surgery.LaunchPad.OpenApi.OperationIdFilter.TransformAsync(Microsoft.OpenApi.OpenApiDocument! document, Microsoft.AspNetCore.OpenApi.OpenApiDocumentTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.OperationIdFilter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.OperationMediaTypesFilter
 Rocket.Surgery.LaunchPad.OpenApi.OperationMediaTypesFilter.OperationMediaTypesFilter() -> void
 Rocket.Surgery.LaunchPad.OpenApi.OperationMediaTypesFilter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.OptionaryConfigurationOptions
+Rocket.Surgery.LaunchPad.OpenApi.PathParameterFilter
+Rocket.Surgery.LaunchPad.OpenApi.PathParameterFilter.PathParameterFilter() -> void
+Rocket.Surgery.LaunchPad.OpenApi.PathParameterFilter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.ProblemDetailsSchemaFilter
 Rocket.Surgery.LaunchPad.OpenApi.ProblemDetailsSchemaFilter.ProblemDetailsSchemaFilter() -> void
 Rocket.Surgery.LaunchPad.OpenApi.ProblemDetailsSchemaFilter.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.OpenApi.StatusCode201Filter
-Rocket.Surgery.LaunchPad.OpenApi.StatusCode201Filter.StatusCode201Filter() -> void
-Rocket.Surgery.LaunchPad.OpenApi.StatusCode201Filter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.OpenApi.ResponseHeaders
+Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter
+Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter.SecurityRequirementFilter() -> void
+Rocket.Surgery.LaunchPad.OpenApi.SecurityRequirementFilter.TransformAsync(Microsoft.OpenApi.OpenApiDocument! document, Microsoft.AspNetCore.OpenApi.OpenApiDocumentTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameter
 Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameter.DeclaredType.get -> System.Type!
 Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameter.IsParsed.get -> bool
@@ -43,6 +53,7 @@ Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameterTypes.UndeclaredParameterTyp
 static Rocket.Surgery.LaunchPad.OpenApi.AssignedSchemaFilter.Nullable(Microsoft.OpenApi.IOpenApiSchema! value) -> Microsoft.OpenApi.IOpenApiSchema!
 static Rocket.Surgery.LaunchPad.OpenApi.GeneratedEndpoints.IsGenerated(this Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context) -> bool
 static Rocket.Surgery.LaunchPad.OpenApi.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.OpenApi.ResponseHeaders.Add(Microsoft.OpenApi.OpenApiOperation! operation, string! status, string! name, string! description) -> void
 static Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameterTypes.Describe(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> bool
 static Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameterTypes.For(System.Type! type, System.Func<System.Type!, bool>! isDeclared) -> System.Type!
 static Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameterTypes.Has(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> bool

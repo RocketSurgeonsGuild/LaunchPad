@@ -14,6 +14,20 @@ as templates, was rejected for that reason (see
 [ADR 0002](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0002-package-per-integration.md)). The cost is many
 small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 
+The types of a package are in the namespace of its ID, or one below it, its joints included. The `LaunchPadValidator` component of
+`Rocket.Surgery.LaunchPad.Validation.Blazor` is in the namespace `Rocket.Surgery.LaunchPad.Validation.Blazor`, so a `using` says which
+package a type comes from. There are two exceptions:
+
+- `Rocket.Surgery.LaunchPad.Events` and `Rocket.Surgery.LaunchPad.Events.Consumers` share the namespace
+  `Rocket.Surgery.LaunchPad.Events`, as an application uses their types together.
+- `Rocket.Surgery.LaunchPad.Foundation` holds what several packages build on in the namespace of its feature:
+  `Rocket.Surgery.LaunchPad.Validation` for validation, and `Rocket.Surgery.LaunchPad.EntityFramework` for the options of a `DbContext` in its
+  migrations.
+
+The packages of events don't follow the rule yet: `ServerSentEvents`, `SignalR` and `AsyncApi` have their types below
+`Rocket.Surgery.LaunchPad.AspNetCore`, `AzureFunctions.Events` below `Rocket.Surgery.LaunchPad.AzureFunctions`, and the joints of
+`AzureServiceBus.AzureFunctions` are below `Rocket.Surgery.LaunchPad.AzureServiceBus`.
+
 ## The packages the SDK chooses
 
 | The project references                                     | The SDK adds                                                                                                                   |

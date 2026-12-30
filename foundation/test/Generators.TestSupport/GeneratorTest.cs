@@ -244,6 +244,9 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
             ? TestProjectBuilder.Create("Server")
             : TestProjectBuilder.Create("Server").AddGlobalOption("build_property.LaunchPadApiRequireJsonContext", "false") )
            .AddPreprocessorSymbol("NET7_0_OR_GREATER")
+           // The servers are compiled as libraries, most of them without OpenAPI, which LPAD1061 is about. Its own tests (LibraryOpenApiTests) set
+           // the property to nothing, as a project that doesn't mention it has it.
+           .AddGlobalOption("build_property.LaunchPadEnableOpenApi", "false")
            .AddSources(AttributesInHostSource ? [] : [AttributeSources])
            .IgnoreHelperSources()
            .WithAnalyzer<OperationHostAnalyzer>()

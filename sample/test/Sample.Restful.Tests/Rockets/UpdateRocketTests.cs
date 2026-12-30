@@ -112,6 +112,18 @@ public class UpdateRocketTests : WebAppFixtureTest
         await Errors(problem).Should().Contain(propertyName);
     }
 
+    // The document names the type of a failure, so the client has a class for it.
+    [Test]
+    public async Task Should_Give_A_Generated_Client_The_Code_Of_A_Failure()
+    {
+        var (_, problem) = await Failure<UnprocessableEntityProblem>(() => Client.EditRocket(Guid.NewGuid(), new EditRocketRequest { SerialNumber = "short" }, if_Match: NoHeader));
+
+        var failure = problem!.Errors[nameof(EditRocketRequest.SerialNumber)].Single();
+        await failure.Should().BeOfType(typeof(ValidationError));
+        await failure.Code.Should().BeEqualTo("MinLength");
+        await failure.Arguments["Min"].Should().BeEqualTo("10");
+    }
+
     public static IEnumerable<Func<(EditRocketRequest Request, string PropertyName)>> RequiredFieldData()
     {
         yield return () => (
