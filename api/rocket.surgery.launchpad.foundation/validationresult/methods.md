@@ -3,7 +3,7 @@
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
 - Type: [ValidationResult](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationresult.md)
 - Kind: `Methods`
-- Members: `7`
+- Members: `8`
 
 What validating a value found: every rule it did not meet. A result with no [ValidationSeverity.Error](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationseverity/fields.md) is valid, whatever warnings and information it carries.
 
@@ -14,7 +14,7 @@ What validating a value found: every rule it did not meet. A result with no [Val
 
 - Name: `Equals(ValidationResult)`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/Foundation/Validation/ValidationResult.cs#L67)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Validation/ValidationResult.cs#L81)
 
 Indicates whether the current object is equal to another object of the same type.
 
@@ -45,7 +45,7 @@ public struct ValidationResult
 - Name: `Equals(object)`
 - Modifiers: `override`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/Foundation/Validation/ValidationResult.cs#L67)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Validation/ValidationResult.cs#L81)
 
 Indicates whether this instance and a specified object are equal.
 
@@ -76,7 +76,7 @@ public struct ValidationResult
 - Name: `GetHashCode`
 - Modifiers: `override`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/Foundation/Validation/ValidationResult.cs#L72-L78)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Validation/ValidationResult.cs#L86-L92)
 
 Returns the hash code for this instance.
 
@@ -152,7 +152,7 @@ public struct ValidationResult
 
 - Name: `ThrowIfInvalid`
 - Returns: [ValidationResult](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationresult.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/Foundation/Validation/ValidationResult.cs#L59)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Validation/ValidationResult.cs#L61)
 
 Throws when the value was not valid.
 
@@ -197,3 +197,27 @@ public struct ValidationResult
 ## Returns
 
 `string` -- The fully qualified type name.
+
+<a id="tounprocessableentity"></a>
+
+## ToUnprocessableEntity
+
+- Name: `ToUnprocessableEntity`
+- Returns: [UnprocessableEntity](/LaunchPad/api/rocket.surgery.launchpad.foundation/unprocessableentity.md)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/Validation/ValidationResult.cs#L74-L78)
+
+The error case a request that was not valid is answered with: the messages of the errors, by the path of their member. Warnings and information are not in it.
+
+```csharp
+public struct ValidationResult
+{
+    public UnprocessableEntity ToUnprocessableEntity()
+    {
+        // ...
+    }
+}
+```
+
+## Returns
+
+[UnprocessableEntity](/LaunchPad/api/rocket.surgery.launchpad.foundation/unprocessableentity.md) -- The error case.

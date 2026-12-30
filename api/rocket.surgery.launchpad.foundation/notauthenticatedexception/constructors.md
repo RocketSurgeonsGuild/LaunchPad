@@ -12,7 +12,7 @@ The caller isn't signed in: what a stream or a request with no response throws w
 ## NotAuthenticatedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/Foundation/NotAuthenticatedException.cs#L16)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/NotAuthenticatedException.cs#L16)
 
 Initializes a new instance of the [NotAuthenticatedException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notauthenticatedexception.md) class.
 
@@ -37,7 +37,7 @@ public class NotAuthenticatedException
 ## NotAuthenticatedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/Foundation/NotAuthenticatedException.cs#L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/NotAuthenticatedException.cs#L26)
 
 Initializes a new instance of the [NotAuthenticatedException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notauthenticatedexception.md) class.
 
@@ -65,7 +65,7 @@ public class NotAuthenticatedException
 ## NotAuthenticatedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/Foundation/NotAuthenticatedException.cs#L31)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Foundation/NotAuthenticatedException.cs#L31)
 
 Initializes a new instance of the [NotAuthenticatedException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notauthenticatedexception.md) class.
 

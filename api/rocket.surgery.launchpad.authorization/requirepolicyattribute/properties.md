@@ -14,7 +14,7 @@ Only a caller who passes the ASP.NET Core policy of this name may send the reque
 - Name: `Policy`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.874f8ab4c24c3dd1e209caa1d859b1fe1d0f4a15/src/Authorization/RequirePolicyAttribute.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.135e0456b5b86ec3902c875a68c93cfb63081097/src/Authorization/RequirePolicyAttribute.cs#L29)
 
 The name of the policy.
 
