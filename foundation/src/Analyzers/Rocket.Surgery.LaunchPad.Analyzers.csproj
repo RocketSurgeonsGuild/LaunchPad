@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
         Every LaunchPad source generator, analyzer and code fix in one analyzer assembly, packed into Rocket.Surgery.LaunchPad.Foundation
-        (docs/adr/0004-one-generator-assembly.md): property tracking, InheritFrom and Mutable, under Api/ the operation host generators,
-        their analyzer and code fix, and under Validation/ the validator generator with its analyzers and code fixes. They share one description of Keryx (../Shared/KeryxMediator.cs).
+        (docs/adr/0026-the-generators-are-one-assembly-in-areas.md). Each folder is an area; GeneratorAreaTests says which may use which.
     -->
     <PropertyGroup>
         <TargetFramework>netstandard2.0</TargetFramework>

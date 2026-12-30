@@ -67,6 +67,8 @@ public class GeneratorAreaTests
     [Arguments("Members/New.cs", "namespace Rocket.Surgery.LaunchPad.Analyzers.Members;\n/// <summary><see cref=\"Validation.ValidatorGenerator\" /></summary>\nclass New;", "Members/New.cs:2: Members may not use Validation")]
     // by a member whose type nobody names
     [Arguments("Grpc/New.cs", "using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations; namespace Rocket.Surgery.LaunchPad.Analyzers.Grpc;\nclass New { object A(OperationModel operation) => operation.AccessRules.Length; bool B(OperationModel operation) => operation.AccessRules[0].Kind == default; }", "Grpc/New.cs:2: Grpc may not use Authorization")]
+    [Arguments("Grpc/New.cs", "using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations; namespace Rocket.Surgery.LaunchPad.Analyzers.Grpc;\nclass New { bool A(HostModel<OperationModel> host) => host.Operations.Any(o => !o.AccessRules.IsEmpty); }", "Grpc/New.cs:2: Grpc may not use Authorization")]
+    [Arguments("Grpc/New.cs", "using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations; namespace Rocket.Surgery.LaunchPad.Analyzers.Grpc;\nclass New { OperationAuthorization A() => new(default, default, default, false, new([new(default, default, true)])); }", "Grpc/New.cs:2: Grpc may not use Authorization")]
     // a file that is in no area, and one whose namespace is that of another
     [Arguments("New.cs", "namespace Rocket.Surgery.LaunchPad.Analyzers;", "New.cs: is in the folder of no area")]
     [Arguments("Events/New.cs", "namespace Rocket.Surgery.LaunchPad.Analyzers.Events;", "Events/New.cs: is in the folder of no area")]
@@ -117,34 +119,32 @@ public class GeneratorAreaTests
                        return tree
                              .GetRoot()
                              .DescendantNodes(descendIntoTrivia: true)
-                             .OfType<SimpleNameSyntax>()
-                             .SelectMany(name => Named(model, name).Select(used => (name, used)))
+                             .OfType<ExpressionSyntax>()
+                             .SelectMany(expression => Named(model, expression).Select(used => (expression, used)))
                              .Where(z => z.used != area)
                              .DistinctBy(static z => z.used)
-                             .Select(z => (tree.FilePath, tree.GetLineSpan(z.name.Span).StartLinePosition.Line + 1, area, z.used))
+                             .Select(z => (tree.FilePath, tree.GetLineSpan(z.expression.Span).StartLinePosition.Line + 1, area, z.used))
                              .ToArray();
                    }
                );
     }
 
-    // The areas of what a name stands for: a namespace, a type, or a member and what it answers.
-    private static IEnumerable<string> Named(SemanticModel model, SimpleNameSyntax name)
+    // The areas of what an expression names, a namespace, a type or a member, and of what it answers, also where the code names no type.
+    private static IEnumerable<string> Named(SemanticModel model, ExpressionSyntax expression)
     {
-        var info = model.GetSymbolInfo(name);
+        var info = model.GetSymbolInfo(expression);
+        var answer = model.GetTypeInfo(expression);
         return ( info.Symbol is { } symbol ? [symbol] : info.CandidateSymbols )
               .SelectMany(
                    static z => z switch
                    {
                        INamespaceSymbol space => [space],
                        ITypeSymbol type => NamespacesOf(type),
-                       IPropertySymbol property => [property.ContainingNamespace, .. NamespacesOf(property.Type)],
-                       IFieldSymbol field => [field.ContainingNamespace, .. NamespacesOf(field.Type)],
-                       IMethodSymbol method => [method.ContainingNamespace, .. NamespacesOf(method.ReturnType)],
-                       ILocalSymbol local => NamespacesOf(local.Type),
-                       IParameterSymbol parameter => NamespacesOf(parameter.Type),
+                       IPropertySymbol or IFieldSymbol or IMethodSymbol or IEventSymbol => [z.ContainingNamespace],
                        _ => Array.Empty<INamespaceSymbol?>(),
                    }
                )
+              .Concat(new[] { answer.Type, answer.ConvertedType }.OfType<ITypeSymbol>().SelectMany(NamespacesOf))
               .Select(static z => z?.ToDisplayString())
               .OfType<string>()
               .Where(static z => z.StartsWith(Namespace + ".", StringComparison.Ordinal))

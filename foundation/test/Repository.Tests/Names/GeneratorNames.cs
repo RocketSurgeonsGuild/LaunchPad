@@ -34,7 +34,7 @@ internal static partial class GeneratorNames
     private static readonly ConcurrentDictionary<(string Path, string Text), SyntaxTree> Trees = new();
 
     private static readonly SyntaxTree Usings = CSharpSyntaxTree.ParseText(
-        "global using System; global using System.Collections.Generic; global using System.IO; global using System.Linq; global using System.Threading; global using System.Threading.Tasks;",
+        "global using System; global using System.Collections.Generic; global using System.IO; global using System.Linq; global using System.Threading; global using System.Threading.Tasks; global using Rocket.Surgery.LaunchPad.Generation;",
         Options
     );
 

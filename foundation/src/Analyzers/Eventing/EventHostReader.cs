@@ -42,7 +42,7 @@ internal static class EventHostReader
     // The settings of [EventHost] that are about the clients that connect to the application, which only some transports have.
     private static readonly string[] ClientSettings = ["Group", "RoutePrefix", "Policy", "Roles", "AuthenticationSchemes", "AllowAnonymous"];
 
-    // What MakeHostPartialCodeFix reads: an event host is static too.
+    // What MakeEventHostPartialCodeFix reads: an event host is static too.
     private static readonly ImmutableDictionary<string, string?> CodeFixProperties = ImmutableDictionary<string, string?>.Empty.Add("static", "true");
 
     /// <summary>

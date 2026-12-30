@@ -6,7 +6,7 @@ All of LaunchPad's generators, analyzers and code fixes, except those of the dom
 
 - **What a generator writes depends on what a project references, not on the package the generator came with.** The JSON context manifest lists the bodies of operations, the types of events and the cases of responses; a request has its rules from Authorization, its validator from Validation and its endpoint from its host. Those parts read the same models, and as one assembly they always have the same version of them.
 - **An application has one analyzer to load and one version to think of.** Several assemblies that share a core either each bring a copy of it or need one that every application keeps at the same version.
-- **An unused generator costs little.** Each one starts from an attribute or an interface, so a project without gRPC pays for the gRPC generators being loaded and for nothing else.
+- **An unused generator costs little.** Each one looks at the few declarations that can concern it, by an attribute, an interface or a name, so a project without gRPC pays for the gRPC generators being loaded and for nothing else.
 
 ## How it is sorted
 
@@ -28,7 +28,7 @@ Which area may use which is a table in `GeneratorAreaTests` (`foundation/test/Re
 | OpenApi       | the documents of an application                                                | Hosts                                |
 | Eventing      | event hosts, received events, design-time factories                            | Core, Json, Authorization            |
 
-The test reads what each name in the source stands for, so a type that is only the answer of a member counts as well. It also fails for a file in no area, for a namespace that isn't that of the folder, and for a line of the table nothing needs any more.
+The test reads what each expression in the source stands for and answers, so a type nobody names counts as well. It also fails for a file in no area, for a namespace that isn't that of the folder, and for a line of the table nothing needs any more. The files the assembly shares with others (`foundation/src/Shared`) are in no area and use none, so every area may use them.
 
 What two areas need goes to one that both may use. That is why the names of events are in Core, and the checks of who may call an operation host or connect to an event host are in Authorization.
 
