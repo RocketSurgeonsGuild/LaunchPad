@@ -44,9 +44,10 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
             refusal = await CheckAsync(cancellationToken).ConfigureAwait(false);
         }
         // Whatever the client says of a database that isn't there yet, or has no tables.
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception e) when (!cancellationToken.IsCancellationRequested)
         {
             _isUnreachable = true;
+            logger.LogNotChecked(e, typeof(TContext));
             return;
         }
 
@@ -184,6 +185,12 @@ internal static class TestedProviders
 
 internal static partial class Log
 {
+    [LoggerMessage(
+        LogLevel.Warning,
+        "The database of {DbContext} could not be asked for what the outbox and the inbox need of it when the application started. It is checked before they first use it"
+    )]
+    public static partial void LogNotChecked(this ILogger logger, Exception exception, Type dbContext);
+
     [LoggerMessage(
         LogLevel.Warning,
         "The outbox and the inbox of {DbContext} use {Provider}, which LaunchPad isn't tested on. Its database passed the check of what they need, but that can't tell what the database does when a statement fails, so try out what the application counts on"

@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
@@ -444,17 +445,27 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
     [Test]
     public async Task Should_Give_Up_On_All_The_Pushes_Of_A_Commit_Together()
     {
-        var clients = new Clients { OnPush = _ => new TaskCompletionSource().Task };
-        using var host = Build(clients);
+        var (time, pushing) = (new FakeTimeProvider(), new TaskCompletionSource());
+        var clients = new Clients
+        {
+            OnPush = _ =>
+            {
+                pushing.TrySetResult();
+                return new TaskCompletionSource().Task;
+            },
+        };
+        using var host = Build(clients, services => services.AddSingleton<TimeProvider>(time));
         await using var app = new Scope(host);
         await app.Publish("1");
         await app.Publish("2");
         await app.Publish("3");
 
-        var started = Stopwatch.GetTimestamp();
-        await app.Save();
+        var saving = Task.Run(() => app.Save(), Cancellation);
+        await pushing.Task.WaitAsync(Cancellation);
+        // Once for all of them.
+        time.Advance(TimeSpan.FromSeconds(10));
+        await saving.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
 
-        await ( Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(19) ).Should().BeTrue();
         await Logs.Of(LogLevel.Error).Count().Should().BeEqualTo(3);
         await ( await Waiting(host) ).Should().BeEqualTo(3);
     }

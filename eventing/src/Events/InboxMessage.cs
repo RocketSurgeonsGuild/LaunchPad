@@ -59,8 +59,9 @@ public class InboxMessage
     /// <param name="eventName">The event's name on the wire.</param>
     /// <param name="source">Which application published the event, or null when the message doesn't say.</param>
     /// <param name="eventId">The ID of the event's publish.</param>
-    /// <returns>The message, with the time of now.</returns>
-    public static InboxMessage Create(string subscription, string eventName, string? source, string eventId)
+    /// <param name="handledAt">When its handler begins, which is now, by the application's <see cref="TimeProvider" />.</param>
+    /// <returns>The message.</returns>
+    public static InboxMessage Create(string subscription, string eventName, string? source, string eventId, DateTimeOffset handledAt)
     {
         ArgumentException.ThrowIfNullOrEmpty(subscription);
         ArgumentException.ThrowIfNullOrEmpty(eventName);
@@ -73,7 +74,7 @@ public class InboxMessage
             EventName = eventName,
             Source = Storable(source),
             EventId = Storable(eventId),
-            HandledAt = DateTime.UtcNow,
+            HandledAt = handledAt.UtcDateTime,
         };
     }
 

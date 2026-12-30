@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 internal sealed partial class EventPublisher(IServiceProvider services, TimeProvider timeProvider, ILogger<EventPublisher> logger) : IEventPublisher
 {
-    // Longer than a client or a backplane that works takes, as a commit waits for it.
+    // Longer than a client or a backplane that works takes, as a commit or the one who publishes waits for it.
     internal static readonly TimeSpan PushTimeout = TimeSpan.FromSeconds(10);
 
     public async ValueTask PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken)
@@ -46,14 +46,14 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
             return;
         }
 
-        var pushes = pushers is [] ? null : new EventPushes(typeof(TEvent), published.Id, giveUp => PushCommittedAsync(pushers, published, giveUp));
+        var pushes = pushers is [] ? null : new EventPushes(typeof(TEvent), published.Id, timeProvider, giveUp => PushCommittedAsync(pushers, published, giveUp));
         // An outbox that fails to keep the event never reports a commit, so the event isn't pushed either: nobody could say whether it happened.
         var failures = await ForEachAsync(outboxes, outbox => outbox.AddAsync(published, pushes?.WaitForCommit(), cancellationToken), cancellationToken)
            .ConfigureAwait(false);
         if (pushes is { })
         {
             if (outboxes is []) JoinTransactions(pushes);
-            if (pushes.Release()) failures.AddRange(await ForEachAsync(pushers, pusher => pusher.PushAsync(published, cancellationToken), cancellationToken).ConfigureAwait(false));
+            if (pushes.Release()) failures.AddRange(await ForEachAsync(pushers, pusher => PushInTimeAsync(pusher, published, CancellationToken.None, cancellationToken), cancellationToken).ConfigureAwait(false));
         }
 
         if (failures is [var only]) ExceptionDispatchInfo.Throw(only);
@@ -73,25 +73,46 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
     private async ValueTask PushCommittedAsync<TEvent>(IEventPusher<TEvent>[] pushers, PublishedEvent<TEvent> published, CancellationToken giveUp)
         where TEvent : notnull
     {
-        foreach (var failure in await ForEachAsync(pushers, pusher => PushInTimeAsync(pusher, published, giveUp), CancellationToken.None).ConfigureAwait(false))
+        foreach (var failure in await ForEachAsync(pushers, pusher => PushInTimeAsync(pusher, published, giveUp, CancellationToken.None), CancellationToken.None).ConfigureAwait(false))
         {
             LogNotPushed(failure, typeof(TEvent), published.Id);
         }
     }
 
-    private async ValueTask PushInTimeAsync<TEvent>(IEventPusher<TEvent> pusher, PublishedEvent<TEvent> published, CancellationToken giveUp)
+    // It is given up after its own time or that of all the pushes of a commit (giveUp), which fails it, and with the caller, who has cancelled it.
+    private async ValueTask PushInTimeAsync<TEvent>(IEventPusher<TEvent> pusher, PublishedEvent<TEvent> published, CancellationToken giveUp, CancellationToken cancellationToken)
         where TEvent : notnull
     {
         using var timeout = new CancellationTokenSource(PushTimeout, timeProvider);
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, giveUp);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, giveUp, cancellationToken);
+        var push = pusher.PushAsync(published, limit.Token).AsTask();
         try
         {
-            // One that doesn't look at its token is left to itself.
-            await pusher.PushAsync(published, limit.Token).AsTask().WaitAsync(limit.Token).ConfigureAwait(false);
+            await push.WaitAsync(limit.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException e) when (limit.IsCancellationRequested)
         {
-            throw new TimeoutException($"{pusher.GetType()} did not push it in time.", e);
+            // One that doesn't look at its token is left to itself. It may have failed at this very moment too.
+#pragma warning disable CA2025 // Its token is cancelled by now, and stays so when the source is disposed.
+            _ = LogLateAsync(push, pusher.GetType(), typeof(TEvent), published.Id);
+#pragma warning restore CA2025
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new TimeoutException($"{pusher.GetType()} did not push {typeof(TEvent)} within {PushTimeout.TotalSeconds:0} seconds, so it was given up.", e);
+        }
+    }
+
+    // Nobody waits for it any more, so nobody else would hear of what it says.
+    private async Task LogLateAsync(Task push, Type pusher, Type eventType, string eventId)
+    {
+        try
+        {
+            await push.ConfigureAwait(false);
+        }
+        // It looked at its token after all.
+        catch (OperationCanceledException) { }
+        catch (Exception e)
+        {
+            LogFailedLate(e, pusher, eventType, eventId);
         }
     }
 
@@ -119,4 +140,7 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
 
     [LoggerMessage(LogLevel.Error, "{EventType} ({EventId}) was committed, but an event host could not push it to its clients")]
     private partial void LogNotPushed(Exception exception, Type eventType, string eventId);
+
+    [LoggerMessage(LogLevel.Error, "{Pusher} was given up while it pushed {EventType} ({EventId}), and failed later")]
+    private partial void LogFailedLate(Exception exception, Type pusher, Type eventType, string eventId);
 }

@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 /// <summary>
 ///     The inbox in the table of a DbContext, as the one that cleans it sees it. <see cref="EventInbox{TContext,TRequest}" /> fills it.
 /// </summary>
-internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDatabase<TContext> database) : IInboxStore
+internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDatabase<TContext> database, TimeProvider timeProvider) : IInboxStore
     where TContext : DbContext
 {
     public async Task VerifyAsync(CancellationToken cancellationToken)
@@ -31,7 +31,7 @@ internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDa
     // and neither does a delete by key. By this instance's clock, as the rows are written by an instance's too.
     public Task<int> DeleteAsync(TimeSpan retention, int count, CancellationToken cancellationToken)
     {
-        var before = DateTime.UtcNow - retention;
+        var before = timeProvider.GetUtcNow().UtcDateTime - retention;
         return scopes.WithContextAsync<TContext, int>(
             async (context, token) =>
             {

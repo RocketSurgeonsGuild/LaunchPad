@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -67,8 +68,8 @@ public partial class DocumentOutboxTests
     [Test]
     public async Task Should_Send_When_The_Lease_Took_Long_To_Get()
     {
-        var (database, broker) = (new DocumentDatabase { FirstLeaseTakes = TimeSpan.FromSeconds(1.2) }, new Broker());
-        await using var services = Services(database, broker, options => options.LeaseDuration = TimeSpan.FromSeconds(2));
+        var (database, broker) = (new DocumentDatabase { FirstLeaseTakes = TimeSpan.FromSeconds(40) }, new Broker());
+        await using var services = Services(database, broker, options => options.LeaseDuration = TimeSpan.FromMinutes(1));
 
         await Launch(services, "39A", save: true);
         await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
@@ -80,8 +81,8 @@ public partial class DocumentOutboxTests
     [Test]
     public async Task Should_Say_So_And_Let_Another_Send_When_The_Lease_Always_Comes_Too_Late()
     {
-        var (database, slow, fast, logs) = (new DocumentDatabase { EveryLeaseTakes = TimeSpan.FromSeconds(0.6) }, new Broker(), new Broker(), new Warnings());
-        await using var services = Services(database, slow, options => options.LeaseDuration = TimeSpan.FromSeconds(1), logs.AddTo);
+        var (database, slow, fast, logs) = (new DocumentDatabase { EveryLeaseTakes = TimeSpan.FromSeconds(31) }, new Broker(), new Broker(), new Warnings());
+        await using var services = Services(database, slow, options => options.LeaseDuration = TimeSpan.FromMinutes(1), logs.AddTo);
         await using var others = Services(database, fast);
         await Launch(services, "39A", save: true);
 
@@ -100,13 +101,13 @@ public partial class DocumentOutboxTests
     [Test]
     public async Task Should_End_A_Run_When_Reading_Uses_Up_The_Lease()
     {
-        var (database, broker, logs) = (new DocumentDatabase { ReadTakes = TimeSpan.FromSeconds(1.1) }, new Broker(), new Warnings());
+        var (database, broker, logs) = (new DocumentDatabase { ReadTakes = TimeSpan.FromSeconds(61) }, new Broker(), new Warnings());
         await using var services = Services(
             database,
             broker,
             options =>
             {
-                options.LeaseDuration = TimeSpan.FromSeconds(1);
+                options.LeaseDuration = TimeSpan.FromMinutes(1);
                 options.BatchSize = 1;
             },
             logs.AddTo
@@ -139,6 +140,7 @@ public partial class DocumentOutboxTests
     private static ServiceProvider Services(DocumentDatabase database, Broker broker, Action<OutboxOptions>? configure = null, Action<IServiceCollection>? configureServices = null)
     {
         var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(database.Time);
         if (configure is { }) services.Configure(configure);
         services.Configure<JsonSerializerOptions>(
             options =>
@@ -212,6 +214,9 @@ public partial class DocumentOutboxTests
 
         public Guid? Holder { get; private set; }
 
+        /// <summary>The clock of the application, which goes on while the database takes its time.</summary>
+        public FakeTimeProvider Time { get; } = new();
+
         public Task VerifyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
         public TimeSpan FirstLeaseTakes { get; set; }
@@ -220,12 +225,12 @@ public partial class DocumentOutboxTests
 
         public TimeSpan ReadTakes { get; init; }
 
-        public async Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken)
+        public Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken)
         {
             var takes = FirstLeaseTakes;
             FirstLeaseTakes = TimeSpan.Zero;
-            await Task.Delay(takes + EveryLeaseTakes, cancellationToken);
-            return ( Holder ??= holder ) == holder;
+            Time.Advance(takes + EveryLeaseTakes);
+            return Task.FromResult(( Holder ??= holder ) == holder);
         }
 
         public Task ReleaseLeaseAsync(Guid holder, CancellationToken cancellationToken)
@@ -234,16 +239,17 @@ public partial class DocumentOutboxTests
             return Task.CompletedTask;
         }
 
-        public async Task<IReadOnlyList<OutboxMessage>> ReadAsync(int count, IReadOnlyCollection<OutboxRoute> except, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<OutboxMessage>> ReadAsync(int count, IReadOnlyCollection<OutboxRoute> except, CancellationToken cancellationToken)
         {
-            await Task.Delay(ReadTakes, cancellationToken);
-            return
+            Time.Advance(ReadTakes);
+            IReadOnlyList<OutboxMessage> read =
             [
                 .. Documents.Values.SelectMany(document => document.Outbox.Select(message => Read(document, message, null)))
                             .Where(message => message.RefusedAt is null && !except.Contains(new(message.EventHost, message.EventName)))
                             .OrderBy(message => message.Time)
                             .Take(count),
             ];
+            return Task.FromResult(read);
         }
 
         public Task DeleteAsync(IReadOnlyCollection<OutboxMessage> messages, CancellationToken cancellationToken)
