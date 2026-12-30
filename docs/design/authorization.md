@@ -88,11 +88,11 @@ In `Rocket.Surgery.LaunchPad.Foundation`: `NotAuthenticatedException` (401), bes
 
 ## Packages
 
-| Package                                               | Depends on                                                             | What it adds                                                  |
-| ----------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `Rocket.Surgery.LaunchPad.Authorization`              | Foundation, Keryx, the package `Microsoft.AspNetCore.Authorization`    | the attributes, the check, the service identity               |
-| `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`   | the one above, LaunchPad.AspNetCore, the ASP.NET Core shared framework | the caller, the refusal at the endpoint, the OpenAPI security |
-| `Rocket.Surgery.LaunchPad.Authorization.HotChocolate` | the first one, LaunchPad.HotChocolate                                  | the caller of a GraphQL field, and the directives             |
+| Package                                               | Depends on                                                             | What it adds                                      |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------- |
+| `Rocket.Surgery.LaunchPad.Authorization`              | Foundation, Keryx, the package `Microsoft.AspNetCore.Authorization`    | the attributes, the check, the service identity   |
+| `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`   | the one above, LaunchPad.AspNetCore, the ASP.NET Core shared framework | the caller, the refusal at the endpoint           |
+| `Rocket.Surgery.LaunchPad.Authorization.HotChocolate` | the first one, LaunchPad.HotChocolate                                  | the caller of a GraphQL field, and the directives |
 
 `Microsoft.AspNetCore.Authorization` is an ordinary package without the ASP.NET Core shared framework, so a worker or console application can use it. No other LaunchPad package depends on these three. The analyzers and generators are in LaunchPad's one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)) and do nothing where the package isn't referenced.
 
@@ -300,6 +300,8 @@ The rules are combined into alternatives. Each `[RequireScope]` adds its scopes 
 | gRPC     | nothing. There is no standard for scopes on a method                                                                                                                                                                              |
 
 `[RequireSignedIn]` and a named policy publish only that the caller must be signed in. An `[AllowAnonymousRequest]` operation publishes no requirement. In GraphQL, a request whose rules name scopes has `@requiresScopes` alone, since nobody has a scope without signing in, and any other request with a rule has `@authenticated`. A `[RequireAnyScope]` with a name the generator can't read is left out: a gateway that goes by the schema would refuse a caller who has that scope. A `[RequireScope]` with such a name shows the others, which asks for less than the mediator does. `ScopeAlternatives` (`foundation/src/Analyzers/Authorization`) does the combining for every document. An operation's own `Policy` and `Roles` publish 401 and 403, as today.
+
+The generated transformer of an operation leaves its alternatives on the operation, and `SecurityRequirementFilter` in the OpenAPI package writes the requirements once the document is complete, because an application usually declares its scheme in a document transformer. Of several schemes those with scopes of their own are used (OAuth 2.0 and OpenID Connect), and else all of them. An application that has ASP.NET Core's OpenAPI package without LaunchPad's gets no requirements. Where an operation names its `AuthenticationSchemes` and the document declares schemes of the same names, those are used, as its endpoint takes no other. Where the application asks for a scheme in the whole document, an operation with `AllowAnonymous = true` says `security: []`. One whose request has `[AllowAnonymousRequest]` alone doesn't: its endpoint may still ask for a sign-in, with a fallback policy for example. A hand-written endpoint with `RequireAccessOf` publishes nothing: LaunchPad doesn't describe who may call a hand-written endpoint today either.
 
 ## Diagnostics
 

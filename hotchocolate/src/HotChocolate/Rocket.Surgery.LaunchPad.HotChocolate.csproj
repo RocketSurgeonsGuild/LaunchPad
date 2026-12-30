@@ -5,7 +5,7 @@
         Not IsAotCompatible: Hot Chocolate's server isn't usable under native AOT yet (ChilliCream/graphql-platform#10566, and HotChocolate.Data
         isn't AOT compatible). docs/src/content/docs/guides/json-and-native-aot.md has the details.
     -->
-    <PackageDescription>Dovetail joints that set up a Hot Chocolate GraphQL server with instrumentation and an error filter, plus a Void scalar and nested type naming.</PackageDescription>
+    <PackageDescription>Dovetail joints that set up a Hot Chocolate GraphQL server with instrumentation, an error filter and nested type naming.</PackageDescription>
     <PackageTags>$(PackageTags);dovetail;hotchocolate;graphql;graphql-server;filtering</PackageTags>
   </PropertyGroup>
   <ItemGroup>

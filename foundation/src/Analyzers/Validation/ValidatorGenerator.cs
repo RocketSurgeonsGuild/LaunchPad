@@ -73,6 +73,31 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(types, static (output, result) => Report(output, result.Diagnostics));
         context.RegisterSourceOutput(contributors, static (output, result) => Report(output, result.Diagnostics));
 
+        // LPAD1045: a request that has a validator, wherever its rules are declared, and whose response can't carry the failures.
+        var unanswered = context
+                        .SyntaxProvider.CreateSyntaxProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: not null }, static (syntax, _) => ValidatedResponses.Unanswered(syntax))
+                        .Where(static z => z is not null)
+                        .Select(static (z, _) => z!)
+                        .Combine(enabled)
+                        .Where(static z => z.Right)
+                        .Select(static (z, _) => z.Left);
+        context.RegisterSourceOutput(
+            unanswered
+               .Collect()
+               .Combine(typeModels.Collect())
+               .Combine(inOrder),
+            static (output, all) =>
+            {
+                var ((requests, attributed), contributed) = all;
+                if (requests.IsEmpty) return;
+                var validated = new HashSet<string>(Resolver.Resolve(attributed, contributed).Models.Select(static z => z.Target.Type), StringComparer.Ordinal);
+                foreach (var request in requests.Where(z => validated.Contains(z.Type)))
+                {
+                    output.ReportDiagnostic(request.Diagnostic.ToDiagnostic());
+                }
+            }
+        );
+
         // The rules that can't be carried are known once the models are together, and where they are said to be only from what was read.
         context.RegisterSourceOutput(
             validators.Select(static (all, _) => all.Uncarried).Combine(types.Collect()).Combine(contributors.Collect()),

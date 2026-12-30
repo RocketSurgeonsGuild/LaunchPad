@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers;
 ///     property of the request that can be changed, <c>ApplyChanges</c>, <c>ResetChanges</c>, <c>GetChangedState</c> and <c>TrackChanges</c>.
 /// </summary>
 [Generator]
-public class PropertyTrackingGenerator : IIncrementalGenerator
+public sealed class PropertyTrackingGenerator : IIncrementalGenerator
 {
     /// <summary>What the generated part of a declaration needs, read from its symbols: text and flags only, compared by value.</summary>
     private sealed record TrackingModel(

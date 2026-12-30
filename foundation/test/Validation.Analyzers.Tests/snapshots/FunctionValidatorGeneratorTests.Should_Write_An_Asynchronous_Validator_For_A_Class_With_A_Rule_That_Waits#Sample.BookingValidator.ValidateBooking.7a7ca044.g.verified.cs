@@ -19,6 +19,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         internal async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> ValidateBooking_Serial(global::Sample.Booking __instance, string __value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink, global::System.Threading.CancellationToken __cancellationToken)
         {
+            if (__sink.IsDone) return __sink;
             {
                 var __start = __sink.Count;
                 if (__sink.Count == __start && !global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(__value))
@@ -50,6 +51,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         internal void ValidateBooking_Pad(string? __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(__value))
                 {

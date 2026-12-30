@@ -88,7 +88,7 @@ public static class MemberRulesExtensions
     /// </param>
     /// <param name="options">The pattern's options, a constant.</param>
     /// <returns>The rules of the member.</returns>
-    [ValidationRule(typeof(Rule), nameof(Rule.Matches))]
+    [ValidationRule(typeof(Rule), nameof(Rule.MatchesInTime))]
     public static IMemberRules<T, TMember> Matches<T, TMember>(this IMemberRules<T, TMember> rules, [StringSyntax(StringSyntaxAttribute.Regex)] string pattern, RegexOptions options = RegexOptions.None)
         where TMember : IEquatable<string>? => rules;
 
@@ -98,7 +98,7 @@ public static class MemberRulesExtensions
     ///     The regular expression: a property or method the regular expression generator writes. It is used as it is, and no document states it.
     /// </param>
     /// <returns>The rules of the member.</returns>
-    [ValidationRule(typeof(Rule), nameof(Rule.Matches))]
+    [ValidationRule(typeof(Rule), nameof(Rule.MatchesInTime))]
     public static IMemberRules<T, TMember> Matches<T, TMember>(this IMemberRules<T, TMember> rules, Regex pattern)
         where TMember : IEquatable<string>? => rules;
 

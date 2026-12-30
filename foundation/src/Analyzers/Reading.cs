@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 

@@ -19,6 +19,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateLineCopy_Count(int __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.GreaterThan(__value, 0))
                 {
