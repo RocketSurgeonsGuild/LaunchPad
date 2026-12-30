@@ -23,6 +23,27 @@ linters. It needs no build of LaunchPad and takes seconds:
 dotnet run --project test/Repository.Tests
 ```
 
+## Coverage
+
+CI measures what the tests of the `pipeline` job cover of each package and compares it with that package's floor in
+[`build/coverage-floors.json`](build/coverage-floors.json): the least percentage of its lines and of its branches. The job fails and names the package
+when
+
+- it covers less than its floor. Add a test for what is no longer covered.
+- it has no floor, as a new package doesn't.
+- it covers so much more that its floor is out of date: 2 percent or more above the floor it would get now, which is half a percent below what is
+  covered, rounded down.
+- a floor belongs to no package, as after a rename. Rename the floor with the package.
+
+For the last three the error ends with what the file has to say, and the `coverage` artifact of the run has it as `coverage-floors.json`. It never
+lowers a floor. Lowering one, or removing that of a package that is gone, is an edit of the file by hand, which a reviewer sees; say in the pull
+request why. Take the numbers from CI: a run on a dev machine may leave out the tests that need Docker, so `mise run build` only warns there.
+
+[`test/coverage.runsettings`](test/coverage.runsettings) says what is measured: every assembly named `Rocket.Surgery.LaunchPad.*`, async methods,
+iterators, local functions and lambdas included, and nothing a generator writes. The suites that build applications of their own (`Sdk.Tests`,
+`Hosting.Tests` and `Sample.AppHost.Tests`) add nothing to it, and neither do the native AOT tests. What LaunchPad writes into a project from a
+template isn't measured either, as an application's own report leaves it out: keep logic in a package's compiled code and have the template call it.
+
 ## Target frameworks
 
 LaunchPad targets .NET 11 and later. The frameworks are declared once, in [`Directory.Build.props`](Directory.Build.props):
