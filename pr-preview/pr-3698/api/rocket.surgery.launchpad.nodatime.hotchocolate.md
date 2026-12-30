@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.NodaTime.HotChocolate
 
 - Package: `Rocket.Surgery.LaunchPad.NodaTime.HotChocolate`
-- Version: `2.0.1-pr.1505`
+- Version: `2.0.1-pr.1520`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3698-merge.Sha.6913ef11879b20e5be0e4b2e21931f1c1d6c20f3/src/NodaTime.HotChocolate)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3698-merge.Sha.13bc0d142a964b73636fa221193f923e2cd9461e/src/NodaTime.HotChocolate)
 - NuGet: [Rocket.Surgery.LaunchPad.NodaTime.HotChocolate](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.NodaTime.HotChocolate)
 
 ## Namespaces

@@ -14,7 +14,7 @@ Tells a build that runs the application to write its OpenAPI and AsyncAPI docume
 - Name: `IsRunning`
 - Modifiers: `static` `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.6913ef11879b20e5be0e4b2e21931f1c1d6c20f3/src/Foundation.Events/DocumentBuild.cs#L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.13bc0d142a964b73636fa221193f923e2cd9461e/src/Foundation.Events/DocumentBuild.cs#L32)
 
 Whether this process is a build that writes the application's documents.
 

@@ -15,7 +15,7 @@ Registers an outbox and what sends it. A package that keeps outboxes in a databa
 - Name: `TryAddOutbox(IServiceCollection, string, Func<IServiceProvider, IOutboxStore>)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.6913ef11879b20e5be0e4b2e21931f1c1d6c20f3/src/Foundation.Events/OutboxRegistrationExtensions.cs#L27-L48)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.13bc0d142a964b73636fa221193f923e2cd9461e/src/Foundation.Events/OutboxRegistrationExtensions.cs#L27-L48)
 
 Adds an outbox, with an [IOutboxSender](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation.events/ioutboxsender.md) of its own and the background service that sends every outbox of the application.
 
@@ -53,7 +53,7 @@ public static class OutboxRegistrationExtensions
 - Name: `TryAddOutboxRoute(IServiceCollection, string, OutboxRoute, Func<IServiceProvider, IEventSender>)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.6913ef11879b20e5be0e4b2e21931f1c1d6c20f3/src/Foundation.Events/OutboxRegistrationExtensions.cs#L61-L68)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.13bc0d142a964b73636fa221193f923e2cd9461e/src/Foundation.Events/OutboxRegistrationExtensions.cs#L61-L68)
 
 Says what sends an event that is kept in an outbox.
 

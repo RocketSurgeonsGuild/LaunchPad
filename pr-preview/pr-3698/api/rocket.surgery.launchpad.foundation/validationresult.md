@@ -2,10 +2,10 @@
 
 - Kind: `struct`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1505`
+- Version: `2.0.1-pr.1520`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.6913ef11879b20e5be0e4b2e21931f1c1d6c20f3/src/Foundation/Validation/ValidationResult.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3698-merge.Sha.13bc0d142a964b73636fa221193f923e2cd9461e/src/Foundation/Validation/ValidationResult.cs)
 - Implements: `IEquatable<ValidationResult>`
 
 What validating a value found: every rule it did not meet. A result with no [ValidationSeverity.Error](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation/validationseverity/fields.md) is valid, whatever warnings and information it carries.
@@ -43,3 +43,4 @@ public sealed readonly struct ValidationResult
 - [op_Inequality(ValidationResult, ValidationResult)](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation/validationresult/methods.md#op-inequality-validationresult-validationresult) : `bool` `static`
 - [ThrowIfInvalid](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation/validationresult/methods.md#throwifinvalid) : [ValidationResult](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation/validationresult.md) -- Throws when the value was not valid.
 - [ToString](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation/validationresult/methods.md#tostring) : `string` -- Returns the fully qualified type name of this instance.
+- [ToUnprocessableEntity](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation/validationresult/methods.md#tounprocessableentity) : [UnprocessableEntity](/LaunchPad/pr-preview/pr-3698/api/rocket.surgery.launchpad.foundation/unprocessableentity.md) -- The error case a request that was not valid is answered with: the messages of the errors, by the path of their member. Warnings and information are not in it.
