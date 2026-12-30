@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        The caller of a GraphQL server's fields, wired by its joints: over HTTP, over WebSockets, in a subscription's events and in process. The
+        mutations are generated, with the directives their requests' rules publish.
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+        <!-- An application's build writes its JSON context from the manifests of its references; a test project has to ask for it. -->
+        <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Authorization.AspNetCore\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" IncludeAssets="all" />
+        <ProjectReference Include="..\..\src\Authorization.HotChocolate\Rocket.Surgery.LaunchPad.Authorization.HotChocolate.csproj" IncludeAssets="all" />
+        <PackageReference Include="HotChocolate.AspNetCore" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Keryx" />
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
+        <DovetailHost
+            Include="WebApplication"
+            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+    </ItemGroup>
+    <!-- What Foundation's package adds through NuGet for the operation host generators; a project reference doesn't import it. -->
+    <Import Project="..\..\src\Foundation\build\Rocket.Surgery.LaunchPad.Operations.targets" />
+    <!-- Hot Chocolate's global using, whose Path collides with System.IO's in the code of Joinery.Dovetail.Hosting, as in Sample.Graphql. -->
+    <Target Name="RemoveHotChocolateGlobalUsing" BeforeTargets="GenerateGlobalUsings">
+        <ItemGroup>
+            <Using Remove="HotChocolate" />
+        </ItemGroup>
+    </Target>
+    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
+    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+        </ItemGroup>
+    </Target>
+</Project>

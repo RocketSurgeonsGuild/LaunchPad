@@ -46,6 +46,7 @@ internal sealed class CodePrinter
         "HotChocolate.Execution.Configuration",
         "HotChocolate.Resolvers",
         "HotChocolate.Types",
+        "HotChocolate.Types.Composite",
         "Microsoft.AspNetCore.Authorization",
         "Microsoft.AspNetCore.Builder",
         "Microsoft.AspNetCore.Http",

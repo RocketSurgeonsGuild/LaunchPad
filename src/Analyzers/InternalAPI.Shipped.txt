@@ -79,6 +79,7 @@ const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer.Req
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer.RulesProperty = "rules" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.ForeignOnNotification = "notification is published; whoever sends the request whose handler publishes it is asked, so put what it asks for in a policy and name it with [RequirePolicy] on that request" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.ForeignOnRequest = "request is sent; put what it asks for in a policy and name it with [RequirePolicy] on the request" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.Most = 16 -> int
 const Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.DesignTimeFactoryAnalyzer.DbContextProperty = "DbContext" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.DesignTimeFactoryAnalyzer.RemovalProperty = "Removal" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.DesignTimeFactoryReader.AddLaunchPadEvents = "AddLaunchPadEvents" -> string!
@@ -202,6 +203,9 @@ override Rocket.Surgery.LaunchPad.Analyzers.Authorization.BehaviorOrder.GetHashC
 override Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCases.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCases.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCases.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplicationCall.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventDeprecationModel.Equals(object? obj) -> bool
@@ -1198,6 +1202,15 @@ Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes.Contains(Microsoft
 Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes.Libraries(Microsoft.CodeAnalysis.Compilation! compilation) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.IAssemblySymbol!>!
 Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes.RequestTypes(System.Collections.Immutable.ImmutableHashSet<Microsoft.CodeAnalysis.ISymbol!>! requests) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes.Within(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> Microsoft.CodeAnalysis.INamedTypeSymbol?
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives!
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.Alternatives.get -> System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<string!>>
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.Alternatives.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.Deconstruct(out System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<string!>> Alternatives, out bool IsCut) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.Equals(Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.IsCut.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.IsCut.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.ScopeAlternatives(System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<string!>> Alternatives, bool IsCut) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated
 Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.Attribute.get -> Microsoft.CodeAnalysis.AttributeData!
 Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.Attribute.init -> void
@@ -2455,6 +2468,9 @@ static Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCases.Read(Micros
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.RefusalCases.ResponseOf(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> Microsoft.CodeAnalysis.ITypeSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes.Find(Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes?
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.RequestTypes.References(Microsoft.CodeAnalysis.IAssemblySymbol! assembly, string! name) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.Of(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel!>! rules) -> Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives!
+static Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives? left, Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives? left, Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated left, Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated left, Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplicationCall.operator !=(Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplicationCall left, Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplicationCall right) -> bool
