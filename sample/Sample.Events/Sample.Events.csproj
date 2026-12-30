@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        The events of Sample.LaunchControl and Sample.Tracking: the contract the two services share. The events are plain types, so this project
+        references no transport, no database and no mediator. Foundation's analyzer lists each [Event] in the assembly, and the build of each
+        service writes its JSON context from that list.
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+    </ItemGroup>
+</Project>

@@ -11,7 +11,6 @@ from another handler. A request that states nothing is a build error, and is ref
 The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324)). This page describes what works: the rules,
 the check in the mediator, and [ASP.NET Core](#aspnet-core). These parts are not there yet:
 
-- rules at the endpoints that LaunchPad generates, where the mediator alone refuses for now;
 - the caller of a GraphQL field;
 - received events, which an application with this package **refuses** for now.
 
@@ -221,7 +220,8 @@ it, and the application calls `AddAuthentication()` as ever. A provider the appl
 ### Rules at an endpoint
 
 The mediator refuses when the request is sent, which is after the body was read and whatever else the endpoint does first. An endpoint can ask
-the same rules before that:
+the same rules before that. The Minimal API endpoints, controller actions and gRPC methods that
+[LaunchPad generates](../../guides/api-generators/#authorization) do so by themselves. On an endpoint you write, call `RequireAccessOf`:
 
 ```csharp
 app.MapPost("/launches/{id}", (Guid id, ISender sender) => sender.Send(new LaunchRocket.Request(id))).RequireAccessOf<LaunchRocket.Request>();

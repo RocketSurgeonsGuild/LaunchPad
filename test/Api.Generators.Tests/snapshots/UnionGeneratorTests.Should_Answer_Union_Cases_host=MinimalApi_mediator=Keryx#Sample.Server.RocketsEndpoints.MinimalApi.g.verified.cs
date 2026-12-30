@@ -67,6 +67,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("GetRocket");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureGetRocket(endpoint);
             }
 
@@ -84,6 +85,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("ListLaunches");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureListLaunches(endpoint);
             }
 
@@ -102,6 +104,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(409, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("CreateRocket");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureCreateRocket(endpoint);
             }
 
@@ -118,6 +121,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("DeleteRocket");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureDeleteRocket(endpoint);
             }
 
@@ -136,6 +140,7 @@ namespace Sample.Server
                 endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
                 endpoint.WithName("LaunchRocket");
                 endpoint.WithGroupName("internal");
+                endpoint.DisableCookieRedirect();
                 ConfigureLaunchRocket(endpoint);
             }
 

@@ -36,11 +36,17 @@ internal static class OpenApiEmit
 
     private static readonly int[] ChallengeStatuses = [401, 403];
 
-    /// <summary>The statuses an operation that requires authorization answers besides its own: 401 and 403, unless a union case already does.</summary>
+    /// <summary>
+    ///     The statuses an operation that requires authorization, or whose request has an access rule, answers besides its own: 401 and 403,
+    ///     unless a union case already does. An access rule answers them with problem details, and ASP.NET Core's authorization without a body.
+    /// </summary>
     public static IEnumerable<int> AuthorizationStatuses(OperationModel operation) =>
-        operation.RequiresAuthorization
+        operation.RequiresAuthorization || operation.HasAccessRules
             ? ChallengeStatuses.Where(s => operation.Union?.Errors.All(e => e.StatusCode != s) ?? true)
             : [];
+
+    // A 401 of the endpoint names the schemes in WWW-Authenticate; one of the mediator alone doesn't.
+    private static bool Challenges(HostModel host, OperationModel operation) => operation.RequiresAuthorization || host.GuardsEndpoint(operation);
 
     /// <summary>Whether the operation's document needs anything the metadata can't say.</summary>
     public static bool NeedsTransformer(HostModel host, OperationModel operation) =>
@@ -51,7 +57,7 @@ internal static class OpenApiEmit
          || operation.RetryAfterMember is { }
          || ServerEmit.RequiresEntityTag(operation)
          || operation.Paging != PageKind.None
-         || operation.RequiresAuthorization
+         || Challenges(host, operation)
          || CaseStatuses(operation).Any()
          || operation.Members.Any(m => !m.Rules.IsEmpty)
          || EnumParameters(operation).Any()
@@ -85,7 +91,7 @@ internal static class OpenApiEmit
     ///     from its JSON name as well as its C# name (the Minimal API request delegates do; MVC's model binding only takes the C# names,
     ///     ignoring case).
     /// </summary>
-    public static CodeMethod Transformer(OperationModel operation, string name, string helpers, CodeModifiers modifiers, bool bindsEnumJsonNames)
+    public static CodeMethod Transformer(HostModel host, OperationModel operation, string name, string helpers, CodeModifiers modifiers, bool bindsEnumJsonNames)
     {
         var statements = new List<CodeStatement>();
         var openApi = $"{helpers}.ApiOpenApi";
@@ -102,7 +108,7 @@ internal static class OpenApiEmit
         if (operation.IsConditionalGet) statements.Add(Statement(Invoke(Member(openApi, "NotModified"), Id(Operation), success)));
         if (operation.RetryAfterMember is { }) statements.Add(Statement(Invoke(Member(openApi, "RetryAfter"), Id(Operation), success)));
         if (operation.Paging != PageKind.None) statements.Add(Statement(Invoke(Member(openApi, operation.Paging == PageKind.Cursor ? "CursorPageLinks" : "OffsetPageLinks"), Id(Operation), success)));
-        if (operation.RequiresAuthorization) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
+        if (Challenges(host, operation)) statements.Add(Statement(Invoke(Member(openApi, "Authenticate"), Id(Operation))));
         // A required entity tag's header is bound as optional text (the server answers 428 without it), so the document is told it's required.
         foreach (var member in operation.Members.Where(m => m.IsRequiredEntityTag))
         {

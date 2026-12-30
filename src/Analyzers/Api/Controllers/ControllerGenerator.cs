@@ -95,7 +95,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                     Class(
                         $"__{operation.Name}OpenApi",
                         Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.SealedKeyword),
-                        [OpenApiEmit.Transformer(operation, "TransformAsync", Generated, Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword), false)],
+                        [OpenApiEmit.Transformer(host, operation, "TransformAsync", Generated, Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword), false)],
                         Type($"{Generated}.IApiOpenApiTransformer")
                     )
                 );
@@ -134,6 +134,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
 
         // The version headers go first, so every answer of the action carries them: an error case and a stream as well.
         var body = ServerEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("HttpContext"))
+                  .Concat(ServerEmit.KeepPrivate(operation, Generated, Id("HttpContext")))
                   .Concat(EntityTagChecks(operation))
                   .Concat(ServerEmit.BuildRequest(operation, Generated))
                              .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(service), Member(Id("HttpContext"), "RequestServices"))))
@@ -196,7 +197,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         if (operation.Summary is { } summary) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointSummary", Arg(Literal(summary)));
         if (operation.HttpDescription is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
         if (operation.Tags.Length > 0) yield return Attribute("global::Microsoft.AspNetCore.Http.Tags", [.. operation.Tags.Select(t => Arg(Literal(t)))]);
-        foreach (var attribute in ServerEmit.AuthorizationAttributes(operation, Generated)) yield return attribute;
+        foreach (var attribute in ServerEmit.AuthorizationAttributes(host, operation, Generated)) yield return attribute;
         // A required entity tag of a request with a body is a non-nullable member MVC would validate as missing from the body: its key is the
         // member's name, or its JSON name when the application validates with System.Text.Json's names.
         if (operation.HasBody && operation.Members.Where(m => m.IsRequiredEntityTag).ToArray() is { Length: > 0 } required)
@@ -248,10 +249,11 @@ public sealed class ControllerGenerator : IIncrementalGenerator
             yield return ProducesResponseType(Type($"{Mvc}.ProblemDetails"), status, "application/problem+json");
         }
 
-        // An operation that requires authorization can be challenged (401) or forbidden (403); the authorization middleware answers without a body.
+        // An operation that requires authorization can be challenged (401) or forbidden (403); the authorization middleware answers without a body,
+        // unless the request has an access rule.
         foreach (var status in OpenApiEmit.AuthorizationStatuses(operation))
         {
-            yield return ProducesResponseType(null, status, null);
+            yield return operation.HasAccessRules ? ProducesResponseType(Type($"{Mvc}.ProblemDetails"), status, "application/problem+json") : ProducesResponseType(null, status, null);
         }
     }
 

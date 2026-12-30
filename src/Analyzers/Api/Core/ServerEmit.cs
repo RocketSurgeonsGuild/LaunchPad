@@ -26,11 +26,12 @@ internal static class ServerEmit
     };
 
     /// <summary>
-    ///     The operation's authorization settings as ASP.NET Core's attributes, for a transport whose framework puts the attributes of the method
-    ///     that answers on its endpoint, where the authorization middleware reads them before the method runs: an MVC action, and a gRPC service's
-    ///     method (Grpc.AspNetCore and protobuf-net.Grpc). One attribute for each policy, as all of them have to pass.
+    ///     The operation's authorization settings as ASP.NET Core's attributes, and one for the access rules of its request, for a transport whose
+    ///     framework puts the attributes of the method that answers on its endpoint, where the authorization middleware reads them before the
+    ///     method runs: an MVC action, and a gRPC service's method (Grpc.AspNetCore and protobuf-net.Grpc). One attribute for each policy, as all
+    ///     of them have to pass.
     /// </summary>
-    public static IEnumerable<CodeAttribute> AuthorizationAttributes(OperationModel operation, string generatedNamespace)
+    public static IEnumerable<CodeAttribute> AuthorizationAttributes(HostModel host, OperationModel operation, string generatedNamespace)
     {
         const string authorize = "global::Microsoft.AspNetCore.Authorization.Authorize";
         foreach (var policy in operation.Policies) yield return Attribute(authorize, Arg("Policy", Literal(policy)));
@@ -43,6 +44,8 @@ internal static class ServerEmit
         }
 
         if (NeedsDefaultPolicy(operation)) yield return Attribute($"{generatedNamespace}.ApiDefaultPolicy");
+
+        if (host.GuardsEndpoint(operation)) yield return Attribute($"global::Rocket.Surgery.LaunchPad.Authorization.AspNetCore.RequireAccessOf<{operation.RequestType}>");
 
         if (operation.AllowAnonymous) yield return Attribute("global::Microsoft.AspNetCore.Authorization.AllowAnonymous");
     }
@@ -530,8 +533,32 @@ namespace /*Namespace*/
         }
 """;
 
+    /// <summary>The helper of a GET whose request has an access rule, which every HTTP transport's <c>ApiFormat</c> has.</summary>
+    public const string PrivateGetHelpers = """
+        /// <summary>
+        ///     Sends <c>Cache-Control: private</c> with whatever the endpoint answers, so a cache that others share keeps none of it. It is set as the
+        ///     response starts, and a <c>Cache-Control</c> the application or the handler set by then stays.
+        /// </summary>
+        public static void KeepPrivate(global::Microsoft.AspNetCore.Http.HttpResponse response) =>
+            response.OnStarting(
+                static state =>
+                {
+                    var headers = ((global::Microsoft.AspNetCore.Http.HttpResponse)state).Headers;
+                    if (string.IsNullOrEmpty(headers.CacheControl.ToString())) headers.CacheControl = "private";
+                    return global::System.Threading.Tasks.Task.CompletedTask;
+                },
+                response
+            );
+""";
+
+    /// <summary><c>ApiFormat.KeepPrivate(context.Response);</c> for a GET whose request has an access rule, before anything is answered; else nothing.</summary>
+    public static IEnumerable<CodeStatement> KeepPrivate(OperationModel operation, string generatedNamespace, CodeExpression context)
+    {
+        if (operation.IsPrivateGet) yield return Statement(Invoke(Member($"{generatedNamespace}.ApiFormat", "KeepPrivate"), Member(context, "Response")));
+    }
+
     /// <summary>The helpers each HTTP transport's <c>ApiFormat</c> gets in place of its <c>/*EntityTagHelpers*/</c> marker.</summary>
-    public static string ResponseHeaderHelpers => EntityTagHelpers.TrimEnd() + "\n\n" + RetryAfterHelpers.TrimEnd() + "\n\n" + PageLinkHelpers.TrimEnd() + "\n\n" + ConditionalGetHelpers.TrimEnd();
+    public static string ResponseHeaderHelpers => EntityTagHelpers.TrimEnd() + "\n\n" + RetryAfterHelpers.TrimEnd() + "\n\n" + PageLinkHelpers.TrimEnd() + "\n\n" + ConditionalGetHelpers.TrimEnd() + "\n\n" + PrivateGetHelpers.TrimEnd();
 
     /// <summary>
     ///     The statement that sends the <c>Link</c> header of a paged response, or none: <c>ApiFormat.SetCursorPageLinks(context, "after",

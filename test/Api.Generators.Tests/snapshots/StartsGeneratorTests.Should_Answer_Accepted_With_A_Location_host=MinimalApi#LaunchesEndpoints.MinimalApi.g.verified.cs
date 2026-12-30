@@ -59,6 +59,7 @@ public static partial class LaunchesEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("GetLaunchStatus");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             ConfigureGetLaunchStatus(endpoint);
         }
@@ -76,6 +77,7 @@ public static partial class LaunchesEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("StartLaunch");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__StartLaunchOpenApi);
             ConfigureStartLaunch(endpoint);
@@ -95,6 +97,7 @@ public static partial class LaunchesEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("StartCountdown");
             endpoint.WithGroupName("internal");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             endpoint.AddOpenApiOperationTransformer(__StartCountdownOpenApi);
             ConfigureStartCountdown(endpoint);

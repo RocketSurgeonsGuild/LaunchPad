@@ -53,6 +53,7 @@ public static partial class RetiredRocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("DeleteRocket");
             endpoint.WithGroupName("public");
+            endpoint.DisableCookieRedirect();
             endpoint.WithMetadata(new GeneratedCodeAttribute("Rocket.Surgery.LaunchPad.Api", "version"));
             ConfigureDeleteRocket(endpoint);
         }

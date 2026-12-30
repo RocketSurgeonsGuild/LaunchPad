@@ -61,6 +61,7 @@ public static partial class RocketsEndpoints
             endpoint.WithName("GetRocket");
             endpoint.WithGroupName("internal-v2");
             endpoint.WithSummary("Load a rocket");
+            endpoint.DisableCookieRedirect();
             endpoint.WithApiVersionSet(__versionSet);
             endpoint.MapToApiVersion(ApiVersionParser.Default.Parse("2.0"));
             ConfigureGetRocket(endpoint);
@@ -79,6 +80,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("CreateRocket");
             endpoint.WithGroupName("internal-v1");
+            endpoint.DisableCookieRedirect();
             endpoint.WithApiVersionSet(__versionSet);
             endpoint.MapToApiVersion(ApiVersionParser.Default.Parse("1.0"));
             ConfigureCreateRocket(endpoint);

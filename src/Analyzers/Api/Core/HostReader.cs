@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
@@ -97,7 +98,8 @@ internal static class HostReader
             diagnostics.ToEquatableArray(),
             LocationInfo.From(host),
             // The version headers are written with Asp.Versioning.Http's policy managers and reporter, on either HTTP transport.
-            kind is HostKind.MinimalApi or HostKind.Controller && compilation.GetTypeByMetadataName("Asp.Versioning.IReportApiVersions") is { }
+            kind is HostKind.MinimalApi or HostKind.Controller && compilation.GetTypeByMetadataName("Asp.Versioning.IReportApiVersions") is { },
+            compilation.GetTypeByMetadataName(AccessStatements.RequireAccessOf) is { }
         );
     }
 
@@ -127,7 +129,8 @@ internal static class HostReader
         }
 
         // An operation whose authorization can't be what it says is left out of the host, as an error alone can be turned off.
-        if (!CanAuthorize(args, name, host, hostKind, location, diagnostics)) return null;
+        var rules = AccessStatements.Rules(request);
+        if (!CanAuthorize(args, rules, name, host, hostKind, location, diagnostics)) return null;
         // Nor is one served at another address than the one that was written, which a rule in front of the application may not cover.
         if (!HasAddress(args, apiOperation, name, host, hostKind, location, diagnostics)) return null;
 
@@ -384,12 +387,22 @@ internal static class HostReader
             Audience: Int(args, "Audience") is { } audience && Enum.IsDefined(typeof(OperationAudience), audience) ? (OperationAudience)audience : OperationAudience.Internal,
             DeprecatedOn: deprecatedOn,
             SunsetOn: sunsetOn,
-            DeprecationLink: deprecationLink
+            DeprecationLink: deprecationLink,
+            AccessRules: rules.Select(rule => AccessStatements.Model(rule.Attribute)).ToEquatableArray(),
+            AllowsAnonymousRequest: rules.IsEmpty && AccessStatements.OpenOf(request) is { }
         );
     }
 
     // Whether the host can enforce the authorization settings of an operation, and they don't contradict each other.
-    private static bool CanAuthorize(Dictionary<string, TypedConstant> args, string name, INamedTypeSymbol host, HostKind hostKind, LocationInfo? location, List<DiagnosticInfo> diagnostics)
+    private static bool CanAuthorize(
+        Dictionary<string, TypedConstant> args,
+        ImmutableArray<Stated> rules,
+        string name,
+        INamedTypeSymbol host,
+        HostKind hostKind,
+        LocationInfo? location,
+        List<DiagnosticInfo> diagnostics
+    )
     {
         var unreadable = UnreadableAuthorization(args).ToArray();
         foreach (var (setting, problem) in unreadable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.SettingNotReadable, location, name, setting, host.Name, problem));
@@ -399,10 +412,18 @@ internal static class HostReader
         var anonymous = Bool(args, "AllowAnonymous") is true ? "together with AllowAnonymous" : AnonymousHost(host, hostKind);
         var contradicts = anonymous is { } && set.Length > 0;
         if (contradicts) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AllowAnonymousWithAuthorization, location, name, string.Join(" and ", set), host.Name, anonymous!));
+        // The mediator would still refuse, but the endpoint wouldn't, and the application doesn't start with both on one.
+        var opensGuarded = anonymous is { } && !rules.IsEmpty;
+        if (opensGuarded)
+        {
+            var opens = Bool(args, "AllowAnonymous") is true ? $"sets AllowAnonymous on {host.Name}" : $"is on {host.Name}, {anonymous}";
+            diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AllowAnonymousWithAccessRule, location, name, opens, AccessStatements.ShortText(rules[0].Attribute)));
+        }
+
         // HotChocolate authorizes a field against the user its request was authenticated as; it has no scheme of its own.
         var unenforceable = hostKind is HostKind.GraphQLMutation or HostKind.GraphQLQuery && set.Contains("AuthenticationSchemes");
         if (unenforceable) diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.AuthorizationNotEnforceable, location, name, "AuthenticationSchemes", host.Name, hostKind.Describe()));
-        return !contradicts && !unenforceable;
+        return !contradicts && !opensGuarded && !unenforceable;
     }
 
     /// <summary>

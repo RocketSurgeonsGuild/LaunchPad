@@ -312,6 +312,12 @@ internal static class ApiDiagnostics
         "{0} sets {1} on {2}, but {3}"
     );
 
+    public static DiagnosticDescriptor AllowAnonymousWithAccessRule { get; } = Error(
+        "LPAD1060",
+        "Operation allows anonymous callers but its request has an access rule",
+        "{0} {1}, but its request has the access rule [{2}]; remove what allows anonymous callers, or replace the rules of the request with [AllowAnonymousRequest]"
+    );
+
     public static IReadOnlyList<DiagnosticDescriptor> All { get; } =
     [
         ResponseNotFound, NoMediatorProfile, RouteTokenWithoutMember, RouteMemberNotInRoute, ComplexMemberNotBindable, RequestNotConstructible,
@@ -319,7 +325,7 @@ internal static class ApiDiagnostics
         PatchHandlerWithoutSender, PatchHandlerNotPartial, PatchHandlerNotAsync, UnionCaseWithoutStatus, PatchHandlerNotSupported, ValidatedRequestWithoutCase, EntityTagTypeNotSupported, StartsAndCreates, RetryAfterNotSeconds, PatchEntityTagWithoutTarget, IdempotencyKeyNotString, IdempotentRequestWithoutCases,
         JsonMetadataMissing, RpcNotFound, MappingNotReferenced, RpcKindMismatch, MappingNotDeclared, MappingNotInPlace,
         DeprecatedWithoutObsolete, DeprecatedDatesInvalid, DeprecatedWithoutVersioning, ControllerJsonMetadataMissing,
-        AuthorizationNotEnforceable, AllowAnonymousWithAuthorization, HostAuthorizationIgnored, SettingNotReadable,
+        AuthorizationNotEnforceable, AllowAnonymousWithAuthorization, HostAuthorizationIgnored, SettingNotReadable, AllowAnonymousWithAccessRule,
     ];
 
     public static DiagnosticDescriptor Find(string id) => All.First(d => d.Id == id);

@@ -76,6 +76,9 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     private const string OpenApi = "global::Microsoft.AspNetCore.Http.OpenApiRouteHandlerBuilderExtensions";
     private const string Authorization = "global::Microsoft.AspNetCore.Builder.AuthorizationEndpointConventionBuilderExtensions";
 
+    private const string AccessOf = "global::Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessEndpointConventionBuilderExtensions";
+    private const string CookieRedirect = "global::Microsoft.AspNetCore.Builder.CookieRedirectEndpointConventionBuilderExtensions";
+
     private static string Write(
         HostModel host,
         ProfileModel profile,
@@ -124,7 +127,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             members.Add(Handler(host, profile, operation, service));
             members.Add(RequestDelegate(host, profile, operation, service, groupVersions));
             if (OpenApiEmit.NeedsTransformer(host, operation))
-                members.Add(OpenApiEmit.Transformer(operation, $"__{operation.Name}OpenApi", Generated, Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword), true));
+                members.Add(OpenApiEmit.Transformer(host, operation, $"__{operation.Name}OpenApi", Generated, Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword), true));
             members.Add(
                 PartialHook($"Configure{operation.Name}", true, Parameter(Type("global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder"), "endpoint"))
                    .Summary($"Customises the generated <c>{operation.Name}</c> endpoint. Implement it in your part of <see cref=\"{host.Name}\" />.")
@@ -219,11 +222,16 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             statements.Add(Statement(WithMetadata(ProblemMetadata(status))));
         }
 
-        // An operation that requires authorization can be challenged (401) or forbidden (403); the authorization middleware answers without a body.
+        // An operation that requires authorization can be challenged (401) or forbidden (403); the authorization middleware answers without a body,
+        // unless the request has an access rule.
         foreach (var status in OpenApiEmit.AuthorizationStatuses(operation))
         {
             // ApiExplorer reads a Minimal API response without a type only when the type is void, as MVC's [ProducesResponseType(status)] says.
-            statements.Add(Statement(WithMetadata(New(Type("global::Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata"), Literal(status), TypeOf(Type("void"))))));
+            statements.Add(
+                Statement(
+                    WithMetadata(operation.HasAccessRules ? ProblemMetadata(status) : New(Type("global::Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata"), Literal(status), TypeOf(Type("void"))))
+                )
+            );
         }
 
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
@@ -243,6 +251,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         }
 
         if (ServerEmit.NeedsDefaultPolicy(operation)) statements.Add(Statement(WithMetadata(New(Type($"{Generated}.ApiDefaultPolicyAttribute")))));
+        // The access rules of the request, asked before the request delegate reads anything.
+        if (host.GuardsEndpoint(operation)) statements.Add(Statement(Invoke(GenericMember(Name(AccessOf), "RequireAccessOf", Type(operation.RequestType)), endpoint)));
+        // A client of an API can't follow a redirect to a sign-in page: cookie sign-in answers 401 or 403, as it does for an [ApiController].
+        statements.Add(Statement(Invoke(Member(CookieRedirect, "DisableCookieRedirect"), endpoint)));
         if (operation.AllowAnonymous) statements.Add(Statement(Invoke(Member(Authorization, "AllowAnonymous"), endpoint)));
         if (host.UsesAspVersioning && ServerEmit.Versions(host).Count > 0)
         {
@@ -313,6 +325,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var body = new List<CodeStatement> { Var(Ct, Member(Id("httpContext"), "RequestAborted")) };
         // The version headers go first, so every answer carries them: a value that can't be bound, an error case and a stream as well.
         body.AddRange(ServerEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("httpContext")));
+        body.AddRange(ServerEmit.KeepPrivate(operation, Generated, Id("httpContext")));
         foreach (var member in operation.Members)
         {
             switch (member.Source)
