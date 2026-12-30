@@ -194,7 +194,7 @@
         <PackageVersion Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" Version="4.3.1" />
         <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
         <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
-        <PackageVersion Include="Floci.Testcontainers.Az" Version="1.3.0" />
+        <PackageVersion Include="Floci.Testcontainers.Az" Version="1.4.0" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.TUnit" Version="11.0.3" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" Version="11.0.3" />
         <PackageVersion Include="Corvus.Text.Json.Validator" Version="5.8.19" />

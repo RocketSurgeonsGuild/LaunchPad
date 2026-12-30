@@ -1,6 +1,6 @@
 solution: LaunchPad.slnx
-# Without this, TestSolution writes ModularPipelines' default runsettings, which covers every assembly the tests load
-# (Dovetail, Specular, the testing libraries, Sdk.Tests' scratch apps) and the JetBrains annotations compiled into each one.
+# What coverage is measured of. Without this, TestSolution writes ModularPipelines' default runsettings, which covers every assembly the tests
+# load. build/coverage-floors.json has the least coverage of each package (build/Coverage.cs).
 runSettings: test/coverage.runsettings
 packageIconUrl: https://raw.githubusercontent.com/RocketSurgeonsGuild/graphics/master/png/social-square-thrust-rounded.png
 # The longest test suites start first while they have no previous run (a first run, or a pull request before main saved a history):
