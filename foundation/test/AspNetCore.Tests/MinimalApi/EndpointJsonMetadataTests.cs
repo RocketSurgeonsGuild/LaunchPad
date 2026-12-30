@@ -60,7 +60,8 @@ public partial class EndpointJsonMetadataTests
         await ( await Failure(app, HttpMethod.Post, "/endpoint") ).Should().Contain($"'{missing}'").Because(@case);
     }
 
-    // A typed result writes itself: only its own endpoint fails, and the OpenAPI document that describes it.
+    // A typed result writes itself: only its own endpoint fails, and the OpenAPI document that describes it
+    // (EndpointDocumentTests in openapi/test/OpenApi.Tests).
     public static IEnumerable<Func<(string Case, Delegate Handler)>> Failing()
     {
         yield return () => ("Ok", () => TypedResults.Ok(new Status("ok")));
@@ -78,7 +79,6 @@ public partial class EndpointJsonMetadataTests
 
         await ( await client.GetStringAsync(new Uri("/other", UriKind.Relative), Cancellation) ).Should().BeEqualTo("other");
         await ( await Fails(app, HttpMethod.Post, "/endpoint") ).Should().BeTrue().Because(@case);
-        await ( await Failure(app, HttpMethod.Get, "/openapi/v1.json") ).Should().Contain($"'{typeof(Status)}'").Because(@case);
     }
 
     public static IEnumerable<Func<(string Case, Delegate Handler)>> Working()
@@ -129,20 +129,7 @@ public partial class EndpointJsonMetadataTests
         await response.StatusCode.Should().BeEqualTo(HttpStatusCode.OK).Because(@case);
     }
 
-    // ASP.NET Core writes what the filter returns, so only the document needs the type.
-    [Test]
-    public async Task Should_Only_Stop_The_Document_Of_An_Endpoint_With_A_Filter()
-    {
-        await using var app = await Start(() => new Status("ok"), endpoint => endpoint.AddEndpointFilter(async (context, next) => ( (Status)( await next(context) )! ).State));
-        using var client = app.GetTestClient();
-
-        await ( await client.GetStringAsync(new Uri("/other", UriKind.Relative), Cancellation) ).Should().BeEqualTo("other");
-        using var response = await client.PostAsync(new Uri("/endpoint", UriKind.Relative), null, Cancellation);
-        await ( await response.Content.ReadAsStringAsync(Cancellation) ).Should().BeEqualTo("ok");
-        await ( await Failure(app, HttpMethod.Get, "/openapi/v1.json") ).Should().Contain($"'{typeof(Status)}'");
-    }
-
-    // LaunchPad describes a stream in the OpenAPI documents, but ASP.NET Core writes what a handler returns as JSON, which a stream can't be.
+    // ASP.NET Core writes what a handler returns as JSON, which a stream can't be.
     public static IEnumerable<Func<(string Case, Delegate Handler)>> Streams()
     {
         yield return () => ("Stream", Stream () => new MemoryStream([1, 2, 3]));
@@ -159,24 +146,20 @@ public partial class EndpointJsonMetadataTests
         using var client = app.GetTestClient();
 
         await ( await client.GetStringAsync(new Uri("/other", UriKind.Relative), Cancellation) ).Should().BeEqualTo("other").Because(@case);
-        await ( await client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), Cancellation) ).Should().Contain("/endpoint").Because(@case);
         await ( await Failure(app, HttpMethod.Post, "/endpoint") ).Should().Contain("TypedResults.Stream").Because(@case);
     }
 
-    private static async Task<WebApplication> Start(Delegate handler, Action<RouteHandlerBuilder>? configure = null)
+    private static async Task<WebApplication> Start(Delegate handler)
     {
         var builder = WebApplication.CreateSlimBuilder(
             new WebApplicationOptions { EnvironmentName = "Development", ApplicationName = typeof(EndpointJsonMetadataTests).Assembly.GetName().Name }
         );
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton<Counter>();
-        builder.Services.AddOpenApi();
         builder.Services.AddJsonTypeInfoResolver(KnownContext.Default);
         var app = await builder.ConfigureDovetail(Cancellation);
-        app.MapOpenApi();
         app.MapGet("/other", () => "other");
-        var endpoint = app.MapPost("/endpoint", handler);
-        configure?.Invoke(endpoint);
+        app.MapPost("/endpoint", handler);
         await app.StartAsync(Cancellation);
         return app;
     }

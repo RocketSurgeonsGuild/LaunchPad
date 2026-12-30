@@ -1,0 +1,39 @@
+{
+  "solution": {
+    "path": "LaunchPad.slnx",
+    "projects": [
+      "eventing\\src\\Events.AsyncApi\\Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj",
+      "eventing\\src\\Events.AzureFunctions\\Rocket.Surgery.LaunchPad.Events.AzureFunctions.csproj",
+      "eventing\\src\\Events.AzureServiceBus\\Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj",
+      "eventing\\src\\Events.Consumers.AzureServiceBus.AzureFunctions\\Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions.csproj",
+      "eventing\\src\\Events.Consumers\\Rocket.Surgery.LaunchPad.Events.Consumers.csproj",
+      "eventing\\src\\Events.EntityFramework\\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj",
+      "eventing\\src\\Events.Producers.ServerSentEvents\\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj",
+      "eventing\\src\\Events.Producers.SignalR\\Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj",
+      "eventing\\src\\Events\\Rocket.Surgery.LaunchPad.Events.csproj",
+      "eventing\\test\\Events.AsyncApi.Tests.Contracts\\Events.AsyncApi.Tests.Contracts.csproj",
+      "eventing\\test\\Events.AsyncApi.Tests\\Events.AsyncApi.Tests.csproj",
+      "eventing\\test\\Events.AzureFunctions.Tests\\Events.AzureFunctions.Tests.csproj",
+      "eventing\\test\\Events.AzureServiceBus.Tests.Broker\\Events.AzureServiceBus.Tests.Broker.csproj",
+      "eventing\\test\\Events.AzureServiceBus.Tests.Handlers\\Events.AzureServiceBus.Tests.Handlers.csproj",
+      "eventing\\test\\Events.AzureServiceBus.Tests\\Events.AzureServiceBus.Tests.csproj",
+      "eventing\\test\\Events.Consumers.AzureServiceBus.AzureFunctions.Tests\\Events.Consumers.AzureServiceBus.AzureFunctions.Tests.csproj",
+      "eventing\\test\\Events.Consumers.Tests\\Events.Consumers.Tests.csproj",
+      "eventing\\test\\Events.EntityFramework.Tests.Sender\\Events.EntityFramework.Tests.Sender.csproj",
+      "eventing\\test\\Events.EntityFramework.Tests\\Events.EntityFramework.Tests.csproj",
+      "eventing\\test\\Events.Producers.ServerSentEvents.Tests.Contracts\\Events.Producers.ServerSentEvents.Tests.Contracts.csproj",
+      "eventing\\test\\Events.Producers.ServerSentEvents.Tests\\Events.Producers.ServerSentEvents.Tests.csproj",
+      "eventing\\test\\Events.Producers.SignalR.Tests\\Events.Producers.SignalR.Tests.csproj",
+      "eventing\\test\\Events.Tests\\Events.Tests.csproj",
+      "foundation\\src\\Analyzers\\Rocket.Surgery.LaunchPad.Analyzers.csproj",
+      "foundation\\src\\AspNetCore\\Rocket.Surgery.LaunchPad.AspNetCore.csproj",
+      "foundation\\src\\Foundation.Tasks\\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj",
+      "foundation\\src\\Foundation\\Rocket.Surgery.LaunchPad.Foundation.csproj",
+      "foundation\\src\\Hosting\\Rocket.Surgery.LaunchPad.Hosting.csproj",
+      "foundation\\src\\Primitives.Analyzers\\Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj",
+      "foundation\\src\\Primitives\\Rocket.Surgery.LaunchPad.Primitives.csproj",
+      "openapi\\src\\OpenApi\\Rocket.Surgery.LaunchPad.OpenApi.csproj",
+      "openapi\\src\\Scalar\\Rocket.Surgery.LaunchPad.Scalar.csproj"
+    ]
+  }
+}

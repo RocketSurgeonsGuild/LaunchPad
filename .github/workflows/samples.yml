@@ -84,6 +84,7 @@ jobs:
                           - '**/src/Authorization/**'
                           - '**/src/Authorization.AspNetCore/**'
                           - '**/src/Grpc/**'
+                          - '**/src/OpenApi/**'
                           - '**/src/Scalar/**'
                           - '**/src/Events.Producers.ServerSentEvents/**'
                           - '**/src/Events.AzureServiceBus/**'
