@@ -103,6 +103,17 @@ namespace Sample
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Launcher>.FindNested(global::Sample.Launcher value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add<global::Sample.Crew>("Crew", value.Crew, _crewValidator);
+            fields.Add<global::Sample.Stage>("Booster", value.Booster, _boosterValidator);
+            fields.Add<global::Sample.Stage>("Core", value.Core, _boosterValidator);
+            fields.Add<global::Sample.Stage>("Stages", value.Stages, _boosterValidator);
+            fields.Add<global::Sample.Crew>("Backups", value.Backups, _crewValidator);
+            fields.Add<global::Sample.Crew>("Reserve", value.Reserve, _reserveValidator);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>

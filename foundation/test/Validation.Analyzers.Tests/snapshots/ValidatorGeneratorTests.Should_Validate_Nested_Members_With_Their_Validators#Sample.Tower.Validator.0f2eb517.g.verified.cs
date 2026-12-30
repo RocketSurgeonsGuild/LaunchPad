@@ -74,6 +74,12 @@ namespace Sample
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Tower>.FindNested(global::Sample.Tower value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add<global::Sample.Pad>("Pad", value.Pad, PadValidator);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>

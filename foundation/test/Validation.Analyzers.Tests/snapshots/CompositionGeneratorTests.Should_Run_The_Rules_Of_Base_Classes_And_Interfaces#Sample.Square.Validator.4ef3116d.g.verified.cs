@@ -95,6 +95,12 @@ namespace Sample
             return new(result);
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Square>.FindNested(global::Sample.Square value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            ((global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.IPriced>)_iPricedGeneratedValidator).FindNested(value, fields);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>

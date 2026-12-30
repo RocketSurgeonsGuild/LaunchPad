@@ -398,6 +398,9 @@ longer referenced or supported.
   The gRPC status message of an `Invalid` or `UnprocessableEntity` a handler returns has a line for each of its errors after its detail.
 - **Warnings are notices everywhere.** The `notices` of a 422 are gone from its body: they are in the `Validation-Notices` header, as for an
   accepted request, and the requests LaunchPad's mediator validates have them there without code of yours.
+- **A Blazor form is submitted with warnings.** They were messages of the form, which kept it from being submitted. They are its notices now:
+  add `<ValidationNotice For="..." />` beside an input, or a `<ValidationNoticeSummary />`, to
+  [show them](../../concepts/validation/#blazor-forms). Failures of nested objects and items are beside their own input, not in the summary only.
 - **A list of failures has an end.** An answer has 100 failures at most, and one that was cut ends with an entry of the code `MoreFailures`
   ([limits](../../concepts/validation/#limits)). A pattern that takes too long is a failure of its rule, where it was an unexpected error.
 - **A build can fail with LPAD1045.** It is reported for every request with rules whose response has no case for the failures, whether the

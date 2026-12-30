@@ -82,6 +82,12 @@ namespace Sample
             return new(result);
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.ShippingAddress>.FindNested(global::Sample.ShippingAddress value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add("Lines", value.Lines);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>

@@ -1496,9 +1496,11 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.Body.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.Body.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.ContributedMemberModel(string! Member, string! Type, string! Method, bool IsAsync, bool ReadsValue, string! Body, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Manifest, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.NestedModel? Nested) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.Deconstruct(out string! Member, out string! Type, out string! Method, out bool IsAsync, out bool ReadsValue, out string! Body, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Manifest, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.NestedModel? Nested) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.ContributedMemberModel(string! Member, string! Type, string! Method, bool IsAsync, bool ReadsValue, string! Body, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Manifest, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.NestedModel? Nested, string! Finds) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.Deconstruct(out string! Member, out string! Type, out string! Method, out bool IsAsync, out bool ReadsValue, out string! Body, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Manifest, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.NestedModel? Nested, out string! Finds) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.Finds.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.Finds.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.IsAsync.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.IsAsync.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel.Manifest.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!>
@@ -1686,6 +1688,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel.Mutable.set -> v
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel.MutableLazy.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel.MutableLazy.set -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel.MutableMembers.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.List<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CarriedCall!>!>!
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel.MutableRules.get -> System.Collections.Generic.List<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceMemberRef!>!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel.MutableTarget.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel?
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel.MutableTarget.set -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel.NeedsInstance.get -> bool

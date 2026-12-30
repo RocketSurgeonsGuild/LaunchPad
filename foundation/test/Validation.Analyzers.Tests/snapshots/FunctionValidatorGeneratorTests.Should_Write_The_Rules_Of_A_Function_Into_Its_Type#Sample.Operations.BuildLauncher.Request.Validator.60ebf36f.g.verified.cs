@@ -103,6 +103,13 @@ namespace Sample.Operations
             return new(result);
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Operations.BuildLauncher.Request>.FindNested(global::Sample.Operations.BuildLauncher.Request value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add("Tags", value.Tags);
+            fields.Add("Engines", value.Engines);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>

@@ -77,6 +77,12 @@ namespace Contracts
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Contracts.Address>.FindNested(global::Contracts.Address value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            ((global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Contracts.Address>)_addressGeneratedValidator).FindNested(value, fields);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>

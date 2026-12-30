@@ -123,12 +123,12 @@ Each transport has an integration package, which the [LaunchPad SDK](../launchpa
 unless `LaunchPadEnableValidation` is `false`. Each turns a `ValidationFailedException` into the answer an `UnprocessableEntity` case gets
 (over HTTP without the `case`), so a client reads one form of failure, and sends the warnings of a request with its answer, whether the request was accepted or rejected.
 
-| Package                                            | A rejected request                                                   | Warnings                             |
-| -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------ |
-| `Rocket.Surgery.LaunchPad.Validation.AspNetCore`   | 422 problem details, with the failures of each path in `errors`      | the `Validation-Notices` header      |
-| `Rocket.Surgery.LaunchPad.Validation.Grpc`         | `InvalidArgument`, with the failures in `validation-failures-bin`    | the `validation-notices-bin` trailer |
-| `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `BAD_USER_INPUT` error, with the failures in `extensions.errors` | the `validationNotices` extension    |
-| `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form            | shown as messages                    |
+| Package                                            | A rejected request                                                   | Warnings                                           |
+| -------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- |
+| `Rocket.Surgery.LaunchPad.Validation.AspNetCore`   | 422 problem details, with the failures of each path in `errors`      | the `Validation-Notices` header                    |
+| `Rocket.Surgery.LaunchPad.Validation.Grpc`         | `InvalidArgument`, with the failures in `validation-failures-bin`    | the `validation-notices-bin` trailer               |
+| `Rocket.Surgery.LaunchPad.Validation.HotChocolate` | one `BAD_USER_INPUT` error, with the failures in `extensions.errors` | the `validationNotices` extension                  |
+| `Rocket.Surgery.LaunchPad.Validation.Blazor`       | the `LaunchPadValidator` component shows them in the form            | the form's notices, which `ValidationNotice` shows |
 
 ### Limits
 
@@ -183,8 +183,38 @@ it and left out of the document, and LPAD3113 warns about it. A rule a document 
 reported. The generator reports LPAD3113, so `#pragma warning disable` doesn't reach it. To keep such a pattern, pass a
 `[GeneratedRegex]` member to `Matches` in a `Validate` function: no document states a `Regex` you pass, and it is used as it is.
 
-In a Blazor form, put `<LaunchPadValidator />` inside the `EditForm`. A field is validated when it changes, and
-`EditContext.IsValidationPending` is `true` for it while a rule that waits is running.
+### Blazor forms
+
+Put `<LaunchPadValidator />` inside the `EditForm`. The whole model is validated on submit, and a field when it changes, with
+`EditContext.IsValidationPending` `true` for it while a rule that waits is running.
+
+```razor
+<EditForm Model="Model" OnValidSubmit="Save">
+    <LaunchPadValidator />
+    <ValidationSummary />
+    <ValidationNoticeSummary />
+
+    <InputNumber @bind-Value="Model.Crew" />
+    <ValidationMessage For="() => Model.Crew" />
+    <ValidationNotice For="() => Model.Crew" />
+
+    @foreach (var stage in Model.Stages)
+    {
+        <InputNumber @bind-Value="stage.Thrust" />
+        <ValidationMessage For="() => stage.Thrust" />
+    }
+</EditForm>
+```
+
+- **Only an error keeps the form from being submitted.** Warnings and information are not messages of the form but its notices.
+  `ValidationNotice` shows those of one field, `ValidationNoticeSummary` those of the whole form, with the CSS classes `validation-warning` and
+  `validation-info`. A component of your own reads them with `editContext.GetValidationNotices()` when `OnValidationStateChanged` is raised.
+- **A failure is shown at its own input**, also in a nested object (`Pilot.Name`) and in an item of a list (`Stages[1].Thrust`, `Tags[0]`), and
+  goes away when that input is put right. This works for the members the model's rules validate with `[ValidateNested]`, `[ValidateWith<T>]` or
+  `EnsureEach`, and for a view model in a `[Mutable<T>]` view model. The failure is in the summary only where Blazor can't tell the inputs apart
+  (a nested struct, an item of an `ImmutableArray`), and for a collection inside an item whose `EnsureEach` rules are those of a base class.
+- **What is submitted is what was validated.** Where something changes while the rules of a submit run, they run again, and where the validator
+  goes away meanwhile the form isn't submitted.
 
 The design and the decisions behind it are in
 [`docs/design/validation.md`](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/validation.md) and
