@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Rocket.Surgery.LaunchPad.AspNetCore;
 using Serilog.Events;
 
 namespace Serilog.AspNetCore.Tests;
@@ -31,15 +33,47 @@ public class RequestLoggingTests
         await properties["Host"].ToString().Should().BeEqualTo("\"localhost\"");
         await properties["Protocol"].ToString().Should().BeEqualTo("\"HTTP/1.1\"");
         await properties["Scheme"].ToString().Should().BeEqualTo("\"http\"");
-        await properties["QueryString"].ToString().Should().BeEqualTo("\"?name=value\"");
         await properties["EndpointName"].ToString().Should().BeEqualTo("\"Ping\"");
         await properties.Should().ContainKey("ContentType");
     }
 
     [Test]
-    public async Task Should_Leave_Out_An_Empty_Query_String()
+    public async Task Should_Leave_Out_The_Query_String_By_Default()
     {
         await using var host = await RequestLoggingHost.StartAsync(app => app.MapGet("/ping", () => "pong"));
+
+        await host.Client.GetAsync("/ping?access_token=secret");
+
+        var logEvent = await host.Sink.SingleRequestEventAsync();
+        await logEvent.Properties.Should().NotContainKey("QueryString");
+        await string.Join(", ", logEvent.Properties.Select(property => $"{property.Key}: {property.Value}")).Should().NotContain("secret");
+    }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task Should_Add_The_Query_String_When_The_Application_Asks_For_It([Matrix(true, false)] bool inConfiguration)
+    {
+        await using var host = await RequestLoggingHost.StartAsync(
+            app => app.MapGet("/ping", () => "pong"),
+            builder =>
+            {
+                if (inConfiguration) builder.Configuration["LaunchPad:RequestLogging:IncludeQueryString"] = "true";
+                else builder.Services.Configure<LaunchPadRequestLoggingOptions>(options => options.IncludeQueryString = true);
+            }
+        );
+
+        await host.Client.GetAsync("/ping?name=value");
+
+        await ( await host.Sink.SingleRequestEventAsync() ).Properties["QueryString"].ToString().Should().BeEqualTo("\"?name=value\"");
+    }
+
+    [Test]
+    public async Task Should_Leave_Out_An_Empty_Query_String()
+    {
+        await using var host = await RequestLoggingHost.StartAsync(
+            app => app.MapGet("/ping", () => "pong"),
+            builder => builder.Services.Configure<LaunchPadRequestLoggingOptions>(options => options.IncludeQueryString = true)
+        );
 
         await host.Client.GetAsync("/ping");
 

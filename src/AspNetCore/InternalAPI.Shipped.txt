@@ -64,9 +64,12 @@ static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.For(
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.UndeclaredParameterTypes.Has(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.AsConfigWithChildren(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.Configuration.IConfiguration?
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.BindCore(Microsoft.Extensions.Configuration.IConfiguration! configuration, ref Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions! instance, bool defaultValueIfNotFound) -> void
+static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.BindCore(Microsoft.Extensions.Configuration.IConfiguration! configuration, ref Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingOptions! instance, bool defaultValueIfNotFound) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.BindCore(Microsoft.Extensions.Configuration.IConfiguration! configuration, ref System.Collections.Generic.IDictionary<Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus, int>! instance, bool defaultValueIfNotFound) -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.CreateRocket__Surgery__LaunchPad__AspNetCore__HealthChecks__LaunchPadHealthCheckOptions(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions!
+static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.CreateRocket__Surgery__LaunchPad__AspNetCore__LaunchPadRequestLoggingOptions(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingOptions!
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.HasValueOrChildren(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> bool
+static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.ParseBool(string! value, string? path) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.ParseEnum<T>(string! value, string? path) -> T
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.ParseInt(string! value, string? path) -> int
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.TryGetConfigurationValue(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! key, out string? value) -> bool
