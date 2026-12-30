@@ -38,7 +38,7 @@ internal static class AttributeSettings
     public static ITypeSymbol? TypeOf(this Dictionary<string, TypedConstant> settings, string name) => settings.TryGetValue(name, out var value) ? value.Value as ITypeSymbol : null;
 
     public static string[]? Texts(this Dictionary<string, TypedConstant> settings, string name) =>
-        settings.TryGetValue(name, out var value) && value.Kind == TypedConstantKind.Array ? [.. value.Values.Select(item => item.Value).OfType<string>()] : null;
+        settings.TryGetValue(name, out var value) && value is { Kind: TypedConstantKind.Array, IsNull: false } ? [.. value.Values.Select(item => item.Value).OfType<string>()] : null;
 
     /// <summary>The name of an attribute as it is written: without its Attribute suffix.</summary>
     public static string NameOf(INamedTypeSymbol attribute) =>

@@ -32,7 +32,11 @@ public class OperationSettingTests() : GeneratorTest()
     /// <summary>A setting, a value to write, and what each transport does with it.</summary>
     /// <param name="Value">A value that isn't the default of the host in <see cref="Source" />.</param>
     /// <param name="Http">What a Minimal API and a controller do, which is always the same.</param>
-    private sealed record Setting(On On, string Name, string Value, Does Http, Does CodeFirstGrpc, Does ProtoFirstGrpc, Does GraphQL);
+    private sealed record Setting(On On, string Name, string Value, Does Http, Does CodeFirstGrpc, Does ProtoFirstGrpc, Does GraphQL)
+    {
+        /// <summary>The value for a Minimal API and a controller, where the setting needs another one beside it there.</summary>
+        public string HttpValue { get; init; } = Value;
+    }
 
     // Where a server leaves a setting out: gRPC and GraphQL have no route, verb, tags, status code, API version or OpenAPI document. A gRPC contract
     // has no summary. A code-first contract names its methods after the requests.
@@ -59,7 +63,7 @@ public class OperationSettingTests() : GeneratorTest()
         new(Host, "RoutePrefix", "\"internal\"", Does.Use, Does.Report, Does.Report, Does.Report),
         new(Host, "Version", "\"2.0\"", Does.Use, Does.Report, Does.Report, Does.Report),
         // Without Asp.Versioning nothing would map the version, which LPAD1024 says of an operation that has one.
-        new(Host, "VersionInQueryString", "true, Version = \"2.0\"", Does.Report, Does.Report, Does.Report, Does.Report),
+        new(Host, "VersionInQueryString", "true", Does.Report, Does.Report, Does.Report, Does.Report) { HttpValue = "true, Version = \"2.0\"" },
         new(Request, "Path", "\"{id}/name\"", Does.Use, Does.LeaveOut, Does.LeaveOut, Does.LeaveOut),
         new(Request, "Verb", "\"GET\"", Does.Use, Does.LeaveOut, Does.LeaveOut, Does.Report),
         new(Request, "Name", "\"RenameRocket\"", Does.Use, Does.LeaveOut, Does.Use, Does.LeaveOut),
@@ -109,6 +113,21 @@ public class OperationSettingTests() : GeneratorTest()
         await ( reported.Length > 0 ? Does.Report : changed == server ? Does.LeaveOut : Does.Use ).Should().BeEqualTo(does).Because(string.Join("\n", reported));
     }
 
+    // The compiler accepts it, and an exception would take every file of the generator out of the project.
+    [Test]
+    [Arguments(Operation, MinimalApi)]
+    [Arguments(Operation, Controller)]
+    [Arguments(Request, MinimalApi)]
+    [Arguments(Request, Controller)]
+    public async Task Should_Read_Tags_That_Are_Null_As_None(On on, Transport transport)
+    {
+        var (server, _) = await Generate(transport, null);
+        var (changed, reported) = await Generate(transport, new(on, "Tags", "null!", Does.LeaveOut, Does.LeaveOut, Does.LeaveOut, Does.LeaveOut));
+
+        await changed.Should().BeEqualTo(server);
+        await reported.Should().BeEmpty();
+    }
+
     private async Task<(string Server, string[] Reported)> Generate(Transport transport, Setting? setting)
     {
         var contracts = await CompileContracts("namespace Sample.Contracts { public sealed record Placeholder; }");
@@ -135,7 +154,7 @@ public class OperationSettingTests() : GeneratorTest()
 
     private static string Source(Transport transport, Setting? setting)
     {
-        string On(On on) => setting?.On == on ? $"({setting.Name} = {setting.Value})" : "";
+        string On(On on) => setting?.On == on ? $"({setting.Name} = {( transport is MinimalApi or Controller ? setting.HttpValue : setting.Value )})" : "";
         var host = transport switch
         {
             MinimalApi => "public static partial class RocketsEndpoints;",
