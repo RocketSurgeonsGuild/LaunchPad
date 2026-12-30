@@ -50,12 +50,12 @@ _This section records the state before unions; the exceptions it lists were remo
 
 There was no union, result or OneOf-style type in `src/`. Error outcomes were **exceptions** that each transport caught:
 
-| Type                                 | Package    | HTTP (`src/AspNetCore/Filters`) | gRPC (`src/Grpc`)    | GraphQL (`GraphqlErrorFilter`) |
-| ------------------------------------ | ---------- | ------------------------------- | -------------------- | ------------------------------ |
-| `ProblemDetailsException` (abstract) | Foundation | ProblemDetails                  | ProblemDetails       | error with extensions          |
-| `NotFoundException`                  | Foundation | 404                             | `NotFound`           | `NOTFOUND`                     |
-| `NotAuthorizedException`             | Foundation | 403                             | `PermissionDenied`   | `NOTAUTHORIZED`                |
-| `RequestFailedException`             | Foundation | 400                             | `FailedPrecondition` | `FAILED`                       |
+| Type                                 | Package    | HTTP (`src/AspNetCore/Filters`) | gRPC (`grpc/src/Grpc`) | GraphQL (`GraphqlErrorFilter`) |
+| ------------------------------------ | ---------- | ------------------------------- | ---------------------- | ------------------------------ |
+| `ProblemDetailsException` (abstract) | Foundation | ProblemDetails                  | ProblemDetails         | error with extensions          |
+| `NotFoundException`                  | Foundation | 404                             | `NotFound`             | `NOTFOUND`                     |
+| `NotAuthorizedException`             | Foundation | 403                             | `PermissionDenied`     | `NOTAUTHORIZED`                |
+| `RequestFailedException`             | Foundation | 400                             | `FailedPrecondition`   | `FAILED`                       |
 
 The Sample.Core handlers threw `NotFoundException` for missing entities and `RequestFailedException` for conflicts. The API generators add null → 404 for nullable responses (api-generators-plan, decision 6).
 

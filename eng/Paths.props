@@ -5,7 +5,7 @@
         takes only its two lines here and its entries in LaunchPad.slnx. RelativePathTests in test/Repository.Tests knows which project belongs to which area, and
         fails for a path that leaves an area or names it by the property of another one.
 
-        Every area is still in src/ and test/. The root Directory.Build.props imports this file, and so do eng/Pack.targets and what uses it.
+        An area that hasn't moved to its own folder is still in src/ and test/. The root Directory.Build.props imports this file, and so do eng/Pack.targets and what uses it.
     -->
     <PropertyGroup>
         <!-- (Not RepositoryRoot, which Rocket.Surgery.AssemblyInfo sets while it builds.) -->
@@ -16,8 +16,8 @@
         <!-- events: publishing, the outbox and the inbox, the transports and AsyncAPI -->
         <EventingSource>$(LaunchPadRoot)src/</EventingSource>
         <EventingTests>$(LaunchPadRoot)test/</EventingTests>
-        <GrpcSource>$(LaunchPadRoot)src/</GrpcSource>
-        <GrpcTests>$(LaunchPadRoot)test/</GrpcTests>
+        <GrpcSource>$(LaunchPadRoot)grpc/src/</GrpcSource>
+        <GrpcTests>$(LaunchPadRoot)grpc/test/</GrpcTests>
         <!-- GraphQL: the HotChocolate server and the StrawberryShake client -->
         <HotChocolateSource>$(LaunchPadRoot)src/</HotChocolateSource>
         <HotChocolateTests>$(LaunchPadRoot)test/</HotChocolateTests>
