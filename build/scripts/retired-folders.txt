@@ -51,6 +51,9 @@ src/Sdks -> sdk/src
 test/Sdk.Tests -> sdk/test/Sdk.Tests
 src -> foundation/src
 test -> foundation/test
+# split by area (foundation/test/Generators.*.Tests): move what is about another area on from there
+test/Api.Generators.Tests -> foundation/test/Generators.Hosts.Tests
+foundation/test/Api.Generators.Tests -> foundation/test/Generators.Hosts.Tests
 test/Sample.AppHost.Tests -> sample/test/Sample.AppHost.Tests
 test/Sample.BlazorServer.Tests -> sample/test/Sample.BlazorServer.Tests
 test/Sample.BlazorWasm.Tests -> sample/test/Sample.BlazorWasm.Tests

@@ -50,7 +50,7 @@ internal static class ControllerActionTypes
         [HttpResults + "InternalServerError`1"] = 500,
     };
 
-    // LaunchPad's ASP.NET Core package has the metadata of these uploads, streams and file results (FileTypes in src/AspNetCore), and no other
+    // LaunchPad's ASP.NET Core package has the metadata of these uploads, streams and file results (FileTypes in foundation/src/AspNetCore), and no other
     // stream, result or collection of uploads. ASP.NET Core has a context of its own for its problem details.
     private const string FormFile = "Microsoft.AspNetCore.Http.IFormFile";
     private static readonly HashSet<string> ResolvedTypes =

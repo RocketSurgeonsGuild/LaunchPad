@@ -62,7 +62,7 @@ public class AuthorizationRefusalGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Register_The_Refusal_Of_Each_Response()
     {
-        var result = await Refusals.AddSources(Joint, Requests).Build().GenerateAsync(TestContext.CancellationToken);
+        var result = await Refusals.AddSources(Joint, Requests).CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -70,7 +70,7 @@ public class AuthorizationRefusalGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Write_Nothing_Without_The_Joint()
     {
-        var result = await Refusals.AddSources(Requests).Build().GenerateAsync(TestContext.CancellationToken);
+        var result = await Refusals.AddSources(Requests).CompileAsync(TestContext.CancellationToken);
 
         await result.Results[typeof(AuthorizationRefusalGenerator)].SyntaxTrees.Should().BeEmpty();
     }

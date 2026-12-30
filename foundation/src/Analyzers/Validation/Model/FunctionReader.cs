@@ -38,7 +38,12 @@ internal sealed class FunctionReader
 
         var reader = new FunctionReader(syntax, completed, method);
         var result = reader.Read(targetType);
-        return new(result, reader._diagnostics.ToEquatableArray());
+        return new(
+            result,
+            reader._diagnostics.ToEquatableArray(),
+            syntax.SyntaxTree.FilePath + ":" + syntax.SpanStart.ToString("D10", CultureInfo.InvariantCulture),
+            reader._includeLocations.ToEquatableArray()
+        );
     }
 
     // The type a method declares rules for, or null when it isn't a function validator.
@@ -55,8 +60,10 @@ internal sealed class FunctionReader
     private readonly List<MemberBuilder> _members = [];
     private readonly List<string> _fields = [];
     private readonly List<InheritLinkModel> _includes = [];
+    private readonly List<LocationModel> _includeLocations = [];
     private INamedTypeSymbol? _target;
     private string _prefix = "";
+    private string _file = "";
     private int _locals;
 
     private FunctionReader(MethodDeclarationSyntax syntax, SemanticModel model, IMethodSymbol method)
@@ -73,6 +80,7 @@ internal sealed class FunctionReader
         public string Type { get; } = type;
         public string Method { get; } = method;
         public StringBuilder Body { get; } = new();
+        public StringBuilder Finds { get; } = new();
         public List<string> Manifest { get; } = [];
         public bool IsAsync { get; set; }
         public bool ReadsValue { get; set; }
@@ -83,8 +91,9 @@ internal sealed class FunctionReader
     // A condition a group of rules is under: v.When(x => ..., v => { ... }).
     private sealed record Condition(ExpressionSyntax Expression, bool Negate, string Instance);
 
-    // Where a statement is read: the builder's name, the value its lambdas are about, and, inside EnsureEach, the method being written.
-    private sealed record Scope(string Builder, string Instance, ITypeSymbol Model, IReadOnlyList<Condition> Conditions, MemberBuilder? Into, string Indent);
+    // Where a statement is read: the builder's name, the value its lambdas are about, and, inside EnsureEach, the method being written and what finds
+    // the collections of an item for a form.
+    private sealed record Scope(string Builder, string Instance, ITypeSymbol Model, IReadOnlyList<Condition> Conditions, MemberBuilder? Into, string Indent, StringBuilder? Finds = null);
 
     // One rule of a chain, before the chain is written.
     private sealed class RuleBuilder
@@ -169,15 +178,24 @@ internal sealed class FunctionReader
             return null;
         }
 
-        // Two Validate functions of one container for the same type: the second one's methods are numbered.
+        // Two Validate functions of one container for the same type, or for types of the same name in two namespaces: the methods of the second one
+        // are numbered. The file is named after the type, which another function for a type of the same name doesn't change.
+        var targetIdentifier = TargetReader.Identifier(target);
         var siblings = container
                       .GetMembers("Validate")
                       .OfType<IMethodSymbol>()
-                      .Where(z => z.Parameters.Length > 0 && SymbolEqualityComparer.Default.Equals(z.Parameters[0].Type, _method.Parameters[0].Type))
+                      .Where(z => z.Parameters is [{ Type: INamedTypeSymbol { TypeArguments: [INamedTypeSymbol validated] } builder }, ..]
+                               && SymbolEqualityComparer.Default.Equals(builder.OriginalDefinition, _method.Parameters[0].Type.OriginalDefinition)
+                               && TargetReader.Identifier(validated) == targetIdentifier)
                       .ToList();
         var ordinal = siblings.FindIndex(z => SymbolEqualityComparer.Default.Equals(z, _method));
-        var targetIdentifier = string.Join("_", TargetReader.Containers(target).Select(static z => z.Name));
-        _prefix = "Validate" + targetIdentifier + ( ordinal > 0 ? ordinal.ToString(CultureInfo.InvariantCulture) : "" );
+        _file = HintNames.Of(
+            container.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            "Validate" + targetIdentifier,
+            siblings.Where(z => SymbolEqualityComparer.Default.Equals(Validated(z), target)).TakeWhile(z => !SymbolEqualityComparer.Default.Equals(z, _method)).Count() + 1,
+            target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+        );
+        _prefix = "Validate" + targetIdentifier + ( ordinal > 0 ? "_" + ( ordinal + 1 ).ToString(CultureInfo.InvariantCulture) : "" );
 
         var scope = new Scope(_method.Parameters[0].Name, "__instance", target, [], null, "");
         if (_syntax.ExpressionBody is { } expressionBody)
@@ -197,15 +215,13 @@ internal sealed class FunctionReader
 
         var tree = _syntax.SyntaxTree;
         var namespaces = _syntax.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().ToList();
-        var containerName = string.Join(".", containers.Select(static z => z.Name));
         var @namespace = TargetReader.NamespaceOf(container);
         return new(
             TargetReader.Read(target, _model.Compilation.Assembly),
             container.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             isClass,
             containers.All(static z => z.DeclaredAccessibility == Accessibility.Public),
-            ( @namespace.Length == 0 ? "" : @namespace + "." ) + containerName + "." + _prefix + ".g.cs",
-            tree.FilePath + ":" + _syntax.SpanStart.ToString("D10", CultureInfo.InvariantCulture),
+            _file,
             ( (CompilationUnitSyntax)tree.GetRoot() ).Usings.Where(static z => z.GlobalKeyword.IsKind(SyntaxKind.None)).Select(static z => z.ToString()).ToEquatableArray(),
             @namespace,
             namespaces.SelectMany(static z => z.Usings).Select(static z => z.ToString()).ToEquatableArray(),
@@ -215,7 +231,7 @@ internal sealed class FunctionReader
                .Select(
                     static z => new DependencyModel(
                         z.Type.ToDisplayString(ValidationSymbols.Annotated),
-                        z.Name,
+                        Identifiers.Escape(z.Name),
                         z.Type is { Name: "CancellationToken", ContainingNamespace: { Name: "Threading", ContainingNamespace.Name: "System" } },
                         TargetReader.IsPublic(z.Type)
                     )
@@ -223,13 +239,12 @@ internal sealed class FunctionReader
                .ToEquatableArray(),
             _members
                .Select(
-                    static z => new ContributedMemberModel(z.Member, z.Type, z.Method, z.IsAsync, z.ReadsValue, z.Body.ToString(), z.Manifest.ToEquatableArray(), z.Nested)
+                    static z => new ContributedMemberModel(z.Member, z.Type, z.Method, z.IsAsync, z.ReadsValue, z.Body.ToString(), z.Manifest.ToEquatableArray(), z.Nested, z.Finds.ToString())
                 )
                .ToEquatableArray(),
             _fields.ToEquatableArray(),
-            foreign ? LinkReader.ReadForeign(target, _model.Compilation, location.GetLocation()) : null,
-            _includes.ToEquatableArray(),
-            LocationModel.Create(location.GetLocation())
+            foreign ? LinkReader.ReadForeign(target, _model.Compilation) : null,
+            _includes.ToEquatableArray()
         );
     }
 
@@ -243,7 +258,7 @@ internal sealed class FunctionReader
             { TypeKind: TypeKind.Interface } => "interface",
             _ => "class",
         };
-        return "partial " + keyword + " " + type.Name;
+        return "partial " + keyword + " " + type.Identifier();
     }
 
     private void ReadStatements(IEnumerable<StatementSyntax> statements, Scope scope)
@@ -326,7 +341,8 @@ internal sealed class FunctionReader
             return;
         }
 
-        _includes.Add(LinkReader.ReadInclude(_target, other, _model.Compilation, call.GetLocation()));
+        _includes.Add(LinkReader.ReadInclude(_target, other, _model.Compilation));
+        _includeLocations.Add(LocationModel.Create(call.GetLocation()));
     }
 
     private void ReadBody(LambdaExpressionSyntax lambda, Scope scope)
@@ -374,10 +390,13 @@ internal sealed class FunctionReader
         return null;
     }
 
+    // The type a Validate function declares rules for: the T of its IValidationBuilder<T>.
+    private static ITypeSymbol Validated(IMethodSymbol function) => ( (INamedTypeSymbol)function.Parameters[0].Type ).TypeArguments[0];
+
     private MemberBuilder MemberFor(string member, ITypeSymbol type)
     {
         if (_members.FirstOrDefault(z => z.Member == member) is { } existing) return existing;
-        var builder = new MemberBuilder(member, type.ToDisplayString(ValidationSymbols.Annotated), member.Length == 0 ? _prefix : _prefix + "_" + member);
+        var builder = new MemberBuilder(member, type.ToDisplayString(ValidationSymbols.Annotated), member.Length == 0 ? _prefix : _prefix + "_" + TargetReader.Part(member));
         if (member.Length == 0) builder.ReadsValue = true;
         _members.Add(builder);
         return builder;
@@ -400,7 +419,7 @@ internal sealed class FunctionReader
         var parameters = new List<string>();
         for (var i = 0; i < symbol.Parameters.Length; i++)
         {
-            var parameter = i < names.Count && names[i] != "_" ? names[i] : "__discard" + i.ToString(CultureInfo.InvariantCulture);
+            var parameter = i < names.Count && names[i] != "_" ? Identifiers.Escape(names[i]) : "__discard" + i.ToString(CultureInfo.InvariantCulture);
             parameters.Add(symbol.Parameters[i].Type.ToDisplayString(ValidationSymbols.Annotated) + " " + parameter);
         }
 
@@ -435,9 +454,27 @@ internal sealed class FunctionReader
         WriteLoopStart(into, indent, value, member, n);
         Line(into, indent + "        if (__item" + n + " is { } " + present + ")");
         Line(into, indent + "        {");
-        ReadBody(lambda, new(itemBuilder, present, item, scope.Conditions, into, indent + "            "));
+        var finds = new StringBuilder();
+        ReadBody(lambda, new(itemBuilder, present, item, scope.Conditions, into, indent + "            ", finds));
         Line(into, indent + "        }");
         WriteLoopEnd(into, indent, n);
+        var inItem = finds.Length == 0 ? "" : "if (__item is { } " + present + ") { " + finds + "} ";
+        if (scope.Into is null)
+        {
+            into.Finds.Append(inItem);
+        }
+        else
+        {
+            FindItems(scope, member, inItem);
+        }
+    }
+
+    // The collection of an item, for a form that has an input for each of its items.
+    private static void FindItems(Scope scope, string member, string inItem)
+    {
+        if (member.Length == 0) return;
+        var items = "fields.Add(" + Literal(member) + ", " + scope.Instance + "." + Identifiers.Escape(member);
+        scope.Finds!.Append(inItem.Length == 0 ? items + "); " : items + ", static (__item, fields) => { " + inItem + "}); ");
     }
 
     private string Local()
@@ -447,7 +484,7 @@ internal sealed class FunctionReader
     }
 
     private static string ValueOf(string member, Scope scope) =>
-        scope.Into is null ? member.Length == 0 ? "__instance" : "__value" : member.Length == 0 ? scope.Instance : scope.Instance + "." + member;
+        scope.Into is null ? member.Length == 0 ? "__instance" : "__value" : member.Length == 0 ? scope.Instance : scope.Instance + "." + Identifiers.Escape(member);
 
     private static void Line(MemberBuilder into, string text) => into.Body.Append(text).Append('\n');
 
@@ -459,6 +496,7 @@ internal sealed class FunctionReader
         Line(into, indent + "    var __index" + n + " = 0;");
         Line(into, indent + "    foreach (var __item" + n + " in __items" + n + ")");
         Line(into, indent + "    {");
+        Line(into, indent + "        if (" + Sink + ".IsDone) break;");
         Line(into, indent + "        var __itemPath" + n + " = " + Sink + ".Enter(__index" + n + ");");
     }
 
@@ -591,6 +629,8 @@ internal sealed class FunctionReader
             ReadRule(call, symbol, container, method, into, functions, rules, scope, value);
         }
 
+        if (each && scope.Into is not null) FindItems(scope, member, "");
+
         // The manifest says what a rule is about and whether it always holds: a schema states only the rules that do.
         var forEach = each || scope.Into is not null;
         foreach (var rule in rules)
@@ -653,6 +693,28 @@ internal sealed class FunctionReader
         );
     }
 
+    // A constant by its value, as an attribute has it, however it is written: 0x10, 1_000 or the name of a const. One of an enumeration, whose
+    // value says less than its name, and anything else as it is written.
+    // The path of x => x.Password or x => x.Owner.Name, and null for a function that makes a value of its own.
+    private static string? OtherMember(ExpressionSyntax function)
+    {
+        if (function is not LambdaExpressionSyntax { Body: ExpressionSyntax body } lambda || ParameterNames(lambda) is not [var parameter]) return null;
+        var names = new Stack<string>();
+        while (body is MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression } access)
+        {
+            names.Push(access.Name.Identifier.ValueText);
+            body = access.Expression;
+        }
+
+        return names.Count > 0 && body is IdentifierNameSyntax { Identifier.ValueText: var root } && root == parameter ? string.Join(".", names) : null;
+    }
+
+    private string Stated(ExpressionSyntax expression) =>
+        _model.GetConstantValue(expression) is { HasValue: true, Value: { } value } && _model.GetTypeInfo(expression).Type?.TypeKind is not TypeKind.Enum
+         && SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false) is { } constant
+            ? constant
+            : expression.ToString();
+
     private void ReadRule(
         InvocationExpressionSyntax call,
         IMethodSymbol symbol,
@@ -672,12 +734,13 @@ internal sealed class FunctionReader
         var expressions = new List<string>();
         var bindings = new List<string> { "default(" + valueType + ")", };
         var shown = new List<bool>();
+        var named = new Dictionary<int, string>();
         var manifest = new List<string>();
         (ExpressionSyntax Expression, string Pattern, string Problem)? notPublished = null;
 
         // A pattern written as a string is held as a Regex by the type the rules are written into: one that matches what the published pattern
         // matches. A Regex the application passes is its own, and no schema states it.
-        var isPattern = method == "Matches"
+        var isPattern = method == "MatchesInTime"
          && container == "global::" + ValidationSymbols.RulesNamespace + ".Rule"
          && symbol.Parameters is [{ Type.SpecialType: SpecialType.System_String }, ..];
         if (isPattern)
@@ -721,6 +784,8 @@ internal sealed class FunctionReader
                 if (parameter is INamedTypeSymbol { TypeKind: TypeKind.Delegate, DelegateInvokeMethod.ReturnType: var returned })
                 {
                     expressions.Add(Invoke(into, functions, expression, scope.Instance));
+                    // A message names the member it is compared with: its value may be a password.
+                    if (OtherMember(expression) is { } other) named[expressions.Count - 1] = Literal(other);
                     bindings.Add("default(" + returned.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")");
                 }
                 else
@@ -730,7 +795,7 @@ internal sealed class FunctionReader
                 }
 
                 shown.Add(parameter is not INamedTypeSymbol { Name: "Regex" });
-                manifest.Add(expression.ToString());
+                manifest.Add(Stated(expression));
             }
         }
 
@@ -752,7 +817,7 @@ internal sealed class FunctionReader
         };
         for (var i = 0; i < expressions.Count && i < bound.Placeholders.Count; i++)
         {
-            if (shown[i]) rule.Placeholders.Add((bound.Placeholders[i], expressions[i]));
+            if (shown[i]) rule.Placeholders.Add((bound.Placeholders[i], named.TryGetValue(i, out var other) ? other : expressions[i]));
         }
 
         if (bound.IsAsync) into.IsAsync = true;

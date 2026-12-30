@@ -3,7 +3,7 @@
         What every LaunchPad SDK applies: Sdk/Sdk.props of Rocket.Surgery.LaunchPad.Sdk imports this file and then Joinery.Dovetail.Sdk,
         Sdk/Sdk.props of Rocket.Surgery.LaunchPad.Sdk.Console imports it and then Joinery.Dovetail.Sdk.Console, and each mirror of a Microsoft
         SDK (Rocket.Surgery.LaunchPad.Sdk.Web, ...) imports it after Dovetail's mirror (Rocket.Surgery.LaunchPad.Mirror.props). Every LaunchPad
-        SDK package ships this file and the detection files, packed from src/Sdks/LaunchPad/Sdk. Each SDK imports its Packages.props (the
+        SDK package ships this file and the detection files, packed from sdk/src/LaunchPad/Sdk. Each SDK imports its Packages.props (the
         versions of the packages the SDK adds and of the Dovetail and Chirograph SDKs it chains) itself, before this file.
     -->
 

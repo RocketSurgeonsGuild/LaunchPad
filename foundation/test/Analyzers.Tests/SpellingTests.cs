@@ -40,7 +40,7 @@ public class SpellingTests
     [MethodDataSource(nameof(PropertyTracking))]
     public async Task Should_Track_Properties_However_The_Interface_Is_Written(string usings, string baseList)
     {
-        var (result, errors) = Run(
+        var result = Run(
             [new PropertyTrackingGenerator()],
             $$"""
               {{usings}}
@@ -59,7 +59,6 @@ public class SpellingTests
         );
 
         await result.Diagnostics.Should().BeEmpty();
-        await errors.Should().BeEmpty();
         await result.GeneratedTrees.Length.Should().BeEqualTo(1);
         await result.GeneratedTrees[0].ToString().Should().Contain("Assigned<string> SerialNumber");
     }
@@ -68,7 +67,7 @@ public class SpellingTests
     [MethodDataSource(nameof(OptionalTracking))]
     public async Task Should_Write_Optionals_However_The_Interface_Is_Written(string usings, string baseList)
     {
-        var (result, errors) = Run(
+        var result = Run(
             [new PropertyTrackingGenerator(), new GraphqlOptionalPropertyTrackingGenerator()],
             $$"""
               {{usings}}
@@ -88,7 +87,6 @@ public class SpellingTests
         );
 
         await result.Diagnostics.Should().BeEmpty();
-        await errors.Should().BeEmpty();
         await result.GeneratedTrees.Length.Should().BeEqualTo(2);
         await result.GeneratedTrees[1].ToString().Should().Contain("Optional<string?> SerialNumber");
     }
@@ -104,7 +102,7 @@ public class SpellingTests
     [Arguments($"using View = {FoundationNamespace}.MutableAttribute;", "View(typeof(Request))")]
     public async Task Should_Copy_Members_However_The_Attribute_Is_Written(string usings, string attribute)
     {
-        var (result, errors) = Run(
+        var result = Run(
             [new InheritFromGenerator(), new MutableGenerator()],
             $$"""
               {{usings}}
@@ -118,11 +116,10 @@ public class SpellingTests
         );
 
         await result.Diagnostics.Should().BeEmpty();
-        await errors.Should().BeEmpty();
         await result.GeneratedTrees.Length.Should().BeEqualTo(1);
     }
 
-    private static (GeneratorDriverRunResult Result, string[] Errors) Run(IIncrementalGenerator[] generators, string source)
+    private static GeneratorDriverRunResult Run(IIncrementalGenerator[] generators, string source)
     {
         var tree = GeneratorBenchmarkTests.Parse("Input.cs", source);
         var compilation = CSharpCompilation.Create(
@@ -134,6 +131,7 @@ public class SpellingTests
         var driver = CSharpGeneratorDriver
                     .Create(generators.Select(z => z.AsSourceGenerator()), parseOptions: (CSharpParseOptions)tree.Options)
                     .RunGeneratorsAndUpdateCompilation(compilation, out var updated, out _);
-        return (driver.GetRunResult(), [.. updated.GetDiagnostics().Where(z => z.Severity == DiagnosticSeverity.Error).Select(z => z.ToString())]);
+        CompilerDiagnostics.AssertCompiles(compilation, updated, []);
+        return driver.GetRunResult();
     }
 }

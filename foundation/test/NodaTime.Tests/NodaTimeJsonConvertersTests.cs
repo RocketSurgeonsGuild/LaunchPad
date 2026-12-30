@@ -7,7 +7,7 @@ using Rocket.Surgery.LaunchPad.NodaTime;
 
 namespace NodaTime.Tests;
 
-// LaunchPad's own converters (src/NodaTime/JsonConverters.md): the same JSON NodaTime.Serialization.SystemTextJson writes, with no reflection.
+// LaunchPad's own converters (foundation/src/NodaTime/JsonConverters.md): the same JSON NodaTime.Serialization.SystemTextJson writes, with no reflection.
 // The options have only LaunchPad's NodaTime resolver in their chain, so nothing here can fall back to the reflection resolver.
 public class NodaTimeJsonConvertersTests
 {

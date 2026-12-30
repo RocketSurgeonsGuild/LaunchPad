@@ -1,8 +1,8 @@
 <Project InitialTargets="_LaunchPadCheckProjectKind">
     <!--
         What a project is, which decides the settings it gets (eng/Source.props, Test.props, Fixture.props, Sample.props and the .targets beside
-        them). It comes from the folder: an area has its packages in src/ and their tests in test/, at the root of the repository or below a folder
-        for the area (which can't be build/, artifacts/ or docs/). So an area needs no Directory.Build files of its own.
+        them). It comes from the folder: an area has its packages in src/ and their tests in test/, below a folder at the root of the
+        repository (which can't be build/, artifacts/ or docs/). So an area needs no Directory.Build files of its own.
 
         A project that is built from its tests but is none itself, such as an application they run, says so in a Directory.Build.props of its own
         before it imports the root's: <LaunchPadProjectKind>Fixture</LaunchPadProjectKind> (foundation/test/Api/Aot, foundation/test/Api/Functional).
@@ -18,9 +18,9 @@
     <PropertyGroup Condition="'$(LaunchPadProjectKind)' == ''">
         <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^(build|artifacts)/'))">Other</LaunchPadProjectKind>
         <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^sample/'))">Sample</LaunchPadProjectKind>
-        <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^((?!(build|artifacts|docs|sample)/)[^/]+/)?src/'))">Source</LaunchPadProjectKind>
+        <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^((?!(build|artifacts|docs|sample)/)[^/]+/)src/'))">Source</LaunchPadProjectKind>
         <!-- last, as the tests of the samples can be below sample/ -->
-        <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^((?!(build|artifacts|docs|src)/)[^/]+/)?test/'))">Test</LaunchPadProjectKind>
+        <LaunchPadProjectKind Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_LaunchPadProjectFolder)', '^((?!(build|artifacts|docs|src)/)[^/]+/)test/'))">Test</LaunchPadProjectKind>
     </PropertyGroup>
     <PropertyGroup Condition="'$(LaunchPadProjectKind)' == 'Test'">
         <IsTestProject>true</IsTestProject>

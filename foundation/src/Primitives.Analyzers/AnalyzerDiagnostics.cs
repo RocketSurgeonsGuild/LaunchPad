@@ -5,7 +5,7 @@ namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers;
 /// <summary>
 ///     The rules the domain primitive analyzers report, LPAD2001 to LPAD2099 (the generator's own diagnostics are LPAD2101 and up). Ported from the
 ///     DP0001–DP0018 rules of dotnet-domain-primitives and renumbered; LPAD2019 and up are LaunchPad's. LPAD2024 is taken by LaunchPad's own
-///     analyzer (src/Analyzers/Primitives/PrimitivesReferenceAnalyzer.cs), which runs in an application that doesn't reference Primitives.
+///     analyzer (foundation/src/Analyzers/Primitives/PrimitivesReferenceAnalyzer.cs), which runs in an application that doesn't reference Primitives.
 /// </summary>
 internal static class AnalyzerDiagnostics
 {
@@ -250,7 +250,7 @@ internal static class AnalyzerDiagnostics
         "A [GeneratedRegex] member of a domain primitive is a rule like [Regex], whose pattern the regular expression generator turns into code when the project is built. A [Regex] with an ErrorCode or ErrorMessage stays a [Regex]: a [GeneratedRegex] reports the FORMAT error."
     );
 
-    // LPAD2024 is PrimitivesReferenceAnalyzer's, in src/Analyzers.
+    // LPAD2024 is PrimitivesReferenceAnalyzer's, in foundation/src/Analyzers.
 
     public static readonly DiagnosticDescriptor PatternNotPublished = new(
         "LPAD2025",

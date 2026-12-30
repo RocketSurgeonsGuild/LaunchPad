@@ -74,7 +74,7 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Register_The_Result_Of_Each_Validated_Response()
     {
-        var result = await Validation.AddSources(Joint, Requests).Build().GenerateAsync(TestContext.CancellationToken);
+        var result = await Validation.AddSources(Joint, Requests).CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -82,7 +82,7 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Write_No_Registrations_Without_The_Joint()
     {
-        var result = await Validation.AddSources(Requests).Build().GenerateAsync(TestContext.CancellationToken);
+        var result = await Validation.AddSources(Requests).CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -110,8 +110,7 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }

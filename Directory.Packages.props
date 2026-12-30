@@ -203,6 +203,7 @@
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" Version="11.0.3" />
         <PackageVersion Include="Corvus.Text.Json.Validator" Version="5.8.19" />
         <PackageVersion Include="TUnit" Version="1.96.0" />
+        <PackageVersion Include="TUnit.Core" Version="1.96.0" />
         <PackageVersion Include="TUnit.Mocks" Version="1.96.0" />
         <!-- the Should syntax ships as a beta beside each TUnit release -->
         <PackageVersion Include="TUnit.Assertions.Should" Version="1.84.0-beta" />

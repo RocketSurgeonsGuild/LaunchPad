@@ -3,6 +3,9 @@
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="bunit" />
+    </ItemGroup>
+    <ItemGroup>
         <ProjectReference Include="..\..\src\Validation.Blazor\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
     </ItemGroup>
 </Project>

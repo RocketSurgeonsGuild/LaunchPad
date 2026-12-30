@@ -137,10 +137,10 @@ public class HostingTemplateTests
     ///     <c>Directory.Build.targets</c> imports the targets into every project (the samples and tests reference Hosting this way). The
     ///     tree is inside the repository so that file applies to it. A project with a project reference to Hosting gets the joint, and a
     ///     project that only references a library that references Hosting gets nothing. It runs on its own: all the projects build
-    ///     <c>src/Hosting</c> in the repository.
+    ///     <c>foundation/src/Hosting</c> in the repository.
     /// </summary>
     [Test]
-    [NotInParallel("src/Hosting")]
+    [NotInParallel("foundation/src/Hosting")]
     public async Task Should_Give_An_Application_With_A_Project_Reference_To_Hosting_The_HealthChecks_Joint_Through_The_Repository_Targets()
     {
         using var tree = ThrowawayTree.InsideTheRepository();

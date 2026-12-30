@@ -18,7 +18,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers;
 ///     is validated by the validator LaunchPad's validation writes for it, with <c>T</c>'s rules.
 /// </summary>
 [Generator]
-public class MutableGenerator : IIncrementalGenerator
+public sealed class MutableGenerator : IIncrementalGenerator
 {
     private const string MutableAttribute = "Rocket.Surgery.LaunchPad.Foundation.MutableAttribute";
     private const string GenericMutableAttribute = "Rocket.Surgery.LaunchPad.Foundation.MutableAttribute`1";
@@ -26,7 +26,7 @@ public class MutableGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var models = context
+        var readings = context
                     .SyntaxProvider
                     .ForAttributeWithMetadataName(
                          MutableAttribute,
@@ -34,7 +34,7 @@ public class MutableGenerator : IIncrementalGenerator
                          static (syntaxContext, cancellationToken) => Read(syntaxContext, cancellationToken)
                      )
                     .WithTrackingName("Mutable");
-        var genericModels = context
+        var genericReadings = context
                            .SyntaxProvider
                            .ForAttributeWithMetadataName(
                                 GenericMutableAttribute,
@@ -43,17 +43,17 @@ public class MutableGenerator : IIncrementalGenerator
                             )
                            .WithTrackingName("MutableGeneric");
 
-        context.RegisterSourceOutput(models, static (output, model) => Emit(output, model));
-        context.RegisterSourceOutput(genericModels, static (output, model) => Emit(output, model));
+        context.RegisterOutputs(readings, "MutableModels", static (output, model) => output.AddSource(model.HintName, Write(model)));
+        context.RegisterOutputs(genericReadings, "MutableGenericModels", static (output, model) => output.AddSource(model.HintName, Write(model)));
     }
 
     // A class or a record class: the view model is a reference type a form can bind to.
     private static bool IsClass(SyntaxNode node) =>
         node is ClassDeclarationSyntax or RecordDeclarationSyntax { ClassOrStructKeyword.RawKind: not (int)SyntaxKind.StructKeyword };
 
-    private static MutableModel? Read(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) =>
+    private static Reading<MutableModel>? Read(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) =>
         context.TargetSymbol is INamedTypeSymbol viewModel && context.Attributes is [var attribute, ..]
-            ? Read(viewModel, attribute, context.SemanticModel.Compilation, cancellationToken)
+            ? Read(viewModel, context.TargetNode, attribute, context.SemanticModel.Compilation, cancellationToken)
             : null;
 
     /// <summary>
@@ -62,42 +62,47 @@ public class MutableGenerator : IIncrementalGenerator
     /// </summary>
     internal static string? PartOf(INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken) =>
         type.GetAttributes().FirstOrDefault(MutableMembers.IsMutable) is { } attribute
-     && Read(type, attribute, compilation, cancellationToken) is { NonPartialType: null } model
+     && Read(type, null, attribute, compilation, cancellationToken) is { Model: { } model }
             ? Write(model)
             : null;
 
-    private static MutableModel? Read(INamedTypeSymbol viewModel, AttributeData attribute, Compilation compilation, CancellationToken cancellationToken)
+    private static Reading<MutableModel>? Read(INamedTypeSymbol viewModel, SyntaxNode? declaration, AttributeData attribute, Compilation compilation, CancellationToken cancellationToken)
     {
         if (MutableMembers.Target(attribute) is not { } type)
         {
             return null;
         }
 
-        var nonPartial = IsPartial(viewModel) ? FirstNonPartialContainer(viewModel) : viewModel;
+        if (( IsPartial(viewModel) ? FirstNonPartialContainer(viewModel) : viewModel ) is { } nonPartial)
+        {
+            return Readings.Refused<MutableModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(nonPartial), nonPartial.Name));
+        }
+
         var properties = Properties(type, compilation);
         var constructor = Constructor(type, properties, compilation);
         var arguments = ConstructorArguments(constructor, properties);
         var members = Members(viewModel, properties, arguments, compilation, cancellationToken);
 
-        return new(
+        var model = new MutableModel(
             viewModel.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
             Containers(viewModel),
             Declaration(viewModel),
             SelfReference(viewModel),
             type.FullyQualified(),
-            Hint(viewModel),
+            // One type can have both attributes, or one on each of two parts. That doesn't compile, and the compiler says so only if each of them
+            // gets its file.
+            HintNames.Of(viewModel, declaration, attribute.AttributeClass is { IsGenericType: true } ? "GenericMutable" : "Mutable"),
             members,
-            arguments,
-            nonPartial?.Name,
-            nonPartial is { } ? LocationInfo.From(nonPartial) : null
+            arguments
         );
+        return new(model, EquatableArray<DiagnosticInfo>.Empty);
     }
 
     // How the view model's own code names it: with its type parameters, if it has any.
     private static string SelfReference(INamedTypeSymbol viewModel) =>
         viewModel.TypeParameters.Length == 0
-            ? viewModel.Name
-            : viewModel.Name + "<" + string.Join(", ", viewModel.TypeParameters.Select(parameter => parameter.Name)) + ">";
+            ? viewModel.Identifier()
+            : viewModel.Identifier() + "<" + string.Join(", ", viewModel.TypeParameters.Select(parameter => parameter.Identifier())) + ">";
 
     // The properties the constructor's parameters set, in its order.
     private static EquatableArray<string> ConstructorArguments(IMethodSymbol? constructor, List<IPropertySymbol> properties)
@@ -210,7 +215,7 @@ public class MutableGenerator : IIncrementalGenerator
         {
             declaration.Append("static ");
         }
-        declaration.Append("partial ").Append(keyword).Append(' ').Append(type.Name);
+        declaration.Append("partial ").Append(keyword).Append(' ').Append(type.Identifier());
         if (type.TypeParameters.Length > 0)
         {
             declaration.Append('<');
@@ -220,7 +225,7 @@ public class MutableGenerator : IIncrementalGenerator
                 {
                     declaration.Append(", ");
                 }
-                declaration.Append(type.TypeParameters[index].Name);
+                declaration.Append(type.TypeParameters[index].Identifier());
             }
 
             declaration.Append('>');
@@ -229,43 +234,13 @@ public class MutableGenerator : IIncrementalGenerator
         return declaration.ToString();
     }
 
-    // The file name part for the type: its full name, which two types of the same name in different containers don't share.
-    private static string Hint(INamedTypeSymbol type)
-    {
-        var name = new StringBuilder(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted)));
-        for (var index = 0; index < name.Length; index++)
-        {
-            if (!char.IsLetterOrDigit(name[index]) && name[index] != '.' && name[index] != '_')
-            {
-                name[index] = '_';
-            }
-        }
-
-        return name.ToString();
-    }
-
-    private static void Emit(SourceProductionContext output, MutableModel? model)
-    {
-        if (model is null)
-        {
-            return;
-        }
-        if (model.NonPartialType is { } nonPartial)
-        {
-            output.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.MustBePartial, model.NonPartialLocation?.ToLocation() ?? Location.None, nonPartial));
-            return;
-        }
-
-        output.AddSource(model.Hint + ".Mutable.g.cs", Write(model));
-    }
-
     private static string Write(MutableModel model)
     {
         var sb = new StringBuilder();
         sb.AppendLine("// <auto-generated/>");
         sb.AppendLine("#nullable enable");
         // a view model starts empty: its non-nullable properties are set by the form, or by From
-        sb.AppendLine("#pragma warning disable CS8618");
+        sb.AppendLine("#pragma warning disable CS0612, CS0618, CS1591, CS8618");
         if (model.Namespace is { } ns)
         {
             sb.Append("namespace ").Append(ns).AppendLine(";");
@@ -404,9 +379,7 @@ internal sealed record MutableModel(
     string Declaration,
     string Name,
     string Target,
-    string Hint,
+    string HintName,
     EquatableArray<MutableProperty> Properties,
-    EquatableArray<string> ConstructorArguments,
-    string? NonPartialType,
-    LocationInfo? NonPartialLocation
+    EquatableArray<string> ConstructorArguments
 );

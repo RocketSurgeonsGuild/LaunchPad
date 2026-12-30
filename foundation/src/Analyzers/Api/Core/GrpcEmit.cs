@@ -19,6 +19,20 @@ internal static class GrpcEmit
     // In milliseconds. After a minute it is no longer a busy server but a deadlock.
     private const int ModelTimeout = 60_000;
 
+    private const string Failures = "global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors";
+
+    /// <summary>
+    ///     What the generated helpers take of an error case after its status, name and message: its detail and, for a case with the failures of a
+    ///     request, those: in the detail for a person, and as the JSON of the trailer <c>Validation.Grpc</c> answers a thrown failure with.
+    /// </summary>
+    public static IEnumerable<CodeExpression> Details(UnionCaseModel error, CodeExpression value)
+    {
+        var detail = error.DetailMember is { } name ? Member(value, name) : null;
+        return error.FailuresMember is not { } failures
+            ? detail is { } ? [detail] : []
+            : [Invoke(Member(Failures, "Describe"), detail ?? Null, Member(value, failures)), Invoke(Member(Failures, "ToUtf8Json"), Member(value, failures))];
+    }
+
     public static string ContractName(HostModel host) => $"I{host.Name}Contract";
 
     /// <summary>
@@ -36,8 +50,12 @@ internal static class GrpcEmit
 
     public static CodeType WireRequest(HostModel host, OperationModel operation) => operation.RequestIsMessage ? Type(operation.WireType) : Message(host, operation.WireType);
 
-    public static CodeType WireResponse(HostModel host, OperationModel operation) =>
-        operation.ResponseIsMessage ? Type(operation.ResponseTypeNotNull!) : Message(host, operation.ResponseTypeNotNull!);
+    /// <summary>What carries a response, or one item of a stream, which is null where the request says it can be.</summary>
+    public static CodeType WireResponse(HostModel host, OperationModel operation)
+    {
+        var type = operation is { Kind: RequestKind.Stream, Union: null } ? operation.StreamItemType! : operation.ResponseTypeNotNull!;
+        return operation.ResponseIsMessage ? Type(type) : Message(host, type);
+    }
 
     /// <summary>A contract method's return type and parameters (<c>request</c>, <c>context</c>).</summary>
     public static (CodeType ReturnType, IReadOnlyList<CodeParameter> Parameters) Signature(HostModel host, OperationModel operation, bool withDefault)
@@ -69,7 +87,7 @@ internal static class GrpcEmit
                                 .Append(MessageClass());
         return Interface(ContractName(host), Modifiers(Accessibility(host.Accessibility)), members)
               .AddAttributeLists(Attribute("global::ProtoBuf.Grpc.Configuration.Service", Arg(Literal(PackageName(host) + "." + ServiceName(host)))), GeneratedCode("Rocket.Surgery.LaunchPad.Api", version))
-              .Summary($"The gRPC contract of <see cref=\"{host.Name}\" />: service <c>{PackageName(host)}.{ServiceName(host)}</c>, one operation per listed request.");
+              .Summary($"The gRPC contract of <see cref=\"{Identifiers.Escape(host.Name)}\" />: service <c>{PackageName(host)}.{ServiceName(host)}</c>, one operation per listed request.");
     }
 
     private static CodeTypeDeclaration MessageClass() =>

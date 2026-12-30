@@ -48,7 +48,7 @@ internal sealed record PackedHosting(
         var feed = Path.Combine(root, "feed");
         Directory.CreateDirectory(feed);
 
-        // --artifacts-path keeps the intermediate files of this pack out of src/Hosting/obj, where a build running at the same time (a
+        // --artifacts-path keeps the intermediate files of this pack out of foundation/src/Hosting/obj, where a build running at the same time (a
         // developer's, or the other target framework of this test project) would collide with it. The package icon is a file the release
         // pipeline puts in .temp, which a checkout does not have, and packing fails without it: nothing here looks at the icon.
         var version = $"0.0.0-hostingtests.{Guid.NewGuid().ToString("N")[..8]}";

@@ -2,7 +2,7 @@
     <PropertyGroup>
         <PackageDescription>MSBuild SDK for LaunchPad: chains Joinery.Dovetail.Sdk and adds the LaunchPad packages for what an application is and references</PackageDescription>
         <PackageTags>$(PackageTags);file-based-apps</PackageTags>
-        <!-- the Dovetail SDK this SDK chains; src/Sdks/Directory.Build.targets writes its version into Sdk/Packages.props -->
+        <!-- the Dovetail SDK this SDK chains; sdk/src/Directory.Build.targets writes its version into Sdk/Packages.props -->
         <LaunchPadChainedSdk>Joinery.Dovetail.Sdk</LaunchPadChainedSdk>
     </PropertyGroup>
 </Project>

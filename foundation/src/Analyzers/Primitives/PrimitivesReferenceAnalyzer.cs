@@ -17,7 +17,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Primitives;
 ///         application runs.
 ///     </para>
 ///     <para>
-///         The rule is LPAD2024, in the block of the Primitives analyzers (src/Primitives.Analyzers), which leave the ID to it. It is reported
+///         The rule is LPAD2024, in the block of the Primitives analyzers (foundation/src/Primitives.Analyzers), which leave the ID to it. It is reported
 ///         once, for the project, only in an application that isn't a test project: a library gets no templates, and its application is checked.
 ///     </para>
 /// </remarks>
@@ -41,9 +41,6 @@ public sealed class PrimitivesReferenceAnalyzer : DiagnosticAnalyzer
 
     // Every domain primitive implements it, a value object too.
     private const string DomainPrimitive = "Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive`1";
-
-    private const string OutputTypeProperty = "build_property.OutputType";
-    private const string IsTestProjectProperty = "build_property.IsTestProject";
 
     // The libraries a Primitives Joint (or the registry generator, for Dapper) describes domain primitives to, by the assembly the template
     // references, and as the message names them.
@@ -70,7 +67,7 @@ public sealed class PrimitivesReferenceAnalyzer : DiagnosticAnalyzer
     {
         var compilation = context.Compilation;
         var options = context.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
-        if (!IsApplication(compilation, options) || IsTestProject(options)) return;
+        if (!ProjectKind.IsApplication(compilation, options) || ProjectKind.IsTestProject(options)) return;
         if (compilation.Assembly.GetTypeByMetadataName(Registry) is not null) return;
 
         var references = compilation.SourceModule.ReferencedAssemblySymbols;
@@ -95,18 +92,6 @@ public sealed class PrimitivesReferenceAnalyzer : DiagnosticAnalyzer
     // "A", "A and B", "A, B and C".
     private static string List(string[] items) =>
         items.Length < 2 ? string.Join("", items) : string.Join(", ", items, 0, items.Length - 1) + " and " + items[^1];
-
-    // The project's OutputType when the build makes it visible (Foundation's targets do), otherwise what the compilation is built as.
-    private static bool IsApplication(Compilation compilation, AnalyzerConfigOptions options) =>
-        options.TryGetValue(OutputTypeProperty, out var outputType) && !string.IsNullOrEmpty(outputType)
-            ? outputType.Equals("Exe", StringComparison.OrdinalIgnoreCase)
-           || outputType.Equals("WinExe", StringComparison.OrdinalIgnoreCase)
-           || outputType.Equals("AppContainerExe", StringComparison.OrdinalIgnoreCase)
-            : compilation.Options.OutputKind is OutputKind.ConsoleApplication or OutputKind.WindowsApplication or OutputKind.WindowsRuntimeApplication;
-
-    // Joinery.Dovetail makes IsTestProject visible to the compiler.
-    private static bool IsTestProject(AnalyzerConfigOptions options) =>
-        options.TryGetValue(IsTestProjectProperty, out var value) && bool.TryParse(value, out var isTestProject) && isTestProject;
 
     private static bool ReferencesPrimitives(IAssemblySymbol assembly) =>
         assembly.Modules.Any(static m => m.ReferencedAssemblySymbols.Any(static r => r.Name == PrimitivesAssembly));

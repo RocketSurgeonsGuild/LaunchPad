@@ -26,7 +26,7 @@ public class IdempotencyBehaviorTests
         services.AddSingleton<IConfiguration>(configuration);
         await services.ApplyService(context);
         services.AddSingleton<Handled>();
-        services.AddSingleton<Gate>();
+        services.AddSingleton<Gate>().AddSingleton<Plan>();
         services.AddSingleton<Rights>();
         services.AddSingleton<Caller>();
         services.AddJsonTypeInfoResolver(IdempotencyJsonContext.Default);
@@ -34,10 +34,13 @@ public class IdempotencyBehaviorTests
         return services.BuildServiceProvider(true);
     }
 
-    internal static async Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request)
+    internal static Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request) =>
+        Send(services, request, TestContext.Current!.Execution.CancellationToken);
+
+    internal static async Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request, CancellationToken cancellationToken)
     {
         await using var scope = services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, TestContext.Current!.Execution.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, cancellationToken);
     }
 
     [Test]
@@ -64,6 +67,19 @@ public class IdempotencyBehaviorTests
         await ( first.Value as NotFound ).Should().NotBeNull();
         // A problem's Properties is a dictionary, which a record compares by reference: the replayed case is compared by its detail.
         await ( second.Value as NotFound )!.Detail.Should().BeEqualTo("There is no rocket missing.");
+    }
+
+    [Test]
+    public async Task Should_Replay_A_Case_Without_A_Value()
+    {
+        await using var services = await Services();
+
+        var first = await Send(services, new CancelLaunch.Request("Falcon") { Key = "one" });
+        var second = await Send(services, new CancelLaunch.Request("Falcon") { Key = "one" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( first.Value is NoContent ).Should().BeTrue();
+        await ( second.Value is NoContent ).Should().BeTrue();
     }
 
     [Test]
@@ -162,10 +178,9 @@ public class IdempotencyBehaviorTests
         var json = services.GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
         var idempotent = services.GetRequiredService<IIdempotentRequest<BoardRocket.Request, BoardRocket.Result>>();
         var request = new BoardRocket.Request(nameof(Forbidden)) { Key = "board-2" };
-        await store.SetAsync(
+        store.Put(
             $"{idempotent.Operation}:board-2",
-            IdempotencyEntry.Answered(idempotent.Hash(request, json), IdempotentResponse.Write(typeof(Forbidden).FullName!, new Forbidden("Not you."), json)),
-            TimeSpan.FromHours(24)
+            IdempotencyEntry.Answered(idempotent.Hash(request, json), IdempotentResponse.Write(typeof(Forbidden).FullName!, new Forbidden("Not you."), json))
         );
 
         services.GetRequiredService<Rights>().Given = true;
@@ -298,7 +313,7 @@ public class IdempotencyBehaviorTests
             "running" => IdempotencyEntry.Running(hash),
             _ => null,
         };
-        if (entry is { }) await store.SetAsync($"{idempotent.Operation}:launch-11", entry, TimeSpan.FromHours(24));
+        if (entry is { }) store.Put($"{idempotent.Operation}:launch-11", entry);
 
         await ( await Send(services, request) ).Value!.GetType().Name.Should().BeEqualTo(answer);
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(0);
@@ -312,7 +327,7 @@ public class IdempotencyBehaviorTests
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
         var operation = services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>().Operation;
-        await store.SetAsync($"{operation}:launch-12", System.Text.Encoding.UTF8.GetBytes(entry), TimeSpan.FromHours(24));
+        store.Put($"{operation}:launch-12", System.Text.Encoding.UTF8.GetBytes(entry));
 
         await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-12" });
         await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-12" });
@@ -398,9 +413,14 @@ public class IdempotencyBehaviorTests
 
         public ValueTask<bool> TryAddAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
 
-        public ValueTask SetAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) =>
-            store.SetAsync(key, entry, expiration, cancellationToken);
+        public ValueTask<bool> TryReplaceAsync(
+            string key,
+            ReadOnlyMemory<byte> current,
+            ReadOnlyMemory<byte> entry,
+            TimeSpan expiration,
+            CancellationToken cancellationToken = default
+        ) => ValueTask.FromResult(false);
 
-        public ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default) => store.RemoveAsync(key, cancellationToken);
+        public ValueTask<bool> TryRemoveAsync(string key, ReadOnlyMemory<byte> current, CancellationToken cancellationToken = default) => store.TryRemoveAsync(key, current, cancellationToken);
     }
 }

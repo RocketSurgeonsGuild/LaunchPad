@@ -4,8 +4,13 @@ solution: LaunchPad.slnx
 runSettings: foundation/test/coverage.runsettings
 packageIconUrl: https://raw.githubusercontent.com/RocketSurgeonsGuild/graphics/master/png/social-square-thrust-rounded.png
 # The longest test suites start first while they have no previous run (a first run, or a pull request before main saved a history):
-# Sdk.Tests and Hosting.Tests pack LaunchPad and build throwaway applications, and Api.Generators.Tests bounds the rest of the test run.
+# Sdk.Tests and Hosting.Tests pack LaunchPad and build throwaway applications, Api.Functional.Tests bounds the rest of the test run, and the
+# suites of the generators with the most cases come next.
 testOrder:
     - '**/Sdk.Tests/**'
-    - '**/Api.Generators.Tests/**'
     - '**/Hosting.Tests/**'
+    - '**/Api.Functional.Tests/**'
+    - '**/Generators.Authorization.Tests/**'
+    - '**/Generators.Json.Tests/**'
+    - '**/Generators.Eventing.Tests/**'
+    - '**/Generators.Hosts.Tests/**'

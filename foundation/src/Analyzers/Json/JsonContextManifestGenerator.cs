@@ -51,7 +51,8 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
                                     "\n",
                                     all.SelectMany(e => e.Split('\n')).Where(e => e.Length > 0).Distinct().OrderBy(e => e, StringComparer.Ordinal)
                                 )
-                            );
+                            )
+                           .WithTrackingName("JsonContextManifest");
         var hasManifest = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName(ManifestAttribute) is { });
 
         context.RegisterSourceOutput(
@@ -65,7 +66,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
         );
     }
 
-    // The types one declaration lists, as fully qualified names, one per line (a string, so the step is cached by value).
+    // The types one declaration lists, as fully qualified names, one per line (a string, which compares by its value).
     private static string Listed(GeneratorSyntaxContext context, CancellationToken cancellationToken)
     {
         if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol type) return "";
@@ -126,7 +127,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
 
     private static MediatorRequestInterface? RequestInterface(string name)
     {
-        foreach (var request in MediatorLibraries.Keryx.Requests)
+        foreach (var request in KeryxMediator.Requests)
         {
             if (request.MetadataName == name) return request;
         }
@@ -134,7 +135,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
         return null;
     }
 
-    // The union contract the operation host generators read (src/Analyzers/Api/Core/UnionResults.cs): [Union] or IUnion by full name, with a
+    // The union contract the operation host generators read (foundation/src/Analyzers/Api/Core/UnionResults.cs): [Union] or IUnion by full name, with a
     // public one-parameter constructor per case. Null when the type isn't a union.
     private static IReadOnlyList<ITypeSymbol>? UnionCases(ITypeSymbol type)
     {
@@ -163,7 +164,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
             ? underlying
             : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
 
-    private static bool IsUnit(ITypeSymbol type) => MediatorLibraries.UnitTypes.Contains(MetadataName(type.OriginalDefinition));
+    private static bool IsUnit(ITypeSymbol type) => MetadataName(type.OriginalDefinition) == KeryxMediator.UnitType;
 
     // The application's context names the type, so it must be public all the way down; primitives need no listing.
     private static bool IsListable(ITypeSymbol type) =>

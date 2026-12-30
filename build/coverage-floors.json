@@ -4,12 +4,12 @@
     "branches": 84
   },
   "Rocket.Surgery.LaunchPad.AspNetCore": {
-    "lines": 92,
+    "lines": 96,
     "branches": 88
   },
   "Rocket.Surgery.LaunchPad.AspNetCore.Mvc": {
-    "lines": 88,
-    "branches": 80
+    "lines": 94,
+    "branches": 90
   },
   "Rocket.Surgery.LaunchPad.AsyncApi": {
     "lines": 90,
@@ -39,17 +39,13 @@
     "lines": 86,
     "branches": 90
   },
-  "Rocket.Surgery.LaunchPad.EntityFramework": {
-    "lines": 89,
-    "branches": 85
-  },
   "Rocket.Surgery.LaunchPad.EntityFramework.Events": {
     "lines": 96,
     "branches": 87
   },
   "Rocket.Surgery.LaunchPad.Foundation": {
-    "lines": 82,
-    "branches": 87
+    "lines": 90,
+    "branches": 92
   },
   "Rocket.Surgery.LaunchPad.Foundation.Events": {
     "lines": 97,
@@ -60,8 +56,8 @@
     "branches": 84
   },
   "Rocket.Surgery.LaunchPad.Foundation.Tasks": {
-    "lines": 83,
-    "branches": 55
+    "lines": 86,
+    "branches": 82
   },
   "Rocket.Surgery.LaunchPad.Grpc": {
     "lines": 85,
@@ -72,8 +68,8 @@
     "branches": 0
   },
   "Rocket.Surgery.LaunchPad.HotChocolate": {
-    "lines": 50,
-    "branches": 62
+    "lines": 84,
+    "branches": 78
   },
   "Rocket.Surgery.LaunchPad.NodaTime": {
     "lines": 97,
@@ -86,6 +82,10 @@
   "Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake": {
     "lines": 97,
     "branches": 80
+  },
+  "Rocket.Surgery.LaunchPad.OpenApi": {
+    "lines": 95,
+    "branches": 88
   },
   "Rocket.Surgery.LaunchPad.Primitives": {
     "lines": 99,
@@ -120,15 +120,15 @@
     "branches": 20
   },
   "Rocket.Surgery.LaunchPad.Validation.AspNetCore": {
-    "lines": 91,
-    "branches": 76
+    "lines": 97,
+    "branches": 89
   },
   "Rocket.Surgery.LaunchPad.Validation.Blazor": {
-    "lines": 95,
-    "branches": 77
+    "lines": 98,
+    "branches": 86
   },
   "Rocket.Surgery.LaunchPad.Validation.Grpc": {
-    "lines": 75,
+    "lines": 92,
     "branches": 85
   },
   "Rocket.Surgery.LaunchPad.Validation.HotChocolate": {

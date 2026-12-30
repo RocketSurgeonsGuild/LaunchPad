@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 
+using Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
+
 namespace Rocket.Surgery.LaunchPad.Authorization.AspNetCore;
 
 /// <summary>
@@ -21,10 +23,13 @@ namespace Rocket.Surgery.LaunchPad.Authorization.AspNetCore;
 /// <typeparam name="TRequest">The request.</typeparam>
 [PublicAPI]
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class RequireAccessOfAttribute<TRequest> : Attribute, IAuthorizationRequirementData
+public sealed class RequireAccessOfAttribute<TRequest> : Attribute, IAuthorizationRequirementData, IScopeChallengeMetadata
 {
     /// <inheritdoc />
     public IEnumerable<IAuthorizationRequirement> GetRequirements() => [new AccessRequirement(typeof(TRequest), AccessRules.Of<TRequest>())];
+
+    // As AccessResultHandler does for a refusal.
+    bool IScopeChallengeMetadata.NamesScopes => AccessRules.Of<TRequest>().Rules.Any(static it => it is RequireScopeAttribute or RequireAnyScopeAttribute);
 
     /// <inheritdoc />
     public override string ToString() => $"RequireAccessOf<{typeof(TRequest).FullName}>";

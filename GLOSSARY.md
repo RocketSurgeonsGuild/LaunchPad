@@ -24,6 +24,10 @@ _Avoid_: Direct dependency
 Source shipped inside a package and written into a consuming project only when its host model and referenced libraries match, so unused wiring never compiles in.
 _Avoid_: Snippet, scaffold
 
+**Area**:
+A part of the repository with a folder of its own, which holds its packages (`src`) and their tests (`test`): foundation, eventing, grpc, hotchocolate, openapi, sdk and, with its applications beside `test`, sample. An area may build on foundation, and foundation on no other. An application never sees areas.
+_Avoid_: Module, layer
+
 **Operation**:
 A mediator request, with its response, that is exposed over one or more transports. It is the same thing whether it is reached as an HTTP endpoint, a gRPC method or a GraphQL field.
 _Avoid_: Endpoint, contract, action

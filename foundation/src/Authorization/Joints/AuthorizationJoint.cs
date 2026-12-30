@@ -21,7 +21,7 @@ namespace Rocket.Surgery.LaunchPad.Authorization.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class AuthorizationJoint : IServiceJoint
+public sealed class AuthorizationJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

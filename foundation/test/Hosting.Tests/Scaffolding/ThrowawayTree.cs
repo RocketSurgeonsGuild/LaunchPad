@@ -125,7 +125,7 @@ internal sealed class ThrowawayTree : IDisposable
             return await DotnetCli.Run(arguments, Directory, new Dictionary<string, string?> { ["NUGET_PACKAGES"] = PackagesFolder }, cancellationToken);
         }
 
-        // A tree in the repository builds src/ projects (Hosting, and Foundation.Tasks for the JSON context) into their own bin and obj
+        // A tree in the repository builds the projects of LaunchPad (Hosting, and Foundation.Tasks for the JSON context) into their own bin and obj
         // folders, which every such tree shares: two of these builds at once, from tests running in parallel or from the process of the other
         // target framework, write the same files and fail with "being used by another process". They take turns instead.
         await using var turn = await AcquireRepositoryBuildLock(cancellationToken);

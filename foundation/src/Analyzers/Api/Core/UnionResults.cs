@@ -8,7 +8,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// <param name="WireName">The camel-cased name on the wire (a ProblemDetails extension, a GraphQL error extension).</param>
 /// <param name="Type">The member's type for <c>typeof</c>, fully qualified, which the generated OpenAPI transformers describe; null for problem data.</param>
 /// <param name="Summary">The member's XML documentation summary, the description of its schema.</param>
-internal sealed record UnionMemberModel(string Name, string WireName, string? Type = null, string? Summary = null);
+/// <param name="IsFailures">It holds the failures of a request by path, whatever kind of dictionary it is.</param>
+internal sealed record UnionMemberModel(string Name, string WireName, string? Type = null, string? Summary = null, bool IsFailures = false);
 
 /// <summary>An error case of a union response and what each transport answers for it.</summary>
 /// <param name="Name">The case name the wire carries: the case type's simple name (<c>NotFound</c>).</param>
@@ -38,6 +39,9 @@ internal sealed record UnionCaseModel(
 {
     /// <summary>The case's <c>Detail</c>, which the gRPC status and the GraphQL error use as their message.</summary>
     public string? DetailMember => ProblemMembers.FirstOrDefault(m => m.WireName == "$detail")?.Name;
+
+    /// <summary>The property with the failures of a request, as <c>Invalid</c> and <c>UnprocessableEntity</c> have: gRPC sends them in a trailer of their own.</summary>
+    public string? FailuresMember => Members.FirstOrDefault(m => m.IsFailures)?.Name;
 }
 
 /// <summary>
@@ -72,6 +76,7 @@ internal static class UnionResults
 {
     public const string UnionAttribute = "System.Runtime.CompilerServices.UnionAttribute";
     public const string UnionInterface = "System.Runtime.CompilerServices.IUnion";
+    public const string Failures = "global::System.Collections.Generic.IReadOnlyDictionary<string, global::Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>";
     public const string ProblemDetailsData = "Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData";
     public const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
 
@@ -105,8 +110,8 @@ internal static class UnionResults
     /// <summary>Endings ignored when a case name is matched: <c>RocketNotFoundError</c> is a not-found case.</summary>
     private static readonly string[] Endings = ["Error", "Exception", "Problem", "Failure", "Result"];
 
-    /// <summary>A value case that means "no value": the mediator's unit type.</summary>
-    public static bool IsUnit(ITypeSymbol type) => MediatorLibraries.UnitTypes.Any(type.Is);
+    /// <summary>A value case that means "no value": Foundation's <c>NoContent</c>.</summary>
+    public static bool IsUnit(ITypeSymbol type) => type.Is(KeryxMediator.UnitType);
 
     /// <summary>The words a case name can match, for the diagnostic.</summary>
     public static string Words => "NotFound, Invalid, Validation, UnprocessableEntity, Unauthorized, Forbidden, Conflict or PreconditionFailed";
@@ -160,11 +165,11 @@ internal static class UnionResults
         if (attribute is null) return byName;
 
         var status = attribute.ConstructorArguments.FirstOrDefault().Value as int? ?? byName?.Status ?? 500;
-        var named = attribute.NamedArguments.ToDictionary(kv => kv.Key, kv => kv.Value.Value);
-        var grpc = named.TryGetValue("GrpcStatus", out var g) && g is int grpcStatus && GrpcStatusNames.TryGetValue(grpcStatus, out var grpcName)
+        var named = AttributeSettings.Of(attribute);
+        var grpc = named.TryGetValue("GrpcStatus", out var g) && g.Value is int grpcStatus && GrpcStatusNames.TryGetValue(grpcStatus, out var grpcName)
             ? grpcName
             : byName is { } n && n.Status == status ? n.Grpc : GrpcFromHttp(status);
-        var graphQL = named.TryGetValue("GraphQLCode", out var c) && c is string { Length: > 0 } code
+        var graphQL = named.TryGetValue("GraphQLCode", out var c) && c.Value is string { Length: > 0 } code
             ? code
             : byName is { } m && m.Status == status ? m.GraphQL : GraphQLFromHttp(status);
         return (status, grpc, graphQL);
@@ -256,7 +261,8 @@ internal static class UnionResults
                      p.Name,
                      Naming.CamelCase(p.Name),
                      p.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
-                     documentation is null ? null : Documentation.Summary(p, documentation)
+                     documentation is null ? null : Documentation.Summary(p, documentation),
+                     p.Type.AllInterfaces.Any(static z => z.FullyQualified() == Failures) || p.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() == Failures
                  )
              )
             .ToArray();

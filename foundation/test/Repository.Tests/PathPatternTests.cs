@@ -32,7 +32,7 @@ public partial class PathPatternTests
     [Arguments("build/appsettings.yaml", "- '**/Sdk.Tests/**'", "- test/Gone.Tests/**", "build/appsettings.yaml, testOrder: 'test/Gone.Tests/**' matches no project of the solution")]
     [Arguments("biome.json", "!!**/AsyncApi.Tests/Schema", "!!test/Gone.Tests/Schema", "biome.json, files.includes: '!!test/Gone.Tests/Schema' matches no tracked file")]
     [Arguments(".oxfmtrc.json", "**/wwwroot/lib/", "sample/Gone/", ".oxfmtrc.json, ignorePatterns: 'sample/Gone/' matches no tracked file")]
-    [Arguments(".codacy.yml", "- '{test,*/test}/**'", "- 'gone/**'", ".codacy.yml, exclude_paths: 'gone/**' matches no tracked file")]
+    [Arguments(".codacy.yml", "- '*/test/**'", "- 'gone/**'", ".codacy.yml, exclude_paths: 'gone/**' matches no tracked file")]
     [Arguments(".config/hk.pkl", "**/Sample.Graphql.Tests/schema.graphql", "test/Gone/schema.graphql", ".config/hk.pkl, exclude: 'test/Gone/schema.graphql' matches no tracked file")]
     public async Task Should_Name_A_Pattern_That_Matches_Nothing(string file, string pattern, string madeUp, string message)
     {
@@ -58,7 +58,7 @@ public partial class PathPatternTests
     [Test]
     public async Task Should_Match_The_Same_Files_When_A_Project_Moves_To_Another_Top_Folder()
     {
-        // src/Grpc/X.cs, or area/src/Grpc/X.cs, as it would be in an area that doesn't exist.
+        // grpc/src/Grpc/X.cs as it would be in an area that doesn't exist
         var moved = RepositoryFiles
                    .Tracked.Select(path => (Path: path, Project: ProjectFile().Match(path)))
                    .Where(z => z.Project.Success && !z.Path.StartsWith("docs/", StringComparison.Ordinal))
@@ -71,6 +71,14 @@ public partial class PathPatternTests
                         where files.Length > 0
                         select $"{pattern} doesn't treat {files[0].Path} and {files[0].Moved} alike";
         await different.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_Find_The_Coverage_Settings_Of_The_Pipeline()
+    {
+        // Without them the coverage is that of every assembly the tests load.
+        var settings = $"{PathPatterns.Yaml(RepositoryFiles.Read("build/appsettings.yaml"))["runSettings"]}";
+        await RepositoryFiles.Tracked.Should().Contain(settings);
     }
 
     [Test]
@@ -110,6 +118,6 @@ public partial class PathPatternTests
     private static partial Regex ApiReferenceOutput();
 
     // Not the tests of the samples, which stay below sample/.
-    [GeneratedRegex("^(?:(?!sample/)[^/.]+/)?((?:src|test)/.+)$")]
+    [GeneratedRegex("^(?!sample/)[^/.]+/((?:src|test)/.+)$")]
     private static partial Regex ProjectFile();
 }

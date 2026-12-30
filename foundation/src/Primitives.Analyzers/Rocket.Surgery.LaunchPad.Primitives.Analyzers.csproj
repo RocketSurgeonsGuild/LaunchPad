@@ -20,7 +20,7 @@
         <PackageTags>$(PackageTags);source-generator;roslyn;analyzers;domain-primitives</PackageTags>
         <!-- RS1038: the code fixes need Workspaces, which the command-line compiler doesn't carry. The compiler finds generators and analyzers by
              their attributes in metadata and never creates a code fix, so the assembly loads without Workspaces; only the IDE, which has it, uses
-             the fixes (the same as src/Analyzers). -->
+             the fixes (the same as foundation/src/Analyzers). -->
         <NoWarn>$(NoWarn);RS1038</NoWarn>
         <LaunchPadJointUsings>false</LaunchPadJointUsings>
         <LaunchPadNotNullUsing>false</LaunchPadNotNullUsing>
@@ -33,7 +33,8 @@
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup>
-        <!-- What a regular expression says in a schema, shared with Rocket.Surgery.LaunchPad.Analyzers. -->
+        <!-- The names of generated files and what a regular expression says in a schema, shared with Rocket.Surgery.LaunchPad.Analyzers. -->
+        <Compile Include="../Shared/HintNames.cs" Link="HintNames.cs" />
         <Compile Include="../Shared/Patterns/*.cs" LinkBase="Patterns" />
     </ItemGroup>
     <ItemGroup>

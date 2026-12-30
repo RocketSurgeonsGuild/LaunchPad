@@ -48,13 +48,29 @@ public readonly record struct NoContent
 [PublicAPI]
 public sealed record NotFound(string? Detail = null) : Problem(Detail);
 
+/// <summary>
+///     One reason a request is not valid, as every transport tells its client: in the <c>Errors</c> of <see cref="Invalid" /> and
+///     <see cref="UnprocessableEntity" />, by the path of the member it is about.
+/// </summary>
+/// <param name="Code">What is wrong, for a program: it stays the same whatever the message says. For a rule of a validator, the rule's code (<c>MaxLength</c>).</param>
+/// <param name="Message">What is wrong, for a person.</param>
+[PublicAPI]
+public sealed record ValidationError(string Code, string Message)
+{
+    /// <summary>
+    ///     The values of the message's placeholders as text, by name, for a client that writes the message itself. The value the client sent is not
+    ///     among them, and one that is null is left out.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Arguments { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+}
+
 /// <summary>The request is malformed or can never succeed as sent. HTTP 400, gRPC <c>InvalidArgument</c>, GraphQL <c>BAD_USER_INPUT</c>.</summary>
 /// <param name="Detail">A human-readable explanation specific to this occurrence of the problem.</param>
 [PublicAPI]
 public sealed record Invalid(string? Detail = null) : Problem(Detail)
 {
-    /// <summary>The errors, by property name.</summary>
-    public IReadOnlyDictionary<string, string[]> Errors { get; init; } = new Dictionary<string, string[]>(StringComparer.Ordinal);
+    /// <summary>The errors, by the path of the member each is about: <c>Stages[2].Thrust</c>, or empty for the request as a whole.</summary>
+    public IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; } = new Dictionary<string, ValidationError[]>(StringComparer.Ordinal);
 }
 
 /// <summary>
@@ -65,8 +81,8 @@ public sealed record Invalid(string? Detail = null) : Problem(Detail)
 [PublicAPI]
 public sealed record UnprocessableEntity(string? Detail = null) : Problem(Detail)
 {
-    /// <summary>The errors, by property name.</summary>
-    public IReadOnlyDictionary<string, string[]> Errors { get; init; } = new Dictionary<string, string[]>(StringComparer.Ordinal);
+    /// <summary>The errors, by the path of the member each is about: <c>Stages[2].Thrust</c>, or empty for the request as a whole.</summary>
+    public IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; } = new Dictionary<string, ValidationError[]>(StringComparer.Ordinal);
 }
 
 /// <summary>The caller isn't authenticated. HTTP 401, gRPC <c>Unauthenticated</c>, GraphQL <c>UNAUTHENTICATED</c>.</summary>

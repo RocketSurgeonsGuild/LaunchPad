@@ -12,6 +12,8 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <!-- the OpenAPI documents, which leave out the endpoints of an event host -->
+        <ProjectReference Include="$(OpenApiSource)OpenApi/Rocket.Surgery.LaunchPad.OpenApi.csproj" IncludeAssets="all" />
         <ProjectReference Include="..\..\src\ServerSentEvents\Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" IncludeAssets="all" />
         <ProjectReference Include="..\ServerSentEvents.Tests.Contracts\ServerSentEvents.Tests.Contracts.csproj" />
     </ItemGroup>

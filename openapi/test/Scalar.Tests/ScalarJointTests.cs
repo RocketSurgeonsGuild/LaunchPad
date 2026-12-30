@@ -113,6 +113,18 @@ public class ScalarJointTests
         );
     }
 
+    // As in an application whose operations are all generated: each is in the document of its audience, and none in the default one.
+    [Test]
+    public async Task Should_Not_Open_A_Document_Without_Endpoints()
+    {
+        await using var app = await Start("Production", contributor: true, document: "public-v2");
+        using var client = app.GetTestClient();
+
+        var viewer = await ScalarViewer.Open(client, cancellationToken: Cancellation);
+
+        await viewer.Documents.Select(it => it.Title).Should().BeEquivalentTo(["public-v2", "internal", "v1", "internal events", "public-v2 events"], CollectionOrdering.Matching);
+    }
+
     [Test]
     public async Task Should_List_A_Document_Served_By_Another_Site()
     {
@@ -154,6 +166,7 @@ public class ScalarJointTests
         bool mapOpenApi = false,
         bool contributor = false,
         string pathBase = "",
+        string? document = null,
         Action<IServiceCollection>? configure = null
     )
     {
@@ -173,7 +186,8 @@ public class ScalarJointTests
         // Routing comes after the path base is taken off the path, as it does in an application.
         if (pathBase.Length > 0) app.UsePathBase(pathBase).UseRouting();
         if (mapOpenApi) app.MapOpenApi();
-        app.MapGet("/rockets", () => TypedResults.Ok());
+        var rockets = app.MapGet("/rockets", () => TypedResults.Ok());
+        if (document is { }) rockets.WithGroupName(document);
         await app.StartAsync(Cancellation);
         return app;
     }

@@ -5994,9 +5994,9 @@ resharper_zero_index_from_end_highlighting = warning
 dotnet_diagnostic.CS0105.severity = none
 dotnet_diagnostic.CS8669.severity = none
 
-# The settings of each kind of project, by the folder it is in: src/ and test/ at the root of the repository or in the folder of an area
+# The settings of each kind of project, by the folder it is in: src/ and test/ in the folder of an area
 # (eng/ProjectKind.props). They come last, since a later section wins.
-[{src,*/src}/**]
+[*/src/**]
 dotnet_diagnostic.CA1014.severity = none
 
 # not sample/test, whose files are those of tests
@@ -6012,7 +6012,7 @@ dotnet_diagnostic.CA5394.severity = none
 resharper_virtual_member_call_in_constructor_highlighting = none
 resharper_nullable_warning_suppression_is_used_highlighting = none
 
-[{test,*/test}/**]
+[*/test/**]
 dotnet_diagnostic.CS0436.severity = none
 dotnet_diagnostic.CA1014.severity = none
 dotnet_diagnostic.CA1031.severity = none

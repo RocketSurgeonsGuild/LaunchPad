@@ -34,18 +34,6 @@ internal enum BindingSource
     Ignored,
 }
 
-internal sealed record RequestKindModel(string RequestInterface, RequestKind Kind, int ResponseTypeArgumentIndex);
-
-/// <summary>How the servers reach the mediator: the sender they inject, its methods and the unit type of a void response.</summary>
-internal sealed record ProfileModel(
-    string Name,
-    string SenderType,
-    string SendMethod,
-    string StreamMethod,
-    string UnitType,
-    EquatableArray<RequestKindModel> Kinds
-);
-
 /// <summary>How a server turns a route, query or header string into a member's value.</summary>
 internal enum ParseKind
 {
@@ -90,7 +78,9 @@ internal sealed record MemberModel(
     // The type an [IfMatch] member parses to, without its nullability: the header's text is bound as a string.
     string? EntityTagType = null,
     // An array of a Nullable<T>: an empty value among the others is null.
-    bool HasNullableItems = false
+    bool HasNullableItems = false,
+    // A type whose default is null, though the member itself isn't nullable.
+    bool DefaultIsNull = false
 )
 {
     public bool IsEntityTag => EntityTag != EntityTagKind.None;
@@ -201,7 +191,6 @@ internal sealed record OperationModel(
     bool RequestIsStruct,
     bool ResponseIsStruct,
     UnionModel? Union,
-    LocationInfo? Location,
     string? WireSummary = null,
     string? ResponseSummary = null,
     EquatableArray<DescriptionModel> ResponseDescriptions = default,
@@ -231,7 +220,12 @@ internal sealed record OperationModel(
     // operation's own settings, which only its endpoint asks.
     EquatableArray<AccessRuleModel> AccessRules = default,
     // [AllowAnonymousRequest] without a rule: the mediator lets anyone send the request. It doesn't open the endpoint, as AllowAnonymous does.
-    bool AllowsAnonymousRequest = false
+    bool AllowsAnonymousRequest = false,
+    // The type a JSON context has to declare for the response, or for one item of a stream: as ResponseTypeNotNull, but without the nullable
+    // annotations of its type arguments, which no context tells apart.
+    string? ResponseJsonType = null,
+    // The request, the response or an error case is [Obsolete], or has a member that is or whose type is.
+    bool NamesObsolete = false
 )
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
@@ -265,11 +259,8 @@ internal sealed record OperationModel(
     /// <summary>The type the transport carries: the input type when one is declared, otherwise the request.</summary>
     public string WireType => InputType ?? RequestType;
 
-    /// <summary>The type the handler returns: the union for a union response, otherwise the response.</summary>
-    public string? DispatchResponseType => Union?.Type ?? ResponseType;
-
-    /// <summary>The item type a stream operation's handler produces: the union for a stream of unions, otherwise the response.</summary>
-    public string? StreamItemType => Union is { } union ? union.Nullable ? union.Type + "?" : union.Type : ResponseTypeNotNull;
+    /// <summary>The item type a stream operation's handler produces: the union for a stream of unions, otherwise the response, null included.</summary>
+    public string? StreamItemType => Union is { } union ? union.Nullable ? union.Type + "?" : union.Type : ResponseType;
 }
 
 /// <summary>
@@ -301,16 +292,18 @@ internal sealed record HostModel(
     bool HasApiVersioning,
     bool CanExportProto,
     bool HasOpenApi,
-    ProfileModel? Profile,
+    // The project references Keryx. Without it (LPAD1002) the host serves nothing and has no operations.
+    bool HasMediator,
     EquatableArray<OperationModel> Operations,
-    EquatableArray<DiagnosticInfo> Diagnostics,
-    LocationInfo? Location,
     // The server references Asp.Versioning.Http: the generated endpoints write the version headers of a route whose version is in the path,
     // and the dates of a [Deprecated] request, themselves.
     bool WritesVersionHeaders = false,
     // The project references Rocket.Surgery.LaunchPad.Authorization.AspNetCore, whose [RequireAccessOf<TRequest>] asks a request's rules at the
     // endpoint. Without it the mediator alone refuses.
-    bool HasEndpointAccess = false
+    bool HasEndpointAccess = false,
+    // The project references Rocket.Surgery.LaunchPad.Validation.AspNetCore: a request whose response has no case for the failures of its rules is
+    // answered with that package's problem details.
+    bool AnswersThrownFailures = false
 )
 {
     /// <summary>

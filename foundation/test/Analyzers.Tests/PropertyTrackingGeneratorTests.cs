@@ -34,8 +34,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken, "CS0535");
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
@@ -74,8 +73,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken, CompilerDiagnostics.InGeneratedFile("CS0101"));
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
@@ -107,8 +105,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         await output!.Diagnostics.Should().BeEmpty();
 
@@ -167,8 +164,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         await output!.Diagnostics.Should().BeEmpty();
 
@@ -223,8 +219,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken, "CS0535", "CS9113");
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0005");
@@ -260,8 +255,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken, "CS0535");
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0005");
@@ -276,7 +270,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
         var result = await Builder
                           .AddSources(
                                """
-
+                               #nullable enable
                                namespace Sample.Core.Operations.Rockets
                                {
                                    /// <summary>
@@ -294,8 +288,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<PropertyTrackingGenerator>(out _).Should().BeTrue();
 
         await Verify(result);
@@ -328,8 +321,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<PropertyTrackingGenerator>(out _).Should().BeTrue();
 
         await Verify(result);
@@ -359,8 +351,7 @@ public partial class PatchRequest : IPropertyTracking<Request>, IRequest<RocketM
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
     }
 
@@ -408,8 +399,7 @@ public partial class PatchRequest : IPropertyTracking<Request>, IRequest<RocketM
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
     }
 
@@ -438,8 +428,7 @@ public partial class PatchRequest : IPropertyTracking<Request>, IRequest<RocketM
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
     }
 
@@ -456,7 +445,7 @@ public partial class PatchRequest : IPropertyTracking<Request>, IRequest<RocketM
 using Rocket.Surgery.LaunchPad.Foundation;
 public partial class Request : IRequest<RocketModel>
 {
-    [GenerationIgnore]
+    [ExcludeFromGeneration]
     public int Type { get; set; }
     public string Name { get; set; }
     [ExcludeFromGeneration]
@@ -468,8 +457,7 @@ public partial class PatchRequest(Guid Id) : IPropertyTracking<Request>, IReques
 }
 "
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
     }
 
@@ -498,8 +486,7 @@ public partial class PatchRequest(Guid Id) : IPropertyTracking<Request>, IReques
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         await output!.Diagnostics.Should().BeEmpty();
 
@@ -542,8 +529,7 @@ public partial class PatchRequest(Guid Id) : IPropertyTracking<Request>, IReques
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         await output!.Diagnostics.Should().BeEmpty();
 
@@ -597,8 +583,7 @@ public partial class PatchRequest(Guid Id) : IPropertyTracking<Request>, IReques
 
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         await output!.Diagnostics.Should().BeEmpty();
 
@@ -634,8 +619,7 @@ public partial class PatchRequest(Guid Id) : IPropertyTracking<Request>, IReques
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
 
         // The generator's identity and version, read from AssemblyInfo.Dependencies rather than the generator assembly.

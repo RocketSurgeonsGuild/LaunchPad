@@ -62,7 +62,7 @@ internal sealed class SourceFiles
     ///     The project a file belongs to: the one whose folder it is in.
     /// </summary>
     /// <param name="path">The file.</param>
-    /// <returns>The project, or <see langword="null" /> for a file several projects compile, such as <c>src/Shared</c>.</returns>
+    /// <returns>The project, or <see langword="null" /> for a file several projects compile, such as <c>foundation/src/Shared</c>.</returns>
     public SourceProject? ProjectOf(string path) =>
         Projects.Where(z => path.StartsWith(z.Folder, StringComparison.Ordinal)).MaxBy(z => z.Folder.Length);
 

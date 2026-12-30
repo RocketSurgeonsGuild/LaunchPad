@@ -25,18 +25,21 @@ internal static class LaunchPadValidatorBehavior
         TNext next,
         global::System.Threading.CancellationToken cancellationToken,
         global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null,
+        global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Validation.ValidationLimits>? limits = null,
         global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<TResponse>? result = null
     )
         where TRequest : global::Keryx.IRequest<TResponse>
         where TNext : struct, global::Keryx.INext<TResponse>
     {
         if (validator is null) return next.InvokeAsync(cancellationToken);
-        var validation = validator.ValidateAsync(request, cancellationToken);
+        var validation = ( limits?.Value ?? new() ).ValidateAsync(validator, request, cancellationToken);
 
         // The validator of a request none of whose rules waits has answered already.
         if (!validation.IsCompletedSuccessfully) return Awaited(validation, next, result, cancellationToken);
         var answer = validation.Result;
-        return answer.IsValid ? next.InvokeAsync(cancellationToken) : new global::System.Threading.Tasks.ValueTask<TResponse>(Answer(answer, result));
+        if (!answer.IsValid) return new global::System.Threading.Tasks.ValueTask<TResponse>(Answer(answer, result));
+        Notice(answer);
+        return next.InvokeAsync(cancellationToken);
     }
 
     private static async global::System.Threading.Tasks.ValueTask<TResponse> Awaited<TResponse, TNext>(
@@ -48,32 +51,45 @@ internal static class LaunchPadValidatorBehavior
         where TNext : struct, global::Keryx.INext<TResponse>
     {
         var answer = await validation.ConfigureAwait(false);
-        return answer.IsValid ? await next.InvokeAsync(cancellationToken).ConfigureAwait(false) : Answer(answer, result);
+        if (!answer.IsValid) return Answer(answer, result);
+        Notice(answer);
+        return await next.InvokeAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // What did not reject the request travels beside the answer, whatever that is. An exception has it in its result, and its transport adds it.
+    private static void Notice(global::Rocket.Surgery.LaunchPad.Validation.ValidationResult validation)
+    {
+        if (!validation.Failures.IsEmpty) global::Rocket.Surgery.LaunchPad.Validation.ValidationNotices.Current?.Add(validation);
     }
 
     // The UnprocessableEntity case of the response. A response without one can't carry the failures, so they are thrown.
     private static TResponse Answer<TResponse>(
         global::Rocket.Surgery.LaunchPad.Validation.ValidationResult validation,
         global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<TResponse>? result
-    ) =>
-        result is null ? throw new global::Rocket.Surgery.LaunchPad.Validation.ValidationFailedException(validation) : result.Create(validation.ToUnprocessableEntity());
+    )
+    {
+        if (result is null) throw new global::Rocket.Surgery.LaunchPad.Validation.ValidationFailedException(validation);
+        Notice(validation);
+        return result.Create(validation.ToUnprocessableEntity());
+    }
 
     // A request with no response: Keryx runs this method for an IRequest, which has no response to carry the failures.
     public static global::System.Threading.Tasks.ValueTask Handle<TRequest, TNext>(
         TRequest request,
         TNext next,
         global::System.Threading.CancellationToken cancellationToken,
-        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null
+        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null,
+        global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Validation.ValidationLimits>? limits = null
     )
         where TRequest : global::Keryx.IRequest
         where TNext : struct, global::Keryx.INext
     {
         if (validator is null) return next.InvokeAsync(cancellationToken);
-        var validation = validator.ValidateAsync(request, cancellationToken);
+        var validation = ( limits?.Value ?? new() ).ValidateAsync(validator, request, cancellationToken);
 
         // The validator of a request none of whose rules waits has answered already.
         if (!validation.IsCompletedSuccessfully) return AwaitedWithoutResponse(validation, next, cancellationToken);
-        validation.Result.ThrowIfInvalid();
+        Notice(validation.Result.ThrowIfInvalid());
         return next.InvokeAsync(cancellationToken);
     }
 
@@ -84,7 +100,7 @@ internal static class LaunchPadValidatorBehavior
     )
         where TNext : struct, global::Keryx.INext
     {
-        ( await validation.ConfigureAwait(false) ).ThrowIfInvalid();
+        Notice(( await validation.ConfigureAwait(false) ).ThrowIfInvalid());
         await next.InvokeAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -92,24 +108,28 @@ internal static class LaunchPadValidatorBehavior
         TRequest request,
         TNext next,
         global::System.Threading.CancellationToken cancellationToken,
-        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null
+        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null,
+        global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Validation.ValidationLimits>? limits = null
     )
         where TRequest : global::Keryx.IStreamRequest<TItem>
         where TNext : struct, global::Keryx.IStreamNext<TItem>
     {
-        return validator is null ? next.InvokeAsync(cancellationToken) : Validated<TRequest, TItem, TNext>(request, next, validator, cancellationToken);
+        return validator is null
+            ? next.InvokeAsync(cancellationToken)
+            : Validated<TRequest, TItem, TNext>(request, next, validator, limits?.Value ?? new(), cancellationToken);
     }
 
     private static async global::System.Collections.Generic.IAsyncEnumerable<TItem> Validated<TRequest, TItem, TNext>(
         TRequest request,
         TNext next,
         global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest> validator,
+        global::Rocket.Surgery.LaunchPad.Validation.ValidationLimits limits,
         [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken cancellationToken
     )
         where TNext : struct, global::Keryx.IStreamNext<TItem>
     {
         // Thrown when the first item is asked for, before the handler has run or a transport has written anything.
-        ( await validator.ValidateAsync(request, cancellationToken).ConfigureAwait(false) ).ThrowIfInvalid();
+        Notice(( await limits.ValidateAsync(validator, request, cancellationToken).ConfigureAwait(false) ).ThrowIfInvalid());
 
         // An extension method, which only a global using would find.
         await foreach (var item in global::System.Threading.Tasks.TaskAsyncEnumerableExtensions.ConfigureAwait(next.InvokeAsync(cancellationToken), false))
