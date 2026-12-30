@@ -329,10 +329,10 @@ internal static class ApiSyntax
         CodePrinter.Render(@namespace, [.. members], usings, [.. assemblyAttributes.Select(a => a.WithTarget("assembly"))]);
 
     /// <summary>
-    ///     A host's generated file with the obsolete warnings (CS0612, CS0618) turned off when one of its operations is deprecated: the server
-    ///     names the <c>[Obsolete]</c> request on purpose, to expose it as a deprecated operation.
+    ///     A host's generated file with the obsolete warnings (CS0612, CS0618) turned off when one of its operations is deprecated, or carries
+    ///     something obsolete: the server names it on purpose, and the application can't change the file.
     /// </summary>
-    public static string AllowObsolete(this string text, HostModel host) => text.AllowObsolete(host.Operations.Any(o => o.IsDeprecated));
+    public static string AllowObsolete(this string text, HostModel host) => text.AllowObsolete(host.Operations.Any(o => o.IsDeprecated || o.NamesObsolete));
 
     /// <summary>A generated file with the obsolete warnings turned off when it names an <c>[Obsolete]</c> type the application lists.</summary>
     public static string AllowObsolete(this string text, bool obsolete)

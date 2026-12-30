@@ -179,7 +179,7 @@ internal static class HostReader
 
             if (errors.Count < errorCases.Length) return null;
             var unionNullable = dispatchResponse!.NullableAnnotation == NullableAnnotation.Annotated || dispatchResponse.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-            union = new UnionModel(unionType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(), valueInterface, unionNullable, errors.ToEquatableArray());
+            union = new UnionModel(unionType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualifiedNullable(), valueInterface, unionNullable, errors.ToEquatableArray());
             response = valueCase;
         }
 
@@ -337,7 +337,7 @@ internal static class HostReader
             input?.FullyQualified(),
             requestKind,
             response?.FullyQualifiedNullable(),
-            responseNotNull?.FullyQualified(),
+            responseNotNull?.FullyQualifiedNullable(),
             responseNullable,
             responseIsNullableValueType,
             isUnit,
@@ -391,7 +391,9 @@ internal static class HostReader
             SunsetOn: sunsetOn,
             DeprecationLink: deprecationLink,
             AccessRules: rules.Select(rule => AccessStatements.Model(rule.Attribute)).ToEquatableArray(),
-            AllowsAnonymousRequest: rules.IsEmpty && AccessStatements.OpenOf(request) is { }
+            AllowsAnonymousRequest: rules.IsEmpty && AccessStatements.OpenOf(request) is { },
+            ResponseJsonType: ( requestKind == RequestKind.Stream && union is null ? response : responseNotNull )?.FullyQualified(),
+            NamesObsolete: new[] { request, wireType, response, dispatchResponse, createdTarget }.Concat(errorCases).Any(type => type is { } && NamesObsolete(type))
         );
     }
 
@@ -671,6 +673,28 @@ internal static class HostReader
         return null;
     }
 
+    // Whether a server that names a type and its members gets the compiler's obsolete warnings: too often does no harm, as they are only
+    // turned off in the generated file.
+    private static bool NamesObsolete(ITypeSymbol type) =>
+        MentionsObsolete(type)
+     || SelfAndBases(type).SelectMany(t => t.GetMembers()).Any(member => IsObsolete(member) || member is IPropertySymbol property && MentionsObsolete(property.Type))
+     || type is INamedTypeSymbol named && named.TypeArguments.Any(NamesObsolete);
+
+    private static bool MentionsObsolete(ITypeSymbol type) =>
+        type switch
+        {
+            IArrayTypeSymbol array => MentionsObsolete(array.ElementType),
+            INamedTypeSymbol named => Obsolete(named) is { } || named.TypeArguments.Any(MentionsObsolete),
+            _ => false,
+        };
+
+    private static IEnumerable<ITypeSymbol> SelfAndBases(ITypeSymbol type)
+    {
+        for (var current = type; current is { SpecialType: SpecialType.None }; current = current.BaseType) yield return current;
+    }
+
+    private static bool IsObsolete(ISymbol symbol) => symbol.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute));
+
     private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request)
     {
         foreach (var kind in KeryxMediator.Requests)
@@ -895,7 +919,8 @@ internal static class HostReader
                     source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, documentation),
                     entityTag,
                     isEntityTag ? EntityTagType(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
-                    isCollection && HasNullableItems(member.Type)
+                    isCollection && HasNullableItems(member.Type),
+                    member.Type.IsReferenceType && !isNullable
                 )
             );
         }
@@ -984,9 +1009,9 @@ internal static class HostReader
     {
         { SpecialType: SpecialType.System_String } => ParseKind.String,
         { TypeKind: TypeKind.Enum } => ParseKind.Enum,
-        _ when type.ToDisplayString() == "System.Uri" => ParseKind.Uri,
+        _ when type.Is("System.Uri") => ParseKind.Uri,
         _ when type.AllInterfaces.FirstOrDefault(i => i.Is("System.IParsable`1")) is { } parsable => ImplementsExplicitly(type, parsable) ? ParseKind.ParsableExplicitly : ParseKind.Parsable,
-        _ when TryParseMethods(type).Any(m => m.Parameters.Length == 3 && m.Parameters[1].Type.ToDisplayString() == "System.IFormatProvider") => ParseKind.TryParseWithProvider,
+        _ when TryParseMethods(type).Any(m => m.Parameters.Length == 3 && m.Parameters[1].Type.Is("System.IFormatProvider")) => ParseKind.TryParseWithProvider,
         _ when TryParseMethods(type).Any(m => m.Parameters.Length == 2 && m.Parameters[1].RefKind == RefKind.Out) => ParseKind.TryParse,
         _ => ParseKind.None,
     };
@@ -1020,7 +1045,7 @@ internal static class HostReader
         INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable => IsSimple(nullable.TypeArguments[0]),
         { SpecialType: >= SpecialType.System_Boolean and <= SpecialType.System_String or SpecialType.System_DateTime } => true,
         { TypeKind: TypeKind.Enum } => true,
-        _ => type.ToDisplayString() is "System.Guid" or "System.DateTimeOffset" or "System.DateOnly" or "System.TimeOnly" or "System.TimeSpan" or "System.Uri" or "System.Version"
+        _ => type.MetadataName() is "System.Guid" or "System.DateTimeOffset" or "System.DateOnly" or "System.TimeOnly" or "System.TimeSpan" or "System.Uri" or "System.Version"
          || type.AllInterfaces.Any(i => i.Is("System.IParsable`1"))
          || TryParseMethods(type).Any(m => m.Parameters.Length is 2 or 3 && m.Parameters[^1].RefKind == RefKind.Out),
     };

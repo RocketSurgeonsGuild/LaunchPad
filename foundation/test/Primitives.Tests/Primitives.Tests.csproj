@@ -6,6 +6,8 @@
         <LaunchPadNotNullUsing>false</LaunchPadNotNullUsing>
     </PropertyGroup>
     <ItemGroup>
+        <Compile Include="$(SharedTests)CompilerDiagnostics.cs;$(SharedTests)GeneratorTestCompilation.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.TestSupport" />
         <ProjectReference Include="..\..\src\Primitives\Rocket.Surgery.LaunchPad.Primitives.csproj" />
         <!-- The Primitives generators and analyzers, referenced as an assembly so the tests can run them on their own compilations. -->
         <ProjectReference Include="..\..\src\Primitives.Analyzers\Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />

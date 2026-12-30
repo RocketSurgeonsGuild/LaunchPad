@@ -20,7 +20,7 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
     public async Task Should_Generate_Endpoints_Whatever_Their_Name(string @namespace, string host)
     {
         var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Server(Mediator.Keryx, contracts)
+        await Server(Mediator.Keryx, contracts)
                           .AddSources(
                                $$"""
                                using Rocket.Surgery.LaunchPad.Api;
@@ -48,8 +48,6 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
                            )
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
-
-        AssertCompiles(result);
     }
 
     [Test]

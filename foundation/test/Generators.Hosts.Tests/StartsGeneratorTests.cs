@@ -60,7 +60,6 @@ public class StartsGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result).UseParameters(host);
     }
 
@@ -116,7 +115,6 @@ public class StartsGeneratorTests() : GeneratorTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result).UseParameters(host);
     }
 

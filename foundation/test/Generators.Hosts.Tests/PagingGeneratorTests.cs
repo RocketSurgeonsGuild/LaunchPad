@@ -70,7 +70,6 @@ public class PagingGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         AssertHasHelpers(result);
         await Verify(result).UseParameters(host);
     }
@@ -121,7 +120,6 @@ public class PagingGeneratorTests() : GeneratorTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result).UseParameters(host);
     }
 }

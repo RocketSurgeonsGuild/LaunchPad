@@ -64,8 +64,19 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     private Task<GeneratorTestResults> Generate(Mediator mediator, string source, params string[] sources) =>
         Generate(MediatorAssemblies(mediator), source, sources);
 
-    private async Task<GeneratorTestResults> Generate(System.Reflection.Assembly[] mediator, string source, params string[] sources) =>
-        await TestProjectBuilder
+    // Nothing is written for a handler the generator reports: HandlePatch is missing, GetRequest has no declaration, and nobody uses the sender.
+    private static readonly string[] _missing = ["CS0103", "CS0759", "CS9113"];
+
+    private Task<GeneratorTestResults> LeftAlone(string source, params string[] sources) => LeftAlone(_missing, source, sources);
+
+    private Task<GeneratorTestResults> LeftAlone(string[] compiler, string source, params string[] sources) =>
+        Project(MediatorAssemblies(Mediator.Keryx), source, sources).ExpectCompilerDiagnostics(compiler).Build().GenerateAsync(TestContext.CancellationToken);
+
+    private Task<GeneratorTestResults> Generate(System.Reflection.Assembly[] mediator, string source, params string[] sources) =>
+        Project(mediator, source, sources).Build().GenerateAsync(TestContext.CancellationToken);
+
+    private static TestProjectBuilder Project(System.Reflection.Assembly[] mediator, string source, string[] sources) =>
+        TestProjectBuilder
              .Create("Server")
              .AddPreprocessorSymbol("NET7_0_OR_GREATER")
              .WithGenerator<PatchHandlerGenerator>()
@@ -73,9 +84,7 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
              .AddReferences(mediator)
              .AddSources(PropertyTracking)
              .AddSources(source)
-             .AddSources(sources)
-             .Build()
-             .GenerateAsync(TestContext.CancellationToken);
+             .AddSources(sources);
 
     [Test]
     [Arguments(Mediator.Keryx)]
@@ -83,7 +92,6 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     {
         var result = await Generate(mediator, Operations(Handler()));
 
-        AssertCompiles(result);
         await Verify(result).UseParameters(mediator);
     }
 
@@ -93,7 +101,6 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
         // HandlePatch returns the task type GetRequest does.
         var result = await Generate(Mediator.Keryx, Operations(Handler("Task")));
 
-        AssertCompiles(result);
         await Verify(result);
     }
 
@@ -102,7 +109,11 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     [Arguments(false)]
     public async Task Should_Write_A_Patch_Handler_Only_Where_Keryx_Is_Referenced(bool isReferenced)
     {
-        var result = await Generate(isReferenced ? MediatorAssemblies(Mediator.Keryx) : [], Operations(Handler()));
+        var project = isReferenced
+            ? Project(MediatorAssemblies(Mediator.Keryx), Operations(Handler()), [])
+            // no mediator, no patch handler and no types of Keryx
+            : Project([], Operations(Handler()), []).ExpectCompilerDiagnostics([.. _missing, "CS0246"]);
+        var result = await project.Build().GenerateAsync(TestContext.CancellationToken);
 
         var written = result.Results[typeof(PatchHandlerGenerator)];
         await written.SyntaxTrees.Length.Should().BeEqualTo(isReferenced ? 1 : 0);
@@ -116,14 +127,13 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
         // The sender is anything that is or implements ISender; Keryx's IMediator is one.
         var result = await Generate(Mediator.Keryx, Operations(Handler(sender: "IMediator")));
 
-        AssertCompiles(result);
         await Verify(result);
     }
 
     [Test]
     public async Task Should_Report_A_Handler_Without_A_Sender()
     {
-        var result = await Generate(Mediator.Keryx, Operations(Handler(sender: "string")));
+        var result = await LeftAlone(Operations(Handler(sender: "string")));
 
         await VerifyDiagnostics(result);
     }
@@ -131,8 +141,7 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_A_Handler_In_A_Type_That_Is_Not_Partial()
     {
-        var result = await Generate(
-            Mediator.Keryx,
+        var result = await LeftAlone(
             Operations(Handler()).Replace("public static partial class EditRocket", "public static class EditRocket")
         );
 
@@ -142,8 +151,8 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_A_GetRequest_That_Does_Not_Return_A_Task_Of_The_Request()
     {
-        var result = await Generate(
-            Mediator.Keryx,
+        var result = await LeftAlone(
+            ["CS9113", "CS0759"],
             Operations(
                 """
                 internal sealed partial class EditRocketHandler(ISender mediator)
@@ -161,8 +170,7 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     public async Task Should_Report_A_Patched_Request_That_Is_Not_A_Request_With_A_Response()
     {
         // The full request implements none of Keryx's request interfaces, so there is nothing to send the patched request as.
-        var result = await Generate(
-            Mediator.Keryx,
+        var result = await LeftAlone(
             Operations(Handler()).Replace("public record Request(string Id, string SerialNumber) : IRequest<RocketModel>;", "public record Request(string Id, string SerialNumber);")
         );
 
@@ -226,7 +234,6 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
             IfMatch
         );
 
-        AssertCompiles(result);
         await Verify(result);
     }
 
@@ -250,15 +257,13 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
             IfMatch
         );
 
-        AssertCompiles(result);
         await Verify(result);
     }
 
     [Test]
     public async Task Should_Report_An_Entity_Tag_The_Patched_Request_Has_No_Member_For()
     {
-        var result = await Generate(
-            Mediator.Keryx,
+        var result = await LeftAlone(
             TaggedOperations("public record Request(string Id, string SerialNumber, string Version) : IRequest<RocketModel>;"),
             IfMatch
         );
@@ -271,8 +276,7 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_An_Optional_Entity_Tag_Copied_To_A_Required_One()
     {
-        var result = await Generate(
-            Mediator.Keryx,
+        var result = await LeftAlone(
             TaggedOperations("public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] string Version) : IRequest<RocketModel>;"),
             IfMatch
         );
@@ -283,8 +287,7 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_An_Entity_Tag_Of_Another_Type_Than_The_Patched_Request_Has()
     {
-        var result = await Generate(
-            Mediator.Keryx,
+        var result = await LeftAlone(
             TaggedOperations(
                 "public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] string Version) : IRequest<RocketModel>;",
                 "[Rocket.Surgery.LaunchPad.Api.IfMatch] public int? IfMatch { get; init; }"
@@ -312,7 +315,6 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
             )
         );
 
-        AssertCompiles(result);
         await Verify(result);
     }
 }

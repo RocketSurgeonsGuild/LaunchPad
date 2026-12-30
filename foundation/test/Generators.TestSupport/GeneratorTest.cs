@@ -50,7 +50,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
 
     // The harness's default references, which a contracts project compiles against with the mediator.
     private static readonly MetadataReference[] ContractsReferences =
-        [.. new[] { "mscorlib.dll", "netstandard.dll", "System.dll", "System.Core.dll", "System.Private.CoreLib.dll", "System.Runtime.dll" }.Select(name => TestProjectBuilder.Reference(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, name)))];
+        [.. new[] { "mscorlib.dll", "netstandard.dll", "System.dll", "System.Core.dll", "System.Private.CoreLib.dll", "System.Private.Uri.dll", "System.Runtime.dll" }.Select(name => TestProjectBuilder.Reference(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, name)))];
 
     // The harness runs every generator in its own driver, but in a real build the transport generators see the base package's post-init
     // output (the attributes). Emit that output once and hand it to server and client compilations as one ordinary source: the harness
@@ -224,14 +224,6 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
 
         return documents;
     }
-
-    /// <summary>Fails with the final compilation's errors listed, so a broken emitter shows what it broke.</summary>
-    public static void AssertCompiles(GeneratorTestResults result)
-    {
-        var errors = result.FinalDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).ToArray();
-        if (errors.Length > 0) throw new InvalidOperationException("The generated code does not compile:\n" + string.Join("\n", errors));
-    }
-
 
     protected TestProjectBuilder Server(Mediator mediator, MetadataReference contracts, bool withMinimalApi = true) =>
         ( withMinimalApi ? ServerBase().WithGenerator<MinimalApiGenerator>() : ServerBase() )

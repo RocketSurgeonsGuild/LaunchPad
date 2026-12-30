@@ -117,8 +117,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     [Arguments("GrpcService", "public partial class RocketsService : OpenHost;", "")]
     public async Task Should_Not_Serve_A_Setting_The_Class_Turns_Off(string host, string declaration, string attribute)
     {
-        const string types = """
-            [Open] public abstract class OpenHost;
+        var types = $"""
+            [Open] public abstract class OpenHost{( host == "Controller" ? " : Microsoft.AspNetCore.Mvc.ControllerBase" : "" )};
             [System.AttributeUsage(System.AttributeTargets.Class)] public sealed class OpenAttribute : System.Attribute, Microsoft.AspNetCore.Authorization.IAllowAnonymous;
             """;
         var generated = await Generated(host, attribute, "Policy = [\"crew\"]", expected: "LPAD1057", $"{declaration} {types}");
@@ -245,8 +245,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
         const string composite = """
             } namespace HotChocolate.Types.Composite {
             public sealed class AuthenticatedAttribute : System.Attribute;
-            public sealed class PolicyAttribute(params string[] policies) : System.Attribute;
-            public sealed class RequiresScopesAttribute(params string[] scopes) : System.Attribute;
+            public sealed class PolicyAttribute(params string[] policies) : System.Attribute { public string[] Policies => policies; }
+            public sealed class RequiresScopesAttribute(params string[] scopes) : System.Attribute { public string[] Scopes => scopes; }
             """;
         var isRead = host == "GraphQLMutation";
         var generated = await Generated(host, $"[HotChocolate.Types.Composite.{attribute}]", "Summary = \"Creates a rocket\"", isRead ? null : "LPAD1058", types: isRead ? "" : composite);
@@ -323,7 +323,6 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        await result.FinalDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error && d.Id.StartsWith("CS", StringComparison.Ordinal)).Should().BeEmpty();
         await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Should().BeEquivalentTo(["LPAD1058"]);
     }
 
@@ -458,7 +457,9 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
             "",
             "Name = \"NewRocket\"",
             expected,
-            $"public static partial class RocketsEndpoints {{ [Microsoft.AspNetCore.Authorization.Authorize(\"crew\")] {method} }}"
+            $"public static partial class RocketsEndpoints {{ [Microsoft.AspNetCore.Authorization.Authorize(\"crew\")] {method} }}",
+            // the hook of an operation that isn't served has no declaration
+            compiler: expected is null ? [] : ["CS0759"]
         );
 
         await Serves(generated, "CreateRocket").Should().BeEqualTo(expected is null);
@@ -522,7 +523,6 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        await result.FinalDiagnostics.Where(d => d.Severity == DiagnosticSeverity.Error && d.Id.StartsWith("CS", StringComparison.Ordinal)).Should().BeEmpty();
         await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Should().Contain("LPAD1059");
     }
 
@@ -672,9 +672,11 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     private static bool Serves(string generated, string operation) =>
         generated.Contains($"{operation}.Request", StringComparison.Ordinal) || generated.Contains($"{operation}Request", StringComparison.Ordinal);
 
-    // What is generated for a host with CreateRocket, by the settings, and DeleteRocket, without any.
-    private async Task<string> Generated(string host, string attribute, string settings, string? expected, string? declared = null, string types = "")
+    // What is generated for a host with CreateRocket, by the settings, and DeleteRocket, without any. All of it has to compile, but for the
+    // names of Missing, which stand for what the generator can't read (CS0103), and what a test names itself.
+    private async Task<string> Generated(string host, string attribute, string settings, string? expected, string? declared = null, string types = "", params string[] compiler)
     {
+        if ($"{attribute} {settings} {declared} {types}".Contains("Missing.", StringComparison.Ordinal)) compiler = [.. compiler, "CS0103"];
         var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
         var (builder, declaration) = host switch
         {
@@ -684,7 +686,7 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
             "GrpcProtoService" => (ProtoGrpcServer(Mediator.Keryx, contracts).AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings), "public partial class RocketsService : Sample.Protos.Rockets.RocketsBase;"),
             _ => (GraphQLServer(Mediator.Keryx, contracts), "public partial class RocketsMutations;"),
         };
-        var result = await builder.AddSources(Host($"{attribute} [Operation<CreateRocket.Request>({settings})] [Operation<DeleteRocket.Request>]", $"{declared ?? declaration} {types}")).Build().GenerateAsync(TestContext.CancellationToken);
+        var result = await builder.AddSources(Host($"{attribute} [Operation<CreateRocket.Request>({settings})] [Operation<DeleteRocket.Request>]", $"{declared ?? declaration} {types}")).ExpectCompilerDiagnostics(compiler).Build().GenerateAsync(TestContext.CancellationToken);
         await result.Results.Values.SelectMany(r => r.Diagnostics).Where(d => d.Id.StartsWith("LPAD105", StringComparison.Ordinal)).Select(d => d.Id).Should().BeEquivalentTo(expected is null ? [] : new[] { expected });
         return string.Concat(result.FinalCompilation.SyntaxTrees.Where(t => t.FilePath.EndsWith(".g.cs", StringComparison.Ordinal)).Select(t => t.ToString()));
     }
@@ -707,7 +709,7 @@ public sealed class AddressesGenerator : IIncrementalGenerator
 {
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context) =>
-        context.RegisterSourceOutput(context.CompilationProvider, static (output, _) => output.AddSource("Addresses.g.cs", "namespace Sample.Server { public static class Addresses { public const string Group = \"secret\"; } }"));
+        context.RegisterSourceOutput(context.CompilationProvider, static (output, _) => output.AddSource("Addresses.g.cs", "#pragma warning disable CS1591\nnamespace Sample.Server { public static class Addresses { public const string Group = \"secret\"; } }"));
 }
 
 /// <summary>Writes an attribute class, and one on a host, that no other generator can see.</summary>
@@ -720,6 +722,7 @@ public sealed class CrewAttributesGenerator : IIncrementalGenerator
             static (output, _) => output.AddSource(
                 "Attributes.g.cs",
                 """
+                #pragma warning disable CS1591
                 namespace Sample.Server
                 {
                     public class CrewAttribute : Microsoft.AspNetCore.Authorization.AuthorizeAttribute;

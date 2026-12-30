@@ -12,15 +12,11 @@ public class DomainPrimitiveGeneratorTests
         // With NodaTime the DatePrimitiveKind has its NodaTime members: the attributes compile in both projects.
         var withoutNodaTime = await GeneratorTestBuilder.Create(withAttributes: true)
                                                         .AddSources("namespace Sample { public class Library; }")
-                                                        .Build()
-                                                        .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
-        await withoutNodaTime.ShouldCompileCleanly();
+                                                        .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        var withNodaTime = await GeneratorTestBuilder.Create(nodaTime: true, withAttributes: true)
+        await GeneratorTestBuilder.Create(nodaTime: true, withAttributes: true)
                                                      .AddSources("namespace Sample { public class Library; }")
-                                                     .Build()
-                                                     .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
-        await withNodaTime.ShouldCompileCleanly();
+                                                     .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
         await Verify(withoutNodaTime);
     }
@@ -50,7 +46,6 @@ public class DomainPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -79,10 +74,8 @@ public class DomainPrimitiveGeneratorTests
                                                     public sealed partial record ShortNote;
                                                     """
                                                 )
-                                               .Build()
-                                               .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                                               .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -108,8 +101,7 @@ public class DomainPrimitiveGeneratorTests
                                                     public readonly partial record struct Moment;
                                                     """
                                                 )
-                                               .Build()
-                                               .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                                               .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
         await Verify(result);
     }
@@ -188,7 +180,6 @@ public class DomainPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 }

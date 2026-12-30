@@ -83,7 +83,6 @@ public class VersioningTests() : GeneratorTest()
         var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
         var result = await Server(Mediator.Keryx, contracts).AddReferences(Versioning).AddSources(Endpoints).Build().GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result);
     }
 
@@ -93,7 +92,6 @@ public class VersioningTests() : GeneratorTest()
         var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
         var result = await Controllers(Mediator.Keryx, contracts).AddReferences(Versioning).AddSources(Controller).Build().GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result);
     }
 

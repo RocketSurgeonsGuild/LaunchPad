@@ -91,7 +91,8 @@ public class DiagnosticMatrixTests() : GeneratorTest()
             // With the code fix, so the snapshot shows the host it makes partial (and static, for Minimal API).
             "LPAD1010" => new(
                 $"[Operation<{op}.Request>] {Declare(host, partial: false)}",
-                Configure: builder => builder.WithCodeFix<MakeHostPartialCodeFix>()
+                // The server of a Minimal API host that isn't partial isn't generated, so it has no other part.
+                Configure: builder => builder.WithCodeFix<MakeHostPartialCodeFix>().ExpectCompilerDiagnostics(host == HostCase.MinimalApi ? [] : ["CS0260"])
             ),
             "LPAD1014" => new($"[Operation<{op}.Request>] {Declare(host)}", DataContracts: false),
             "LPAD1015" => new($"[Operation<ListRockets.Request>(Name = \"CreateRockets\")] {Declare(host)}"),
@@ -111,7 +112,10 @@ public class DiagnosticMatrixTests() : GeneratorTest()
             // Nothing of a host whose own authorization is ignored is served.
             "LPAD1058" => new($"[Microsoft.AspNetCore.Authorization.Authorize(\"crew\")] [Operation<{op}.Request>] {Declare(host)}"),
             // The constant is one another source generator would write.
-            "LPAD1059" => new($"[Operation<{op}.Request>(Policy = [\"crew\", Policies.Admin])] [Operation<DeleteRocket.Request>(Policy = [\"crew\"])] {Declare(host)}"),
+            "LPAD1059" => new(
+                $"[Operation<{op}.Request>(Policy = [\"crew\", Policies.Admin])] [Operation<DeleteRocket.Request>(Policy = [\"crew\"])] {Declare(host)}",
+                Configure: builder => builder.ExpectCompilerDiagnostics("CS0103")
+            ),
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
     }
