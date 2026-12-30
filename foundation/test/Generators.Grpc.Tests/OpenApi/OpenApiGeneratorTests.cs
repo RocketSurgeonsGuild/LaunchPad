@@ -18,7 +18,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
     {
         var contracts = await CompileContracts(
             mediator,
-            UnionContracts.For(mediator) + ValidatedContracts(),
+            UnionContracts.For(mediator, referencesFoundation: true) + ValidatedContracts(),
             typeof(System.Runtime.Serialization.DataContractAttribute).Assembly,
             typeof(Rocket.Surgery.LaunchPad.Validation.Rules.NotEmptyAttribute).Assembly
         );

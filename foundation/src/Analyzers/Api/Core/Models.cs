@@ -80,7 +80,9 @@ internal sealed record MemberModel(
     // How an [IfMatch] member takes the entity tags of the header.
     EntityTagCount EntityTagCount = EntityTagCount.One,
     // An array of a Nullable<T>: an empty value among the others is null.
-    bool HasNullableItems = false
+    bool HasNullableItems = false,
+    // A type whose default is null, though the member itself isn't nullable.
+    bool DefaultIsNull = false
 )
 {
     public bool IsEntityTag => EntityTag != EntityTagKind.None;
@@ -233,7 +235,12 @@ internal sealed record OperationModel(
     // operation's own settings, which only its endpoint asks.
     EquatableArray<AccessRuleModel> AccessRules = default,
     // [AllowAnonymousRequest] without a rule: the mediator lets anyone send the request. It doesn't open the endpoint, as AllowAnonymous does.
-    bool AllowsAnonymousRequest = false
+    bool AllowsAnonymousRequest = false,
+    // The type a JSON context has to declare for the response, or for one item of a stream: as ResponseTypeNotNull, but without the nullable
+    // annotations of its type arguments, which no context tells apart.
+    string? ResponseJsonType = null,
+    // The request, the response or an error case is [Obsolete], or has a member that is or whose type is.
+    bool NamesObsolete = false
 )
 {
     public bool HasBody => Verb is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch;
@@ -267,8 +274,8 @@ internal sealed record OperationModel(
     /// <summary>The type the transport carries: the input type when one is declared, otherwise the request.</summary>
     public string WireType => InputType ?? RequestType;
 
-    /// <summary>The item type a stream operation's handler produces: the union for a stream of unions, otherwise the response.</summary>
-    public string? StreamItemType => Union is { } union ? union.Nullable ? union.Type + "?" : union.Type : ResponseTypeNotNull;
+    /// <summary>The item type a stream operation's handler produces: the union for a stream of unions, otherwise the response, null included.</summary>
+    public string? StreamItemType => Union is { } union ? union.Nullable ? union.Type + "?" : union.Type : ResponseType;
 }
 
 /// <summary>

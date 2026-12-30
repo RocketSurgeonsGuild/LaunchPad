@@ -14,7 +14,10 @@ public class ParameterParsingTests() : GeneratorTest()
         "ExplicitClass", "ExplicitClass?", "ExplicitClass[]",
         "ExplicitWithPrivate", "ExplicitWithShort",
         "Implicit", "Implicit?", "Implicit[]", "Implicit?[]",
-        "int", "int?", "int[]", "int?[]", "System.Guid", "System.Version",
+        "int", "int?", "int[]", "int?[]", "System.Guid", "System.Version", "System.Version?", "System.Uri", "System.Uri?",
+        "Tried", "Tried?", "Tried[]", "TriedStruct", "TriedStruct?", "TriedStruct[]", "TriedStruct?[]",
+        "TriedWithProvider", "TriedWithProvider?", "TriedWithProvider[]", "TriedStructWithProvider", "TriedStructWithProvider?", "TriedStructWithProvider[]",
+        "Unannotated", "Unannotated[]",
     ];
 
     [Test]
@@ -24,7 +27,6 @@ public class ParameterParsingTests() : GeneratorTest()
         var contracts = await CompileContracts(Mediator.Keryx, Source(type));
         var result = await Server(Mediator.Keryx, contracts).AddSources(Host(type, "public static partial class FindEndpoints;")).Build().GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.Results.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
     }
 
@@ -35,7 +37,6 @@ public class ParameterParsingTests() : GeneratorTest()
         var contracts = await CompileContracts(Mediator.Keryx, Source(type));
         var result = await Controllers(Mediator.Keryx, contracts).AddSources(Host(type, "public partial class FindController;")).Build().GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.Results.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
     }
 
@@ -123,6 +124,34 @@ public class ParameterParsingTests() : GeneratorTest()
                       return parsed;
                   }
               }
+
+              // A TryParse of its own, without IParsable: its result may be null, whatever it returns.
+              public sealed record Tried(string Text)
+              {
+                  public static bool TryParse(string? value, out Tried? result) => ( result = value is null ? null : new(value) ) is not null;
+              }
+
+              public readonly record struct TriedStruct(int Number)
+              {
+                  public static bool TryParse(string? value, out TriedStruct result) { var parsed = int.TryParse(value, out var number); result = new(number); return parsed; }
+              }
+
+              public sealed record TriedWithProvider(string Text)
+              {
+                  public static bool TryParse(string? value, IFormatProvider? provider, out TriedWithProvider? result) => ( result = value is null ? null : new(value) ) is not null;
+              }
+
+              public readonly record struct TriedStructWithProvider(int Number)
+              {
+                  public static bool TryParse(string? value, IFormatProvider? provider, out TriedStructWithProvider result) { var parsed = int.TryParse(value, provider, out var number); result = new(number); return parsed; }
+              }
+
+          #nullable disable
+              public sealed class Unannotated
+              {
+                  public static bool TryParse(string value, IFormatProvider provider, out Unannotated result) { result = new(); return value is not null; }
+              }
+          #nullable enable
 
               public readonly record struct Implicit(int Number) : IParsable<Implicit>
               {

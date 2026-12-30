@@ -30,7 +30,6 @@ public class DesignTimeFactoryTests() : EventHostTest()
     {
         var result = await ( await Server() ).AddSources(Source(source)).Build().GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD5001.{name}"));
     }
 
@@ -54,7 +53,6 @@ public class DesignTimeFactoryTests() : EventHostTest()
     {
         var result = await ( await Server() ).AddSources(Source(source)).Build().GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Ids(result).Should().BeEmpty();
     }
 
@@ -76,7 +74,6 @@ public class DesignTimeFactoryTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        if (request) AssertCompiles(result);
         await Ids(result).Should().BeEquivalentTo(expected);
         if (tables is { })
         {
@@ -99,7 +96,6 @@ public class DesignTimeFactoryTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Ids(result).Should().BeEquivalentTo(reported ? ["LPAD5001"] : Array.Empty<string>());
     }
 

@@ -58,7 +58,6 @@ public class ReceivedEventTests() : EventHostTest()
                               .Build()
                               .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result);
     }
 
@@ -71,7 +70,6 @@ public class ReceivedEventTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
         await result.FinalCompilation.SyntaxTrees.Any(tree => tree.ToString().Contains("AddInboxEvent", StringComparison.Ordinal)).Should().BeFalse();
     }
@@ -108,7 +106,6 @@ public class ReceivedEventTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
         await result.FinalDiagnostics.Where(d => d.Id is "CS0612" or "CS0618").Should().BeEmpty();
     }

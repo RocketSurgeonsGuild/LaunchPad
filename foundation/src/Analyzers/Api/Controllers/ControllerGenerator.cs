@@ -45,11 +45,10 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
             if (!host.HasMediator) continue;
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".Controller.g.cs"), Write(host, duplicateNames, groupVersions, output));
+            output.AddSource(HintNames.Of(host.FullyQualifiedName, "Controller"), Write(host, duplicateNames, groupVersions, output));
         }
     }
 
@@ -292,7 +291,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         switch (operation.Kind)
         {
             case RequestKind.Stream:
-                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), send));
+                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), send));
                 yield break;
             case RequestKind.Void:
                 yield return Statement(Await(send));

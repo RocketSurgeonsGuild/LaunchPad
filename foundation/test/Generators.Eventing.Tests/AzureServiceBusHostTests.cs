@@ -50,7 +50,6 @@ public class AzureServiceBusHostTests() : EventHostTest()
                                                        .Build()
                                                        .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result);
     }
 
@@ -67,7 +66,6 @@ public class AzureServiceBusHostTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Generated(result).Should().Contain($"AddOutboxEvent<global::{expected}, global::Sample.Contracts.RocketLaunched>(services, \"LaunchEvents\", \"RocketLaunched\"");
     }
 
@@ -79,7 +77,6 @@ public class AzureServiceBusHostTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.FinalDiagnostics.Where(d => d.Id is "CS0612" or "CS0618").Should().BeEmpty();
     }
 
@@ -106,7 +103,7 @@ public class AzureServiceBusHostTests() : EventHostTest()
     }
 
     private static string Generated(GeneratorTestResults result) =>
-        result.FinalCompilation.SyntaxTrees.Single(t => t.FilePath.EndsWith("LaunchEvents.AzureServiceBus.g.cs", StringComparison.Ordinal)).ToString();
+        result.FinalCompilation.SyntaxTrees.Single(t => t.FilePath.Contains("LaunchEvents.AzureServiceBus.", StringComparison.Ordinal)).ToString();
 
     private async Task<TestProjectBuilder> ServiceBusServer(string events = Events, bool withPackages = true) =>
         Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events, typeof(DbContext).Assembly), withMinimalApi: false)

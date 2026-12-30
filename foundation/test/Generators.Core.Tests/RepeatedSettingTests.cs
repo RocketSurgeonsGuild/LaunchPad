@@ -44,6 +44,7 @@ public class RepeatedSettingTests() : GeneratorTest()
             _ => throw new ArgumentOutOfRangeException(nameof(host)),
         };
         var result = await server
+                          .ExpectCompilerDiagnostics("CS0643")
                           .AddSources(
                                Requests,
                                $$"""
@@ -76,6 +77,7 @@ public class RepeatedSettingTests() : GeneratorTest()
     {
         var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
         var result = await ProtoGrpcServer(Mediator.Keryx, contracts)
+                          .ExpectCompilerDiagnostics("CS0643")
                           .AddSources(
                                ProtoFirst.RocketsProto,
                                ProtoFirst.RocketsMappings,

@@ -5,6 +5,7 @@
         <IsTestProject>false</IsTestProject>
     </PropertyGroup>
     <ItemGroup>
+        <Compile Include="$(SharedTests)CompilerDiagnostics.cs" Link="Shared/CompilerDiagnostics.cs" />
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="TUnit.Core" />
         <PackageReference Include="Verify.TUnit" />

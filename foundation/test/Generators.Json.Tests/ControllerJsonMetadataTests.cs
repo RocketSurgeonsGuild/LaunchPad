@@ -95,7 +95,6 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
     private async Task<string> Reported(TestProjectBuilder application)
     {
         var result = await application.Build().GenerateAsync(TestContext.CancellationToken);
-        AssertCompiles(result);
         return string.Join(
             ", ",
             Diagnostics(result)
@@ -270,7 +269,6 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
             """
         );
         var result = await application.Build().GenerateAsync(TestContext.CancellationToken);
-        AssertCompiles(result);
 
         await VerifyDiagnostics(result);
     }

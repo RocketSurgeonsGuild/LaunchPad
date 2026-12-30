@@ -5,6 +5,7 @@
     <ItemGroup>
         <!-- The explicit generator benchmarks share their harness. -->
         <Compile Include="$(SharedTests)GeneratorBenchmark.cs" Link="Shared/GeneratorBenchmark.cs" />
+        <Compile Include="$(SharedTests)CompilerDiagnostics.cs" Link="Shared/CompilerDiagnostics.cs" />
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="Asp.Versioning.Http" />
         <PackageReference Include="Asp.Versioning.Mvc" />

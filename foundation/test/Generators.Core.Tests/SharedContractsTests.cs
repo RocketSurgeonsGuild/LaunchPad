@@ -61,7 +61,6 @@ public class SharedContractsTests() : GeneratorTest()
 
         var result = await Server(Mediator.Keryx, contracts).AddSources("public static class Application;").Build().GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.Assembly.Should().BeNull();
         await result.MetadataReference.Should().BeNull();
     }

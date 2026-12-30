@@ -43,8 +43,8 @@ public class MutableGenerator : IIncrementalGenerator
                             )
                            .WithTrackingName("MutableGeneric");
 
-        context.RegisterOutputs(readings, "MutableModels", static (output, model) => output.AddSource(model.Hint + ".Mutable.g.cs", Write(model)));
-        context.RegisterOutputs(genericReadings, "MutableGenericModels", static (output, model) => output.AddSource(model.Hint + ".Mutable.g.cs", Write(model)));
+        context.RegisterOutputs(readings, "MutableModels", static (output, model) => output.AddSource(model.HintName, Write(model)));
+        context.RegisterOutputs(genericReadings, "MutableGenericModels", static (output, model) => output.AddSource(model.HintName, Write(model)));
     }
 
     // A class or a record class: the view model is a reference type a form can bind to.
@@ -53,7 +53,7 @@ public class MutableGenerator : IIncrementalGenerator
 
     private static Reading<MutableModel>? Read(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) =>
         context.TargetSymbol is INamedTypeSymbol viewModel && context.Attributes is [var attribute, ..]
-            ? Read(viewModel, attribute, context.SemanticModel.Compilation, cancellationToken)
+            ? Read(viewModel, context.TargetNode, attribute, context.SemanticModel.Compilation, cancellationToken)
             : null;
 
     /// <summary>
@@ -62,11 +62,11 @@ public class MutableGenerator : IIncrementalGenerator
     /// </summary>
     internal static string? PartOf(INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken) =>
         type.GetAttributes().FirstOrDefault(MutableMembers.IsMutable) is { } attribute
-     && Read(type, attribute, compilation, cancellationToken) is { Model: { } model }
+     && Read(type, null, attribute, compilation, cancellationToken) is { Model: { } model }
             ? Write(model)
             : null;
 
-    private static Reading<MutableModel>? Read(INamedTypeSymbol viewModel, AttributeData attribute, Compilation compilation, CancellationToken cancellationToken)
+    private static Reading<MutableModel>? Read(INamedTypeSymbol viewModel, SyntaxNode? declaration, AttributeData attribute, Compilation compilation, CancellationToken cancellationToken)
     {
         if (MutableMembers.Target(attribute) is not { } type)
         {
@@ -89,7 +89,9 @@ public class MutableGenerator : IIncrementalGenerator
             Declaration(viewModel),
             SelfReference(viewModel),
             type.FullyQualified(),
-            Hint(viewModel),
+            // One type can have both attributes, or one on each of two parts. That doesn't compile, and the compiler says so only if each of them
+            // gets its file.
+            HintNames.Of(viewModel, declaration, attribute.AttributeClass is { IsGenericType: true } ? "GenericMutable" : "Mutable"),
             members,
             arguments
         );
@@ -99,8 +101,8 @@ public class MutableGenerator : IIncrementalGenerator
     // How the view model's own code names it: with its type parameters, if it has any.
     private static string SelfReference(INamedTypeSymbol viewModel) =>
         viewModel.TypeParameters.Length == 0
-            ? viewModel.Name
-            : viewModel.Name + "<" + string.Join(", ", viewModel.TypeParameters.Select(parameter => parameter.Name)) + ">";
+            ? viewModel.Identifier()
+            : viewModel.Identifier() + "<" + string.Join(", ", viewModel.TypeParameters.Select(parameter => parameter.Identifier())) + ">";
 
     // The properties the constructor's parameters set, in its order.
     private static EquatableArray<string> ConstructorArguments(IMethodSymbol? constructor, List<IPropertySymbol> properties)
@@ -213,7 +215,7 @@ public class MutableGenerator : IIncrementalGenerator
         {
             declaration.Append("static ");
         }
-        declaration.Append("partial ").Append(keyword).Append(' ').Append(type.Name);
+        declaration.Append("partial ").Append(keyword).Append(' ').Append(type.Identifier());
         if (type.TypeParameters.Length > 0)
         {
             declaration.Append('<');
@@ -223,7 +225,7 @@ public class MutableGenerator : IIncrementalGenerator
                 {
                     declaration.Append(", ");
                 }
-                declaration.Append(type.TypeParameters[index].Name);
+                declaration.Append(type.TypeParameters[index].Identifier());
             }
 
             declaration.Append('>');
@@ -232,28 +234,13 @@ public class MutableGenerator : IIncrementalGenerator
         return declaration.ToString();
     }
 
-    // The file name part for the type: its full name, which two types of the same name in different containers don't share.
-    private static string Hint(INamedTypeSymbol type)
-    {
-        var name = new StringBuilder(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted)));
-        for (var index = 0; index < name.Length; index++)
-        {
-            if (!char.IsLetterOrDigit(name[index]) && name[index] != '.' && name[index] != '_')
-            {
-                name[index] = '_';
-            }
-        }
-
-        return name.ToString();
-    }
-
     private static string Write(MutableModel model)
     {
         var sb = new StringBuilder();
         sb.AppendLine("// <auto-generated/>");
         sb.AppendLine("#nullable enable");
         // a view model starts empty: its non-nullable properties are set by the form, or by From
-        sb.AppendLine("#pragma warning disable CS8618");
+        sb.AppendLine("#pragma warning disable CS0612, CS0618, CS1591, CS8618");
         if (model.Namespace is { } ns)
         {
             sb.Append("namespace ").Append(ns).AppendLine(";");
@@ -392,7 +379,7 @@ internal sealed record MutableModel(
     string Declaration,
     string Name,
     string Target,
-    string Hint,
+    string HintName,
     EquatableArray<MutableProperty> Properties,
     EquatableArray<string> ConstructorArguments
 );

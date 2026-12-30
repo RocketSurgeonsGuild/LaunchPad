@@ -51,11 +51,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
             if (!host.HasMediator) continue;
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".MinimalApi.g.cs"), Write(host, duplicateNames, groupVersions));
+            output.AddSource(HintNames.Of(host.FullyQualifiedName, "MinimalApi"), Write(host, duplicateNames, groupVersions));
         }
     }
 
@@ -88,7 +87,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                                   .Append(Return(Id("group")))
                            )
                           .Documented(
-                               $"<summary>\n    Maps the operations of <see cref=\"{host.Name}\" /> under <c>/{Xml(host.HasVersionSegments ? RouteText.Join(host.RoutePrefix, "v{version}", host.Group) : host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
+                               $"<summary>\n    Maps the operations of <see cref=\"{Identifiers.Escape(host.Name)}\" /> under <c>/{Xml(host.HasVersionSegments ? RouteText.Join(host.RoutePrefix, "v{version}", host.Group) : host.BaseRoute)}</c>.\n</summary>\n<returns>The route group, to add metadata or conventions to every operation.</returns>"
                            );
         var members = new List<CodeMember> { map };
         members.AddRange(ServerEmit.VersionsMember(host, groupVersions));
@@ -100,7 +99,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                 members.Add(OpenApiEmit.Transformer(host, operation, $"__{operation.Name}OpenApi", Generated, Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.StaticKeyword), true));
             members.Add(
                 PartialHook($"Configure{operation.Name}", true, Parameter(Type("global::Microsoft.AspNetCore.Builder.IEndpointConventionBuilder"), "endpoint"))
-                   .Summary($"Customises the generated <c>{operation.Name}</c> endpoint. Implement it in your part of <see cref=\"{host.Name}\" />.")
+                   .Summary($"Customises the generated <c>{operation.Name}</c> endpoint. Implement it in your part of <see cref=\"{Identifiers.Escape(host.Name)}\" />.")
             );
         }
 
@@ -401,7 +400,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
             yield return Local(Type("global::Microsoft.Extensions.Primitives.StringValues"), raw, source);
             var item = member.HasNullableItems ? member.ParseType + "?" : member.ParseType!;
             yield return Var(list, New(Generic("global::System.Collections.Generic.List", Type(item)), Member(Id(raw), "Count")));
-            var add = Statement(Invoke(Member(Id(list), "Add"), Id("__parsed")));
+            var add = Statement(Invoke(Member(Id(list), "Add"), NotNull(member, Id("__parsed"))));
             yield return ForEach(
                 "__item",
                 Id(raw),
@@ -437,13 +436,17 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         }
 
         var parsed = "__parsed_" + member.Name;
-        yield return Local(Type(member.Type), name, Default);
+        // Assigned below, or the request is answered 400.
+        yield return Local(Type(member.Type), name, member.DefaultIsNull ? NullForgiving(Default) : Default);
         yield return If(
             Not(isEmpty),
-            Block(If(Not(TryParse(member, Id(raw), parsed)), badRequest), Statement(Assign(Id(name), Id(parsed)))),
+            Block(If(Not(TryParse(member, Id(raw), parsed)), badRequest), Statement(Assign(Id(name), NotNull(member, Id(parsed))))),
             member.IsNullable ? null : badRequest
         );
     }
+
+    // A TryParse of the application's own need not say that its result isn't null when it returns true.
+    private static CodeExpression NotNull(MemberModel member, CodeExpression parsed) => member.DefaultIsNull && !member.IsNullable ? NullForgiving(parsed) : parsed;
 
     private static CodeExpression TryParse(MemberModel member, CodeExpression value, string result) => member.ParseKind switch
     {
@@ -510,7 +513,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         switch (operation.Kind)
         {
             case RequestKind.Stream:
-                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), send));
+                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), send));
                 yield break;
             case RequestKind.Void:
                 yield return Statement(Await(send));
@@ -559,7 +562,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         {
             case RequestKind.Stream:
                 // The stream is returned as it is, so its handler has nothing to await.
-                return (Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), false);
+                return (Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), false);
             case RequestKind.Void:
                 return (Type($"{Results}.NoContent"), true);
             case RequestKind.Unary:

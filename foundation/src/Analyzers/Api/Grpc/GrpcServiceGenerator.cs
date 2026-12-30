@@ -34,11 +34,10 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcHelpers.g.cs", GrpcHelpers);
         if (hosts.Any(h => h.Operations.Any(ServerEmit.NeedsDefaultPolicy))) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcDefaultPolicy.g.cs", ServerEmit.DefaultPolicyHelper(Generated));
-        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
             if (!host.HasMediator) continue;
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".Grpc.g.cs"), Write(host));
+            output.AddSource(HintNames.Of(host.FullyQualifiedName, "Grpc"), Write(host));
         }
     }
 
@@ -66,7 +65,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
                     Return(Invoke(GenericMember(Name("global::Microsoft.AspNetCore.Builder.GrpcEndpointRouteBuilderExtensions"), "MapGrpcService", Id(host.Name)), Id("endpoints"))),
                 ]
             )
-           .Summary($"Maps <see cref=\"{host.Name}\" />. Register code-first gRPC with <c>services.AddCodeFirstGrpc()</c>.");
+           .Summary($"Maps <see cref=\"{Identifiers.Escape(host.Name)}\" />. Register code-first gRPC with <c>services.AddCodeFirstGrpc()</c>.");
         var extensions = Class($"{host.Name}EndpointRouteBuilderExtensions", Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword), [map])
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Api.Grpc", version));
         return Render(host.Namespace, [contract, implementation, extensions]).AllowObsolete(host);

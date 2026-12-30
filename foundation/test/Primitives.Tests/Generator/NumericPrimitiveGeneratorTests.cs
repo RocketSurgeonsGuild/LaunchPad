@@ -22,7 +22,6 @@ public class NumericPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -44,7 +43,6 @@ public class NumericPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -58,7 +56,6 @@ public class NumericPrimitiveGeneratorTests
     {
         var result = await GeneratorTestBuilder.Generate($"using Rocket.Surgery.LaunchPad.Primitives; namespace Sample; [NumericPrimitive<{type}>, PrimitiveRange({bounds})] public readonly partial record struct Reading;");
 
-        await result.ShouldCompileCleanly();
         var written = string.Join("\n", result.Results.Values.SelectMany(z => z.SyntaxTrees).Select(z => z.ToString()));
         await written.Should().Contain(maximum);
         if (minimum is { }) await written.Should().Contain(minimum);
@@ -91,7 +88,6 @@ public class NumericPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 }

@@ -72,7 +72,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result).UseParameters(host);
     }
 
@@ -181,7 +180,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result).UseParameters(host);
     }
 
@@ -232,7 +230,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await Verify(result).UseParameters(host);
     }
 
@@ -300,7 +297,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.FinalDiagnostics.Where(d => d.Id == "LPAD1046").Should().BeEmpty();
     }
 
@@ -341,7 +337,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        AssertCompiles(result);
         await result.FinalCompilation.SyntaxTrees.Any(t => t.ToString().Contains("Precondition required", StringComparison.Ordinal)).Should().BeFalse();
     }
 
