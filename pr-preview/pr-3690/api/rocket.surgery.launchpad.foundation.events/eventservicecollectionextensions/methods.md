@@ -15,7 +15,7 @@ Registers what an application publishes events with.
 - Name: `AddEventHost(IServiceCollection, EventHostMetadata)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/Foundation.Events/EventServiceCollectionExtensions.cs#L40-L50)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/Foundation.Events/EventServiceCollectionExtensions.cs#L40-L50)
 
 Adds what an event host sends, how, and where, which the AsyncAPI documents are written from. The `Add{Host}` of every event host calls it. A host that is added already is not added again.
 
@@ -54,7 +54,7 @@ It is registered as an instance, so a Joint can read which documents the applica
 - Name: `AddLaunchPadEvents(IServiceCollection)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/Foundation.Events/EventServiceCollectionExtensions.cs#L20-L25)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/Foundation.Events/EventServiceCollectionExtensions.cs#L20-L25)
 
 Adds the [IEventPublisher](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation.events/ieventpublisher.md). `EventsJoint` calls it in every application that references this package, and so does the `Add{Host}` of every event host.
 

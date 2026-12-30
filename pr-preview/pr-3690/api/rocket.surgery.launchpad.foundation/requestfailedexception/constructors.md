@@ -12,7 +12,7 @@ An exception for failed requests, with overloads to take additional details
 ## RequestFailedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/Foundation/RequestFailedException.cs#L17)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/Foundation/RequestFailedException.cs#L17)
 
 Initializes a new instance of the [RequestFailedException](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) class.
 
@@ -37,7 +37,7 @@ public class RequestFailedException
 ## RequestFailedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/Foundation/RequestFailedException.cs#L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/Foundation/RequestFailedException.cs#L27)
 
 Initializes a new instance of the [RequestFailedException](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) class.
 
@@ -65,7 +65,7 @@ public class RequestFailedException
 ## RequestFailedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/Foundation/RequestFailedException.cs#L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/Foundation/RequestFailedException.cs#L32)
 
 Initializes a new instance of the [RequestFailedException](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) class.
 

@@ -122,12 +122,13 @@ small packages, which the <a href="../launchpad-sdk/">LaunchPad SDK</a> chooses 
 </tbody>
 </table>
 <p>LaunchPad has <a href="../validation/">validation of its own</a>, in <code dir="auto">Rocket.Surgery.LaunchPad.Foundation</code>, and a validation failure is an error
-case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The
+case of the response. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The
 behavior checks each request that has rules before the handler runs and answers one that fails with the <code dir="auto">UnprocessableEntity</code> case of
 its response (see <a href="../../guides/api-generators/#validation">validation</a>). Each transport answers that case in its own error shape, as it
-does any error case, so no transport needs a package to report those failures. The Validation packages do the rest:
+does any error case, so no transport needs a package to report those failures. For a response without that case, which LPAD1045 reports, the
+behavior throws <code dir="auto">ValidationFailedException</code>. The Validation packages do the rest:
 <code dir="auto">Rocket.Surgery.LaunchPad.Validation.AspNetCore</code> writes the rules into the OpenAPI schemas, <code dir="auto">Rocket.Surgery.LaunchPad.Validation.Blazor</code>
-validates forms, and each of the four answers a <code dir="auto">ValidationFailedException</code> an application throws itself (<code dir="auto">ThrowIfInvalid()</code>) in its
+validates forms, and each of the four answers a <code dir="auto">ValidationFailedException</code>, that of the behavior or one of your own (<code dir="auto">ThrowIfInvalid()</code>), in its
 transport’s error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references
 <code dir="auto">Microsoft.AspNetCore.Components.Web</code>. A Blazor Server application references it itself: it gets Blazor from the shared framework,
 which is no package reference for the SDK to detect.</p>

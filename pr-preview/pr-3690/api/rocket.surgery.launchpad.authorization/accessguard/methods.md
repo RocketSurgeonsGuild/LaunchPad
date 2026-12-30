@@ -12,7 +12,7 @@ Decides whether a request may run in one service scope. [AuthorizationCheck](/La
 ## Dispose
 
 - Name: `Dispose`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/Authorization/AccessGuard.cs#L48-L50)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/Authorization/AccessGuard.cs#L48-L50)
 
 Ends the caller of the scope.
 

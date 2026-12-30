@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.aspnetcore.md)
-- Version: `2.0.1-pr.1496`
+- Version: `2.0.1-pr.1507`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/AspNetCore/LaunchPadRequestLoggingExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/AspNetCore/LaunchPadRequestLoggingExtensions.cs)
 
 Adds Serilog's request logging with LaunchPad's defaults.
 

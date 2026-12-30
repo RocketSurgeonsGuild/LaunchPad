@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.aspnetcore.md)
-- Version: `2.0.1-pr.1496`
+- Version: `2.0.1-pr.1507`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/AspNetCore/Joints/IdempotencyScopeJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/AspNetCore/Joints/IdempotencyScopeJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Scopes idempotency keys to the authenticated user who sends them: registers [UserIdempotencyScope](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.aspnetcore/useridempotencyscope.md) as the `Foundation.IIdempotencyScope`, unless the application registered its own. An application that registers its own after this joint replaces it too. Implements the `Joints.IServiceJoint`
@@ -23,9 +23,17 @@ public class IdempotencyScopeJoint
 }
 ```
 
+## Remarks
+
+It runs after every joint that doesn't say when it runs, so that the scope of `Rocket.Surgery.LaunchPad.Authorization`, which knows the caller its check used, comes first where an application has that package.
+
 ## Constructors
 
 - [IdempotencyScopeJoint](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.aspnetcore/idempotencyscopejoint/constructors.md#constructor)
+
+## Properties
+
+- [Priority](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.aspnetcore/idempotencyscopejoint/properties.md#priority) : `int` `get` -- Runs after every joint that doesn't say when it runs.
 
 ## Methods
 

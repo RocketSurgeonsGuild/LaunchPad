@@ -399,7 +399,13 @@ app.MapControllers();
   `Group` or `RoutePrefix`. An attribute of your own that derives from `[Route]` has its template in its code, where the generator can't read
   it, and is LPAD1059: write `[Route("...")]` instead.
 - Actions return MVC results, so responses use MVC's formatters and `AddJsonOptions` settings, and carry `[ProducesResponseType]` for
-  ApiExplorer. Binding failures answer 400 through `[ApiController]`.
+  ApiExplorer.
+- What MVC can't read is answered 400, before the request is sent: a missing or malformed body, and a route, query or header value that isn't
+  of its member's type. MVC doesn't validate the body it read. The [mediator](#validation) does, so a request that breaks a rule answers 422,
+  the `System.ComponentModel.DataAnnotations` attributes of a `[Validate]` type included, as on a Minimal API.
+- A query or header value that isn't there follows MVC's rules, which differ from those of a Minimal API: a string that isn't nullable is a 400,
+  and an empty or blank one too, and any other member gets the default of its type. Make the member nullable where the difference matters.
+- Your own actions keep all of ASP.NET Core's behavior, which answers 400 for an invalid model too.
 - Keryx's `ISender` is resolved inside the action, so the host's constructor is yours.
 - MVC only discovers `public` controllers.
 
@@ -621,7 +627,8 @@ above. GraphQL hosts skip streams (LPAD1015).
 
 A stream has no response to answer with, so it can also fail by throwing, when its first item is asked for. A request with no response (an
 `IRequest`) has none either, and throws the same exceptions. They are in `Rocket.Surgery.LaunchPad.Foundation`, except
-`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules:
+`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules, one
+whose response has no case for the failures included:
 
 | Exception                   | HTTP | gRPC                 | GraphQL code      | `case`         |
 | --------------------------- | ---- | -------------------- | ----------------- | -------------- |
@@ -646,7 +653,8 @@ builder.Services.AddGraphQLServer().ModifyRequestOptions(options => options.Incl
 ```
 
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
-by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP).
+by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP). The one
+exception is a request that breaks its rules and whose response has no case for that, which [validation](#validation) reports when you build.
 
 ### Optimistic concurrency
 
@@ -696,8 +704,7 @@ whatever its type.
   and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
   check. A member that isn't nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as
   problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn't run. That holds for a
-  request with a body too: a generated controller keeps the member out of MVC's validation of the body, which would otherwise answer 400
-  for a required string missing from it. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
+  request with a body too. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
   header is optional. gRPC and GraphQL carry the member as an ordinary member of its type.
 - **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
   `PRECONDITION_FAILED`. It is for a stale entity tag; `Conflict` (409) is for a request that clashes with data the caller couldn't have
@@ -814,11 +821,13 @@ GraphQL carry the member as any other.
 
 The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host. It
 looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run.
-The first request with a key runs, and what its handler returned is stored, a value case or an error case alike.
+The first request with a key runs, and what its handler returned is stored, a value case or an error case alike, unless it refuses the caller.
 
 - A request without a key (a null member) runs as usual and stores nothing.
 - Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
   throws stores nothing either, and releases the key, so a retry runs.
+- An `Unauthorized` or `Forbidden` case, any other case that answers 401 or 403, and a `Problem` that is one of them are not stored. A
+  caller who signs in or is given the right can send the request again with the same key.
 - A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
   callers. See the next section.
 - Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
@@ -857,6 +866,9 @@ caller is named by the `IIdempotencyScope` registered in the container:
   a key twice gets the stored response.
 - An anonymous request, a user with neither claim, and a host without the ASP.NET Core package have no caller: the key belongs to the
   operation alone, and every caller without one shares it.
+
+With `Rocket.Surgery.LaunchPad.Authorization` a key belongs to the caller that package checked: the token's issuer, the user's ID and the
+client, or a service identity. A signed-in caller without an ID is an error there ([Authorization](../../concepts/authorization/#stored-answers)).
 
 To scope keys otherwise, by tenant or by API client, register your own `IIdempotencyScope`. It replaces the default whether it is
 registered before or after LaunchPad's joints:
@@ -963,8 +975,13 @@ public static partial class CreateRocket
 }
 ```
 
-A request whose members carry rules and whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which
-can hold one) is LPAD1045, an error: nothing could carry its failures. A stream request has no response to answer with: its stream
+A request with rules whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which can hold one) is
+LPAD1045, an error: nothing could carry its failures. It doesn't matter where the rules are: on the request's members, in a `Validate`
+function or a class validator, or on a class or an interface the request derives from, in another assembly too. Rules you add to a request of
+another assembly are reported at the function. Such a request never reaches its handler either: when it has errors, sending it throws
+`ValidationFailedException`, which every transport answers as a validation failure (over HTTP where the application calls
+`UseExceptionHandler()`). That is also what happens for a validator only the
+running application knows, such as an `IValidator<T>` you register yourself. A stream request has no response to answer with: its stream
 throws `ValidationFailedException` when its first item is asked for, whatever its items are. A request with no response (an
 `IRequest`) has none either, and sending one that has errors throws the same; give it a union response with `NoContent` as its value
 case (`union Result(NoContent, UnprocessableEntity)`) to answer the failures as a case instead. Only errors reject a request: one that only
@@ -976,7 +993,7 @@ Nothing is registered by hand. Foundation writes these into the projects that ne
   LaunchPad's analyzer wrote for the project's types, and those of the assemblies it references.
 - `LaunchPadValidatorBehavior`, a Keryx behavior for every request and stream request, into each Keryx host. In Keryx's validation
   phase it runs the request's `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler,
-  or throws `ValidationFailedException` for a stream. A request without a validator passes through.
+  or throws `ValidationFailedException` for a stream and for a response without such a case. A request without a validator passes through.
 - `LaunchPadNotificationValidatorBehavior`, a Keryx behavior for every notification, into each Keryx host. It runs the notification's
   `IValidator<TNotification>` before any handler. A publish has no response to carry the failures, so one of a notification that has
   errors throws `ValidationFailedException` and reaches no handler. A notification without a validator passes through.
@@ -1533,7 +1550,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                              |
 | LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.              |
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
-| LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.         |
+| LPAD1045 | Error    | The response of a request with rules isn't a union with an `UnprocessableEntity` (or `Problem`) case.      |
 | LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
 | LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
 | LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |

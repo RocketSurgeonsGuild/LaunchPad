@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1496`
+- Version: `2.0.1-pr.1507`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/Foundation/IIdempotencyStore.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/Foundation/IIdempotencyStore.cs)
 
 Where the idempotency behavior keeps the response of each request it has answered, by its key. A Keryx host that references HybridCache gets one that keeps them in HybridCache; an application registers its own to keep them elsewhere, for example in the same transaction as its own data, and it replaces the default.
 
@@ -22,7 +22,7 @@ public interface IIdempotencyStore
 
 ## Remarks
 
-The behavior adds an entry with [IIdempotencyStore.TryAddAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/iidempotencystore/methods.md#tryaddasync-string-readonlymemory-byte-timespan-cancellationtoken) when a request with a new key begins, which marks the key in use, replaces it with [IIdempotencyStore.SetAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/iidempotencystore/methods.md#setasync-string-readonlymemory-byte-timespan-cancellationtoken) when the request is answered, and removes it with [IIdempotencyStore.RemoveAsync(string, CancellationToken)](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/iidempotencystore/methods.md#removeasync-string-cancellationtoken) when the handler throws, so a retry runs. The entries are opaque: the behavior writes them through the application's JSON options and reads them back the same way. The key already names the operation and the caller ( [IIdempotencyScope](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/iidempotencyscope.md)), so the keys of two operations, or of two callers, never collide.
+The behavior adds an entry with [IIdempotencyStore.TryAddAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/iidempotencystore/methods.md#tryaddasync-string-readonlymemory-byte-timespan-cancellationtoken) when a request with a new key begins, which marks the key in use, replaces it with [IIdempotencyStore.SetAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/iidempotencystore/methods.md#setasync-string-readonlymemory-byte-timespan-cancellationtoken) when the request is answered, and removes it with [IIdempotencyStore.RemoveAsync(string, CancellationToken)](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/iidempotencystore/methods.md#removeasync-string-cancellationtoken) when the handler throws or refuses the caller, so a retry runs. The entries are opaque: the behavior writes them through the application's JSON options and reads them back the same way. The key already names the operation and the caller ( [IIdempotencyScope](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.foundation/iidempotencyscope.md)), so the keys of two operations, or of two callers, never collide.
 
 ## Methods
 

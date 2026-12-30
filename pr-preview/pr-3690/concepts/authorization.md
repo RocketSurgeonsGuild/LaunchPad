@@ -8,9 +8,6 @@ from another handler. A request that states nothing is a build error, and is ref
 The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3324)). This page describes what works: the rules,
 the check in the mediator, [ASP.NET Core](#aspnet-core) and [GraphQL](#graphql). These parts are not there yet:
 
-- service identities for background work;
-- a caller's own stored answers: until then [idempotency keys](../../guides/api-generators/) belong to an operation and not to a caller, unless
-  the application registers an `IIdempotencyScope`, so a caller who may send a request can get the answer another one got for the same key;
 - received events, which an application with this package **refuses** for now.
 
 The [settings of an operation](../../guides/api-generators/#authorization) work without this package.
@@ -156,6 +153,42 @@ private static async ValueTask<Result> Handle(Request request, IServiceProvider 
 The new scope asks the other one each time who the caller is. **It has no caller any more once either of them is disposed**, so work that goes on
 after an HTTP request was answered doesn't run as the request's user.
 
+### Background work
+
+Code without a user, such as a hosted service or a timer, is nobody, and its guarded requests are refused. It says which service it is when it
+opens the service scope:
+
+```csharp
+public sealed class LaunchWatcher(IServiceScopeFactory scopes) : BackgroundService
+{
+    private static readonly ServiceIdentity Identity = new("launch-watcher", "rockets:read");
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            await using var scope = scopes.CreateAsyncScope(Identity);
+            await scope.ServiceProvider.GetRequiredService<ISender>().Send(new ListRockets.Request(), stoppingToken);
+        }
+    }
+}
+```
+
+- **It has the scopes you name** and nothing else. A policy sees them as a `scope` claim, and sees the `Claims` you add to the identity. A role
+  among those stands for no scope.
+- **LaunchPad never uses one by itself.** A request that lost its user is refused and doesn't turn into the service's.
+- **It belongs to the scope that was opened with it.** A scope that exists can't be given one, a scope opened within this one has none, and once the scope is
+  disposed a mediator that somebody kept is nobody's.
+- **It comes before every `ICallerProvider`**, so within an HTTP request the scope is the service's and not the user's. That is how a handler
+  does more than its user may.
+- **The log shows it** as `service:launch-watcher`. Nothing verifies the name: it is your own code speaking for itself.
+
+:::danger[Not for a call that comes from outside]
+A service identity gives whoever sets off the work the rights of the service. In a function that a user calls over HTTP, that is every caller,
+anonymous ones too. Read the user there with an `ICallerProvider`, and name a service only for timers, queues and work of your own.
+:::
+
 ## ASP.NET Core
 
 `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` registers an `ICallerProvider` for everything a web application does. Its Joint does all of
@@ -167,7 +200,8 @@ it, and the application calls `AddAuthentication()` as ever. A provider the appl
 | in an interactive Blazor Server session                   | the user its `AuthenticationStateProvider` names, asked each time     |
 | in a method of your own SignalR hub                       | the user who opened the connection                                    |
 | in a service scope your code opened                       | nobody, unless it was [opened with one](#a-service-scope-of-your-own) |
-| by a background service or a singleton                    | nobody                                                                |
+| by a background service                                   | nobody, unless its scope [names a service](#background-work)          |
+| by a singleton                                            | nobody                                                                |
 
 - **The `HttpContext` counts only in the scope of its own request.** One that is merely around can be somebody else's: when Alice's click makes
   Bob's page send a request, that page still sends it as Bob.
@@ -302,7 +336,7 @@ case where the request is declared, and registers it. One you register yourself 
 a build error (LPAD6002), and if it is built anyway, the refusal is thrown.
 
 The check runs before every other behavior. A refused caller sees no validation error, and no answer that was stored for an
-[idempotency key](../../guides/api-generators/). Your own behaviors don't see a refused request either.
+[idempotency key](../../guides/api-generators/#idempotency). Your own behaviors don't see a refused request either.
 
 The answer doesn't say which rule failed. The log does, with the request, the rule and the caller's ID. It is written at information level, or at
 error level where the application made a mistake: a request without a rule, a policy that doesn't exist, or an attribute nobody checks.
@@ -325,6 +359,25 @@ services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(Authorizatio
 | `policy_with_schemes` | the policy names authentication schemes                                              |
 | `no_requirement`      | the policy asks for nothing                                                          |
 | `not_delivered`       | the request is one that only LaunchPad delivers (`IDeliveredRequest`), and it didn't |
+
+## Stored answers
+
+An answer that is stored for an [idempotency key](../../guides/api-generators/#idempotency) belongs to the caller the check used, for open requests
+too. The package registers an `IIdempotencyScope` for that, in place of LaunchPad's own for ASP.NET Core.
+
+| The caller         | Whose key it is                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| a signed-in user   | the issuer of the ID, the ID (the `NameIdentifier` claim, or else `sub`) and the client (`client_id`, `azp` or `appid`, if any) |
+| a service identity | its name                                                                                                                        |
+| nobody             | the operation's alone, so everyone who isn't signed in shares it                                                                |
+
+- **A signed-in caller without an ID can't use a key.** The request fails, since two such callers would get each other's answers. A client ID alone isn't
+  enough, and a caller with several authenticated identities needs an ID in each. Some issuers leave `sub` out of the token a client gets for itself.
+  Add the claim to that identity in an `IClaimsTransformation`, with the issuer of the token, or clients of two issuers would share their answers:
+  `identity.AddClaim(new Claim("sub", client.Value, ClaimValueTypes.String, client.Issuer))`, where `client` is the `client_id` claim.
+- **A request that a handler sends in another service scope** is stored for the caller of that scope.
+- **Tenants** that your issuer doesn't tell apart need an `IIdempotencyScope` of yours that names the tenant and the user. Register it with `AddSingleton`, and it replaces the package's.
+- **A stored answer skips the handler**, and with it the rules in the handler. An `Unauthorized` or `Forbidden` that the handler answers itself isn't stored.
 
 ## What the build reports
 

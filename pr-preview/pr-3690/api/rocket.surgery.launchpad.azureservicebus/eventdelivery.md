@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AzureServiceBus](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.azureservicebus.md)
-- Version: `2.0.1-pr.1496`
+- Version: `2.0.1-pr.1507`
 - Namespace: `Rocket.Surgery.LaunchPad.AzureServiceBus`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/AzureServiceBus/EventDelivery.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/AzureServiceBus/EventDelivery.cs)
 
 One delivery of a message: how it is settled, and what ends it early. Each way there is to receive has its own.
 
@@ -23,6 +23,7 @@ public abstract class EventDelivery
 ## Properties
 
 - [Abort](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#abort) : `CancellationToken` `abstract` `get` -- Cancelled when the handlers have to stop, as the application does.
+- [EventId](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#eventid) : `string` `get` -- The ID of the event in it, which can be another one than the message's.
 - [Lost](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#lost) : `CancellationToken` `abstract` `get` -- Cancelled when the message isn't locked to this instance any more, so its handler stops and there is nothing to settle.
 - [MaxDuration](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#maxduration) : `TimeSpan?` `virtual` `get` -- How long the delivery may take in all, the wait before the next one included, or `null` for no limit but the options'.
 - [Message](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.azureservicebus/eventdelivery/properties.md#message) : `ServiceBusReceivedMessage` `get` -- The message.

@@ -3,7 +3,7 @@
 - Package: [Rocket.Surgery.LaunchPad.AzureServiceBus](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.azureservicebus.md)
 - Type: [EventDelivery](/LaunchPad/pr-preview/pr-3690/api/rocket.surgery.launchpad.azureservicebus/eventdelivery.md)
 - Kind: `Properties`
-- Members: `5`
+- Members: `6`
 
 One delivery of a message: how it is settled, and what ends it early. Each way there is to receive has its own.
 
@@ -19,6 +19,21 @@ Cancelled when the handlers have to stop, as the application does.
 
 ```csharp
 public abstract CancellationToken Abort { get; }
+```
+
+<a id="eventid"></a>
+
+## EventId
+
+- Name: `EventId`
+- Modifiers: `get`
+- Returns: `string`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/AzureServiceBus/EventDelivery.cs#L23)
+
+The ID of the event in it, which can be another one than the message's.
+
+```csharp
+public string EventId { get; }
 ```
 
 <a id="lost"></a>
@@ -42,7 +57,7 @@ public abstract CancellationToken Lost { get; }
 - Name: `MaxDuration`
 - Modifiers: `virtual` `nullable` `get`
 - Returns: `TimeSpan?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/AzureServiceBus/EventDelivery.cs#L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/AzureServiceBus/EventDelivery.cs#L28)
 
 How long the delivery may take in all, the wait before the next one included, or `null` for no limit but the options'.
 
@@ -57,7 +72,7 @@ public virtual TimeSpan? MaxDuration { get; }
 - Name: `Message`
 - Modifiers: `get`
 - Returns: `ServiceBusReceivedMessage`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/AzureServiceBus/EventDelivery.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/AzureServiceBus/EventDelivery.cs#L18)
 
 The message.
 

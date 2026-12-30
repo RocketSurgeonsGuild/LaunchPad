@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.AzureFunctions.Events
 
 - Package: `Rocket.Surgery.LaunchPad.AzureFunctions.Events`
-- Version: `2.0.1-pr.1496`
+- Version: `2.0.1-pr.1507`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3690-merge.Sha.2e96ddd2b5947091d9bb9c61dbced2888029c84e/src/AzureFunctions.Events)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3690-merge.Sha.216ce7ed068585fa753f9cb2b8c7cc1e8a08f9f5/src/AzureFunctions.Events)
 - NuGet: [Rocket.Surgery.LaunchPad.AzureFunctions.Events](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AzureFunctions.Events)
 
 ## Namespaces

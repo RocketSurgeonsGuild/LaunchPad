@@ -138,7 +138,7 @@ public interface IIdempotentRequest<TRequest, TResponse>
 - Modifiers: `abstract`
 - Returns: `bool`
 
-Reads a stored response back; false when the entry is of a case the response no longer has.
+Reads a stored response back; false when the entry is of a case the response no longer has, or one that isn't stored.
 
 ```csharp
 public interface IIdempotentRequest<TRequest, TResponse>
@@ -193,4 +193,4 @@ public interface IIdempotentRequest<TRequest, TResponse>
 
 ## Returns
 
-`byte[]?` -- The entry to store, or null when the response is of a case that can't be stored (a problem of a kind LaunchPad doesn't know).
+`byte[]?` -- The entry to store, or null when the response isn't stored: a refusal, a case that answers 401 or 403, which may turn out otherwise for the same caller later, or a problem of a kind LaunchPad doesn't know.
