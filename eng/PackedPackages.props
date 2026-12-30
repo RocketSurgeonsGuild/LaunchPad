@@ -36,6 +36,7 @@
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.NodaTime" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.NodaTime.HotChocolate" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.OpenApi" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Scalar" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Spatial" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.StrawberryShake" />

@@ -18,6 +18,7 @@ public class SdkDocumentBuildTests(string targetFramework)
 {
     private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.Events.AzureServiceBus";
     private const string DocumentsAtBuild = "Microsoft.Extensions.ApiDescription.Server";
+    private const string OpenApi = "Microsoft.AspNetCore.OpenApi";
     private const string Npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
     private const string Keryx = "Keryx";
     private const string Connects = "tries to connect";
@@ -41,12 +42,13 @@ public class SdkDocumentBuildTests(string targetFramework)
     /// <summary>
     ///     One package makes the build write the document of a worker that sends and receives, without settings and with them. The worker ends
     ///     when its host is built, so nothing of it runs, and the file is what the running worker says, although its program doesn't hand its
-    ///     arguments to the host, by which it would learn its name.
+    ///     arguments to the host, by which it would learn its name. A library with HTTP hosts brought OpenAPI into it, whose services can't be made
+    ///     without endpoints, and it has no reference to <c>Rocket.Surgery.LaunchPad.OpenApi</c>.
     /// </summary>
     [Test]
     public async Task Should_Write_The_Documents_Of_A_Worker_Without_Running_It()
     {
-        using var tree = await Tree(HostModel.GenericHost, WorkerProgram);
+        using var tree = await Tree(HostModel.GenericHost, WorkerProgram, application => application.ItemPackageReference(OpenApi, Repository.PackageVersion(OpenApi, targetFramework)));
         var document = Path.Combine(tree.Directory, "app", "documents", "app_internal.json");
 
         var first = await Build(tree);
@@ -194,6 +196,8 @@ public class SdkDocumentBuildTests(string targetFramework)
         using var connections = new Connections();
         var builder = Host.CreateApplicationBuilder();
         builder.Services.AddPads(builder.Configuration);
+        // What the joint of a library's OpenAPI documents does.
+        builder.Services.AddOpenApi("internal");
         using var host = await builder.ConfigureDovetail();
         Console.WriteLine("{{AfterHost}}");
         if (args is [var path] && path.EndsWith(".json"))

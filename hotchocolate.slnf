@@ -1,0 +1,27 @@
+{
+  "solution": {
+    "path": "LaunchPad.slnx",
+    "projects": [
+      "foundation\\src\\Analyzers\\Rocket.Surgery.LaunchPad.Analyzers.csproj",
+      "foundation\\src\\AspNetCore\\Rocket.Surgery.LaunchPad.AspNetCore.csproj",
+      "foundation\\src\\Authorization.AspNetCore\\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj",
+      "foundation\\src\\Authorization\\Rocket.Surgery.LaunchPad.Authorization.csproj",
+      "foundation\\src\\Foundation.Tasks\\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj",
+      "foundation\\src\\Foundation\\Rocket.Surgery.LaunchPad.Foundation.csproj",
+      "foundation\\src\\Hosting\\Rocket.Surgery.LaunchPad.Hosting.csproj",
+      "foundation\\src\\NodaTime\\Rocket.Surgery.LaunchPad.NodaTime.csproj",
+      "foundation\\src\\Spatial\\Rocket.Surgery.LaunchPad.Spatial.csproj",
+      "hotchocolate\\src\\Authorization.HotChocolate\\Rocket.Surgery.LaunchPad.Authorization.HotChocolate.csproj",
+      "hotchocolate\\src\\HotChocolate\\Rocket.Surgery.LaunchPad.HotChocolate.csproj",
+      "hotchocolate\\src\\NodaTime.HotChocolate\\Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj",
+      "hotchocolate\\src\\NodaTime.StrawberryShake\\Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj",
+      "hotchocolate\\src\\StrawberryShake.Spatial\\Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj",
+      "hotchocolate\\src\\StrawberryShake\\Rocket.Surgery.LaunchPad.StrawberryShake.csproj",
+      "hotchocolate\\src\\Validation.HotChocolate\\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj",
+      "hotchocolate\\test\\Authorization.HotChocolate.Tests\\Authorization.HotChocolate.Tests.csproj",
+      "hotchocolate\\test\\Graphql.Tests\\Graphql.Tests.csproj",
+      "hotchocolate\\test\\NodaTime.Graphql.Tests\\NodaTime.Graphql.Tests.csproj",
+      "hotchocolate\\test\\Validation.HotChocolate.Tests\\Validation.HotChocolate.Tests.csproj"
+    ]
+  }
+}

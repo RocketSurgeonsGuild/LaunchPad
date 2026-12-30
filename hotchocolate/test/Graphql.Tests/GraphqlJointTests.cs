@@ -8,6 +8,7 @@ using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.HotChocolate;
 using Rocket.Surgery.LaunchPad.HotChocolate.Joints;
 using Rocket.Surgery.LaunchPad.HotChocolate.Rivets;
+using Rocket.Surgery.LaunchPad.Validation;
 
 namespace Graphql.Tests;
 
@@ -19,6 +20,12 @@ public class GraphqlJointTests
     [Arguments("notAllowed", "FORBIDDEN", "not yours", "Forbidden")]
     [Arguments("notTheOwner", "FORBIDDEN", "not yours", "NotTheOwner")]
     [Arguments("failed", "FAILED", "bad request", null)]
+    // No message of its own: an error always has one.
+    [Arguments("failedWithTitle", "FAILED", "The pad is closed", null)]
+    [Arguments("failedInSilence", "FAILED", "Unexpected Execution Error", null)]
+    // Without LaunchPad.Validation.HotChocolate, which makes an error of each failure.
+    [Arguments("invalid", "VALIDATION", "Name must not be empty", null)]
+    [Arguments("invalidInSilence", "VALIDATION", "Unexpected Execution Error", null)]
     public async Task Gives_Each_Exception_Its_Code(string field, string code, string message, string? @case)
     {
         var executor = await Executor();
@@ -100,5 +107,9 @@ public class GraphqlJointTests
         public string NotAllowed() => throw new NotAuthorizedException("not yours");
         public string NotTheOwner() => throw new NotAuthorizedException("not yours") { Properties = { ["case"] = "NotTheOwner", }, };
         public string Failed() => throw new RequestFailedException("bad request");
+        public string FailedWithTitle() => throw new RequestFailedException { Title = "The pad is closed" };
+        public string FailedInSilence() => throw new RequestFailedException();
+        public string Invalid() => throw new ValidationFailedException("Name must not be empty");
+        public string InvalidInSilence() => throw new ValidationFailedException("");
     }
 }
