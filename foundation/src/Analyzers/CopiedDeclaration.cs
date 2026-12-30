@@ -15,13 +15,15 @@ internal sealed class CopiedDeclaration
     private readonly MemberDeclarationSyntax _member;
     private readonly SemanticModel _model;
     private readonly INamedTypeSymbol _source;
+    private readonly INamedTypeSymbol _target;
     private readonly List<TextChange> _changes = [];
 
-    private CopiedDeclaration(MemberDeclarationSyntax member, SemanticModel model, INamedTypeSymbol source)
+    private CopiedDeclaration(MemberDeclarationSyntax member, SemanticModel model, INamedTypeSymbol source, INamedTypeSymbol target)
     {
         _member = member;
         _model = model;
         _source = source;
+        _target = target;
     }
 
     /// <summary>The text of the declaration, without the indentation of its first line and without what ends its last one.</summary>
@@ -44,31 +46,65 @@ internal sealed class CopiedDeclaration
         string endOfLine
     )
     {
-        var declaration = new CopiedDeclaration(member, compilation.GetSemanticModel(member.SyntaxTree), source);
+        var declaration = new CopiedDeclaration(member, compilation.GetSemanticModel(member.SyntaxTree), source, target);
         declaration.NameTypes();
-        declaration.ChangeModifiers(target, hasBase);
+        declaration.ChangeModifiers(hasBase);
         if (member is BaseFieldDeclarationSyntax { Declaration.Variables: { Count: > 1 } variables }) declaration.LeaveOut(variables, excluded);
+        declaration.LeaveOutConditions();
         return declaration.Write(indentation, endOfLine);
     }
 
-    /// <summary>Whether the declaration has code, which can call extension methods: only the namespaces its file imports have those.</summary>
-    public static bool HasCode(MemberDeclarationSyntax member) => member.DescendantNodes().Any(static node => node is BlockSyntax or ArrowExpressionClauseSyntax or EqualsValueClauseSyntax);
+    /// <summary>
+    ///     Whether the declaration needs what its file imports: it has code, which can call extension methods, or it names something that isn't there
+    ///     yet, as another generator writes it, and so can't be named in full.
+    /// </summary>
+    public static bool NeedsImports(MemberDeclarationSyntax member, Compilation compilation)
+    {
+        if (member.DescendantNodes().Any(static node => node is BlockSyntax or ArrowExpressionClauseSyntax or EqualsValueClauseSyntax)) return true;
+        var model = compilation.GetSemanticModel(member.SyntaxTree);
+        return member.DescendantNodes().OfType<SimpleNameSyntax>().Any(name => !FollowsAnother(name) && IsNotFound(name, model));
+    }
+
+    /// <summary>Whether nothing has the name, but for what another generator may write.</summary>
+    public static bool IsNotFound(SimpleNameSyntax name, SemanticModel model) =>
+        model.GetAliasInfo(name) is { } alias ? alias.Target is IErrorTypeSymbol : !IsNameOf(name) && model.GetSymbolInfo(name) is { Symbol: null or IErrorTypeSymbol, CandidateSymbols.Length: 0 };
+
+    private static bool IsNameOf(SimpleNameSyntax name) => name is { Identifier.ValueText: "nameof", Parent: InvocationExpressionSyntax };
 
     private void NameTypes()
     {
         foreach (var name in _member.DescendantNodes(descendIntoTrivia: true).OfType<SimpleNameSyntax>())
         {
-            if (FollowsAnother(name)) continue;
-            if (_model.GetAliasInfo(name) is { Target: var target })
+            // An alias says what is before the name after it: T::StringBuilder.
+            if (name.Parent is AliasQualifiedNameSyntax qualified && qualified.Alias == name)
             {
-                _changes.Add(new(name.Span, target is ITypeSymbol type ? TypeText(type, name) : target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
+                if (_model.GetAliasInfo(name) is { Target: INamespaceSymbol { IsGlobalNamespace: false } space })
+                    _changes.Add(new(TextSpan.FromBounds(name.SpanStart, qualified.ColonColonToken.Span.End), space.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "."));
                 continue;
             }
 
-            var symbol = _model.GetSymbolInfo(name).Symbol;
-            // The name of an attribute is its constructor.
-            if (symbol is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor) symbol = constructor.ContainingType;
-            if (symbol is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Type } parameter)
+            if (FollowsAnother(name))
+            {
+                // The source, before the name of an enum or a delegate in it that the target gets one of its own of.
+                if (Before(name) is { } before && SymbolOf(name) is INamedTypeSymbol nested && IsCopied(nested)) Replace(before.Span, _target.FullyQualified());
+                continue;
+            }
+
+            if (_model.GetAliasInfo(name) is { Target: var target })
+            {
+                if (target is not IErrorTypeSymbol) _changes.Add(new(name.Span, target is ITypeSymbol type ? TypeText(type, name) : target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
+                continue;
+            }
+
+            var symbol = SymbolOf(name);
+            // nameof can't have a name that starts with global::, nor the type argument of a generic source.
+            if (name.Parent is ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax { Expression: SimpleNameSyntax function } invocation }
+             && IsNameOf(function)
+             && symbol is INamespaceSymbol or INamedTypeSymbol or ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Type })
+            {
+                _changes.Add(new(invocation.Span, SymbolDisplay.FormatLiteral(name.Identifier.ValueText, quote: true)));
+            }
+            else if (symbol is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Type } parameter)
             {
                 NameArgument(name, parameter);
             }
@@ -78,6 +114,19 @@ internal sealed class CopiedDeclaration
             }
         }
     }
+
+    // The name of an attribute is its constructor.
+    private ISymbol? SymbolOf(SimpleNameSyntax name) => _model.GetSymbolInfo(name).Symbol is var symbol && symbol is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor ? constructor.ContainingType : symbol;
+
+    // What is before the name says where it is from.
+    private static SyntaxNode? Before(SimpleNameSyntax name) => name.Parent switch
+    {
+        QualifiedNameSyntax qualified when qualified.Right == name => qualified.Left,
+        MemberAccessExpressionSyntax access when access.Name == name => access.Expression,
+        _ => null,
+    };
+
+    private bool IsCopied(INamedTypeSymbol type) => InheritFromMembers.IsCopiedType(_model.Compilation, _target, _source, type);
 
     // Whether what is before the name says where it is from.
     private static bool FollowsAnother(SimpleNameSyntax name) => name.Parent switch
@@ -94,6 +143,8 @@ internal sealed class CopiedDeclaration
     {
         return symbol switch
         {
+            IErrorTypeSymbol => null,
+            INamedTypeSymbol type when IsCopied(type) => null,
             INamespaceSymbol => symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             // var and nint are names of types too, which the type itself doesn't have.
             INamedTypeSymbol type when type.Name == name.Identifier.ValueText || type.Name == name.Identifier.ValueText + "Attribute" => type.ContainingType is { } containing
@@ -112,14 +163,19 @@ internal sealed class CopiedDeclaration
         var text = TypeText(argument, name);
         switch (name.Parent)
         {
-            // T? of a T that can be anything is int for int, and string? for string and for string?.
-            case NullableTypeSyntax nullable:
-                text = text.TrimEnd('?');
-                if (argument.IsValueType && !parameter.HasValueTypeConstraint) _changes.Add(new(nullable.QuestionToken.Span, ""));
+            // T? of a T that can be anything is int for int, int? for int?, and string? for string and for string?.
+            case NullableTypeSyntax nullable when argument.IsValueType:
+                if (!parameter.HasValueTypeConstraint) _changes.Add(new(nullable.QuestionToken.Span, ""));
                 break;
-            case TypeOfExpressionSyntax or ObjectCreationExpressionSyntax or MemberAccessExpressionSyntax when argument.IsReferenceType:
+            // Nothing is looked for by a type that can be null.
+            case PatternSyntax or CatchDeclarationSyntax:
+            case NullableTypeSyntax or TypeOfExpressionSyntax or ObjectCreationExpressionSyntax or MemberAccessExpressionSyntax or BinaryExpressionSyntax when argument.IsReferenceType:
                 text = text.TrimEnd('?');
                 break;
+            // An attribute of XML can't have the brackets of a type.
+            case XmlNameAttributeSyntax { Parent: XmlEmptyElementSyntax element }:
+                _changes.Add(new(element.Span, "<c>" + argument.ToDisplayString().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;") + "</c>"));
+                return;
             default:
                 break;
         }
@@ -157,14 +213,20 @@ internal sealed class CopiedDeclaration
     }
 
     // An abstract member becomes one with a value, a sealed type has no virtual ones, and one that overrides the base class needs that class.
-    private void ChangeModifiers(INamedTypeSymbol target, bool hasBase)
+    private void ChangeModifiers(bool hasBase)
     {
         foreach (var modifier in _member.Modifiers)
         {
             var isLeftOut = modifier.IsKind(SyntaxKind.AbstractKeyword)
-             || modifier.IsKind(SyntaxKind.VirtualKeyword) && target.IsSealed
+             || modifier.IsKind(SyntaxKind.VirtualKeyword) && _target.IsSealed
+             || IsOfStruct(modifier)
              || !hasBase && IsAboutBase(modifier) && !OverridesObject();
-            if (isLeftOut) _changes.Add(new(TextSpan.FromBounds(modifier.SpanStart, modifier.GetNextToken().SpanStart), ""));
+            if (isLeftOut) LeaveOut(modifier);
+        }
+
+        if (_member is BasePropertyDeclarationSyntax { AccessorList: { } accessors })
+        {
+            foreach (var modifier in accessors.Accessors.SelectMany(static z => z.Modifiers).Where(IsOfStruct)) LeaveOut(modifier);
         }
 
         // What an interface declares is public without saying so.
@@ -173,6 +235,11 @@ internal sealed class CopiedDeclaration
         var start = _member.AttributeLists.Count == 0 ? _member.GetFirstToken() : _member.AttributeLists.Last().GetLastToken().GetNextToken();
         _changes.Add(new(new(start.SpanStart, 0), "public "));
     }
+
+    private void LeaveOut(SyntaxToken modifier) => _changes.Add(new(TextSpan.FromBounds(modifier.SpanStart, modifier.GetNextToken().SpanStart), ""));
+
+    // A method or an accessor of a struct can be readonly, one of a class can't.
+    private bool IsOfStruct(SyntaxToken modifier) => _source.TypeKind == TypeKind.Struct && modifier.IsKind(SyntaxKind.ReadOnlyKeyword) && _member is not FieldDeclarationSyntax;
 
     private static bool IsAboutBase(SyntaxToken modifier) =>
         modifier.IsKind(SyntaxKind.OverrideKeyword) || modifier.IsKind(SyntaxKind.SealedKeyword) || modifier.IsKind(SyntaxKind.NewKeyword);
@@ -195,10 +262,35 @@ internal sealed class CopiedDeclaration
         if (last < variables.Count - 1) Remove(TextSpan.FromBounds(variables[last].Span.End, variables.Last().Span.End));
     }
 
-    private void Remove(TextSpan span)
+    // What a condition leaves out isn't copied, and then the condition says nothing. Its start or end, or that of a region, can be outside the member.
+    private void LeaveOutConditions()
+    {
+        var text = _member.SyntaxTree.GetText();
+        foreach (var trivia in _member.DescendantTrivia())
+        {
+            if (trivia.SpanStart < _member.SpanStart || trivia.SpanStart >= _member.Span.End) continue;
+            if (trivia.IsKind(SyntaxKind.DisabledTextTrivia)
+             || trivia.IsKind(SyntaxKind.IfDirectiveTrivia)
+             || trivia.IsKind(SyntaxKind.ElifDirectiveTrivia)
+             || trivia.IsKind(SyntaxKind.ElseDirectiveTrivia)
+             || trivia.IsKind(SyntaxKind.EndIfDirectiveTrivia)
+             || trivia.IsKind(SyntaxKind.RegionDirectiveTrivia)
+             || trivia.IsKind(SyntaxKind.EndRegionDirectiveTrivia))
+            {
+                // Whole lines, each with the end of the one before it, so the lines around them stay as they are.
+                var last = text.Lines.GetLineFromPosition(Math.Max(trivia.SpanStart, trivia.FullSpan.End - 1));
+                var first = text.Lines.GetLineFromPosition(trivia.SpanStart);
+                Remove(TextSpan.FromBounds(text.Lines[first.LineNumber - 1].End, last.End));
+            }
+        }
+    }
+
+    private void Remove(TextSpan span) => Replace(span, "");
+
+    private void Replace(TextSpan span, string text)
     {
         _changes.RemoveAll(change => span.Contains(change.Span));
-        _changes.Add(new(span, ""));
+        _changes.Add(new(span, text));
     }
 
     private string Write(string indentation, string endOfLine)

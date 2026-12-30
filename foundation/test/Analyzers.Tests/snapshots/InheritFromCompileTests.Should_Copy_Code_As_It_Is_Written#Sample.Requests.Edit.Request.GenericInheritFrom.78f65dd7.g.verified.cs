@@ -22,15 +22,13 @@ namespace Sample.Requests
             // Two on one line.
             public int Count = global::Sample.Contracts.Rockets<int>.Most;
             public int Key { get; set; }
-            public global::System.Collections.Generic.List<string?> Names { get; } = new global::System.Collections.Generic.List<string?> { nameof(global::Sample.Contracts.Rockets<int>.Kind), "a" };
+            public global::System.Collections.Generic.List<string?> Names { get; } = new global::System.Collections.Generic.List<string?> { "Kind", "a" };
             /* The string has lines
                of its own. */
             public string Describe(string item)
             {
                 var builder = new global::System.Text.StringBuilder();
-            #if !OTHER
                 builder.Append(item);
-            #endif
                 foreach (var name in Names.Select(static z => z?.Shout()))
                 {
                     // Each on a line.

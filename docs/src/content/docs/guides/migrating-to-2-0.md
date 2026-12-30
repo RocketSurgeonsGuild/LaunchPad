@@ -464,12 +464,17 @@ The package of the same ID published as `2.0.1-beta` held something else; see th
 
 ## InheritFrom copies what `With` can set
 
-`[InheritFrom]` still copies the members of one type onto another and writes a `With` method. Three things differ:
+`[InheritFrom]` still copies the members of one type onto another and writes a `With` method. Some things differ:
 
 - `With` sets only what the other type has and yours can set. Computed, static and constant members are left out, and a class keeps
   all of its own members, those of its base classes included. An abstract class, or one without a constructor that can be called
   without arguments, has no `With`.
-- Nested enums and delegates are not copied, like the other nested types. The copied members name the enum of the type they come from.
+- `With` also sets a member your type declares itself, where the other type has one with the same name and a type that fits. One that can't be
+  null doesn't get a value that can.
+- Nested enums and delegates are not copied, like the other nested types. The copied members name the enum of the type they come from. Only
+  one that your type can't name, such as a private enum, is still copied.
+- `Exclude` and `[ExcludeFromGeneration]` leave out methods, fields and events too, where both types are in one project. They left out
+  properties only.
 - A type that has nothing to copy, such as an enum or `typeof(Page<>)`, is an error (LPAD0009).
 
 ## AutoMapper and Azure Functions are gone

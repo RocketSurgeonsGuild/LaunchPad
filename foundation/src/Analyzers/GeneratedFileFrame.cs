@@ -63,15 +63,15 @@ internal static class GeneratedFileFrames
     /// </summary>
     /// <param name="writer">The writer.</param>
     /// <param name="frame">What to open.</param>
-    /// <param name="imports">Using directives, for code of the application that is copied into the part.</param>
+    /// <param name="header">Lines before the namespace, for code of the application that is copied into the part: its using directives and disabled warnings.</param>
     /// <param name="attributes">Attributes of the part, beside those of a generated type.</param>
-    public static void OpenFile(this SourceWriter writer, GeneratedFileFrame frame, IReadOnlyCollection<string>? imports = null, string? attributes = null)
+    public static void OpenFile(this SourceWriter writer, GeneratedFileFrame frame, IReadOnlyCollection<string>? header = null, string? attributes = null)
     {
         writer.Line("#nullable enable");
         writer.Line("#pragma warning disable " + DisabledWarnings);
-        if (imports is { Count: > 0 })
+        if (header is { Count: > 0 })
         {
-            foreach (var import in imports) writer.Line(import);
+            foreach (var line in header) writer.Line(line);
             writer.Line();
         }
 
